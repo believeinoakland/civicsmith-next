@@ -1,0 +1,420 @@
+// What a week's seal lists, when it is made, and that it is made once: seen through the weeks a case would open.
+import assert from "node:assert/strict";
+import type { Outcome, TeamSlug } from "@civicsmith/kernel-grammar";
+import { projectedChanges } from "@civicsmith/kernel-record";
+import { fire, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
+import { lastWholePurge, parseStoreName, purge, registerHoldCheck } from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { armWeeklySeal, sealHealth, startNetwork } from "../../contract.ts";
+import {
+  bound,
+  comment,
+  create,
+  DAY,
+  DREDGING,
+  HIDDEN,
+  HOUR,
+  health,
+  id,
+  LEASE,
+  MONDAY,
+  mondayAfter,
+  remove,
+  retire,
+  revise,
+  run,
+  value,
+  WEEK,
+  weeksOf,
+  world,
+} from "./support.ts";
+
+const refused = (outcome: Outcome<unknown, string, object>, detail: object): void =>
+  assert.deepEqual({ ...outcome }, { ok: false, code: "registration_refused", ...detail });
+
+const W50 = "2026-W50";
+
+export const Cases = casesObject({
+  // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+  "a member's authored write counts, and what it cites; the assistant's, a scheduled and a mechanical one do not":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [cited, proposed, severed, unworked] = [0, 1, 2, 3].map(() => create(w, "paper", { by: "scheduler" }));
+      assert.ok(cited && proposed && severed && unworked);
+      const mine = create(w, "note", {
+        cites: [cited.id, { target: proposed.id, status: "proposed" }, { target: severed.id, status: "severed" }],
+      });
+      const byAssistant = create(w, "note", { by: "assistant", cites: [unworked.id] });
+      const byScheduler = create(w, "note", { by: "scheduler", cites: [unworked.id] });
+      const tidied = revise(w, byScheduler, { cites: [unworked.id], mechanical: true });
+      await mondayAfter(w, 1);
+      await run(w);
+      for (const one of [mine, cited, proposed]) assert.deepEqual(weeksOf(w, one.id), [W50]);
+      for (const one of [severed, unworked, byAssistant, byScheduler, tidied]) assert.deepEqual(weeksOf(w, one.id), []);
+      assert.deepEqual(weeksOf(w, cited.id, DREDGING), [], "another project did not work on it");
+    },
+
+  "a comment, a change of state and a kept branch count, and cite nothing": async (state, env) => {
+    const w = await world(state, env);
+    const paper = create(w, "paper", { by: "scheduler" });
+    const [commented, retired, branched] = [0, 1, 2].map(() =>
+      create(w, "note", { by: "scheduler", cites: [paper.id] }),
+    );
+    assert.ok(commented && retired && branched);
+    revise(w, branched, { by: "scheduler", cites: [paper.id] });
+    comment(w, commented);
+    retire(w, retired);
+    revise(w, branched, { cites: [paper.id] });
+    await mondayAfter(w, 1);
+    await run(w);
+    for (const one of [commented, retired, branched]) assert.deepEqual(weeksOf(w, one.id), [W50]);
+    assert.deepEqual(weeksOf(w, paper.id), []);
+  },
+
+  "a cascade's flag is no member's work": async (state, env) => {
+    const w = await world(state, env);
+    const paper = create(w, "paper", { by: "scheduler" });
+    const resting = create(w, "paper", { by: "scheduler", cites: [paper.id], focus: LEASE });
+    const place = { scope: "corpus" } as const;
+    remove(w, paper);
+    const told = projectedChanges(w.given.projector, place, null, 100).happened;
+    assert.ok(told.some((one) => one.happened === "changed" && one.change.change === "flagged"));
+    await mondayAfter(w, 1);
+    await run(w);
+    assert.deepEqual(weeksOf(w, resting.id), []);
+  },
+
+  // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
+  "a team-wide record counts for the project it names as its focus alone, and no line names a project": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const paper = create(w, "paper", { by: "scheduler" });
+    const plan = create(w, "question", { focus: DREDGING, cites: [paper.id] });
+    const free = create(w, "question", { cites: [paper.id] });
+    const lost = create(w, "question", { focus: id("PROJ-2026-none000000000000") });
+    await mondayAfter(w, 1);
+    await run(w);
+    assert.deepEqual(weeksOf(w, plan.id, DREDGING), [W50]);
+    assert.deepEqual(weeksOf(w, paper.id, DREDGING), [W50]);
+    assert.deepEqual(weeksOf(w, plan.id), []);
+    for (const project of [LEASE, DREDGING])
+      for (const one of [free.id, lost.id, LEASE, DREDGING]) assert.deepEqual(weeksOf(w, one, project), []);
+    assert.equal(health(w).leftOut, null, "a record that names no project was not left out for want of an answer");
+  },
+
+  // canon:18xbfb — An idle instance holds no alarm and spends nothing
+  "the first change of a week wakes the copy at the week's end, and an idle copy holds no alarm": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    assert.equal(await armWeeklySeal(w.network), null);
+    const note = create(w, "note");
+    assert.equal(await armWeeklySeal(w.network), "2026-12-14T00:00:00.000Z");
+    assert.equal(w.now.alarm, MONDAY + WEEK);
+    // Another consumer's later alarm is pulled earlier.
+    w.now.alarm = MONDAY + 30 * DAY;
+    await armWeeklySeal(w.network);
+    assert.equal(w.now.alarm, MONDAY + WEEK);
+    w.now.at = MONDAY + WEEK - 1;
+    await run(w);
+    assert.deepEqual(weeksOf(w, note.id), [], "not before the week has ended");
+    w.now.at = MONDAY + WEEK;
+    const report = await run(w);
+    assert.deepEqual(report.held, []);
+    assert.equal(report.next, null);
+    assert.deepEqual(weeksOf(w, note.id), [W50]);
+    assert.equal(w.now.asked.length, 1, "one timestamp for the week");
+    assert.equal(await armWeeklySeal(w.network), null);
+    await mondayAfter(w, 20);
+    assert.equal(w.now.alarm, null);
+  },
+
+  "one timestamp is asked for the whole team's week, and a week without a member's work has neither seal nor timestamp":
+    async (state, env) => {
+      const w = await world(state, env);
+      create(w, "note");
+      create(w, "note", { in: DREDGING });
+      create(w, "note", { by: "bo", in: HIDDEN });
+      await mondayAfter(w, 1);
+      await run(w);
+      assert.equal(w.now.asked.length, 1);
+      const later = create(w, "note", { by: "scheduler" });
+      await mondayAfter(w, 2);
+      await run(w);
+      assert.equal(w.now.asked.length, 1);
+      assert.deepEqual(weeksOf(w, later.id), []);
+      assert.deepEqual(health(w), { unsealed: null, untimestamped: null, leftOut: null });
+    },
+
+  // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
+  "weeks missed while the copy was off are sealed when it runs, each with its own work alone": async (state, env) => {
+    const w = await world(state, env);
+    const [early, late] = [create(w, "paper", { by: "scheduler" }), create(w, "paper", { by: "scheduler" })];
+    const note = create(w, "note", { cites: [early.id] });
+    const plan = create(w, "question", { focus: LEASE });
+    const steady = create(w, "question", { focus: LEASE });
+    const dropped = create(w, "question", { focus: LEASE, cites: [early.id] });
+    w.now.at = MONDAY + 3 * WEEK + HOUR;
+    revise(w, note, { cites: [early.id, late.id] });
+    // What it named as its focus three weeks ago cannot be told any more, nor what a record removed since did.
+    revise(w, plan, {});
+    remove(w, dropped);
+    comment(w, steady);
+    assert.deepEqual(health(w).unsealed, { week: W50, why: null });
+    w.now.at = MONDAY + 5 * WEEK;
+    await armWeeklySeal(w.network);
+    await run(w);
+    assert.deepEqual(weeksOf(w, note.id), [W50, "2026-W53"]);
+    assert.deepEqual(weeksOf(w, early.id), [W50, "2026-W53"]);
+    assert.deepEqual(weeksOf(w, late.id), ["2026-W53"]);
+    assert.deepEqual(weeksOf(w, plan.id), ["2026-W53"]);
+    assert.deepEqual(weeksOf(w, steady.id), [W50, "2026-W53"], "a comment changes no focus");
+    assert.equal(w.now.asked.length, 2);
+  },
+
+  "work deleted in its own week still counts": async (state, env) => {
+    const w = await world(state, env);
+    const paper = create(w, "paper", { by: "scheduler" });
+    remove(w, create(w, "question", { focus: LEASE, cites: [paper.id] }));
+    await mondayAfter(w, 1);
+    await run(w);
+    assert.deepEqual(weeksOf(w, paper.id), [W50]);
+  },
+
+  "a week waits three days for a focus its owner cannot say, and keeps what the others said": async (state, env) => {
+    const w = await world(state, env);
+    const slow = create(w, "question", { focus: "unknown" });
+    const quick = create(w, "question", { focus: LEASE });
+    await mondayAfter(w, 1);
+    const report = await run(w);
+    assert.deepEqual(report.held, []);
+    assert.deepEqual(health(w).unsealed, { week: W50, why: "focus_unsaid" });
+    assert.equal(w.now.asked.length, 0);
+    // What was said stands, though its owner says otherwise since.
+    w.now.focus.set(quick.id, DREDGING);
+    w.now.focus.set(slow.id, LEASE);
+    w.now.at += 2 * DAY;
+    await run(w);
+    assert.deepEqual(weeksOf(w, slow.id), [W50]);
+    assert.deepEqual(weeksOf(w, quick.id), [W50]);
+    assert.deepEqual(health(w), { unsealed: null, untimestamped: null, leftOut: null });
+  },
+
+  "after three days a week is sealed without the record whose focus was never said, and the operator is told": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const slow = create(w, "question", { focus: "unknown" });
+    const quick = create(w, "question", { focus: LEASE });
+    await mondayAfter(w, 1);
+    const began = w.now.at;
+    let next = (await run(w)).next;
+    let asked = 1;
+    for (; next !== null; asked++) {
+      w.now.at = Date.parse(next);
+      assert.ok(w.now.at <= began + 3 * DAY + 60_000, "never past the third day");
+      next = (await run(w)).next;
+    }
+    assert.ok(w.now.at >= began + 3 * DAY && asked < 20);
+    assert.deepEqual(weeksOf(w, quick.id), [W50]);
+    assert.deepEqual(weeksOf(w, slow.id), []);
+    assert.deepEqual(health(w), { unsealed: null, untimestamped: null, leftOut: W50 });
+    w.now.focus.set(slow.id, LEASE);
+    await mondayAfter(w, 2);
+    await run(w);
+    assert.deepEqual(weeksOf(w, slow.id), [], "nothing is added to a sealed week");
+  },
+
+  "a record written again while its focus is awaited is left out, since the focus said then may be another": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const slow = create(w, "question", { focus: "unknown" });
+    create(w, "note");
+    await mondayAfter(w, 1);
+    await run(w);
+    revise(w, slow, {});
+    w.now.focus.set(slow.id, LEASE);
+    w.now.at += DAY;
+    await run(w);
+    assert.equal(health(w).unsealed, null);
+    assert.deepEqual(weeksOf(w, slow.id), []);
+  },
+
+  "an owner that registered no focus reader is not waited for": async (state, env) => {
+    const w = await world(state, env);
+    create(w, "loose");
+    const note = create(w, "note");
+    await mondayAfter(w, 1);
+    await run(w);
+    assert.deepEqual(weeksOf(w, note.id), [W50]);
+    assert.equal(health(w).leftOut, W50);
+  },
+
+  "while the projects cannot be read nothing is sealed, it is asked again later each time, and the operator is told":
+    async (state, env) => {
+      const w = await world(state, env);
+      const note = create(w, "note");
+      w.now.projects = null;
+      await mondayAfter(w, 1);
+      let waited = 0;
+      for (let i = 0; i < 16; i++) {
+        const { next, held } = await run(w);
+        assert.deepEqual(held, []);
+        assert.ok(next !== null);
+        const wait = Date.parse(next) - w.now.at;
+        assert.ok(wait >= waited && wait <= DAY, `${wait} after ${waited}`);
+        waited = wait;
+        assert.deepEqual(health(w).unsealed, { week: W50, why: "projects_unread" });
+        w.now.at = Date.parse(next);
+      }
+      assert.equal(waited, DAY);
+      assert.equal(w.now.asked.length, 0);
+      w.now.projects = [LEASE, DREDGING, HIDDEN];
+      await run(w);
+      assert.deepEqual(weeksOf(w, note.id), [W50]);
+      assert.deepEqual(health(w), { unsealed: null, untimestamped: null, leftOut: null });
+    },
+
+  "while no team is recorded nothing is sealed": async (state, env) => {
+    const w = await world(state, env);
+    const note = create(w, "note");
+    w.now.team = null;
+    await mondayAfter(w, 1);
+    const { next, held } = await run(w);
+    assert.deepEqual(held, []);
+    assert.ok(next !== null && Date.parse(next) > w.now.at);
+    assert.deepEqual(health(w).unsealed, { week: W50, why: "team_unrecorded" });
+    w.now.team = "harbor-watch" as TeamSlug;
+    w.now.at = Date.parse(next);
+    await run(w);
+    assert.deepEqual(weeksOf(w, note.id), [W50]);
+  },
+
+  // canon:18rb1g — The marker that says a piece of work is complete is written last
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  "stopped at any step and started again, a week is sealed once, with one timestamp": async (state, env) => {
+    let w = await world(state, env);
+    const notes = [create(w, "note"), create(w, "note", { in: DREDGING }), create(w, "question", { focus: LEASE })];
+    await mondayAfter(w, 1);
+    // The randomness is drawn once in each step, so a run let draw one more time stops one step later.
+    let stops = 0;
+    for (; ; stops++) {
+      w.now.draws = stops === 0 ? 0 : 1;
+      const { threw } = await fire(w.scheduler);
+      if (threw.length === 0) break;
+      assert.ok(stops < 10);
+      assert.equal(w.now.asked.length, 0);
+      w = await world(state, env, w);
+      w.now.at += HOUR;
+    }
+    assert.equal(stops, 3, "before the first project, the second and the week");
+    w.now.draws = Number.POSITIVE_INFINITY;
+    await run(w);
+    assert.equal(w.now.asked.length, 1);
+    assert.deepEqual(weeksOf(w, notes[0]?.id ?? LEASE), [W50]);
+    assert.deepEqual(weeksOf(w, notes[1]?.id ?? LEASE, DREDGING), [W50]);
+    assert.deepEqual(weeksOf(w, notes[2]?.id ?? LEASE), [W50]);
+  },
+
+  "a project created within the week is sealed with it": async (state, env) => {
+    const w = await world(state, env);
+    w.now.projects = [LEASE, HIDDEN];
+    w.now.at += DAY;
+    w.now.projects = [LEASE, DREDGING, HIDDEN];
+    const note = create(w, "note", { in: DREDGING });
+    await mondayAfter(w, 1);
+    await run(w);
+    assert.deepEqual(weeksOf(w, note.id, DREDGING), [W50]);
+  },
+
+  // canon:0c6kn6 — Purge
+  "a purge of a record clears its lines, and one of the store clears every seal": async (state, env) => {
+    const w = await world(state, env);
+    value(registerHoldCheck(w.store, async () => false));
+    const [gone, kept] = [create(w, "paper", { by: "scheduler" }), create(w, "paper", { by: "scheduler" })];
+    create(w, "note", { cites: [gone.id, kept.id] });
+    await mondayAfter(w, 1);
+    await run(w);
+    const name = value(parseStoreName(w.storeName));
+    const report = value(await purge(w.store, name, { form: "bundle", bundle: gone.id }));
+    const cleared = report.counts.filter((one) => one.owner === "@civicsmith/slice-network" && one.cleared > 0);
+    assert.deepEqual(
+      cleared.map(({ table, cleared: rows }) => [table, rows]),
+      [["lines", 1]],
+    );
+    assert.deepEqual(weeksOf(w, kept.id), [W50]);
+    value(await purge(w.store, name, { form: "whole" }));
+    assert.ok(lastWholePurge(w.given.store) !== null);
+    assert.deepEqual(weeksOf(w, kept.id), []);
+    assert.equal(await armWeeklySeal(w.network), null);
+    const again = create(w, "note");
+    await mondayAfter(w, 2);
+    await run(w);
+    assert.deepEqual(weeksOf(w, again.id), ["2026-W51"]);
+  },
+
+  // canon:aqe6nw — What a consumer costs a team
+  "a wake reads one row of each feed at most, and stops at the first change once every ended week is closed": async (
+    state,
+    env,
+  ) => {
+    let reads = 0;
+    const sql = new Proxy(state.storage.sql, {
+      get: (target, key) => {
+        const member = Reflect.get(target, key) as unknown;
+        if (typeof member !== "function") return member;
+        if (key === "exec") reads++;
+        return member.bind(target) as unknown;
+      },
+    });
+    const storage = new Proxy(state.storage, {
+      get: (target, key) => {
+        if (key === "sql") return sql;
+        const member = Reflect.get(target, key) as unknown;
+        return typeof member === "function" ? (member.bind(target) as unknown) : member;
+      },
+    });
+    const w = await world(state, env, null, storage);
+    const projects = Array.from({ length: 60 }, (_, n) => id(`PROJ-2026-${String(n).padStart(16, "0")}`));
+    w.now.projects = [LEASE, ...projects];
+    const wake = async (): Promise<number> => {
+      reads = 0;
+      await armWeeklySeal(w.network);
+      return reads;
+    };
+    const idle = await wake();
+    create(w, "note");
+    await mondayAfter(w, 1);
+    await run(w);
+    create(w, "question");
+    const early = await wake();
+    assert.ok(early < idle / 3, `${early} against ${idle}`);
+    // A long history adds nothing to what a wake reads.
+    for (let i = 0; i < 50; i++) create(w, "question");
+    assert.equal(await wake(), early);
+  },
+
+  "an op or a consumer that cannot be registered is refused, with the kernel that refused it": async (state, env) => {
+    const { given } = await bound(state, env);
+    value(startNetwork(given));
+    refused(startNetwork(given), { kernel: "kernel-ops", kernelCode: "op_name_taken" });
+  },
+  "a consumer's name already taken is refused": async (state, env) => {
+    const { given } = await bound(state, env);
+    const taken = { name: "weekly-seal", phase: value(parsePhase(1)), wake: () => null, due: () => null };
+    const run = async () => ({ endedRows: false });
+    value(registerConsumer(given.scheduler, { ...taken, run, holdsItself: false }));
+    refused(startNetwork(given), { kernel: "kernel-scheduler", kernelCode: "consumer_name_taken" });
+  },
+
+  "a handle that is not network's is a defect": async (state, env) => {
+    const w = await world(state, env);
+    assert.throws(() => sealHealth({} as typeof w.network), TypeError);
+  },
+});

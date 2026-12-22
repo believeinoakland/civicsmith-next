@@ -1,6 +1,6 @@
 # `slice/network`
 
-The contract is `contract.ts`; it is this package's only export. There is no code yet: the contract is approved first (harvest map §6 item 309). It holds the weekly seal only: Bob placed the notices themselves after the beta (item 82). Its choices, and what other packages must change for it: `docs/engineering/slices/contracts/network.md` and `published-changes.md`.
+The contract is `contract.ts`; it is this package's only export. It holds the weekly seal only: Bob placed the notices themselves after the beta (item 82). Its choices, and what other packages must change for it: `docs/engineering/slices/contracts/network.md` and `published-changes.md`. How it was built, with what is easy to change: `docs/engineering/slices/port/network-port.md`.
 
 ## Keys this package implements
 
@@ -23,6 +23,14 @@ One consumer, `weekly-seal`, in the head, armed by the composition root (`armWee
 
 No line of a seal is answered before it is opened. `openingsAfter` is the feed of what was opened, which is public and never changes; `weeksToOpen` tells a member of the project, before signing, which weeks a case would open and up to when that is known. One op, `sealsBehind`, tells administrators that a week has gone 14 days without its timestamp, and never which week.
 
+What its rows name, for an export, is `NETWORK_READINGS`.
+
 ## Dependencies
 
-`slice/seal-format`, `slice/publication`, `intake/fetch` (its `timestampMade` alone), `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/scheduler`; `found/signatures` joins them with the code that reads a timestamp's token. No third-party dependency.
+`slice/seal-format`, `slice/publication`, `intake/fetch` (its `timestampMade` alone, reached in `src/stamp.ts`), `found/signatures` (reading a token), `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/scheduler`. No third-party dependency.
+
+## Where things are
+
+- `src/consumer.ts`: the consumer, whose three pieces of work each wait by themselves: `seal.ts` (with `gather.ts`, what a week's lines are, and `feeds.ts`, where they are read), `stamp.ts` and `open.ts`. Each says when it wants the alarm.
+- `src/kernel.ts`: the tables' one way in and out, the single facts kept (`Mark`), and what a piece of work waits for (`Wait`).
+- `src/reads.ts`: `openingsAfter` and `weeksToOpen`. `src/health.ts`: `sealHealth` and `sealsBehind`.

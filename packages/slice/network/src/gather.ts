@@ -1,0 +1,125 @@
+// What a week's lines are: read from the changes of that week and the versions they wrote, then given to projects by
+// the focus each team-wide record names.
+import { compareInstants, type Id } from "@civicsmith/kernel-grammar";
+import {
+  type Change,
+  focusOf,
+  type Projected,
+  type ProjectorPosition,
+  projectedBundle,
+  projectedChanges,
+  projectedVersion,
+} from "@civicsmith/kernel-record";
+import { sql } from "@civicsmith/kernel-store";
+import { type SealWeek, weekOf, weekSpan } from "@civicsmith/slice-seal-format";
+import type { WorkCounted } from "../contract.ts";
+import { type Feed, feedNamed, keepPosition, positionOf } from "./feeds.ts";
+import { change, type Kernel, text, whole } from "./kernel.ts";
+import { GATHERED } from "./tables.ts";
+
+const PAGE = 200;
+
+/** How much a run may still do, in changes read, lines sealed and records asked after. */
+export type Budget = { left: number };
+
+type Line = { readonly source: Id<string>; readonly record: Id<string>; readonly kind: WorkCounted };
+
+/** Whether a change is a member's work: an authored write in their own session. */
+// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+const isWork = (one: Change): boolean =>
+  one.change !== "flagged" && one.class === "interface" && one.writer?.writer === "authored";
+
+/** The lines one change gives: its record, and what the version it made live cites. */
+// canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
+function linesOf(kernel: Kernel, feed: Feed, one: Change): readonly Line[] {
+  if (!isWork(one)) return [];
+  const itself: Line = { source: one.bundle, record: one.bundle, kind: "itself" };
+  if (one.change !== "created" && one.change !== "revised" && one.change !== "accreted") return [itself];
+  const version = projectedVersion(kernel.start.projector, feed.place, one.bundle, one.version);
+  if (!version.ok || !version.value.becameLive) return [itself];
+  const cited = version.value.edges
+    .filter(({ status }) => status !== "severed")
+    .map(({ target }): Line => ({ source: one.bundle, record: target, kind: "cited" }));
+  return [itself, ...cited];
+}
+
+const isAfter = (one: Projected, week: SealWeek): boolean =>
+  one.happened === "changed" && compareInstants(one.change.at, weekSpan(week).until) >= 0;
+
+/** Reads a feed on to the end of a week, keeping that week's lines where it is still open, and returns whether it got
+ *  there. Each page is kept with the position after it, so a run stopped goes on from there. */
+export function gather(kernel: Kernel, feed: Feed, week: SealWeek, open: boolean, budget: Budget): boolean {
+  const { projector } = kernel.start;
+  for (;;) {
+    if (budget.left <= 0) return false;
+    const from = positionOf(kernel, feed.name) as ProjectorPosition | null;
+    const page = projectedChanges(projector, feed.place, from, PAGE);
+    const later = page.happened.findIndex((one) => isAfter(one, week));
+    if (later === 0 || page.happened.length === 0) return true;
+    // A position is given only after a whole page, so one that runs into the next week is read again up to it.
+    const { happened, next } = later < 0 ? page : projectedChanges(projector, feed.place, from, later);
+    const changes = happened.flatMap((one) => (one.happened === "changed" ? [one.change] : []));
+    const own = open ? changes.filter((one) => weekOf(one.at) === week) : [];
+    const read = own.map((one) => ({ one, lines: linesOf(kernel, feed, one) }));
+    kernel.write((tx) => {
+      for (const { one, lines } of read) {
+        for (const { source, record, kind } of lines) {
+          if (record === feed.project) continue;
+          change(
+            tx,
+            sql`INSERT OR IGNORE INTO ${GATHERED} (week, place, source, record, kind, project) VALUES (${week}, ${feed.name}, ${source}, ${record}, ${kind}, ${feed.project})`,
+          );
+        }
+        if (one.change === "deleted")
+          change(tx, sql`UPDATE ${GATHERED} SET gone = 1 WHERE week = ${week} AND source = ${one.bundle}`);
+      }
+      if (next !== null) keepPosition(tx, feed.name, next);
+    });
+    budget.left -= happened.length;
+    if (later > 0 || page.happened.length < PAGE) return true;
+  }
+}
+
+/** Whether a team-wide record was written again since the week ended, so that the focus it names now may be another
+ *  than it named then. */
+function writtenSince(kernel: Kernel, place: string, source: Id<string>, gone: boolean, week: SealWeek): boolean {
+  if (gone) return false;
+  const live = projectedBundle(kernel.start.projector, feedNamed(place).place, source);
+  return !live.ok || compareInstants(live.value.promotedAt, weekSpan(week).until) >= 0;
+}
+
+/** Asks the focus of each team-wide record of the week that has not said it, keeps what is answered, and returns
+ *  whether an owner could not say now. What names no project held is dropped, as are the lines naming the project. */
+// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+export function askFocus(kernel: Kernel, week: SealWeek, projects: ReadonlySet<Id<string>>): boolean {
+  let unsaid = false;
+  const said: { readonly source: Id<string>; readonly project: Id<string> | null }[] = [];
+  for (const row of kernel.rows(
+    sql`SELECT source, place, max(gone) AS gone FROM ${GATHERED} WHERE week = ${week} AND project IS NULL GROUP BY source, place ORDER BY source`,
+  )) {
+    const source = text(row, "source") as Id<string>;
+    if (writtenSince(kernel, text(row, "place"), source, whole(row, "gone") === 1, week)) {
+      said.push({ source, project: null });
+      continue;
+    }
+    const focus = focusOf(kernel.start.record, source);
+    if (focus.ok) said.push({ source, project: focus.value });
+    else if (focus.code === "focus_unknown") unsaid = true;
+    // An owner that registered no reader answers no later asking either, so its record is not waited for; it stays
+    // among those whose focus was not said.
+    else if (focus.code === "bundle_unknown") said.push({ source, project: null });
+  }
+  if (said.length > 0)
+    kernel.write((tx) => {
+      for (const { source, project } of said)
+        change(
+          tx,
+          // A record that is the project itself is its name, its settings or its members, which is not work.
+          project === null || project === source || !projects.has(project)
+            ? sql`DELETE FROM ${GATHERED} WHERE week = ${week} AND source = ${source}`
+            : sql`UPDATE ${GATHERED} SET project = ${project} WHERE week = ${week} AND source = ${source}`,
+        );
+      change(tx, sql`DELETE FROM ${GATHERED} WHERE week = ${week} AND record = project`);
+    });
+  return unsaid;
+}

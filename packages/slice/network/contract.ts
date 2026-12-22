@@ -12,9 +12,30 @@ import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, Op, PackageOps } from "@civicsmith/kernel-ops";
 import type { Projector, RecordHold, TeamReader } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
-import type { Clock, HeadScope, PackageDeclaration, PackageStore, Randomness } from "@civicsmith/kernel-store";
+import type {
+  Clock,
+  HeadScope,
+  OwnerReadings,
+  PackageDeclaration,
+  PackageStore,
+  Randomness,
+} from "@civicsmith/kernel-store";
 import type { EditionRef, Publication } from "@civicsmith/slice-publication";
 import type { SealedWork, SealWeek } from "@civicsmith/slice-seal-format";
+import { armWeeklySeal as armWeeklySealImpl } from "./src/consumer.ts";
+import {
+  SEAL_LATE_DAYS as SEAL_LATE_DAYSImpl,
+  sealHealth as sealHealthImpl,
+  sealsBehind as sealsBehindImpl,
+} from "./src/health.ts";
+import { NETWORK_READINGS as NETWORK_READINGSImpl } from "./src/readings.ts";
+import {
+  OPENINGS_PAGE_BYTES as OPENINGS_PAGE_BYTESImpl,
+  openingsAfter as openingsAfterImpl,
+  weeksToOpen as weeksToOpenImpl,
+} from "./src/reads.ts";
+import { startNetwork as startNetworkImpl } from "./src/start.ts";
+import { NETWORK_PACKAGE as NETWORK_PACKAGEImpl } from "./src/tables.ts";
 
 // ---- what network is given ----
 
@@ -58,7 +79,12 @@ export type NetworkStart = {
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:0c6kn6 — Purge
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export declare const NETWORK_PACKAGE: PackageDeclaration<HeadScope>;
+export const NETWORK_PACKAGE: PackageDeclaration<HeadScope> = NETWORK_PACKAGEImpl;
+
+/** What network's rows name, for an export: no file, text or history, in any table whose rows travel. The composition
+ *  root registers it with the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const NETWORK_READINGS: OwnerReadings = NETWORK_READINGSImpl;
 
 /** Network's handle. */
 export type Network = Branded<object, "Network">;
@@ -77,11 +103,12 @@ export type RegistrationRefused = "registration_refused";
  *    While the projects or the team's slug cannot be read no week is sealed, so that none is left out. A record whose
  *    owner cannot say its focus is asked for again for three days from the first asking, and the week waits; what the
  *    others answered is kept meanwhile. After three days the week is sealed without that record, and `sealHealth`
- *    says so. The week's digest is stored last, and after it nothing is added to that week.
+ *    says so; at once, where the owner registered no reader, since none will answer. The week's digest is stored last,
+ *    and after it nothing is added to that week.
  *  - It asks for each sealed week's timestamp, by `timestampMade`, until one is given. What it is brought counts as
  *    one only if the token, of `SEAL_TOKEN_BYTES` at most, can be read, is over the week's statement and states an
- *    instant; anything else is as if none was given. Each week has one timestamp, so a seal made or timestamped late
- *    shows it.
+ *    instant not before the week ended; anything else is as if none was given. Each week has one timestamp, so a seal
+ *    made or timestamped late shows it.
  *  - It opens, for each edition the published record says was published, the weeks that `OpeningMade` says.
  *
  *  **When it wants the alarm.** At the end of a week in which anything changed; and at once for work that can be done
@@ -93,11 +120,12 @@ export type RegistrationRefused = "registration_refused";
  *  for it. A run that stops with work left reports that it ended rows. Otherwise it wants none. The first change of a
  *  week moves the alarm only through `armWeeklySeal`.
  *
- *  **What it costs a team.** Asked for its wake, it reads its own rows and, until it finds one change since the last week
- *  it sealed, one row of the feed of each project and team-wide scope. Once a week it reads the week's changes, the
- *  versions members wrote in it, and the focus of each team-wide record they changed. Each edition published asks the
- *  published record once for each record its project's seals name. One timestamp is asked for in a week with work. A copy
- *  in which nothing changes pays for the reads of the wake alone, and is never woken. */
+ *  **What it costs a team.** Asked for its wake, it reads its own rows, what was published since it last looked and, until
+ *  it finds one change since the last week it closed, one row of the feed of each project and team-wide scope; of all
+ *  of them where a later week has ended since, in which a change may stand elsewhere. Once a week it reads the week's
+ *  changes, the versions members wrote in it, and the focus of each team-wide record they changed. Each edition
+ *  published asks the published record once for each record its project's seals name. One timestamp is asked for in a
+ *  week with work. A copy in which nothing changes pays for the reads of the wake alone, and is never woken. */
 // canon:aqe6nw — What a consumer costs a team
 // canon:gcrkad — A consumer whose wake does not advance and is already past is held
 // canon:9xhdps — Every outbound fetch to another party's server is paced per host
@@ -107,9 +135,10 @@ export type RegistrationRefused = "registration_refused";
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:18xbfb — An idle instance holds no alarm and spends nothing
-export declare function startNetwork(
+export const startNetwork: (
   start: NetworkStart,
-): Outcome<Network, RegistrationRefused, { readonly kernel?: string; readonly kernelCode?: string }>;
+) => Outcome<Network, RegistrationRefused, { readonly kernel?: string; readonly kernelCode?: string }> =
+  startNetworkImpl;
 
 /** Takes the handle and arms the alarm at the wake `weekly-seal` wants, returning the instant it is set for, or `null`.
  *  The composition root calls it after every call that committed a change of the record or published an edition, so no
@@ -117,7 +146,7 @@ export declare function startNetwork(
  *  its wake has come, at a request; the week is then sealed late. */
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
 // canon:8v5qqb — The watchdog, and healing the alarm on a request
-export declare function armWeeklySeal(network: Network): Promise<Instant | null>;
+export const armWeeklySeal: (network: Network) => Promise<Instant | null> = armWeeklySealImpl;
 
 // ---- operating the copy ----
 
@@ -127,8 +156,8 @@ export type ProjectsUnread = "projects_unread";
 export type TeamUnrecorded = "team_unrecorded";
 /** A team-wide record's owner has not said what project it names as its focus. */
 export type FocusUnsaid = "focus_unsaid";
-/** What was brought as a timestamp is not a token, is over other bytes, states no instant that can be read, or is
- *  over `SEAL_TOKEN_BYTES`. */
+/** What was brought as a timestamp is not a token, is over other bytes, states no instant that can be read or one before
+ *  the week ended, or is over `SEAL_TOKEN_BYTES`. */
 export type TimestampUnusable = "timestamp_unusable";
 
 /** Why an ended week is not sealed. */
@@ -138,9 +167,10 @@ export type Untimestamped = AttestFailure | HostHeld | TimestampUnusable;
 
 /** Whether the seals keep up: the oldest ended week not sealed and what is in its way, or `null` where a run has not
  *  tried it yet; the oldest week sealed and not timestamped, with the last code `timestampMade` refused by or
- *  `timestamp_unusable`; and the newest week sealed without a record whose focus was never said; each `null` where
- *  there is none. It tells of no project and no record. A signal for operating the copy, which is logged; of it a
- *  member is told only what `sealsBehind` answers. */
+ *  `timestamp_unusable`; and the newest week sealed, or left with nothing to seal, without a record whose focus was
+ *  never said; each `null` where there is none. While the projects cannot be read, an ended week counts as not sealed
+ *  though it may prove to hold no work. It tells of no project and no record. A signal for operating the copy, which
+ *  is logged; of it a member is told only what `sealsBehind` answers. */
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 // canon:p762cz — Logs carry codes, keys, ids and measured numbers only
 export type SealHealth = {
@@ -156,10 +186,10 @@ export type SealHealth = {
 };
 
 /** Takes the handle and returns whether the seals keep up. The composition root logs it when the watchdog runs. */
-export declare function sealHealth(network: Network): SealHealth;
+export const sealHealth: (network: Network) => SealHealth = sealHealthImpl;
 
 /** The days an ended week may go without its timestamp before administrators are told. */
-export declare const SEAL_LATE_DAYS: 14;
+export const SEAL_LATE_DAYS: 14 = SEAL_LATE_DAYSImpl;
 
 /** That a week ended more than `SEAL_LATE_DAYS` ago and has no timestamp: whether the oldest such week still lacks
  *  its seal or only the timestamp; and what was last in its way, or `null` where nothing was met yet. Nothing proves
@@ -179,12 +209,12 @@ export type NotAnAdministrator = "not_an_administrator";
  *  shown where the team's Civicsmith is, and is no item of the queue, since no act of a member's would bring the
  *  timestamp: the consumer asks again by itself. Admitted to an administrator's session alone. */
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-export declare const sealsBehind: Op<
+export const sealsBehind: Op<
   Record<never, never>,
   { readonly late: SealLate | null },
   NotAnAdministrator,
   "look"
->;
+> = sealsBehindImpl;
 
 // ---- what is sealed ----
 
@@ -203,8 +233,9 @@ export declare const sealsBehind: Op<
  *
  *  **As of when.** Every line is taken from the changes of that week and the versions they wrote, never from the record as
  *  it stands, so a week sealed late has no line of a later one. A focus can only be asked as it is now: a team-wide
- *  record changed since the week ended, before its focus was first asked, is left out, with the lines of what it cited.
- *  So is work on a team-wide record that names no project. A seal may say less than was done and never more. */
+ *  record of which a version was made live since the week ended, or that was deleted since, before its focus was said, is
+ *  left out, with the lines of what it cited. So is work on a team-wide record that names no project. A seal may say
+ *  less than was done and never more. */
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
@@ -230,7 +261,7 @@ export type OpeningMade = EditionRef & { readonly week: SealWeek; readonly at: I
 
 /** The most bytes of text a page of openings holds, 1 MiB. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
-export declare const OPENINGS_PAGE_BYTES: 1048576;
+export const OPENINGS_PAGE_BYTES: 1048576 = OPENINGS_PAGE_BYTESImpl;
 
 /** Takes the handle, a position (`null` for the start) and a limit, and returns a page of the openings made after it,
  *  in the order made, with the position to read the next page after, or the one given where nothing follows. It gives
@@ -240,11 +271,11 @@ export declare const OPENINGS_PAGE_BYTES: 1048576;
  *  `slice/public-read` keeps its own copy, and withholds one that names what a court order has withheld since. */
 // canon:3a0xv6 — Published: signed editions, pinned by hash and read-only, all the public door reads
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare function openingsAfter(
+export const openingsAfter: (
   network: Network,
   after: OpeningPosition | null,
   limit: number,
-): { readonly items: readonly OpeningMade[]; readonly next: OpeningPosition | null };
+) => { readonly items: readonly OpeningMade[]; readonly next: OpeningPosition | null } = openingsAfterImpl;
 
 /** What a case would open: the weeks sealed so far, oldest first, and the last ended week the answer is whole for, or
  *  `null` for none. Every week after that one, up to and including the one the case is published in, may open as well and
@@ -261,9 +292,9 @@ export type WeeksToOpen = { readonly weeks: readonly SealWeek[]; readonly throug
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:m3nb22 — A count is a disclosure
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export declare function weeksToOpen(
+export const weeksToOpen: (
   network: Network,
   ctx: CallContext,
   project: Id<string>,
   named: readonly Id<string>[],
-): WeeksToOpen;
+) => WeeksToOpen = weeksToOpenImpl;
