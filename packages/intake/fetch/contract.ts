@@ -1455,8 +1455,10 @@ export type CostsUnshown = "costs_unshown";
 
 /** Takes an address and the costs the member was shown, and begins one fetch of it in their own browser, answering its
  *  ticket and when that ends, an hour on. The interface then opens the address on the member's device, over their own
- *  network, and Civicsmith asks the source nothing. Its effect cannot be taken back once the source is asked. Admitted
- *  to a member's session alone, so that none is ever begun by the assistant or unattended. */
+ *  network, and Civicsmith asks the source nothing. Its effect cannot be taken back once the source is asked. Where a
+ *  tool installed in the browser already holds the copy, the page was open and the source asked before this: nothing is
+ *  opened, and this begins as the member files the copy. Admitted to a member's session alone, so that none is ever
+ *  begun by the assistant or unattended. */
 // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
