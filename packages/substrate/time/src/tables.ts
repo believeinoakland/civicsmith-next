@@ -353,6 +353,22 @@ export const RAISED = table(
   }),
 );
 
+/** Each stage of an instance that, at the last scan, nobody could read overdue: it, or one after it, holds something open
+ *  to the whole team, or a document that excuses it is recorded; with the definition's version it was judged by. A read
+ *  of what is overdue passes over them, so what was met long ago costs it nothing; the next scan judges each afresh. */
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+export const SETTLED = table(
+  "settled_stage",
+  "exported",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (progression TEXT NOT NULL, stage TEXT NOT NULL, entity TEXT NOT NULL, version INTEGER NOT NULL, PRIMARY KEY (progression, stage, entity))`,
+  ]),
+  ["definition", "placement", "discharge"],
+);
+
 /** The local days the overdue scan has read, one row each. */
 export const SCANNED = table(
   "scanned",
@@ -385,5 +401,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   RECURRENCE,
   PROPOSAL,
   RAISED,
+  SETTLED,
   SCANNED,
 ]);

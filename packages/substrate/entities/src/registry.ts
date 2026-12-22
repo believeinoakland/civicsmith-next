@@ -1,6 +1,6 @@
 // The registry: entities with their aliases and scheme identifiers, read back as the contract's `Entity`, and the acts
 // that register an entity and give or withdraw an alias.
-import { canonicalJson, type JsonValue, type Outcome, parseId } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type JsonValue, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, append, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import type {
@@ -45,12 +45,13 @@ export function heldEntity(state: EntitiesState, value: unknown, tx: Transaction
 const parsed = (value: unknown): JsonValue => JSON.parse(text(value)) as JsonValue;
 
 /** The entities of the ids given, as the registry holds them, in the order given; an id it does not hold is left out.
- *  Each carries its standing aliases and its standing identifiers, each in the order given. */
+ *  Each carries its standing aliases and its standing identifiers, each in the order given, and when it was
+ *  registered. */
 export function entitiesOf(state: EntitiesState, ctx: CallContext, ids: readonly string[]): readonly Entity[] {
   if (ids.length === 0) return [];
   const list = canonicalJson([...new Set(ids)]);
   const rows = state.rows(
-    sql`SELECT id, kind, label FROM ${ENTITY} WHERE id IN (SELECT value FROM json_each(${list}))`,
+    sql`SELECT id, kind, label, made_at FROM ${ENTITY} WHERE id IN (SELECT value FROM json_each(${list}))`,
   );
   const aliases = new Map<string, string[]>();
   for (const row of state.rows(
@@ -77,6 +78,7 @@ export function entitiesOf(state: EntitiesState, ctx: CallContext, ids: readonly
         label: text(row.label),
         aliases: aliases.get(id) ?? [],
         identifiers: identifiers.get(id) ?? [],
+        registered: text(row.made_at) as Instant,
       };
       return [id, entity] as const;
     }),

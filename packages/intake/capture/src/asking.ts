@@ -38,7 +38,7 @@ import {
   requestTold,
   seenRequest,
 } from "./requests.ts";
-import { runMember, seesPurpose } from "./sight.ts";
+import { mustBePresent, runMember, seesPurpose } from "./sight.ts";
 import { CaptureState, runIn } from "./state.ts";
 import { REQUEST, REQUEST_ENDED } from "./tables.ts";
 import { jsonOrNull, written } from "./values.ts";
@@ -313,6 +313,7 @@ export async function captureUnder(
   ctx: CallContext,
   order: StandingOrder,
 ): Promise<Outcome<CaptureOutcome, Address | OrderCode>> {
+  mustBePresent(ctx);
   const state = CaptureState.of(capturing);
   const address = readPublicAddress(order.address);
   if (!address.ok) return address;

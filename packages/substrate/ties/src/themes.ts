@@ -50,7 +50,7 @@ import {
 } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { fold, heldBound, isObject, keyOf, memberText, NAME_MAX, PROSE_MAX, passage, uncheckedOf } from "./shapes.ts";
-import { runIn, type TiesState, text, textOrNull } from "./state.ts";
+import { isMember, runIn, type TiesState, text, textOrNull } from "./state.ts";
 import { PLACEMENT, THEME } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -115,7 +115,7 @@ export async function declareThemeRun(
   ctx: CallContext,
   args: DeclareThemeArgs,
 ): Answer<Theme, ArgumentsMalformed | NotAMember | TextMalformed> {
-  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (!isMember(ctx)) return refuse("not_a_member");
   const name = memberText(args.name, NAME_MAX);
   const test = memberText(args.test, PROSE_MAX);
   if (name === null || test === null) return refuse("text_malformed");
@@ -171,7 +171,7 @@ export async function placeRun(
 > {
   const target = passage(args.target);
   if (target === null) return refuse("arguments_malformed");
-  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (!isMember(ctx)) return refuse("not_a_member");
   if (themeRow(state, args.theme) === null) return refuse("theme_unknown");
   if (!state.sees(ctx, target.document)) return refuse("passage_unknown");
   const note = args.note === null ? null : memberText(args.note, PROSE_MAX);
@@ -249,7 +249,7 @@ export async function acceptRun(
   if (!edited && taken.uptake !== "as_proposed") return refuse("arguments_malformed");
   const content = edited ? proposalOf(taken.content) : null;
   if (edited && content === null) return refuse("arguments_malformed");
-  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (!isMember(ctx)) return refuse("not_a_member");
   const judged = judgeUptake(THEME_PLACEMENT_WORK, args.taken);
   if (!judged.ok) return refuse(judged.code as ForeignCode);
   const uptake = judged.value;
@@ -297,7 +297,7 @@ export async function setAsideRun(
   ctx: CallContext,
   { proposal, reason }: SettingAside,
 ): Answer<ProposalSetAside, ArgumentsMalformed | NotAMember | ProposalUnknown> {
-  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (!isMember(ctx)) return refuse("not_a_member");
   const [hunch] = state.rows(
     sql`SELECT seq, document FROM ${PLACEMENT} WHERE proposal = ${proposal} AND standing = 'hunch' AND ended IS NULL`,
   );
@@ -327,7 +327,7 @@ export async function withdrawPlacementRun(
 > {
   const target = passage(args.target);
   if (target === null) return refuse("arguments_malformed");
-  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (!isMember(ctx)) return refuse("not_a_member");
   if (themeRow(state, args.theme) === null) return refuse("theme_unknown");
   const reason = memberText(args.reason, PROSE_MAX);
   return transact(state.store, state.attribution(ctx), (tx) => {

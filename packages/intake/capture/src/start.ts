@@ -402,9 +402,7 @@ function provide(state: CaptureState): Exclude<StartCode, RegistrationRefused> |
         : refuse("words_malformed"),
   );
   op(D.approveRedaction, ACTING, null, async (ctx, given) => {
-    const { original, reason } = given;
-    if (!everyWord(reason, original.original === "off_store" ? original.custodian : null))
-      return refuse("words_malformed");
+    if (!everyWord(given.reason)) return refuse("words_malformed");
     return redaction.approve(state, ctx, given);
   });
 

@@ -53,7 +53,7 @@ import { shownBy } from "./kinds.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { filedOutcome } from "./outcomes.ts";
 import type { PartServedAs } from "./parts.ts";
-import { documentRow, limitedTo, seenId, seenRow, sees, seesQuestion, useOf } from "./sight.ts";
+import { documentRow, limitedTo, mustBePresent, seenId, seenRow, sees, seesQuestion, useOf } from "./sight.ts";
 import { add, CaptureState, digestOver, idOf, nextTurn, runIn } from "./state.ts";
 import {
   ACCOUNT,
@@ -735,6 +735,7 @@ export function recordSourceStatus(
   document: Id<string>,
   status: SourceStatus["status"],
 ): Outcome<{ readonly flagged: readonly Id<string>[] }, DocumentUnknown> {
+  mustBePresent(ctx);
   const state = CaptureState.of(capturing);
   const own = joinTransaction(tx, state.given.store);
   const row = seenRow(state, ctx, document);
@@ -760,6 +761,7 @@ export function stateContentHash(
   document: Id<string>,
   hash: ContentHash,
 ): Outcome<true, DocumentUnknown | DocumentNotInUse> {
+  mustBePresent(ctx);
   const state = CaptureState.of(capturing);
   const own = joinTransaction(tx, state.given.store);
   if (!sees(state, ctx, document)) return refuse("document_unknown");

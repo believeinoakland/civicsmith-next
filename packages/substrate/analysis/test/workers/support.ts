@@ -330,6 +330,8 @@ export type Fakes = {
   readonly missingPassages: Set<string>;
   /** Extents (as JSON) of which the passage reader cannot tell. */
   readonly untoldPassages: Set<string>;
+  /** Documents in use of which nothing can be cited yet. */
+  readonly notCitable: Set<string>;
   /** Documents the use reader holds out of use. */
   readonly notInUse: Set<string>;
   /** Each caller's position in a project, by `caller project`; where none is given, whoever sees the project has joined it. */
@@ -395,10 +397,12 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const missingPassages = new Set<string>();
   const untoldPassages = new Set<string>();
   const notInUse = new Set<string>();
+  const notCitable = new Set<string>();
   if (options.passageReader !== false)
     value(
       registerPassageReader(kernel, (passage) => {
         const extent = JSON.stringify(passage.extent);
+        if (notCitable.has(passage.document)) return { citable: false, why: "not_citable_yet" };
         return boundsOf(untoldPassages.has(extent) ? null : !missingPassages.has(extent));
       }),
     );
@@ -578,6 +582,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     missingPassages,
     untoldPassages,
     notInUse,
+    notCitable,
     positions: new Map(),
     discoverable: new Set(),
   };

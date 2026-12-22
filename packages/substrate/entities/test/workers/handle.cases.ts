@@ -16,6 +16,9 @@ import {
   ENTITIES_PACKAGE,
   entityKinds,
   entityOf,
+  markReferencesStale,
+  mentionAt,
+  mentionsOf,
   type ResolutionFeedPosition,
   resolutionsChangedAfter,
   resolve,
@@ -337,6 +340,46 @@ export const Cases = casesObject({
       );
       refusedWith(strongestByDocument(w.entities, w.ctx.ann, a, 0), "arguments_malformed");
       refusedWith(strongestByDocument(w.entities, w.ctx.ann, "ENT-2026-0404" as typeof a, 10), "entity_unknown");
+    },
+
+  // canon:zgzxbd — A connection points at the specific mention in each document that established it
+  // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+  "a document's mentions of an entity are answered strongest first, each once, a stale one saying so, and one alone by its reference":
+    async (s) => {
+      const w = await world(s);
+      const a = await entity(w, "person", "Pat", ["pat:1"]);
+      const other = await entity(w, "person", "Sam");
+      const [named, keyed, told] = [ref(D1, "x", null, "Pat"), ref(D1, "p", "pat:1"), ref(D1, "z")];
+      value(await act(w, resolve, { document: D1, references: [named, keyed, ref(D1, "s", null, "Sam"), told] }));
+      value(await act(w, testify, { document: D1, reference: told, entity: a, basis: "I know the hand." }));
+      value(await act(w, testify, { document: D1, reference: told, entity: a, basis: "So do I." }, w.ctx.bo));
+      const read = (limit: number, ctx = w.ctx.ann) => value(mentionsOf(w.entities, ctx, id(D1), a, limit));
+      const shown = ({ mentions }: ReturnType<typeof read>) =>
+        mentions.map((one) => [one.reference.text, one.grade.letter, one.stale !== undefined]);
+      assert.deepEqual(shown(read(10)), [
+        ["p", "B", false],
+        ["x", "C", false],
+        ["z", "D", false],
+      ]);
+      const [first] = value(strongestByDocument(w.entities, w.ctx.ann, a, 1)).documents;
+      assert.deepEqual(read(10).mentions[0], first?.strongest, "the first is the one a connection is graded by");
+      assert.deepEqual([shown(read(2)).length, read(2).more, read(3).more], [2, true, false]);
+      value(await act(w, markReferencesStale, { document: D1, references: [keyed] }));
+      assert.deepEqual(shown(read(1)), [["p", "B", true]]);
+      const now = (limit: number) => value(mentionsOf(w.entities, w.ctx.ann, id(D1), a, limit, "now"));
+      assert.deepEqual([shown(now(1)), now(1).more, now(2).more], [[["x", "C", false]], true, false]);
+      const at = (reference: typeof named, of = a, ctx = w.ctx.ann) =>
+        mentionAt(w.entities, ctx, id(D1), of, reference);
+      assert.deepEqual([at(named)?.grade.letter, at(named)?.stale], ["C", undefined]);
+      assert.ok(at(keyed)?.stale !== undefined);
+      assert.equal(at(named, other), null, "the reference names no other entity");
+      assert.equal(at(ref(D1, "never read")), null);
+      w.hidden.add(D1);
+      assert.deepEqual(read(10, w.ctx.bo), { mentions: [], more: false });
+      assert.equal(at(named, a, w.ctx.bo), null);
+      for (const limit of [0, 1.5, 501])
+        refusedWith(mentionsOf(w.entities, w.ctx.ann, id(D1), a, limit), "arguments_malformed");
+      refusedWith(mentionsOf(w.entities, w.ctx.ann, id(D1), "ENT-2026-0404" as typeof a, 10), "entity_unknown");
     },
 
   "the feed answers each entity whose resolutions were added or raised once, oldest change first, from a position":

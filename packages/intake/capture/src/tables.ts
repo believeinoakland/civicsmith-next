@@ -375,7 +375,7 @@ export const SUGGESTION_COUNT = table(
 /** Each document removed: how, on what ground, by whom and when, and what the litigation hold's check answered. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const GONE = table("gone", { key: ["position"], exportClass: "administrators_only", ofDocument: false }, (t) => [
-  sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL UNIQUE, how TEXT NOT NULL, ground TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL, reason TEXT NOT NULL, custodian TEXT)`,
+  sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL UNIQUE, ground TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL, reason TEXT NOT NULL)`,
 ]);
 
 /** What is kept of a removed document while something still holds its bytes: the projects it was limited to; its digest,

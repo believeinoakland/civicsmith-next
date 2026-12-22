@@ -257,9 +257,9 @@ export type KnownSystem = (system: string) => boolean;
 // canon:sqnf2v — No jurisdiction in the product's code
 export type KnownDemand = (kind: string) => boolean;
 
-/** What capture is given at startup: its store handle; the captured files, which no other package is given, and the
- *  files the system derives from them (`kernel/store`'s `derived`); its holds on ops, the record, the scheduler and the
- *  catalog of what is put before members, bound with `CAPTURE_ITEMS`; the handles of provenance, fetch and the log of
+/** What capture is given at startup: its store handle; the captured files, which no other package is given, and its
+ *  own space of the files the system derives from them (`kernel/store`'s `derived`); its holds on ops, the record, the
+ *  scheduler and the catalog of what is put before members, bound with `CAPTURE_ITEMS`; the handles of provenance, fetch and the log of
  *  looks; the edge kind of a link the source made (`substrate/ties`' `links_to`); the readers of the contribute
  *  capability, of active members, of a project's owners, of an address's origin system and of the systems there are;
  *  the maker of redacted copies, `null` where the runtime has none; the packages that keep something of a document and
@@ -440,7 +440,7 @@ export type GradeBasis =
   // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
   | "page"
   /** It is a redacted copy: the letter is the one the original had when the copy was made. */
-  // canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
+  // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
   | "original"
   /** It is part of a case another team published: the letter is the lower of the one that team's edition states for the
    *  file and a fetched copy's, and C where the edition states none. */
@@ -2399,10 +2399,9 @@ export type RedactionId = Branded<string, "RedactionId">;
 /** A redaction as it stands: its document, seen by whoever sees that; its removals; whether the copy was made here or
  *  by the member; what the redactor says of it, `null` for a member's own; the copy's digest and size, and why it is
  *  out of use, `null` where it is not; who made it and when;
- *  and, once approved, by whom, the copy's own document, what became of the original, and the documents the call may
- *  see that still hold an original that was to leave (`DocumentExpunged`). */
+ *  and, once approved, by whom, and the copy's own document. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
-// canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 export type Redaction = {
   readonly redaction: RedactionId;
   readonly document: InformationId;
@@ -2414,13 +2413,7 @@ export type Redaction = {
   readonly heldFrom: HeldFrom | null;
   readonly by: Actor;
   readonly at: Instant;
-  readonly approved: {
-    readonly by: Actor;
-    readonly at: Instant;
-    readonly document: InformationId;
-    readonly original: OriginalKept["original"];
-    readonly stillHeld: readonly InformationId[];
-  } | null;
+  readonly approved: { readonly by: Actor; readonly at: Instant; readonly document: InformationId } | null;
 };
 
 /** A copy that could not be made: when it was asked for; why; what that rests on, as `found/redaction` says; the index
@@ -2500,59 +2493,33 @@ export const redactDocument: Op<
   "authored"
 > = redactDocumentImpl;
 
-/** What becomes of an original once its redacted copy is approved. */
-// canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
-export type OriginalKept =
-  /** It stays as it is, limited to the projects it was limited to when it came in. */
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  | { readonly original: "limited" }
-  /** It leaves the store, and a custodian named here keeps it off the store. `digest` is computed from the copy they
-   *  hold, and must be the original's. */
-  // canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
-  | { readonly original: "off_store"; readonly custodian: string; readonly digest: string }
-  /** It is destroyed. */
-  // canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
-  | { readonly original: "destroyed" };
-
 /** The redaction is not held, or the caller may not see it. */
 export type RedactionUnknown = "redaction_unknown";
-/** The copy is out of use: not judged for safety yet, or found unsafe. Nobody could have looked at it, and the original
- *  may be about to go. */
+/** The copy is out of use: not judged for safety yet, or found unsafe. Nobody could have looked at it. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export type CopyNotInUse = "copy_not_in_use";
 /** The redaction was approved already. */
 export type RedactionApproved = "redaction_approved";
-/** The original is open to the team, so it cannot stay limited: it is kept off the store, or destroyed. */
-// canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
-export type OriginalOpen = "original_open";
-/** The custodian's digest is not the original's: what they hold is another file. */
-export type CustodyUnproven = "custody_unproven";
-
-/** Takes a redaction, what becomes of the original, whether the copy opens to the whole team or stays limited as the
- *  original is, and a reason, and approves it. It is refused until the copy is in use, so that the member has seen
- *  what they approve and an original is never given up for a copy that cannot be used. The copy becomes a document of
- *  its own at `collected`, released like any other, with the original's letter and weighing. Its provenance states
- *  the original's digest, who made it and what was removed, by class and reason, with what else the copy leaves out
- *  (`HeldDocument.redacted`), and tells
- *  nothing else of an original its reader may not see: not the giver, the custody, the note or the name.
+/** Takes a redaction, whether the copy opens to the whole team or stays limited as the original is, and a reason, and
+ *  approves it. It is refused until the copy is in use, so that the member has seen what they approve. The copy becomes
+ *  a document of its own at `collected`, released like any other, with the original's letter and weighing. Its
+ *  provenance states the original's digest, who made it and what was removed, by class and reason, with what else the
+ *  copy leaves out (`HeldDocument.redacted`), and tells nothing else of an original its reader may not see: not the
+ *  giver, the custody, the note or the name.
  *
- *  An original kept off the store or destroyed is removed as `expungeDocument` removes one, on the ground that it is
- *  confidential, with all that goes with that, what is still held of it included. Opening a copy of limited material
- *  is refused to whoever could not open the material (`openToTeam`). The same member may redact and approve. Admitted
- *  to a session of a member who holds contribute; it cannot be undone. */
-// canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
+ *  The original stays as it is, seen by whoever could already see it; what may not be held at all is expunged
+ *  (`expungeDocument`). Opening a copy of limited material is refused to whoever could not open the material
+ *  (`openToTeam`). The same member may redact and approve. Admitted to a session of a member who holds contribute; it
+ *  cannot be undone. */
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+// canon:xq84nv — Unredacted originals need no restricted tier of their own
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 // canon:00hq97 — Lawful but confidential material found on examination may be redacted or expunged
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const approveRedaction: Op<
-  {
-    readonly redaction: string;
-    readonly original: OriginalKept;
-    readonly copyTo: "team" | "as_original";
-    readonly reason: string;
-  },
+  { readonly redaction: string; readonly copyTo: "team" | "as_original"; readonly reason: string },
   Redaction,
   | ArgumentsMalformed
   | NotASession
@@ -2560,12 +2527,8 @@ export const approveRedaction: Op<
   | RedactionUnknown
   | RedactionApproved
   | CopyNotInUse
-  | OriginalOpen
-  | CustodyUnproven
   | NotTheReceiver
   | ProjectsUnreadable
-  | HoldInPlace
-  | HoldUnknown
   | WordsMalformed,
   "authored"
 > = approveRedactionImpl;
@@ -2657,8 +2620,8 @@ export const expungedUnderHold: (
   readonly next: CaptureFeedPosition | null;
 } = expungedUnderHoldImpl;
 
-/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns every document removed,
- *  in order: whether it was expunged, or was an original given up for its redacted copy; on what ground, by whom and
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns every document expunged,
+ *  in order: on what ground, by whom and
  *  when; and what is kept of it while its bytes are still held elsewhere, `null` once they are not: the projects it was
  *  limited to then, `null` where it was open, by which it is judged who could see it; and its digest where a file of
  *  the same bytes waits outside the record (`waitingFiles`), `null` where only documents hold them. Whether a
@@ -2679,7 +2642,6 @@ export const documentsGone: (
   readonly gone: readonly {
     readonly position: CaptureFeedPosition;
     readonly document: InformationId;
-    readonly how: "expunged" | "given_up";
     readonly ground: ExpungeGround;
     readonly by: Actor;
     readonly at: Instant;
@@ -2703,8 +2665,7 @@ export const holdersOf: (
 ) => readonly { readonly document: InformationId; readonly tell: HolderTold }[] = holdersOfImpl;
 
 /** Removes what one package holds of a document, given the open transaction, which it joins, the document, the ground
- *  of the removal and the member whose act it is. It awaits nothing; a throw undoes the whole removal. An original
- *  given up for its redacted copy carries the ground of the redaction. */
+ *  of the removal and the member whose act it is. It awaits nothing; a throw undoes the whole removal. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type DocumentForgetter = (tx: Transaction, document: Id<string>, ground: ExpungeGround, by: Actor) => void;
@@ -2942,7 +2903,7 @@ export type BytesHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
  *  `captureRequests` shows it to. It leaves by `takeOverCaptureRequest`, or by itself once the request is paused no
  *  longer.
  *
- *  A To-do for each document that still holds the bytes of one that was expunged, or given up for its redacted copy:
+ *  A To-do for each document that still holds the bytes of one that was expunged:
  *  addressed as `HolderTold` says, naming to each caller only the projects they see, and seen only by who may see the
  *  document that remains, which is the one document it names. Where the other was removed as confidential, it is seen
  *  only by who could see that one too, and to anyone else nothing is told; on the other three grounds, which concern

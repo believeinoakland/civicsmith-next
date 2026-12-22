@@ -34,7 +34,7 @@ import { loosen, unname } from "./keep.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { giveUpParts } from "./parts.ts";
 import { endRequest } from "./requests.ts";
-import { sees } from "./sight.ts";
+import { mustBePresent, sees } from "./sight.ts";
 import { CaptureState, runIn } from "./state.ts";
 import { ARRIVAL, BESIDE, COMPANION, DOCUMENT, HELD_FILE, LINK, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
 import { flagOf, jsonOrNull, written } from "./values.ts";
@@ -80,6 +80,7 @@ export function cutPaidAddress(
   arrived: Instant,
   keep: string | null,
 ): Outcome<AddressKept, DocumentUnknown | NotTheCapturer | AddressNotCut | HoldInPlace | HoldUnknown> {
+  mustBePresent(ctx);
   const state = CaptureState.of(capturing);
   const own = joinTransaction(tx, state.given.store);
   if (!sees(state, ctx, document)) return refuse("document_unknown");

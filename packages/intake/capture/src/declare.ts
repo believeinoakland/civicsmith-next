@@ -598,10 +598,6 @@ export const approveRedaction: typeof C.approveRedaction = authoredOp({
   weighs: IRREVERSIBLE,
   args: {
     redaction: text,
-    original: either(
-      fields({ original: oneOf("limited", "destroyed") }),
-      fields({ original: oneOf("off_store"), custodian: text, digest: text }),
-    ),
     copyTo: oneOf("team", "as_original"),
     reason: text,
   },

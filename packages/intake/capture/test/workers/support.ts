@@ -238,12 +238,14 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   adm: session("adm"),
   run: run("ai-1", "ann"),
   loose: { caller: actor("ai-2"), class: "assistant", actsFor: actor("ann"), session: null },
+  // Ann, while she is away.
+  away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
   operator: { caller: actor("operator"), class: "operator", actsFor: null, session: null },
 };
 /** A session a member signed in to. */
 export type Session = { readonly session: string };
-export type CallerName = "ann" | "bo" | "cy" | "adm" | "run" | "loose" | "scheduler" | "operator";
+export type CallerName = "ann" | "bo" | "cy" | "adm" | "away" | "run" | "loose" | "scheduler" | "operator";
 
 /** An op through which a case takes the context the door makes, with the browser the request carried. */
 const TAKE_CONTEXT = value(
@@ -468,7 +470,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const items = value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS]));
 
   const files = value(openFiles(timeless(env.FILES), filesOf, "captured"));
-  const derived = value(openFiles(timeless(env.FILES), filesOf, "derived"));
+  const derived = value(openFiles(timeless(env.FILES), filesOf, "derived", CAPTURE_PACKAGE.name));
   const start: CaptureStart = {
     store: stores.capture,
     files,
@@ -530,7 +532,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   /** The context of a call by a caller; one of the interface's class comes through the door, which reads the browser. */
   async function as(who: CallerName | Session): Promise<CallContext> {
     const credential = typeof who === "string" ? who : who.session;
-    if (typeof who === "string" && CALLERS[who]?.class !== "interface") return value(await admitCaller(ops, who));
+    if (typeof who === "string" && (who === "away" || CALLERS[who]?.class !== "interface"))
+      return value(await admitCaller(ops, who));
     const asked = { op: "take_context", args: null, credential, dryRun: undefined, target: undefined };
     value(await serve(ops, { ...asked, browser: BROWSERS[credential] ?? "Mozilla/5.0 (signed in)" }));
     if (taken === undefined) throw new Error("the door made no context");

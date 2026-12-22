@@ -390,7 +390,9 @@ function carriesLogin(address: string): boolean {
 const soundAddress = (address: string): boolean => named(address) && !/\p{Cc}/u.test(address) && !carriesLogin(address);
 
 // Whether the call is the member's own act: theirs, through their own signed-in session.
-const ownAct = (ctx: CallContext, member: Actor): boolean => ctx.class === "interface" && ctx.caller === member;
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
+const ownAct = (ctx: CallContext, member: Actor): boolean =>
+  ctx.class === "interface" && ctx.session !== null && ctx.caller === member;
 
 // Whether a name could be a member's: not a package's, nor that of a caller that is no member.
 const couldBeMember = (ctx: CallContext, name: Actor): boolean =>
@@ -434,7 +436,7 @@ export function observationSound(observed: Observation, ctx: CallContext): boole
     case "archive":
       return soundAddress(observed.archive);
     case "own_browser":
-      return ctx.class === "interface";
+      return ctx.class === "interface" && ctx.session !== null;
     case "imported":
       return named(observed.publisher);
     case "unpacked":

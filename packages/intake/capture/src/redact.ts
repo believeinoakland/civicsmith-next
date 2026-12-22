@@ -2,37 +2,19 @@
 // original stays limited or leaves.
 import type { LeftOut } from "@civicsmith/found-redaction";
 import { armAttestations } from "@civicsmith/intake-fetch";
-import {
-  type Id,
-  type Instant,
-  type JsonValue,
-  type Outcome,
-  parseSha256,
-  type Sha256Hex,
-} from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type JsonValue, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import {
-  type Actor,
-  askHold,
-  type ExpungeGround,
-  type HoldAnswer,
-  type Row,
-  sql,
-  type Transaction,
-} from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   CopyNotInUse,
   CopyRefused,
   CopyTold,
   CopyUnchanged,
-  CustodyUnproven,
   DigestMismatch,
   FilesUnavailable,
   InformationId,
   NothingCaptured,
   NotTheReceiver,
-  OriginalKept,
-  OriginalOpen,
   Redaction,
   RedactionApproved,
   RedactionId,
@@ -44,25 +26,23 @@ import type {
   UploadUnknown,
 } from "../contract.ts";
 import { releaseJudge } from "./acts.ts";
-import { type Expunged, expungeIn } from "./expunge.ts";
 import { type Filing, fileArrival, weigh } from "./filing.ts";
 import { strongest } from "./grade.ts";
 import { fileHeldFrom, weighingOf } from "./held.ts";
 import { fileFor, hold, keep, loosen, type Piece, readHeld } from "./keep.ts";
 import { shownBy } from "./kinds.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { documentRow, limitedTo, seenId, seenRow, sees } from "./sight.ts";
+import { documentRow, limitedTo, seenRow, sees } from "./sight.ts";
 import { type CaptureState, idOf, nextTurn, runIn } from "./state.ts";
 import { CANDIDATE, COPY_REFUSED, HELD_FILE, REDACTION } from "./tables.ts";
 import { drop, wholeUpload } from "./uploads.ts";
 import { json, jsonOrNull, textOrNull, written } from "./values.ts";
 
-/** What becomes of an original, kept beside the approval of its copy. */
+/** Who approved a copy, when, and the document it became. */
 type Approved = {
   readonly by: Actor;
   readonly at: Instant;
   readonly document: InformationId;
-  readonly original: OriginalKept["original"];
 };
 
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
@@ -101,12 +81,7 @@ const redactionRow = (state: CaptureState, redaction: string): Row | null =>
   state.row(sql`SELECT * FROM ${REDACTION} WHERE redaction = ${redaction}`);
 
 /** A redaction as the call may be told it. */
-export function redactionTold(
-  state: CaptureState,
-  ctx: CallContext,
-  row: Row,
-  stillHeld: readonly string[] = [],
-): Redaction {
+export function redactionTold(state: CaptureState, ctx: CallContext, row: Row): Redaction {
   const document = String(row.document);
   const copy = String(row.copy) as Sha256Hex;
   const approved = jsonOrNull<Approved>(row.approved);
@@ -122,13 +97,7 @@ export function redactionTold(
     heldFrom: fileHeldFrom(state, isDocument ? approved.document : document, copy),
     by: String(row.by_member) as Actor,
     at: String(row.at) as Instant,
-    approved:
-      approved === null
-        ? null
-        : {
-            ...approved,
-            stillHeld: stillHeld.flatMap((one) => seenId(state, ctx, one) ?? []),
-          },
+    approved,
   };
 }
 
@@ -282,21 +251,11 @@ async function copyGiven(
   return accept({ file, mediaType: stated.mediaType, told: null, upload });
 }
 
-type ApproveCode =
-  | RedactionUnknown
-  | RedactionApproved
-  | CopyNotInUse
-  | OriginalOpen
-  | CustodyUnproven
-  | NotTheReceiver
-  | "projects_unreadable"
-  | "hold_in_place"
-  | "hold_unknown";
+type ApproveCode = RedactionUnknown | RedactionApproved | CopyNotInUse | NotTheReceiver | "projects_unreadable";
 
-/** Approves a copy, in one commit with what becomes of the original: the copy is a document of its own at the
- *  original's letter and weighing, and an original given up goes as an expunging on the confidential ground takes
- *  one. */
-// canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
+/** Approves a copy: it is a document of its own at the original's letter and weighing, and the original stays as it
+ *  is. */
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export async function approve(
@@ -304,12 +263,11 @@ export async function approve(
   ctx: CallContext,
   given: {
     readonly redaction: string;
-    readonly original: OriginalKept;
     readonly copyTo: "team" | "as_original";
     readonly reason: string;
   },
 ): Promise<Outcome<Redaction, ApproveCode>> {
-  const { original, copyTo, reason } = given;
+  const { copyTo } = given;
   const row = redactionRow(state, given.redaction);
   if (row === null || !sees(state, ctx, String(row.document))) return refuse("redaction_unknown");
   if (row.approved !== null) return refuse("redaction_approved");
@@ -318,11 +276,6 @@ export async function approve(
   if (fileHeldFrom(state, document, copy) !== null) return refuse("copy_not_in_use");
   const source = seenRow(state, ctx, document) as Row;
   const limits = limitedTo(state, document);
-  if (original.original === "limited" && limits === null) return refuse("original_open");
-  if (original.original === "off_store") {
-    const digest = parseSha256(original.digest);
-    if (!digest.ok || digest.value !== source.capture) return refuse("custody_unproven");
-  }
   if (copyTo === "team" && limits !== null) {
     try {
       if (!releaseJudge(state)(ctx, document as Id<string>, limits)) return refuse("not_the_receiver");
@@ -384,7 +337,7 @@ export async function approve(
     );
     const at = state.instant();
     if (weighing.by !== null) weigh(tx, filed.document, weighing, at, null);
-    const approved: Approved = { by: ctx.caller, at, document: filed.document, original: original.original };
+    const approved: Approved = { by: ctx.caller, at, document: filed.document };
     runIn(tx, sql`UPDATE ${REDACTION} SET approved = ${written(approved)} WHERE redaction = ${given.redaction}`);
     // The copy is no longer one that waits: it is judged as the document it is.
     runIn(
@@ -395,44 +348,13 @@ export async function approve(
     return filed.document;
   };
 
-  if (original.original === "limited") {
-    state.write(ctx.caller, (tx) => land(tx));
-    return finished(redactionTold(state, ctx, redactionRow(state, given.redaction) as Row));
-  }
-  const ground: ExpungeGround = { ground: "confidential" };
-  type Gone = { readonly told: Redaction; readonly expunged: Expunged };
-  const over = { form: "bundle", bundle: document as Id<string> } as const;
-  const gone = await askHold(state.given.store, over, (answer: HoldAnswer) =>
-    state.commit(ctx.caller, (tx): Outcome<Gone, ApproveCode> => {
-      const now = redactionRow(state, given.redaction);
-      if (now === null || now.approved !== null) return refuse("redaction_approved");
-      land(tx);
-      const told = redactionTold(state, ctx, redactionRow(state, given.redaction) as Row);
-      const expunged = expungeIn(state, tx, ctx, {
-        document,
-        ground,
-        reason,
-        custodian: original.original === "off_store" ? original.custodian : null,
-        hold: answer,
-        how: "given_up",
-      });
-      if (!expunged.ok) {
-        if (expunged.code === "hold_in_place" || expunged.code === "hold_unknown") return refuse(expunged.code);
-        throw new TypeError(`capture: an original was not given up (${expunged.code})`);
-      }
-
-      return accept({ told, expunged: expunged.value });
-    }),
-  );
-  if (!gone.ok) return gone;
-  const { told, expunged } = gone.value;
-  const stillHeld = expunged.stillHeld.flatMap((one) => seenId(state, ctx, one) ?? []);
-  return finished({ ...told, approved: told.approved === null ? null : { ...told.approved, stillHeld } });
-
-  async function finished(redaction: Redaction): Promise<Outcome<Redaction, never>> {
-    await armAttestations(state.given.fetching);
-    return accept(redaction);
-  }
+  const landed = state.commit(ctx.caller, (tx): Outcome<InformationId, RedactionApproved> => {
+    if (redactionRow(state, given.redaction)?.approved !== null) return refuse("redaction_approved");
+    return accept(land(tx));
+  });
+  if (!landed.ok) return landed;
+  await armAttestations(state.given.fetching);
+  return accept(redactionTold(state, ctx, redactionRow(state, given.redaction) as Row));
 }
 
 /** A redacted web page is a page still; whether it is a shell was the original's to say. */

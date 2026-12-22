@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import {
+  admitPackageCaller,
   type CallContext,
   type CallerClass,
   call,
@@ -385,6 +386,33 @@ test("a class no op names yet is refused by the attested fence and by every clas
     code: "session_required",
     refusedClass: "member_token",
   });
+});
+
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
+// canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
+test("a member away carries their own sight and no session, and reaches no op, a look included, by any way", async () => {
+  const { ops, notes, desk, ctx } = await world();
+  const runs: string[] = [];
+  const standing = async () => {
+    runs.push("standing");
+    return [];
+  };
+  const read = opOf("look", { target: "note" });
+  const edit = opOf("authored", { name: "note_edit", classes: ["interface"], weight: REASONED, dryRun: true });
+  const attested = opOf("authored", { name: "finding_ratify", classes: ["interface"], weight: ATTESTED });
+  value(provideOp(notes, read, answering(1, runs), null, standing));
+  value(provideOp(notes, edit, answering(1, runs), async () => [], null));
+  value(provideOp(notes, attested, answering(1, runs), null, null));
+  const away = value(await admitPackageCaller(desk, "away-ann"));
+  assert.deepEqual([away.caller, away.away, away.session, away.run], ["ann", true, null, null]);
+  assert.deepEqual(away.sight, (await ctx("session-ann")).sight);
+  assert.equal((await ctx("session-ann")).away, false);
+  const refused = { ok: false, code: "session_required", refusedClass: "interface" };
+  for (const op of [read, edit, attested]) assert.deepEqual(await call(desk, away, op, { text: "a" }), refused);
+  assert.deepEqual(await dryRun(desk, away, edit, { text: "a" }), refused);
+  assert.deepEqual(await needs(desk, away, { kind: "note" as TargetKind, id: id("N-1") }), []);
+  assert.deepEqual(offered(ops, away), []);
+  assert.deepEqual(runs, []);
 });
 
 // canon:26aehp — The system publishes what each act needs; where a refusal turns on unseen state, the act has a dry run

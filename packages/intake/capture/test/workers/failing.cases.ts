@@ -8,6 +8,7 @@ import {
   archiveEntries,
   beginUpload,
   captureAddress,
+  captureUnder,
   expungeDocument,
   finishUpload,
   heldAt,
@@ -15,9 +16,12 @@ import {
   partsOf,
   putUploadPart,
   rawFiles,
+  recordSourceStatus,
   registerFileUse,
   registerRunReader,
+  type StandingOrder,
   startCapture,
+  stateContentHash,
 } from "../../contract.ts";
 import {
   bytesOf,
@@ -25,6 +29,7 @@ import {
   FACT,
   HOUR,
   html,
+  id,
   NOTHING,
   PAGE,
   refusedWith,
@@ -192,6 +197,24 @@ export const Cases = casesObject({
     assert.equal(listed.waits?.why, "needs_memory");
     assert.equal(listed.refused, null);
     assert.equal(w.alarm() === null || Date.parse(w.alarm() ?? "") > w.clock.now(), true);
+  },
+
+  "nothing is fetched, kept or changed in a call made for a member who is away": async (state, env) => {
+    const w = await world(state, env);
+    const { document } = value(await w.bring("ann", "a letter"));
+    const away = await w.as("away");
+    const status = () => w.inTx("ann", (tx) => recordSourceStatus(w.capturing, tx, away, id(document), "modified"));
+    assert.throws(status, /away/);
+    const hash = { of: "text", digest: sha256("a letter") } as const;
+    assert.throws(() => w.inTx("ann", (tx) => stateContentHash(w.capturing, tx, away, id(document), hash)), /away/);
+    const ordered = {
+      ...asked(PAGE),
+      directedBy: { directed: "act", kind: "sweep", act: id("SWEEP-1") } as const,
+      look: null,
+    };
+    await assert.rejects(async () => captureUnder(w.capturing, away, ordered as unknown as StandingOrder), /away/);
+    assert.equal((await w.heldBy("ann", document)).source, null);
+    assert.deepEqual(w.net.asked(), []);
   },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict

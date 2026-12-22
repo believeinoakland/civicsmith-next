@@ -11,6 +11,7 @@ import type {
   IdUnknown,
   KindNotDeclared,
   LargeFile,
+  NotCitable,
   PassageRead,
   PassageReader,
   PassageReaderRegistered,
@@ -24,7 +25,7 @@ import type {
   UsesUnreadable,
   VersionKey,
 } from "../contract.ts";
-import { boundsIn } from "./bounds.ts";
+import { boundsIn, notCitableIn } from "./bounds.ts";
 import { Hold, Kernel, sameKind } from "./kernel.ts";
 import { newerDocuments } from "./newer.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -82,7 +83,7 @@ type Seen = { readonly reach: Reach; readonly row: BundleRow };
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:s12nnt — The record keeps one set of bundle tables in each scope
-function bundleSeen(hold: Hold, sight: Sight, id: string): Seen | null {
+export function bundleSeen(hold: Hold, sight: Sight, id: string): Seen | null {
   if (readReach(hold) === null) return null;
   for (const reach of readReaches(hold)) {
     if (!visible(sight, reach.project)) continue;
@@ -142,13 +143,15 @@ function capturedIn(version: VersionRow): LargeFile | null {
 const holdsBy = (bounds: ExtentBounds): boolean | null =>
   bounds.ok ? (bounds.within === "inside" ? true : null) : false;
 
-// Asks the passage reader where the passage stands in the version.
+type Judged = Pick<PassageRead, "holds" | "bounds">;
+
+// Asks the passage reader where the passage stands in the version, or learns why nothing of it can be cited.
 async function judged(
   reach: Reach,
   reader: PassageReader,
   passage: PassageRef,
   version: VersionRow,
-): Promise<Pick<PassageRead, "holds" | "bounds">> {
+): Promise<Judged | { readonly why: NotCitable["why"] }> {
   const files = version.files;
   const text = (path: string): string | null => {
     const file = files.find((one) => one.path === path);
@@ -158,6 +161,8 @@ async function judged(
     passage,
     Object.freeze({ bundle: version.bundle, version: version.version, files, capture: capturedIn(version), text }),
   );
+  const why = notCitableIn(answer);
+  if (why !== null) return { why };
   const bounds = boundsIn(answer);
   return { holds: holdsBy(bounds), bounds };
 }
@@ -188,10 +193,11 @@ async function newerOf(
     const version = liveVersion(found, writerOf);
     // A newer document awaiting its verdict is not read for the passage either.
     // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-    const read =
+    const judgment =
       heldFor(hold.kernel, document, version.files) === null
         ? await judged(found.reach, reader, { ...passage, document }, version)
-        : { holds: null, bounds: null };
+        : null;
+    const read = judgment === null || "why" in judgment ? { holds: null, bounds: null } : judgment;
     return { newer: Object.freeze({ document, version: version.version, ...read }), historyRead: true };
   }
   return { newer: null, historyRead: later !== null };
@@ -211,7 +217,7 @@ export async function readPassage(
     PassageRead,
     PassageUnknown | PassagesUnreadable | DocumentNotInUse,
     {
-      readonly heldFor?: ForeignCode | UsesUnreadable;
+      readonly heldFor?: ForeignCode | UsesUnreadable | NotCitable["why"];
       readonly newer?: PassageRead["newer"];
       readonly historyRead?: boolean;
     }
@@ -237,6 +243,8 @@ export async function readPassage(
   // A fact already held on the version cited still learns of a newer capture when that version's use is withdrawn.
   if (why !== null) return refuse("document_not_in_use", { heldFor: why, ...(await newer()) });
   const read = await judged(found.reach, reader, passage, judgedVersion);
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  if ("why" in read) return refuse("document_not_in_use", { heldFor: read.why, ...(await newer()) });
   return accept(
     Object.freeze({
       document: passage.document,

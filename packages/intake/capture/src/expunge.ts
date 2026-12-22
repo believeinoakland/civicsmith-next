@@ -58,9 +58,7 @@ type Removing = {
   readonly document: string;
   readonly ground: ExpungeGround;
   readonly reason: string;
-  readonly custodian: string | null;
   readonly hold: HoldAnswer;
-  readonly how: "expunged" | "given_up";
 };
 
 /** The forgetters every package named has registered, in the order named: while one is missing nothing is removed. */
@@ -84,7 +82,7 @@ export function expungeIn(
   ctx: CallContext,
   removing: Removing,
 ): Outcome<Expunged, GroundIncomplete | HoldInPlace | HoldUnknown> {
-  const { document, ground, reason, custodian, hold, how } = removing;
+  const { document, ground, reason, hold } = removing;
   const forget = forgettersOf(state);
   const bundle = document as Id<string>;
   const { record, provenance, fetching } = state.given;
@@ -132,7 +130,7 @@ export function expungeIn(
   const stood = hold.stands === true ? "in_place" : hold.stands === null ? "unknown" : "none";
   const [gone] = runIn(
     tx,
-    sql`INSERT INTO ${GONE} (document, how, ground, by_member, at, hold, reason, custodian) VALUES (${document}, ${how}, ${written(ground)}, ${ctx.caller}, ${state.instant()}, ${stood}, ${reason}, ${custodian}) RETURNING position`,
+    sql`INSERT INTO ${GONE} (document, ground, by_member, at, hold, reason) VALUES (${document}, ${written(ground)}, ${ctx.caller}, ${state.instant()}, ${stood}, ${reason}) RETURNING position`,
   );
   if (holders.length > 0 || waits || removals.length > 0)
     runIn(
@@ -184,9 +182,7 @@ export async function expungeOne(
   let stood = false;
   const done = await askHold(state.given.store, over, (hold) => {
     stood = hold.stands !== false;
-    return state.commit(ctx.caller, (tx) =>
-      expungeIn(state, tx, ctx, { document, ground, reason, custodian: null, hold, how: "expunged" }),
-    );
+    return state.commit(ctx.caller, (tx) => expungeIn(state, tx, ctx, { document, ground, reason, hold }));
   });
   if (!done.ok) return done;
   const seen = (ids: readonly string[]): readonly InformationId[] => ids.flatMap((id) => seenId(state, ctx, id) ?? []);
@@ -267,7 +263,6 @@ export function documentsGone(capturing: Capturing, after: CaptureFeedPosition |
     return {
       position: position as CaptureFeedPosition,
       document: idOf<"INFO">(row.document),
-      how: String(row.how) as Removing["how"],
       ground: json<ExpungeGround>(row.ground),
       by: String(row.by_member) as Actor,
       at: String(row.at) as Instant,

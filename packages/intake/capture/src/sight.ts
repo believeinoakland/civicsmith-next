@@ -14,6 +14,11 @@ import { textOrNull } from "./values.ts";
 export const ownSession = (state: CaptureState, ctx: CallContext): boolean =>
   ctx.class === "interface" && ctx.session !== null && state.given.activeMember(ctx.caller) === true;
 
+/** Throws under the context of a member who is away: it only reads, and nothing is kept, changed or fetched for it. */
+export function mustBePresent(ctx: CallContext): void {
+  if (ctx.away) throw new TypeError("capture: nothing is done in a call made for a member who is away");
+}
+
 /** A document's own row, whoever may see it. */
 export const documentRow = (state: CaptureState, document: string): Row | null =>
   state.row(sql`SELECT * FROM ${DOCUMENT} WHERE document = ${document}`);

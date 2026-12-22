@@ -115,6 +115,14 @@ From the intake contracts (`contracts/integration-contracts-intake.md`, "What ot
 - **Done** (`claude/s-guides-owed`). `slice/guides`: expunging a guide's words, and a missing guide told from none needed. `found/jurisdictions`: the seven guides owed (`vh1bas`).
 - **To do** (`port/integration-below7.md`, "Left open"). `substrate/norms`: a period that starts or ends with an event that was put off (`0sqc31`). `slice/looks`, `intake/capture`, `intake/sources`, `substrate/organisations`: the kind of a lawful demand checked against the profiles (`9vk4q9`). `found/jurisdictions`: a date to confirm a guide by.
 
+From the contracts of content, operations, find, following and inquiry (`contracts/integration-contracts-l45.md`, "Left open"; what still blocks each is in `below/integration-below8.md`):
+
+- **Done** (`claude/s-b8-kernel`). `kernel/ops`, `credentials`: a context for a member who is away, which only reads (`xrdpye`). `kernel/authority`: whether one project is active, and whether one is its creator's alone, asked with no caller. `kernel/record`: a passage that cannot be cited yet, or of a withdrawn observation; a cascade from another team-wide scope. `kernel/store`: a space of derived files for each package. `kernel/grammar`: whether front matter can carry a text.
+- **Done** (`claude/s-b8-sub`). `substrate/ties`: one connection from one end, and a choice that lapses (`jxdmhc`). `obligations`: one occurrence by its key. `time`: expected meetings as the whole team sees them, and the item of an overdue successor (`qq843j`). `entities`: when an entity was registered.
+- **Done** (`claude/s-b8-found`). `found/html-capture`: the reader of listing pages. `found/recognisers`, `jurisdictions`: matchers of amounts, dates, periods and requirements, and how a body is addressed in each legislative system.
+- **Done** (`claude/below8`). `kernel/credentials`, `provenance`, `substrate/ties`: nothing is kept, changed or destroyed for a member who is away. `substrate/analysis`: why a document cannot be cited is passed on. `substrate/obligations`: a recurring duty adopted over a year ago still derives its latest occurrences (`6t0dsw`, `e8d7zz`).
+- **To do**, before the code of the slice that asks. `intake/capture`, `fetch`, `acquisition`: what operations, find and following ask. `slice/case-document`, `publication`, `tool/case-checker`: an observation that relays an unnamed source, and a clean copy that is the file itself. `slice/bias`, `operations`, `publication`, `guides`: which of their bundles have text a search may find.
+
 From the readers (notice `nbp17nm9g`, `../foundations/port/integration-readers3.md`, Left open, item 1):
 
 - **Done** (`claude/below4`). `substrate/analysis`: a workbook's formula that could not be read is found by lint (`formula_unread`), and what it may read is an undetermined input of the workbook's grade.

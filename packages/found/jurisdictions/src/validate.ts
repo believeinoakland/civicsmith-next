@@ -36,6 +36,7 @@ import {
   templateIdRe,
 } from "./checks.ts";
 import { heldWordKeys, wordKey, wordValueOk } from "./languages/words.ts";
+import { addressingKey, addressingOk } from "./legislative.ts";
 import {
   amendingRelations,
   budgetColumns,
@@ -293,12 +294,23 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
 
   // Systems are read first, because floors, file numbers and schemes name them by origin.
   const origins = new Set<Raw>();
+  const addressings = new Map<Raw, string>();
   const noPathHosts = new Map<Raw, Raw>();
   if (own(p, "systems"))
     list("systems", p.systems).forEach((s: Raw, i: Raw) => {
       const at = `systems[${i}]`;
       if (!entry(at, s)) return;
-      fields(at, s, ["origin", "name", "hosts", "path", "links", "republishes", "provenance_stated", "basis"]);
+      fields(at, s, [
+        "origin",
+        "name",
+        "hosts",
+        "path",
+        "links",
+        "republishes",
+        "provenance_stated",
+        "legislative",
+        "basis",
+      ]);
       str(`${at}.origin`, s.origin);
       if (isStr(s.origin)) origins.add(s.origin);
       str(`${at}.name`, s.name);
@@ -318,6 +330,19 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       if (own(s, "republishes") && typeof s.republishes !== "boolean") err(`${at}.republishes`, "value_invalid");
       if (own(s, "provenance_stated") && typeof s.provenance_stated !== "boolean")
         err(`${at}.provenance_stated`, "value_invalid");
+      if (own(s, "legislative")) {
+        const l = s.legislative;
+        const la = `${at}.legislative`;
+        if (!addressingOk(l)) err(la, "value_invalid");
+        else {
+          fields(la, l, ["interface", "client", "basis"]);
+          basis(la, l);
+          // One origin's records are asked for in one way.
+          const key = addressingKey(l);
+          if ((addressings.get(s.origin) ?? key) !== key) err(la, "value_invalid");
+          addressings.set(s.origin, key);
+        }
+      }
       basis(at, s);
     });
   if (own(p, "mixed_hosts"))

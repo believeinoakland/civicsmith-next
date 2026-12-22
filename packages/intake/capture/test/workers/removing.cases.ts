@@ -16,7 +16,6 @@ import {
   holdersOf,
   linksOf,
   newerDocuments,
-  type OriginalKept,
   partsOf,
   passOverCandidates,
   type Redactor,
@@ -80,8 +79,8 @@ const redact = (w: World, document: string, given = {}) =>
     copy: { made: "here", shownElsewhere: "refuse" },
     ...given,
   });
-const approve = (w: World, redaction: string, original: OriginalKept, given = {}, who: CallerName = "ann") =>
-  w.ask(who, approveRedaction, { redaction, original, copyTo: "team", reason: "it is clean", ...given });
+const approve = (w: World, redaction: string, given = {}, who: CallerName = "ann") =>
+  w.ask(who, approveRedaction, { redaction, copyTo: "team", reason: "it is clean", ...given });
 
 /** Marks one arrival of a document as a paid result, as the package that keeps such marks does. */
 async function cut(w: World, who: CallerName, document: string, at?: string, keep: string | null = null) {
@@ -94,7 +93,7 @@ async function cut(w: World, who: CallerName, document: string, at?: string, kee
 
 export const Cases = casesObject({
   // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
-  // canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
+  // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
   "a copy without what was marked is looked at, approved, and is then a document that says what was withheld": async (
     state,
     env,
@@ -106,13 +105,13 @@ export const Cases = casesObject({
     const made = value(await redact(w, document));
     assert.deepEqual([made.copy, made.made, made.heldFrom, made.approved], [copy, "here", "awaiting_scan", null]);
     assert.deepEqual(made.told?.leftOut, ["fonts"]);
-    refusedWith(await approve(w, made.redaction, { original: "limited" }), "copy_not_in_use");
+    refusedWith(await approve(w, made.redaction), "copy_not_in_use");
     w.here.clear.add(copy);
-    refusedWith(await approve(w, made.redaction, { original: "limited" }, {}, "bo"), "not_the_receiver");
-    refusedWith(await approve(w, made.redaction, { original: "limited" }, {}, "cy"), "redaction_unknown");
-    refusedWith(await approve(w, made.redaction, { original: "limited" }, { reason: "" }), "words_malformed");
-    const done = value(await approve(w, made.redaction, { original: "limited" }));
-    refusedWith(await approve(w, made.redaction, { original: "limited" }), "redaction_approved");
+    refusedWith(await approve(w, made.redaction, {}, "bo"), "not_the_receiver");
+    refusedWith(await approve(w, made.redaction, {}, "cy"), "redaction_unknown");
+    refusedWith(await approve(w, made.redaction, { reason: "" }), "words_malformed");
+    const done = value(await approve(w, made.redaction));
+    refusedWith(await approve(w, made.redaction), "redaction_approved");
     const open = await w.heldBy("cy", done.approved?.document ?? "");
     assert.deepEqual(open.redacted, {
       withheld: [{ class: "home_address", reason: "a private person's" }],
@@ -129,7 +128,8 @@ export const Cases = casesObject({
     assert.equal(receipt?.route, "redacted");
     assert.equal(JSON.stringify(receipt).includes("clerk"), false);
     const { redactions } = await w.done("bo", redactionsOf, { document });
-    assert.equal(redactions[0]?.approved?.original, "limited");
+    assert.equal(redactions[0]?.approved?.document, open.document);
+    assert.deepEqual((await w.heldBy("bo", document)).limitedTo, [TIPS]);
   },
 
   // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
@@ -151,9 +151,6 @@ export const Cases = casesObject({
     const same = await w.uploaded("ann", bytesOf("lives at 12 Elm"));
     refusedWith(await redact(w, document, { copy: { made: "by_member", upload: same } }), "copy_unchanged");
     refusedWith(await redact(w, document, { removals: [{ ...REMOVAL, reason: "" }] }), "words_malformed");
-    refusedWith(await approve(w, mine.redaction, { original: "limited" }), "original_open");
-    const off = { original: "off_store", custodian: "the clerk of the team", digest: sha256("other") } as const;
-    refusedWith(await approve(w, mine.redaction, off), "custody_unproven");
     w.here.held.set(sha256("lives at 12 Elm"), "threat_found");
     refusedWith(await redact(w, document), "document_not_in_use");
   },
@@ -211,30 +208,29 @@ export const Cases = casesObject({
     assert.deepEqual(await standing(), []);
   },
 
-  // canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
-  "an original given up for its copy goes as an expunging takes one, and a hold keeps it": async (state, env) => {
+  // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+  "an open original stays as it is beside its copy, and one that may not be held is expunged by itself": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env, { redactor: redactor("12 Elm"), forgetters: ["intake-file-safety"] });
     const document = await brought(w, "lives at 12 Elm");
     const { redaction } = value(await redact(w, document));
     w.here.hold = true;
-    refusedWith(await approve(w, redaction, { original: "destroyed" }), "hold_in_place");
-    w.here.hold = null;
-    refusedWith(await approve(w, redaction, { original: "destroyed" }), "hold_unknown");
-    assert.equal((await w.heldBy("bo", document)).state, "collected");
+    const both = await Promise.all([1, 2].map(() => approve(w, redaction)));
+    assert.deepEqual(both.map((one) => (one.ok ? "approved" : one.code)).sort(), ["approved", "redaction_approved"]);
+    const [done] = (await w.done("bo", redactionsOf, { document })).redactions;
+    const copy = done?.approved?.document ?? "";
+    assert.equal((await w.heldBy("cy", document)).capture, sha256("lives at 12 Elm"));
+    assert.equal((await w.heldBy("cy", copy)).redactedFrom, document);
+    assert.deepEqual(documentsGone(w.capturing, null, 5).gone, []);
     w.here.hold = false;
-    const done = value(await approve(w, redaction, { original: "destroyed" }));
-    assert.equal(done.approved?.original, "destroyed");
-    refusedWith(await w.ask("ann", redactionsOf, { document }), "document_unknown");
+    value(await expunge(w, "bo", document, CONFIDENTIAL));
     assert.deepEqual(w.here.forgotten, [`intake-file-safety ${document}`]);
-    const [gone] = documentsGone(w.capturing, null, 5).gone;
-    assert.deepEqual(
-      [gone?.document, gone?.how, gone?.ground, gone?.remains],
-      [document, "given_up", CONFIDENTIAL, null],
-    );
     await cleared(w);
     assert.equal(await hasFile(w.files, sha256("lives at 12 Elm")), false);
-    assert.equal(await hasFile(w.files, sha256("lives at [removed]")), true);
-    assert.equal((await w.heldBy("cy", done.approved?.document ?? "")).capture, sha256("lives at [removed]"));
+    const left = await w.heldBy("cy", copy);
+    assert.deepEqual([left.capture, left.redactedFrom], [sha256("lives at [removed]"), null]);
   },
 
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
