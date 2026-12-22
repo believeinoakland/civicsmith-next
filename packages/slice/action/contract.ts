@@ -180,8 +180,8 @@ export declare const ACTION_TEAM_TEXTS: readonly TeamText[];
 export type Actions = Branded<object, "Actions">;
 
 /** Answers the case an id names, with its project, where the call may see it, or `null`: one published, or one prepared
- *  for publication in the project named. The composition root makes it from `slice/publication` and
- *  `slice/case-preparation`. */
+ *  for publication in the project named. The composition root makes it from `slice/publication`'s `publishedCases` and
+ *  `slice/case-preparation`'s `preparedCaseSeen`. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type CaseReader = (

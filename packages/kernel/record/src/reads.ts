@@ -16,6 +16,7 @@ import type {
   FeedPosition,
   RecordHold,
   ReleaseEntry,
+  RestrictionEntry,
   Revision,
   StateEntry,
   StateName,
@@ -31,7 +32,6 @@ import {
   inSight,
   query,
   type Reach,
-  restrictionHeld,
   restrictionIn,
   restrictionOf,
   shownTo,
@@ -114,7 +114,8 @@ export function bundleHistory(
     readonly states: readonly StateEntry[];
     readonly branches: readonly Branch[];
     readonly deletion: DeletionEntry | null;
-    readonly release: ReleaseEntry | null;
+    readonly releases: readonly ReleaseEntry[];
+    readonly restrictions: readonly RestrictionEntry[];
     readonly expunged: readonly ExpungedEntry[];
     readonly next: number;
   },
@@ -127,7 +128,6 @@ export function bundleHistory(
   // A restricted bundle's history, a deleted one's included, is seen as the bundle was.
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   if (!visible(ctx.sight, reach.project, restrictionOf(reach, bundle))) return refuse("bundle_unknown");
-  const release = releaseOf(reach, bundle, ctx.sight);
   const [removed] = query(
     reach,
     sql`SELECT * FROM ${DELETIONS} WHERE bundle = ${bundle} AND project IS ${reach.project}`,
@@ -171,7 +171,8 @@ export function bundleHistory(
     states: statesIn(fields).reverse(),
     branches,
     deletion,
-    release,
+    releases: releasesOf(reach, bundle, ctx.sight),
+    restrictions: restrictionsOf(reach, bundle, ctx.sight),
     expunged: expungedOf(reach, bundle),
     next: from + page.length,
   });
@@ -206,21 +207,38 @@ function historyHeld(
   return null;
 }
 
-/** The bundle's release where the reach is, naming only the projects the sight given sees, or `null`. */
+/** The bundle's releases where the reach is, the last first, each naming only the projects the sight given sees. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export function releaseOf(reach: Reach, bundle: string, sight: Sight | null): ReleaseEntry | null {
-  const [row] = query(reach, sql`SELECT * FROM ${RELEASES} WHERE bundle = ${bundle} AND project IS ${reach.project}`);
-  const held = restrictionHeld(reach, bundle);
-  if (row === undefined || held === null) return null;
-  return Object.freeze({
-    bundle: bundle as Id<string>,
-    restrictedTo: shownTo(sight, held) ?? [],
-    ownerOf: row.owner_of === "" ? null : (String(row.owner_of) as Id<string>),
-    by: String(row.by_actor) as Actor,
-    at: String(row.at) as Instant,
-    reason: String(row.reason),
-  });
-}
+const releasesOf = (reach: Reach, bundle: string, sight: Sight | null): readonly ReleaseEntry[] =>
+  query(
+    reach,
+    sql`SELECT l.*, r.projects FROM ${RELEASES} AS l JOIN ${RESTRICTIONS} AS r ON r.bundle = l.bundle AND r.turn = l.turn WHERE l.bundle = ${bundle} AND l.project IS ${reach.project} ORDER BY l.turn DESC`,
+  ).map((row) =>
+    Object.freeze({
+      bundle: bundle as Id<string>,
+      restrictedTo: shownTo(sight, restrictionIn(row.projects)) ?? [],
+      ownerOf: row.owner_of === "" ? null : (String(row.owner_of) as Id<string>),
+      by: String(row.by_actor) as Actor,
+      at: String(row.at) as Instant,
+      reason: String(row.reason),
+    }),
+  );
+
+/** Each time the bundle was restricted after its creation, the last first, naming only the projects the sight sees. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+const restrictionsOf = (reach: Reach, bundle: string, sight: Sight | null): readonly RestrictionEntry[] =>
+  query(
+    reach,
+    sql`SELECT * FROM ${RESTRICTIONS} WHERE bundle = ${bundle} AND project IS ${reach.project} AND by_actor IS NOT NULL ORDER BY turn DESC`,
+  ).map((row) =>
+    Object.freeze({
+      bundle: bundle as Id<string>,
+      restrictedTo: shownTo(sight, restrictionIn(row.projects)) ?? [],
+      by: String(row.by_actor) as Actor,
+      at: String(row.at) as Instant,
+      reason: String(row.reason),
+    }),
+  );
 
 // canon:qa6me6 — An edge is written on the object that depends on its target
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
@@ -327,7 +345,7 @@ export function changesAfter(
   const from = after === null ? 0 : (readPosition(key, after) ?? 0);
   const rows = query(
     reach,
-    statement`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle) WHERE f.position > ${from} AND f.project IS ${reach.project} AND ${inSight(ctx.sight, "f.bundle")} ORDER BY f.position LIMIT ${size}`,
+    statement`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle AND l.turn = r.turn) WHERE f.position > ${from} AND f.project IS ${reach.project} AND ${inSight(ctx.sight, "f.bundle")} ORDER BY f.position LIMIT ${size}`,
   );
   const writerOf = writerReader(hold.kernel);
   const changes = rows.map((row) =>
@@ -346,6 +364,6 @@ export function changesHeld(kernel: Kernel, reach: Reach, from: number, size: nu
   const writerOf = writerReader(kernel);
   return query(
     reach,
-    sql`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle) WHERE f.position > ${from} AND f.project IS ${reach.project} ORDER BY f.position LIMIT ${size}`,
+    sql`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle AND l.turn = r.turn) WHERE f.position > ${from} AND f.project IS ${reach.project} ORDER BY f.position LIMIT ${size}`,
   ).map((row) => changeOf(row, Number(row.position), restrictionIn(row.restricted), writerOf));
 }

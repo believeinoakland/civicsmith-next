@@ -1,5 +1,7 @@
 // The work of a request, step by step: the document fetched, rendered where it must be, filed, and a page's parts. Each
 // step ends in a commit that says what comes next, so that a run stopped anywhere is taken up from the last one.
+
+import type { FormatKey } from "@civicsmith/found-formats";
 import {
   armAttestations,
   type Explained,
@@ -30,18 +32,19 @@ import type {
   NotCaptured,
   NotCapturedReason,
   Purpose,
+  StandingOrder,
   Transport,
   Weighing,
 } from "../contract.ts";
 import { arrivalsAt, keyOf, versionsOf } from "./address.ts";
 import { arrive, askFor, type Filing, fileArrival } from "./filing.ts";
-import { forRequest, keep, nameFiles, type Piece, TERM_MS, unname } from "./keep.ts";
-import { isShell, LARGEST, PAGE_READ_MAX, pageText } from "./kinds.ts";
+import { forRequest, keep, nameFiles, type Piece, readHeld, TERM_MS, unname } from "./keep.ts";
+import { isShell, LARGEST, PAGE_READ_MAX, pageText, shownBy } from "./kinds.ts";
 import { must } from "./outcome.ts";
 import { giveUpParts, isPlanned, type Loaded, type PartsWork, remake, startParts, takeParts } from "./parts.ts";
 import { endRequest, orderFor, requestRow } from "./requests.ts";
 import { documentRow, limitedTo } from "./sight.ts";
-import { type CaptureState, idOf, runIn } from "./state.ts";
+import { type CaptureState, idOf, noteChanged, runIn } from "./state.ts";
 import { ARRIVAL, DOCUMENT, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
 import { type Over, overCode, type Partly, type Taken, takeIn } from "./take.ts";
 import { json, jsonOrNull, textOrNull, written } from "./values.ts";
@@ -247,6 +250,8 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
   const resumed = work.body ?? null;
   const answer = await fetchAddress(state.given.fetching, ctx, order, {
     routes: "any",
+    // canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
+    ...(row.archives === null ? {} : { archive: row.archives as StandingOrder["archives"] }),
     mostBytes: LARGEST,
     answerWithinMs: going.signIn === null ? Math.min(30_000, Math.max(3_000, going.until - state.now())) : 30_000,
     unlessChanged: resumed === null ? (held?.validators ?? null) : null,
@@ -255,6 +260,9 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
   if (!answer.ok) return refusedFetch(step, work, answer);
   if (answer.value.answer === "unchanged") {
     if (held === null) throw new TypeError("capture: a source said unchanged of nothing asked about");
+    const format = await formatHeld(step, held.document);
+    if (format === "files_unavailable") return unavailable(step, work);
+    if (!takes(row, format)) return notTaken(step, format, answer.value.observed.status);
     return saidUnchanged(step, held.document, answer.value);
   }
   const served = answer.value;
@@ -307,6 +315,7 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
       return again(step, left, { reason: "no_answer", status: observed.status });
     return wait(step, left, null, took.why === "interrupted" ? { tries: tries + 1 } : {});
   }
+  if (!takes(row, took.format)) return notTaken(step, took.format, observed.status);
   const found: Found = {
     taken: took.took,
     name: nameOf(observed),
@@ -324,6 +333,29 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
   keepWork(step, { stage: "render", found });
   return "on";
 }
+
+/** Whether the act that asked takes a file of the format found: any, where it names none. */
+// canon:jzd4tr — A sweep names a scope, source constraints, a cadence and a breadth budget
+const takes = (row: Row, format: FormatKey | null): boolean => {
+  const taken = jsonOrNull<readonly FormatKey[]>(row.formats);
+  return taken === null || (format !== null && taken.includes(format));
+};
+
+/** The format of the copy held that the source says is unchanged, asked only where the act takes some alone. */
+async function formatHeld({ state, row }: Step, document: string): Promise<FormatKey | null | "files_unavailable"> {
+  if (row.formats === null) return null;
+  const held = documentRow(state, document);
+  if (held === null) return null;
+  const capture = String(held.capture) as Sha256Hex;
+  const read = async (offset: number, length: number) =>
+    (await readHeld(state, capture, offset, length)) ?? new Uint8Array(0);
+  const shown = await shownBy({ size: Number(held.bytes), read }, textOrNull(held.media_type), Number(held.bytes));
+  return shown === "unreadable" ? "files_unavailable" : shown.format;
+}
+
+/** Ends a look that found a file of a format the act does not take: the file is let go, and nothing is filed. */
+const notTaken = (step: Step, format: FormatKey | null, status: number): "stop" =>
+  ended(step, { ...NOTHING, why: "format_not_taken", format, status });
 
 /** Keeps the work as it stands, still claimed. */
 function keepWork(step: Step, work: Work): void {
@@ -682,6 +714,7 @@ async function saidUnchanged(
       false,
     );
     askFor(tx, document, purposeOf(row), made.onBehalfOf, at);
+    noteChanged(tx, document);
     deriveSoon(state, tx, document);
     look(step, tx, {
       state: "present",
@@ -708,6 +741,7 @@ const NOTHING = {
   until: null,
   statedBytes: null,
   limitBytes: null,
+  format: null,
   target: null,
   tried: [],
   next: [],

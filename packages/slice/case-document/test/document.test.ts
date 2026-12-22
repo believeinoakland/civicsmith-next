@@ -175,6 +175,9 @@ test("facts that are none, or lack a field, or have one of another type or one n
     "previous.findings[1].claim.withheldBy.entry",
     "timeline.weDid[0].source",
     "contradictions[0].sides[1]",
+    "contradictions[0].standing",
+    "contradictions[1].acknowledged.at",
+    "contradictions[2].acknowledged.by",
     "ties[0].signs",
     "previous.findings[0].strength.testimony",
   ];
@@ -187,6 +190,22 @@ test("facts that are none, or lack a field, or have one of another type or one n
     malformedAt((facts: { materials: Facts[] }) => Object.assign(facts.materials[0] as Facts, { note: 1 })),
     "materials[0].note",
   );
+});
+
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+// canon:kz6rn4 — The disclosure is stated and attributed
+test("a contradiction with a record not shown has one side and nothing of the other, and any other standing has both", () => {
+  const change = (item: number, over: Facts) =>
+    malformedAt((facts: { contradictions: Facts[] }) => Object.assign(facts.contradictions[item] as Facts, over));
+  const { contradictions } = everyForm();
+  const [explained, , notShown] = contradictions;
+  assert.equal(change(2, { sides: explained?.sides }), "contradictions[2].sides");
+  assert.equal(change(2, { question: "INQ-2026-0009-hidden" }), "contradictions[2].question");
+  for (const standing of ["in_tension", "explained", "held_irreconcilable"])
+    assert.equal(change(0, { standing, sides: notShown?.sides }), "contradictions[0].sides", standing);
+  assert.equal(change(0, { standing: "resolved" }), "contradictions[0].standing");
+  // Only the standing says that a side is not shown. A second side is never marked so.
+  assert.equal(change(0, { sides: [explained?.sides[0], { notShown: true }] }), "contradictions[0].sides[1].at");
 });
 
 // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against

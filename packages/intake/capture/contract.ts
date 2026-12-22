@@ -8,6 +8,7 @@
 // `kernel/record` carries that answer. It alone holds the captured files; the bytes leave it through `rawFiles` only,
 // which that one package is given. It lives in the corpus, and every read is answered under the call's sight.
 
+import type { FormatKey } from "@civicsmith/found-formats";
 import type {
   ArchiveRefusal,
   MemberCorrupt,
@@ -47,7 +48,10 @@ import type {
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
+  ConfidentialReader,
   ContributeReader,
+  EveryProjectReader,
+  JoinedReader,
   NotASession,
 } from "@civicsmith/kernel-authority";
 import type { SigningKey } from "@civicsmith/kernel-credentials";
@@ -151,11 +155,13 @@ import {
   fileOnItsOwn as fileOnItsOwnImpl,
   finishUpload as finishUploadImpl,
   flagForRedaction as flagForRedactionImpl,
+  handOver as handOverImpl,
   heldAt as heldAtImpl,
   heldCaptures as heldCapturesImpl,
   heldDocument as heldDocumentImpl,
   heldSuggestions as heldSuggestionsImpl,
   limitedDocuments as limitedDocumentsImpl,
+  limitToProjects as limitToProjectsImpl,
   linksOf as linksOfImpl,
   linkVerdicts as linkVerdictsImpl,
   observationsOf as observationsOfImpl,
@@ -190,7 +196,15 @@ import {
 } from "./src/expunge.ts";
 import { filesArrived as filesArrivedImpl } from "./src/feed.ts";
 import { adjacentFrontier as adjacentFrontierImpl, linkFrontier as linkFrontierImpl } from "./src/frontier.ts";
-import { arrivalsOf as arrivalsOfImpl, transportOf as transportOfImpl } from "./src/held.ts";
+import {
+  arrivalsOf as arrivalsOfImpl,
+  broughtByMember as broughtByMemberImpl,
+  documentFacts as documentFactsImpl,
+  factsChanged as factsChangedImpl,
+  heldDocuments as heldDocumentsImpl,
+  stillWaiting as stillWaitingImpl,
+  transportOf as transportOfImpl,
+} from "./src/held.ts";
 import {
   CAPTURE_REQUEST_ID as CAPTURE_REQUEST_IDImpl,
   INFORMATION_ID as INFORMATION_IDImpl,
@@ -199,6 +213,11 @@ import {
 import { CAPTURE_ITEMS as CAPTURE_ITEMSImpl } from "./src/items.ts";
 import { UPLOAD_PART_BYTES as UPLOAD_PART_BYTESImpl } from "./src/keep.ts";
 import { CAPTURE_LIMITS as CAPTURE_LIMITSImpl } from "./src/kinds.ts";
+import {
+  heldInConfidence as heldInConfidenceImpl,
+  registerRestingReader as registerRestingReaderImpl,
+  whoMayOpen as whoMayOpenImpl,
+} from "./src/limited.ts";
 import { CAPTURE_READINGS as CAPTURE_READINGSImpl } from "./src/readings.ts";
 import {
   admitImported as admitImportedImpl,
@@ -261,9 +280,10 @@ export type KnownDemand = (kind: string) => boolean;
  *  own space of the files the system derives from them (`kernel/store`'s `derived`); its holds on ops, the record, the
  *  scheduler and the catalog of what is put before members, bound with `CAPTURE_ITEMS`; the handles of provenance, fetch and the log of
  *  looks; the edge kind of a link the source made (`substrate/ties`' `links_to`); the readers of the contribute
- *  capability, of active members, of a project's owners, of an address's origin system and of the systems there are;
- *  the maker of redacted copies, `null` where the runtime has none; the packages that keep something of a document and
- *  must forget it when it goes (`registerDocumentForgetter`); the clock and the randomness. */
+ *  capability, of active members, of who has joined a project, of a project's owners, of every project, of an address's
+ *  origin system and of the systems there are; the maker of redacted copies, `null` where the runtime has none; the packages that keep something of a document and
+ *  must forget it when it goes (`registerDocumentForgetter`); the packages that keep what may rest on a document by
+ *  something other than an edge of the record (`registerRestingReader`); the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:ddhejm — Three storage roles: the record, blobs and bulk
 export type CaptureStart = {
@@ -280,12 +300,15 @@ export type CaptureStart = {
   readonly linksTo: EdgeKind;
   readonly contribute: ContributeReader;
   readonly activeMember: ActiveMemberReader;
+  readonly joined: JoinedReader;
   readonly owners: ProjectReader;
+  readonly everyProject: EveryProjectReader;
   readonly systemOf: SystemOfAddress;
   readonly systemKnown: KnownSystem;
   readonly demandKnown: KnownDemand;
   readonly redactor: Redactor | null;
   readonly forgetters: readonly PackageName[];
+  readonly resting: readonly PackageName[];
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -294,7 +317,8 @@ export type CaptureStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what capture is given; registers with the record the edge kind of `corroborateCopy`, its mechanical
- *  operations, its checks and who may open a limited document to the team (`openToTeam`); registers the producers of
+ *  operations, its checks, who may open a limited document to the team (`openToTeam`) and who may limit an open one
+ *  (`limitToProjects`); registers the producers of
  *  `CAPTURE_ITEMS`; registers with fetch, provenance and the log of looks the one reader of acts of the kind `request`
  *  (`registerNamedRequests`); gives the log the links and the adjacency channels of its frontier (`linkFrontier`,
  *  `adjacentFrontier`); registers the consumers `capture-continue`, `capture-derive` and `capture-clear`; provides
@@ -588,10 +612,16 @@ export type NotCapturedReason =
   | RenderUnavailable
   | RenderEmpty;
 
+/** The file is of a format that the act which asked for it doesn't take (`StandingOrder.formats`), or of one that can't
+ *  be told. */
+// canon:jzd4tr — A sweep names a scope, source constraints, a cadence and a breadth budget
+export type FormatNotTaken = "format_not_taken";
+
 /** Nothing was captured, and the attempt is recorded: why, as `intake/fetch` says it, or that all there was is an
  *  application's shell; and what goes with that code (`null` for what does not): the source's reason, the failure's,
  *  the host's hold, the redirect's or the browser's; its status, until when to wait, the size stated
- *  and the limit, and where a refused redirect led; each route tried; and what could be done next, the lightest
+ *  and the limit, the format of a file that is not taken (`null` beside `format_not_taken` for one that can't be told),
+ *  and where a refused redirect led; each route tried; and what could be done next, the lightest
  *  first. */
 // canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
 // canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
@@ -607,12 +637,14 @@ export type NotCaptured = {
     | "drive_shell"
     | ApplicationShell
     | OverLimit
+    | FormatNotTaken
     | FilesUnavailable;
   readonly reason: NotCapturedReason | null;
   readonly status: number | null;
   readonly until: Instant | null;
   readonly statedBytes: number | null;
   readonly limitBytes: number | null;
+  readonly format: FormatKey | null;
   readonly target: string | null;
   readonly tried: readonly Tried[];
   readonly next: readonly NextStep[];
@@ -667,7 +699,9 @@ export type PageAs = "as_served" | "as_seen";
  *  `collected`, is seen by every member whatever project it was captured for, and is never limited to projects: where
  *  the record holds the same bytes only in a document that is, they are filed as though they were new, and nothing
  *  tells of the other. A look is recorded in the same commit, for a document or for the address; one that brought
- *  nothing in names the project the member was working in and no other. The answer waits some seconds at most, and what
+ *  nothing in names the project the member was working in and no other, and is shown to who sees that project. Where the
+ *  member was working in none, it is shown to the whole team: the address, when it was tried and who tried, which the
+ *  screen says before the member captures. The answer waits some seconds at most, and what
  *  is not done by then goes on by itself.
  *
  *  A capture signed in asks the source nothing outside this call, so the answer waits for as long as the call may run,
@@ -675,6 +709,7 @@ export type PageAs = "as_served" | "as_seen";
  *  no more of the source, such as an archive's files, goes on by itself. Admitted to a session of a member who holds
  *  contribute; its effect outside the record cannot be taken back. */
 // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+// canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 // canon:229tgk — What limits the system's own fetching limits nothing about what the store may contain
 // canon:vf1q2f — Material that serves no request and no live investigation is still admissible
 // canon:0tz3ns — No bias statement changes what may be captured or released
@@ -701,10 +736,18 @@ export const captureAddress: Op<
 
 /** What another package's act asks captured: the address; the act that directs it, whose owner answers fetch what it
  *  covers; the authority the look is recorded under; how a page is captured; the weighing, `null` where no member gave
- *  one; what the capture is for; and whether a public archive is asked, `team_setting` unless a member chose otherwise
- *  as they set the act up. */
+ *  one; what the capture is for; whether a public archive is asked to save the address, `team_setting` unless a member
+ *  chose otherwise as they set the act up; and what follows.
+ *
+ *  `formats`: the formats the act takes, `null` for any. A file of another, or of one that can't be told, is not filed
+ *  (`FormatNotTaken`): it is judged by its structure, whatever its name says, on the whole file as it came, before a
+ *  page is rendered, and is then let go. Where the source says that what is held is unchanged, the copy held is judged
+ *  so. `archives`: whether the address may be asked of a web archive where the publisher fails, by the act's own count
+ *  of its failures, in place of `intake/fetch`'s, which counts everybody's: so by which route a look was answered tells
+ *  nothing of another's looks. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
+// canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
 export type StandingOrder = {
   readonly address: string;
   readonly directedBy: DirectingAct;
@@ -713,6 +756,8 @@ export type StandingOrder = {
   readonly weighing: Weighing | null;
   readonly purpose: Purpose;
   readonly archiveSave: ArchiveSaveChoice;
+  readonly formats: readonly FormatKey[] | null;
+  readonly archives: "may" | "not_yet";
 };
 
 /** Takes the handle, the call's context and a standing order, and captures the address as `captureAddress` does, for
@@ -1060,8 +1105,8 @@ export type UploadOpen = {
   readonly until: Instant;
 };
 
-/** Material that says it was published at an address, or was fetched in the member's own browser, is not limited to
- *  projects. */
+/** Material that was fetched, that says it was published at an address, or that was fetched in the member's own browser,
+ *  is not limited to projects. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type PublicNotLimited = "public_not_limited";
 /** Why material cannot be limited to the projects named. */
@@ -1303,13 +1348,16 @@ export type OpeningTells =
   | "files";
 
 /** One document limited to projects: its id; the projects it is limited to that the call sees; who brought it in and
- *  when; whether the caller may open it now; and what opening it tells. */
+ *  when; who holds it, and so may open it or hand it on (`handOver`), `null` once they have left the team, when nobody
+ *  can; whether the caller may open it now; and what opening it tells. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export type LimitedDocument = {
   readonly document: InformationId;
   readonly limitedTo: readonly Id<string>[];
   readonly receivedBy: Actor;
   readonly at: Instant;
+  readonly holder: Actor | null;
   readonly mayOpen: boolean;
   readonly tells: readonly OpeningTells[];
 };
@@ -1327,16 +1375,20 @@ export const limitedDocuments: Op<
 
 /** The document is open to the team. */
 export type NotLimited = "not_limited";
-/** The caller is not the member who brought it in. */
+/** The caller is not the member who holds it: the one who brought it in, or the one it was handed to since; or it is an
+ *  archive, and they do not hold every limited document that a file of it is held as, or no longer see one. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export type NotTheReceiver = "not_the_receiver";
 
 /** Takes documents and a reason, and opens each to the whole team, an archive with every limited document that a file
  *  of it is held as, answering each by itself. It is opened too where the record holds the same bytes open elsewhere:
- *  both documents stand, and the later repeats the earlier (`digestsOf`). It is never limited again. Admitted to the
- *  member who brought it in, in their session, and to nobody else: once they have left, the members of its projects
- *  still read it and nobody opens it. */
+ *  both documents stand, and the later repeats the earlier (`digestsOf`). Admitted to the member who holds it, in their
+ *  session, and to nobody else: once they have left without handing it on (`handOver`), the members of its projects
+ *  still read it and nobody opens it. An archive is not opened while another member holds a limited file of it, whose
+ *  bytes would open with it, until that one opens the file or hands it back. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export const openToTeam: Op<
   { readonly documents: readonly string[]; readonly reason: string },
   readonly ItemOutcome<{ readonly opened: readonly InformationId[] }, DocumentUnknown | NotLimited | NotTheReceiver>[],
@@ -1344,10 +1396,122 @@ export const openToTeam: Op<
   "authored"
 > = openToTeamImpl;
 
+/** The member named can't hold the document: it is the caller, or is no active member of the team, or has joined none of
+ *  the projects that it, or something that would go with it, is limited to that the caller sees. What is limited to
+ *  other projects than the rest is handed on first, by itself, to a member of those. */
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+export type CannotHold = "cannot_hold";
+
+/** Takes limited documents, another member of a project each is limited to, and a reason, and hands each to that member,
+ *  who from then on stands in the caller's place: that member alone can open it to the team, hand it on, or let it go to
+ *  an outside security company. The files cut from it that the caller holds and sees go with it, those still to be cut
+ *  included, and so do the limited redacted copies made from any of them. It answers each by itself, and the giver takes nothing
+ *  back. Who brought it in stays as it is, and so does who may read it. Admitted to the member who holds it, in their
+ *  session. */
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+// canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
+export const handOver: Op<
+  { readonly documents: readonly string[]; readonly to: Actor; readonly reason: string },
+  readonly ItemOutcome<
+    { readonly handed: readonly InformationId[] },
+    DocumentUnknown | NotLimited | NotTheReceiver | CannotHold
+  >[],
+  ArgumentsMalformed | NotASession | WordsMalformed,
+  "authored"
+> = handOverImpl;
+
+/** Takes the handle, and returns the reader `kernel/authority` asks before a member is deactivated: how many pieces of
+ *  confidential material that member holds. An archive is one piece with the files cut from it that they hold. */
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+export const heldInConfidence: (capturing: Capturing) => ConfidentialReader = heldInConfidenceImpl;
+
+/** Whether the caller could open a limited document to the team now, and whom to ask who can: the member who holds it,
+ *  or, for whoever holds an archive a file of which they do not, the member who holds that; or `nobody` once that one
+ *  has left the team, or where it is a file that the caller may not see. */
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+// canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
+export type MayOpen = { readonly caller: boolean; readonly ask: Actor | "nobody" };
+
+/** Takes the handle, the call's context and a document, and returns who may open it, or `null` where it is open; or
+ *  refuses. A file cut from an archive is judged as the document it is. For `intake/file-safety`, which sends limited
+ *  material to an outside company only as that member asks. */
+// canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
+export const whoMayOpen: (
+  capturing: Capturing,
+  ctx: CallContext,
+  document: Id<string>,
+) => Outcome<MayOpen | null, DocumentUnknown> = whoMayOpenImpl;
+
+/** A document named is limited to projects already; the items name it. */
+export type LimitedAlready = "limited_already";
+/** Another member brought in as well a document named, or a file or a redacted copy that would be limited with it, or
+ *  another document that one of these was cut or made from; the items name it. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export type BroughtByAnother = "brought_by_another";
+/** Something outside those projects may rest on a document named, on a file cut from it or on a redacted copy made from
+ *  any of them. It is said alike whether the member sees what rests on it, doesn't, or it can't be told: the items name
+ *  only what they see, and where they name nothing, nothing more is said. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export type RestsElsewhere = "rests_elsewhere";
+
+/** Takes documents that are open to the team, projects and a reason, and limits them all to the members of those
+ *  projects, or none: each with every file cut from it and every open redacted copy made from any of them, whoever made
+ *  the copy, all of which the caller then holds. A copy that is limited already stays as it is. To anyone else they are
+ *  from then on as documents not held, and what was made of them follows by the record's feed.
+ *
+ *  Refused where one of them, or what it was cut or made from, was published (`PublicNotLimited`) or was brought in by
+ *  another member too (`BroughtByAnother`); where one, a file or a copy included, is another member's to hold since it
+ *  was handed on (`NotTheReceiver`); where the team holds its bytes openly in a document that is none of them, whose
+ *  readers would lose nothing (`HeldOpenly`); and while something outside those projects rests on one: a bundle of the
+ *  record that cites it by an edge, a hidden project's included, or what `registerRestingReader`'s readers name. The
+ *  answer says that others may already have read what was limited, for the screen to say so. Admitted to the member who
+ *  brought it in, or the one it was handed to since, in their session. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const limitToProjects: Op<
+  { readonly documents: readonly string[]; readonly projects: readonly string[]; readonly reason: string },
+  { readonly limited: readonly InformationId[]; readonly othersMayHaveRead: true },
+  | ArgumentsMalformed
+  | NotASession
+  | WordsMalformed
+  | DocumentUnknown
+  | LimitedAlready
+  | NotTheReceiver
+  | LimitRefused
+  | BroughtByAnother
+  | HeldOpenly
+  | RestsElsewhere,
+  "authored"
+> = limitToProjectsImpl;
+
+/** Takes documents and the projects they are to be limited to, and answers the ids of what of one package's own rests on
+ *  any of them and is seen by somebody who sees none of those projects: a norm whose text one of them states, a published
+ *  case that carries one; or `null` when that can't be told. An edge of the record needs no saying here. It is asked in
+ *  the transaction that limits them, and awaits nothing; a throw reads as `null`. It judges no sight: capture names to
+ *  the member only what they see. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export type RestingReader = (
+  documents: readonly Id<string>[],
+  within: readonly Id<string>[],
+) => readonly Id<string>[] | null;
+/** The package's reader of what rests on a document is already registered. */
+export type RestingReaderRegistered = "resting_reader_registered";
+/** The package is not one of `CaptureStart.resting`. */
+export type RestingReaderUnexpected = "resting_reader_unexpected";
+/** Takes the handle, a package's name and the reader that package offers, and registers it; there is one for each. While
+ *  any package named in `CaptureStart.resting` has registered none, whether something rests on a document can't be told,
+ *  and nothing is limited once it was open (`RestsElsewhere`). */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const registerRestingReader: (
+  capturing: Capturing,
+  owner: PackageName,
+  reader: RestingReader,
+) => Outcome<true, RestingReaderRegistered | RestingReaderUnexpected> = registerRestingReaderImpl;
+
 // ---- what the record holds of a document ----
 
-/** How a publisher's copy stands beside the one held, as the package that looks for changes last found it: `null`
- *  where nobody has looked. `unwatchable` is an address that serves only an application's shell. */
+/** How a publisher's copy stands beside the one held, as the package that looks for changes last told it: `null` where
+ *  nobody has looked, and also where a project alone has and found it the same, which is that project's to tell. `unwatchable` is an address that serves only an application's shell. */
 // canon:e395cv — An information item's source status
 // canon:32mpwv — A publisher's withdrawal is a separate axis from the lifecycle state
 // canon:ah7554 — A shell with stable bytes and absent content is "unwatchable", and a check on a shell grades no change
@@ -1418,6 +1582,65 @@ export const heldDocument: Op<
   ArgumentsMalformed | DocumentUnknown,
   "look"
 > = heldDocumentImpl;
+
+/** Takes the handle, the call's context and at most 200 documents, more being a defect that throws, and returns what
+ *  `heldDocument` answers of each, in the order given, `null` for one it refuses. */
+export const heldDocuments: (
+  capturing: Capturing,
+  ctx: CallContext,
+  documents: readonly Id<string>[],
+) => readonly (HeldDocument | null)[] = heldDocumentsImpl;
+
+/** What is told of a document with no sight applied: its name; its address, and whether that was cut back; its state;
+ *  whether it is set aside; when it entered; and every project it is limited to, `null` for one that is open. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export type DocumentFacts = {
+  readonly document: InformationId;
+  readonly name: string | null;
+  readonly address: string | null;
+  readonly addressCut: boolean;
+  readonly state: InformationState;
+  readonly setAside: boolean;
+  readonly entered: Instant;
+  readonly limitedTo: readonly Id<string>[] | null;
+};
+
+/** Takes the handle and at most 200 documents, more being a defect that throws, and returns the facts of each, in the
+ *  order given, `null` for one not held. It answers still while a document is being removed, when a
+ *  `DocumentForgetter` asks. Internal: it applies no sight, and what it tells is shown to nobody by itself. For the
+ *  packages that index documents, or that keep acts by address. */
+export const documentFacts: (
+  capturing: Capturing,
+  documents: readonly Id<string>[],
+) => readonly (DocumentFacts | null)[] = documentFactsImpl;
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the documents of which
+ *  something changed by no write to their bundle: a name or an address cut back, a new word on how the source stands, a
+ *  second sighting, a setting aside or a restoring; and those limited to projects or opened to the team since they were
+ *  taken in, which the record's own feed says too, with every other change. A document stands once, at its last change.
+ *  A reader keeps its own position. Internal: it applies no sight. */
+// canon:g38qjw — The change feed is emitted from the first version
+export const factsChanged: (
+  capturing: Capturing,
+  after: CaptureFeedPosition | null,
+  limit: number,
+) => {
+  readonly changed: readonly { readonly position: CaptureFeedPosition; readonly document: InformationId }[];
+  readonly next: CaptureFeedPosition | null;
+} = factsChangedImpl;
+
+/** Takes the handle and at most 200 documents, more being a defect that throws, and returns how many of them still wait
+ *  for a member: held at `collected`, not set aside, and no repeat of an earlier document, which is no item to review
+ *  (`heldCaptures`); or `null` when that can't be read. Internal: it applies no sight, and counts for the act that
+ *  brought them in. */
+// canon:53wxrc — A sweep's breadth budget is part of its ratified definition and has three parts
+export const stillWaiting: (capturing: Capturing, documents: readonly Id<string>[]) => number | null = stillWaitingImpl;
+
+/** Takes the handle, an address and an instant, and returns whether a document held at that address came by a member's
+ *  own act made since: naming the address, there and then or for later, or bringing in a file they say is from there. An
+ *  act is dated when it was asked, so what was asked for before and captured since is none; nor is anything an
+ *  assistant's run, a sweep, a watch, a named request or something followed brought in. Internal: it applies no sight. */
+export const broughtByMember: (capturing: Capturing, address: string, since: Instant) => boolean = broughtByMemberImpl;
 
 /** Takes a document, a position (or `null`) and a limit, and answers the documents the call may see that repeat it, as
  *  `digestsOf` says, newest first, whatever has become of any of them. Admitted to a member's session and to the
@@ -1862,7 +2085,8 @@ export const classifyLink: Op<
 > = classifyLinkImpl;
 
 /** Answers whether an address was watched from one instant to another with no change found, or `null` when that cannot
- *  be told. It is never asked of a document whose address was cut back, which is no link's target. */
+ *  be told. The verdict is told to every reader of the page, so what answers reads only the watches made for the whole
+ *  team. It is never asked of a document whose address was cut back, which is no link's target. */
 // canon:c3bj1m — Contemporaneity is established by four routes, strongest first
 export type WatchedReader = (address: string, from: Instant, to: Instant) => boolean | null;
 /** A watched reader is already registered. */
@@ -2566,8 +2790,8 @@ export type DocumentExpunged = {
 };
 
 /** Who may be told that a document still holds bytes removed elsewhere, as `CAPTURE_ITEMS` says: the member who brought
- *  it in; or, once they have left, the owners of the projects it is limited to, or for an open one the
- *  administrators. */
+ *  it in, or of a limited one who holds it now (`handOver`); or, once they have left, the owners of the projects it is
+ *  limited to, or for an open one the administrators. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export type HolderTold = { readonly member: Actor } | { readonly ownersOf: readonly Id<string>[] } | "administrators";
@@ -2680,7 +2904,8 @@ export const holdersOf: (
 ) => readonly { readonly document: InformationId; readonly tell: HolderTold }[] = holdersOfImpl;
 
 /** Removes what one package holds of a document, given the open transaction, which it joins, the document, the ground
- *  of the removal and the member whose act it is. It awaits nothing; a throw undoes the whole removal. */
+ *  of the removal and the member whose act it is. It awaits nothing; a throw undoes the whole removal. What the
+ *  document was is still answered here while it is called (`documentFacts`). */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type DocumentForgetter = (tx: Transaction, document: Id<string>, ground: ExpungeGround, by: Actor) => void;

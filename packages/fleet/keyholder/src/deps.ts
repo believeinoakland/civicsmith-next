@@ -12,6 +12,7 @@ import type {
   KeyStoreAt,
   NotRegistered,
   OtherProvider,
+  ProgramSignInName,
   ProviderId,
   ProviderRow,
   ProviderUnavailable,
@@ -134,6 +135,26 @@ export type PlaceObject = {
   give(ticket: Fields, key: string): Promise<{ readonly ok: true } | Refused<KeyGiveCode>>;
 };
 
+/** One sign-in in a provider's own program, kept by an object of its own. `owner` is a digest of all that opens its files.
+ *  What it answers is still sealed. */
+export type ProgramSignInObject = {
+  begin(signIn: ProgramSignInName, owner: string, takesCode: boolean): Promise<{ readonly ticket: string | null }>;
+  give(
+    signIn: ProgramSignInName,
+    ticket: string,
+    code: string,
+  ): Promise<{ readonly ok: true } | Refused<"ticket-unknown" | "ticket-lapsed" | "token-malformed">>;
+  /** Whether a code waits to be taken and whether files are kept, or `null` for a sign-in that is not there. */
+  state(): Promise<{ readonly code: boolean; readonly files: boolean } | null>;
+  /** The code, given once, or `null`. */
+  takeCode(owner: string): Promise<string | null>;
+  /** The files, `sealed` being `null` before any were kept, or `null` for a sign-in that is not this owner's. */
+  lend(owner: string): Promise<{ readonly sealed: string | null } | null>;
+  /** Keeps files in place of those before, and says whether there was a sign-in of this owner's to keep them for. */
+  keep(owner: string, sealed: string): Promise<boolean>;
+  end(): Promise<void>;
+};
+
 /** What reaching anything outside takes. */
 export type Outside = {
   readonly fetch: (request: Request) => Promise<Response>;
@@ -159,4 +180,5 @@ export type Deps = {
   readonly connection: (name: ConnectionName) => ConnectionObject;
   readonly testKey: (name: TestName) => TestKeyObject;
   readonly place: (name: StorePlace) => PlaceObject;
+  readonly programSignIn: (name: ProgramSignInName) => ProgramSignInObject;
 } & Outside;

@@ -26,10 +26,11 @@ import type {
   GiveForm,
   Keyholder,
   KeyholderLimit,
+  ProgramReturned,
   ProviderId,
   Receipt,
 } from "@civicsmith/fleet-keyholder";
-import type { ProgramId, ProviderPrograms, SignInRef } from "@civicsmith/fleet-provider-programs";
+import type { ProgramId, ProviderPrograms, ProviderWords, SignInRef } from "@civicsmith/fleet-provider-programs";
 import type { Ability, AiPart, NotRated, PartResult, PassMarks } from "@civicsmith/found-ai-gate";
 import type {
   CustodyReader,
@@ -82,7 +83,7 @@ import {
   startAiAccounts as startAiAccountsImpl,
   suggestionsReader as suggestionsReaderImpl,
 } from "./src/start.ts";
-import { wayLimits as wayLimitsImpl } from "./src/words.ts";
+import { doubtfulWords as doubtfulWordsImpl, wayLimits as wayLimitsImpl } from "./src/words.ts";
 
 // ---- ids and names ----
 
@@ -180,7 +181,7 @@ export type ConnectWay =
 export type PlanSignIn =
   { readonly by: "program"; readonly program: ProgramId } | { readonly by: "keyholder"; readonly provider: ProviderId };
 
-/** How a sign-in ends: the provider's page shows a code the person pastes; they type a code Civicsmith shows into that
+/** How a sign-in ends: the provider's page shows a code, which the person gives by the form; they type a code Civicsmith shows into that
  *  page; the page is all there is; the provider sends the browser back; the browser ends on an address that shows
  *  nothing, which they give by the form; or there is no page, and they enter a token in the form. */
 // canon:723ygz — To connect your own subscription, open the provider's sign-in page, sign in and approve
@@ -192,6 +193,13 @@ export type SignInEnd = "code_pasted" | "code_shown" | "page_only" | "returned" 
  *  and nothing for the rest. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export const wayLimits: (way: ConnectWay) => readonly KeyholderLimit[] = wayLimitsImpl;
+
+/** Takes what a plan is signed in to by, and returns the words of its provider's own that leave a doubt whether the plan
+ *  may be used so, in the order shown: each as it stands, with its page and the day it was read. Every screen that
+ *  offers the plan shows them, as a quotation, before the member connects. Empty where no such words are known. Nothing
+ *  here is refused for them. */
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+export const doubtfulWords: (signIn: PlanSignIn | null) => readonly ProviderWords[] = doubtfulWordsImpl;
 
 /** One of a provider's terms that bind who connects: the document, the words quoted, the page, the day read, and the
  *  day it takes effect where that is still to come. It is reading a member may open or not. No answer, refusal or
@@ -953,8 +961,9 @@ export type SignInId = Branded<string, "SignInId">;
 
 /** What the member is shown to sign in: how it ends; the provider's page to open, `null` where a token is entered; the
  *  code to type there, where it asks for one; the form for what they are to give, where it is given by one; and when it
- *  lapses. What a form or a returning browser brought ends at the page that calls `finishSignIn`, or carries the
- *  keyholder's own code of why nothing came of it. */
+ *  lapses. What a form or a returning browser brought ends at the page that calls `finishSignIn` with what the
+ *  keyholder says came (`Returned`, or `ProgramReturned` for a provider's program), or carries the keyholder's own code
+ *  of why nothing came of it. */
 // canon:723ygz — To connect your own subscription, open the provider's sign-in page, sign in and approve
 export type SignInShown = {
   readonly signIn: SignInId;
@@ -1008,11 +1017,13 @@ export type SignInAbsent = "sign_in_absent";
 /** The sign-in lapsed before it was finished; the member begins again. */
 export type SignInLapsed = "sign_in_lapsed";
 
-/** What ends a sign-in: in a provider's program, the sign-in and the code its page gave, `null` where it gives none;
- *  with the keyholder, the connection and the receipt that the browser brought back from it (`Returned`), which stand
- *  for the token and open nothing. */
+/** What ends a sign-in: in a provider's program, the sign-in alone, or, where a code was given by the form, the
+ *  program's own name for it that the browser brought back (`ProgramReturned`); with the keyholder, the connection and
+ *  the receipt the browser brought (`Returned`), which stand for the token and open nothing. No code comes here. */
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 export type SignInBrought =
-  | { readonly signIn: SignInId; readonly code: string | null }
+  | { readonly signIn: SignInId }
+  | { readonly inProgram: ProgramReturned["signIn"] }
   | { readonly connection: ConnectionName; readonly receipt: Receipt };
 
 /** What became, with the provider, of what an account presented and does no more: there was nothing; the provider
@@ -1025,8 +1036,8 @@ export type AtProvider = "nothing" | "withdrawn" | "lapses" | "may_stay";
  *  does, so a plan that lapsed or was retired since the sign-in began takes no new account; `before` is what became of
  *  what an account connected again presented. The token stays with the provider's program or the keyholder: a member's
  *  own serves only their own work. A receipt is taken only here, in the session of whoever began, so one led into
- *  finishing another's sign-in connects nothing. The code is used once and kept nowhere. Asked again after a stop, it
- *  goes on. A session's act. */
+ *  finishing another's sign-in connects nothing. While a code the page gives has not come by the form, the sign-in waits.
+ *  Asked again after a stop, it goes on. A session's act. */
 // canon:dzdc69 — Copy the code the provider's page shows you, paste it, and connect with it
 // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder

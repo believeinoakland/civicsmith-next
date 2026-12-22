@@ -103,6 +103,9 @@ async function signedIn(w: World) {
   return { fay, login, signIn: { login, chargeShown: null } };
 }
 
+/** What an act says that takes every format, and whose looks have not failed. */
+const ANY = { formats: null, archives: "not_yet" } as const;
+
 export const Cases = casesObject({
   // canon:mqs8ht — A failed supporting file is recorded as failed
   // canon:61jach — A rendered capture's completeness is stated apart from its grade
@@ -114,7 +117,13 @@ export const Cases = casesObject({
     await w.capture("bo", `${SITE}/other`);
     stand(w, "sweep", "SWEEP-1", "bo");
     slowPage(w, 4);
-    const order = { address: PAGE, directedBy: SWEEP, look: { kind: "sweep", act: SWEEP.act }, ...LATER } as const;
+    const order = {
+      address: PAGE,
+      directedBy: SWEEP,
+      look: { kind: "sweep", act: SWEEP.act },
+      ...LATER,
+      ...ANY,
+    } as const;
     const outcome = value(await captureUnder(w.capturing, await w.as("scheduler"), order));
     if (outcome.outcome !== "captured") assert.fail(outcome.outcome);
     const { document } = outcome;

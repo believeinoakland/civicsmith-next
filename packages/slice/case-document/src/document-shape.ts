@@ -591,14 +591,26 @@ const lens: Shape<BiasManifest> = object({
   ),
 });
 const side: Shape<CarriedSide> = object({ at: cite, says: text });
-const contradiction: Shape<DisclosedContradiction> = object<DisclosedContradiction>({
+type BothSides = Exclude<DisclosedContradiction, { readonly standing: "not_shown" }>["sides"];
+const bothSides: Shape<BothSides> = (value, at) => {
+  if (!Array.isArray(value) || value.length !== 2) return at;
+  const other = isRow(value[1]) && has(value[1], "notCarried") ? object({ notCarried: yes }) : side;
+  return side(value[0], `${at}[0]`) ?? other(value[1], `${at}[1]`);
+};
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+const oneSide: Shape<readonly [CarriedSide]> = (value, at) =>
+  Array.isArray(value) && value.length === 1 ? side(value[0], `${at}[0]`) : at;
+// canon:kz6rn4 — The disclosure is stated and attributed
+const disclosed = {
   findings: list(text),
-  sides: (value, at) => {
-    if (!Array.isArray(value) || value.length !== 2) return at;
-    const other = isRow(value[1]) && has(value[1], "notCarried") ? object({ notCarried: yes }) : side;
-    return side(value[0], `${at}[0]`) ?? other(value[1], `${at}[1]`);
-  },
+  acknowledged: object({ by: credit, at: moment }),
   publisherSays: orNull(text),
+};
+const contradiction: Shape<DisclosedContradiction> = tagged<DisclosedContradiction, "standing">("standing", {
+  in_tension: object({ ...disclosed, standing: word("in_tension"), sides: bothSides }),
+  explained: object({ ...disclosed, standing: word("explained"), sides: bothSides }),
+  held_irreconcilable: object({ ...disclosed, standing: word("held_irreconcilable"), sides: bothSides }),
+  not_shown: object({ ...disclosed, standing: word("not_shown"), sides: oneSide }),
 });
 const person: Shape<NamedPerson> = object({
   name: text,

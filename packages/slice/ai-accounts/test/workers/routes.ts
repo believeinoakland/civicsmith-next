@@ -2,7 +2,7 @@
 // keeps what its contract says and answers its codes; a case changes what the provider does. Neither has a provider
 // behind it, and no token of any is made.
 import type { ConnectionName, Keyholder, Receipt } from "@civicsmith/fleet-keyholder";
-import type { Holder, ProviderPrograms, SignInId } from "@civicsmith/fleet-provider-programs";
+import { type Holder, type ProviderPrograms, programCatalog, type SignInId } from "@civicsmith/fleet-provider-programs";
 
 /** What stands for a secret no table, answer or log may hold in the clear. */
 export const PLANTED = "sk-planted-0123456789";
@@ -14,12 +14,19 @@ const neverAsked = (): never => {
   throw new Error("this package asks no provider for an answer");
 };
 
+const giveForm = (name: string) => ({
+  action: "https://keyholder.example.org/give",
+  ticket: `ticket of ${name}`,
+  ticketField: "ticket",
+  givenField: "given",
+});
+
 type FinishCode = Extract<Awaited<ReturnType<ProviderPrograms["finishSignIn"]>>, { readonly ok: false }>;
 type OpenCode = Extract<Awaited<ReturnType<ProviderPrograms["openSignIn"]>>, { readonly ok: false }>;
 type OutCode = Extract<Awaited<ReturnType<ProviderPrograms["signOut"]>>, { readonly ok: false }>;
 
 export function fakePrograms(clock: Clock) {
-  const signIns = new Map<string, { member: string; holder: string; program: string; isIn: boolean }>();
+  const signIns = new Map<string, { member: string; holder: string; program: string; waits: boolean; isIn: boolean }>();
   const does = {
     opens: null as OpenCode | null,
     finishes: null as FinishCode | null,
@@ -28,7 +35,8 @@ export function fakePrograms(clock: Clock) {
     saysOut: true,
     codeToType: null as string | null,
   };
-  const heard: string[] = [];
+  const endsByCode = (program: string) =>
+    programCatalog.find((one) => one.program === program)?.signInEnds === "code-pasted";
   let made = 0;
   const of = (ref: { readonly signIn: string; readonly member: string; readonly holder: string }) => {
     const held = signIns.get(ref.signIn);
@@ -40,22 +48,25 @@ export function fakePrograms(clock: Clock) {
       if (does.opens !== null) return does.opens;
       made += 1;
       const [signIn, holder] = [`sign-in-${made}`.padEnd(22, "0"), `${PLANTED}-holder-${made}`.padEnd(43, "0")];
-      signIns.set(signIn, { member, holder, program, isIn: false });
+      const waits = endsByCode(program);
+      signIns.set(signIn, { member, holder, program, waits, isIn: false });
       return {
         ok: true,
         signIn: signIn as SignInId,
         holder: holder as Holder,
         page: "https://north.example.com/sign-in",
         codeToType: does.codeToType,
+        give: waits ? giveForm(signIn) : null,
         lapses: iso(clock.now() + 10 * MINUTE),
       };
     },
     finishSignIn: async ({ code, ...ref }) => {
+      if (typeof code === "string") return { ok: false, code: "code-by-form" };
       const held = of(ref);
       if (held === undefined) return { ok: false, code: "sign-in-unknown" };
-      heard.push(`finish ${code}`);
       if (held.isIn) return { ok: false, code: "sign-in-finished" };
       if (does.finishes !== null) return does.finishes;
+      if (held.waits) return { ok: false, code: "code-needed" };
       held.isIn = true;
       return { ok: true };
     },
@@ -69,7 +80,11 @@ export function fakePrograms(clock: Clock) {
       return { ok: true, programSignedOut: does.saysOut };
     },
   };
-  return { client, does, heard, signIns };
+  /** The person sends the code of a sign-in, or of each there is, by the form. */
+  const gave = (signIn?: string) => {
+    for (const [name, held] of signIns) if (signIn === undefined || name === signIn) held.waits = false;
+  };
+  return { client, does, gave, signIns };
 }
 
 type BeginCode = Extract<Awaited<ReturnType<Keyholder["begin"]>>, { readonly ok: false }>;
@@ -93,12 +108,6 @@ export function fakeKeyholder(clock: Clock) {
     ends: "returned" as "returned" | "address-pasted",
   };
   let receipts = 0;
-  const form = (connection: string) => ({
-    action: "https://keyholder.example.org/give",
-    ticket: `ticket of ${connection}`,
-    ticketField: "ticket",
-    givenField: "given",
-  });
   const client: Keyholder = {
     version: async () => ({ ok: false, code: "keyholder-absent" }),
     begin: async ({ connection, provider, way }) => {
@@ -107,11 +116,11 @@ export function fakeKeyholder(clock: Clock) {
       if (held !== undefined && held.provider !== provider) return { ok: false, code: "other-provider" };
       connections.set(connection, { provider, way, connectedAt: held?.connectedAt ?? null, waiting: null });
       const lapsesAt = iso(clock.now() + 15 * MINUTE);
-      if (way === "entered") return { ok: true, lapsesAt, way, give: form(connection) };
+      if (way === "entered") return { ok: true, lapsesAt, way, give: giveForm(connection) };
       const page = "https://north.example.com/authorize";
       return does.ends === "returned"
         ? { ok: true, lapsesAt, way, page, ends: "returned", give: null }
-        : { ok: true, lapsesAt, way, page, ends: "address-pasted", give: form(connection) };
+        : { ok: true, lapsesAt, way, page, ends: "address-pasted", give: giveForm(connection) };
     },
     confirm: async ({ connection, receipt }) => {
       if (does.confirms !== null) return does.confirms;

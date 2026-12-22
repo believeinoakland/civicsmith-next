@@ -178,14 +178,17 @@ export const REMOVED = table({
   ],
 });
 
-/** The projects a team-wide bundle's sight is restricted to, written at its creation and never changed: one row per
- *  restricted bundle, the projects as a JSON list. A bundle with no row is seen as its scope is. */
+/** The projects a team-wide bundle's sight is restricted to, as a JSON list: one row for each time it was restricted,
+ *  numbered by `turn` and never changed. One made with the bundle names nobody, since the bundle's first version does;
+ *  one made of a bundle already held names the member, the instant and the reason. It stands until the release of its
+ *  own turn, and a bundle is restricted again only once it was released, so one at most stands. A bundle with none
+ *  standing is seen as its scope is. */
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const RESTRICTIONS = table({
   name: "restrictions",
   mode: "append-only",
-  key: ["bundle"],
+  key: ["bundle", "turn"],
   purge: "clear",
   exportClass: "exported",
   bundleColumn: "bundle",
@@ -194,17 +197,26 @@ export const RESTRICTIONS = table({
       step: 1,
       statements: (t) => [sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, projects TEXT NOT NULL)`],
     },
+    {
+      step: 2,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN turn INTEGER NOT NULL DEFAULT 1`,
+        sql`ALTER TABLE ${t} ADD COLUMN by_actor TEXT`,
+        sql`ALTER TABLE ${t} ADD COLUMN at TEXT`,
+        sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`,
+      ],
+    },
   ],
 });
 
-/** A restricted bundle's release to the team: one row, never removed, so a release is never undone. It names the
- *  project the releasing owner owns (the empty text where its type's judge let the member release it), the member, the
+/** A restricted bundle's release to the team: one row for each, never removed, with the turn of the restriction it
+ *  ended. It names the project the releasing owner owns (the empty text where its type's judge let the member release it), the member, the
  *  instant and the reason. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const RELEASES = table({
   name: "releases",
   mode: "append-only",
-  key: ["bundle"],
+  key: ["bundle", "turn"],
   purge: "clear",
   exportClass: "exported",
   bundleColumn: "bundle",
@@ -215,6 +227,7 @@ export const RELEASES = table({
         sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, owner_of TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
       ],
     },
+    { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN turn INTEGER NOT NULL DEFAULT 1`] },
   ],
 });
 

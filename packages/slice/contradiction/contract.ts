@@ -88,11 +88,11 @@ import type {
 } from "@civicsmith/slice-content";
 import type {
   ClaimMissing,
+  ConclusionMade,
   ConclusionStands,
   Inquiries,
   LegKey,
   LegUncitable,
-  OwnConclusion,
   PersonUnacknowledged,
   QuestionAside,
   QuestionDivided,
@@ -1385,7 +1385,7 @@ export declare const concludeCandidate: Op<
     readonly drafted: DraftMark | null;
     readonly turnedOut: TurnedOut;
   },
-  { readonly candidate: CandidateId; readonly seen: Seen; readonly conclusion: AsData<OwnConclusion> },
+  { readonly candidate: CandidateId; readonly seen: Seen; readonly conclusion: AsData<ConclusionMade> },
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing
@@ -1721,8 +1721,8 @@ export type ToDisclose = {
 );
 /** One page of a finding's conflicts, at most 200, each a duty not resolved or a conflict held irreconcilable; the
  *  position to read the next page after, or `null` at the end, so that their number never stops a case; and `whole`,
- *  `false` where any of this page could not be read. It is read again then, and a case published without it says that
- *  some could not be read. */
+ *  `false` where any of this page could not be read. It is read again then: one that wasn't read is one not disclosed, so
+ *  no case is signed until it is. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 export type Disclosures = ContradictionPage<ToDisclose> & { readonly whole: boolean };
 /** Takes the handle, the context of the publishing member's call, the project that publishes, a question and the

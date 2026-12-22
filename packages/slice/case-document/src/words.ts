@@ -343,7 +343,21 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "The copy's file has SHA-256 {copy}, which is of that file's bytes and only informs. The picture is verified by its pixels: {pixels}.",
   "thinking.never_relied_on":
     "The publisher opened these. They are the project's thinking and not evidence, and no finding of this case rests on them.",
-  "contradiction.not_carried": "The other side is in a document this case does not carry. Nothing more is said of it.",
+  // canon:kz6rn4 — The disclosure is stated and attributed
+  "contradiction.in_tension": "In tension, not yet resolved.",
+  "contradiction.explained":
+    "Explained, not yet shown: a member said how both sides can be so, and nothing in the record shows it yet.",
+  // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
+  "contradiction.held_irreconcilable":
+    "Held irreconcilable by the team: it holds that both sides are well supported, and chose neither.",
+  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  "contradiction.not_shown":
+    "Highlighted: what this bears on rests on a side in conflict with a record not shown here. The record and who holds it are not named.",
+  "contradiction.not_carried":
+    "The other side is in the team's record, and this case does not carry it. Nothing more is said of it.",
+  // canon:g2hjvc — The disclosure reaches one level, and says so
+  "contradiction.one_level":
+    "This reaches one level: what each finding claims, and what each thing it rests on directly points at, in the versions this case fixes. A contradiction deeper than that is not looked for here.",
   // canon:renb8p — Recreating is not endorsing
   "check.what_it_shows": "Recreating is not endorsing: it shows the case intact and consistent, not true.",
   // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
@@ -372,7 +386,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.edition_deleted":
     "Edition {edition}, the one before this, was published and has since been deleted from the team's copy for cause. {ground} Entry {entry} of the docket of case {case}, dated {on}, says so. The SHA-256 of its signed text: {document}",
   // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
-  "deleted.court_order": "A court ordered it deleted.",
+  "deleted.court_order": "A court order required that it, or something it carried, be deleted.",
   "deleted.unlawful_to_hold": "It carried material that is unlawful to possess.",
   // canon:bas156 — Published case
   "label.day": "{day} (UTC)",
@@ -580,6 +594,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.citation": "Evidence: {citation}",
   "label.lens_fingerprint": "Fingerprint of the statements in force (SHA-256): {sha256}",
   "label.contradiction": "Contradiction {number}, bearing on {findings}",
+  "label.acknowledged": "Acknowledged by {credit} at {at}.",
   "label.side": "One side, at {at}: {says}",
   "label.other_side": "The other side, at {at}: {says}",
   "label.publisher_says": "The publisher says: {words}",

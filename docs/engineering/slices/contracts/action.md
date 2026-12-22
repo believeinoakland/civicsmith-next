@@ -82,7 +82,7 @@ None found. Survey G's one near question, a hold against an expunging, was settl
 ## What other packages must offer or change
 
 **Must change first, for part of the code**
-- **The case reader** (`CaseReader`, given at start by the root): from a project and a case's id, whether the call may see it. `slice/publication` (`publishedCases`) answers for a published one; `slice/case-preparation`'s `preparedCases` for a prepared one, but as an op that answers pages. It needs a read by the case's id, for whoever has joined; anyone else can't see the prepared case and holds the project.
+- **The case reader** (`CaseReader`, given at start by the root): from a project and a case's id, whether the call may see it. `slice/publication` (`publishedCases`) answers for a published one; `slice/case-preparation`'s `preparedCases` for a prepared one, but as an op that answers pages. A read by the case's id, for whoever has joined, was added when this landed: `preparedCaseSeen`. Anyone else can't see the prepared case and holds the project.
 - **`slice/case-signing`** (its branch): `registerOpenRequests` asks by draft and wants each reply's answer in words; `openRequestsFor` takes the findings and answers claim by claim. The root turns the draft into its findings, and the words are the catalog's. `HoldsReader` is `publicationHeld` with the project and the case.
 - **`slice/steps`**: a way to start a step inside this package's commit, when a request is started for it. Until then the step must have been started (`step_not_started`), and the screen does so first.
 - **`slice/network`**: a week of entries and dates alone writes no bundle, so it isn't counted as work (`mdtadz`). It needs a slot, or a read of `actionsChangedAfter`, as `steps.md` asks for steps.
@@ -91,8 +91,7 @@ None found. Survey G's one near question, a hold against an expunging, was settl
 
 **Smaller**
 - `substrate/policies`: nothing changes; the root registers `ownSendingCheck` there as `team_sending`.
-- `substrate/obligations`: its comment on `stateKnownOn` and `arisingIn` names `slice/action`; the reader is `slice/plans`.
-- `kernel/store`: the comment on `expunge` says that such removals are found among the tombstones; each package tells its own by a feed.
+- `substrate/obligations` (the reader of `stateKnownOn` and `arisingIn` is `slice/plans`) and `kernel/store` (each package tells of its removals under a hold by a feed): both comments were put right when this landed.
 - `slice/projects`: `projectSkeleton`'s third part is `projectActions` here.
 - `slice/docket`: a mark of pressure on a filing is a To-do for a hold here once read; nothing is asked of it.
 - `slice/guides`: outcome words in `after` are `ReplyOutcome`.
