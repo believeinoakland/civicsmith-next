@@ -1,6 +1,8 @@
-# Integration: how AI accounts connect, first stage
+# Integration: how AI accounts connect
 
-22 December 2026, branch `claude/ai-routes`. Merged: `claude/s-keyholder` (`43be341`), `claude/s-provider-programs` (`2e7616d`), then `origin/main` (`f104b07`), which holds `slice/ai-accounts`' code. The next stage changes that package, on `claude/s-ai-routes`.
+22 December 2026, branch `claude/ai-routes`, in two stages. The second is at the end; where it differs from the first, the second holds.
+
+**First stage.** Merged: `claude/s-keyholder` (`43be341`), `claude/s-provider-programs` (`2e7616d`), then `origin/main` (`f104b07`), which holds `slice/ai-accounts`' code.
 
 ## How it was checked
 
@@ -49,3 +51,56 @@
 ## For the coordinator to decide
 
 **Who gives the keyholder its route for a pasted key?** *Recommended:* the next stage, contract first, in `fleet/keyholder` as well as `slice/ai-accounts`, since the two sides of the exchange must agree. *Tradeoff:* the keyholder gains a second job and a credential, against a key that the main program sees on its way. The next stage's brief names only `slice/ai-accounts`, so it must be told.
+
+---
+
+# Second stage: `slice/ai-accounts` on both routes
+
+Merged: `claude/s-ai-routes` (`eadc194`), with no conflict, then `origin/main` (`7eb13c4`), with one conflict in the root `tsconfig.json`: both sides' references are kept (77, each once). `pnpm install` left the merged lockfile as it was.
+
+## Changed here
+
+- **`dist/ai-list`, test fixtures only** (`test/workers/support.ts`): `signIn` for `signInEnds`, `checks` inside each plan, and `moves`, as `ai-routes-port.md` foresaw.
+- **`kernel/credentials`, comments only:** seven citations of `1yvbjm` take its present title.
+
+## How it was checked
+
+- The whole tree type-checks: 77 of 78 tasks at once, and `dist/ai-list` after its fixtures were mended.
+- `dist/ai-list`'s 48 tests and `kernel/credentials`' 131 pass. They were run because both packages were changed here.
+- `slice/ai-accounts`' tests were not run again: one branch alone changed it, and `ai-routes-port.md` states that they pass. `ci` runs them against main.
+- Biome is clean on `dist/ai-list`. No citation is stale in the six packages concerned.
+- **Still true: no provider was signed in to, and no gateway, keyholder or program host was reached.** Every outside party is a stand-in.
+
+## What does not work yet
+
+- **Nobody can connect by pasting a key,** and no installed site may offer the test of an unlisted AI: both answer `key_store_unavailable` or wait for the browser's own route to the keyholder. Entering a key in Cloudflare's dashboard works.
+- **ChatGPT sign-in connects nobody** until an installation is registered (`mcrxm7`, with Bob).
+
+## Text to add to the harvest map §6 item above
+
+> `slice/ai-accounts` uses both routes, for items 332 to 335 and 344 (decided by the session under Bob's delegation). (k) *The secret that opens a sign-in in a provider's program is sealed by `kernel/credentials`.* It is not the provider's token. *Tradeoff:* losing the seal key means signing in again. (l) *A reference to a secret is checked and handed on, never opened by the main program.* *Tradeoff:* a store that can't add a secret to a call can't be used. (m) *A federated account is named by the deployment, for the team or one project.* *Tradeoff:* no member connects one as their own. (n) *Calls that go out together may each carry the opening statement* (`pc2n6f`). *Tradeoff:* it may be said more than once, against a call going out without it. (o) *Each call hands back which connecting it used,* so that a late report about an old key doesn't stop the new one. *Tradeoff:* `slice/assistant` and `fleet/agent` must carry that number. (p) *A use switched off on one account passes to the next account, after the first* (`avjdqm`); the member is asked where the payer changes. *Tradeoff:* the work may cost another payer, who has agreed to it. (q) *The team's account is available past a project's limit without a separate opt-in* (`avjdqm`, `mpg6yx`). *Tradeoff:* the team pays for more, within its own limits and budgets. (r) *A member's ranking orders their own accounts one by one, and others' by owner only.* *Tradeoff:* less choice, against overriding the order an owner declared. (s) *An account that is down ends the search, and the member is asked* (`236385`). *Tradeoff:* a wait, against a payer changing unasked. (t) *An organization with terms of its own is a plan of its own in the list.* *Tradeoff:* more plans to keep. (u) *The list's format stays `/1`,* since none was ever published. The rest stands in `ai-routes-port.md`.
+
+To tell Bob, not to ask: the words of the opening statement are in `packages/slice/ai-accounts/src/openings.ts`, and he may change them.
+
+## Canon folds that go with it, not made here
+
+| Entry | Change |
+|---|---|
+| `avjdqm` | Decisions (p) and (q) |
+| `b0zwn2` | Say who reads a reference and who passes a key, after `mwzw51` |
+
+## Left for other packages, beside the first stage's table
+
+| Package | Change | Why not made here |
+|---|---|---|
+| `fleet/keyholder` | A route that takes a pasted key from the browser into Cloudflare's store, for an account and for a test's key | A new contract, and a credential able to write to that store |
+| `fleet/ai-tester` | `start` takes `withKey` and answers a form | Waits for that route |
+| `slice/ai-accounts`, `dist/ai-list` | One result shape from the gate to the list: "The next unit" in `integration-ai-tests.md` | Not small. It waited for this branch and can now begin |
+| `fleet/provider-programs` | A way to end a sign-in whose `holder` is gone. A deactivated member's sign-in stays there, sealed and closed to everyone | A change of its contract |
+| `slice/assistant`, `fleet/agent` | Hand `connecting` back with each call's count and trouble; send the opening statement first and report it; call the provider directly for a federated account; report `signed-out` and an ended connection as `credential_refused` | Not written on this contract yet |
+| Composition root | The page at `RETURN_TO` calls `finishSignIn` with the connection and receipt, in the member's session | Not written yet |
+| `kernel/credentials` | `replaceSecret` has no user now | To be kept or dropped by its owner |
+
+## For the coordinator to decide
+
+Still the first stage's question, now for a unit of its own: **who builds the keyholder's route for a pasted key?** *Recommended:* one worker, contract first, over `fleet/keyholder`, `slice/ai-accounts` and `fleet/ai-tester`. *Tradeoff:* as stated above.

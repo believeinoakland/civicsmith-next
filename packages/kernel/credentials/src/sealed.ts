@@ -186,7 +186,7 @@ const sessionOpen = (cr: Credentials, session: SessionId): boolean =>
 /** Whether the call may use the member's own secret now: it is that member's session, or an AI credential minted for
  *  them delivers it, and neither, nor the credential's run, has ended since the call was admitted. The scheduler acts
  *  for no one, so the purpose that names it answers for that use. Not for use inside a transaction. */
-// canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+// canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 // canon:szpcqh — A member is never deleted
 function callersOwn(cr: Credentials, ctx: CallContext, member: Actor): boolean {
   if (ctx.class === "interface") return ctx.caller === member && ctx.session !== null && sessionOpen(cr, ctx.session);
