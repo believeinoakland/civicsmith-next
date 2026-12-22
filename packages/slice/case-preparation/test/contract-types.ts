@@ -76,7 +76,7 @@ export const someHour: Extract<CaseFault, { readonly check: "hour_told" }>["hour
 
 /** Nobody is told, by a field or a count, that a contribution's author left the team. */
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
-export const shownOfACredit: Same<keyof CreditShown, "for" | "mine" | "chosen" | "asked"> = true;
+export const shownOfACredit: Same<keyof CreditShown, "for" | "mine" | "chosen" | "last" | "asked"> = true;
 export const answeredOfAsking: Same<keyof Answers<typeof askForCredits>, "asked" | "withheld"> = true;
 /** A member asked is given no project, and gives none. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -135,12 +135,14 @@ export const owed: (file: OwedFile) => Parameters<typeof readOwedFile>[3] = (fil
 // @ts-expect-error a plain code is branded where it crosses
 export const late: ForeignCode = "calculation_differs" satisfies LateDisclosureCode;
 
-/** Nobody is credited by name without the name, nor named at a level that names nobody. */
+/** By name is by handle: the act takes the level, and no name with it. */
 // canon:31kwke — Attribution level
-// @ts-expect-error a name is required
-export const unnamed: CreditChosen = { level: "name" };
-// @ts-expect-error the team's level names nobody
-export const named: CreditChosen = { level: "team", name: "A. Member" };
+export const byHandle: CreditChosen = { level: "name" };
+// @ts-expect-error no name is typed
+export const typedName: CreditChosen = { level: "name", name: "A. Member" };
+/** A level is chosen for one edition, and is never said to be carried from another. */
+// canon:9xr2xx — Choose how I am named for my observation in a case
+export const inForce: Same<keyof NonNullable<CreditShown["chosen"]>, "level" | "name" | "at"> = true;
 
 /** What could not be told is never held, and gives no cause. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
