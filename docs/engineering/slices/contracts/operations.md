@@ -1,6 +1,6 @@
 # Contract of `slice/operations`
 
-Written 22 December 2026 (harvest map §6 items 309-313; survey C §1, §2.4, §3-§5, §7). Contract only, type-checked; no test run. "Old" is the read-only repository.
+Written 22 December 2026 (harvest map §6 items 309-313; survey C §1, §2.4, §3-§5, §7). Brought up to date the same day, before its code (items 340-367; `contract-inquiry-operations-port.md`). Contract only, type-checked; no test run. "Old" is the read-only repository.
 
 **In short.** A member asks that a document's address be watched, names a document to be fetched, or drafts a sweep of listing pages that an owner of its project puts in force. The system then fetches what those acts name and nothing else, as the member behind each, and records every look: the same, changed, gone, moved, held back, or what it could not tell and why. An administrator can pause all of it.
 
@@ -11,12 +11,12 @@ Written 22 December 2026 (harvest map §6 items 309-313; survey C §1, §2.4, §
 2. A changed source goes on reading as changed until a member takes the new version as the one to compare with (`raxyqd`). They are told once for each new version, not at each look.
 3. Bytes that differ, where nobody can tell what moved, are reported and flagged as a difference (`vv9nz7`, `6c70ab`).
 4. A sweep stops while its project is closed, and says so; it outlives its ratifier's ownership (Bob, K1094; `d43k4p`, `wsngq2`).
-5. When the member behind an act leaves, it pauses until another takes it over (`zk9t2b`). That an owner takes over a sweep is one of the three details in Bob's open question `qwt7vb1b2`: provisional.
+5. When the member behind an act leaves, it pauses until another takes it over; for a sweep, any contributing member of its project (`zk9t2b`; Bob, item 357 (c)). Taking it over ratifies nothing: the owner's ratification stands (`wsngq2`).
 6. Members are told of every sweep condition that needs a look (Bob, K1036 (8)): the five of `phyj1j`.
 7. Only an owner of the project sets a watch's own frequency, with a reason (Bob, K1019; `fbs21p`). So a watch made for no project follows what the document is: daily for a list, weekly for anything else.
-8. A site that offers only `http` cannot be watched, requested or swept (`f79d4s`; Bob's open question `qepzek48a`): provisional.
+8. A site that offers only `http` can be watched, requested and swept; what comes in says that the connection was unprotected, and is graded no higher than an archive's copy (`f79d4s`; Bob, item 348 (b)). Fetch refuses it until its change merges.
 9. A page that moves out of a sweep's scope, or off a named request's hosts, is not followed, and its target is shown (`vvbs2x`, `dmsfv8`).
-10. A file no scanner can clear leaves the look "held out of use", never changed and never unchanged (`57ccjg`, Bob's open question `qt5nee3gx`): provisional.
+10. A file no scanner can clear leaves the look "held out of use", never changed and never unchanged, and no member puts it into use (`57ccjg`; Bob, item 357 (b)).
 
 **Decided by the session, with the tradeoff**
 11. **Each project watches an address by a watch of its own,** and the team by one of no project. One project's frequency, last day or stopping never touches another's, and nobody is told of the other. *Tradeoff:* the canon speaks of one frequency for each address (T1). Two owners may set different ones, and the document's own list of observations shows both. *For:* one owner cannot slow another's watch, and no answer tells of a hidden project.
@@ -24,7 +24,7 @@ Written 22 December 2026 (harvest map §6 items 309-313; survey C §1, §2.4, §
 13. **A member's "check now" works though the watch is stopped or fetching is paused,** but not after its last day (`068rfb`: "no look is written for it") nor for a closed address (16): it is their own act and presents as them. *Tradeoff:* a pause for cost does not bind members.
 14. **Any member who can see an act can stop it,** with no capability and without having joined the project (`0fbxqg`: "stopping breadth is never refused"). *Tradeoff:* an administrator who only sees a discoverable project can stop its watches. Every stop is in the history, and starting again needs a member of the project.
 15. **Whoever last wrote, ratified or took over an act stands behind it,** and its fetches present as them. *Tradeoff:* a member who corrects a teammate's request becomes the one the sites see. The screen should say so before they save.
-16. **Expunging a document stops every watch and request that would fetch it again,** in any project, and tells the member behind each. So does giving an original up for its redacted copy. The address is then closed to every watch, request and sweep, "check now" included, until a member captures it again by their own act. *Tradeoff:* an owner may lose a watch they wanted. Otherwise the next look would bring back what may not be held. Where the document was limited to projects, only acts judged against it stop, and nothing says so to others.
+16. **Expunging a document stops every watch and request that would fetch it again,** in any project, and tells the member behind each. A redacted copy closes nothing, since the original stays (item 351 (c)). The address is then closed to every watch, request and sweep, "check now" included, until a member's own act, asked for since, brings a document in there. *Tradeoff:* an owner may lose a watch they wanted. Otherwise the next look would bring back what may not be held. Where the document was limited to projects, only acts judged against it stop, and nothing says so to others.
 17. **A member who left and is reactivated** has their paused acts run again without a take-over. *Tradeoff:* nobody confirms it, against asking the same person twice.
 18. **A watch follows its address wherever it moves,** and says where (`9jg1bq`: "compared there"). Requests and sweeps do not (9).
 19. **A document cannot be watched without a public address.** One drawn from an upload is watched at the address its giver stated, and compared with the uploaded file.
@@ -44,8 +44,12 @@ Written 22 December 2026 (harvest map §6 items 309-313; survey C §1, §2.4, §
 33. **A link is "watched throughout" only by a watch made for the whole team,** for the same reason. *Tradeoff:* a project's own watching does not raise the verdict.
 34. **A "check now" never lengthens the interval,** and any change, removal, refusal or look that could not tell returns it to where it starts.
 35. **Setting a project's proposal aside needs a member who has joined it,** as taking it up does.
+36. **A list read only in part is watched for its substance alone,** and says so (`602wa6`), so that an entry nobody read isn't told as gone. *Tradeoff:* a new entry in a very long list may be reported as a difference nobody can name.
+37. **An address is open again by an act asked for after it was closed,** a member's own upload said to be from there included. *Tradeoff:* a capture asked for before the removal doesn't open it.
+38. **A document can't be limited to projects while a watch or request outside them is judged against it** (`72kdx3`). *Tradeoff:* the member stops those they see first, and of others is told only that something may rest on it. The other choice, stopping them in the same act, would end a colleague's watch with no word, since telling them would tell of the document.
+39. **A search finds a request by its title and description, and a sweep by its title,** where the reader sees the act. *Tradeoff:* its addresses and terms are found on its page alone.
 
-**Truly Bob's:** none new. Three of his open questions touch this contract (5, 8, 10) and stand as they are.
+**Truly Bob's:** none. The three questions this contract waited on are answered (5, 8, 10).
 
 ## Choices, with tradeoffs
 
@@ -66,50 +70,36 @@ Written 22 December 2026 (harvest map §6 items 309-313; survey C §1, §2.4, §
 
 ## What other packages must offer or change
 
-**Blocks the implementation**
-- **`intake/capture`**
-  - `StandingOrder` states the formats an act takes (`null` for any), and `NotCaptured.why` gains the refusal. Today everything fetched is filed, so a sweep's format would file what it does not want.
-  - How many of the given documents still wait for a member (at `collected`, not set aside), `null` when unreadable: a sweep's backlog. `heldCaptures` lists by member and project, for a session.
-  - A document's address, and whether it is limited, read with no sight, so that expunging one finds the watches of its address in every project; and whether a member's own capture of an address was made since an instant.
-  - `StandingOrder` says whether a web archive may be asked, on the act's own count of failures in place of fetch's, which counts every act's: otherwise a look's route tells of another's failures.
-  - `HeldDocument.source`: `null` where nobody has looked *or a project alone has, and found it the same*. The comment only.
-  - `WatchedReader`: its verdict is told to every reader of the page, so what fills it reads team watches alone. The comment only.
-- **`intake/fetch`**: the figures of the archive fallback as it is set, for the act's own count.
-- **`intake/acquisition`**: for a call of the scheduler's class, how a document is watched (`DocumentProfile.kind.watching`) and whether its list could not be read. `textOf` admits a member and the assistant alone.
-- **A reader of listing pages**: links with their text, feed items and sitemap entries, with bounds. `found/html-capture`'s scan gives links with no text, and capture's `linksOf` neither has the text nor admits the scheduler. *Recommend:* an additive, pure reader in `found/html-capture`, over the bytes file safety gives (`readForUse`).
-- **`kernel/authority`**: whether one project is active, asked with no caller. `ProjectLister` needs the scheduler's call, and `Running` is told to members too.
+**Done since the first round.** `intake/capture`: `StandingOrder.formats` and `archives`, `format_not_taken`, `stillWaiting`, `documentFacts`, `broughtByMember`, and both comments. `kernel/authority`: `activeProjectReader`; a watch covers addresses and requests. `intake/acquisition`'s contract: `kindsTold`, with a list read only in part. `found/html-capture`: `readListing`. The ids (`a7ncz0`). `slice/projects`' contract: whether a project is closed (`standingReader`).
 
-**Blocks a part**
-- **`kernel/authority`**: `WatchPause` names what a member follows and a policy. It should name watched addresses and named requests too. One reader is registered for each kind, so the composition root joins `standingBehind(…, "watch")` with that of `slice/following`; no code changes there.
-- **`kernel/provenance`**: the comment of `DirectedByRequest`: a watched address too. No code.
-- **The grammar of ids (`a7ncz0`)**: `WATCH`, `NREQ` and `SWEEP`, opaque.
-- **The package that keeps a project's stage**: whether a project is closed. Until then no sweep runs.
+**What still blocks the code**
+
+| Package | What | For |
+|---|---|---|
+| `intake/fetch` | the figures of the archive fallback as set (`fallbackFigures`), and `http` where a site offers no better (`f79d4s`). Both are written on `claude/s-fetch-browser`, not merged | `archive-fallback`, `StandingOrder.archives`; an address that offers only `http` |
+| `intake/acquisition` | its code: `kindsTold`, `compareCaptures` | every look that brought new bytes; how often a watch looks |
+| `intake/file-safety` | its code: `readForUse` | listing pages |
+
+Until then these can be written: the three acts, their history, proposals, the pause, the due list, who takes over, closing an address, and looks that found equal bytes, a removal, a move or a refusal.
+
+**Blocks a part, and not the start:** `slice/projects`' code: until its reader is registered no sweep runs, nor a watch that stands for an investigation.
+
+**In this package's code:** decode a page's bytes with `found/formats-container`'s `decodeText` before `readListing`; a sweep whose page is an index of sitemaps reads no document from it (`vvbs2x`). `stillWaiting` takes 200 documents at a time, and a ceiling may be 1,000.
+
+**Has no owner:** the monthly figure of the larger machines (`hgsrwd`), which `browser.md` leaves to this package. Nothing here knows how long a container was awake: fetch, file safety and the document readers each start their own, and the entry is in none of this package's groups. *Recommend:* a small package or op where administrators see what the copy uses, with a reader from each package that starts one. No screen or act here waits for it.
 
 **What the packages above give and take**
+- `intake/capture`: the root names this package in `CaptureStart.resting` and gives it `actsResting`. `slice/find`: `OPERATIONS_TEAM_TEXTS`.
 - `slice/following`: `registerAlsoWatched` (policies), `registerMeetingClock`, its half of the pause reader; it uses `setWatchEnd`, `watches`, `newsAfter`, `fetchingPause`, `addressClosed`, `watchReader`. Its watched reader is joined with `watchedReader` by the root, since capture has one slot. Its fetches stop with the same gate, which is fetch's.
-- `slice/publication`: `restingDocuments` fits `registerRestingSources("finding", …)` through the root, one entry for each project. `slice/projects`: the same for objectives, and `watchInvestigation`; it reads `newsAfter`. `slice/understanding`: `workServes`, with which the root fills `registerWorkOrder`; it takes nothing from `newsAfter`. `slice/steps`: `newsAfter`.
+- `slice/publication`: `restingDocuments` fits `registerRestingSources("finding", …)` through the root, one entry for each project. `slice/projects`: the same for objectives, and `watchInvestigation`; it reads `newsAfter`. `slice/understanding`: `workServes`, with which the root fills `registerWorkOrder`, asked for the act and for what it is over (`over`), the stronger answer standing; it takes nothing from `newsAfter`. `slice/steps`: `newsAfter`.
 - The root: `CaptureStart.forgetters` names this package.
 - The linear-time matcher of a sweep's terms lives in this package: old `link-sweep/sweep-match.mjs` is pure and can be lifted.
 
 **The items of `qq843j` that are not raised here**, each its finder's: a required successor overdue is `substrate/time`'s, which keeps progressions; a duplicate document, a link's verdict established or changed, and a shell captured and not citable are `intake/capture`'s (`repeatsOf`, `linkVerdicts`, `Completeness.shell`). `CAPTURE_ITEMS` has none of the three yet, and `substrate/time` declares no item.
 
-## Folds that must land with this contract
-
-The contract departs from the words of these settled entries. The coordinator folds them before or with the merge.
-- **`j323sj`**: "Frequency is scheduled per address, once in each project that watches it and once for the team, against the version its looks are judged against. It is not scheduled per captured version."
-- **`fbs21p`**: "a later one replaces it" becomes "a later one set for the same project replaces it".
-- **`t39epn`**: "Every named request, sweep and watched address currently due."
-- **`0fbxqg`**: "a member who may write the record does it" becomes "a member who may see the sweep does it".
-- **`1g9bz7`**: "filed as new documents at collected in the sweep's project" becomes "filed as new documents of the team's at collected, whose receipt names the sweep".
-
 ## Questions
 
-All technical. Each recommendation is followed meanwhile.
-- **T1. `j323sj` and `fbs21p` against `fycvfs` and `m3nb22`.** The first two give an address one schedule and let a later owner's setting replace an earlier one's. Then a hidden project changes what an outsider reads, and one owner slows another's watch. *Recommend:* fold both: the schedule is the address's "as each project watches it", still one for all its versions.
-- **T2. `t39epn`**: the slate names requests and sweeps. *Recommend:* add watched addresses.
-- **T3. `0fbxqg`** says both "anyone" and "a member who may write the record". *Recommend:* any member who may see it; fold.
-- **T4. `rgr3qn` (open)**: may the system capture afresh by itself where the held copy is a shell? *Recommend:* no, and close it: `checkNow` and `takeVersion` are the member's two acts (survey T16).
+All technical. T1 to T4, T7 and T8, and the five folds this contract asked for, are folded (item 340).
 - **T5. `qxqtgv` (open)**, for this package: as choice 2.
 - **T6. `z67wfz` (open)**, for this package: the Status items of `OPERATIONS_ITEMS`, each with something a member can do. A move raises none, since `9jg1bq` states it and never flags it; survey C had one.
-- **T7. `n7m2m0`** calls an owner's adoption "the ratification". Any member of the project may watch the document too (`0k5j2t`), and that ends the proposal. *Recommend:* say so there.
-- **T8. `1g9bz7`** files a sweep's documents "in the sweep's project". They are the team's, and only what they were captured for names the project (`fycvfs`). *Recommend:* fold the words.
+- **T9. `72kdx3`** speaks of what "rests on" a document. *Read:* a watch or a request judged against it does (38). *Recommend:* no fold; the entry leaves to each package what rests on it.

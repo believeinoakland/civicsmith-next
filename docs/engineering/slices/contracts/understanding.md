@@ -76,7 +76,7 @@ None found. The nearest are 27, which the requirements he approved had (K102; th
 
 ## What other packages must change
 
-**First, for part of the code**
+**First, for part of the code** (the four of `slice/inquiry` are made in its contract: `LegCondition` with `since`, `move` and `concluded_anew`; `flagOf` and `settleFlag`; `basesHeld`; `LegShown.cited`)
 
 | Package | Change | For |
 |---|---|---|
@@ -92,11 +92,11 @@ None found. The nearest are 27, which the requirements he approved had (K102; th
 | Package | Change |
 |---|---|
 | `substrate/money`, `organisations`, `analysis` | `Noticed`, `CheckNoticed` and `PatternResult` say when each was found, and money's its version. Until then an item says that the date isn't known |
-| `slice/inquiry` | `LegCondition` for a norm superseded, an obligation revised or withdrawn, and an occurrence that stands otherwise, so that the question's page says it too |
+| `slice/inquiry` | (made) `LegCondition` for a norm superseded, an obligation revised or withdrawn, and an occurrence that stands otherwise, and for an edition withheld or deleted. A deleted edition is `edition_deleted` there and has no cause here yet |
 | `substrate/norms`, `substrate/obligations` | a feed of what was superseded, revised or withdrawn. Until then `understanding-moves` reads the legs on them again in turn |
 | `substrate/money`, `organisations`, `analysis`, `obligations` | what one check found, by the check, a page of instances at a time, for `readNoticed` |
 | `substrate/organisations` | the item for a member's own tie that matched (`g14nxg`): to that member and administrators. It is not among what is noticed here |
-| `slice/operations`, `slice/following` | `WorkOrder` and `FollowOrder` say what the act or follow is over; until then an aspiration orders none of theirs |
+| `slice/following` | `FollowOrder` says what the follow is over; until then an aspiration orders none of its work. `slice/operations`' `WorkOrder` says it now (`over`) |
 | whoever keeps a member's settings, with `ui/screens` | that the member was told what a court can reach, for each kind of act (`6skcb0`) |
 | `slice/publication` or `slice/case-document` | a read of the credit levels an edition gives each account, so that "reads weaker" compares like with like |
 | `slice/network` | counts a week's work from `understandingChangedAfter`, as from steps |
@@ -111,7 +111,7 @@ None found. The nearest are 27, which the requirements he approved had (K102; th
 - The root: `isHypothesis` to the six; `workServes` to acquisition, bias, operations, following, inquiry and steps; this package in `CaptureStart.forgetters`; `HYPOTHESIS_WORK`, `UNDERSTANDING_ITEMS`, `bindQuestionOpener`.
 - The screens: the matrix from `weighSideBySide`; beside "nothing moved", what `slice/inquiry` says of newer copies and readings.
 
-**What blocks the code:** the first four changes to inquiry; the code of `slice/inquiry`, `contradiction`, `steps`, `import` and the intake below them. Aspirations, goals and notes wait on none of these but inquiry's `personsNamedIn`.
+**What blocks the code:** the code of `slice/inquiry`, `contradiction`, `steps`, `import` and the intake below them. Aspirations, goals and notes wait on none of these but inquiry's `personsNamedIn`.
 
 ## Technical questions, each with the recommendation followed
 

@@ -72,7 +72,7 @@ How the machine's recommendations must score is his by `nyh9e4`, after the first
 
 ## What other packages must offer or change
 
-**Blocks part of the implementation**
+**Blocks part of the implementation** (the three of `slice/inquiry` are made in its contract: `readyLegs` and `OpenedFor.legs`; `basesHeld`; `projectsDrawing` with each drawing, and `drawing` in the feed. `kernel/authority`'s is `ownMatterReader`)
 
 | Package | Change | For |
 |---|---|---|
@@ -87,7 +87,7 @@ How the machine's recommendations must score is his by `nyh9e4`, after the first
 | Package | Change |
 |---|---|
 | `slice/case-document` | `DisclosedContradiction` has no place for how the conflict stands, nor for who acknowledged it and when (`kz6rn4`), nor for a side in conflict with a record not shown, as told apart from a document not carried (`w6sevv`). Before `slice/case-preparation` is built; the checker follows |
-| `slice/basis`, `slice/inquiry` | (`CTD` among the ids that are never a leg, by the name "lead": done in `slice/basis`, which `slice/inquiry` reads a leg's target by.) A derived connection of the kind `in_tension_with` refused likewise (`gy0ky6`) |
+| `slice/basis`, `slice/inquiry` | (`CTD` among the ids that are never a leg, by the name "lead": done in `slice/basis`, which `slice/inquiry` reads a leg's target by.) A derived connection of the kind `in_tension_with` is refused likewise by `slice/inquiry` (made; `gy0ky6`) |
 | `substrate/money` | a feed of facts recorded and withdrawn (`BELOW.md`'s B7), for `same_payment` and for whether a side is still held |
 | `substrate/time` | which of several dates a document states is its own; until then more than one reads undetermined |
 | `intake/acquisition` | the kind of up to 200 documents at once, as `find.md` asks |
