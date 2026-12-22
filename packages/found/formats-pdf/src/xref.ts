@@ -136,8 +136,11 @@ export class XrefReader {
   complete = false;
 
   private readonly b: Uint8Array;
-  constructor(b: Uint8Array) {
+  private readonly place: (offset: number) => number;
+  /** Reads `b`; `place` says where in it an offset the file states now lies, for a copy that lost some of the file. */
+  constructor(b: Uint8Array, place: (offset: number) => number = (offset) => offset) {
     this.b = b;
+    this.place = place;
   }
 
   /** The offset `startxref` states, or null. */
@@ -147,7 +150,7 @@ export class XrefReader {
     const i = s.lastIndexOf("startxref");
     const m = i < 0 ? null : /^startxref\s+(\d+)/.exec(s.slice(i, i + 40));
     const off = m ? Number(m[1]) : null;
-    return off !== null && off < b.length ? off : null;
+    return off !== null && this.place(off) < b.length ? off : null;
   }
 
   /** Every section, newest first. */
@@ -177,7 +180,7 @@ export class XrefReader {
 
   private tryRead(off: number): Section | null {
     try {
-      return this.readSection(off);
+      return this.readSection(this.place(off));
     } catch {
       return null;
     }
@@ -392,7 +395,7 @@ export class XrefReader {
     let v: Obj = null;
     try {
       const e = this.lookup(n);
-      if (e?.type === 1) v = this.parseAt(e.off, n)?.value ?? this.scanTop(n);
+      if (e?.type === 1) v = this.parseAt(this.place(e.off), n)?.value ?? this.scanTop(n);
       else if (e?.type === 2) v = this.packed(e.stm, e.idx, n);
       else if (!e) v = this.scanTop(n);
     } catch {

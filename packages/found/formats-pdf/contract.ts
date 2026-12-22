@@ -2,9 +2,10 @@
 // font engine, and answers the document's outbound links in the four partitions, its tier-1 text page by page decoded
 // through each font's own `/ToUnicode` map, every image each page paints with its rectangle, each page's box, every
 // place the file can act when opened, and its title; it reads a large document by ranges of pages, one page as a PDF of
-// its own from a range source, and states a page and its painted images as plain data for the image decoders. Pure:
-// no storage, no clock, no words. Every input is untrusted bytes held to a `found/runtime-limits` row; every refusal
-// and every place it cannot resolve is a returned code, never a throw and never a guess.
+// its own from a range source, a file too large to hold as a copy without its pictures, and states a page and its
+// painted images as plain data for the image decoders. Pure: no storage, no clock, no words. Every input is untrusted
+// bytes held to a `found/runtime-limits` row; every refusal and every place it cannot resolve is a returned code, never
+// a throw and never a guess.
 
 import type { BoundKey } from "@civicsmith/found-runtime-limits";
 import { readActive as readActiveImpl } from "./src/active.ts";
@@ -20,6 +21,7 @@ import {
   readPdf as readPdfImpl,
   readPdfRange as readPdfRangeImpl,
 } from "./src/reading.ts";
+import { pdfWithoutPictures as pdfWithoutPicturesImpl } from "./src/without-pictures.ts";
 
 // ---- values ----
 
@@ -794,6 +796,12 @@ export type PageSourceWhy =
   /** The cut failed for a reason the reader did not foresee. */
   | "unreadable";
 
+/** What a page is cut with: `withoutPictures`, true where only the page's text is wanted, leaves every picture and
+ *  attached file in its place with no data, unread, so that neither counts towards what the page may hold. */
+export interface PageSourceOptions {
+  readonly withoutPictures?: boolean;
+}
+
 /**
  * The page at `pageIndex` as a PDF of its own (its inherited media box, crop box, rotation and resources written into
  * it, and every object it references, renumbered), read through `source` alone by the trailer, the cross-reference
@@ -803,7 +811,53 @@ export type PageSourceWhy =
 export const pageSource: (
   source: PdfRangeSource,
   pageIndex: number,
+  options?: PageSourceOptions,
 ) => Promise<
   | { readonly ok: true; readonly pages: number; readonly bytes: Uint8Array }
   | { readonly ok: false; readonly fallback: true; readonly why: PageSourceWhy }
 > = pageSourceImpl;
+
+// ---- a large file for its text ----
+
+/** What a copy is made with: the most bytes it may be, and how many more to leave free after them, none when absent. */
+export interface PdfCopyOptions {
+  readonly maxBytes: number;
+  readonly room?: number;
+}
+
+/** A copy of a PDF: `bytes`, the copy at exactly `maxBytes` long and the room after it; and `kept`, how many of its
+ *  first bytes are the file's own, in the file's order. What follows them is white space, and the copy's own
+ *  cross-reference sections where the file's chain could be read. */
+export interface PdfCopy {
+  readonly ok: true;
+  readonly bytes: Uint8Array;
+  readonly kept: number;
+}
+
+/** Why no copy was made. */
+export type PdfCopyWhy =
+  /** The source's size or an option is not a whole number, or the source is empty. */
+  | "no-source"
+  /** The source's `readRange` threw, rejected or answered other than the bytes asked for. */
+  | "range-unreadable"
+  /** No `%PDF-` signature with its version in the first 1,024 bytes. */
+  | "not-a-pdf"
+  /** Without its pictures and attached files the file is still over `maxBytes`. */
+  | "over-bound"
+  /** The copy failed for a reason the reader did not foresee. */
+  | "unreadable";
+
+/**
+ * Copies the file `source` gives without the data of its pictures and attached files, which show no text, so that a file
+ * too large to hold is read for its text whole. Every other byte is kept, damage and encryption included; a stream that
+ * says it is a picture (`/Subtype /Image`) or an attached file (`/Type /EmbeddedFile`) keeps its dictionary and holds
+ * nothing, and its data is not read where its `/Length` is true. An index that can be read places the same objects in
+ * the copy; one that cannot is left as it is, for a reader to scan. The memory used is the copy's and a few megabytes.
+ * Never rejects.
+ */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+export const pdfWithoutPictures: (
+  source: PdfRangeSource,
+  options: PdfCopyOptions,
+) => Promise<PdfCopy | { readonly ok: false; readonly why: PdfCopyWhy }> = pdfWithoutPicturesImpl;

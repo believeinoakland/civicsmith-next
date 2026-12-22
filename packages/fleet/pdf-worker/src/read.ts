@@ -1,8 +1,9 @@
 // Reads the text of a range of a document's pages.
 
-import { openPdfRange } from "@civicsmith/found-formats-pdf";
+import { openPdfRange, pageSource, pdfWithoutPictures } from "@civicsmith/found-formats-pdf";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { PagesRead, PageText } from "../contract.ts";
+import type { CaptureRanges } from "./capture.ts";
 import { type OpenDocument, type OpenRefusal, withDocument } from "./engine.ts";
 import { hasLostKey, isCutShort, repaired, TAIL_ROOM } from "./repair.ts";
 
@@ -13,6 +14,13 @@ export interface Range {
 }
 
 type Reading = Pick<PagesRead, "pageCount" | "from" | "pages">;
+
+/** A file loaded to be read: its bytes, with the room asked for after them, and how many of the first are the file's
+ *  own, which say whether it is cut short. */
+export interface Loaded {
+  readonly bytes: Uint8Array;
+  readonly kept: number;
+}
 
 /** The pages the PDF reader finds: how many, and whether they are counted on the page tree's word, some not found. */
 interface Found {
@@ -67,19 +75,81 @@ async function readRange(
  *  again for a file the engine cannot read whole as it stands, since the engine takes over the bytes it is given: a
  *  second read of the store in place of a second copy in memory. */
 export async function readPages(
-  load: (room: number) => Promise<Uint8Array>,
+  load: (room: number) => Promise<Loaded>,
   range: Range,
 ): Promise<(Reading & { readonly cutShort: boolean }) | OpenRefusal> {
-  const bytes = await load(0);
+  const { bytes, kept } = await load(0);
   const size = bytes.length;
-  const cutShort = isCutShort(bytes);
+  const cutShort = isCutShort(bytes.subarray(0, kept));
   // Read without its key, an encrypted document would be answered as pages that show no text.
   if (cutShort && (await hasLostKey(bytes))) return "document-unreadable";
   let read = await readRange(bytes, range);
   if (typeof read === "string" ? cutShort && read === "document-unreadable" : read.isMiscounted) {
-    const mended = await repaired(await load(TAIL_ROOM), size);
+    const mended = await repaired((await load(TAIL_ROOM)).bytes, size);
     const again = mended === null ? null : await readRange(mended, range);
     if (again !== null && (typeof read === "string" || typeof again !== "string")) read = again;
   }
   return typeof read === "string" ? read : { ...read.reading, cutShort };
+}
+
+/** Without its pictures and attached files, the file is still larger than is held at once. */
+class CopyOverBound extends Error {}
+
+/** Reads the range of a capture larger than `bound`, the most held of it at once: whole but for its pictures and
+ *  attached files, which hold no text, or, when what is left is still over the bound, each page cut out alone. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+export async function readLargePages(
+  capture: CaptureRanges,
+  bound: number,
+  range: Range,
+): Promise<(Reading & { readonly cutShort: boolean }) | OpenRefusal | "over-bound"> {
+  try {
+    return await readPages(async (room) => {
+      const copy = await pdfWithoutPictures(capture, { maxBytes: bound, room });
+      capture.release();
+      if (copy.ok) return copy;
+      if (capture.failure !== null) throw capture.failure;
+      if (copy.why === "over-bound") throw new CopyOverBound();
+      return { bytes: new Uint8Array(room), kept: 0 };
+    }, range);
+  } catch (error) {
+    if (!(error instanceof CopyOverBound)) throw error;
+    return readPagesAlone(capture, range);
+  }
+}
+
+/** Where a file's closing index is looked for, from its end. */
+const TAIL_BYTES = 2048;
+
+/** Reads each page of the range out of a PDF of that page alone, found through the file's own index. When not one page
+ *  can be cut, and so not even their number is known, the file is over the bound. */
+async function readPagesAlone(
+  capture: CaptureRanges,
+  range: Range,
+): Promise<(Reading & { readonly cutShort: boolean }) | "over-bound"> {
+  const cut = async (page: number) => {
+    const alone = await pageSource(capture, page, { withoutPictures: true });
+    if (capture.failure !== null) throw capture.failure;
+    return alone;
+  };
+  // The first page says how many there are where the range holds none that can be cut.
+  const count = await cut(range.from).then(async (first) => (first.ok ? first : await cut(0)));
+  if (!count.ok || count.pages > boundOf("document", "pages")) return "over-bound";
+  const pageCount = count.pages;
+  const end = Math.min(pageCount, range.from + (range.count ?? pageCount));
+  const pages: PageText[] = [];
+  for (let page = range.from; page < end; page++) {
+    const alone = await cut(page);
+    if (alone.ok) {
+      const read = await withDocument(alone.bytes, (document) => readPage(document, 0));
+      if (typeof read !== "string") {
+        pages.push({ ...read, page });
+        continue;
+      }
+    }
+    const isOver = !alone.ok && (alone.why === "page-over-bound" || alone.why === "stream-over-bound");
+    pages.push({ page, text: "", unread: isOver ? "page-over-bound" : "page-unreadable", undetermined: null });
+  }
+  const tail = await capture.readRange(Math.max(0, capture.size - TAIL_BYTES), TAIL_BYTES);
+  return { pageCount, from: range.from, pages, cutShort: isCutShort(tail) };
 }

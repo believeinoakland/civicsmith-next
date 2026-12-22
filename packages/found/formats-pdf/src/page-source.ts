@@ -3,14 +3,15 @@
 // references, renumbered. Nothing is scanned (a scan reads the file), so anything the chain does not name, or names
 // wrongly, is a fallback with the reason and the caller reads the whole file.
 
-import type { PageSourceWhy, PdfDictMap, PdfRangeSource, PdfStream, PdfValue } from "../contract.ts";
+import type { PageSourceOptions, PageSourceWhy, PdfDictMap, PdfRangeSource, PdfRef, PdfStream } from "../contract.ts";
 import { getBound, REF_HOPS_MAX, XREF_CHAIN_MAX } from "./bounds.ts";
-import { binaryString, bytesOfBinary, concat, isDelimiter, toHex } from "./bytes.ts";
+import { binaryString, bytesOfBinary } from "./bytes.ts";
 import { pdfVersion } from "./document.ts";
 import { isFlate, undoAscii, unpredict } from "./filters.ts";
 import { inflateSync } from "./inflate.ts";
 import {
   isArr,
+  isPictureOrAttachment,
   isRef,
   isStream,
   type MutableDict,
@@ -20,6 +21,7 @@ import {
   type Obj,
   parseValueSafe,
 } from "./values.ts";
+import { writeDict, writeValue } from "./write.ts";
 import { OBJ_WINDOW, type StreamData, type XrefEntry } from "./xref.ts";
 
 class PageFallback {
@@ -32,6 +34,9 @@ class PageFallback {
 function need(cond: unknown, why: PageSourceWhy): asserts cond {
   if (!cond) throw new PageFallback(why);
 }
+
+/** The most of a stream one read asks the source for. */
+const STREAM_PIECE = 4 * 1024 * 1024;
 
 /** The page keys not carried: its place in the tree, and what points away from the page. */
 const PAGE_DROPPED_KEYS = new Set([
@@ -330,20 +335,34 @@ class RangeXref {
     return typeof d === "number" ? d : null;
   }
 
-  /** A stream's raw bytes by its `/Length`, checked to be followed by `endstream`; never scanned for. */
-  async rawStream(st: PdfStream): Promise<Uint8Array> {
+  /** The length of a stream's raw bytes by its `/Length`, held to the ceiling. */
+  async rawLength(st: PdfStream): Promise<number> {
     const len = await this.num(st.dict.Length);
     need(
-      len !== null && Number.isInteger(len) && len >= 0 && st.start >= 0 && st.start + len <= this.size,
+      len !== null && Number.isInteger(len) && len >= 0 && st.start >= 0 && st.start + len < this.size,
       "stream-length",
     );
     need(len <= getBound("worker_bytes"), "stream-over-bound");
-    const raw = len ? await this.read(st.start, len) : new Uint8Array(0);
-    need(raw.length === len, "stream-length");
-    const rest = this.size - st.start - len;
-    need(rest > 0, "stream-length");
-    const after = binaryString(await this.read(st.start + len, Math.min(24, rest)));
+    return len;
+  }
+
+  /** Reads the `len` raw bytes of a stream into `out` at `at`, a piece at a time so that no second copy of a long one
+   *  is held; `endstream` must follow them, and is never scanned for. */
+  async rawInto(out: Uint8Array, at: number, st: PdfStream, len: number): Promise<void> {
+    for (let done = 0; done < len; done += STREAM_PIECE) {
+      const want = Math.min(STREAM_PIECE, len - done);
+      const piece = await this.read(st.start + done, want);
+      need(piece.length === want, "stream-length");
+      out.set(piece, at + done);
+    }
+    const after = binaryString(await this.read(st.start + len, 24));
     need(/^\s*endstream/.test(after), "stream-length");
+  }
+
+  /** A stream's raw bytes by its `/Length`. */
+  async rawStream(st: PdfStream): Promise<Uint8Array> {
+    const raw = new Uint8Array(await this.rawLength(st));
+    await this.rawInto(raw, 0, st, raw.length);
     return raw;
   }
 
@@ -393,50 +412,6 @@ class RangeXref {
   }
 }
 
-function writeName(s: string): string {
-  let out = "/";
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    out +=
-      c <= 0x20 || c >= 0x7f || c === 0x23 || isDelimiter(c) ? `#${(c & 0xff).toString(16).padStart(2, "0")}` : s[i];
-  }
-  return out;
-}
-
-// A value written as PDF syntax, references renumbered (a reference to nothing the page keeps is null), a string by
-// its raw bytes in hexadecimal so no byte changes.
-function writeValue(v: PdfValue | undefined, renum: ReadonlyMap<number, number>): string {
-  if (v === null || v === undefined) return "null";
-  if (typeof v === "boolean") return v ? "true" : "false";
-  if (typeof v === "number")
-    return !Number.isFinite(v) ? "0" : Number.isInteger(v) ? String(v) : String(Number(v.toFixed(6)));
-  switch (v.t) {
-    case "name":
-      return writeName(v.v);
-    case "str":
-      return `<${toHex(v.raw)}>`;
-    case "ref": {
-      const n = renum.get(v.n);
-      return n === undefined ? "null" : `${n} 0 R`;
-    }
-    case "arr":
-      return `[${v.items.map((x) => writeValue(x, renum)).join(" ")}]`;
-    case "dict":
-      return writeDict(v.map, renum);
-  }
-}
-
-function writeDict(
-  map: PdfDictMap,
-  renum: ReadonlyMap<number, number>,
-  skip: ReadonlySet<string> | null = null,
-  extra = "",
-): string {
-  let out = "<<";
-  for (const k in map) if (!skip?.has(k)) out += ` ${writeName(k)} ${writeValue(map[k], renum)}`;
-  return `${out}${extra} >>`;
-}
-
 function refsIn(v: Obj | undefined, into: number[]): number[] {
   if (v === null || v === undefined || typeof v !== "object") return into;
   if (v.t === "ref") into.push(v.n);
@@ -451,6 +426,7 @@ function refsIn(v: Obj | undefined, into: number[]): number[] {
 async function pageOf(
   source: PdfRangeSource,
   pageIndex: number,
+  { withoutPictures = false }: PageSourceOptions,
 ): Promise<{ ok: true; pages: number; bytes: Uint8Array }> {
   const x = new RangeXref(source);
   const ver = pdfVersion(await x.read(0, Math.min(1024, source.size)));
@@ -540,50 +516,59 @@ async function pageOf(
     for (const m of refsIn(v, [])) queue.push(m);
   }
 
-  const parts: Uint8Array[] = [];
+  // The file is laid out first, each stream by its length alone, and then made once at its size.
+  const parts: { readonly at: number; readonly body: Uint8Array | { readonly st: PdfStream; readonly len: number } }[] =
+    [];
   const offsets: number[] = [];
   let pos = 0;
   let kept = 0;
-  const add = (b: Uint8Array): void => {
-    parts.push(b);
-    pos += b.length;
+  const add = (text: string): void => {
+    parts.push({ at: pos, body: bytesOfBinary(text) });
+    pos += text.length;
+  };
+  const refOf = (ref: PdfRef): string => {
+    const n = renum.get(ref.n);
+    return n === undefined ? "null" : `${n} 0 R`;
   };
   const object = (num: number, body: string): void => {
     offsets[num] = pos;
-    add(bytesOfBinary(`${num} 0 obj\n${body}\nendobj\n`));
+    add(`${num} 0 obj\n${body}\nendobj\n`);
   };
-  add(bytesOfBinary(`%PDF-${ver}\n%\xe2\xe3\xcf\xd3\n`));
+  add(`%PDF-${ver}\n%\xe2\xe3\xcf\xd3\n`);
   object(1, "<< /Type /Catalog /Pages 2 0 R >>");
   object(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-  object(3, writeDict(pageMap, renum, new Set(["Type"]), " /Type /Page /Parent 2 0 R"));
+  object(3, writeDict(pageMap, refOf, new Set(["Type"]), " /Type /Page /Parent 2 0 R"));
   for (const n of order) {
     const v = values.get(n);
     const num = renum.get(n)!;
     if (isStream(v)) {
-      const raw = await x.rawStream(v);
-      kept += raw.length;
+      const len = withoutPictures && isPictureOrAttachment(v.dict) ? 0 : await x.rawLength(v);
+      kept += len;
       need(kept <= getBound("worker_bytes"), "page-over-bound");
       offsets[num] = pos;
-      add(
-        bytesOfBinary(
-          `${num} 0 obj\n${writeDict(v.dict, renum, new Set(["Length"]), ` /Length ${raw.length}`)}\nstream\n`,
-        ),
-      );
-      add(raw);
-      add(bytesOfBinary("\nendstream\nendobj\n"));
-    } else object(num, writeValue(v ?? null, renum));
+      add(`${num} 0 obj\n${writeDict(v.dict, refOf, new Set(["Length"]), ` /Length ${len}`)}\nstream\n`);
+      if (len > 0) parts.push({ at: pos, body: { st: v, len } });
+      pos += len;
+      add("\nendstream\nendobj\n");
+    } else object(num, writeValue(v ?? null, refOf));
   }
   const count = 4 + order.length;
   const xrefAt = pos;
   let table = `xref\n0 ${count}\n0000000000 65535 f \n`;
   for (let n = 1; n < count; n++) table += `${String(offsets[n]).padStart(10, "0")} 00000 n \n`;
-  add(bytesOfBinary(`${table}trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF\n`));
-  return { ok: true, pages: total, bytes: concat(parts, pos) };
+  add(`${table}trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF\n`);
+  const bytes = new Uint8Array(pos);
+  for (const { at, body } of parts) {
+    if (body instanceof Uint8Array) bytes.set(body, at);
+    else await x.rawInto(bytes, at, body.st, body.len);
+  }
+  return { ok: true, pages: total, bytes };
 }
 
 export async function pageSource(
   source: PdfRangeSource,
   pageIndex: number,
+  options: PageSourceOptions = {},
 ): Promise<
   | { readonly ok: true; readonly pages: number; readonly bytes: Uint8Array }
   | { readonly ok: false; readonly fallback: true; readonly why: PageSourceWhy }
@@ -598,7 +583,7 @@ export async function pageSource(
       "no-source",
     );
     need(Number.isInteger(pageIndex) && pageIndex >= 0, "page-out-of-range");
-    return await pageOf(source, pageIndex);
+    return await pageOf(source, pageIndex, options);
   } catch (e) {
     return { ok: false, fallback: true, why: e instanceof PageFallback ? e.why : "unreadable" };
   }
