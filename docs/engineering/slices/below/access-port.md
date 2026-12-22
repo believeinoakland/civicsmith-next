@@ -74,7 +74,7 @@ From `access-verify.md`: five fixed, one not a fault of the code and left to a f
 
 Contract changes in these fixes:
 
-- `kernel/credentials`, `openSecret`: comment only, saying what a replacement meanwhile does. Users: `slice/ai-accounts` names it; no signature changed.
+- `kernel/credentials`, `openSecret`: comment only, saying what a replacement meanwhile does. No other contract names it; no signature changed.
 - `kernel/authority`, `ProjectHiding`: comment only, saying that the instant does not move. No contract imports it; `slice/ai-accounts` declares its own like it.
 - `slice/bias`, `TeamDescription`: `kind` becomes `kinds` and `ownKind`, so that instance's reader fits. No other contract uses it.
 - `kernel/instance`: the header rewrapped, nothing else.
