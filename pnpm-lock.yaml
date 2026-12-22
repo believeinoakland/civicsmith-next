@@ -2181,9 +2181,15 @@ importers:
       '@civicsmith/found-calc':
         specifier: workspace:*
         version: link:../../found/calc
+      '@civicsmith/found-formats':
+        specifier: workspace:*
+        version: link:../../found/formats
       '@civicsmith/found-formats-container':
         specifier: workspace:*
         version: link:../../found/formats-container
+      '@civicsmith/found-images':
+        specifier: workspace:*
+        version: link:../../found/images
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures
@@ -2196,7 +2202,13 @@ importers:
       '@civicsmith/slice-case-document':
         specifier: workspace:*
         version: link:../../slice/case-document
+      '@civicsmith/slice-seal-format':
+        specifier: workspace:*
+        version: link:../../slice/seal-format
     devDependencies:
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
       '@types/node':
         specifier: ^22
         version: 22.20.8

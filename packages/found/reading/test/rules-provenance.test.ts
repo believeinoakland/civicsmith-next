@@ -122,7 +122,7 @@ test("a second reading agrees, or differs on pages grouped by who produced them 
 });
 
 // canon:7kjcr1 — Reading provenance
-test("what was never recorded, or digests another stretch, is undetermined; two readings of nothing have no text", async () => {
+test("what was never recorded is undetermined; two readings of nothing have no text", async () => {
   const pages = [
     ["a", main],
     ["b", main],
@@ -130,8 +130,6 @@ test("what was never recorded, or digests another stretch, is undetermined; two 
   const p = await read(pages);
   assert.deepEqual(compareProvenance(null, p), { compared: "undetermined", why: "earlier-unrecorded" });
   assert.deepEqual(compareProvenance(p, null), { compared: "undetermined", why: "this-unrecorded" });
-  const part = await read(pages, { of: "pages", from: 0, to: 1 });
-  assert.deepEqual(compareProvenance(p, part), { compared: "undetermined", why: "scopes-differ" });
   const nothing = await read([["", main]]);
   assert.deepEqual(compareProvenance(nothing, nothing), { compared: "no-text" });
   assert.deepEqual(compareProvenance(nothing, await read([["a", main]])), {
@@ -141,22 +139,23 @@ test("what was never recorded, or digests another stretch, is undetermined; two 
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer
-test("readings of one text given in different stretches are not said to differ, though one stretch holds none", async () => {
+test("readings a recognizer was given different stretches of are compared by every page's own digest", async () => {
   const pages = [
     ["", main],
     ["b", main],
   ] as const;
   const [whole, first] = [await read(pages), await read(pages, { of: "pages", from: 0, to: 1 })];
   assert.equal(first.textSha256, null);
-  assert.deepEqual(compareProvenance(first, whole), { compared: "undetermined", why: "scopes-differ" });
+  assert.deepEqual(compareProvenance(first, whole), { compared: "agrees" });
   const changed = await read([
     ["", main],
     ["B", engine],
   ]);
-  assert.deepEqual(compareProvenance(first, changed), {
-    compared: "differs",
-    changed: [{ pages: [1], before: [main], now: [engine] }],
-  });
+  const differs = { compared: "differs", changed: [{ pages: [1], before: [main], now: [engine] }] };
+  assert.deepEqual(compareProvenance(first, changed), differs);
+  const second = await read(pages, { of: "pages", from: 1, to: 2 });
+  assert.notEqual(second.textSha256, null);
+  assert.deepEqual(compareProvenance(second, changed), differs, "both stretches digested");
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer

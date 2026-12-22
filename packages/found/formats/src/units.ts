@@ -20,6 +20,7 @@ import type {
   UnitKind,
   Unread,
 } from "../contract.ts";
+import { cellName, GRID_COLUMNS, GRID_ROWS } from "./address.ts";
 
 const ofDocument = Object.freeze({ says: "document" } as const);
 const ofEnvelope = Object.freeze({ says: "envelope" } as const);
@@ -38,15 +39,21 @@ export const unitKinds: { readonly [K in UnitKind]: { readonly says: "document" 
   header: ofDocument,
   footer: ofDocument,
   "text-box": ofDocument,
+  "graphic-text": ofDocument,
   "master-text": ofDocument,
   comment: ofEnvelope,
   "tracked-deletion": ofEnvelope,
   // canon:3jttbw — A deck's speaker notes are never merged into the slide's unit
   "speaker-note": ofEnvelope,
   "cell-note": ofEnvelope,
+  // What describes a picture is often a program's guess, and no one reading the document sees it.
+  "picture-text": ofEnvelope,
 });
 
 // ---- words and runs ----
+
+/** How much of a text is formatted as hidden: every word, some or none. */
+export type HiddenWords = "all" | "part" | "none";
 
 // White space as a regular expression's `\s` has it, by code unit: a document's every character is asked.
 const isSpace = (c: number): boolean =>
@@ -78,6 +85,13 @@ const VISIBLE = /[^\s\p{Cc}\p{Cf}]/u;
 
 /** Whether a text shows anything: a character that is not white space, a control or an invisible mark. */
 export const isVisible = (text: string): boolean => VISIBLE.test(text);
+
+// The characters a font alone gives a form: the range Word writes a symbol font's own codes in, and the rest of it.
+const SYMBOL = /[\uE000-\uF8FF]/g;
+
+/** How many characters of a text stand for no character of Unicode's, such as a symbol font's check box. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const symbolsIn = (text: string): number => text.match(SYMBOL)?.length ?? 0;
 
 const isHigh = (c: number): boolean => c >= 0xd800 && c <= 0xdbff;
 const isLow = (c: number): boolean => c >= 0xdc00 && c <= 0xdfff;
@@ -197,6 +211,29 @@ export class PartPlaces {
  * left out is the unit's empty value. */
 export type Element = Pick<Unit, "kind" | "place" | "text"> &
   Partial<Pick<Unit, "lead" | "hidden" | "level" | "cell" | "anchor" | "lineRows">>;
+
+/** A cell by its table's index from zero and its row and column from one. */
+export type CellAt = { readonly table: number; readonly row: number; readonly column: number };
+
+/** A body's paragraph as an element, by its number in place of its place, and its cell by its numbers. A long document is
+ * mostly these, and the places take more memory than a short paragraph's own words, so they are made as the unit is. */
+export type ParagraphElement = Omit<Element, "place" | "cell"> & {
+  readonly para: number;
+  readonly cell?: CellAt;
+};
+
+/** The place of a cell. One past the last column or row a cell can be named by is told by its table alone. */
+// canon:vf3zdg — Every piece an entry emits carries a reference in the format's own terms, and an address outside the container is refused by name
+const cellPlace = ({ table, row, column }: CellAt): DocTableExtent =>
+  row > GRID_ROWS || column > GRID_COLUMNS ? tablePlace(table) : tablePlace(table, cellName(row, column));
+
+/** An element with its place. */
+export const placed = (one: Element | ParagraphElement): Element => {
+  if ("place" in one) return one;
+  const { para, cell, ...element } = one;
+  const place = paraPlace(para);
+  return cell === undefined ? { ...element, place } : { ...element, place, cell: cellPlace(cell) };
+};
 
 /** The place of an element's run. A place outside the body has no `run` of its own, so its name says it. */
 function runPlace(place: Extent, run: number): Extent {
@@ -319,3 +356,35 @@ export const unreadOf = (refusal: PartRefused | OverLimit, part: string): Unread
   refusal.code === "over-limit"
     ? unread("part-unreadable", { part, detail: "over-limit" })
     : unread(refusal.code, { part: refusal.part, detail: refusal.detail });
+
+/** Things not read for one reason, one by one up to as many as a piece holds units, and the rest by their count. */
+export function stating(code: Unread["code"], all: readonly Partial<Unread>[]): readonly Unread[] {
+  const most = readBounds.reading.piece_units.standard;
+  const each = all.slice(0, most).map((one) => unread(code, one));
+  return all.length > most ? [...each, unread(code, { count: all.length - most })] : each;
+}
+
+/** The characters of symbol fonts in a part. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const symbolsUnread = (part: string | null, count: number, at: Extent | null = null): readonly Unread[] =>
+  count === 0 ? [] : [unread("symbols-unread", { part, at, count })];
+
+/** Paragraphs of lists whose numbers are not given. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const numbersUnread = (part: string, count: number, at: Extent | null = null): readonly Unread[] =>
+  count === 0 ? [] : [unread("list-numbers-unread", { part, at, count })];
+
+/** The texts that hold hidden words among others, each at its place. */
+// canon:vkfdk1 — What the envelope adds
+export const hiddenKept = (
+  part: string | null,
+  count: number,
+  at: (index: number) => Extent | null,
+): readonly Unread[] =>
+  stating(
+    "hidden-words-kept",
+    Array.from({ length: count }, (_, k) => {
+      const place = at(k);
+      return { part: place?.kind === "doc-part" ? place.part : part, at: place };
+    }),
+  );

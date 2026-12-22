@@ -475,7 +475,7 @@ test("a range source that cannot be read is stated unreadable", async () => {
 
 const CAFE = "Café résumé — naïve “quoted” €5 ÿ";
 
-// canon:qna2sa — A decoding choice made before any text exists is found by signature and recorded on the reading, never guessed
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
 test("UTF-8 and UTF-16 are read with or without a mark, and the answer says what decided", () => {
   const plain = decodeText(enc(CAFE), { name: "t.txt" });
   assert.deepEqual(plain, {
@@ -527,7 +527,7 @@ test("UTF-8 and UTF-16 are read with or without a mark, and the answer says what
   });
 });
 
-// canon:qna2sa — A decoding choice made before any text exists is found by signature and recorded on the reading, never guessed
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
 test("undeclared UTF-8 with a few stray bytes stays UTF-8, and Latin-1 is read as windows-1252", () => {
   const body = "L'œuvre de l'été: résumé, naïve, café, Zoë";
   const stray = (at: any, byte: any) => {
@@ -564,7 +564,7 @@ test("undeclared UTF-8 with a few stray bytes stays UTF-8, and Latin-1 is read a
   assert.equal(decodeText(stray(20, 0xff), { declared: "utf-8" }).encoding, "utf-8");
 });
 
-// canon:qna2sa — A decoding choice made before any text exists is found by signature and recorded on the reading, never guessed
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
 test("legacy charsets are read by declaration or detection", () => {
   const cp1252 = latin1("Caf\xe9 r\xe9sum\xe9 \x80 \x93q\x94");
   const detected = decodeText(cp1252, { name: "l.txt" });
@@ -598,7 +598,7 @@ test("legacy charsets are read by declaration or detection", () => {
   assert.deepEqual([astral.replaced, astral.replacedRatio], [1, 1 / 3]);
 });
 
-// canon:qna2sa — A decoding choice made before any text exists is found by signature and recorded on the reading, never guessed
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
 test("an encoding declared that cannot be decoded is refused with the source's name, never read as another", () => {
   for (const declared of [
     "shift_jis",
@@ -629,7 +629,7 @@ test("an encoding declared that cannot be decoded is refused with the source's n
   assert.equal(decodeText(enc("abc"), { declared: "klingon" }).name, null);
 });
 
-// canon:qna2sa — A decoding choice made before any text exists is found by signature and recorded on the reading, never guessed
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
 test("a mark wins over a declared encoding, which wins over the text's own", () => {
   const prolog = (label: any, body: any) => latin1(`<?xml version="1.0" encoding="${label}"?><a>${body}</a>`);
   assert.equal(decodeText(prolog("ISO-8859-1", "caf\xe9"), { kind: "xml" }).text.endsWith("café</a>"), true);
@@ -666,7 +666,7 @@ test("a mark wins over a declared encoding, which wins over the text's own", () 
   assert.deepEqual([r.text.endsWith("<a>é</a>"), r.encoding, r.assumed], [true, "utf-16le", false]);
 });
 
-// canon:qna2sa — A decoding choice made before any text exists is found by signature and recorded on the reading, never guessed
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
 test("windows whose own encoding disagrees with the file's are listed", () => {
   const WINDOW = 65536;
   const line = (n: any) => `line ${n} café\n`;

@@ -81,6 +81,7 @@ export class Masters extends Walk {
     if (name === "office:document-styles") this.found = true;
     if (this.own === null) {
       // What stands outside a page's text is no text of the document.
+      this.styles.see(name, attrs, (chars) => this.gathered.text(chars));
       this.begins(name, attrs);
       return;
     }
@@ -158,6 +159,13 @@ export class Masters extends Walk {
     const piece = new MasterPiece(kind, this.part, name, signed);
     this.pieces.push(piece);
     return piece;
+  }
+
+  protected override described(text: string, table: boolean): void {
+    if (this.own === null) return;
+    const piece = this.piece("picture-text", table ? "table" : "picture", null);
+    piece.lines.push(text);
+    piece.cover = this.cover();
   }
 
   /** The page's own text begins, in the element `slot`. */

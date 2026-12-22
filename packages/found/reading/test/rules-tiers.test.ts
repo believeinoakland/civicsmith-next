@@ -38,8 +38,10 @@ test("the OCR worker is asked for the pages that are pictures, ascending, and no
     pg(1, ""),
     pg(2, "a chart's title", mark(2, "image-content-undetermined"), mark(2, "image-unread")),
     pg(3, "", mark(3, "no-tounicode", 5)),
+    pg(5, " \n ", mark(5, "image-content-undetermined"), mark(5, "word-gap-undetermined", 1)),
+    pg(6, " ", mark(6, "image-unread"), mark(6, "unmapped-code", 1)),
   ];
-  assert.deepEqual(picturePages(pages), [0, 4]);
+  assert.deepEqual(picturePages(pages), [0, 4, 5]);
   assert.deepEqual(picturePages([...pages, pg(5, "", mark(5, "encrypted"))]), []);
 });
 

@@ -12,9 +12,12 @@ import {
   type Undetermined,
 } from "@civicsmith/found-formats-container";
 import type { DeclaredAgrees, Detection } from "../contract.ts";
+import { OLE_SIGNATURE, type Ole, openOle } from "./ole/index.ts";
 import { carries, type Head } from "./openings.ts";
 import {
   CLAIMED_UNDECODED,
+  COMPOUND,
+  COMPOUND_STREAMS,
   declaredAs,
   FLAVOURS,
   legacyOf,
@@ -80,11 +83,20 @@ export async function tellContainer(file: FileSource): Promise<Told> {
   return told;
 }
 
+/** What a compound file is, by what its root holds. */
+export function tellCompound(ole: Ole): Named {
+  return nameOf(COMPOUND_STREAMS.find(({ stream }) => ole.find(stream)?.kind === "stream") ?? COMPOUND);
+}
+
 const same = (a: Named, b: Named): boolean =>
   "format" in a ? "format" in b && a.format === b.format : "unread" in b && a.unread === b.unread;
 
-const agrees = (found: Named, declared: Named | null): DeclaredAgrees =>
-  declared === null ? "none" : same(found, declared) ? "same" : "other";
+// A file too old or too damaged for its format's reader is still what it was declared to be.
+const agrees = (found: Named, declared: Named | null): DeclaredAgrees => {
+  if (declared === null) return "none";
+  const legacy = legacyOf(declared);
+  return same(found, declared) || (legacy !== null && same(found, { unread: legacy })) ? "same" : "other";
+};
 
 /** Tells what a file is. */
 // canon:4paph4 — A format is detected by its leading bytes first and its declared type second
@@ -103,6 +115,12 @@ export async function detectFormat(source: Source, declaredType: string | null):
       : ({ ok: true, format: null, unread: found.unread, by, declared: agrees(found, declared) } as const);
 
   const { named, text } = readHead(head, file.size > head.length, declared);
+  if (named !== null && carries(head, OLE_SIGNATURE)) {
+    const ole = await openOle(file.source);
+    if (ole.ok) return answer(tellCompound(ole), "parts", null);
+    if (ole.code === "source-unreadable") return { ok: false, code: "source-unreadable" };
+    // One too damaged to look into is what it is declared to be.
+  }
   if (named !== null) return answer(named, "signature", null);
   if (hasZipMagic(head)) {
     const told = await tellContainer(file);

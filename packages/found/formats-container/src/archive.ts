@@ -16,6 +16,7 @@ import type {
   MemberCut,
   NameEncoding,
   RowVerdict,
+  Sha256Hasher,
   Sha256Hex,
   Source,
   StructureCode,
@@ -359,9 +360,7 @@ const shaK = new Uint32Array([
   0xc67178f2,
 ]);
 
-type Hasher = { update(u8: Uint8Array): void | Promise<void>; finish(): Promise<Sha256Hex> };
-
-function sha256Js(): Hasher {
+function sha256Js(): Sha256Hasher {
   const h = new Uint32Array([
     0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
   ]);
@@ -442,7 +441,7 @@ function sha256Js(): Hasher {
   };
 }
 
-function sha256Stream(): Hasher {
+export function sha256Hasher(): Sha256Hasher {
   const stream = digestStream();
   if (!stream) return sha256Js();
   const writer = stream.getWriter();
@@ -562,7 +561,7 @@ async function* cut(source: Source, row: ArchiveRow): AsyncGenerator<Uint8Array,
   const dataOffset = row.dataOffset ?? 0;
   let crc = 0xffffffff;
   let size = 0;
-  const sha = sha256Stream();
+  const sha = sha256Hasher();
   const take = async (u8: Uint8Array): Promise<void> => {
     crc = crcUpdate(crc, u8);
     size += u8.length;

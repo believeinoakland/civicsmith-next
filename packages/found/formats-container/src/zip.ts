@@ -360,9 +360,13 @@ export function sourceOf(source: unknown): Ranged | null {
 
 type Located = { readonly ok: true; readonly entry: ContainerEntry; readonly raw: Uint8Array };
 
+/** How a member is read: held whole; held whole and then as text, under the structural bound; or passed in pieces. */
+type Reading = "whole" | "structural" | "pieces";
+
 // A member's compressed bytes: the caps first, judged on the directory's declared sizes before anything is read
-// (a size that is not a number is never under a limit), then its local header.
-function* locate(size: number, container: Container, want: PartName, structural: boolean): Walk<Located | PartRefusal> {
+// (a size that is not a number is never under a limit), then its local header. A member passed in pieces is never held,
+// so what a Worker holds whole does not bound it.
+function* locate(size: number, container: Container, want: PartName, reading: Reading): Walk<Located | PartRefusal> {
   const entry = findEntry(container, want);
   if (!entry) return { ok: false, code: "part-absent", name: want };
   const declared = entry.uncompressedSize;
@@ -374,9 +378,9 @@ function* locate(size: number, container: Container, want: PartName, structural:
   // A declared size beyond the ratio's reach of the compressed one is malformed, a zero compressed size included.
   if (!(declared <= entry.compressedSize * archiveRatioMax))
     return overLimit("limit.archive.ratio", archiveRatioMax, { ...name, declared });
-  if (structural && !(declared <= structuralPartMax))
+  if (reading === "structural" && !(declared <= structuralPartMax))
     return overLimit<MemberLimitKey>("limit.office.structural_part_bytes", structuralPartMax, { ...name, declared });
-  if (declared > memberInline)
+  if (reading !== "pieces" && declared > memberInline)
     return {
       ok: false,
       code: "over-inline-bound",
@@ -406,16 +410,16 @@ async function locatePart(
   source: Source,
   container: Container,
   want: PartName,
-  structural: boolean,
+  reading: Reading,
 ): Promise<Located | PartRefusal> {
   if (!isRangeSource(source)) {
     const b = toBytes(source);
-    return runSync(locate(b.length, container, want, structural), b);
+    return runSync(locate(b.length, container, want, reading), b);
   }
   const src = sourceOf(source);
   if (!src) return { ok: false, code: "source-unreadable", name: want };
   try {
-    return await runAsync(locate(src.size, container, want, structural), src);
+    return await runAsync(locate(src.size, container, want, reading), src);
   } catch {
     return { ok: false, code: "source-unreadable", name: want };
   }
@@ -469,7 +473,7 @@ export async function readPartOf(
   structural: boolean,
 ): Promise<PartBytes | PartRefusal> {
   const want = normalizePartName(name);
-  const found = await locatePart(source, container, want, structural);
+  const found = await locatePart(source, container, want, structural ? "structural" : "whole");
   if (!found.ok) return found;
   const { entry, raw } = found;
   let out: Uint8Array;
@@ -507,7 +511,7 @@ export async function readPartPieces(
   onPiece: (piece: string) => unknown,
 ): Promise<PiecesAnswer> {
   const want = normalizePartName(name);
-  const found = await locatePart(source, container, want, false);
+  const found = await locatePart(source, container, want, "pieces");
   if (!found.ok) return found;
   const { entry, raw } = found;
   const declared = entry.uncompressedSize;

@@ -60,7 +60,7 @@ test("a page that is not the one its facts write is refused, wherever it was cha
     text.replace("The harbor lease", "The harbor sale"),
     text.replace("\n## ", "\n\n## "),
     text.slice(0, -1),
-    text.replace("Harbor Watch\n", "Harbor Watch \n"),
+    text.replace("harbor-watch\n", "harbor-watch \n"),
   ])
     assert.deepEqual(refusal(changed), ["case_page_differs", null]);
   // Facts changed beneath an unchanged page are no better.
@@ -142,7 +142,17 @@ test("facts that are none, or lack a field, or have one of another type or one n
     "chain[0].falsifier.acceptedAt",
     "materials[2].custody[0].at",
     "materials[3].travels.pixels",
-    "calculations[1].recipe",
+    "calculations[0].settings.calendar.years",
+    "calculations[1].results.steps[1].apart[0].side",
+    "calculations[2].workbook.bindings[0].agreed",
+    "calculations[2].workbook.recompute.engine",
+    "chain[0].againstOffice.cause",
+    "chain[0].legs[9].standard.binding.answer",
+    "materials[6].travels.howToRead",
+    "stakes.matter",
+    "risk",
+    "actions[3].when",
+    "previous.findings[1].claim.withheldBy.entry",
     "timeline.weDid[0].source",
     "contradictions[0].sides[1]",
     "ties[0].signs",
@@ -157,6 +167,44 @@ test("facts that are none, or lack a field, or have one of another type or one n
     malformedAt((facts: { materials: Facts[] }) => Object.assign(facts.materials[0] as Facts, { note: 1 })),
     "materials[0].note",
   );
+});
+
+// canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
+// canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
+test("a version of a method that is not held is refused as that, by where it is named, before the rest is judged", () => {
+  type Doc = { method: Facts; calculations: Facts[] };
+  const later = (change: (facts: Doc) => void) =>
+    readCaseDocument(withFacts(everyForm(), change as unknown as (facts: Facts) => void));
+  for (const [at, version, change] of [
+    [
+      "method.grading",
+      "civicsmith-grading/2",
+      ({ method }) => Object.assign(method, { grading: "civicsmith-grading/2" }),
+    ],
+    ["method.checks", "civicsmith-checks/9", ({ method }) => Object.assign(method, { checks: "civicsmith-checks/9" })],
+    [
+      "calculations[2].method",
+      "bio-calc/2",
+      ({ calculations }) => Object.assign(calculations[2] as Facts, { method: "bio-calc/2" }),
+    ],
+  ] as [string, string, (facts: Doc) => void][]) {
+    const refused = { ok: false, code: "case_method_unknown", at, version };
+    assert.deepEqual(later(change), refused);
+    // A later method may come with forms this one lacks.
+    assert.deepEqual(
+      later((facts) => {
+        change(facts);
+        Object.assign(facts, { title: 7, more: true });
+      }),
+      refused,
+    );
+  }
+  // What has no version's form names none.
+  for (const grading of ["the best one", 2, null])
+    assert.equal(
+      malformedAt((facts: Doc) => Object.assign(facts.method, { grading })),
+      "method.grading",
+    );
 });
 
 test("a value of the right type and the wrong form is refused at its path", () => {
@@ -189,6 +237,56 @@ test("a value of the right type and the wrong form is refused at its path", () =
       "chain[0].legs[0].target.address",
       (facts) => Object.assign(facts["chain"][0]["legs"][0]["target"], { address: "ABC" }),
     ],
+    ["team.name", (facts) => Object.assign(facts["team"], { name: "Harbor Watch" })],
+    ["calculations[0].recipe", (facts) => Object.assign(facts["calculations"][0]["recipe"], { output: "none" })],
+    // A recipe and a workbook are two engines, and one calculation has one.
+    ["calculations[0].workbook", (facts) => Object.assign(facts["calculations"][0], { recipe: null })],
+    [
+      "calculations[0].settings.calendar.years[0].closed[1]",
+      (facts) =>
+        Object.assign(facts["calculations"][0]["settings"]["calendar"]["years"][0], {
+          closed: ["2024-01-01", "2023-01-02"],
+        }),
+    ],
+    [
+      "calculations[0].results.output.value",
+      (facts) => Object.assign(facts["calculations"][0]["results"]["output"], { value: { value: "1", sign: "+" } }),
+    ],
+    [
+      "calculations[1].results.output.rows[1]",
+      (facts) => Object.assign(facts["calculations"][1]["results"]["output"], { rows: [["a", null], ["b"]] }),
+    ],
+    // A cell, a range and a sheet are named as a spreadsheet program names them.
+    ...(
+      [
+        ["bindings[0].range", "nonsense"],
+        ["bindings[0].range", "B2:"],
+        ["bindings[0].inputRange", ""],
+        ["bindings[0].sheet", ""],
+        ["results[0].cell", "B2:B3"],
+      ] as const
+    ).map(([at, value]): [string, (facts: Doc) => void] => [
+      `calculations[2].workbook.${at}`,
+      (facts) => {
+        const [list, field] = at.split("[0].") as [string, string];
+        Object.assign(facts["calculations"][2]["workbook"][list][0], { [field]: value });
+      },
+    ]),
+    [
+      "calculations[0].settings.calendar.weekend[1]",
+      (facts) => Object.assign(facts["calculations"][0]["settings"]["calendar"], { weekend: ["sat", "Sunday"] }),
+    ],
+    // What is not carried is given no digest, and a figure that is carried is stated.
+    [
+      "calculations[1].inputs[0].sha256",
+      (facts) => Object.assign(facts["calculations"][1]["inputs"][0], { sha256: "a".repeat(64) }),
+    ],
+    [
+      "calculations[2].inputs[1].figure",
+      (facts) => Object.assign(facts["calculations"][2]["inputs"][1], { figure: null }),
+    ],
+    ["actions[0].reason", (facts) => Object.assign(facts["actions"][0], { reason: "Because" })],
+    ["materials[6].travels.access", (facts) => Object.assign(facts["materials"][6]["travels"], { access: "free" })],
     // What a leg states beside its target is that of the target's kind.
     ["chain[0].legs[5].passages", (facts) => Object.assign(facts["chain"][0]["legs"][5], { passages: [] })],
   ];
@@ -271,7 +369,7 @@ test("every character that is not seen, or that turns what follows it, is writte
     const text = writeCaseDocument(doc);
     // The facts beneath the page hold the character itself.
     assert.ok(text.includes(`# ${shown}\n`), shown);
-    const html = writeCompleteEdition(doc, digest("x"), []);
+    const html = writeCompleteEdition(doc, digest("x"), [], null);
     assert.ok(html.includes(`<h1>${shown}</h1>`), shown);
     assert.ok(!html.includes(one), shown);
     assert.equal(readCaseDocument(text).ok, true);
@@ -295,7 +393,7 @@ test("what a first edition states of a change is on its page, and one that state
   ] as const) {
     const page = writeCaseDocument(doc);
     assert.ok(page.includes(heading) && page.includes(`\n${words}`), words);
-    assert.ok(writeCompleteEdition(doc, digest("x"), []).includes('<section id="what_changed">'));
+    assert.ok(writeCompleteEdition(doc, digest("x"), [], null).includes('<section id="what_changed">'));
   }
 });
 
@@ -352,6 +450,7 @@ test("a finding's signed text is the same whatever a case says of it, and anothe
   assert.ok(first && "passages" in first);
   for (const other of [
     finding({ claim: "Another" }),
+    finding({ againstOffice: everyForm().chain[0]?.againstOffice ?? null }),
     finding({ question: "Another?" }),
     finding({ version: "second" }),
     finding({ falsifier: { stated: "Another" } }),

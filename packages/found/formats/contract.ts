@@ -1,6 +1,6 @@
 // The contract of `found/formats`: the one place a format is known, and the readers of office, delimited and text
 // formats. It tells what a file is from its bytes and then its declared type, and names what has no reader. It reads
-// DOCX, PPTX, XLSX, ODT, ODS, ODP, delimited files, web pages, plain text, JSON and XML as units of text, one shape
+// DOCX, DOC, PPTX, XLSX, XLS, ODT, ODS, ODP, delimited files, web pages, plain text, JSON and XML as units of text, one shape
 // for all, each with its kind and the place a citation names it by, a piece at a time; and says what a document holds
 // beside its text. PDF and pictures are named here and read by other packages. For analysis it reads the cells of a
 // delimited file or of a sheet's range of a workbook to their end, or refuses; reads a workbook's formulas beside
@@ -29,7 +29,7 @@ import type {
   SheetRangeExtent,
 } from "@civicsmith/found-passages";
 import type { BoundKey, BoundRef } from "@civicsmith/found-runtime-limits";
-import { readCells as readCellsImpl } from "./src/cells.ts";
+import { readCells as readCellsImpl, readSheets as readSheetsImpl } from "./src/cells.ts";
 import { detectFormat as detectFormatImpl } from "./src/detect.ts";
 import { openDocument as openDocumentImpl } from "./src/open.ts";
 import { formatRows as formatRowsImpl } from "./src/registry.ts";
@@ -40,7 +40,7 @@ import { writeSpreadsheet as writeSpreadsheetImpl } from "./src/write.ts";
 // ---- what every reading shares ----
 
 /** A spreadsheet or delimited format this package reads. */
-export type SheetFormat = "delimited" | "xlsx" | "ods";
+export type SheetFormat = "delimited" | "xlsx" | "ods" | "xls";
 
 /** A limit of `found/runtime-limits` the bytes are over: the limit's code, its figure and the size measured, in the
  * same unit (`null` where the container met the limit before it measured a size). The same bytes are refused again,
@@ -57,17 +57,17 @@ export type OverLimit = {
 
 /** Why a workbook's package could not be opened as a spreadsheet. */
 export type PackageCode =
-  /** The bytes are not a readable ZIP; `detail` is the container's own code. */
+  /** The bytes are neither a readable ZIP nor a compound file; `detail` is the container's own code. */
   | "not-a-workbook"
-  /** A readable ZIP that is no spreadsheet the registry knows (a plain ZIP, or another office format); `detail` names
-   * what it is. */
+  /** A readable ZIP or compound file that is no spreadsheet the registry knows (a plain ZIP, or another office format);
+   * `detail` names what it is. */
   | "not-a-spreadsheet"
   /** A ZIP whose flavour cannot be honestly told; `detail` is the container's reason. */
   | "format-undetermined";
 
-/** An office format a readable ZIP may be that is no spreadsheet: a plain ZIP, or a registry row of another office
- * format. */
-export type OtherFormat = "zip" | "docx" | "pptx" | "odt" | "odp";
+/** An office format a readable container may be that is no spreadsheet: a plain ZIP, a registry row of another office
+ * format, or a compound file of another program. */
+export type OtherFormat = "zip" | "docx" | "doc" | "pptx" | "odt" | "odp" | "legacy-powerpoint" | "legacy-office";
 
 /** The detail of a package refused: the container's code for bytes that are not a readable ZIP or whose flavour is
  * undetermined, or the format a readable ZIP is instead. */
@@ -85,7 +85,8 @@ export type PartCode =
   | "part-undecodable"
   /** The part is not well-formed markup, or not what its format allows: a tag left open, a reference naming no
    * character, an element out of place, a cell or a sheet's name stated twice, arrays that overlap, or a shared
-   * formula naming a master it does not hold. */
+   * formula naming a master it does not hold. In a compound file, a damaged header, table or directory, or records that
+   * are not what theirs are. */
   | "part-malformed";
 
 /** Why a part could not be read from the container: the member's own refusal, or a relationships part the container
@@ -117,7 +118,11 @@ export type CellUndeterminedCode =
   | "shared-string-absent"
   /** A formula cell with no cached value: its value is the formula's, and nothing here computes it. */
   | "formula-uncached"
-  /** A cell whose type the format does not define. */
+  /** A formula that the file, an XLS, holds as tokens this package cannot write out: what stands for its text is empty,
+   * and its cached value is given as any other's. Listed by `readWorkbook` alone. */
+  | "formula-unreadable"
+  /** A cell whose type the format does not define; or, of an XLS, a number whose style or number format the file does not
+   * hold whole, so that nothing tells whether it is a date. */
   | "cell-type-unknown";
 
 /** A cell whose text is undetermined: its address and why. Its slot in the rows is `null`, never a guessed text. */
@@ -140,7 +145,10 @@ export type TypedCell = CellAddress & { readonly kind: CellKind; readonly stored
  * or one sheet of a workbook by its name, in an A1 range (`A1:C10`, a single cell, `$` allowed) or `null` for every
  * cell the sheet holds. */
 // canon:k7fhyb — A format with no identifying bytes is claimed from its declared type alone, and a CSV with none is undetermined
-export type CellsExtent = { readonly whole: "delimited" } | { readonly sheet: string; readonly range: string | null };
+export type CellsExtent = { readonly whole: "delimited" } | SheetExtent;
+
+/** One sheet of a workbook by its name, and a range of it or `null` for every cell it holds. */
+export type SheetExtent = { readonly sheet: string; readonly range: string | null };
 
 /** What a delimited file's reading may be told: the legacy charset its source declared (a header's charset), used for
  * text that is not UTF-8. */
@@ -223,8 +231,9 @@ export type CellsRefusal = CellsRefused | OverLimit | PackageRefused | PartRefus
 
 /**
  * Reads the cells of `extent` in `bytes` to their end, or refuses; a short table is never made. A sheet extent's
- * bytes are told XLSX or ODS from their own parts; a whole delimited extent's bytes are never told from their own
- * signature. Formulas give their cached values, never computed here; an XLSX text's `_xHHHH_` escapes are decoded.
+ * bytes are told XLSX, ODS or XLS from their own parts; a whole delimited extent's bytes are never told from their own
+ * signature. A cell that a merge covers gives the text it keeps, at its own place.
+ * Formulas give their cached values, never computed here; an XLSX text's `_xHHHH_` escapes are decoded.
  */
 // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
 // canon:4paph4 — A format is detected by its leading bytes first and its declared type second
@@ -234,12 +243,22 @@ export const readCells: (
   options?: CellsOptions,
 ) => Promise<CellsRead | CellsRefusal> = readCellsImpl;
 
+/** Reads several ranges of one workbook, and answers for each, in order, what `readCells` answers for it. The workbook
+ * is opened once and each sheet read once, however many ranges name it. The limit on a table's cells is over them all
+ * together: a range that is past it is refused, and those read before it stand. */
+// canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
+export const readSheets: (
+  bytes: Uint8Array,
+  extents: readonly SheetExtent[],
+) => Promise<readonly (CellsRead | CellsRefusal)[]> = readSheetsImpl;
+
 // ---- a workbook's envelope ----
 
 /** A sheet of a workbook, in the workbook's order, and whether it is shown. */
 export type SheetState = { readonly name: string; readonly state: "visible" | "hidden" | "very-hidden" };
 
-/** One formula cell as the file holds it: its sheet and A1 address, its formula as written, the value the file cached
+/** One formula cell as the file holds it: its sheet and A1 address, its formula as written (an XLS holds no text of one,
+ * and what a program shows for its tokens is given), the value the file cached
  * (`null` for none) with its kind and, for a typed cell, its
  * stored value, whether it calls a volatile function, and, for a cell of an array formula (an ODS
  * matrix), the array's range. A shared formula's dependents are given their master's formula moved to their own cell,
@@ -273,7 +292,8 @@ export type HiddenPart =
   | { readonly sheet: string; readonly what: "rows" | "columns"; readonly first: number; readonly last: number };
 
 /** A name the workbook defines: its name, the sheet it is scoped to (`null` for the workbook), and what it refers to,
- * as written. */
+ * as written; empty for one an XLS holds in a form that cannot be written out. A name a program gives a meaning of its
+ * own is under the prefix SpreadsheetML gives it (`_xlnm.Print_Area`), in an XLS too. */
 export type DefinedName = { readonly name: string; readonly sheet: string | null; readonly refersTo: string };
 
 /** Why a macro project or part was not read. */
@@ -281,8 +301,8 @@ export type MacroUnreadCode =
   | VbaCode
   | VbaModuleCode
   | MemberRefusal["code"]
-  /** An OpenDocument Basic or script part: this package lists it and does not open it, so its modules, auto-run
-   * procedures and suspicious names are not looked for. */
+  /** An OpenDocument Basic or script part, or the macros of a Word 6 or 95 document: this package lists it and does not
+   * open it, so its modules, auto-run procedures and suspicious names are not looked for. */
   | "macro-not-read";
 
 /** A macro project or part that was found and not read: its part and why. */
@@ -306,7 +326,9 @@ export type Macros = {
 /** A link out of the workbook, never followed: the part that states it, its kind as the file names it (`null` for
  * none), and its target. An XLSX link is each relationship whose target is external, hyperlinks included, with the
  * relationship's type; an ODS link is a linked sheet's source (`table-source`) or a hyperlink (`a`) whose target is
- * not inside the document. A reference to another file written inside a formula is in that formula, not here. */
+ * not inside the document. An XLS link is each other file or program its formulas lead to (`SupBook`, stated by the
+ * workbook's own part or, before Excel 97, by a sheet's) and each hyperlink out of it (`HLink`), by the names of the
+ * records that hold them. A reference to another file written inside a formula is in that formula, not here. */
 export type ExternalLink = { readonly part: string; readonly type: string | null; readonly target: string };
 
 /** A workbook as captured: its format and variant (`xlsm` and the like; `null` for none), its sheets, formula cells,
@@ -315,7 +337,7 @@ export type ExternalLink = { readonly part: string; readonly type: string | null
 // canon:vkfdk1 — What the envelope adds
 export type WorkbookRead = {
   readonly ok: true;
-  readonly format: "xlsx" | "ods";
+  readonly format: Exclude<SheetFormat, "delimited">;
   readonly variant: string | null;
   readonly sheets: readonly SheetState[];
   readonly formulas: readonly FormulaCell[];
@@ -400,7 +422,20 @@ export const writeSpreadsheet: (
  * the pictures, and a plain ZIP archive. */
 // canon:jmb1aw — Format entry
 export type FormatKey =
-  SheetFormat | "docx" | "pptx" | "odt" | "odp" | "html" | "text" | "json" | "xml" | "pdf" | "jpeg" | "png" | "zip";
+  | SheetFormat
+  | "docx"
+  | "doc"
+  | "pptx"
+  | "odt"
+  | "odp"
+  | "html"
+  | "text"
+  | "json"
+  | "xml"
+  | "pdf"
+  | "jpeg"
+  | "png"
+  | "zip";
 
 /** The formats this package reads as units of text. */
 export type DocumentFormat = Exclude<FormatKey, "pdf" | "jpeg" | "png" | "zip">;
@@ -434,11 +469,12 @@ export const formatRows: readonly FormatRow[] = formatRowsImpl;
  * same. */
 // canon:xjdx5a — A format the system cannot read is still captured, and the record says its content could not be inspected
 export type UnreadFormat =
-  /** The compound file of Office before 2007, told Word, Excel or PowerPoint by its declared type alone. */
+  /** A file declared as Word's that is too damaged to look into, or is Word's from before 6. */
   | "legacy-word"
+  /** A file declared as Excel's that is too damaged to look into, or is no compound file: Excel's from before 5. */
   | "legacy-excel"
   | "legacy-powerpoint"
-  /** A compound file declared as none of them: an older office file, a mail message, or an encrypted office file. */
+  /** A compound file that is none of them: an older office file, a mail message, or an encrypted office file. */
   | "legacy-office"
   | "rtf"
   | "email"
@@ -532,6 +568,10 @@ export type UnitKind =
   | "footer"
   /** The words of a text box, which are in no other unit. */
   | "text-box"
+  /** The words of a chart or a diagram, which the document draws and its text does not hold: titles and labels, a line
+   * each; and of a chart the names of its series and the categories and figures it keeps of them, a line a category, told
+   * apart by a tab. */
+  | "graphic-text"
   /** The text of a slide, notes or handout master, a slide layout or an OpenDocument master page. */
   | "master-text"
   /** A reviewer's comment, or an annotation. */
@@ -540,7 +580,10 @@ export type UnitKind =
   | "tracked-deletion"
   | "speaker-note"
   /** A comment on a sheet's cell. */
-  | "cell-note";
+  | "cell-note"
+  /** What the file says of a picture, another drawing or a table for those who cannot see it: its alternative text,
+   * written by the author or by a program and not shown. A picture itself is still unread. */
+  | "picture-text";
 
 /** What each kind of unit is, so that no rule tests a kind's name: whether its text is what the document says, or the
  * envelope's, which is never presented as the document's own. */
@@ -554,7 +597,7 @@ export const unitKinds: { readonly [K in UnitKind]: { readonly says: "document" 
  * `place` is what a citation of the unit names: `doc-para` for a paragraph (of a word-processing document in body
  * order, tables included; of a plain text; of a web page's visible text), `slide-shape` for a slide or a hidden shape
  * on it, `sheet-range` for rows, `pdf-page` for a page, and `doc-part` for text outside the body, its `element` naming
- * that piece alone within its part (`footnote 3`, `comment 12`), and for a slide the deck's order gives no number. No
+ * that piece alone within its part (`footnote 3`, `comment 12`, `¶3 (picture)`), and for a slide the deck's order gives no number. No
  * two units share a place.
  *
  * `seq` is the place of the unit's element in the document, from zero, the same however the document was cut into
@@ -572,14 +615,18 @@ export type Unit = {
   readonly place: Extent;
   /** Its text, with at least one visible character. */
   readonly text: string;
-  /** What stands before `text` and is not in it, for a search or a reader who needs it: the last words before the seam
-   * of a run after the first, or the sheet's first row before a later block of its rows, its first cells alone where it
+  /** What stands before `text` and is not in it, for a search or a reader who needs it: the number a list gives a Word
+   * document's paragraph (`3.`, `(a)`), which a program counts and the file does not write, counted here as the text
+   * stands with its tracked deletions gone; the last words before the seam
+   * of a run after the first; or the sheet's first row before a later block of its rows, its first cells alone where it
    * is longer than an eighth of a unit; empty otherwise. */
   readonly lead: string;
   /** The words the unit adds to the document's: a word a seam divides is counted once, and `lead` never. */
   readonly words: number;
-  /** In what the file holds and does not show: a hidden slide, a slide its deck's order leaves out, a hidden shape or a
-   * hidden sheet. Its text is read all the same. */
+  /** In what the file holds and does not show: a hidden slide, a slide its deck's order leaves out, a hidden shape, a
+   * hidden sheet or section, or a word-processing document's paragraph, note or box whose every word is formatted as
+   * hidden; and with any of these, or with a tracked deletion, the picture, the box or the chart that stands in it. Its
+   * text is read all the same. */
   readonly hidden: boolean;
   /** A heading's level from 1, `null` where the file gives none and for every other kind. */
   readonly level: number | null;
@@ -612,8 +659,20 @@ export type UnreadCode =
   | PartCode
   /** A part's text was decoded with more than 1 character in 200 replaced; `count` is how many. */
   | "part-partly-decoded"
-  /** A part that may hold text and that this package does not open: a chart, a diagram, an embedded object. */
+  /** A part that may hold text and that this package does not open: an embedded file or another program's object, or one
+   * said to be a chart or a diagram and that is none. */
   | "part-not-opened"
+  /** Numbers that paragraphs in lists are shown with and that are not given: a Word document's where the list is not
+   * defined, counts in a form that is not read, or stands in a note, a header, a comment or a box, or where the
+   * paragraph's end is deleted with changes tracked; every one of an OpenDocument text's or a deck's. A bullet is no
+   * number. `count` is how many paragraphs. */
+  | "list-numbers-unread"
+  /** Characters of an office document named by a symbol font's own code, which stand for no text: a check box, an arrow.
+   * One written among the words stays there as the file has it. `count` is how many. */
+  | "symbols-unread"
+  /** A word-processing document's paragraph, note or box, at `at`, with words formatted as hidden among others that show:
+   * all of them are in its text, and no reader of the document sees the hidden ones. */
+  | "hidden-words-kept"
   /** A tag longer than `limit.xml.tag`, read as no markup; or, in a web page, one longer than `limit.reading.page_tag`,
    * read by its first characters to that limit, so that a role, class or id after them did not tell whether it is
    * furniture. `count` is how many. */
@@ -631,9 +690,10 @@ export type UnreadCode =
   /** The deck's order could not be read, so its slides carry no numbers and each one's text is placed by its part. */
   | "slide-order-unread"
   /** Links may be missing: a relationships part or a manifest could not be read, or the document holds more links than
-   * `limit.office.retained_objects`, and then none of the part named is given. */
+   * `limit.office.retained_objects` allows, and then none of the part named is given. */
   | "links-unread"
-  /** The file's own properties could not be read. */
+  /** The file's own properties could not be read, or, with `detail` `encoding-undetermined`, those among them written in
+   * a code page this package does not read. */
   | "properties-unread"
   /** Cells whose text is undetermined; `count` is how many, and `detail` why the first is. */
   | "cells-undetermined";
@@ -661,7 +721,10 @@ export type DocumentCode =
   /** The text declares an encoding this package does not decode; `detail` is its name. It is never read as another. */
   | "encoding-unsupported"
   /** The cursor was not made from this file as this reader reads it. */
-  | "cursor-differs";
+  | "cursor-differs"
+  /** The reader itself failed, by a defect of its own and no fault of the file's: nothing is said of the file, and the
+   * same reader would fail on it again. */
+  | "reader-failed";
 
 /** A document refused for a reason of its own. */
 export type DocumentRefused = { readonly ok: false; readonly code: DocumentCode; readonly detail: string | null };
@@ -732,7 +795,9 @@ export type TextEncodingRead = {
  * What is known of a document as it opens, before any unit is read: its format and variant; its title (a file's own
  * property, a web page's `<title>` or else its first heading, within its first window, at most 200 characters; `null`
  * for none); a delimited file's dialect as its first window gives it, no field read yet (the whole file's is in its
- * totals); how a text was decoded (`null` for a container, whose parts each state their own); and `head`, the
+ * totals); how a text was decoded (`null` for a container, whose parts each state their own; but for a `doc` of Word 6 or
+ * 95, whose text has one code page, assumed where the file gives only its language, and which a run's own font may set
+ * aside); and `head`, the
  * decoded text of a text format's first window with its markup, which a recognizer of web pages is given (`null` for a
  * container and a delimited file).
  */
@@ -767,15 +832,23 @@ export interface OpenedDocument {
  * together, so `limit.office.decoded_chars` counts the bytes they take in memory.
  *
  * Per format:
- * - `docx`, `odt`: every paragraph of the body, table cells' included, then each part outside it: footnotes, endnotes,
- *   headers, footers, comments, tracked deletions, text boxes. Inserted text is body text. Where a file writes one
- *   content twice for older programs, one branch is read, the producer's first.
+ * - `docx`, `doc`, `odt`: every paragraph of the body, table cells' included, then each part outside it: footnotes,
+ *   endnotes, headers, footers, comments, tracked deletions, text boxes, what is said of its pictures, and, but for a
+ *   `doc`, the words of its charts and diagrams. Inserted text is body text. Where a file writes one content twice for
+ *   older programs, one branch is read, the producer's first. A paragraph of a `docx` or a `doc` in a numbered list has
+ *   its number for its `lead`; the numbers inside a note, a header or a box, and those an `odt`'s lists count, are not
+ *   given, and are stated. A `doc` is Word's from 6 to 2003, and any later one saved in that form; its parts are the
+ *   streams of its compound file, and one that is encrypted is refused as a part that is.
  * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit, then
- *   its text boxes and the words of its hidden shapes, before the next slide; then the speaker notes, the comments
- *   made on them and the master text, each a unit of its own. A shape that groups others gives their text once.
- * - `xlsx`, `ods`, `delimited`: each sheet's used range as `sheet-rows` in blocks of whole rows, dates as dates, a
- *   formula as its cached value; then the notes on cells, the words of text boxes and the pages' headers and footers,
- *   less what a program puts in as it prints. A delimited file is one sheet named `csv`.
+ *   its text boxes, the words of its hidden shapes and what is said of its pictures, before the next slide; then the
+ *   speaker notes, the comments made on them, the master text and the words of its charts and diagrams, each a unit of
+ *   its own. A shape that groups others gives their text once. The numbers a slide's lists count are not given, and are
+ *   stated where the slide itself, and not its master, says that it numbers them.
+ * - `xlsx`, `xls`, `ods`, `delimited`: each sheet's used range as `sheet-rows` in blocks of whole rows, dates as dates, a
+ *   formula as its cached value; then the notes on cells, the words of text boxes, what is said of pictures, the pages'
+ *   headers and footers, less what a program puts in as it prints, and the words of charts and diagrams. A delimited
+ *   file is one sheet named `csv`. An `xls` that is encrypted under the password every spreadsheet program tries by
+ *   itself is read, as they open it; under any other it is refused.
  * - `html`: the visible text of the page's `main`, else its `article`, else the page, with its furniture set aside.
  *   A script, a style, a template and a comment are no text; an unresolved template token is no passage.
  *   A page of more tags and texts than `limit.reading.page_tokens` is read whole, its furniture with it, and says so. Text that the
@@ -788,6 +861,7 @@ export interface OpenedDocument {
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
 // canon:3jttbw — A deck's speaker notes are never merged into the slide's unit
 // canon:6zw72x — A document has three kinds of region: evidentiary, presentational and mechanical
 // canon:ctbwte — A paragraph of a captured web page is an indexed unit and can be cited
@@ -879,6 +953,8 @@ export type ActivePart =
  * not establish `null` and never zero; `images` every image the container holds, by its hash, or `null` with why;
  * `named` a workbook's defined names, tables and database ranges that are one rectangle of one sheet. A web page's
  * links, images and active content are `found/html-capture`'s, so its lists here are `null`; a text's are empty.
+ * `unread` is what of the document was not read, its charts and diagrams included; a list's numbers, and hidden words
+ * among others that show, are of the text alone and are stated with the units.
  */
 // canon:2j973e — A container's extents have three states, and are never zero
 // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document

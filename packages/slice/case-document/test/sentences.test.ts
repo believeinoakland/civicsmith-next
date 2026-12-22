@@ -1,8 +1,16 @@
 // The check of a sentence against what it cites.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Cite, caseEvidence, checkSentences, type Evidence, type Sentence } from "../contract.ts";
-import { calculation, caseOf, everyForm, finding, said } from "./support.ts";
+import {
+  CASE_FORMAT,
+  type Cite,
+  caseEvidence,
+  checkSentences,
+  type Evidence,
+  orderedWords,
+  type Sentence,
+} from "../contract.ts";
+import { calculation, caseOf, everyForm, finding, input, said, workbook } from "./support.ts";
 
 const PASSAGE = "The lease was approved without a vote on March 3, 2024, for $4,200, by Jane Doe of the Parks Board.";
 const at = (finding: string): Cite => ({ to: "finding", finding });
@@ -305,7 +313,7 @@ test("a leg that cuts against a finding read as supporting it is contradicted, a
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 test("each cite of a case holds what the document states of it and nothing further", () => {
   const { of, names } = caseEvidence(everyForm());
-  assert.deepEqual(names, ["The harbor lease", "Harbor Watch", "Bo Chen"]);
+  assert.deepEqual(names, ["The harbor lease", "harbor-watch", "Bo Chen"]);
   const texts = (cite: Cite): string => (of(cite)?.texts ?? assert.fail(JSON.stringify(cite))).join("\n");
   const minutes = everyForm().materials[0]?.sha256;
   assert.ok(minutes);
@@ -316,7 +324,7 @@ test("each cite of a case holds what the document states of it and nothing furth
     [{ to: "finding", finding: "lease" }, ["put to a vote?", CLAIM]],
     [{ to: "leg", finding: "lease", leg: 0 }, ["for $4,200"]],
     [{ to: "leg", finding: "lease", leg: 5 }, ["nine million"]],
-    [{ to: "leg", finding: "lease", leg: 6 }, ["What share", "4200000"]],
+    [{ to: "leg", finding: "lease", leg: 6 }, ["What share", "USD 4200000"]],
     [{ to: "leg", finding: "lease", leg: 8 }, ["Pier Watch", "one letter", "A date is in doubt"]],
     [{ to: "leg", finding: "lease", leg: 9 }, ["Port rules, section 4", "Leases go to a vote."]],
     [{ to: "leg", finding: "lease", leg: 10 }, ["Post the agenda", "2024-03"]],
@@ -331,7 +339,20 @@ test("each cite of a case holds what the document states of it and nothing furth
     [{ to: "exclusion", item: 0 }, ["A letter", "Its writer asked us to"]],
     [{ to: "lens", statement: "s1" }, ["corrected last year", "https://example.org/corrections"]],
     [{ to: "contradiction", item: 1 }, ["In March", "In April"]],
-    [{ to: "previous_edition" }, ["The lease was rushed", "2026-08-01"]],
+    [
+      { to: "previous_edition" },
+      [
+        "The lease was rushed",
+        "2026-08-01",
+        orderedWords({ case: "CASE-2025-0007-pier" as never, entry: 31 }, CASE_FORMAT),
+      ],
+    ],
+    [{ to: "action", item: 0 }, ["void the lease", "2024-05-01"]],
+    [{ to: "action", item: 3 }, ["The older lease", "It had ended"]],
+    [{ to: "calculation", calculation: "CALC-2026-0002-from-photo" as never }, ["Pier One", "USD 750,125", "USD 12"]],
+    [{ to: "calculation", calculation: workbook().calculation }, ["paid for dredging", "$9,300,000"]],
+    [{ to: "finding", finding: "lease" }, ["The office of the port clerk", "The agenda left it out"]],
+    [{ to: "leg", finding: "lease", leg: 12 }, ["Pier Code 12", "The Port of Oakland", "no body here adopted it"]],
   ];
   for (const [cite, words] of holds)
     for (const word of words) assert.ok(texts(cite).includes(word), `${JSON.stringify(cite)} ${word}`);
@@ -343,6 +364,7 @@ test("each cite of a case holds what the document states of it and nothing furth
     { to: "finding", finding: "other" },
     { to: "leg", finding: "lease", leg: 99 },
     { to: "timeline", lane: "we_did", item: 3 },
+    { to: "action", item: 4 },
     { to: "look", item: 1 },
     { to: "exclusion", item: 1 },
     { to: "lens", statement: "s9" },
@@ -356,8 +378,24 @@ test("a calculation's results are held as they are printed, a share as the perce
   const doc = caseOf({ calculations: [calculation()] });
   const cites: Cite[] = [{ to: "calculation", calculation: calculation().calculation }];
   const on = (text: string) => checkSentences([said(text, { cites })], caseEvidence(doc)).map((fault) => fault.said);
-  assert.deepEqual(on("A share of 25% was waived, of $4.2 million."), []);
+  assert.deepEqual(on("A share of 25% was waived, $1.05 million of $4.2 million."), []);
   assert.deepEqual(on("A share of 26% was waived."), ["26%"]);
+  assert.deepEqual(on("A share of €4.2 million was waived."), ["€4.2 million"]);
+  // How many rows were set aside, and what it was given as a figure, are printed with it.
+  const { results } = calculation();
+  const made = calculation({
+    inputs: [input({ name: "threshold", is: "figure" })],
+    results: { ...results, undeterminedRows: 12, output: { is: "comparison", stands: "lower" } },
+  });
+  const beside = (text: string) =>
+    checkSentences([said(text, { cites })], caseEvidence(caseOf({ calculations: [made] }))).map((fault) => fault.said);
+  assert.deepEqual(beside("The table set aside 12 rows, and the rest came to less than $93.50."), []);
+  assert.deepEqual(beside("The table set aside 13 rows, and the rest came to less than $94."), ["13"]);
+  // A share rounded in its recipe is still the share a sentence says it is.
+  const third = { value: "0.33", sign: "+", precision: "rounded" } as const;
+  const rounded = { ...calculation().results, output: { is: "figure", figure: third } } as const;
+  const thirds = caseEvidence(caseOf({ calculations: [calculation({ results: rounded })] }));
+  assert.deepEqual(checkSentences([said("A share of 33% was waived.", { cites })], thirds), []);
 });
 
 test("a sentence made to be slow to read is read", () => {

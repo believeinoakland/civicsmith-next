@@ -7,11 +7,11 @@ const ROOM = readBounds.reading.unit_chars.standard;
 
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
 // canon:3jttbw — A deck's speaker notes are never merged into the slide's unit
-test("comments, deleted text and notes are the envelope's, and every other kind the document's", () => {
+test("comments, deleted text, notes and what is said of pictures are the envelope's, and every other kind the document's", () => {
   const envelope = Object.entries(C.unitKinds)
     .filter(([, k]) => k.says === "envelope")
     .map(([k]) => k);
-  assert.deepEqual(envelope.sort(), ["cell-note", "comment", "speaker-note", "tracked-deletion"]);
+  assert.deepEqual(envelope.sort(), ["cell-note", "comment", "picture-text", "speaker-note", "tracked-deletion"]);
 });
 
 test("words are runs of what is not white space, in any script's spaces", () => {

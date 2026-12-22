@@ -396,7 +396,10 @@ test("what a part beside the text would make the reader hold is counted too, and
     size: standard + 1,
   });
   const meta = `<office:document-meta>${"<office:meta>".repeat(retained_objects.standard)}`;
-  assert.deepEqual(await C.openDocument(odf("odt", "", { meta }), "odt"), over(retained_objects));
+  assert.deepEqual(await C.openDocument(odf("odt", "", { meta }), "odt"), {
+    ...over(retained_objects),
+    size: retained_objects.standard + 2,
+  });
   const master = `<style:master-page><style:header><text:p><text:s text:c="${decoded_chars.standard}"/></text:p></style:header></style:master-page>`;
   const doc = await C.openDocument(odf("odt", "", { master }), "odt");
   assert.ok(doc.ok);

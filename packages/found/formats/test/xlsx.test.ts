@@ -33,6 +33,20 @@ const grid = xlsx({
   sharedStrings: sst(["region", "count"]),
 });
 
+test("several ranges of one workbook are read together, each as it is read alone, whatever another's answer is", async () => {
+  const extents = [at("Data"), at("Other"), at("Gone"), at("Data", "A2:C4"), at("Data", "nowhere")] as C.SheetExtent[];
+  const alone = await Promise.all(extents.map((one) => C.readCells(grid, one)));
+  assert.deepEqual(await C.readSheets(grid, extents), alone);
+  assert.deepEqual(
+    alone.map((one) => (one.ok ? "read" : one.code)),
+    ["read", "read", "sheet-absent", "read", "range-invalid"],
+  );
+  assert.deepEqual(await C.readSheets(new Uint8Array(), [at("Data")] as C.SheetExtent[]), [
+    await C.readCells(new Uint8Array(), at("Data")),
+  ]);
+  assert.deepEqual(await C.readSheets(grid, []), []);
+});
+
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
 test("a sheet's used cells are read from A1 as stored, an empty cell keeping its column and each row its number", async () => {
   const r = await cells(grid, at("Data"));

@@ -4,11 +4,13 @@
 
 import {
   addDecimals,
+  type CellSource,
   compareDecimals,
   type Figure,
   methodVersion,
   parseDecimal,
   parseFigure,
+  sameCell,
 } from "@civicsmith/found-calc";
 import { readWorkbook as readEnvelope } from "@civicsmith/found-formats";
 import { boundOf } from "@civicsmith/found-runtime-limits";
@@ -46,7 +48,7 @@ import {
   parseSecondCheck,
   parseUnbindInput,
 } from "./declare.ts";
-import { calculationRow, figureOf, weakest } from "./inputs.ts";
+import { calculationRow, fieldsOf, figureOf, weakest } from "./inputs.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { NO_SETTINGS } from "./settings.ts";
 import { idText, isObject, json, keysAre, memberText, passage, shaKey, text } from "./shapes.ts";
@@ -296,21 +298,33 @@ const bindingOf = (row: Row): WorkbookBinding => ({
 export const bindingsOf = (state: AnalysisState, calculation: string) =>
   state.rows(sql`SELECT * FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation} ORDER BY seq`).map(bindingOf);
 
-/** The values a binding's source gives its cells, row by row: a table's range, its header as row 1; or a figure. */
-function sourceValues(state: AnalysisState, source: WorkbookBinding["source"], size: number): readonly string[] {
-  if ("figure" in source) {
-    const figure = source.figure as unknown as Figure;
-    return ["value" in figure ? `${figure.sign === "-" ? "-" : ""}${figure.value}` : `${figure.low}`];
-  }
+/** What a binding's source gives its cells, row by row: a table's range, its header as row 1; or a figure. */
+function sourcesOf(state: AnalysisState, source: WorkbookBinding["source"], size: number): readonly CellSource[] {
+  if ("figure" in source) return [{ value: source.figure as unknown as Figure, field: null }];
   const rect = rectOf(source.range);
-  if (rect === null) return [];
-  const header = json<readonly string[]>(
-    state.rows(sql`SELECT header FROM ${DATA_TABLE} WHERE key = ${source.table}`)[0]?.header ?? "[]",
-  );
-  const rows = [header as readonly (string | null)[], ...rowsOf(state, source.table).map((row) => row.cells)];
+  const [table] = state.rows(sql`SELECT header, columns FROM ${DATA_TABLE} WHERE key = ${source.table}`);
+  if (rect === null || table === undefined) return [];
+  const header = json<readonly (string | null)[]>(table.header);
+  const fields = fieldsOf(json<readonly Column[]>(table.columns));
+  const rows = rowsOf(state, source.table);
   return cellsOf(rect)
     .slice(0, size)
-    .map((cell) => rows[cell.row - 1]?.[cell.column - 1] ?? "");
+    .map(({ row, column }) =>
+      row === 1
+        ? { value: header[column - 1] ?? "", field: null }
+        : { value: rows[row - 2]?.cells[column - 1] ?? "", field: fields[column - 1] ?? null },
+    );
+}
+
+/** A source as a differing cell shows it: a table's cell as written; a figure with its currency, its ends and unit. */
+function sourceText({ value }: CellSource): string {
+  if (typeof value !== "object" || value === null || !("precision" in value)) return String(value ?? "");
+  const figure = value as Figure;
+  const number =
+    figure.precision === "range"
+      ? `${figure.low} to ${figure.high}`
+      : `${figure.sign === "-" ? "-" : ""}${figure.value}`;
+  return [figure.currency, number, figure.unit].filter((part) => part !== undefined).join(" ");
 }
 
 /** A cell's exact decimal value, where it reads as one single figure. */
@@ -318,14 +332,6 @@ function decimalOf(cell: string) {
   const figure = parseFigure(cell.trim());
   if (!figure.ok || figure.precision === "range") return null;
   return parseDecimal(`${figure.sign === "-" ? "-" : ""}${figure.value}`);
-}
-
-/** Two cells compared: numbers by exact decimal value, text exactly. */
-function same(held: string, source: string): boolean {
-  const a = decimalOf(held);
-  const b = decimalOf(source);
-  if (a !== null && b !== null) return compareDecimals(a, b) === 0;
-  return held === source;
 }
 
 /** Each standing binding's cells compared with its source; one that differs is shown as differing, never corrected. */
@@ -341,18 +347,18 @@ export function comparisonsOf(
     .map((binding) => {
       const rect = rectOf(binding.range);
       const cells = rect === null ? [] : cellsOf(rect);
-      const values = sourceValues(state, binding.source, cells.length);
+      const sources = sourcesOf(state, binding.source, cells.length);
       let agree = 0;
       let differ = 0;
       const differing: { cell: string; held: string; source: string }[] = [];
       for (const [i, cell] of cells.entries()) {
         const address = addressOf(cell);
         const held = constants.get(`${binding.sheet}!${address}`) ?? "";
-        const source = values[i] ?? "";
-        if (same(held, source)) agree++;
+        const source = sources[i] ?? { value: "", field: null };
+        if (sameCell(held, source)) agree++;
         else {
           differ++;
-          if (differing.length < DIFFERING_LISTED) differing.push({ cell: address, held, source });
+          if (differing.length < DIFFERING_LISTED) differing.push({ cell: address, held, source: sourceText(source) });
         }
       }
       return { binding: binding.id, agree, differ, differing };

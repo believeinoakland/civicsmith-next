@@ -29,8 +29,8 @@ export const SIDES: {
 const KINDS = Object.keys(SIDES) as SideKind[];
 
 const EMBEDDED: ReadonlySet<string> = new Set(["oleObject", "package", "aFChunk"]);
-const UNOPENED: ReadonlySet<string> = new Set(["chart", "chartEx", "diagramData", "glossaryDocument"]);
-const UNOPENED_NAME = /^(?:charts\/chart[^/]*|diagrams\/data[^/]*|glossary\/document)\.xml$/i;
+const UNOPENED = "glossaryDocument";
+const UNOPENED_NAME = /^glossary\/document\.xml$/i;
 
 /** Whether a relationship embeds a file in the part it is of. */
 export const embeds = (r: Relationship): boolean => EMBEDDED.has(typeOf(r));
@@ -100,6 +100,13 @@ export class WordParts {
     return this.byName.get(sameName(`${this.folder}styles.xml`)) ?? null;
   }
 
+  /** The part that defines the lists, or null for none. */
+  numbering(): PartName | null {
+    const stated = this.ofBody().find((r) => typeOf(r) === "numbering");
+    if (stated !== undefined) return this.target(this.file.mainPart, stated).part;
+    return this.byName.get(sameName(`${this.folder}numbering.xml`)) ?? null;
+  }
+
   /** The files embedded in the package, and every part that may hold text and is not opened, which they are among; each
    * in the package's order. */
   carried(): { readonly embedded: readonly PartName[]; readonly unopened: readonly PartName[] } {
@@ -108,7 +115,7 @@ export class WordParts {
     for (const [from, list] of this.relationships.of)
       for (const r of list) {
         const type = typeOf(r);
-        if (r.external || !(EMBEDDED.has(type) || UNOPENED.has(type))) continue;
+        if (r.external || !(EMBEDDED.has(type) || type === UNOPENED)) continue;
         const { part, held } = this.target(from, r);
         if (held) (EMBEDDED.has(type) ? embedded : unopened).add(part);
       }

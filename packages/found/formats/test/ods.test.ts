@@ -67,7 +67,7 @@ test("each value is the attribute its type names, as written; the displayed text
 });
 
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
-test("addresses accumulate through repeats and covered cells: a value right of a merge keeps its column", async () => {
+test("addresses accumulate through repeats and covered cells: a value right of a merge keeps its column, and one under it its text", async () => {
   const merged = `<table:table-cell office:value-type="string" table:number-columns-spanned="2"><text:p>wide</text:p></table:table-cell>${covered()}`;
   const body = table(
     "M",
@@ -83,13 +83,13 @@ test("addresses accumulate through repeats and covered cells: a value right of a
   assert.deepEqual(r.rows, [
     ["wide", null, "right"],
     ["x", "x", null, null, null, null, null, "y"],
-    [null, null, null, null, "after"],
+    [null, null, null, "ghost", "after"],
   ]);
   const ranged = await cells(ods(body), "M", "B4:H5");
   assert.equal(ranged.firstColumn, 2);
   assert.deepEqual(ranged.rows, [
     ["x", null, null, null, null, null, "y"],
-    [null, null, null, "after"],
+    [null, null, "ghost", "after"],
   ]);
 });
 
@@ -427,3 +427,13 @@ function memberText(b: Uint8Array, name: string): string {
   }
   throw new Error(name);
 }
+
+test("several ranges of one workbook are read together, each as it is read alone", async () => {
+  const b = ods(table("R", row(text("v", 2))) + table("Q", row(text("w", 1))));
+  const extents = [
+    { sheet: "Q", range: null },
+    { sheet: "R", range: "B1" },
+    { sheet: "Gone", range: null },
+  ];
+  assert.deepEqual(await C.readSheets(b, extents), await Promise.all(extents.map((one) => C.readCells(b, one))));
+});

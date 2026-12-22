@@ -43,7 +43,21 @@ export function apartPlaces(
   );
 }
 
-/** The place of a master's or a layout's text. */
+/** The places of what a part says of its pictures, each by its shape; `slide` is the slide the part is or hangs on. */
+export function picturePlaces(
+  part: PartName,
+  slide: Slide | undefined,
+  described: readonly { readonly shape: number | null }[],
+): readonly DocPartExtent[] {
+  const places = new PartPlaces();
+  const name = slideName(slide);
+  return described.map(({ shape }) => {
+    const of = [name, shape === null ? null : `shape ${shape + 1}`].filter((s) => s !== null).join(" ");
+    return places.place(part, `${of} (picture)`.trim());
+  });
+}
+
+/** The place of a text that is all its part's: a master's, a layout's, a chart's. */
 export const masterPlace = (part: PartName): DocPartExtent => new PartPlaces().place(part, null);
 
 /** The slide a piece of the envelope is anchored at, by its number: null where it has none, or hangs on several. */

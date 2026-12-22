@@ -107,10 +107,18 @@ export class Gathered {
   refusal: OverLimit | null = null;
   private objects = 0;
   private chars = 0;
-  /** Counts a paragraph, a cell, a link or another thing kept. */
+  /** Counts a thing kept with places and names of its own, which takes the memory of two paragraphs or more. */
   object(): void {
+    this.count(2);
+  }
+  /** Counts a paragraph, or a cell one stands in: kept by its number, or as a line of a longer text. */
+  paragraph(): void {
+    this.count(1);
+  }
+  private count(as: number): void {
+    this.objects += as;
     const bound = readBounds.office.retained_objects;
-    if (++this.objects > bound.standard) this.refusal ??= over(bound, this.objects);
+    if (this.objects > bound.standard) this.refusal ??= over(bound, this.objects);
   }
   /** Counts characters kept. */
   text(chars: number): void {
@@ -223,7 +231,10 @@ export async function scanPart(
         return sourceUnreadable;
       case "encoding-unsupported":
         return partRefused("part-undecodable", part, null);
+      // What reads the part threw, which nothing in the part may make it do.
+      // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
       case "reader-failed":
+        return refused("reader-failed");
       case "piece-unbounded":
         return partRefused("part-malformed", part, null);
       case "over-limit":
