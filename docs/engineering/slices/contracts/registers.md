@@ -89,7 +89,7 @@ Written 22 December 2026 for `3gq50j` and the screen `6w0wxd`, which no package 
 
 ## Technical questions
 
-Each recommendation is followed meanwhile.
+Each recommendation is followed. All five were folded on 22 December 2026 (harvest map §6 item 352, `cftjecm2h`); the outside alerts' rule is `7m4571`.
 - **T1. `3gq50j`** doesn't say that a filter with a name isn't watched, nor what is dropped on arrival. *Recommend* two sentences: "A filter that asks by a name is read again only by a member's act. What is not wanted, and every street address and telephone number, is dropped as the file arrives; the file's fingerprint and the headings dropped are kept."
 - **T2. Outside alerts stand only in the screen `6w0wxd`.** *Recommend* a rule in `3ra7ce`: "An outside alert service is asked only once the team has connected it with its own free key. What it says is its own word, and is not evidence." Sources: DEC-406, K1449.
 - **T3. `2kmeh7` (provisional)** lets nothing captured be read before its verdict, and choosing rows reads a file as it arrives. *Recommend* a clause: choosing which part of a register's file to keep is part of capturing it, and gives out no content.

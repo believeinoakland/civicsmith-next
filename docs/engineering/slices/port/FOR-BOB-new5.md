@@ -1,6 +1,6 @@
 # For Bob: one question about a team's copy that is put back
 
-It is not urgent: nothing can be put back yet, and nothing is built that depends on the answer. Entry: `ghdev7` (kind: question).
+It is not urgent: nothing can be put back yet, and nothing is built that depends on the answer. Entry: `ghdev7` (kind: question). Raised in the viewer on 22 December 2026 as `qkzk4t8w7`; it is answered there.
 
 ## A team puts its copy back into a new Civicsmith. Who gets in first?
 
