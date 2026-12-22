@@ -279,11 +279,11 @@ export async function setLimits(
 
 // ---- lists of accounts ----
 
-// canon:avjdqm — An account at its limit refuses, unless its owner declared an ordered list of accounts
+// canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 export async function orderAccounts(
   state: AiState,
   ctx: CallContext,
-  args: { readonly owner: C.OwnerGiven; readonly accounts: readonly C.AiAccountId[]; readonly carriesOn: boolean },
+  args: { readonly owner: C.OwnerGiven; readonly accounts: readonly C.AiAccountId[] },
 ): Answer<C.AccountOrder, C.OwnerCode | C.ListMismatched> {
   const may = await maySet(state, ctx, args.owner);
   if (!may.ok) return may;
@@ -315,13 +315,8 @@ export async function orderAccounts(
           sql`INSERT INTO ${LISTED} (owner, account, place, added_at) VALUES (${key}, ${account}, ${place + 1}, ${state.now()})
             ON CONFLICT (owner, account) DO UPDATE SET place = excluded.place, added_at = excluded.added_at`,
         );
-    put(
-      sql`INSERT INTO ${ORDER_RULE} (owner, carries_on) VALUES (${key}, ${args.carriesOn ? 1 : 0}) ON CONFLICT (owner) DO UPDATE SET carries_on = excluded.carries_on`,
-    );
-    putChange(state, put, owner, ctx.caller, "ordered", null, {
-      accounts: args.accounts,
-      carriesOn: args.carriesOn,
-    });
+    put(sql`INSERT INTO ${ORDER_RULE} (owner) VALUES (${key}) ON CONFLICT (owner) DO NOTHING`);
+    putChange(state, put, owner, ctx.caller, "ordered", null, { accounts: args.accounts });
   });
   return accept(orderOf(state, owner));
 }

@@ -2,6 +2,7 @@
 // one dimension `openNorms` registers, and the commitments slot closing at the first call served.
 import assert from "node:assert/strict";
 import { dimensions, registerDimension } from "@civicsmith/kernel-dimension";
+import { composeId, parseId } from "@civicsmith/kernel-grammar";
 import { registerInForceResolver } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -39,11 +40,17 @@ import {
 } from "./support.ts";
 
 export const Cases = casesObject({
+  // canon:a7ncz0 — The id grammar
+  "a norm's id in the old record's form, a sequence and a slug, is read, and is never made": async () => {
+    for (const id of ["STD-2026-0001-policy", "STD-2025-0412-code-of-ordinances", "STD-2026-k3v9x2m4q7w1z8t5"])
+      assert.equal(value(parseId(NORM_ID, id)), id);
+    for (const id of ["STD-2026-0001", "STD-2026-k3v9x2m4q7w1z8t5-policy"])
+      refusedWith(parseId(NORM_ID, id), "id_malformed", id);
+    refusedWith(composeId(NORM_ID, 2026, "0001", null), "core_malformed");
+  },
+
   "the core declares its two id kinds, its bundle type, its work kind, the roles and its limit": async () => {
-    assert.deepEqual(
-      [NORM_ID.prefix, NORM_ID.form, FACT_ID.prefix, FACT_ID.form],
-      ["STD", "sequential", "NRF", "opaque"],
-    );
+    assert.deepEqual([NORM_ID.prefix, NORM_ID.form, FACT_ID.prefix, FACT_ID.form], ["STD", "opaque", "NRF", "opaque"]);
     assert.equal(NORMS_PACKAGE.scope, "meaning");
     assert.deepEqual(NORMS_PACKAGE.idKinds, [NORM_ID, FACT_ID]);
     assert.equal(NORM_BUNDLE.name, "norm");

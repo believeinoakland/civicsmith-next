@@ -28,6 +28,7 @@ import {
   listOf,
   NORTH,
   PRICES,
+  reached,
   SEAT,
   SMALL,
   SOUTH,
@@ -96,7 +97,7 @@ export const Cases = casesObject({
       const ann = await w.member("ann");
       const { account } = await w.account(w.fay, TEAM);
       await w.done(w.fay, openAccount, { account, to: { projects: false, members: true } });
-      await w.done(ann, orderAccounts, { owner: OWN, accounts: [account], carriesOn: false });
+      await w.done(ann, orderAccounts, { owner: OWN, accounts: [account] });
       await w.account(ann, OWN, { on: false });
       await set(w, account, limit(1, { covers: "draft", unit: "calls" }));
       await w.used(w.fay, "fay", {}, { part: "draft" });
@@ -208,7 +209,7 @@ export const Cases = casesObject({
     state,
   ) => {
     const euros = PRICES.map((line) => ({ ...line, price: { amount: line.price.amount, currency: "EUR" } }));
-    const list = withAi(LARGE, { plans: [{ plan: KEYS, prices: stated(euros as never) }] });
+    const list = withAi(LARGE, { plans: [reached(KEYS, stated(euros))] });
     const w = await world(state, { list });
     const { account } = await w.account(w.fay, OWN);
     for (const currency of ["USD", "EUR"])
@@ -423,7 +424,7 @@ export const Cases = casesObject({
     });
     const prices = [line("input", "1", null), line("input", "2", 5000), line("output", "3", null)];
     const w = await world(state, {
-      list: withAi(LARGE, { plans: [{ plan: KEYS, prices: stated(prices as never) }] }),
+      list: withAi(LARGE, { plans: [reached(KEYS, stated(prices as never))] }),
     });
     await w.account(w.fay, OWN);
     const cost = async (given: Partial<CallMade>) => {

@@ -23,9 +23,9 @@ import { withheld } from "./judge.ts";
 import { PAGE_TEXT, REVIEWS_SHOWN } from "./limits.ts";
 import { json, textOrNull } from "./shapes.ts";
 import type { GuidesState } from "./state.ts";
-import { GUIDE, REVIEW, STANDING } from "./tables.ts";
+import { GUIDE, GUIDE_TEXT, REVIEW, REVIEW_WORDS, STANDING } from "./tables.ts";
 
-/** A guide the team holds: its row, joined to where it stands. */
+/** A guide the team holds: its row, joined to its text (`body`, `NULL` once expunged) and to where it stands. */
 export type Held = { readonly held: Row };
 /** A guide of either source. */
 export type Found = Held | { readonly library: LibraryGuide };
@@ -38,7 +38,7 @@ const heldRows = (state: GuidesState, ids: readonly string[]): ReadonlyMap<strin
   new Map(
     state
       .rows(
-        sql`SELECT g.*, s.purpose, s.kind, s.author, s.state, s.by AS placed_by, s.at AS placed_at, s.placed, s.written FROM ${GUIDE} AS g JOIN ${STANDING} AS s ON s.guide = g.id WHERE g.id IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`,
+        sql`SELECT g.*, x.body, s.purpose, s.kind, s.author, s.state, s.by AS placed_by, s.at AS placed_at, s.placed, s.written FROM ${GUIDE} AS g JOIN ${STANDING} AS s ON s.guide = g.id LEFT JOIN ${GUIDE_TEXT} AS x ON x.guide = g.id WHERE g.id IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`,
       )
       .map((row) => [String(row.id), row]),
   );
@@ -64,9 +64,9 @@ export function find(state: GuidesState, id: string): Found | null {
 /** Whom a read answers: whose own guides are the caller's, `null` for no one's; and whether it is the assistant. */
 export type Viewer = { readonly own: Actor | null; readonly assistant: boolean };
 
-/** The viewer of a call: a member as themselves; the assistant as the member its run is for, which its run's owner says,
- *  so that no argument can name another. That a call's own run is not answered is a defect: read as a run for the team,
- *  it would give the assistant another guide than its member's, and nothing would say so. */
+/** The viewer of a call: a member as themselves; the assistant as the member its run is for, which its run's owner
+ *  says, so that no argument can name another. That a call's own run is not answered is a defect: read as a run for the
+ *  team, it would give the assistant another guide than its member's, and nothing would say so. */
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
 export async function viewerOf(state: GuidesState, ctx: CallContext): Promise<Viewer> {
   if (ctx.class !== "assistant") return { own: ctx.caller, assistant: false };
@@ -87,8 +87,9 @@ export const told = (viewer: Viewer, found: Found): boolean =>
 
 // ---- a guide as it is answered ----
 
-export const bodyOf = (found: Found): GuideBody =>
-  "library" in found ? found.library.body : json<GuideBody>(found.held.body);
+/** What a guide says, or `null` once that is expunged. */
+export const bodyOf = (found: Found): GuideBody | null =>
+  "library" in found ? found.library.body : found.held.body === null ? null : json<GuideBody>(found.held.body);
 
 export const idOf = (found: Found): Guide["id"] =>
   "library" in found ? found.library.id : (String(found.held.id) as GuideId);
@@ -156,18 +157,24 @@ export function guideOf(state: GuidesState, viewer: Viewer, found: Found): Guide
   };
 }
 
+/** A review from its row joined to its words, which are `NULL` once expunged. */
 export const reviewOf = (row: Row): GuideReview => ({
+  n: Number(row.n),
   by: String(row.by) as Actor,
-  words: String(row.words),
+  words: textOrNull(row.words),
   at: String(row.at) as Instant,
 });
+
+/** The reviews of a guide numbered above `after`, each with its words, at most `most` of them in order. */
+export const reviewRows = (guide: string, after: number, most: number) =>
+  sql`SELECT r.guide, r.n, r.by, r.at, w.words FROM ${REVIEW} AS r LEFT JOIN ${REVIEW_WORDS} AS w ON w.guide = r.guide AND w.n = r.n WHERE r.guide = ${guide} AND r.n > ${after} ORDER BY r.n LIMIT ${most}`;
 
 /** How many reviews a guide has, and the latest of them in the order they were written. */
 // canon:28aawv — The append-only surfaces
 function reviewsOf(state: GuidesState, id: string): NonNullable<GuideShown["reviews"]> {
   const [last] = state.rows(sql`SELECT COALESCE(MAX(n), 0) AS n FROM ${REVIEW} WHERE guide = ${id}`);
   const count = Number(last?.n);
-  const rows = state.rows(sql`SELECT * FROM ${REVIEW} WHERE guide = ${id} AND n > ${count - REVIEWS_SHOWN} ORDER BY n`);
+  const rows = state.rows(reviewRows(id, count - REVIEWS_SHOWN, REVIEWS_SHOWN));
   return { count, latest: rows.map(reviewOf) };
 }
 
@@ -177,7 +184,7 @@ export function shownOf(state: GuidesState, viewer: Viewer, found: Found): Guide
   const guide = guideOf(state, viewer, found);
   return {
     guide,
-    withheldFromAssistant: withheld(guide.body, state.rules),
+    withheldFromAssistant: guide.body === null ? null : withheld(guide.body, state.rules),
     reviews: viewer.assistant ? null : reviewsOf(state, guide.id),
   };
 }
@@ -236,4 +243,4 @@ export function* inOrder(
 
 /** A guide's length as it is held, by which a page is kept within its size. */
 export const sizeOf = (found: Found): number =>
-  "library" in found ? JSON.stringify(found.library.body).length : String(found.held.body).length;
+  "library" in found ? JSON.stringify(found.library.body).length : (textOrNull(found.held.body)?.length ?? 0);

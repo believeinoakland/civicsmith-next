@@ -1,5 +1,7 @@
 // Lists of AIs the tests are given: two providers with keys and seats, one whose free tier trains on what it is sent,
 // and the host's built-in AI. Every name is made up. A list is signed by a throwaway key, as `ssh-keygen` would.
+import { providers } from "@civicsmith/fleet-keyholder";
+import { type ProgramFacts, programCatalog } from "@civicsmith/fleet-provider-programs";
 import type {
   AiId,
   AiList,
@@ -37,6 +39,8 @@ const CHECKS = [
 export const from = <T extends string>(id: string): T => id as T;
 export const KEYS = from<AiPlanId>("north-keys");
 export const SEAT = from<AiPlanId>("north-seat");
+/** A subscription signed in to with the keyholder. */
+export const PASS = from<AiPlanId>("north-pass");
 export const FREE = from<AiPlanId>("south-free");
 export const BUILT_IN = from<AiPlanId>("cloud-built-in");
 export const LARGE = from<AiId>("north-large");
@@ -56,6 +60,22 @@ const stated = <T extends string | boolean | readonly PriceLine[]>(value: T): Fa
   read: from("2026-12-01"),
   quote: "as the page says",
 });
+/** The first program of the catalog whose sign-in ends so. */
+export function programEnding(ends: ProgramFacts["signInEnds"]): ProgramFacts {
+  const found = programCatalog.find((one) => one.signInEnds === ends);
+  if (found === undefined) throw new Error(`no program's sign-in ends by ${ends}`);
+  return found;
+}
+const byProgram = (ends: ProgramFacts["signInEnds"]): ListedPlan["signIn"] => ({
+  by: "program",
+  program: programEnding(ends).program,
+});
+/** The first provider of the keyholder's a token may be entered for, which can be signed in to as well. */
+export const HELD = (() => {
+  const found = providers.find((row) => row.ways.includes("entered") && row.ways.includes("sign-in"));
+  if (found === undefined) throw new Error("no provider of the keyholder's takes a token entered");
+  return found.id;
+})();
 const each = <K extends string, T>(names: readonly K[], value: T) =>
   Object.fromEntries(names.map((name) => [name, value])) as { [N in K]: T };
 const listed = {
@@ -76,8 +96,8 @@ export function plan(given: Partial<ListedPlan> & Pick<ListedPlan, "plan">): Lis
     provider: NORTH.provider,
     name: { en: `The plan ${given.plan}` },
     kind: "pay_per_use",
-    ways: ["key", "key_at_gateway", "reference"],
-    signInEnds: null,
+    ways: ["key", "key_at_gateway", "federated", "reference"],
+    signIn: null,
     guide: [{ words: { en: "Open the page." }, page: "https://north.example.com/start" }],
     money: "priced",
     trainsOnContent: null,
@@ -87,6 +107,14 @@ export function plan(given: Partial<ListedPlan> & Pick<ListedPlan, "plan">): Lis
   };
 }
 
+type Reached = ListedAi["plans"][number];
+/** A plan that reaches an AI, every check met but what a case says. */
+export const reached = (
+  plan: AiPlanId,
+  prices: Reached["prices"] = { known: false },
+  checks: Partial<Reached["checks"]> = {},
+): Reached => ({ plan, prices, checks: { ...each(CHECKS, stated(true)), ...checks } });
+
 export function ai(given: Partial<ListedAi> & Pick<ListedAi, "ai">): ListedAi {
   return {
     name: `The AI ${given.ai}`,
@@ -94,14 +122,11 @@ export function ai(given: Partial<ListedAi> & Pick<ListedAi, "ai">): ListedAi {
     host: NORTH.host,
     developer: { name: "North Labs", place: stated("Canada") },
     model: `${given.ai}-2026-10-01`,
+    moves: { known: false },
     answersAs: [],
-    plans: [
-      { plan: KEYS, prices: stated(PRICES) },
-      { plan: SEAT, prices: { known: false } },
-    ],
+    plans: [reached(KEYS, stated(PRICES)), reached(SEAT), reached(PASS)],
     endsOn: { known: false },
     adapter: { name: "north", atLeast: 1, settings: { effort: "low" } },
-    checks: each(CHECKS, stated(true)),
     parts: each(PARTS, {
       verdict: "passes",
       limits: [],
@@ -129,8 +154,15 @@ export function listOf(given: Partial<AiList> = {}): Omit<AiList, "unread"> {
       plan({
         plan: SEAT,
         kind: "subscription",
-        ways: ["sign_in", "key"],
-        signInEnds: "code_pasted",
+        ways: ["program", "key"],
+        signIn: byProgram("code-pasted"),
+        money: "none",
+      }),
+      plan({
+        plan: PASS,
+        kind: "subscription",
+        ways: ["keyholder", "keyholder_token"],
+        signIn: { by: "keyholder", provider: HELD },
         money: "none",
       }),
       plan({
@@ -147,13 +179,13 @@ export function listOf(given: Partial<AiList> = {}): Omit<AiList, "unread"> {
       ai({
         ai: SOUTH,
         ...SOUTHERN,
-        plans: [{ plan: FREE, prices: { known: false } }],
+        plans: [reached(FREE)],
         adapter: { name: "south", atLeast: 1, settings: null },
       }),
       ai({
         ai: MINI,
         ...CLOUD,
-        plans: [{ plan: BUILT_IN, prices: stated(PRICES) }],
+        plans: [reached(BUILT_IN, stated(PRICES))],
         adapter: { name: "cloud", atLeast: 1, settings: null },
       }),
     ],
@@ -172,4 +204,4 @@ export const withPlan = (id: AiPlanId, change: Partial<ListedPlan>, list = listO
   ...list,
   plans: list.plans.map((held) => (held.plan === id ? { ...held, ...change } : held)),
 });
-export { each, stated };
+export { byProgram, each, stated };

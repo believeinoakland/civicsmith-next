@@ -1,5 +1,6 @@
-// What the package declares: its name, ids and tables, the purposes its secrets are sealed under, and its ops with the
+// What the package declares: its name, ids and tables, the purpose its secrets are sealed under, and its ops with the
 // parsers their arguments enter by. A parser judges only that each argument is of its type; what it holds is the op's.
+import type { ConnectionName, KeyholderLimit, Receipt } from "@civicsmith/fleet-keyholder";
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import { declareSecretPurpose, type SecretPurpose } from "@civicsmith/kernel-credentials";
 import { declareIdKind, type Id, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
@@ -37,14 +38,10 @@ export const AI_ACCOUNTS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze(
   ),
 }) as PackageDeclaration<HeadScope>;
 
-// canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
-export const AI_SIGN_IN_PURPOSE: SecretPurpose = must(
-  declareSecretPurpose(PACKAGE_NAME, "ai_sign_in", ["interface", "assistant", "scheduler"]),
-  "the purpose of a sign-in's token",
-);
-export const AI_SIGN_IN_OPEN_PURPOSE: SecretPurpose = must(
-  declareSecretPurpose(PACKAGE_NAME, "ai_sign_in_open", ["interface"]),
-  "the purpose of an open sign-in",
+// canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
+export const AI_PROGRAM_SIGN_IN_PURPOSE: SecretPurpose = must(
+  declareSecretPurpose(PACKAGE_NAME, "ai_program_sign_in", ["interface", "assistant", "scheduler"]),
+  "the purpose of what opens a sign-in in a provider's program",
 );
 
 // ---- arguments ----
@@ -61,8 +58,13 @@ const teamOrProject = either<Exclude<C.OwnerGiven, { readonly kind: "own" }>>(te
 const owner = either<C.OwnerGiven>(team, oneProject, record<{ readonly kind: "own" }>({ kind: kind("own") }));
 
 const given = either<C.ConnectionGiven>(
-  record<{ readonly way: "key"; readonly key: string }>({ way: kind("key"), key: text }),
-  record<{ readonly way: "key_at_gateway" }>({ way: kind("key_at_gateway") }),
+  record<{ readonly way: "key" | "key_at_gateway" }>({
+    way: oneOf(["key", "key_at_gateway"]),
+  }) as Read<C.ConnectionGiven>,
+  record<{ readonly way: "federated"; readonly name: string }>({
+    way: kind("federated"),
+    name: account as Read<string>,
+  }),
   record<{ readonly way: "reference"; readonly reference: C.SecretReference }>({
     way: kind("reference"),
     reference: record<C.SecretReference>({ store: account as Read<string>, name: account as Read<string> }),
@@ -70,9 +72,22 @@ const given = either<C.ConnectionGiven>(
   record<{ readonly way: "built_in" }>({ way: kind("built_in") }),
 );
 const told = list(recipient, 100);
+const limitsTold = list(text as Read<KeyholderLimit>, 100);
 const signInFor = either<C.SignInFor>(
   record<Extract<C.SignInFor, { readonly plan: C.AiPlanId }>>({ owner, plan: planId, name: text }),
   record<Extract<C.SignInFor, { readonly account: C.AiAccountId }>>({ account }),
+);
+
+const signInWay = oneOf<C.SignInWay>(["program", "keyholder", "keyholder_token"]);
+const brought = either<C.SignInBrought>(
+  record<Extract<C.SignInBrought, { readonly signIn: C.SignInId }>>({
+    signIn: account as unknown as Read<C.SignInId>,
+    code: orNull(text),
+  }),
+  record<Extract<C.SignInBrought, { readonly receipt: Receipt }>>({
+    connection: account as unknown as Read<ConnectionName>,
+    receipt: text as Read<Receipt>,
+  }),
 );
 
 const count: Read<number> = (value) => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
@@ -190,15 +205,18 @@ export const OPS = {
   ),
   connectAccount: act<typeof C.connectAccount>(
     "connect_ai_account",
-    record({ owner, plan: planId, name: text, password, given, told }),
+    record({ owner, plan: planId, name: text, password, given, told, limitsTold }),
   ),
-  reconnectAccount: act<typeof C.reconnectAccount>("reconnect_ai_account", record({ account, password, given })),
+  reconnectAccount: act<typeof C.reconnectAccount>(
+    "reconnect_ai_account",
+    record({ account, password, given, limitsTold }),
+  ),
   confirmKeyEntered: act<typeof C.confirmKeyEntered>("confirm_ai_key_entered", onlyAccount),
-  beginSignIn: act<typeof C.beginSignIn>("begin_ai_sign_in", record({ for: signInFor, password, told })),
-  finishSignIn: act<typeof C.finishSignIn>(
-    "finish_ai_sign_in",
-    record({ signIn: account as unknown as Read<C.SignInId>, code: orNull(text) }),
+  beginSignIn: act<typeof C.beginSignIn>(
+    "begin_ai_sign_in",
+    record({ for: signInFor, way: signInWay, password, told, limitsTold }),
   ),
+  finishSignIn: act<typeof C.finishSignIn>("finish_ai_sign_in", brought),
   removeAccount: act<typeof C.removeAccount>("remove_ai_account", onlyAccount),
   switchAccount: act<typeof C.switchAccount>("switch_ai_account", record({ account, on: flag })),
   acceptWarning: act<typeof C.acceptWarning>("accept_ai_warning", record({ account, version: text })),
@@ -226,7 +244,12 @@ export const OPS = {
   clearStop: act<typeof C.clearStop>("clear_ai_account_stop", onlyAccount),
   orderAccounts: act<typeof C.orderAccounts>(
     "order_ai_accounts",
-    record({ owner, accounts: list(account, ITEMS_MAX), carriesOn: flag }),
+    record({ owner, accounts: list(account, ITEMS_MAX) }),
+  ),
+  rankAccounts: act<typeof C.rankAccounts>(
+    "rank_ai_accounts",
+    record({ accounts: orNull(list(account, ITEMS_MAX)) }),
+    OWN_SETTINGS,
   ),
   addTeamAccount: act<typeof C.addTeamAccount>("add_team_ai_account", record({ project, account })),
   allowAis: act<typeof C.allowAis>("allow_ais", record({ for: teamOrProject, ais: orNull(list(aiId, ITEMS_MAX)) })),
@@ -247,7 +270,7 @@ export const OPS = {
   removeOwnAi: act<typeof C.removeOwnAi>("remove_own_ai", record({ ai: aiId })),
   startTest: act<typeof C.startTest>(
     "start_ai_test",
-    record({ ai: aiId, parts, key: orNull(text), ceiling: money, password }),
+    record({ ai: aiId, parts, withKey: flag, ceiling: money, password }),
   ),
   stopTest: act<typeof C.stopTest>("stop_ai_test", record({ test: account as unknown as Read<C.AiTestId> })),
   sendTestResults: act<typeof C.sendTestResults>(

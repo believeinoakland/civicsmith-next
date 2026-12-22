@@ -92,7 +92,9 @@ export const Cases = casesObject({
     refusedWith(await act(w, readJudgment, {}), "arguments_malformed");
   },
 
-  "judgmentsIn answers a page of judgments in id order, by kind, proceeding and issuer": async (s) => {
+  "judgmentsIn answers a page of judgments in the order they were declared, by kind, proceeding and issuer": async (
+    s,
+  ) => {
     const w = await world(s);
     const { proceeding: held, forum } = await proceeding(w);
     const a = await norm(w, { issuer: { entity: forum }, detail: detail({ madeIn: { proceeding: held } }) });

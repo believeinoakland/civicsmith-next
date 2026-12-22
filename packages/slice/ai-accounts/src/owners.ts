@@ -12,6 +12,7 @@ import {
   type ProjectId,
   projectStanding,
 } from "@civicsmith/kernel-authority";
+import { type ForTeam, runOf } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
@@ -73,6 +74,19 @@ export function placeOf(
 ): Outcome<true, ProjectAbsent | NotAParticipant> {
   if (state.given.joined(project, member) === true) return accept(true);
   return refuse(state.given.hidden(project)?.hidden === false ? "not_a_participant" : "project_absent");
+}
+
+/** The member a call acts for, by a session of theirs or by an open run of an AI credential of theirs; `null` where it
+ *  acts for none. The scheduler's calls act for none either. */
+// canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
+export async function actsFor(state: AiState, ctx: CallContext): Promise<Actor | null> {
+  if (isSession(ctx)) return ctx.caller;
+  if (ctx.class !== "assistant" || ctx.run === null) return null;
+  // An assistant's context names its credential, and not whose it is.
+  const run = await call(state.given.ops, ctx, runOf, { run: ctx.run.id });
+  if (!run.ok || run.value.closed !== null) return null;
+  const { principal } = run.value;
+  return principal === ("team" satisfies ForTeam) ? null : principal;
 }
 
 /** Whether the caller may set what an owner owns: the team's is an administrator's, a project's any one owner's, and a

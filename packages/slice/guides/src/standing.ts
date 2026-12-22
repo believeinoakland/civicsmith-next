@@ -70,6 +70,7 @@ export const adoptStands = (
     if (held.state === "retired") return yield "guide_retired";
     // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
     if (held.state === "own" && !isTheirs(ctx, held)) yield "not_its_author";
+    // A guide whose text is expunged is retired, so one that comes here has its text.
     yield* text(json<GuideBody>(held.body), state.judges);
   });
 
