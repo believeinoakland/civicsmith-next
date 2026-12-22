@@ -193,6 +193,10 @@ Whether an API key shows the kind of account: not addressed in: Best practices f
 
 — Sign in with ChatGPT Terms, https://openai.com/policies/sign-in-with-chatgpt-terms/, effective November 4, 2026, read 22 December 2026. Limits of the plan scope.
 
+> "Eligible ChatGPT Plus and Pro users can use their ChatGPT plan for AI requests in participating apps and manage app usage and access in ChatGPT settings."
+
+— Sign in with ChatGPT developer documentation (combined file), https://developers.openai.com/siwc/llms-full.txt, undated, read 22 December 2026. Developer quickstart: plans named there.
+
 > "These docs explain ChatGPT plan usage for open-source and locally hosted apps. If you’re interested in offering it in a paid or remotely hosted app, complete the [interest form](https://openai.com/form/sign-in-with-chatgpt-interest/)."
 
 — Sign in with ChatGPT developer documentation (combined file), https://developers.openai.com/siwc/llms-full.txt, undated, read 22 December 2026. Which apps the documented route covers.
@@ -538,9 +542,9 @@ Public officials as a category, public records, journalism, and public-interest 
 
 — Sign in with ChatGPT developer documentation (combined file), https://developers.openai.com/siwc/llms-full.txt, undated, read 22 December 2026. Commercial website or mobile client: review.
 
-> "you must obtain our prior review and approval"
+> "If you operate a model-access intermediary platform or other service that enables third parties to directly access OpenAI models, you must obtain our prior review and approval."
 
-— Usage policies, https://openai.com/policies/usage-policies/, effective December 17, 2026, read 22 December 2026. Model-access intermediary platforms (whole sentence under E).
+— Usage policies, https://openai.com/policies/usage-policies/, effective December 17, 2026, read 22 December 2026. All accounts; the next sentence is quoted under E.
 
 > "national security, law enforcement, or intelligence purposes without our review and approval"
 

@@ -1,0 +1,67 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../found/calc"
+    },
+    {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/formats"
+    },
+    {
+      "path": "../../found/jurisdictions"
+    },
+    {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/query"
+    },
+    {
+      "path": "../../intake/acquisition"
+    },
+    {
+      "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/dimension"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/provenance"
+    },
+    {
+      "path": "../../kernel/record"
+    },
+    {
+      "path": "../../kernel/scheduler"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../../slice/content"
+    },
+    {
+      "path": "../../substrate/entities"
+    }
+  ]
+}
