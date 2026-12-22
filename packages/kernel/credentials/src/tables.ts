@@ -1,5 +1,6 @@
 // Credentials' tables in the head and the declaration the composition root binds. Every table is created by its first
-// migration; a change to one ships with the next. No table holds a secret issued to anyone: each holds its digest.
+// migration; a change to one ships with the next. No table holds a secret issued to anyone: each holds its digest. An
+// outside secret is held only sealed.
 
 import { AUTHORITY_PACKAGE } from "@civicsmith/kernel-authority";
 import type { Outcome } from "@civicsmith/kernel-grammar";
@@ -91,6 +92,17 @@ export const ATTEMPTS = table("attempts", ["attempt"], (t) => [
   sql`CREATE INDEX ${t}_by_bucket ON ${t} (bucket, at)`,
 ]);
 
+/** Outside secrets sealed for the packages that keep them: the owning package, its purpose, the member whose own each
+ *  is (or `NULL` for the team's), what it is for, who kept it and when, and its nonce and encryption, both cleared when
+ *  it is destroyed. `position` is the order kept. The key they are sealed under is never held here. */
+export const SEALED_SECRETS = table("sealed_secrets", ["secret"], (t) => [
+  sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, secret TEXT NOT NULL UNIQUE, owner TEXT NOT NULL,
+    purpose TEXT NOT NULL, member TEXT, subject TEXT NOT NULL, kept_by TEXT NOT NULL, kept_at TEXT NOT NULL,
+    nonce TEXT, sealed TEXT, destroyed_at TEXT)`,
+  sql`CREATE INDEX ${t}_by_owner ON ${t} (owner, position)`,
+  sql`CREATE INDEX ${t}_by_member ON ${t} (member, destroyed_at)`,
+]);
+
 /** The key the attempts' digests are made under: drawn once, kept in one row, answered by no op. The one secret held
  *  that no one was issued. */
 export const ATTEMPT_KEY = table("attempt_key", ["slot"], (t) => [
@@ -100,7 +112,18 @@ export const ATTEMPT_KEY = table("attempt_key", ["slot"], (t) => [
 export const CREDENTIALS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "head",
-  tables: [PASSWORDS, SESSIONS, RESET_LINKS, RECOVERY_CODES, KEYS, AI_CREDENTIALS, RUNS, ATTEMPTS, ATTEMPT_KEY],
+  tables: [
+    PASSWORDS,
+    SESSIONS,
+    RESET_LINKS,
+    RECOVERY_CODES,
+    KEYS,
+    AI_CREDENTIALS,
+    RUNS,
+    ATTEMPTS,
+    ATTEMPT_KEY,
+    SEALED_SECRETS,
+  ],
   idKinds: [],
   dependsOn: [AUTHORITY_PACKAGE.name],
 });

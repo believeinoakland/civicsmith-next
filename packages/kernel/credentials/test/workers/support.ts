@@ -85,6 +85,9 @@ export const OTHER_PASSWORD = "another long enough password";
 /** The operator's bearer token, as the environment gives it in these cases: made up, never published. */
 export const OPERATOR_TOKEN = "operator token of these cases only";
 
+/** The key outside secrets are sealed under in these cases: made up, never published. */
+export const SEAL_KEY = "a seal key of these cases only, long enough";
+
 /** An ssh-ed25519 public key's bare base64, its 32 key bytes all `seed`: the wire form, whatever point it names. */
 export function keyFor(seed: number): SigningKey {
   const type = [..."ssh-ed25519"].map((c) => c.charCodeAt(0));
@@ -94,7 +97,10 @@ export function keyFor(seed: number): SigningKey {
 
 /** Authority and credentials bound over the case's own object and started, with ops' seams registered as the
  *  composition root registers them, and a dependent package bound. */
-export function world(state: DurableObjectState, options: { readonly operatorToken?: unknown } = {}) {
+export function world(
+  state: DurableObjectState,
+  options: { readonly operatorToken?: unknown; readonly sealKey?: unknown } = {},
+) {
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
@@ -114,7 +120,8 @@ export function world(state: DurableObjectState, options: { readonly operatorTok
   );
   const authority = value(startAuthority(authorityStore, authorityHold, clock, randomness));
   const operatorToken = "operatorToken" in options ? options.operatorToken : OPERATOR_TOKEN;
-  const started = value(startCredentials(own, hold, clock, randomness, operatorToken));
+  const sealKey = "sealKey" in options ? options.sealKey : SEAL_KEY;
+  const started = value(startCredentials(own, hold, clock, randomness, operatorToken, sealKey));
   value(registerClassResolver(ops, started.resolver));
   value(registerSightProducer(ops, authority.sight));
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));

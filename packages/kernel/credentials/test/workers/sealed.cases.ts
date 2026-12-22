@@ -1,0 +1,351 @@
+// Outside secrets kept sealed: what is held of one, who may open it and when, what ends it, and what no key refuses.
+import assert from "node:assert/strict";
+import { deactivateMember, reactivateMember } from "@civicsmith/kernel-authority";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import { bindOpsPackage, type CallerClass, createOps } from "@civicsmith/kernel-ops";
+import { type PackageName, parsePackageName, run, sql, transact } from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  bindSecretsPackage,
+  CREDENTIALS_PACKAGE,
+  declareSecretPurpose,
+  destroySecret,
+  keepSecret,
+  liveToken,
+  mintAiCredential,
+  openSecret,
+  parseSealedSecretId,
+  type SealedSecretId,
+  type SecretPurpose,
+  type SecretsHold,
+  sealedSecrets,
+} from "../../contract.ts";
+import { startJudgingTokens } from "../../src/start.ts";
+import { PRODUCED_BY, SEALED_SECRETS } from "../../src/tables.ts";
+import { actor, OPERATOR_TOKEN, refusedWith, SEAL_KEY, value, world } from "./support.ts";
+
+type W = ReturnType<typeof world>;
+
+const SECRET = "user=ann&password=mañana 🗝 \ufeffplanted";
+const FETCH = value(parsePackageName("@civicsmith/intake-fetch"));
+const SAFETY = value(parsePackageName("@civicsmith/intake-file-safety"));
+
+const purpose = (owner: PackageName, name: string, ...classes: CallerClass[]): SecretPurpose =>
+  value(declareSecretPurpose(owner, name, classes));
+
+/** A package bound to keep logins, opened in a member's session or the assistant's, and tool keys, opened in every
+ *  class. */
+function keeper(w: W, owner = FETCH) {
+  const login = purpose(owner, "source_login", "interface", "assistant");
+  const tool = purpose(owner, "tool_key", "interface", "assistant", "scheduler", "stranger", "operator");
+  const hold = value(bindSecretsPackage(w.started.sealed, owner, [login, tool]));
+  return { hold, login, tool };
+}
+
+/** The founder `fay` and the member `ann` signed in, a keeping package bound, and ann's own login kept. */
+async function kept(state: DurableObjectState) {
+  const w = world(state);
+  const fay = await w.founded();
+  const ann = await w.member("ann", fay);
+  const k = keeper(w);
+  const entry = value(
+    await keepSecret(k.hold, await w.admit(ann), {
+      purpose: k.login,
+      member: actor("ann"),
+      subject: "records.example.gov",
+      secret: SECRET,
+    }),
+  );
+  return { w, fay, ann, ...k, entry };
+}
+
+const revealed = async (w: W, hold: SecretsHold, credential: unknown, id: SealedSecretId): Promise<string> =>
+  value(await openSecret(hold, await w.admit(credential), id)).reveal();
+
+/** The encryption held of a secret. */
+const held = (w: W, id: SealedSecretId) =>
+  w.rows(sql`SELECT nonce, sealed FROM ${SEALED_SECRETS} WHERE secret = ${id}`)[0];
+
+/** Changes a sealed secret's row as only someone past the contract could. */
+function tamper(w: W, statement: Parameters<W["rows"]>[0]): void {
+  value(
+    transact(w.own, { producedBy: PRODUCED_BY, actor: actor("intruder") }, (tx) => {
+      value(run(tx, statement));
+      return { ok: true, value: true } as const;
+    }),
+  );
+}
+
+const hexOf = (text: string) =>
+  [...new TextEncoder().encode(text)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+
+export const Cases = casesObject({
+  // canon:drdgpk — Supply your own source login so a refused capture can succeed
+  "a member's own secret is kept encrypted, listed without it, and opened whole in their session": async (state) => {
+    const { w, ann, hold, entry } = await kept(state);
+    assert.deepEqual(
+      { ...entry, id: null },
+      {
+        id: null,
+        purpose: "source_login",
+        member: "ann",
+        subject: "records.example.gov",
+        keptBy: "ann",
+        kept: new Date(w.clock.now()).toISOString(),
+        destroyed: null,
+      },
+    );
+    assert.deepEqual(sealedSecrets(hold), [entry]);
+    const rows = w.everything();
+    for (const form of ["planted", hexOf(SECRET), btoa("planted"), sha256(SECRET), SEAL_KEY])
+      assert.ok(!rows.includes(form), `no row holds ${form}`);
+    const opened = value(await openSecret(hold, await w.admit(ann), entry.id));
+    assert.equal(opened.reveal(), SECRET);
+    assert.equal(JSON.stringify({ opened }), '{"opened":{}}');
+    assert.ok(!String(opened).includes("planted"));
+  },
+
+  "the same secret kept twice is held as two unlike encryptions, each under its own nonce": async (state) => {
+    const { w, ann, hold, login, entry } = await kept(state);
+    const again = value(
+      await keepSecret(hold, await w.admit(ann), {
+        purpose: login,
+        member: actor("ann"),
+        subject: entry.subject,
+        secret: SECRET,
+      }),
+    );
+    const [one, two] = [held(w, entry.id), held(w, again.id)];
+    assert.notEqual(one?.nonce, two?.nonce);
+    assert.notEqual(one?.sealed, two?.sealed);
+    assert.deepEqual(
+      sealedSecrets(hold).map((s) => s.id),
+      [entry.id, again.id],
+      "listed in the order kept",
+    );
+  },
+
+  "a secret is reached only by the package that owns its purpose": async (state) => {
+    const { w, ann, hold, entry, login } = await kept(state);
+    const other = keeper(w, SAFETY);
+    const ctx = await w.admit(ann);
+    refusedWith(await openSecret(other.hold, ctx, entry.id), "secret_absent");
+    refusedWith(destroySecret(other.hold, ctx, entry.id), "secret_absent");
+    assert.deepEqual(sealedSecrets(other.hold), []);
+    const given = { member: actor("ann"), subject: "x", secret: SECRET };
+    refusedWith(await keepSecret(other.hold, ctx, { ...given, purpose: login }), "secret_purpose_not_owned");
+    refusedWith(
+      await keepSecret(hold, ctx, { ...given, purpose: purpose(FETCH, "undeclared", "interface") }),
+      "secret_purpose_not_owned",
+    );
+    refusedWith(await openSecret(hold, ctx, `sealed_${"0".repeat(32)}` as SealedSecretId), "secret_absent");
+    assert.equal(await revealed(w, hold, ann, entry.id), SECRET, "nothing of it was touched");
+  },
+
+  // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+  "a member's own secret opens only for that member: their session, or an AI credential minted for them": async (
+    state,
+  ) => {
+    const { w, fay, ann, hold, login, tool, entry } = await kept(state);
+    const mint = async (session: string, principal: "self" | "team") =>
+      (await w.done(session, mintAiCredential, { principal, scope: "look", days: 1 })).secret;
+    assert.equal(await revealed(w, hold, await mint(ann, "self"), entry.id), SECRET);
+    for (const credential of [fay, await mint(fay, "self"), await mint(fay, "team")])
+      refusedWith(await openSecret(hold, await w.admit(credential), entry.id), "secret_not_callers");
+
+    // Kept for a member only in that member's own session, an administrator's and their own AI's included.
+    const given = { purpose: login, member: actor("ann"), subject: "x", secret: SECRET };
+    for (const credential of [fay, await mint(ann, "self"), undefined, OPERATOR_TOKEN, w.started.scheduler])
+      refusedWith(await keepSecret(hold, await w.admit(credential), given), "secret_not_callers");
+
+    // A purpose open to every class still opens a member's own to nobody who acts for no member, but to the scheduler.
+    const own = value(await keepSecret(hold, await w.admit(ann), { ...given, purpose: tool }));
+    for (const credential of [undefined, OPERATOR_TOKEN])
+      refusedWith(await openSecret(hold, await w.admit(credential), own.id), "secret_not_callers");
+    assert.equal(await revealed(w, hold, w.started.scheduler, own.id), SECRET);
+  },
+
+  "a secret opens only in a call of a class its purpose names": async (state) => {
+    const { w, fay, hold, login, tool } = await kept(state);
+    const given = { member: null, subject: "records.example.gov", secret: SECRET };
+    const teams = value(await keepSecret(hold, await w.admit(fay), { ...given, purpose: login }));
+    for (const credential of [undefined, OPERATOR_TOKEN, w.started.scheduler])
+      refusedWith(await openSecret(hold, await w.admit(credential), teams.id), "secret_class_refused");
+    assert.equal(teams.member, null);
+    assert.equal(await revealed(w, hold, fay, teams.id), SECRET);
+    // The team's may be kept in a call that acts for no member, as a package that draws a key of its own does.
+    const drawn = value(await keepSecret(hold, await w.admit(undefined), { ...given, purpose: tool }));
+    assert.equal(drawn.keptBy, "class:stranger");
+    for (const credential of [undefined, OPERATOR_TOKEN, w.started.scheduler, fay])
+      assert.equal(await revealed(w, hold, credential, drawn.id), SECRET);
+  },
+
+  // canon:drdgpk — Supply your own source login so a refused capture can succeed
+  "a destroyed secret leaves its entry and nothing of the encryption, and never opens again": async (state) => {
+    const { w, ann, hold, entry } = await kept(state);
+    w.clock.advance(5000);
+    const ctx = await w.admit(ann);
+    const destroyed = value(destroySecret(hold, ctx, entry.id));
+    assert.deepEqual(destroyed, { ...entry, destroyed: new Date(w.clock.now()).toISOString() });
+    assert.deepEqual(held(w, entry.id), { nonce: null, sealed: null });
+    refusedWith(await openSecret(hold, ctx, entry.id), "secret_destroyed");
+    w.clock.advance(5000);
+    assert.deepEqual(value(destroySecret(hold, ctx, entry.id)), destroyed, "a second destruction changes nothing");
+    assert.deepEqual(sealedSecrets(hold), [destroyed]);
+  },
+
+  "a secret destroyed while it is being opened is not handed over": async (state) => {
+    const { w, ann, hold, entry } = await kept(state);
+    const ctx = await w.admit(ann);
+    const opening = openSecret(hold, ctx, entry.id);
+    value(destroySecret(hold, ctx, entry.id));
+    refusedWith(await opening, "secret_destroyed");
+  },
+
+  // canon:szpcqh — A member is never deleted
+  "a deactivated member's own secrets are destroyed and stay so once they return; the team's stay": async (state) => {
+    const { w, fay, ann, hold, login, entry } = await kept(state);
+    const given = { purpose: login, subject: "records.example.gov", secret: SECRET };
+    const teams = value(await keepSecret(hold, await w.admit(ann), { ...given, member: null }));
+    w.clock.advance(1000);
+    await w.done(fay, deactivateMember, { member: actor("ann"), reason: null });
+    w.clock.advance(1000);
+    // Nothing of ann's is met while she is away.
+    await w.done(fay, reactivateMember, { member: actor("ann") });
+    w.clock.advance(1000);
+    const again = await w.signedIn("ann");
+    refusedWith(await openSecret(hold, await w.admit(again), entry.id), "secret_destroyed");
+    assert.deepEqual(held(w, entry.id), { nonce: null, sealed: null });
+    assert.equal(await revealed(w, hold, again, teams.id), SECRET);
+
+    const fresh = value(await keepSecret(hold, await w.admit(again), { ...given, member: actor("ann") }));
+    assert.equal(await revealed(w, hold, again, fresh.id), SECRET);
+    await w.done(fay, deactivateMember, { member: actor("ann"), reason: null });
+    const listed = sealedSecrets(hold).find((secret) => secret.id === fresh.id);
+    assert.notEqual(listed?.destroyed, null, "listing meets it while she is away");
+    assert.deepEqual(held(w, fresh.id), { nonce: null, sealed: null });
+  },
+
+  // canon:szpcqh — A member is never deleted
+  "a member deactivated since their call was admitted keeps nothing": async (state) => {
+    const { w, fay, ann, hold, login, entry } = await kept(state);
+    const ctx = await w.admit(ann);
+    await w.done(fay, deactivateMember, { member: actor("ann"), reason: null });
+    const given = { purpose: login, member: actor("ann"), subject: "x", secret: SECRET };
+    refusedWith(await keepSecret(hold, ctx, given), "secret_not_callers");
+    assert.deepEqual(
+      sealedSecrets(hold).map((secret) => secret.id),
+      [entry.id],
+    );
+  },
+
+  "with no live key set nothing is sealed or opened, while listing and destroying go on": async (state) => {
+    const { w, ann, entry } = await kept(state);
+    const ctx = await w.admit(ann);
+    const published = "a seal key that was published, long enough";
+    const live = (key: unknown) => liveToken(key) && key !== published;
+    for (const sealKey of [undefined, null, "", 7, SEAL_KEY.slice(0, 31), published]) {
+      const { hold, login } = keeper(restarted(w, sealKey, live));
+      const given = { purpose: login, member: null, subject: "x", secret: SECRET };
+      const before = w.everything();
+      refusedWith(await keepSecret(hold, ctx, given), "seal_key_missing", String(sealKey));
+      refusedWith(await openSecret(hold, ctx, entry.id), "seal_key_missing", String(sealKey));
+      assert.equal(w.everything(), before);
+      assert.deepEqual(sealedSecrets(hold), [entry]);
+    }
+    const { hold } = keeper(restarted(w, undefined, live));
+    assert.notEqual(value(destroySecret(hold, ctx, entry.id)).destroyed, null);
+    assert.deepEqual(held(w, entry.id), { nonce: null, sealed: null });
+  },
+
+  // canon:49xw68 — An update never restates a held key that seals members' account references
+  "what was sealed opens after a restart under the same key, and under no other": async (state) => {
+    const { w, ann, entry } = await kept(state);
+    const ctx = await w.admit(ann);
+    const same = keeper(restarted(w, SEAL_KEY)).hold;
+    assert.equal(value(await openSecret(same, ctx, entry.id)).reveal(), SECRET);
+    const other = keeper(restarted(w, `${SEAL_KEY}.`)).hold;
+    refusedWith(await openSecret(other, ctx, entry.id), "secret_unreadable");
+  },
+
+  "an encryption that was altered, or moved to another row, package or member, does not open": async (state) => {
+    const { w, fay, ann, hold, login, entry } = await kept(state);
+    const other = keeper(w, SAFETY);
+    const [asFay, asAnn] = [await w.admit(fay), await w.admit(ann)];
+    const given = { purpose: login, subject: entry.subject, secret: "fay's own" };
+    const fays = value(await keepSecret(hold, asFay, { ...given, member: actor("fay") }));
+    const theirs = value(await keepSecret(other.hold, asAnn, { ...given, purpose: other.login, member: actor("ann") }));
+    const { nonce, sealed } = held(w, entry.id) as { nonce: string; sealed: string };
+
+    // Ann's encryption in fay's row, and in another package's.
+    for (const id of [fays.id, theirs.id])
+      tamper(w, sql`UPDATE ${SEALED_SECRETS} SET nonce = ${nonce}, sealed = ${sealed} WHERE secret = ${id}`);
+    refusedWith(await openSecret(hold, asFay, fays.id), "secret_unreadable");
+    refusedWith(await openSecret(other.hold, asAnn, theirs.id), "secret_unreadable");
+
+    const whole = async (change: Parameters<W["rows"]>[0], back: Parameters<W["rows"]>[0], ctx = asAnn) => {
+      tamper(w, change);
+      refusedWith(await openSecret(hold, ctx, entry.id), "secret_unreadable");
+      tamper(w, back);
+      assert.equal(value(await openSecret(hold, asAnn, entry.id)).reveal(), SECRET);
+    };
+    const flipped = `${sealed.slice(0, -1)}${sealed.endsWith("0") ? "1" : "0"}`;
+    const at = (id: string) => ({
+      sealed: (text: string) => sql`UPDATE ${SEALED_SECRETS} SET sealed = ${text} WHERE secret = ${id}`,
+      member: (name: string) => sql`UPDATE ${SEALED_SECRETS} SET member = ${name} WHERE secret = ${id}`,
+      subject: (text: string) => sql`UPDATE ${SEALED_SECRETS} SET subject = ${text} WHERE secret = ${id}`,
+      purpose: (name: string) => sql`UPDATE ${SEALED_SECRETS} SET purpose = ${name} WHERE secret = ${id}`,
+    });
+    const row = at(entry.id);
+    await whole(row.sealed(flipped), row.sealed(sealed));
+    await whole(row.member("fay"), row.member("ann"), asFay);
+    await whole(row.subject("evil.example"), row.subject(entry.subject));
+    await whole(row.purpose("tool_key"), row.purpose("source_login"));
+  },
+
+  "a secret, or what it is for, that is no text within its bounds is refused and nothing is kept": async (state) => {
+    const w = world(state);
+    const fay = await w.founded();
+    const { hold, login } = keeper(w);
+    const ctx = await w.admit(fay);
+    const given = { purpose: login, member: null, subject: "x", secret: SECRET as unknown };
+    for (const secret of [undefined, null, 7, "", {}, "\ud800", "s".repeat(16_385)])
+      refusedWith(await keepSecret(hold, ctx, { ...given, secret }), "secret_malformed");
+    for (const subject of [undefined, 7, "", "s".repeat(501)])
+      refusedWith(await keepSecret(hold, ctx, { ...given, subject: subject as string }), "arguments_malformed");
+    const { member: _unsaid, ...noMember } = given;
+    refusedWith(await keepSecret(hold, ctx, noMember as unknown as typeof given), "arguments_malformed");
+    assert.deepEqual(sealedSecrets(hold), []);
+    const longest = "s".repeat(16_384);
+    const entry = value(await keepSecret(hold, ctx, { ...given, secret: longest }));
+    assert.equal(await revealed(w, hold, fay, entry.id), longest);
+  },
+
+  "a package is bound once, with purposes of its own, each named once and well": async (state) => {
+    const w = world(state);
+    const bind = (owner: PackageName, ...purposes: SecretPurpose[]) =>
+      bindSecretsPackage(w.started.sealed, owner, purposes);
+    const login = purpose(FETCH, "source_login", "interface");
+    refusedWith(bind(SAFETY, login), "secret_purpose_not_owned");
+    refusedWith(bind(FETCH, login, purpose(FETCH, "source_login", "scheduler")), "secret_purpose_duplicated");
+    value(bind(FETCH, login));
+    refusedWith(bind(FETCH, login), "secrets_package_bound");
+    for (const name of ["", "Source", "source login", "source__login", "_x"])
+      refusedWith(declareSecretPurpose(FETCH, name, ["interface"]), "secret_purpose_malformed", name);
+    refusedWith(declareSecretPurpose(FETCH, "source_login", []), "secret_purpose_malformed");
+  },
+
+  "a secret's id is read back from outside in the form it was made, and in no other": async (state) => {
+    const { entry } = await kept(state);
+    assert.equal(value(parseSealedSecretId(entry.id)), entry.id);
+    for (const id of ["", 7, null, `${entry.id}0`, entry.id.toUpperCase(), entry.id.slice(7)])
+      refusedWith(parseSealedSecretId(id), "sealed_secret_id_malformed", String(id));
+  },
+});
+
+/** The world with credentials started again over the same tables, under the seal key given. */
+function restarted(w: W, sealKey: unknown, live = liveToken): W {
+  const hold = value(bindOpsPackage(createOps(w.clock), CREDENTIALS_PACKAGE));
+  const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+  return { ...w, started: value(startJudgingTokens(w.own, hold, w.clock, randomness, OPERATOR_TOKEN, live, sealKey)) };
+}

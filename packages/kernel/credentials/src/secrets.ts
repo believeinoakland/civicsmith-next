@@ -34,7 +34,8 @@ const subtle = (): Subtle => (globalThis as unknown as { readonly crypto: { read
 /** The iterations a password is derived with: the most the Workers runtime allows. */
 export const ITERATIONS = 100_000;
 
-const hex = (bytes: Uint8Array): string => [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+/** Lower-case hexadecimal text of the bytes. */
+export const hex = (bytes: Uint8Array): string => [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
 /** Lower-case hexadecimal text of `count` random bytes, from the randomness given. */
 export function drawHex(randomness: Randomness, count: number): string {

@@ -19,7 +19,7 @@ import {
 import type { SessionId } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type KeptPassword, prepare } from "./secrets.ts";
-import { AI_CREDENTIALS, PASSWORDS, PRODUCED_BY, RESET_LINKS, SESSIONS } from "./tables.ts";
+import { AI_CREDENTIALS, PASSWORDS, PRODUCED_BY, RESET_LINKS, SEALED_SECRETS, SESSIONS } from "./tables.ts";
 
 export const DAY = 86_400_000;
 
@@ -76,10 +76,10 @@ export class Credentials {
   }
 
   /** Whether the member is active. Where a member holds the handle and is not, it first ends what their credentials
-   *  still hold open: their sessions, the AI credentials minted to act for them, and their open reset links, none of
-   *  them named for an actor's act. Deactivation ends access, and no contract item tells credentials of a deactivation
-   *  when it happens, so this runs wherever credentials finds the member inactive, and what it ends stays ended once
-   *  they are reactivated. Not for use inside a transaction. */
+   *  still hold open: their sessions, the AI credentials minted to act for them, their open reset links, and the
+   *  outside secrets sealed as their own, none of them named for an actor's act. Deactivation ends access, and no
+   *  contract item tells credentials of a deactivation when it happens, so this runs wherever credentials finds the
+   *  member inactive, and what it ends stays ended once they are reactivated. Not for use inside a transaction. */
   // canon:szpcqh — A member is never deleted
   stillActive(member: string): boolean {
     if (this.active(member)) return true;
@@ -95,6 +95,11 @@ export class Credentials {
         tx,
         sql`UPDATE ${RESET_LINKS} SET state = 'withdrawn', closed_at = ${now} WHERE member = ${member}
           AND state = 'open'`,
+      );
+      exec(
+        tx,
+        sql`UPDATE ${SEALED_SECRETS} SET nonce = NULL, sealed = NULL, destroyed_at = ${now} WHERE member = ${member}
+          AND destroyed_at IS NULL`,
       );
       return accept(true);
     });
