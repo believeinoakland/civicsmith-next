@@ -204,6 +204,9 @@
     },
     {
       "path": "packages/slice/operations/test"
+    },
+    {
+      "path": "packages/slice/inquiry/test"
     }
   ]
 }
