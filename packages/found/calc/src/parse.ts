@@ -119,7 +119,8 @@ function figureOf(p: Part, asRead: string, approximate: boolean): SingleFigure {
   };
 }
 
-// Two figures joined by a dash or "to": a scale word, currency or percent stated on one side only is read on both.
+// Two figures joined by a dash or "to": a scale word, currency or percent stated on one side only is read on both,
+// and each bound is then read by itself.
 function rangeOf(left: Part, right: Part, asRead: string, approximate: boolean): RangeFigure | FigureFault {
   const l = { ...left };
   const r = { ...right };
@@ -144,11 +145,15 @@ function rangeOf(left: Part, right: Part, asRead: string, approximate: boolean):
   const hi = signed(r);
   if (!lo || !hi) return "not_a_figure";
   if (compareDecimals(lo, hi) > 0) return "range_inverted";
+  // Each bound keeps its own precision: one whose scale word outran its printed places is rounded.
+  const rounded = (p: Part) => scaled(p.digits, p.exp).rounded;
   return {
     low: decimalText(lo),
     high: decimalText(hi),
     sign: lo.n < 0n ? "-" : "+",
     precision: "range",
+    ...(rounded(l) && { lowPrecision: "rounded" as const }),
+    ...(rounded(r) && { highPrecision: "rounded" as const }),
     ...(approximate && { approximate: true }),
     ...(percent && { unit: "percent" }),
     ...(currency && { currency }),

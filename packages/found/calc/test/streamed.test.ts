@@ -56,7 +56,11 @@ test("relate answers lower, equal or higher only where every reading agrees, und
     [fig("1", { currency: "USD" }), fig("1")],
     [fig("1", { unit: "percent" }), fig("1", { unit: "FTE" })],
   ])
-    assert.deepEqual(relate(a, b), { ok: false, code: "unit_mismatch" });
+    assert.deepEqual(relate(a, b), {
+      ok: false,
+      code: "unit_mismatch",
+      operands: [a, b].map(({ unit, currency }) => ({ ...(unit && { unit }), ...(currency && { currency }) })),
+    });
   assert.equal(relate({ value: "1e3", sign: "+", precision: "exact" }, fig("1")).code, "figure_invalid");
   // The relation a compare step answers is relate's.
   const cmp = evaluate(

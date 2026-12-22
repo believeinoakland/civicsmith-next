@@ -62,13 +62,17 @@ export interface SingleFigure {
   readonly asRead?: string;
 }
 
-/** A range: its low and high bounds as signed decimal strings, the sign of its low bound, whether it was qualified
- *  as approximate, its unit and currency, and the text it was read from. */
+/** A range: its low and high bounds as signed decimal strings, the sign of its low bound, each bound's own precision
+ *  when it is rounded in print (`$2-3 million` is 2,000,000 to 3,000,000, each bound rounded; exact when not stated),
+ *  whether it was qualified as approximate, its unit and currency, and the text it was read from. */
+// canon:tgmwsy — A figure is kept as read, with an explicit sign, its unit, its currency and its precision
 export interface RangeFigure {
   readonly low: string;
   readonly high: string;
   readonly sign: "+" | "-";
   readonly precision: "range";
+  readonly lowPrecision?: "exact" | "rounded";
+  readonly highPrecision?: "exact" | "rounded";
   readonly approximate?: boolean;
   readonly unit?: string;
   readonly currency?: string;
@@ -116,7 +120,7 @@ export interface FigureInvalid {
 export const parseFigure: (text: string) => ({ readonly ok: true } & Figure) | FigureInvalid = parseFigureImpl;
 
 /** The interval a figure may stand for: its bounds, its precision, whether it is approximate, its unit and currency.
- *  A rounded figure stands for half its printed unit either side. */
+ *  A rounded figure, and a range's rounded bound, stands for half its printed unit either side. */
 export interface FigureReading {
   readonly lo: Decimal;
   readonly hi: Decimal;
@@ -130,10 +134,19 @@ export interface FigureReading {
 export const figureReading: (figure: Figure) => ({ readonly ok: true } & FigureReading) | FigureInvalid =
   figureReadingImpl;
 
-/** The operands differ in unit or currency where the operation needs them alike. */
+/** An operand's unit and currency, each absent when it has none. */
+export interface UnitAndCurrency {
+  readonly unit?: string;
+  readonly currency?: string;
+}
+
+/** The operands differ in unit or currency where the operation needs them alike: the unit and currency of each, in
+ *  the order the operands were given. */
+// canon:cmyks7 — Operands of different currencies, or of different units where the step needs one, are refused, naming both
 export interface UnitMismatch {
   readonly ok: false;
   readonly code: "unit_mismatch";
+  readonly operands: readonly [UnitAndCurrency, UnitAndCurrency];
 }
 
 /** No number of places or no rounding mode is stated, or one stated is outside its list. */
@@ -156,6 +169,8 @@ export type UndeterminedCode =
   | "cell_empty"
   /** A cell does not read as its field's type; it is never coerced. */
   | "cell_mistyped"
+  /** A cell's number two locales would read differently, and its field states no locale. */
+  | "locale_ambiguous"
   /** A condition cannot be decided for the row. */
   | "condition_undecided"
   /** A range cannot be placed in an ordering. */
@@ -245,13 +260,18 @@ export const fieldTypes: readonly FieldType[] = fieldTypesImpl;
 
 /** A table's field: its name and type; for a value composed from more than one quantity, whether it is a combined
  *  measure under the rule on combined measures; for figures, the unit or currency a cell that states neither is read
- *  in (a cell's own mark wins); and for date-times, the IANA zone they are read in (UTC when none is stated). */
+ *  in (a cell's own mark wins), and the locale (a BCP 47 tag) whose group and decimal marks a cell's number is read
+ *  with (with none stated, a number two locales would read differently is undetermined); and for date-times, the IANA
+ *  zone they are read in (UTC when none is stated). A recipe's literals are read in the grammar's own convention
+ *  (comma groups, a point for decimals), never a field's locale. */
+// canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 export interface TableField {
   readonly name: string;
   readonly type: FieldType;
   readonly composed?: "combined_measure" | "other";
   readonly unit?: string;
   readonly currency?: string;
+  readonly locale?: string;
   readonly zone?: string;
 }
 
@@ -406,7 +426,8 @@ export type EvaluationRefusalCode =
   | RecipeFaultCode
   /** An input of the recipe is not bound. */
   | "input_unbound"
-  /** A bound input is not a table or figure of its kind, or a streamed table reads differently on a later pass. */
+  /** A bound input is not a table or figure of its kind (a field naming a locale the runtime does not know, say), or a
+   *  streamed table reads differently on a later pass. */
   | "input_invalid"
   /** A step's operands differ in unit or currency. */
   | "unit_mismatch"
@@ -420,12 +441,15 @@ export type EvaluationRefusalCode =
   | "sum_mixed_period";
 
 /** An evaluation refused: its code, the step it stopped at (or `null`), the recipe's faults when it was not in the
- *  grammar, and the trace up to the step that stopped it. */
+ *  grammar, for `unit_mismatch` and `sum_mixed_currency` the unit and currency of the two operands that differ (the
+ *  first as the step met it first), and the trace up to the step that stopped it. */
+// canon:cmyks7 — Operands of different currencies, or of different units where the step needs one, are refused, naming both
 export interface EvaluationRefused {
   readonly ok: false;
   readonly code: EvaluationRefusalCode;
   readonly step: string | null;
   readonly errors?: readonly RecipeFault[];
+  readonly operands?: readonly [UnitAndCurrency, UnitAndCurrency];
   readonly trace: readonly TraceStep[];
 }
 
