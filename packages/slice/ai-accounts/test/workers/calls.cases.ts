@@ -262,7 +262,11 @@ export const Cases = casesObject({
       const none = { plan: BUILT_IN, given: { way: "built_in" }, told: [CLOUD] } as const;
       const built = await w.account(w.fay, TEAM, none);
       const { hold } = value(await w.seam.chooseToTest(await w.admit(w.fay), built.account));
-      assert.deepEqual(value(await credential(w, hold)), { presents: { by: "built_in" }, connecting: 1, opening: null });
+      assert.deepEqual(value(await credential(w, hold)), {
+        presents: { by: "built_in" },
+        connecting: 1,
+        opening: null,
+      });
     },
 
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
