@@ -140,7 +140,7 @@ export const Cases = casesObject({
         displayName: "Harbor Watch of Oakland",
         document: "whole",
         links: [],
-        standing: { newest: null, withdrawn: false, stamps: [], withheld: [] },
+        standing: { newest: null, withdrawn: false, deletedBy: null, stamps: [], withheld: [] },
       },
     );
     assert.ok(read.document.shown === "whole");
@@ -539,6 +539,8 @@ export const Cases = casesObject({
     const on = (preparedAt: string) =>
       caseOf(newCase(w), {
         preparedAt: preparedAt as CaseDocument["preparedAt"],
+        // Evidence from a source not named counts a letter lower, and this project declares no bar.
+        bar: null,
         chain: [finding({ legs: [...finding().legs, contentLeg(letter, "INFO-2026-0005-letter", "Skip the vote.")] })],
         materials: [
           ...caseOf(newCase(w)).materials,

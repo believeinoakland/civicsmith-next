@@ -144,7 +144,7 @@ const LISTED = `
   no_relied_on_finding finding_below_bar strength_differs chain_incomplete evidence_unreached grounds_malformed finding_text_differs
   hunch_uncleared anonymous_uncorroborated independence_overstated material_unlisted passage_misstated
   material_not_presentable original_carried standard_text_carried standard_passage_unrelied benchmark_called_violation
-  office_finding_unsupported calculation_incomplete custody_incomplete calculation_undisclosed searched_inconsistent
+  office_finding_unsupported calculation_incomplete custody_incomplete hour_told calculation_undisclosed searched_inconsistent
   lens_inconsistent machine_drafts_inconsistent reference_unlisted metadata_missing previous_edition_missing
   statement_missing tie_unattested sentence_framed sentence_unsupported sentence_fact_not_cited sentence_contradicted
   counsel_matter finding_moved contradiction_undisclosed material_not_in_use source_not_consented withdrawal_waiting
@@ -977,7 +977,7 @@ test("every document states a custody whose every hop says who, a name withheld 
 test("a document says where it came from in words: nothing it must give a name or a reason for is blank", () => {
   const check = "custody_incomplete";
   const on = (say: string): Parameters<typeof document>[2][] => [
-    { ...fromWithheld, source: { withheld: true, reason: say, receipts: [] } } as never,
+    { ...fromWithheld, attestations: [], source: { withheld: true, reason: say, receipts: [] } } as never,
     { author: { withheld: true, reason: say } },
     { author: { undetermined: true, asOf: instant(), basis: say } },
     { author: { named: say } },

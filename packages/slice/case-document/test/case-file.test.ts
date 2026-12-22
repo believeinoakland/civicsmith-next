@@ -246,7 +246,8 @@ test("what each document, attestation and calculation of a case needs is what th
   const [, , memo, photo, supplied] = doc.materials;
   assert.ok(memo && photo && supplied);
   const more = [
-    at({ is: "original", material: memo.sha256 }, memo.sha256),
+    // It held nothing to clean, so its own file stands as its copy.
+    at({ is: "copy", material: memo.sha256 }, memo.sha256),
     at({ is: "attestation", material: memo.sha256, sha256: digest("token") }, digest("token")),
     at({ is: "copy", material: photo.sha256 }, digest("photo copy")),
     at({ is: "copy", material: supplied.sha256 }, digest("cleaned copy")),

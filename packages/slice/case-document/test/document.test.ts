@@ -512,9 +512,7 @@ test("an account that relays an unnamed source states every when by the day, and
     { by: "member", credit: { level: "team" }, signed: null },
   ];
   const change = (over: object) =>
-    refusal(
-      withFacts(everyForm(), (facts) => Object.assign((facts["materials"] as Facts[])[5] as Facts, over)),
-    )[1];
+    refusal(withFacts(everyForm(), (facts) => Object.assign((facts["materials"] as Facts[])[5] as Facts, over)))[1];
   const byDay = {
     source,
     custody: [{ ...hop, day: "2024-03-09" }],

@@ -1576,8 +1576,8 @@ export type DocumentCheck =
    *  - an instant anywhere in the document on such a day, of whatever it is the time; or a time of day of one of the
    *    team's own acts, in its lane of the timeline or among its outward acts, within a day of one, since a zone may
    *    part them;
-   *  - a timestamp of anything else dated on such a day, stated by the day or not, since its file tells the second; and
-   *    an archive's address, of anything, that gives a time on one;
+   *  - a timestamp of a document whose source is named, or of an account that relays nobody, dated on such a day, stated
+   *    by the day or not, since its file tells the second; and an archive's address of one that gives a time on it;
    *  - a timestamp of the material itself dated on or before the first day its receipts or the project's record give,
    *    or with neither the last day of its custody;
    *  - in what the case says of the material, its title and a member's signed account of it included, such a day with a

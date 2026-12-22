@@ -144,6 +144,8 @@ test("nothing the document states is left out of the edition, however long", () 
     "version",
     "parent",
     "carried",
+    "earlierTimestamp",
+    "nothingToClean",
     "language",
     "format",
     "slug",
