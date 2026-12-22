@@ -30,6 +30,10 @@ import type {
 } from "@civicsmith/found-passages";
 import type { BoundKey, BoundRef } from "@civicsmith/found-runtime-limits";
 import { readCells as readCellsImpl } from "./src/cells.ts";
+import { detectFormat as detectFormatImpl } from "./src/detect.ts";
+import { openDocument as openDocumentImpl } from "./src/open.ts";
+import { formatRows as formatRowsImpl } from "./src/registry.ts";
+import { countWords as countWordsImpl, textRuns as textRunsImpl, unitKinds as unitKindsImpl } from "./src/units.ts";
 import { readWorkbook as readWorkbookImpl } from "./src/workbook.ts";
 import { writeSpreadsheet as writeSpreadsheetImpl } from "./src/write.ts";
 
@@ -422,7 +426,7 @@ export type FormatRow = {
  * and a PDF, so a picture carrying another format's words in a comment is a picture. */
 // canon:y8r3mz — A format is known in one place, its registry entry
 // canon:cbrvsx — Office and OpenDocument containers
-export declare const formatRows: readonly FormatRow[];
+export const formatRows: readonly FormatRow[] = formatRowsImpl;
 
 /** A type that is recognized and has no reader. It is named so the record can say so; the file is held whole all the
  * same. */
@@ -457,8 +461,8 @@ export type DetectedBy =
   /** The declared type, for bytes that carry no signature. */
   // canon:k7fhyb — A format with no identifying bytes is claimed from its declared type alone, and a CSV with none is undetermined
   | "declared-type"
-  /** The bytes decode as text throughout their head, carry no signature, and no known type is declared. Never says
-   * more than `text`: a delimited file, JSON and XML without a prolog are claimed from their declared type. */
+  /** The bytes decode as text throughout their head, carry no signature, and no type is declared that could be theirs
+   * (none, or one whose files do carry a signature). Never says more than `text`: a delimited file, JSON and XML without a prolog are claimed from their declared type. */
   // canon:qxcxec — The beta reads the file standard's types and their close relatives, and holds rarer types whole and named
   | "content";
 
@@ -496,7 +500,7 @@ export type Detection =
 // canon:4paph4 — A format is detected by its leading bytes first and its declared type second
 // canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
 // canon:3tzrdt — A file's name is not evidence of a document's kind
-export declare const detectFormat: (source: Source, declaredType: string | null) => Promise<Detection>;
+export const detectFormat: (source: Source, declaredType: string | null) => Promise<Detection> = detectFormatImpl;
 
 // ---- a document's readable units ----
 
@@ -533,7 +537,7 @@ export type UnitKind =
  * envelope's, which is never presented as the document's own. */
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
 // canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
-export declare const unitKinds: { readonly [K in UnitKind]: { readonly says: "document" | "envelope" } };
+export const unitKinds: { readonly [K in UnitKind]: { readonly says: "document" | "envelope" } } = unitKindsImpl;
 
 /**
  * One unit of a document's text, the one shape every reader answers in.
@@ -545,7 +549,8 @@ export declare const unitKinds: { readonly [K in UnitKind]: { readonly says: "do
  *
  * `seq` is the place of the unit's element in the document, from zero, the same however the document was cut into
  * pieces. An element longer than `limit.reading.unit_chars` is several units with one `seq`, their places' `run`
- * counting from zero; joined, their texts are the element's. Text is never cut and never left out for its length.
+ * counting from zero, or, outside the body, their `element` naming the run from one (`footnote 3 run 2`); joined, their
+ * texts are the element's. Text is never cut and never left out for its length.
  */
 // canon:t4242x — Extracted text is indexed as one unit per addressable part, whose address is an extent
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
@@ -581,10 +586,10 @@ export type TextRun = { readonly text: string; readonly lead: string; readonly w
 /** Cuts a text into runs of at most `limit.reading.unit_chars` characters, each ended at the last white space in the
  * final eighth of its room, or at the limit where there is none, never inside a character. A text within the limit is
  * one run. Every reader, of a page of a PDF too, divides a long element by this. */
-export declare const textRuns: (text: string) => readonly TextRun[];
+export const textRuns: (text: string) => readonly TextRun[] = textRunsImpl;
 
 /** A text's words: its runs of characters that are not white space. */
-export declare const countWords: (text: string) => number;
+export const countWords: (text: string) => number = countWordsImpl;
 
 // ---- what a reader could not read ----
 
@@ -633,7 +638,11 @@ export type DocumentCode =
   /** The text declares an encoding this package does not decode; `detail` is its name. It is never read as another. */
   | "encoding-unsupported"
   /** The cursor was not made from this file as this reader reads it. */
-  | "cursor-differs";
+  | "cursor-differs"
+  /** The format is known and this package has no reader for it yet; `detail` is the format. The file is read once it
+   * has one. */
+  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  | "reader-absent";
 
 /** A document refused for a reason of its own. */
 export type DocumentRefused = { readonly ok: false; readonly code: DocumentCode; readonly detail: string | null };
@@ -747,11 +756,11 @@ export interface OpenedDocument {
 // canon:3jttbw — A deck's speaker notes are never merged into the slide's unit
 // canon:6zw72x — A document has three kinds of region: evidentiary, presentational and mechanical
 // canon:m7p351 — A spreadsheet's date cells are read as dates, with the stored number kept beside
-export declare const openDocument: (
+export const openDocument: (
   source: Source,
   format: DocumentFormat,
   options?: DocumentOptions,
-) => Promise<OpenedDocument | DocumentRefusal>;
+) => Promise<OpenedDocument | DocumentRefusal> = openDocumentImpl;
 
 // ---- what a document holds beside its text ----
 
