@@ -805,7 +805,7 @@ export type OccurrenceState = "met" | "met_late" | "overdue" | "pending" | "disc
 export const OCCURRENCE_STATES: readonly OccurrenceState[] = OCCURRENCE_STATESImpl;
 
 /** Why an occurrence is undetermined, a closed list a member reads in words: its trigger has no date; the event it is
- *  timed from was put off, and did not happen on the day it still holds; the rule is not
+ *  timed from was put off, and its new day is not known (`substrate/time`'s `Event.putOff`); the rule is not
  *  in the jurisdiction's deadlines; the due date could not be counted; the date asked falls between the due date's
  *  candidate days ("possibly overdue"); the matching event or evidence has no date that settles it; the order of the
  *  match and the due date is not settled; or a trigger or evidence source could not be read. */

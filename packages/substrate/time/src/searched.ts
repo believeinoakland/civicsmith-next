@@ -29,8 +29,9 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import { type CitedPassage, entityOf, type UncheckedBound } from "@civicsmith/substrate-entities";
 import type { DefinitionBasis, EventId, Recurrence, Stage, TimeField, TimePart, TimeRecordType } from "../contract.ts";
+import { type Drawing, drawingsSeen } from "./dated-facts.ts";
 import { DATED_FACT_KINDS, EVENT_KINDS, EVENT_STATUSES, RELATION_KINDS, ROLES } from "./declare.ts";
-import { attestationSeen, eventView, factSeen, seenStanding } from "./events.ts";
+import { attestationSeen, eventView, seenStanding } from "./events.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, must } from "./outcome.ts";
 import { boundIn, json, text, uncheckedParts } from "./shapes.ts";
@@ -116,12 +117,12 @@ const recorded = (
   type: TimeRecordType,
   record: string,
   passage: CitedPassage | FoundPassage,
-  by: string,
+  by: string | null,
 ): RecordedAt => ({
   record: record as Id<string>,
   type: RECORD_TYPES[TYPES.indexOf(type)] as ObjectTypeName,
   extent: passage.extent as unknown as JsonValue,
-  recordedBy: by as Actor,
+  recordedBy: by as Actor | null,
 });
 
 /** Whether a date lies in inclusive local days of a zone. */
@@ -134,6 +135,7 @@ class Look {
   readonly #state: TimeState;
   readonly #ctx: CallContext;
   readonly #labels = new Map<string, string | null>();
+  readonly #drawings = new Map<string, ReturnType<typeof drawingsSeen>>();
   readonly #zone: string;
 
   constructor(state: TimeState, ctx: CallContext) {
@@ -151,6 +153,17 @@ class Look {
       this.#labels.set(id, label);
     }
     return label;
+  }
+
+  /** The first drawing of a dated fact that the call may see, or `null`: who drew it for a finding it may not see, and
+   *  when, tells that somebody was looking. */
+  // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+  // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+  #drawing(fact: Row): Drawing | null {
+    const document = text(fact.document);
+    const drawings = this.#drawings.get(document) ?? drawingsSeen(this.#state, this.#ctx, document);
+    this.#drawings.set(document, drawings);
+    return drawings(text(fact.id))[0] ?? null;
   }
 
   #labelsOf(ids: readonly string[]): readonly string[] {
@@ -342,25 +355,26 @@ class Look {
     }
   }
 
-  /** The dated facts the call may see. */
+  /** The dated facts the call may see, each drawn by who first drew it for something the call may see, and then. */
   *#facts(after: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
       sql`SELECT *, id AS key, (SELECT s.marked_at FROM ${STALE} s WHERE s.fact = id) AS stale FROM ${DATED_FACT} WHERE id > ${from} AND (${documents} IS NULL OR document IN (SELECT value FROM json_each(${documents}))) ORDER BY id LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
-      if (!factSeen(this.#state, this.#ctx, { id: text(row.id), document: text(row.document) })) continue;
+      if (!this.#state.sees(this.#ctx, text(row.document))) continue;
       const when = {
         value: text(row.value),
         precision: text(row.precision) as DateTime["precision"],
         zone: text(row.zone),
       };
       const grade = json<Grade>(row.grade);
+      const drawing = this.#drawing(row);
       yield this.#searched("dated_fact", text(row.id), {
         fields: {
           kind: { words: [text(row.kind)] },
           when: { date: when },
           grade: { letter: grade.letter },
-          by: { words: [text(row.author)] },
-          recorded: { date: text(row.made_at) },
+          by: drawing === null ? { letter: null } : { words: [drawing.by] },
+          recorded: { date: drawing?.at ?? null },
         },
         shown: [
           ...dateParts(when),
@@ -433,10 +447,9 @@ class Look {
     const seen = this.#state.sees(this.#ctx, document);
     if (!seen) return;
     for (const row of this.#state.rows(
-      sql`SELECT id, passage, author FROM ${DATED_FACT} WHERE document = ${document} ORDER BY id`,
+      sql`SELECT id, document, passage FROM ${DATED_FACT} WHERE document = ${document} ORDER BY id`,
     ))
-      if (factSeen(this.#state, this.#ctx, { id: text(row.id), document }))
-        yield recorded("dated_fact", text(row.id), json(row.passage), text(row.author));
+      yield recorded("dated_fact", text(row.id), json(row.passage), this.#drawing(row)?.by ?? null);
     for (const row of this.#state.rows(
       sql`SELECT a.form, a.passage, a.author, a.event, r.id AS relation, r.from_event, r.to_event, f.document AS fact_document, f.passage AS fact_passage FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${RELATION} r ON r.attestation = a.id AND r.withdrawn_at IS NULL WHERE f.document = ${document} OR json_extract(a.passage, '$.document') = ${document} ORDER BY a.seq`,
     )) {

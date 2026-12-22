@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  chooseGoverning,
   decideQuestion,
   declareProgression,
   dischargeStage,
@@ -11,8 +12,9 @@ import {
   readInstance,
   readProgression,
   registerInForceResolver,
+  setStatus,
 } from "../../contract.ts";
-import { act, document, entity, event, onPage, refusedWith, value, whole, world, wrote } from "./support.ts";
+import { act, document, entity, event, onPage, refusedWith, testimony, value, whole, world, wrote } from "./support.ts";
 
 const stage = (key: string, after: readonly string[], timing: unknown = null, extra: Record<string, unknown> = {}) => ({
   key,
@@ -330,6 +332,14 @@ export const Cases = casesObject({
         ],
         "nothing is overdue for a meeting put off, on the day it still holds",
       );
+      const minutes = async () =>
+        value(await act(w, readInstance, { progression: "meetings", entity: board })).stages[2] ?? null;
+      const notice = testimony("The new notice.", "2026-01-20");
+      const told = await wrote(w, setStatus, { event: postponed.id, status: "rescheduled", attestation: notice });
+      assert.deepEqual([(await minutes())?.state, (await minutes())?.why], ["undetermined", "anchor_postponed"]);
+      const governs = told.attestations.at(-1)?.id;
+      await wrote(w, chooseGoverning, { event: postponed.id, attestation: governs, reason: "The later notice." });
+      assert.equal((await minutes())?.state, "overdue", "timed from its new day once it holds it");
     },
 
   // canon:ywy608 — An instance inherits the weakest connection grade along its chain

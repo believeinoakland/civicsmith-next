@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type { Recipe, TableInput } from "@civicsmith/found-calc";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import {
+  type AttestationByDay,
   type CaseDocument,
   type CaseLeg,
   CHECKS,
@@ -90,8 +91,17 @@ const onStandard = (over: Partial<CitedStandard> = {}): CaseLeg => ({
 });
 const attested = (credit: MemberAttestation["credit"]): MemberAttestation =>
   ({ by: "member", at: instant(), credit, signed: null }) as MemberAttestation;
+/** A member's attestation of a withheld source's document, which states its day alone. */
+const attestedByDay = (credit: MemberAttestation["credit"]) =>
+  ({ by: "member", day: "2024-04-10", credit, signed: null }) as Extract<AttestationByDay, { by: "member" }>;
 const withheld = { withheld: true, reason: "They fear for their job" } as const;
-const fromWithheld = { source: withheld, author: withheld, origin: null, archivedCopy: null };
+const fromWithheld = {
+  source: { ...withheld, receipts: [] },
+  author: withheld,
+  origin: null,
+  archivedCopy: null,
+  custody: [{ who: withheld, did: "handed it over", day: null }],
+};
 
 /** Asserts that a case has a check's fault at these places and at no others. */
 const has = (check: DocumentCheck, over: Partial<CaseDocument>, ...places: object[]): void =>
@@ -286,13 +296,13 @@ test("an anonymous attestation, or a withheld source at the lowest letter, needs
   });
   const check = "anonymous_uncorroborated";
   for (const credit of [{ level: "team" }, { level: "project" }] as const) {
-    has(check, alone([attested(credit)], fromWithheld), { finding: "lease", leg: 1 });
-    clean(check, alone([attested(credit)], fromWithheld, facts({ independentOf: [0] })));
+    has(check, alone([attestedByDay(credit)], fromWithheld), { finding: "lease", leg: 1 });
+    clean(check, alone([attestedByDay(credit)], fromWithheld, facts({ independentOf: [0] })));
   }
-  clean(check, alone([attested(ANA)], fromWithheld));
-  clean(check, alone([attested({ level: "cover", name: "Heron" })], fromWithheld));
+  clean(check, alone([attestedByDay(ANA)], fromWithheld));
+  clean(check, alone([attestedByDay({ level: "cover", name: "Heron" })], fromWithheld));
   // Of two who vouch for it, the one who is named is enough.
-  clean(check, alone([attested({ level: "team" }), attested(ANA)], fromWithheld));
+  clean(check, alone([attestedByDay({ level: "team" }), attestedByDay(ANA)], fromWithheld));
 
   const lowest = { own: { capture: [], connection: [{ kind: "edge", letter: "D" }] } } as const;
   has(check, alone([], fromWithheld, facts(lowest)), { finding: "lease", leg: 1 });
@@ -918,7 +928,7 @@ test("every document states a custody whose every hop says who, a name withheld 
 test("a document says where it came from in words: nothing it must give a name or a reason for is blank", () => {
   const check = "custody_incomplete";
   const on = (say: string): Parameters<typeof document>[2][] => [
-    { ...fromWithheld, source: { withheld: true, reason: say } } as never,
+    { ...fromWithheld, source: { withheld: true, reason: say, receipts: [] } } as never,
     { author: { withheld: true, reason: say } },
     { author: { undetermined: true, asOf: instant(), basis: say } },
     { author: { named: say } },
@@ -1226,7 +1236,7 @@ test("a standard, a connection or a calculation taken from a withheld source's d
   const materials = withMemo({
     ...fromWithheld,
     text: digest("memo text"),
-    attestations: [attested({ level: "team" })],
+    attestations: [attestedByDay({ level: "team" })],
   });
   const read = factsOf({ ...legs(minutesLeg, heldIn(MEMO)), materials });
   assert.deepEqual([read.sourceWithheld, read.credit], [true, "team"]);
