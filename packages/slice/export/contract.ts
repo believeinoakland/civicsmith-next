@@ -41,6 +41,7 @@ import type { Entities } from "@civicsmith/substrate-entities";
 import type { Money } from "@civicsmith/substrate-money";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
+import { fromBase64 as fromBase64Impl, toBase64 as toBase64Impl } from "./src/base64.ts";
 import {
   EXPORT_DAYS as EXPORT_DAYSImpl,
   EXPORT_FORM as EXPORT_FORMImpl,
@@ -642,6 +643,13 @@ export const readMarkers: (
   entry: MarkersEntry,
   body: string,
 ) => Outcome<readonly ExportedTombstone[], PageMalformed | PageAltered | PageMisplaced> = readMarkersImpl;
+
+/** Takes bytes, and returns them as the base64 a page and a file's range are written in: padded, on one line. */
+export const toBase64: (bytes: Uint8Array) => string = toBase64Impl;
+
+/** Takes a text, and returns the bytes it spells exactly as `toBase64` writes them, or `null` where it is no such
+ *  text. */
+export const fromBase64: (text: string) => Uint8Array | null = fromBase64Impl;
 
 /** The copy does not hold it. */
 export type CopyLacks = "copy_lacks";
