@@ -306,10 +306,11 @@ export interface SheetFacts {
   readonly usedRange: string | null;
 }
 
-/** What the record knows of one document, each fact `null` where it holds none: its kind; its pages and their boxes
- *  (by page index); its paragraphs (a web page's are those of its visible text), slides (and each slide's shapes, by slide number), tables and sheets; the
- *  container members it holds (images, parts); and the image regions painted on each page. A map with no entry for a
- *  page or slide holds no fact for it, never zero: a page that paints no image is an entry with no regions. */
+/** What the record knows of one document, each fact `null` where it holds none: its kind; its pages and their boxes (by
+ *  page index); its paragraphs (a web page's are those of its visible text), slides (and each slide's shapes, by slide
+ *  number), tables and sheets; the container members it holds (images, parts); and the image regions painted on each
+ *  page. A map with no entry for a page or slide holds no fact for it, never zero: a page that paints no image is an
+ *  entry with no regions. */
 export interface DocumentFacts {
   readonly container: ContainerKind;
   readonly pages: HeldCount;
@@ -502,8 +503,8 @@ export type InstrumentReference =
   | { readonly kind: "citation"; readonly texts: readonly string[] };
 
 /** Takes the jurisdiction and a reference, and returns the key of the instrument it names, with how it was read, or
- *  null when none can be composed. A code and section names the source whose `code` is that code, the section read
- *  from its first digit as a citation's number is, so either reference to one instrument gives one key. Never throws. */
+ *  null when none can be composed. A code and section names the source whose `code` is that code, the section read from
+ *  its first digit as a citation's number is, so either reference to one instrument gives one key. Never throws. */
 // canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
 export const referencedInstrument: (
   jurisdiction: Jurisdiction,

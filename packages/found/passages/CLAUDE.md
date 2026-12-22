@@ -28,3 +28,7 @@ The content extent (`Extent`, ten kinds) and its one grammar: `readExtent` judge
 ## Dependencies
 
 `found/jurisdictions` and `found/civil-time` (same tier, below it by dependency level), for types only. No third-party dependency.
+
+## Notes
+
+A web page's paragraph (`doc-para` in a `web-page`) is a place by contract: `found/formats` numbers the paragraphs of the page's visible text. `src/bounds.ts` still refuses it, as does one case of `test/bounds.test.ts`, until that unit of `docs/engineering/foundations/port/readers-contracts.md` is ported.

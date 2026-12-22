@@ -469,9 +469,9 @@ export type DeclaredAgrees = "same" | "other" | "none";
 /** Why no format is named: a ZIP's flavour that cannot be told, a damaged container, or bytes that say nothing. */
 export type FormatUndeterminedDetail = UndeterminedCode | NotAZipCode | "no-evidence";
 
-/** What a file is: a known format, with its variant (`docm`, `xltx`; `null` for none); a recognized type with no reader;
- * or neither, with why. The bytes are always believed over the declared type. `source-unreadable` is a source that did
- * not give its bytes, which may be asked again. */
+/** What a file is: a known format, with its variant (`docm`, `xltx`; `null` for none); a recognized type with no
+ * reader; or neither, with why. The bytes are always believed over the declared type. `source-unreadable` is a source
+ * that did not give its bytes, which may be asked again. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Detection =
   | {
@@ -538,10 +538,10 @@ export declare const unitKinds: { readonly [K in UnitKind]: { readonly says: "do
 /**
  * One unit of a document's text, the one shape every reader answers in.
  *
- * `place` is what a citation of the unit names: `doc-para` for a paragraph (of a word-processing document in body order,
- * tables included; of a plain text; of a web page's visible text), `slide-shape` for a slide, `sheet-range` for rows,
- * `pdf-page` for a page, and `doc-part` for text outside the body, its `element` naming that piece alone within its part
- * (`footnote 3`, `comment 12`). No two units share a place.
+ * `place` is what a citation of the unit names: `doc-para` for a paragraph (of a word-processing document in body
+ * order, tables included; of a plain text; of a web page's visible text), `slide-shape` for a slide, `sheet-range` for
+ * rows, `pdf-page` for a page, and `doc-part` for text outside the body, its `element` naming that piece alone within
+ * its part (`footnote 3`, `comment 12`). No two units share a place.
  *
  * `seq` is the place of the unit's element in the document, from zero, the same however the document was cut into
  * pieces. An element longer than `limit.reading.unit_chars` is several units with one `seq`, their places' `run`
@@ -567,8 +567,8 @@ export type Unit = {
   readonly level: number | null;
   /** The table cell a `table-cell` stands in, else `null`. Its place stays its paragraph's. */
   readonly cell: DocTableExtent | null;
-  /** Where in the body a unit outside it hangs: a footnote's mark, a comment's paragraph, a note's slide or cell; `null`
-   * for a body unit, and where the file ties it to no one place. */
+  /** Where in the body a unit outside it hangs: a footnote's mark, a comment's paragraph, a note's slide or cell;
+   * `null` for a body unit, and where the file ties it to no one place. */
   readonly anchor: Extent | null;
   /** For `sheet-rows`, the row number of each line of `text`; else `null`. */
   // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
@@ -815,8 +815,8 @@ export type EnvelopeRead = {
   | { readonly item: "comment" | "speaker-note" | "hidden-slide" }
 );
 
-/** A place an office file can act from when opened, found and never run. What it says is that the file can act, not that
- * it is harmful. `unread` is a part not looked into, so the list may lack items. */
+/** A place an office file can act from when opened, found and never run. What it says is that the file can act, not
+ * that it is harmful. `unread` is a part not looked into, so the list may lack items. */
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
 // canon:m378h9 — No macro in a workbook is run, and no external link is followed
 export type ActivePart =
