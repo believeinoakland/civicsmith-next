@@ -214,10 +214,10 @@ export const setFileReferences: FileReferencesReader = (file) => {
   );
 };
 
-/** The project a set was made for. */
+/** The project a set was made for, which is also all that its sight is limited to; none for the team's. */
 export const setFocus =
   (state: BiasState): FocusReader =>
   (bundle) => {
     const held = anySet(state, bundle);
-    return held === null ? refuse("focus_unknown") : accept(held.project as Id<string> | null);
+    return held === null ? refuse("focus_unknown") : accept(held.project === null ? [] : [held.project as Id<string>]);
   };

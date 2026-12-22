@@ -88,7 +88,7 @@ function sealProject(kernel: Kernel, week: SealWeek, project: Id<string>, budget
   const digests = new Map<number, Sha256Hex>();
   const lines = kernel
     .rows(
-      sql`SELECT DISTINCT record, kind FROM ${GATHERED} WHERE week = ${week} AND project = ${project} ORDER BY record, kind`,
+      sql`SELECT DISTINCT record, kind FROM ${GATHERED} WHERE week = ${week} AND EXISTS (SELECT 1 FROM json_each(projects) WHERE value = ${project}) ORDER BY record, kind`,
     )
     .map((row) => {
       const work = { record: text(row, "record") as Id<string>, as: text(row, "kind") as WorkCounted };
@@ -231,7 +231,7 @@ export function sealWeeks(kernel: Kernel, budget: Budget): boolean {
 
     const owed = kernel
       .rows(
-        sql`SELECT DISTINCT project FROM ${GATHERED} g WHERE week = ${week} AND project IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${PROJECTS} p WHERE p.week = g.week AND p.project = g.project) ORDER BY project`,
+        sql`SELECT DISTINCT named.value AS project FROM ${GATHERED} g, json_each(g.projects) named WHERE g.week = ${week} AND NOT EXISTS (SELECT 1 FROM ${PROJECTS} p WHERE p.week = g.week AND p.project = named.value) ORDER BY project`,
       )
       .map((row) => text(row, "project") as Id<string>);
     const sealed = kernel.one(sql`SELECT 1 FROM ${PROJECTS} WHERE week = ${week} LIMIT 1`) !== null;
@@ -249,7 +249,7 @@ export function sealWeeks(kernel: Kernel, budget: Budget): boolean {
     // A focus said only after its project was sealed, in a run stopped before the week was, comes too late as well.
     const leftOut =
       kernel.one(
-        sql`SELECT 1 FROM ${GATHERED} g WHERE week = ${week} AND NOT EXISTS (SELECT 1 FROM ${LINES} l WHERE l.week = g.week AND l.project = g.project AND l.record = g.record AND l.kind = g.kind) LIMIT 1`,
+        sql`SELECT 1 FROM ${GATHERED} g LEFT JOIN json_each(g.projects) named WHERE g.week = ${week} AND NOT EXISTS (SELECT 1 FROM ${LINES} l WHERE l.week = g.week AND l.project = named.value AND l.record = g.record AND l.kind = g.kind) LIMIT 1`,
       ) !== null;
     close(kernel, week, team, leftOut);
     kernel.proceed("seal");

@@ -155,7 +155,7 @@ export const armWeeklySeal: (network: Network) => Promise<Instant | null> = armW
 export type ProjectsUnread = "projects_unread";
 /** The instance has no producing team recorded, so no seal can name one. */
 export type TeamUnrecorded = "team_unrecorded";
-/** A team-wide record's owner has not said what project it names as its focus. */
+/** A team-wide record's owner has not said which projects it belongs to. */
 export type FocusUnsaid = "focus_unsaid";
 /** What was brought as a timestamp is not a token, is over other bytes, states no instant that can be read or one before
  *  the week ended, or is over `SEAL_TOKEN_BYTES`. */
@@ -225,8 +225,8 @@ export const sealsBehind: Op<
 /** What a project's sealed week lists, as `SealedWork` lines: the marks a line may bear.
  *
  *  **What counts** is any change the change feed tells of, but a flag a cascade raised, that a member made in their
- *  own session by an authored write, to a record kept in the project's own scope, or to a team-wide one that names
- *  the project as its focus. Work on a shared question counts through the project's own records of it. An
+ *  own session by an authored write, to a record kept in the project's own scope, or to a team-wide one that
+ *  belongs to the project, as `kernel/record`'s `focusOf` answers: one that belongs to several counts for each. Work on a shared question counts through the project's own records of it. An
  *  assistant's, a scheduled and a mechanical write never count, nor does reading or searching, nor work on the
  *  project's own record, such as a new name or member; no line names the project. A project closed since is sealed
  *  like any other.
@@ -238,7 +238,7 @@ export const sealsBehind: Op<
  *  **As of when.** Every line is taken from the changes of that week and the versions they wrote, never from the record as
  *  it stands, so a week sealed late has no line of a later one. A focus can only be asked as it is now: a team-wide
  *  record of which a version was made live since the week ended, or that was deleted since, before its focus was said, is
- *  left out, with the lines of what it cited. So is work on a team-wide record that names no project. A seal may say
+ *  left out, with the lines of what it cited. So is work on a team-wide record that belongs to no project. A seal may say
  *  less than was done and never more. */
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes

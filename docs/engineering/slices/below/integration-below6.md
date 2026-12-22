@@ -1,16 +1,27 @@
-# The kernel, the readers and intake's contracts after 22 December: integration, first stage
+# The kernel, the readers, intake's contracts, the substrate and the published case after 22 December: integration
 
-22 December 2026. `claude/below6` starts from `main` with pull request 160 and merges, in order, `claude/s-b6-kernel`, `claude/s-b6-found`, `claude/s-b6-intake`. No merge had a conflict, and neither the root references nor the lockfile changed. `main` has moved since; it is merged at the last stage, which opens the pull request. Reports: `b6-kernel-port.md`, `b6-found-port.md`, `b6-intake-port.md`, each with its verification beside it.
+22 December 2026. `claude/below6` starts from `main` with pull request 160 and merges, in order, `claude/s-b6-kernel`, `claude/s-b6-found`, `claude/s-b6-intake`. No merge had a conflict, and neither the root references nor the lockfile changed. The last stage, below, merges `claude/s-b6-sub` and `main`. Reports: `b6-kernel-port.md`, `b6-found-port.md`, `b6-intake-port.md`, `b6-sub-port.md`, each with its verification beside it.
 
-## Checked
+## Checked, first stage
 
 The whole tree type-checks (67 of 67), Biome is clean on the packages changed, and no citation in them has an old title. No package was changed by two of the branches, and what was changed here has no code, so no test was owed and none stands to be run: each unit's own run holds, and `ci` runs the rest. One run was made, of `substrate/norms`, for a change since taken back ("In no unit yet", 1).
 
-## Made here, as the reports ask
+## Made here in the first stage, as the reports ask
 
 - **`intake/acquisition`, contract only:** a page whose pictures could not be listed is said so (`UnreadItem`, `page_in_part.picturesUndetermined`). It counts among the pictures of `picturesUnread` and `onlyPictures`.
 - **`intake/capture`, contract only:** an information id once written with a sequence and a slug still reads. `../contracts/capture.md` tells the implementation how to declare it, and that a document made from another held one names it in `capturedFrom`.
 - **`../BELOW.md`, `../contracts/integration-contracts-intake.md`, `../contracts/acquisition.md`:** the rows that are done say so.
+
+## Last stage: `claude/s-b6-sub` and `main`
+
+Neither merge had a conflict in the text. Five packages did not fit together, and were made to:
+
+- **`tool/case-checker`:** where a source is withheld, a timestamp's token is held to the day stated, by UTC; the published specification states what such a document has (`bas156`, `ndm7nh`).
+- **`slice/network`:** a team-wide record that belongs to several projects counts in the week of each (`focusOf`). A gathered line keeps the list of its projects in place of one: table step 2, tested on rows of the shape before.
+- **`slice/bias`:** a set's focus is answered as a list. **`slice/publication`:** the four new fields that hold a day are not words an order reaches. **`slice/case-document`:** an import that `main` had moved away.
+- **`slice/ai-accounts`,** words only: a project's "no AI" covers what is limited to it beside others.
+
+**Checked:** the tree type-checks (67 of 67) and Biome is clean on what changed. Run, since both sides or this stage changed them, all passing: `case-document` 145, `case-checker` 113, `network` 61, `bias` 96, `publication` 72. `kernel/provenance` and `kernel/store`, which `main` changed too, and the rest are `ci`'s. Added: one case in the checker, two in network. `bias`' two assertions of a focus now expect a list.
 
 ## Decisions, as text for a harvest map §6 item
 
@@ -25,8 +36,13 @@ Those of each unit stand in its report. These are the ones a later reader is lik
 7. **A mark that a result was paid for cuts every arrival of that address that was the member's own or came signed in; another member's public capture keeps it, and the member is told** (`pv4be6`). *Tradeoff:* the words searched for can stand there.
 8. **One request to read again takes 200 documents at most, and begins all it was shown or none** (`3j1kf7`). *Tradeoff:* one change shows the whole cost again.
 9. **A capture's parts are checked against its whole digest once, when it is stored** (`kjq2q6`, still to be folded). *Tradeoff:* one more read of a large file, against naming as held what was altered on its way.
+10. **A put-off meeting owes nothing on its old date until a new day is held,** whatever its status says; the member who sets `rescheduled` cites the notice of the new day (`0sqc31`). *Tradeoff:* one more thing to cite, else it reads undetermined.
+11. **Everything the document of a withheld source states of when is a day** (`bas156`). *Tradeoff:* a reader can't order two events of one day.
+12. **A record of several projects counts in the sealed week of each** (`t3ek38`). *Tradeoff:* the work of one project's member raises the count of another that the record is limited to.
 
-For Bob to know, not to answer: 4, 5, 7 and 8 change what members see. No question here is only his, so there is no page of questions for him.
+For Bob to know, not to answer: 4, 5, 7, 8 and 10 change what members see. No question here is only his, so there is no page of questions for him.
+
+**For the coordinator:** may a case carry a timestamp's token on a withheld source's document? `bas156` says "never the time", which the token file tells; `pzvs1j` says that co-attestations travel. Built: allowed, the document stating the day alone, and whoever prepares the case leaves out a token that could tell when the material came in. *Recommended:* keep it so, and say it in `bas156`.
 
 ## In no unit yet
 
@@ -38,13 +54,11 @@ For Bob to know, not to answer: 4, 5, 7 and 8 change what members see. No questi
 
 ## For units under way
 
-- **The next stage (`claude/s-b6-sub`), `substrate/time`:** every read and act answers a date to whoever sees the document, and what it was drawn for only to who sees that (`f49wsh`; `../contracts/acquisition.md`). `recordDatedFacts` must also accept a request to interpret a part, which has no edge to the document. `substrate/organisations`, `contracts`: a fact read from one passage earns C (`3h8fv8`).
 - **`claude/s-structure`** changes the same files of `found/formats`. Its stored cursor is form 3 here; whoever merges second makes it 4. It also takes the notices `n6b10r2em` and `njb25z609` (`8gthb9`).
-- **`claude/s-ai-accounts`:** `keepFromAi` and `ProjectKeptAway` should say that "no AI" covers what is limited to the project beside others.
-- **`claude/s-guides`:** a kind with no guide is answered by its `guide` in the view, so that "missing" and "none needed" read apart.
-- **`slice/network`:** the record's `focusOf` answers a list; a record belongs to a project's week where the list holds it.
+- **`slice/guides`,** which shows them: a kind with no guide is answered by its `guide` in the view, so that "missing" and "none needed" read apart.
+- **`slice/case-preparation`:** cuts attestations, custody and an undetermined author's `asOf` to the day by UTC where the source is withheld, fills `receipts`, and weighs which tokens to leave out.
 - **`slice/assistant`, with acquisition's transcriber:** ask `materialForAi` with every project of the document, read in the scheduler's call. A file read with no receipt means that its origin is kept from the run.
-- **`slice/find`, `slice/content`, any projector:** apply `restrictedTo` with `Sight.keptAway`. **`slice/case-document`:** an unnamed source's receipt by its day.
+- **`slice/find`, `slice/content`, any projector:** apply `restrictedTo` with `Sight.keptAway`.
 - **The composition root:** `materialForAi`, `registerWaitingFiles`, `forgetWaiting`.
 - **`fleet/archive-worker`:** its client joins `CaptureStart` once its contract merges.
 

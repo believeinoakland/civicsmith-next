@@ -1,6 +1,7 @@
 // The form of a case document's facts, checked where they enter: every field of its type, and none beside. The grading
 // method reads what is admitted here without checking it again.
 
+import { isCalendarDate } from "@civicsmith/found-civil-time";
 import { type ContentAddress, type Extent, readExtent } from "@civicsmith/found-passages";
 import {
   canonicalJson,

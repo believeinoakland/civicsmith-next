@@ -56,6 +56,7 @@ import {
   tampered,
   target,
   tokenOver,
+  unnamedMinutes,
   utf8,
   workbook,
   zip,
@@ -425,6 +426,22 @@ test("a timestamp that cannot be read, is over other bytes or states another tim
   assert.deepEqual(await under(sound, "2024-03-04T09:06:00Z"), ["other_time"]);
   assert.deepEqual(await under(tokenOver(LEASE, "20240304090500Z")), ["other_bytes"]);
   assert.deepEqual(await under(utf8("no token")), ["malformed"]);
+});
+
+// canon:bas156 — Published case
+// canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
+test("a timestamp on an unnamed source's document is held to the day stated, by UTC", async () => {
+  const under = async (stamped: string, day: string) => {
+    const token = tokenOver(MINUTES, stamped);
+    const attestation = { by: "timestamp", authority: "An authority", day, token: digest(token) } as const;
+    const check = await checkOf(caseOf({ materials: [unnamedMinutes([attestation]), leaseDocument()] }), {
+      bytes: [token],
+    });
+    return of(check, "lease").differs.flatMap((one) => (one.code === "timestamp_differs" ? [one.why] : []));
+  };
+  assert.deepEqual(await under("20240304000000Z", "2024-03-04"), []);
+  assert.deepEqual(await under("20240304235959.999Z", "2024-03-04"), []);
+  assert.deepEqual(await under("20240305000000Z", "2024-03-04"), ["other_time"]);
 });
 
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
