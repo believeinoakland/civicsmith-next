@@ -299,7 +299,8 @@ export type AuthorityRegistered = "authority_registered";
  *  call that may see its history. A look naming anything purged since, a document, a capture whose home then was
  *  purged, or any other record, is withheld from every member and from every assistant, whoever could see it before and
  *  whatever their part in it: only a call of the scheduler's or the operator's class sees it, with what was purged
- *  marked (`Look.purged`). A stranger sees no look.
+ *  marked (`Look.purged`). The words kept with it can still be expunged, by naming what was purged (`expungeWords`). A
+ *  stranger sees no look.
  *
  *  A look a caller may not see is answered everywhere below as though it had not been recorded: every list, latest
  *  look, date, count and cause is computed from the looks the caller may see, and no read says that anything was left
@@ -781,25 +782,42 @@ export declare const listLeads: Op<
   "look"
 >;
 
-/** What an expunging of words reaches: a lead's words and locator, with its reasons for sharing; or what one look
- *  keeps in words, a described subject's or a looker's. */
-export type WordsItem = { readonly lead: string } | { readonly look: string };
+/** What an expunging of words reaches: a lead's words and locator, with its reasons for sharing; what one look keeps in
+ *  words, a described subject's or a looker's; or, by the id or the digest of something `purged` since, what is kept in
+ *  words with every look withheld from every member because it names that thing. No member can be shown such a look, so
+ *  they name the thing instead. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export type WordsItem = { readonly lead: string } | { readonly look: string } | { readonly purged: string };
+
+/** The words of the lead or the look named are expunged. */
+export type WordsExpunged = { readonly expunged: true };
+/** Any words kept with a look that names something purged by that id or digest are expunged, and whether there were any
+ *  is not said. It is the one answer for an id that was purged, is held, is hidden from the caller or names nothing. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export type WordsNotSaid = { readonly expunged: "not_said" };
 
 /** The look keeps no words, or they are expunged already; likewise the lead's, its reasons for sharing included. */
 export type NothingToExpunge = "nothing_to_expunge";
 
-/** Takes a lead or a look the caller may read and a ground, and expunges the words it then keeps through
- *  `kernel/store`, leaving a tombstone and never the words, as the act of a named member in their own session. The rows
- *  that say who looked, when, why and what the look found stay, since the log loses a row only to a purge of the whole
- *  store. A reason for sharing written after a lead's words were expunged is expunged by calling again. Admits the
- *  interface alone. Rung: irreversible. */
+/** Takes a lead or a look the caller may read, or the id or digest of something purged, and a ground, and expunges the
+ *  words then kept through `kernel/store`, leaving a tombstone and never the words, as the act of a named member in
+ *  their own session. The rows that say who looked, when, why and what the look found stay, since the log loses a row
+ *  only to a purge of the whole store. A reason for sharing written after a lead's words were expunged is expunged by
+ *  calling again.
+ *
+ *  By something purged, any member may ask, whoever could see the looks before: nobody can read those words any more, so
+ *  expunging them takes nothing from anyone. It reaches no look that names only what is still held, and a capture
+ *  counts as purged when the document that was its home at the look was. It answers `WordsNotSaid` whatever it did, and
+ *  neither `look_unknown` nor `nothing_to_expunge`. Where it did nothing, no tombstone is left. Admits the interface
+ *  alone. Rung: irreversible. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export declare const expungeWords: Op<
   { readonly item: WordsItem; readonly ground: ExpungeGround },
-  { readonly expunged: true },
+  WordsExpunged | WordsNotSaid,
   ArgumentsMalformed | LeadUnknown | LookUnknown | NothingToExpunge | GroundIncomplete,
   "authored"
 >;

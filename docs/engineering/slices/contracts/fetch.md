@@ -43,7 +43,7 @@ For the coordinator to bring to Bob.
 **Timestamps and archive saves**
 21. If every timestamp service fails, Civicsmith tries again after an hour and after a day, then leaves it as failed. A member may ask again at any time. Waiting because of Civicsmith's own pace does not count as a try.
 22. No public archive is asked to save something that was only ever uploaded, fetched with a login, brought from an archive, cut from a captured archive file, or made in person. If the same bytes were also fetched openly from the source, it may be asked.
-23. The team has one setting for archive saves, on until an administrator turns it off (K1888, item 315; `2vvmf0`, `y830vm`). The capturing member may choose either way for one capture. A capture nobody was there to choose for, as a sweep's, follows the setting. Turned off, it also ends the saves still owed by the setting alone; turned on, it asks for none of what was captured before.
+23. The team has one setting for archive saves, on until an administrator turns it off (K1888, item 315; `2vvmf0`, `y830vm`). The capturing member may choose either way for one capture. A capture nobody was there to choose for, as a sweep's, follows the setting. Turned off, it also ends the saves still owed by the setting alone; turned on, it asks for none of what was captured before. A capture whose waiting save ended so says it, with when (`team_turned_off`, `archiveSaveEnded`), apart from one that was never to have a save. Nobody is sent a notice: a member sees it where the capture's attestations are shown.
 
 ## The fetch from a member's own browser (`qpt20g`), designed
 
