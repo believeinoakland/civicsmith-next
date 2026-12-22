@@ -182,6 +182,9 @@
       "path": "packages/fleet/keyholder/test"
     },
     {
+      "path": "packages/fleet/provider-programs/test"
+    },
+    {
       "path": "packages/slice/basis/test"
     },
     {

@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "dependencies": {
+    "mmx-cli": "^1.0.31"
+  }
+}
