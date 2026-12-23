@@ -24,11 +24,10 @@ Four faults a copy put back would have had, now fixed:
 - **A place kept in the change feed** would have been read under another key. The key and the last numbers given (record, provenance) now travel for administrators only.
 - **The installer's claim** could make a second founder.
 - `kernel/authority` and `slice/ai-accounts` ordered ties by the engine's row number, which no export keeps.
-
-**Also found:** `kernel/authority` and `slice/public-read` both named an op `declare_stake`, so no composition root could start both. Public-read's is now `declare_team_stake`.
+- **Also found:** `kernel/authority` and `slice/public-read` both named an op `declare_stake`, so no composition root could start both. Public-read's is now `declare_team_stake`.
 
 ## 2. Who gets in first (`9w0rm1`)
-`kernel/credentials` `firstEntry`; `slice/restore` `firstInChoices`, `letFirstIn`, `letInNotices`; `tool/team-copy` `let-in <handle> --to <address> --reason <text>`. The one-time password is a reset link, good for 7 days, answered once. A new one ends the last. It is refused once an administrator has a password.
+`kernel/credentials` `firstEntry`; `slice/restore` `firstInChoices`, `letFirstIn`, `letInNotices`; `tool/team-copy` `let-in <handle> --to <address> --reason <text>`. The one-time password is a reset link, good for 7 days, answered once. A new one ends the last. It takes a reason, no rung being assigned it, and is refused once an administrator has a password.
 
 ## 3. Files of imported cases
 A fourth kind in `NamedBytes.files` and `ExportedFiles`, through export, restore and the program. As with captured files, one given for a copy since given up is removed. `slice/import` needs nothing more of them.
@@ -58,8 +57,7 @@ The old program had none of this: kept 0, dropped 0. **Added 16:** record 2, aut
 2. **What only the clock does begins again,** rather than being copied. *Cost:* work done once more.
 3. **A receipt whose giver was not carried counts as attested,** so such a document can still be published. *Cost:* the new copy can't say who gave it.
 4. **The founder who still administers must be the one named** (`founder_first`), as the canon's words have it.
-5. **`letFirstIn` takes a reason,** since no rung is assigned it.
-6. **A cited record purged in the week the copy was taken may still have a line in that week's seal,** since no copy tells what was purged. *Cost:* its id could be opened later.
+5. **A cited record purged in the week the copy was taken may still have a line in that week's seal,** since no copy tells what was purged. *Cost:* its id could be opened later.
 
 ## Questions
 1. **Bob's, on `9w0rm1`:** a founder who is still an administrator but can't be reached, where the old Civicsmith is lost, leaves nobody able to get in. *Recommend* the operator may then name another administrator, with a reason all of them are told. Built as the canon says now; it is one line in `first-entry.ts`.
