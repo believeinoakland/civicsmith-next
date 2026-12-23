@@ -9,6 +9,8 @@ import type {
   ActiveProjectReader,
   AuthorityRoot,
   CounselMatterReader,
+  Cover,
+  CoverReader,
   CustodyReader,
   EveryProjectReader,
   FounderReader,
@@ -157,6 +159,12 @@ export function counselMatterReader(root: AuthorityRoot): CounselMatterReader {
 export function activeMemberReader(root: AuthorityRoot): ActiveMemberReader {
   const auth = Authority.of(root);
   return (member) => auth.member(member)?.active === true;
+}
+
+// canon:0mywrp — Only administrators see cover and handle together
+export function coverReader(root: AuthorityRoot): CoverReader {
+  const auth = Authority.of(root);
+  return (member) => (auth.member(member)?.cover as Cover | undefined) ?? null;
 }
 
 // canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
