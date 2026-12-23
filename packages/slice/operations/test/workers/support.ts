@@ -57,7 +57,7 @@ import {
   type TeamSlug,
   writeDocument,
 } from "@civicsmith/kernel-grammar";
-import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
+import { bindItemPackage, createItemCatalog, itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
 import {
   type Answer,
   admitCaller,
@@ -96,6 +96,7 @@ import {
   bindSchedulerPackage,
   createScheduler,
   fire,
+  heal,
   SCHEDULER_PACKAGE,
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
@@ -229,12 +230,14 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
 };
 export type CallerName = "ann" | "bo" | "cy" | "sam" | "ada" | "run" | "away" | "scheduler";
 
-/** What an address answers: bytes with their type; a status with none; where it redirects; or nothing at all. */
+/** What an address answers: bytes with their type; a status with none; where it redirects; nothing at all; or, for one
+ *  that the team's own browser could not be asked for, that it is not there. */
 export type Answers =
   | { readonly type: string; readonly body: Uint8Array | string }
   | { readonly status: number }
   | { readonly to: string }
-  | "down";
+  | "down"
+  | "browser absent";
 
 // ---- the world ----
 
@@ -442,11 +445,45 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   /** What each address answers now, as the team's browser is given it, and how often each was asked. */
   const pages = new Map<string, Answers>();
   const asked: string[] = [];
+  /** What the web archive holds, each a copy made on one day, of an address. */
+  const copies = new Map<string, string>();
+  const STAMP = "20260401000000";
+  const fromArchive = (address: string) => {
+    const index = /\/cdx\/search\/cdx\?.*url=([^&]*)/.exec(address);
+    const original =
+      index === null ? address.slice(address.indexOf("id_/") + 4) : `https://${decodeURIComponent(index[1] ?? "")}`;
+    const text = copies.get(original);
+    const answer = (body: string, headers: readonly { readonly name: string; readonly value: string }[]) => ({
+      ok: true,
+      status: 200,
+      headers,
+      body: new Response(body).body,
+      at: at(clock.now()),
+    });
+    if (index !== null) {
+      const row = [STAMP, original, "text/plain", "200", "A".repeat(32)];
+      const rows = [
+        ["timestamp", "original", "mimetype", "statuscode", "digest"],
+        ...(text === undefined ? [] : [row]),
+      ];
+      return answer(JSON.stringify(text === undefined ? [] : rows), [
+        { name: "content-type", value: "application/json" },
+      ]);
+    }
+    if (text === undefined) return { ok: true, status: 404, headers: [], body: null, at: at(clock.now()) };
+    return answer(text, [
+      { name: "content-type", value: "text/plain" },
+      { name: "memento-datetime", value: "Wed, 01 Apr 2026 00:00:00 GMT" },
+      { name: "link", value: `<${original}>; rel="original"` },
+    ]);
+  };
   const browser = {
     send: async ({ address }: { readonly address: string }) => {
       asked.push(address);
+      if (address.startsWith("https://web.archive.org/")) return fromArchive(address);
       // A host that is down answers in neither scheme.
       const page = pages.get(address) ?? pages.get(address.replace(/^http:/, "https:")) ?? { status: 404 };
+      if (page === "browser absent") return { ok: false, code: "browser-unreachable" };
       if (page === "down") return { ok: false, code: "unreachable" };
       const at_ = at(clock.now());
       if ("to" in page)
@@ -746,6 +783,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     fetched,
     pages,
     asked,
+    /** Has the web archive hold a copy of an address. */
+    archive: (address: string, text: string): void => void copies.set(address, text),
+    /** Has the alarm looked at as any request that reaches the copy does. */
+    wake: async (): Promise<void> => void (await heal(scheduler)),
     catalog,
     state,
     store,
@@ -787,6 +828,17 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       const asked = { bundles: [id(document)], restrictedTo, projects: [TIPS, DUES, HUSH], reason };
       const by = { producedBy: { component: CAPTURE_PACKAGE.name, version: "1.0.0" }, actor: ctx.caller };
       value(transact(captureStore, by, (tx) => restrictBundles(captureRecord, tx, ctx, asked)));
+    },
+    /** Empties tables of operations' whose rows never leave, as a copy put back has them. */
+    forget: (...tables: readonly string[]): void => {
+      for (const table of tables) state.storage.sql.exec(`DELETE FROM corpus__slice_operations__${table}`);
+    },
+    /** What operations puts before a caller, each producer having answered as its contract asks. */
+    items: async (who: CallerName): Promise<readonly ReadItem[]> => {
+      const reading = value(await readItems(itemReader(catalog), await as(who), 200, new Promise(() => undefined)));
+      return reading.producers
+        .filter(({ producer }) => producer.owner === OPERATIONS_PACKAGE.name)
+        .flatMap((one) => (one.answered ? one.items : assert.fail(`${one.producer.name} failed with ${one.failure}`)));
     },
     /** Runs work in a transaction of a package above. */
     transact: <T>(run: (tx: Transaction) => T): T =>
@@ -920,6 +972,8 @@ export const sweep = (given: Partial<SweepFields> = {}): SweepFields => ({
   archiveSave: "declined",
   ...given,
 });
+/** A page that is only an application's shell. */
+export const SHELL = `<!doctype html><html><head></head><body><div id="root"></div><script>${"window.app=1;".repeat(300)}</script></body></html>`;
 /** A page of links, each an address with its words. */
 export const linksPage = (...links: readonly (readonly [string, string])[]): string =>
   `<!doctype html><html><head><title>List</title></head><body><main><h1>Agendas of the council</h1><p>Every agenda and set of minutes the council has published, the newest first, with what each is.</p><ul>${links

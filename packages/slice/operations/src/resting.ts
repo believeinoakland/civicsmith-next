@@ -51,9 +51,9 @@ function restingOn(state: OperationsState, rests: RestsOn): readonly { document:
   const all: { document: string; project: string }[] = [];
   for (let after: string | null = null; ; ) {
     const page = asked(() => reader(after, PAGE));
-    if (page === null || page.next === after) return page === null ? null : all;
+    if (page === null) return null;
     all.push(...page.sources);
-    if (page.next === null) return all;
+    if (page.next === null || page.next === after) return all;
     after = page.next;
   }
 }

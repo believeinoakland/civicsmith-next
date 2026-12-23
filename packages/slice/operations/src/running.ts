@@ -577,7 +577,10 @@ export async function goOnWaiting(state: OperationsState, ctx: CallContext, run:
   if (left === null || left.ended !== null) return;
   if (left.fetch_ms !== null || stillWaits(state, left))
     return void state.write(null, (tx) =>
-      runIn(tx, sql`UPDATE ${RUN} SET check_ms = ${nextCheck(state.now(), Date.parse(String(run.began)))} WHERE sweep = ${sweep} AND n = ${n}`),
+      runIn(
+        tx,
+        sql`UPDATE ${RUN} SET check_ms = ${nextCheck(state.now(), Date.parse(String(run.began)))} WHERE sweep = ${sweep} AND n = ${n}`,
+      ),
     );
   if (nextLink(state, left) !== null)
     return void state.write(null, (tx) =>
