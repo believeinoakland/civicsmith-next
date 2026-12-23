@@ -76,3 +76,13 @@ None.
 - A mail whose HTML shows a picture from another host is high, as most newsletters are: `ggtd9f` judges a page by its source alone, not a mail.
 - A mail told by fewer headers than before has no reader in `found/formats`, so its words are no longer read as a plain text's, as for every mail told before.
 - A mail made of a line for every letter takes about 0.4 seconds a megabyte to look at; any usual one takes about 0.04.
+
+## Landing (23 December 2026)
+`main` was merged in with no conflict, and the whole tree type-checks. `main` had changed neither `intake/file-safety` nor `found/formats`, so no test was run again; `ci` runs them. No change listed for another package could be made here: the screen that asks for a budget isn't built.
+
+**Notices:** the five above were closed already. Four newer ones were read and are closed with this pull request, none asking anything of this code: `ng17em4mq` (`deleteFile`, which now takes imported files too; only derived ones are deleted here), `nr0g2v9jw` (`RECORD_PACKAGE`, words on an export), `ntygbbkfk` (`Receipt`, whose `source` may now be a giver not carried; only its fetch and hops are read here) and `nbg23gx9m` (`y830vm`, which gained the web search engine; the tools' part is unchanged).
+
+Nothing here is Bob's to answer, and nothing here speaks of credit, so item 368 doesn't bear on it.
+
+## Text for harvest map §6
+It is the last section of `file-safety-port.md`, which this branch corrected; one item covers both rounds.
