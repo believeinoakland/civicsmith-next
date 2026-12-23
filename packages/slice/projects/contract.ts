@@ -10,9 +10,10 @@
 // `slice/steps`', a case's draft `slice/case-drafts`'. It lives in a project's scope, so every act and read names the
 // project, and the handle holds none.
 //
-// What is here is read by a call that sees the project in full, and written by a member who has joined it. To every
-// other caller the project answers as `kernel/authority` has it: a hidden one as an id that names nothing. A member who
-// is only invited is given `projectSkeleton` alone.
+// What is here is read by a call that sees the project in full, but for a member's own words that were checked, which
+// are given to that member alone (`keepOwnWords`); and written by a member who has joined it. To every other caller the
+// project answers as `kernel/authority` has it: a hidden one as an id that names nothing. A member who is only invited
+// is given `projectSkeleton` alone.
 //
 // Two members of one project may see different parts of the shared record. What the project's own work names (a need, a
 // thing waited for, a question drawn on) and the call may not see is left out, and the answer says that something is,
@@ -44,11 +45,21 @@ import type {
   ProjectAbsent,
   ProjectReader,
 } from "@civicsmith/kernel-authority";
-import type { Branded, GradeLetter, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type {
+  Branded,
+  GradeLetter,
+  Id,
+  IdKind,
+  Instant,
+  JsonValue,
+  Outcome,
+  Sha256Hex,
+} from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
   CallContext,
   DryRunMismatch,
+  ForeignCode,
   Op,
   OpNameTaken,
   OpNotOwned,
@@ -134,14 +145,14 @@ import type {
 
 /** What this package declares to the store and to ops: its name, a project's scope, its tables, its id kinds and its
  *  dependencies. What a member writes is a bundle's, so that its history, its edges and the week in which it was done
- *  are the record's; the tables hold positions, reminders, which news was told, and what orders work. A purge of a
- *  project clears all of it. */
+ *  are the record's; the tables hold positions, reminders, which news was told, what orders work, and a member's own
+ *  words that were checked, of which the record so tells nothing. A purge of a project clears all of it. */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:x5344y — Every package declares its scope, and the store hands out handles by scope
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
 export declare const PROJECTS_PACKAGE: PackageDeclaration<ProjectScope>;
-/** What its rows name, for an export. Everything a member wrote is exported; reminders, positions and what only orders
- *  work never are. */
+/** What its rows name, for an export. Everything a member wrote is exported, but for their own words that were checked
+ *  (`keepOwnWords`); reminders, positions and what only orders work never are. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export declare const PROJECTS_READINGS: OwnerReadings;
 
@@ -1812,6 +1823,74 @@ export declare const accounts: Op<
   "look"
 >;
 
+// ---- a member's own words, checked and kept for them alone ----
+
+/** What the member says of one sentence of their own words, named by its words exactly as the text has them, unchecked:
+ *  how it is stated, and what it cites, in the form that the package which checks them takes (`slice/filings`'
+ *  `SentenceMark`). */
+export type OwnMark = {
+  readonly sentence: string;
+  readonly as: OwnSentence["as"];
+  readonly cites: readonly JsonValue[];
+};
+/** One sentence of a member's own words with its check: its words; how the member states it; what it cites, as the
+ *  package that checks them reads it; what the record does not bear out in it or contradicts, each by its code with the
+ *  words it is of, or `null`; and how the claim or position in it stands to the record. */
+// canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
+export type OwnSentence = {
+  readonly words: string;
+  readonly as: "fact" | "opinion" | "question" | "own_doing";
+  readonly cites: readonly JsonValue[];
+  readonly faults: readonly { readonly code: string; readonly said: string | null }[];
+  readonly stands: "supported" | "not_supported" | "contradicted";
+};
+/** The project is not a hidden one of the caller's own, in which nobody else takes part. */
+// canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
+export type NotOwnHidden = "not_own_hidden";
+/** Nothing here can check the words (`registerOwnWordsChecker`), so they are not kept. */
+export type OwnWordsUnchecked = "own_words_unchecked";
+/** Words a member keeps with their check: the act that kept them; the words, their language and the check, `null` once
+ *  expunged; and when. The check is as it stood then, and is never made again by itself. */
+// canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
+export type OwnWords = {
+  readonly act: ActId;
+  readonly kept: {
+    readonly words: string;
+    readonly language: string;
+    readonly sentences: readonly OwnSentence[];
+  } | null;
+  readonly at: Instant;
+};
+/** Takes the caller's own hidden project, words of their own, what they say of each sentence and the language, a tag;
+ *  has the words checked against the record, and keeps the two together. A check is never taken from the caller. The
+ *  words are at most `TEXT_MAX.account` long; a mark or a language that the checking refuses is refused by its own code.
+ *
+ *  They are the member's and never the team's act. They are read by `ownWords` alone, by their writer alone, also once
+ *  somebody else joins the project or it is made discoverable or opened (`registerOpened`), and by nobody once the
+ *  writer has left it. No case, search, export, feed, item, count or other read of this package holds or tells of them.
+ *  What may not be held is removed by `expungeFromProject`. Rung: reversible: it commits nobody to anything. */
+// canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
+export declare const keepOwnWords: Op<
+  {
+    readonly project: string;
+    readonly words: string;
+    readonly marks: readonly OwnMark[];
+    readonly language: string;
+  },
+  { readonly own: OwnWords },
+  ActRefused | NotOwnHidden | OwnWordsUnchecked | TextMalformed | ForeignCode,
+  "authored"
+>;
+/** Takes a project, a position (or `null`) and a limit, and answers the caller's own words kept there, newest first.
+ *  That somebody else kept any is told to nobody. Admitted to a session alone. */
+// canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
+export declare const ownWords: Op<
+  { readonly project: string; readonly after: string | null; readonly limit: number },
+  { readonly items: readonly OwnWords[]; readonly next: string | null },
+  ArgumentsMalformed | NotASession | NotForYou | PositionMalformed,
+  "look"
+>;
+
 // ---- watching, and when the work goes quiet ----
 
 /** Whether a project's work is watched: since when and by whom it was asked; and each source its condition names now,
@@ -2068,7 +2147,8 @@ export type WordsKept = {
   readonly stands: boolean;
 };
 /** Takes a project, a position (or `null`) and a limit, and answers every text its members wrote in it, those replaced
- *  among them, newest first, so that whoever finds words that may not be held can name the act to expunge. */
+ *  among them, newest first, so that whoever finds words that may not be held can name the act to expunge. A member's
+ *  own words that were checked are not here: `ownWords` gives them, with their acts, to that member alone. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export declare const wordsKept: Op<
@@ -2084,7 +2164,8 @@ export type NothingThere = "nothing_there";
 export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes a project, the acts whose words are to go, the ground and why; and removes those words for good wherever this
  *  package keeps them, a claim quoted from them among it, in every version of what holds them, leaving that the act was
- *  done, by whom and when, and a tombstone. Whatever the words were part of stands as it did: a conclusion whose claim
+ *  done, by whom and when, and a tombstone. The act of another member's own words (`keepOwnWords`) answers as one that
+ *  names nothing. Whatever the words were part of stands as it did: a conclusion whose claim
  *  went is still one. Under a litigation hold the confidential ground waits, and the other three go on. A published
  *  edition does not change, and what an owner said to authority's own `deactivateProject` is authority's, out of its
  *  reach. Rung: terminal; it can never be undone. */
@@ -2107,6 +2188,26 @@ export declare const expungeFromProject: Op<
 >;
 
 // ---- the slots higher packages fill ----
+
+/** Checks words a member wrote, for the project given, by the rules `slice/filings`' `checkOwnWords` has, and answers
+ *  every sentence of them in order; or refuses, `not_own_hidden` or a code of its own. */
+// canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
+export type OwnWordsChecker = (
+  ctx: CallContext,
+  asked: {
+    readonly project: string;
+    readonly words: string;
+    readonly marks: readonly OwnMark[];
+    readonly language: string;
+  },
+) => Promise<Outcome<readonly OwnSentence[], NotOwnHidden | ForeignCode>>;
+/** Takes the handle and the checker `slice/filings` offers, and registers it; there is one. Until it is, no member's own
+ *  words are kept. */
+// canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
+export declare const registerOwnWordsChecker: (
+  projects: Projects,
+  checker: OwnWordsChecker,
+) => Outcome<true, SlotFilled>;
 
 /** Answers what evaluations of one case are recorded, `null` where that cannot be read, which reads as not yet
  *  evaluated. It is asked for a draft before it has a case's id. */
