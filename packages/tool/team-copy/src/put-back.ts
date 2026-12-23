@@ -13,9 +13,11 @@ import {
   checkPage,
   completeRestoration,
   filesWanted,
+  firstInChoices,
   giveFile,
   givePart,
   judgeCopy,
+  letFirstIn,
   RESTORE_RANGE_BYTES,
   readCopy,
   restorationProgress,
@@ -132,6 +134,12 @@ class Giver {
     }
   }
 
+  /** Who may be named to get in first. */
+  async choices(): Promise<readonly string[]> {
+    const { administrators } = this.must(await ask(this.#civicsmith, firstInChoices, {}, { administrators: "object" }));
+    return Array.isArray(administrators) ? administrators.filter((one) => typeof one === "string") : [];
+  }
+
   async complete(): Promise<void> {
     for (;;) {
       const { completed } = this.must(await ask(this.#civicsmith, completeRestoration, {}, { completed: "mark" }));
@@ -197,5 +205,20 @@ async function goOn(session: Session, giver: Giver, { export: id, parts }: Expor
   await giver.complete();
   session.say("program.put_back", { what: id });
   session.say("program.enter_again");
+  for (const member of await giver.choices()) session.say("program.may_enter", { what: member });
+  return 0;
+}
+
+export type LetInAsked = { readonly address: string; readonly member: string; readonly reason: string };
+
+/** Names the administrator who gets in first in a copy put back, and prints their one-time password. */
+// canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+export async function letIn(session: Session, { address, member, reason }: LetInAsked): Promise<ProgramStatus> {
+  const civicsmith = await session.connect(address);
+  const shape = { member: "text", link: "text", lapses: "text" } as const;
+  const named = await ask(civicsmith, letFirstIn, { member, reason }, shape);
+  if (!named.ok) return session.refused(named.code);
+  const { member: what, link: password, lapses: ends } = named.value;
+  session.say("program.let_in", { what, password, ends });
   return 0;
 }

@@ -9,9 +9,12 @@ import type {
   AskCode,
   ContainerDoor,
   FinishCode,
+  GiveForm,
   Holder,
+  KeyOpened,
   Machine,
   OpenCode,
+  OpenKeyCode,
   ProgramId,
   ProgramRunDeps,
   RefCode,
@@ -37,7 +40,9 @@ interface Kept {
   readonly member: string;
   readonly holder: string;
   readonly phase: "open" | "signed-in";
-  /** Whether the program was told to take the code the member gave. */
+  /** Whether the form brings something it ends with, a code, an address or a key, and whether the program was told to
+   *  take it. */
+  readonly takesCode: boolean;
   readonly codeTaken: boolean;
   readonly lapses: number;
 }
@@ -156,10 +161,58 @@ export class Hold {
   ): Promise<Omit<SignInOpened, "signIn"> | ReturnType<typeof no<OpenCode>>> {
     const row = rowOf(named);
     if (row === undefined) return no("program-unknown");
-    const { program } = row;
-    if (!this.whole(program)) return no("keyholder-missing");
+    if (row.signInEnds === null) return no("way-not-offered");
+    const takesCode = row.signInEnds === "code-pasted" || row.signInEnds === "address-pasted";
     // Counted from before the program began to wait, so that it never lapses sooner than the member is told.
     const lapses = this.deps.now() + (row.signInMs ?? programLimits.signInMs);
+    const begun = await this.begin(signIn, row.program, member, { takesCode, lapses }, () =>
+      this.asked(HOST.open, {}, read.opened),
+    );
+    if (!begun.ok) return begun;
+    const { holder, give, host } = begun;
+    return {
+      ok: true,
+      holder,
+      page: host.page,
+      codeToType: host.codeToType,
+      give,
+      lapses: new Date(lapses).toISOString(),
+    };
+  }
+
+  // canon:mcrxm7 — Subscriptions, API keys and the built-in Cloudflare AI are all supported from the first build of the multi-AI assistant
+  /** Begins to have the program given a key, which then stands where a sign-in's files do. */
+  async openKey(
+    signIn: SignInId,
+    named: string,
+    member: string,
+  ): Promise<Omit<KeyOpened, "signIn"> | ReturnType<typeof no<OpenKeyCode>>> {
+    const row = rowOf(named);
+    if (row === undefined) return no("program-unknown");
+    if (!row.takesKey) return no("way-not-offered");
+    const lapses = this.deps.now() + programLimits.signInMs;
+    const begun = await this.begin(signIn, row.program, member, { takesCode: true, lapses }, () =>
+      this.asked(HOST.openKey, {}, read.keyOpened),
+    );
+    // The host refuses no key it is made ready for.
+    if (!begun.ok) return no(begun.code === "no-sign-in-page" ? "container-unavailable" : begun.code);
+    const { holder, give } = begun;
+    if (give === null) throw new Error("a sign-in that takes a code was begun without a form");
+    return { ok: true, holder, give, lapses: new Date(lapses).toISOString() };
+  }
+
+  /** Has the container up, the keyholder keep what comes, and the host make ready, which `ready` asks of it. */
+  private async begin<Ready extends { readonly ok: true }>(
+    signIn: SignInId,
+    program: ProgramId,
+    member: string,
+    { takesCode, lapses }: Pick<Kept, "takesCode" | "lapses">,
+    ready: () => Promise<Ready | { readonly ok: false; readonly code: "no-sign-in-page" } | null>,
+  ): Promise<
+    | { readonly ok: true; readonly holder: Holder; readonly give: GiveForm | null; readonly host: Ready }
+    | ReturnType<typeof no<Exclude<OpenCode, "way-not-offered">>>
+  > {
+    if (!this.whole(program)) return no("keyholder-missing");
     return this.taking(async () => {
       const holder = base64url(this.deps.random(32)) as Holder;
       const kept: Kept = {
@@ -168,6 +221,7 @@ export class Hold {
         member: await digest(member),
         holder: await digest(holder),
         phase: "open",
+        takesCode,
         codeTaken: false,
         lapses,
       };
@@ -177,7 +231,7 @@ export class Hold {
         (await this.deps.keeping.begin({
           ...refOf(kept, holder),
           program,
-          code: row.signInEnds === "code-pasted",
+          code: takesCode,
         }));
       if (typeof begun === "string" || !begun.ok) {
         await this.halt();
@@ -185,20 +239,13 @@ export class Hold {
       }
       // Before the program is asked for its page: from here on there is something to erase.
       await this.deps.storage.put(KEPT, kept);
-      const opened = await this.asked(HOST.open, {}, read.opened);
-      if (opened === null || !opened.ok) {
+      const host = await ready();
+      if (host === null || !host.ok) {
         await this.end();
-        return no(opened?.code ?? "container-unavailable");
+        return no(host?.code ?? "container-unavailable");
       }
       await this.rest(lapses);
-      return {
-        ok: true,
-        holder,
-        page: opened.page,
-        codeToType: opened.codeToType,
-        give: begun.give,
-        lapses: new Date(lapses).toISOString(),
-      };
+      return { ok: true, holder, give: begun.give, host };
     });
   }
 
@@ -243,10 +290,10 @@ export class Hold {
     return no("sign-in-lapsed");
   }
 
-  /** Why a sign-in that ends with a code from its page cannot be finished yet, or null. A code the program has taken is
-   *  its own to judge. */
+  /** Why a sign-in that ends with what the form brings cannot be finished yet, or null. What the program has taken is its
+   *  own to judge. */
   private async lacksCode(kept: Kept): Promise<"code-needed" | "container-unavailable" | "keyholder-missing" | null> {
-    if (rowOf(kept.program)?.signInEnds !== "code-pasted" || kept.codeTaken) return null;
+    if (!kept.takesCode || kept.codeTaken) return null;
     const stands = await this.deps.keeping.state(kept.signIn);
     if (!stands.ok) return stands.code === "sign-in-absent" ? "code-needed" : stands.code;
     if (!stands.code) return "code-needed";

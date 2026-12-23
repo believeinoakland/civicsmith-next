@@ -19,7 +19,7 @@ import {
   restoredSoFar,
   sql,
 } from "@civicsmith/kernel-store";
-import { type CheckPlace, type ExportVerdict, isWholeHistory } from "@civicsmith/slice-export";
+import { type CheckPlace, type ExportedFiles, type ExportVerdict, isWholeHistory } from "@civicsmith/slice-export";
 import type { CopyIncomplete, RestorationUnbegun, StepOther } from "../contract.ts";
 import { RESTORE_RANGE_BYTES } from "./constants.ts";
 import { planOf } from "./fit.ts";
@@ -106,18 +106,22 @@ const REMOVED_AT_ONCE = 200;
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 async function ready(state: RestoreState, ctx: CallContext, run: Run, verdict: ExportVerdict): Promise<Answer> {
-  const left = state.query(
-    sql`SELECT sha256 FROM ${LEFT} AS l WHERE NOT EXISTS (SELECT 1 FROM ${FILES} AS f WHERE f.files = 'captured' AND f.sha256 = l.sha256 AND f.holding = 'whole') ORDER BY sha256 LIMIT ${REMOVED_AT_ONCE}`,
-  );
+  const left = LEFT.flatMap(([files, table]) =>
+    state
+      .query(
+        sql`SELECT sha256 FROM ${table} AS l WHERE NOT EXISTS (SELECT 1 FROM ${FILES} AS f WHERE f.files = ${files} AND f.sha256 = l.sha256 AND f.holding = 'whole') ORDER BY sha256 LIMIT ${REMOVED_AT_ONCE}`,
+      )
+      .map(({ sha256 }) => ({ files, table, sha256: sha256 as Sha256Hex })),
+  ).slice(0, REMOVED_AT_ONCE);
   if (left.length === 0) return open(state, ctx, run, verdict);
-  for (const { sha256 } of left) {
+  for (const { files, table, sha256 } of left) {
     // Begun again meanwhile with another copy, that one judges for itself what it holds.
     const now = openRun(state.query);
     if (!now.ok || now.value.fingerprint !== run.fingerprint) break;
-    const removed = await deleteFile(state.start.captured, sha256 as Sha256Hex);
+    const removed = await deleteFile(state.start[files], sha256);
     if (!removed.ok) return refuse("files_unavailable");
     must(
-      state.write(ctx, (_tx, query) => accept(query(sql`DELETE FROM ${LEFT} WHERE sha256 = ${String(sha256)}`))),
+      state.write(ctx, (_tx, query) => accept(query(sql`DELETE FROM ${table} WHERE sha256 = ${sha256}`))),
       "a file removed",
     );
   }
@@ -138,7 +142,7 @@ function open(state: RestoreState, ctx: CallContext, { manifest }: Run, verdict:
   }
   must(
     state.write(ctx, (_tx, query) => {
-      query(sql`DELETE FROM ${LEFT}`);
+      for (const [, table] of LEFT) query(sql`DELETE FROM ${table}`);
       return accept(moveTo(query, "written"));
     }),
     "the restoration's opening",
@@ -203,7 +207,7 @@ async function readWhole(
       : sql`SELECT * FROM ${FILES} WHERE holding = 'in_parts' AND (files || ' ' || sha256) > ${at.sha256} ORDER BY files, sha256 LIMIT 1`,
   );
   if (file === undefined) return accept({ next: null, note: null });
-  const { files, sha256 } = file as { readonly files: "captured" | "published"; readonly sha256: Sha256Hex };
+  const { files, sha256 } = file as { readonly files: ExportedFiles; readonly sha256: Sha256Hex };
   const place: CheckPlace = { files, sha256 };
   const after: At = { of: "wholes", part: 0, offset: 0, size: 0, hash: null, sha256: `${files} ${sha256}` };
   const parts = files === "captured" ? partsOf(state.query, sha256) : [];

@@ -9,14 +9,14 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 1. **The code of `intake/file-safety`, then `intake/acquisition`** (`s-file-safety`, `s-acquisition`). `slice/content` waits on both, `inquiry` on content, and `understanding`, `contradiction`, `projects`, `case-preparation` and `case-signing` on inquiry.
 2. **A place in a published case for carried outcomes and for a determination** (`slice/case-document`; `s-case-form2`). Nobody should sign a first case before it is settled.
 3. **An owner for the record's edge kind `cites`:** settled. `kernel/record` registers it itself and offers it as `CITES` (`s-assistant-search`).
-4. **`OwnerRebuild`s** (`s-restore-owners`): no team's copy can be put back until each owner offers one.
+4. **`intake/capture`'s `OwnerRebuild`**: every other owner has its own (`s-restore-owners`), and no team's copy can be put back until capture offers one.
 
 ## Kernel
 
 | Package | Owed | By | Blocks | Main |
 |---|---|---|---|---|
 | `kernel/record` | Register the edge kind `cites` | action | the code of determinations, action and plans | **yes**, `CITES` (`s-assistant-search`) |
-| `kernel/record` | Offer an `OwnerRebuild` for `edges`; make the key of its opaque lists in a copy put back | restore, leaks2 | putting a copy back | no; `s-restore-owners` |
+| `kernel/record` | Offer an `OwnerRebuild` for `edges`; make the key of its opaque lists in a copy put back | restore, leaks2 | putting a copy back | **yes** (`s-restore-owners`) |
 | `kernel/ops` | A refusal may carry when to ask again, and what is wrong with the browser (decided: yes) | fetch-browser | telling a member why a sign-in is refused | **yes**, `RefusedWhy.browser` and `.askAgain` (`s-assistant-search`); `intake/fetch` fills them |
 | `kernel/ops`, `kernel/credentials` | A run over the team's record alone; a run opened with no session | assistant | asking outside a question; exploring | **yes** (pull request 257) |
 | `kernel/authority` | Whoever deactivates a member calls `forgetMemberSignIns` | fetch-browser | sign-ins gone at once, not at the next wake | no; the caller is the composition root's |
@@ -41,12 +41,12 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | `intake/fetch` | The day-end timestamp; the archive fallback's figures; `http` | preparation, inquiry | code of operations and case preparation | **yes** (pull request 242) |
 | `intake/fetch`, `intake/capture` | The same three facts of a copy as `kernel/provenance` | browser-tool | as there | no |
 | `intake/capture` | Forget both sign-ins of a page finished through a second one (`etn4a5`) | capture-browser | nothing | no; `s-small-fixes` |
-| `intake/capture` | `OwnerRebuild` for its four tables made from others | found while writing this | putting a copy back | no; for `s-restore-owners` |
+| `intake/capture` | `OwnerRebuild` for its four tables made from others, and for `file` and `file_given`, which never leave | found while writing this | **putting any copy back**, and scanning its files again | no; a unit of its own (`s-restore-owners-port.md`, "Landing") |
 | `intake/sources` | `attributionOf` for a member who is away | preparation, signing | publishing at a set time, which waits until after the beta (item 82) | no: refused on purpose, with a test |
 | `intake/sources` | Keep and give which member knows a withheld source, and what shows a document genuine | case-form | filling those fields of a case | no |
 | `intake/file-safety` | "Ten" fleet members reads nine | keyholder | nothing | no: one citation in its contract; for `s-file-safety` |
 
-**`OwnerRebuild` on `main`:** none of `intake/file-safety`, `acquisition`, `sources` and `fetch` offers one. `sources` and `fetch` need none: no table of theirs is made from others. File safety's code so far, on its branch, needs none either. Acquisition has no code yet, so its unit must say. Only `slice/looks` offers one today.
+**`OwnerRebuild` on `main`:** none of `intake/file-safety`, `acquisition`, `sources` and `fetch` offers one. `sources` and `fetch` need none: no table of theirs is made from others. File safety needs none either. Acquisition has no code yet, so its unit must say. Every other owner whose tables are made from others offers one (`s-restore-owners`).
 
 ## Foundations and the fleet
 
@@ -54,15 +54,16 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 |---|---|---|---|---|
 | `fleet/archive-worker`, `fleet/file-scanner` | "Ten" fleet members reads nine (`sppjdb`) | keyholder | nothing | no; `s-small-fixes` |
 | `fleet/browser` | A signed-in body over its bound says so, not "broken off" | fetch-browser | nothing | no |
-| `fleet/provider-programs` | A way to give a key to a program (Amp, Cursor, Devin, Tabnine); Factory and Warp; the own programs of DeepSeek, JetBrains, Kimi Code, OpenCode, Poe, StepFun and Xiaomi | ai-accounts2, item 313 | "full AI provider support" in the first build | no; `s-ai-accounts3` |
+| `fleet/provider-programs` | A way to give a key to a program (Amp, Cursor, Devin, Tabnine); Factory and Warp; the own programs of DeepSeek, JetBrains, Kimi Code, OpenCode, Poe, StepFun and Xiaomi | ai-accounts2, item 313 | "full AI provider support" in the first build | **yes** (`s-ai-accounts3`) |
+| `fleet/provider-programs` | Run Step Code, MiMo Code and Oz against the stand-in, and Cursor's program with a key: their adapters were written from what was read alone | s-ai-accounts3 | offering StepFun, Xiaomi and Warp, and a key for Cursor | no; the hosts that give the first three (`static-openapi.stepfun.com`, `mimo.xiaomi.com`, `app.warp.dev`) are blocked in a session |
 | `fleet/agent` | Name no model where `modelTaken` is false | provider-programs | nothing | **yes**, in its contract |
-| `fleet/agent` | Take `Chosen.door`; name its adapters as `CallForm` does | ai-accounts2 | a call by key | no |
+| `fleet/agent` | Take `Chosen.door`; name its adapters as `CallForm` does | ai-accounts2 | a call by key | **yes**, in its contract (`AiAsked.door`, `s-ai-accounts3`) |
 | `fleet/provider-programs`, `fleet/keyholder` | `Ask` lets a program use its own search, up to a number, and its events give each search's words and results as the program states them | assistant-search | an AI's own search on a plan | no |
 | `slice/ai-accounts`, `dist/ai-list` | The adapter's settings say whether the AI searches by itself in that form, and whether its results are handed over | assistant-search | an AI's own search | no |
 | `fleet/ai-tester`, `dist/ai-scorer` | Use `fleet/agent`'s `ADAPTERS` and `instructionsFor` | assistant | testing the AI that members will meet | no |
 | `found/ai-gate` | Items for judging pairs and for hypotheses; `drawSet` takes the words an AI is told | assistant | what the assistant may propose there | no |
 | `found/jurisdictions`, data | In the Oakland profile: a kind that thanks, templates and phrasings | action | filings' texts | no |
-| `dist/ai-list`, data | Each plan's `keyDoor`, and whether it allows unattended work, with the provider's words (item 376) | ai-accounts2 | a plan connected by key; refusing Kimi Code's unattended use | no; `s-ai-accounts3`, then the new judging |
+| `dist/ai-list`, data | Each plan's `keyDoor`, and whether it allows unattended work, with the provider's words (item 376) | ai-accounts2 | a plan connected by key; listing a plan: a list that leaves the answer out is refused whole | no; the form is there (`ListedPlan.unattended`), and the values are `UNATTENDED-RESULT.md`'s, whose "silent" rows still lack the pages read |
 | `dist/ai-list` | Tell Bob of marks inside Civicsmith (`nfq5styyf`) | leaks2 | nothing yet | no; its means is undesigned |
 
 ## Substrate
@@ -88,18 +89,19 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | `slice/bias`, `slice/registers` | Feeds of what changed | preparation | voiding a held case | **yes** for bias; registers' in its contract (`rowsMovedAfter`) |
 | `slice/publication` | Tell what it removed under a hold (`nezfkmx1t`) | case-form | action's list of removals | no; `s-case-form2` |
 | `slice/publication` | An order against a whole edition is no ground to delete the next | notes (item 366) | nothing | **yes** (pull request 258) |
-| `slice/publication`, `network`, `guides` | `OwnerRebuild` | restore | putting a copy back | no; `s-restore-owners`, with who gets in first (`9w0rm1`) and the files of imported cases |
-| `slice/public-read` | `OwnerRebuild` for `kept` | restore | putting a copy back | no; the same |
+| `slice/publication`, `network`, `guides` | `OwnerRebuild` | restore | putting a copy back | **yes** (`s-restore-owners`), with who gets in first (`9w0rm1`) and the files of imported cases |
+| `slice/public-read` | `OwnerRebuild` for `kept` | restore | putting a copy back | **yes** (the same) |
 | `slice/projects` | Its code; whether a stake can be read, asked before the commit | signing | preparing a case; any sweep | no: contract alone |
 | `slice/steps` | Start a step inside another package's commit | action | nothing: the screen's two acts serve | no |
 | `slice/network` | Count work kept as rows (steps, actions, preparing a case) | action, preparation | weeks of work shown whole | no |
 | `slice/looks` | The authority `ratification` has no user | signing | nothing | no |
 | `slice/looks` | A look that a run searched the open web, whose subject has no words (item 383, `arfq6z`): the engine and the outcome in its detail, and no two such looks at one subject | search | **every search of `slice/assistant`'s** | no |
 | `slice/ai-accounts` | The adapter belongs to a plan, not to an AI | assistant | every plan through a program or the keyholder | no |
-| `slice/ai-accounts` | Whether unattended work is allowed, on every plan (item 376), in place of `whilePresent` | item 376 | listing a plan | no; `s-ai-accounts3` |
+| `slice/ai-accounts` | Whether unattended work is allowed, on every plan (item 376), in place of `whilePresent` | item 376 | listing a plan | **yes** (`ListedPlan.unattended`, `s-ai-accounts3`) |
 | `slice/ai-accounts` | A read of a run's AI's measured false alarms | assistant | saying how often it is wrong | no |
 | `slice/ai-accounts`, `slice/assistant` (contract) | An account's use for runs at a reply, off until its owner switches it on; and `slice/plans`' `registerReplyRuns` filled | plans-fix | any run for options as a reply is recorded | no |
-| `slice/assistant` (contract) | Say `present` at each step; pass on `Chosen.door`; the run's keeper puts the opening into `request_capture` itself | ai-accounts2, fetch-browser | its code | part: the opening is in the contract; the rest is `s-ai-accounts3`'s |
+| `slice/assistant` (contract) | Say `present` at each step; pass on `Chosen.door`; the run's keeper puts the opening into `request_capture` itself | ai-accounts2, fetch-browser | its code | **yes**, in its contract (`attendRun`, `s-ai-accounts3`) |
+| The composition root | Bind `AI_PROGRAM_LOAN_PURPOSE` beside `AI_PROGRAM_SIGN_IN_PURPOSE` | s-ai-accounts3 | lending an account whose key is in a provider's program | no |
 | `slice/assistant`, `fleet/agent` (contracts) | Which engine searches, an AI's own search, and addresses from held documents (items 373, 374, 382) | notes | its code | **yes** (`s-assistant-search`, `s-search`) |
 | `fleet/keyholder` | A provider row for Brave's search, as `s-search-port.md` gives it; `providers` and the package's words then speak of a service that is no AI | search | an engine reached by a key | no |
 | `slice/ai-accounts` | A use for runs that recording a reply starts, off until the account's owner switches it on (`AccountUses`, `UseAsked.use`) | search, plans | `slice/assistant`'s `replyRuns` | no |

@@ -26,6 +26,7 @@ import type {
   Clock,
   MeaningScope,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageStore,
   Randomness,
@@ -117,6 +118,7 @@ import {
 } from "./src/lens.ts";
 import { lensMovedAfter as lensMovedAfterImpl } from "./src/lens-feed.ts";
 import { BIAS_READINGS as BIAS_READINGSImpl } from "./src/readings.ts";
+import { biasRebuild as biasRebuildImpl } from "./src/rebuild.ts";
 import { startBias as startBiasImpl } from "./src/start.ts";
 
 // ---- binding ----
@@ -152,6 +154,12 @@ export const BIAS_BUNDLE: BundleType = BIAS_BUNDLEImpl;
 
 /** Bias' handle: given by the composition root to the packages that work under a lens, and used to fill bias' slots. */
 export type Bias = Branded<object, "Bias">;
+
+/** Takes bias' handle, and returns what bias does over its own tables once a team's copy is put back: it draws anew the
+ *  key its positions are made under, which never leaves. A position given before is then no longer known, and is read as
+ *  the start. The composition root registers it with the package that puts a copy back. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const biasRebuild: (bias: Bias) => OwnerRebuild = biasRebuildImpl;
 
 /** Answers whether a member is active now. Read at each use, never kept. */
 export type ActiveReader = (member: Actor) => boolean;

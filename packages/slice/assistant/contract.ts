@@ -24,7 +24,8 @@
 // program, and what opens that is kept sealed to the member. For a run it is opened in the run's own call: the context
 // that the bearer of the run's credential makes, a credential minted for the member in a call of theirs. That is so
 // whether or not the member is present, so it is also how a member's own subscription does the unattended work they
-// switched on. For a translation it is the member's session; for a page to transcribe, the scheduler's call, in which
+// switched on, where its provider's terms do not rule that out: whether the member is there is said to
+// `slice/ai-accounts` at each step and each call, by `attendRun`. For a translation it is the member's session; for a page to transcribe, the scheduler's call, in which
 // this package answers for whose work it is. It is never the context of a member who is away: that one only reads,
 // opens no secret, and is what a standing question's own search is made again under.
 
@@ -563,6 +564,8 @@ export type RunConditions = {
  *  - `recipient`: what is sent would go to somebody the member was not told of.
  *  - `provider_down`: it is down or very slow. The member may wait, pick another account, or set an instant after which
  *    the run moves by itself if it is still down.
+ *  - `member`: nobody is there, and the provider of each account named rules out unattended work on it, in the words
+ *    given, and no other account serves the run. It goes on by itself once its member is there again (`attendRun`).
  *  - `until`: a limit or a free amount ends then, or, where no instant is known, room is held by other steps.
  *  - `captures`: requests of the run's are still to be answered.
  *  - `login`: a source asks for a sign-in. `directed` is the place the member directed the run to use, which their open
@@ -572,6 +575,7 @@ export type RunConditions = {
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
 // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
+// canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
 export type RunWait =
   | { readonly for: "estimate" }
   | {
@@ -589,6 +593,7 @@ export type RunWait =
       }[];
       readonly movesAt: Instant | null;
     }
+  | { readonly for: "member"; readonly ruledOut: NonNullable<ChooseDetail["ruledOut"]> }
   | { readonly for: "until"; readonly until: Instant | null }
   | { readonly for: "captures"; readonly until: Instant }
   | { readonly for: "login"; readonly address: string; readonly directed: SourcePlace | null }
@@ -769,6 +774,22 @@ export declare const runProgress: Op<
   },
   ArgumentsMalformed | NotASession | RunAbsent,
   "look"
+>;
+
+/** How long after its member was last known to be there a run is still attended, in minutes. */
+export declare const ATTENDED_MINUTES: 3;
+/** Takes a run of the caller's own, and records that they are there, watching it. The page that shows the run says so
+ *  when it opens it and once a minute while it is the page in front of them, and never from a page left open behind
+ *  others. A run is attended from the act that starts it, and after each such saying, for `ATTENDED_MINUTES`; a
+ *  session that is merely still signed in attends nothing. A run that waits for its member goes on. A saying that is lost
+ *  makes a run unattended too soon, and never attended too long. It carries no rung, on the ground of machinery. */
+// canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+export declare const attendRun: Op<
+  { readonly run: string },
+  { readonly run: RunId },
+  ArgumentsMalformed | NotASession | RunAbsent | RunClosed,
+  "authored"
 >;
 
 /** The mark is not one this run gave. */
@@ -1281,7 +1302,8 @@ export type NotRead =
  *
  *  `allow` opens the one run that will read for a question until its last day, or for a year, the longest a credential
  *  lasts. The account's owner must have switched standing questions on, and a member's own subscription is off for them
- *  until that member does. It refuses by a code of `StartCode`, or `words_malformed`. `read` has that run read what is
+ *  until that member does. Where the terms of an account's provider rule unattended work out, that account reads for no
+ *  question, and with no other to serve it is refused `unattended_ruled_out`. It refuses by a code of `StartCode`, or `words_malformed`. `read` has that run read what is
  *  new, at once or when what it waits for has come; news given again is read once. What of it the run may not see it
  *  leaves out. It refuses, and `ended` tells, by a code of `NotRead`. `ended` tells that a reading was made, and never
  *  what it answered: that is read by `runProgress`, and goes from here as any answer does. No reading begins after the
@@ -1332,7 +1354,14 @@ export declare const ASSISTANT_ITEMS: readonly [
  *  It is the one place where a run's AI is let speak. At every request it makes the run's own context from the bearer
  *  presented, and halts where that fails, where the run is not live or not this stretch's, where its member has left or
  *  no longer has its project, or where the project or the team is kept from AI. Before a step it chooses the account,
- *  the AI and the room as `slice/ai-accounts` has it; what that refuses becomes the run's wait or its end.
+ *  the AI and the room as `slice/ai-accounts` has it; what that refuses becomes the run's wait or its end. It hands on
+ *  the door chosen with the account (`Chosen.door`), as `AiAsked.door`.
+ *
+ *  At each step and each call it says whether the member is there (`UseAsked.present`, and `credential`'s own), by
+ *  `attendRun`: a run that reads for a standing question is never attended, and a translation, made in its member's
+ *  call, always is. Where a call is refused `unattended_ruled_out`, since the member left after the step was chosen, or
+ *  `no_ai_offered`, since a newer list has the plan or the AI in an entry this release can't read, the step is chosen
+ *  again: it goes to the next account that serves it, or the run waits or ends as that choice has it.
  *
  *  It judges again, before each step and each call, whether every document whose words the run holds may still be read
  *  in it: limited to a project the run is not over, kept from AI or expunged since, it goes from what the run found,
@@ -1379,6 +1408,7 @@ export declare const ASSISTANT_ITEMS: readonly [
 // canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
 // canon:qgp0q3 — The assistant never explores a person on its own
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
+// canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it

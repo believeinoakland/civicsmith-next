@@ -16,6 +16,7 @@ import type {
   Clock,
   HeadScope,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageStore,
   Randomness,
@@ -34,6 +35,7 @@ import {
   openingsAfter as openingsAfterImpl,
   weeksToOpen as weeksToOpenImpl,
 } from "./src/reads.ts";
+import { NETWORK_REBUILD as NETWORK_REBUILDImpl } from "./src/rebuild.ts";
 import { startNetwork as startNetworkImpl } from "./src/start.ts";
 import { NETWORK_PACKAGE as NETWORK_PACKAGEImpl } from "./src/tables.ts";
 
@@ -85,6 +87,14 @@ export const NETWORK_PACKAGE: PackageDeclaration<HeadScope> = NETWORK_PACKAGEImp
  *  root registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const NETWORK_READINGS: OwnerReadings = NETWORK_READINGSImpl;
+
+/** What network does over its own tables once a team's copy is put back: nothing by itself. Where it stands in each feed,
+ *  what it gathered of a week not yet sealed and which editions a week may still be opened for come back empty, and its
+ *  consumer reads the feeds again from their start; a week sealed or opened before is neither sealed nor opened again.
+ *  Which records were purged before is not told by a copy, so a record purged in the week the copy was taken may still
+ *  have a line in that week where a version written in it cites the record. The composition root registers it with the package that puts a copy back. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const NETWORK_REBUILD: OwnerRebuild = NETWORK_REBUILDImpl;
 
 /** Network's handle. */
 export type Network = Branded<object, "Network">;

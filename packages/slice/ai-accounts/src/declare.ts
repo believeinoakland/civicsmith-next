@@ -56,6 +56,11 @@ export const AI_PROGRAM_SIGN_IN_PURPOSE: SecretPurpose = must(
   declareSecretPurpose(PACKAGE_NAME, "ai_program_sign_in", ["interface", "assistant", "scheduler"]),
   "the purpose of what opens a sign-in in a provider's program",
 );
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+export const AI_PROGRAM_LOAN_PURPOSE: SecretPurpose = must(
+  declareSecretPurpose(PACKAGE_NAME, "ai_program_loan", ["interface", "assistant", "scheduler"]),
+  "the purpose of what opens a lent account's key in a provider's program",
+);
 
 // ---- arguments ----
 
@@ -91,7 +96,7 @@ const signInFor = either<C.SignInFor>(
   record<Extract<C.SignInFor, { readonly account: C.AiAccountId }>>({ account }),
 );
 
-const signInWay = oneOf<C.SignInWay>(["program", "keyholder", "keyholder_token"]);
+const signInWay = oneOf<C.SignInWay>(["program", "program_key", "keyholder", "keyholder_token"]);
 const brought = either<C.SignInBrought>(
   record<Extract<C.SignInBrought, { readonly signIn: C.SignInId }>>({
     signIn: account as unknown as Read<C.SignInId>,

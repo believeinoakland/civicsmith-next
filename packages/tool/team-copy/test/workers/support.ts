@@ -1,7 +1,8 @@
 // Helpers shared by the cases: a Civicsmith over the case's own object, reached as the program's entry would reach it;
 // a folder kept in memory; and a run of the program, whose words are their own keys.
 import assert from "node:assert/strict";
-import { type JsonValue, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import type { FirstEntry, ResetSecret } from "@civicsmith/kernel-credentials";
+import { type Instant, type JsonValue, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import {
   bindOpsPackage,
   createOps,
@@ -11,6 +12,7 @@ import {
   serve,
 } from "@civicsmith/kernel-ops";
 import {
+  type Actor,
   bindPackage,
   declareTable,
   type ExportClass,
@@ -115,6 +117,16 @@ const READINGS = [EXPORT_READINGS, RESTORE_READINGS, PROBE_READINGS];
 const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "published"];
 const WRITER = { producedBy: { component: PROBE, version: "1.0.0" }, actor: value(parseActor("ann")) };
 
+/** A team whose founder, Fay, still administers it, and where nobody has got in. */
+const FAY: FirstEntry = {
+  choices: () => ["fay" as Actor],
+  letIn: (_tx, _ctx, member) =>
+    member === "fay"
+      ? { ok: true, value: { link: "csr_0f" as ResetSecret, lapses: "2026-12-29T09:30:00Z" as Instant } }
+      : { ok: false, code: member === "ann" ? "founder_first" : "administrator_absent" },
+  entered: () => null,
+};
+
 export type World = {
   readonly probe: PackageStore;
   readonly own: OwnCivicsmith;
@@ -163,6 +175,7 @@ export async function world(
   const files = {
     captured: value(openFiles(env.FILES, named, "captured")),
     published: value(openFiles(env.FILES, named, "published")),
+    imported: value(openFiles(env.FILES, named, "imported")),
   };
   const unread = {} as never;
   const exporter = value(nameExporter(database, EXPORT_PACKAGE.name));
@@ -186,6 +199,7 @@ export async function world(
       ops: value(bindOpsPackage(ops, RESTORE_PACKAGE)),
       restorer: value(nameRestorer(database, RESTORE_PACKAGE.name)),
       ...files,
+      firstEntry: FAY,
       clock,
     }),
   );
@@ -345,6 +359,9 @@ const KEYS: Readonly<Record<TeamCopyWordKey, true>> = {
   "refused.copy_disturbed": true,
   "refused.migration_failed": true,
   "refused.row_malformed": true,
+  "refused.administrator_absent": true,
+  "refused.founder_first": true,
+  "refused.already_entered": true,
   "refused.other": true,
   "misfit.table_unknown": true,
   "misfit.table_newer": true,
@@ -378,12 +395,14 @@ const KEYS: Readonly<Record<TeamCopyWordKey, true>> = {
   "program.writing": true,
   "program.put_back": true,
   "program.enter_again": true,
+  "program.may_enter": true,
+  "program.let_in": true,
 };
 
 /** Each word is its key, with every value it could be filled with, so that a case reads codes; a key of none has no
  *  word, as where the edge binds them. */
 const WORDS = Object.fromEntries(
-  Object.keys(KEYS).map((key) => [key, `${key} {what}|{count}|{code}|{fingerprint}|{ends}|{at}`]),
+  Object.keys(KEYS).map((key) => [key, `${key} {what}|{count}|{code}|{fingerprint}|{ends}|{at}|{password}`]),
 ) as TeamCopyWords;
 
 export type Ran = {

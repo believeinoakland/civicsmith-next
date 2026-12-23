@@ -3,23 +3,26 @@ import { parseSha256, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { RENDERING_FORMATS, type RenderingFormat, verifyExport } from "@civicsmith/slice-export";
 import type { OwnCivicsmith, ProgramHost, ProgramStatus, TeamCopyWords } from "../contract.ts";
 import { copyIn } from "./folder.ts";
-import { type PutBackAsked, putBack } from "./put-back.ts";
+import { type LetInAsked, letIn, type PutBackAsked, putBack } from "./put-back.ts";
 import { Ended, Session } from "./session.ts";
 import { type TakeAsked, take } from "./take.ts";
 
 type Asked =
   | { readonly does: "take"; readonly folder: string; readonly asked: TakeAsked }
   | { readonly does: "check"; readonly folder: string; readonly fingerprint: Sha256Hex | null }
-  | { readonly does: "put-back"; readonly folder: string; readonly asked: PutBackAsked };
+  | { readonly does: "put-back"; readonly folder: string; readonly asked: PutBackAsked }
+  | { readonly does: "let-in"; readonly folder: null; readonly asked: LetInAsked };
 
 /** The options each command takes; `render` may be given again. */
 const OPTIONS: Readonly<Record<string, readonly string[]>> = {
   take: ["from", "reason", "render"],
   check: ["fingerprint"],
   "put-back": ["to", "reason", "fingerprint"],
+  "let-in": ["to", "reason"],
 };
 
 /** What the arguments ask for, or `null` where they are not of the form. */
+// `let-in` names a member where the others name a folder.
 function readArguments([does = "", folder, ...rest]: readonly string[]): Asked | null {
   const allowed = Object.hasOwn(OPTIONS, does) ? OPTIONS[does] : undefined;
   if (allowed === undefined || folder === undefined || folder === "" || folder.startsWith("--")) return null;
@@ -40,6 +43,7 @@ function readArguments([does = "", folder, ...rest]: readonly string[]): Asked |
   const reason = one("reason");
   if (address === null || reason === null) return null;
   if (does === "put-back") return { does, folder, asked: { address, reason, fingerprint } };
+  if (does === "let-in") return { does, folder: null, asked: { address, reason, member: folder } };
   const formats = given.get("render") ?? [];
   if (!formats.every((format) => Object.hasOwn(RENDERING_FORMATS, format))) return null;
   return { does: "take", folder, asked: { address, reason, formats: formats as readonly RenderingFormat[] } };
@@ -72,6 +76,8 @@ export async function runProgram(
         return await take(session, asked.folder, asked.asked);
       case "check":
         return await check(session, asked.folder, asked.fingerprint);
+      case "let-in":
+        return await letIn(session, asked.asked);
       default:
         return await putBack(session, asked.folder, asked.asked);
     }

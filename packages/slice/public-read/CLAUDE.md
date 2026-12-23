@@ -29,7 +29,7 @@ Two ways in, one set of answers. The door: `readPublicPath` reads an address, `o
 
 The public face, set in an administrator's session: `setDisplayName`, `declareStake`, `showAccount`, `setLogo`, `claimDomain`, `checkDomain`; members read it with `identitySettings`. Its history names who set what: it is the one thing in these tables that no public answer may hold.
 
-Three consumers: `public-domain` asks the claimed domain again; `public-keys` copies the team's slug, the owners' keys and what is revoked, and `public-seals` each opened weekly seal, so a public read asks no other scope. A domain that is no longer verified is an item put before administrators (`PUBLIC_READ_ITEMS`). The keys that signed something published come from `publication` at each answer.
+Three consumers: `public-domain` asks the claimed domain again; `public-keys` copies the team's slug, the owners' keys and what is revoked, and `public-seals` each opened weekly seal, so a public read asks no other scope. A domain that is no longer verified is an item put before administrators (`PUBLIC_READ_ITEMS`). The keys that signed something published come from `publication` at each answer. Once a copy is put back, `publicReadRebuild` makes the keys' copy at once, and the consumers the rest.
 
 For the packages above: `teamIdentityOf`, `displayNameOf`, `claimedHost`, `publicAddressOf`, `showMatterStake`, `stampRendering` (the in-band stamp), and `readPulledPage`, the one reader of another team's pages. `writeFeed` and `writePublishedKeys` write text; the edge gives the feed its words. What its rows name, for an export, is `PUBLIC_READ_READINGS`.
 

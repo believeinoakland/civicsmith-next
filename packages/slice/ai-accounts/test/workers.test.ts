@@ -5,7 +5,7 @@ for (const cases of [
   "connecting",
   "signing-in",
   "choosing",
-  "presence",
+  "unattended",
   "ranking",
   "lending",
   "checks",
@@ -18,5 +18,6 @@ for (const cases of [
   "own-ai",
   "openai",
   "migrating",
+  "put-back",
 ])
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));

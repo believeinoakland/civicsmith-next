@@ -24,6 +24,17 @@ function must<T, C extends string>(outcome: Outcome<T, C>, what: string): T {
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
+// The order rows were written in, which orders those of one instant. The number the engine keeps a row by is not in an
+// export, so in a copy put back it would not order them as it did.
+// canon:h6t7f0 — Every change to a package's tables ships with its migration
+const numbered = (first: Migration["statements"]): readonly Migration[] => [
+  ...created(first),
+  {
+    step: 2,
+    statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN seq INTEGER`, sql`UPDATE ${t} SET seq = rowid`],
+  },
+];
+
 type Spec = {
   readonly name: string;
   readonly mode: "mutable" | "append-only";
@@ -169,7 +180,7 @@ export const REMOVAL_VOTES = table({
   purge: "exempt",
   exportClass: "administrators_only",
   bundleColumn: null,
-  migrations: created((t) => [
+  migrations: numbered((t) => [
     sql`CREATE TABLE ${t} (vote TEXT PRIMARY KEY, target TEXT NOT NULL, voter TEXT NOT NULL, reason TEXT NOT NULL,
       at TEXT NOT NULL, open INTEGER NOT NULL)`,
   ]),
@@ -269,7 +280,7 @@ export const OWNER_VOTES = table({
   purge: "clear",
   exportClass: "administrators_only",
   bundleColumn: "project",
-  migrations: created((t) => [
+  migrations: numbered((t) => [
     sql`CREATE TABLE ${t} (project TEXT NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL, voter TEXT NOT NULL,
       reason TEXT, at TEXT NOT NULL, PRIMARY KEY (project, kind, target, voter))`,
   ]),
@@ -284,7 +295,7 @@ export const REQUESTS = table({
   purge: "clear",
   exportClass: "exported",
   bundleColumn: "project",
-  migrations: created((t) => [
+  migrations: numbered((t) => [
     sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, project TEXT NOT NULL, member TEXT NOT NULL, comment TEXT,
       at TEXT NOT NULL, state TEXT NOT NULL, answered_by TEXT, answer_comment TEXT, closed_at TEXT)`,
     sql`CREATE INDEX ${t}_by_asker ON ${t} (project, member)`,

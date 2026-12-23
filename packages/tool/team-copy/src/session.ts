@@ -2,7 +2,13 @@
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type AuthoredNature, describeOp, type LookNature, type Op } from "@civicsmith/kernel-ops";
 import { parsePackageName } from "@civicsmith/kernel-store";
-import { type CheckPlace, type ExportCopy, type ExportVerdict, readManifest } from "@civicsmith/slice-export";
+import {
+  type CheckPlace,
+  EXPORTED_FILES,
+  type ExportCopy,
+  type ExportVerdict,
+  readManifest,
+} from "@civicsmith/slice-export";
 import type {
   Civicsmith,
   CopyFolder,
@@ -25,7 +31,9 @@ export class Ended extends Error {
   }
 }
 
-type Filled = Readonly<Partial<Record<"what" | "count" | "code" | "fingerprint" | "ends" | "at", string | number>>>;
+type Filled = Readonly<
+  Partial<Record<"what" | "count" | "code" | "fingerprint" | "ends" | "at" | "password", string | number>>
+>;
 
 const TOLD: ReadonlySet<string> = new Set<Exclude<ToldRefusal, "other">>([
   "unreachable",
@@ -40,6 +48,9 @@ const TOLD: ReadonlySet<string> = new Set<Exclude<ToldRefusal, "other">>([
   "copy_disturbed",
   "migration_failed",
   "row_malformed",
+  "administrator_absent",
+  "founder_first",
+  "already_entered",
 ]);
 
 const isPlain = (code: unknown): code is string => typeof code === "string" && /^[a-z0-9_]{1,64}$/.test(code);
@@ -179,7 +190,7 @@ const KINDS: Readonly<Record<Kind, (value: unknown) => boolean>> = {
 
 const SCOPES: readonly unknown[] = ["head", "corpus", "meaning", "project", "published"];
 const DIGEST = /^[0-9a-f]{64}$/;
-const STORES: readonly unknown[] = ["captured", "published"];
+const STORES: readonly unknown[] = EXPORTED_FILES;
 
 // Whether what an answer names can be named in the folder: a table by its scope, package and name, a file by its store
 // and digest; nothing else an answer holds is ever part of a name.

@@ -120,7 +120,7 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const acts = [
       ["set_display_name", { name: "" }],
-      ["declare_stake", { says: "" }],
+      ["declare_team_stake", { says: "" }],
       ["show_account", { account: ACCOUNT, warned: false }],
       ["set_logo", { picture: "not base64" }],
       ["claim_domain", { host: "not a host" }],
@@ -181,7 +181,7 @@ export const Cases = casesObject({
       const { displayName, stake, accountText, accountWhy, accountItems } = IDENTITY_LIMITS;
       const texts = [
         [(text: string) => ["set_display_name", { name: text }], displayName, false],
-        [(text: string) => ["declare_stake", { says: text }], stake, true],
+        [(text: string) => ["declare_team_stake", { says: text }], stake, true],
         [(text: string) => ["show_account", account({ focus: [text] })], accountText, false],
         [(text: string) => ["show_account", account({ kinds: [{ inItsWords: text }] })], accountText, false],
         [(text: string) => ["show_account", account({ why: text })], accountWhy, true],
@@ -213,7 +213,7 @@ export const Cases = casesObject({
         assert.equal(await code(w, "show_account", account(bad)), "arguments_malformed", JSON.stringify(bad));
       for (const [op, args] of [
         ["set_display_name", {}],
-        ["declare_stake", { says: 1 }],
+        ["declare_team_stake", { says: 1 }],
         ["show_account", { account: null }],
         ["set_logo", { picture: 1 }],
         ["claim_domain", null],
@@ -256,7 +256,7 @@ export const Cases = casesObject({
     const before = stampRendering(w.publicRead, rendering);
     const says = "We rent two berths.\nOur landlord is the Port.";
     const at = now(w);
-    assert.deepEqual((await act<TeamIdentity>(w, "declare_stake", { says })).stake, { says, since: at });
+    assert.deepEqual((await act<TeamIdentity>(w, "declare_team_stake", { says })).stake, { says, since: at });
     const matterStake = { says: "One of us has bid for the lease.", since: PREPARED };
     const after = stampRendering(w.publicRead, { ...rendering, matterStake });
     assert.deepEqual(after, {
@@ -270,7 +270,7 @@ export const Cases = casesObject({
       matterStake,
     });
     assert.equal(after.sha256, before.sha256);
-    await act(w, "declare_stake", { says: null });
+    await act(w, "declare_team_stake", { says: null });
     assert.equal(teamIdentityOf(w.publicRead).stake, null);
   },
 
@@ -326,8 +326,8 @@ export const Cases = casesObject({
       const at = now(w);
       await act(w, "set_display_name", { name: "An earlier name" });
       await act(w, "set_display_name", { name: "Harbor Watch" });
-      await act(w, "declare_stake", { says: "An earlier stake" });
-      await act(w, "declare_stake", { says: null });
+      await act(w, "declare_team_stake", { says: "An earlier stake" });
+      await act(w, "declare_team_stake", { says: null });
       await act(w, "show_account", { account: ACCOUNT, warned: true });
       await act(w, "show_account", { account: null, warned: true });
       await act(w, "claim_domain", { host: "unverified.example.org" });

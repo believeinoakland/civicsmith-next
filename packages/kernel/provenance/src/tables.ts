@@ -154,7 +154,8 @@ export const DIRECTIONS = table(
   ]),
 );
 
-// The last number given of one kind, which no purge clears and, declaring no key, no expunging reaches.
+// The last number given of one kind, which no purge clears and, declaring no key, no expunging reaches. It travels, for
+// administrators only, since what a number was given to may be gone and a copy put back is to give none again.
 const counter = (name: string): TableDeclaration =>
   must(
     declareTable({
@@ -162,7 +163,7 @@ const counter = (name: string): TableDeclaration =>
       mode: "mutable",
       key: [],
       purge: "exempt",
-      exportClass: "never",
+      exportClass: "administrators_only",
       bundleColumn: null,
       migrations: created((t) => [
         sql`CREATE TABLE ${t} (only INTEGER PRIMARY KEY CHECK (only = 1), last INTEGER NOT NULL)`,

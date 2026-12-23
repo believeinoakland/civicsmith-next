@@ -6,7 +6,7 @@ import { type Randomness, sql } from "@civicsmith/kernel-store";
 import type { RecordHold } from "../contract.ts";
 import { Hold } from "./kernel.ts";
 import { query, type Reach } from "./rows.ts";
-import { FEED_KEYS } from "./tables.ts";
+import { CASCADES, FEED, FEED_KEYS } from "./tables.ts";
 import { readReach, write } from "./write.ts";
 
 /** The bits of each half of a position; a feed's order is below 2 to the power of twice this. */
@@ -20,15 +20,21 @@ export function feedKey(reach: Reach): string | null {
   return row === undefined ? null : String(row.key);
 }
 
-/** Makes the key where the reach is, from the randomness the record was given, if none is held yet, with no position
- *  given; in the commit of the scope's first change or cascade. */
+/** Makes the key where the reach is, from the randomness the record was given, if none is held yet, in the
+ *  commit of the scope's first change or cascade. No position is given then, but in a copy put back from one that did
+ *  not carry the last: there the count goes on past the greatest its rows hold. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export function keepFeedKey(reach: Reach, randomness: Randomness): void {
   if (feedKey(reach) !== null) return;
   const bytes = new Uint8Array(32);
   randomness.fill(bytes);
   const key = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-  write(reach, sql`INSERT INTO ${FEED_KEYS} (project, key, last) VALUES (${reach.project}, ${key}, 0)`);
+  write(
+    reach,
+    sql`INSERT INTO ${FEED_KEYS} (project, key, last) VALUES (${reach.project}, ${key}, max(
+      (SELECT coalesce(max(position), 0) FROM ${FEED} WHERE project IS ${reach.project}),
+      (SELECT coalesce(max(position), 0) FROM ${CASCADES})))`,
+  );
 }
 
 /** The next position where the reach is, taken in the commit of the change or the cascade it is given to: one past the
