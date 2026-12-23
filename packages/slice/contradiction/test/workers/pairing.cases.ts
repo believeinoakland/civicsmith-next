@@ -1,0 +1,251 @@
+// Which two things are put side by side, by each rule, and what an asking answers where a rule finds none.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import * as C from "../../contract.ts";
+import { asked, type CallerName, DAY, text, type World, world, ZONE } from "./support.ts";
+
+const ask = async (w: World, about: C.AboutAsked | null = null, who: CallerName = "ann") => {
+  const { pairs, keys } = await w.done(who, C.pairsToCompare, { keys: null, about });
+  const report = (key: C.PairingKey) => keys.find((one) => one.key === key) as C.KeyReport;
+  return { pairs: pairs as readonly C.Pair[], keys: keys as readonly C.KeyReport[], report };
+};
+
+export const Cases = casesObject({
+  // canon:8qveea — Six rules bring two assertions together to be compared
+  // canon:2kffvd — Pairing and judging are separate
+  "the claims of two questions about one office are a pair, and each reader gets the same": async (state, env) => {
+    const w = await world(state, env);
+    const { one, other, office } = await w.apart();
+    const { pairs, report } = await ask(w);
+    assert.equal(pairs.length, 1);
+    const [pair] = pairs;
+    assert.deepEqual([pair?.key, pair?.through, pair?.roles], ["same_subject", { entity: office }, null]);
+    assert.deepEqual([pair?.a.words, pair?.b.words].sort(), [one.claim, other.claim].sort());
+    assert.deepEqual([pair?.candidate, pair?.noConflict], [null, null]);
+    assert.deepEqual(await ask(w, null, "dee").then((read) => read.pairs), pairs);
+    const { formed, truncated, none, ran } = report("same_subject");
+    assert.deepEqual([formed, truncated, none, ran], [1, false, "not_judged", true]);
+    // canon:6yqdpr — "No candidates" is never printed bare
+    assert.equal(report("same_payment").none, "nothing_to_join");
+    const { keys } = await w.done("ann", C.pairsToCompare, { keys: ["same_entity"], about: null });
+    assert.deepEqual(
+      keys.map((key) => [key.key, key.ran, key.none]),
+      C.PAIRING_KEYS.map((key) => (key === "same_entity" ? [key, true, "nothing_to_join"] : [key, false, "not_run"])),
+    );
+    // canon:y69pab — A candidate is append-only
+    const candidate = await w.flag(one.side, other.side);
+    const after = await ask(w);
+    assert.deepEqual([after.pairs[0]?.candidate, after.report("same_subject").none], [candidate, null]);
+  },
+
+  // canon:7mtpmt — What is never compared
+  "a version not accepted is in no pair, and one rejected leaves it": async (state, env) => {
+    const w = await world(state, env);
+    const { one } = await w.apart();
+    await w.version(one.question, "second", "The office paid nothing.");
+    await w.settle();
+    assert.equal((await ask(w)).pairs.length, 1);
+    await w.move(one.question, "second", "accepted");
+    await w.settle();
+    assert.equal((await ask(w)).pairs.length, 2);
+    await w.move(one.question, "first", "rejected");
+    // Judged as it stands now, whether or not the consumer has caught up.
+    assert.equal((await ask(w)).pairs.length, 1);
+    await w.settle();
+    assert.equal((await ask(w)).pairs.length, 1);
+  },
+
+  // canon:8qveea — Six rules bring two assertions together to be compared
+  // canon:sgy3p3 — Two kinds of assertion are compared: what the team holds and what a source says
+  "two sources that one question rests on in opposite roles are a pair, a rule among them, and a hunch is none": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const minutes = await w.read(text("The board let the pier without a vote.", "Nobody objected."));
+    const code = await w.read(text("Every lease of a pier is put to a vote."), { name: "code.txt" });
+    const rule = await w.law(code);
+    const question = await w.open("Was the lease lawful?");
+    await w.cite(question, { target: { kind: "standard", norm: rule.rule.norm, portion: "1" } });
+    const place = { kind: "doc-para", ref: "¶1", para: 0 };
+    await w.cite(question, { document: minutes, place }, { role: "cuts_against" });
+    const second = { kind: "doc-para", ref: "¶2", para: 1 };
+    await w.cite(question, { document: minutes, place: second }, { role: "cuts_against", hunch: true });
+    await w.settle();
+    const { pairs } = await ask(w, { question });
+    assert.equal(pairs.length, 1);
+    const [pair] = pairs;
+    assert.deepEqual([pair?.key, pair?.through], ["opposite_roles", { question }]);
+    const sides = pair === undefined ? [] : [pair.a, pair.b];
+    const law = sides.find((side) => "rule" in side.side);
+    assert.equal(law?.words, "Every lease of a pier is put to a vote.");
+    assert.equal(law?.document?.title, "code.txt");
+    const roles = pair?.roles;
+    assert.equal(law === pair?.a ? roles?.a : roles?.b, "supports");
+    // canon:qtt0qv — The judgment sees only the two sides and their immediate context
+    if (pair === undefined) assert.fail("no pair");
+    const [judged] = await w.done("run", C.pairsToJudge, {
+      pairs: [{ key: "opposite_roles", a: asked(pair.a), b: asked(pair.b) }],
+    });
+    assert.equal(judged?.through, "Was the lease lawful?");
+    assert.deepEqual([judged?.a.words, judged?.b.words], [pair.a.words, pair.b.words]);
+    assert.deepEqual([judged?.a.role, judged?.b.role], [roles?.a, roles?.b]);
+    assert.ok(judged !== null && !("date" in (judged?.a ?? {})) && !("kind" in (judged?.a ?? {})));
+    for (const about of [{ norm: rule.rule.norm }, { document: minutes }, { document: code }])
+      assert.equal((await ask(w, about)).pairs.length, 1);
+  },
+
+  // canon:8qveea — Six rules bring two assertions together to be compared
+  "two claims that rest on one passage are a pair": async (state, env) => {
+    const w = await world(state, env);
+    const report = await w.read("The harbor office paid 40,000 dollars.\n");
+    const one = await w.claims("What was paid?", "It paid 40,000 dollars.", { on: report });
+    const other = await w.claims("Was it paid whole?", "It paid 90,000 dollars.", { on: report });
+    const { pairs } = await ask(w);
+    assert.equal(pairs.length, 1);
+    assert.equal(pairs[0]?.key, "same_passage");
+    const { through } = pairs[0] ?? {};
+    assert.equal(through !== undefined && "passage" in through && through.passage.document, report);
+    for (const about of [{ question: one.question }, { question: other.question }])
+      assert.equal((await ask(w, about)).pairs.length, 1);
+    assert.equal((await ask(w, { question: await w.open("Another?") })).pairs.length, 0);
+  },
+
+  // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
+  "two documents about one body are paired once they state different dates, and counted while they do not": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    await w.entity("office", "HARBOR-7");
+    const one = await w.read("The harbor office paid 40,000 dollars.\n");
+    const other = await w.read("The harbor office paid 90,000 dollars.\n");
+    for (const document of [one, other]) await w.names(document, "harbor office", "HARBOR-7");
+    const question = await w.open("What was paid?");
+    for (const document of [one, other]) await w.cite(question, { document, place: null });
+    await w.settle();
+    const count = async () => {
+      const { report, pairs } = await ask(w);
+      const { formed, unstated, none } = report("same_entity");
+      return [pairs.length, formed, unstated, none];
+    };
+    assert.deepEqual(await count(), [0, 0, { date: 1, kind: 1, order: 0 }, "not_formed"]);
+    await w.dated(one, question, "2026-03-01");
+    assert.deepEqual(await count(), [0, 0, { date: 1, kind: 1, order: 0 }, "not_formed"]);
+    await w.dated(other, question, "2026-04-01");
+    const { pairs } = await ask(w);
+    assert.deepEqual([pairs.length, pairs[0]?.key], [1, "same_entity"]);
+    const dates = [pairs[0]?.a.date, pairs[0]?.b.date].map((date) =>
+      date != null && "value" in date ? [date.value.value, date.of] : date,
+    );
+    assert.deepEqual(dates.sort(), [
+      ["2026-03-01", "issued"],
+      ["2026-04-01", "issued"],
+    ]);
+    // One that states several, none of them marked as its own, states none.
+    await w.dated(other, question, "2026-05-01", "received");
+    assert.deepEqual(await count(), [0, 0, { date: 1, kind: 1, order: 0 }, "not_formed"]);
+    const shown = await w.shown(await w.flag(await w.passage(one), await w.passage(other)));
+    const several = [shown.a.date, shown.b.date].filter((date) => date !== null && "undetermined" in date);
+    assert.deepEqual(several, [{ undetermined: "several" }]);
+  },
+
+  // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
+  "two dates whose spans overlap are in no order that can be told, which is counted by itself": async (state, env) => {
+    const w = await world(state, env);
+    await w.entity("office", "HARBOR-7");
+    const documents = [await w.read("It paid 40,000 dollars.\n"), await w.read("It paid 90,000 dollars.\n")] as const;
+    const question = await w.open("What was paid?");
+    for (const document of documents) {
+      await w.names(document, "it", "HARBOR-7");
+      await w.cite(question, { document, place: null });
+    }
+    await w.dated(documents[0], question, { value: "2026-03", precision: "edtf", zone: ZONE });
+    await w.dated(documents[1], question, "2026-03-14");
+    await w.settle();
+    const { report } = await ask(w);
+    assert.deepEqual(report("same_entity").unstated, { date: 0, kind: 1, order: 1 });
+  },
+
+  // canon:d932kp — Two projects' conclusions that cannot both hold are paired, shown only once the test corpus holds such a case
+  // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
+  "two projects' conclusions, and two amounts for one payment, are counted and shown to nobody; a member may flag them":
+    async (state, env) => {
+      const w = await world(state, env);
+      const question = await w.open("Was the lease lawful?");
+      const report = await w.read("The office paid 40,000 dollars.\n");
+      await w.cite(question, { document: report, place: null });
+      for (const [name, claim] of [
+        ["yes", "The lease was lawful."],
+        ["no", "The lease was unlawful."],
+      ] as const) {
+        await w.version(question, name, claim);
+        await w.move(question, name, "accepted");
+      }
+      const tips = await w.concludes(
+        "PROJ-2026-aaaaaaaaaaaaaaaa" as never,
+        question,
+        "yes",
+        "The lease was lawful.",
+        "bo",
+      );
+      const dues = await w.concludes(
+        "PROJ-2026-bbbbbbbbbbbbbbbb" as never,
+        question,
+        "no",
+        "The lease was unlawful.",
+        "cy",
+      );
+      const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
+      const facts = [await w.paid(report, "$40,000", town, firm), await w.paid(report, "$90,000", town, firm)] as const;
+      await w.pass(DAY);
+      const all = await ask(w);
+      assert.deepEqual(
+        all.pairs.map((pair) => pair.key),
+        [],
+      );
+      for (const key of C.KEYS_AWAITING_TEST) {
+        const { formed, none } = all.report(key);
+        assert.deepEqual([key, formed, none], [key, 1, "awaiting_test"]);
+        const pair = { key, a: key === "same_question" ? tips : { amount: facts[0] }, b: dues };
+        assert.deepEqual(await w.done("ann", C.pairsToJudge, { pairs: [pair] }), [null]);
+      }
+      // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
+      assert.equal((await ask(w, null, "bo")).report("same_question").none, "nothing_to_join");
+      const shown = await w.shown(await w.flag({ amount: facts[0] }, { amount: facts[1] }));
+      assert.deepEqual([shown.weight, [shown.a.words, shown.b.words].sort()], ["lead", ["$40,000", "$90,000"]]);
+    },
+
+  // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
+  // canon:m3nb22 — A count is a disclosure
+  "a claim kept to a private matter changes no answer of anybody who may not see it": async (state, env) => {
+    const w = await world(state, env);
+    const { office } = await w.apart();
+    const seen = async () => {
+      const { pairs, keys } = await ask(w, null, "bo");
+      return { pairs, keys };
+    };
+    const before = await seen();
+    const mine = "PROJ-2026-cccccccccccccccc" as never;
+    const kept = await w.claims("What did they tell me?", "The office paid me.", { about: [office], project: mine });
+    assert.deepEqual(await seen(), before);
+    assert.equal((await ask(w)).pairs.length, 3);
+    for (const about of [{ question: kept.question }, { project: mine }, { entity: "ENT-2026-aaaaaaaaaaaaaaaa" }])
+      assert.equal(await w.refused("bo", C.pairsToCompare, { keys: null, about }), "about_unknown");
+    assert.equal((await ask(w, { question: kept.question })).pairs.length, 2);
+    assert.equal((await ask(w, { entity: office }, "bo")).pairs.length, 1);
+  },
+
+  // canon:hsjr9n — Pairing is bounded, and the bound and whether it truncated are stated
+  "one rule answers fifty pairs at most and says that there are more": async (state, env) => {
+    const w = await world(state, env);
+    const office = await w.entity("office", "the harbor office");
+    for (let i = 0; i < 11; i += 1) {
+      await w.claims(`What was paid in year ${i}?`, `It paid ${i + 1},000 dollars.`, { about: [office] });
+      await state.storage.sync();
+    }
+    const { pairs, report } = await ask(w, { entity: office });
+    const { formed, truncated } = report("same_subject");
+    assert.deepEqual([pairs.length, formed, truncated], [C.PAIRS_MAX, C.PAIRS_MAX, true]);
+  },
+});

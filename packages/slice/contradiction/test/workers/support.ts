@@ -11,6 +11,9 @@ import { purge, type Store, transact, type WholeStore } from "@civicsmith/kernel
 import { markCitable } from "@civicsmith/slice-content";
 import { citeLeg, moveVersion, openQuestion, readQuestion, readVersion, writeVersion } from "@civicsmith/slice-inquiry";
 import { createEntity, resolve } from "@civicsmith/substrate-entities";
+import { recordFact } from "@civicsmith/substrate-money";
+import { declareNorm, holdPortion } from "@civicsmith/substrate-norms";
+import { recordDatedFacts } from "@civicsmith/substrate-time";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { type CallerName, id, type Options, value, world as wire } from "./world.ts";
@@ -19,6 +22,7 @@ export * from "./time.ts";
 export { ABOVE, actor, type CallerName, DUES, id, MINE, TIPS, value } from "./world.ts";
 export type { CasesEnv };
 
+export const ZONE = "America/New_York";
 const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
 export type World = Awaited<ReturnType<typeof world>>;
 export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
@@ -122,6 +126,56 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       references: [{ passage: { document, extent: PARA(para) }, text: name, key, name }],
     } as never);
 
+  /** Has a document state a date of itself, drawn for a question that cites it. */
+  const dated = (document: string, question: string, value: JsonValue, kind = "issued") =>
+    done("ann", recordDatedFacts, {
+      document,
+      requestedBy: question,
+      facts: [{ passage: { document, extent: PARA(0) }, kind, value, method: "as printed", grade: "B" }],
+    });
+  /** A money fact read from a document: what one party paid another. */
+  const paid = async (document: string, figure: string, payer: string, payee: string, more: object = {}) =>
+    (
+      await done("ann", recordFact, {
+        figure,
+        kind: "payment",
+        phase: "actual",
+        stage: "paid",
+        adjusts: null,
+        basis: "cash",
+        period: { period: { value: "2026-03-01", precision: "day", zone: ZONE }, fiscal: null },
+        debtPart: null,
+        payer: { stated: true, entity: payer },
+        payee: { stated: true, entity: payee },
+        balanceClass: null,
+        buys: null,
+        concerns: [],
+        source: { passage: { document, extent: PARA(0) } },
+        method: "typed",
+        inquiry: null,
+        ...more,
+      })
+    ).fact;
+  /** A law whose text is a document's first paragraph, with one portion of it held, answered as a side. */
+  async function law(document: string, path = "1") {
+    const { id: norm } = await done("ann", declareNorm, {
+      citation: "P.E.B.L. § 12",
+      kind: "ordinance",
+      issuer: { name: "Port Ellery Selectboard" },
+      held: { state: "text", text: [{ document, extent: PARA(0) }] },
+      copy: { declared: "official", saysOfItself: [], currentThrough: null },
+      period: { start: { stated: false }, end: { stated: false } },
+      basis: null,
+      supersedes: null,
+      reason: "The selectboard governs the town under it.",
+      inquiry: null,
+      restrictedTo: null,
+      detail: null,
+    } as never);
+    await done("ann", holdPortion, { norm, path, passage: { document, extent: PARA(0) }, requires: [] });
+    return { rule: { norm: String(norm), portion: path } } as const;
+  }
+
   /** Asks a question, in a project or in none, and answers its id. */
   const open = async (question: string, given: Partial<ArgsOf<typeof openQuestion>> = {}, who: CallerName = "ann") =>
     (
@@ -170,8 +224,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const move = (question: string, name: string, to: "accepted" | "rejected" | "considering", who: CallerName = "ann") =>
     done(who, moveVersion, { question, version: name, to, reason: "It is how it stands." });
 
-  /** The document every claim rests on, unless another is given. */
-  let ledger: string | null = null;
   /** A question the team holds a claim on: asked, resting on a document, its version accepted; answered with the side
    *  the claim is. */
   async function claims(
@@ -186,8 +238,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   ) {
     const { about = [], who = "ann", project = null } = given;
     const question = await open(words, { about: about.map((one) => ({ entity: one })), project }, who);
-    ledger ??= given.on === undefined ? await read("The ledger of the town.\n", {}, who) : ledger;
-    await cite(question, { document: given.on ?? ledger ?? "", place: null }, {}, who);
+    const document = given.on ?? (await read(`The ledger, for this: ${words}\n`, {}, who));
+    await cite(question, { document, place: null }, {}, who);
     const digest = await version(question, "first", claim, who);
     await move(question, "first", "accepted", who);
     await settle();
@@ -294,6 +346,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     limit,
     entity,
     names,
+    dated,
+    paid,
+    law,
     open,
     cite,
     version,
@@ -353,3 +408,5 @@ const stated = (bytes: Uint8Array): FileStated => ({
 });
 export const CONFIDENTIAL = { ground: "confidential" } as const;
 export const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
+/** A side as it was shown, asked for again. */
+export const asked = ({ side }: Pick<C.SideShown, "side">): C.SideAsked => side as unknown as C.SideAsked;

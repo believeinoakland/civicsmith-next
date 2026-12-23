@@ -42,9 +42,10 @@ import { asData, idOf, plain, textOrNull } from "./values.ts";
 
 /** Two sides a rule joins, in their one order, and what it joined them by. */
 export type Formed = Joining & { readonly a: C.Side; readonly b: C.Side };
-/** What narrows the search to one question, one document or norm, or one money fact; each `null` for any. */
-type Narrow = { readonly question: string | null; readonly target: string | null; readonly fact: string | null };
-const ANY: Narrow = { question: null, target: null, fact: null };
+/** What narrows the search to one question, one thing a leg names, one document two are joined by, or one money fact;
+ *  each `null` for any. */
+type Narrow = Readonly<Record<"question" | "target" | "document" | "fact", string | null>>;
+const ANY: Narrow = { question: null, target: null, document: null, fact: null };
 
 const BATCH = 500;
 /** The most pairs the call may see that one rule goes through for one asking, formed or not. */
@@ -56,7 +57,7 @@ const legSide = (kind: unknown, target: unknown, place: unknown): C.Side =>
 /** What a rule finds in one batch, the same rows giving the same pairs in the same order. */
 // canon:8qveea — Six rules bring two assertions together to be compared
 function found(state: ContradictionState, key: C.PairingKey, narrow: Narrow, from: number): readonly Row[] {
-  const { question, target, fact } = narrow;
+  const { question, target, document, fact } = narrow;
   switch (key) {
     case "opposite_roles":
       return state.rows(
@@ -72,7 +73,7 @@ function found(state: ContradictionState, key: C.PairingKey, narrow: Narrow, fro
       );
     case "same_entity":
       return state.rows(
-        sql`SELECT DISTINCT x.entity, l.target AS target_a, l.place AS place_a, m.target AS target_b, m.place AS place_b FROM ${HELD_CONCERN} x JOIN ${HELD_CONCERN} y ON y.entity = x.entity AND y.document > x.document JOIN ${HELD_LEG} l ON l.kind = 'content' AND l.target = x.document JOIN ${HELD_LEG} m ON m.kind = 'content' AND m.target = y.document WHERE (${target} IS NULL OR x.document = ${target} OR y.document = ${target}) ORDER BY 2, 3, 4, 5, 1 LIMIT ${BATCH} OFFSET ${from}`,
+        sql`SELECT DISTINCT x.entity, l.target AS target_a, l.place AS place_a, m.target AS target_b, m.place AS place_b FROM ${HELD_CONCERN} x JOIN ${HELD_CONCERN} y ON y.entity = x.entity AND y.document > x.document JOIN ${HELD_LEG} l ON l.kind = 'content' AND l.target = x.document JOIN ${HELD_LEG} m ON m.kind = 'content' AND m.target = y.document WHERE (${document} IS NULL OR x.document = ${document} OR y.document = ${document}) ORDER BY 2, 3, 4, 5, 1 LIMIT ${BATCH} OFFSET ${from}`,
       );
     case "same_question":
       return state.rows(
@@ -197,6 +198,7 @@ export async function formedBy(eyes: Eyes, key: C.PairingKey, a: C.Side, b: C.Si
   const narrow: Narrow = {
     question,
     target: question === null && !("amount" in a) ? thingOf(a) : null,
+    document: "passage" in a ? a.passage.document : null,
     fact: "amount" in a ? a.amount : null,
   };
   const stated = new Stated(eyes);
@@ -239,15 +241,16 @@ function noConflictOf(state: ContradictionState, one: Candidate): C.JudgedNoConf
 function narrowTo(about: About): Narrow {
   if (about === null) return ANY;
   if ("question" in about) return { ...ANY, question: about.question };
-  if ("document" in about) return { ...ANY, target: about.document };
-  if ("passage" in about) return { ...ANY, target: about.passage.document };
+  // A rule is of a document too, by the norm its leg names, so a document narrows nothing but what documents join.
+  if ("document" in about) return { ...ANY, document: about.document };
+  if ("passage" in about) return { ...ANY, target: about.passage.document, document: about.passage.document };
   if ("norm" in about) return { ...ANY, target: about.norm };
   return "amount" in about ? { ...ANY, fact: about.amount } : ANY;
 }
 /** Whether a rule can form a pair of what is asked about. */
-function canBeOf(key: C.PairingKey, { question, target, fact }: Narrow): boolean {
+function canBeOf(key: C.PairingKey, { question, target, document, fact }: Narrow): boolean {
   if (question !== null) return !["same_entity", "same_payment"].includes(key);
-  if (target !== null) return ["opposite_roles", "same_entity", "same_payment"].includes(key);
+  if (target !== null || document !== null) return ["opposite_roles", "same_entity", "same_payment"].includes(key);
   return fact === null || key === "same_payment";
 }
 
