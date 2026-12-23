@@ -1,6 +1,6 @@
 # Search engines for Civicsmith: what they cost, and what fits
 
-22 December 2026, for Bob; second version, the same day. Prices and terms were read that day unless marked *reported*, which means known only from a search summary. Ceramic and Exa were tried on 23 December; no other engine has been.
+22 December 2026, for Bob; second version, the same day. Prices and terms were read that day unless marked *reported*, which means known only from a search summary. Ceramic and Exa were tried on 23 December; and Google's own page was compared with Exa's; no other engine has been tried.
 
 **Decided.** Bob chose Exa, through Cloudflare, on 23 December (harvest map §6 item 382). Nothing here needs you.
 
@@ -108,6 +108,22 @@ On 23 December we ran 20 searches an Oakland team would really make, each in two
 | Results from official sources | 4.5 | 7.5 |
 
 **Limits.** One region, 20 subjects, one day. The readers judged from titles, addresses and extracts, not by opening each page. Of the 20 pages Exa ranked as the record for keyword searches, we could open 4 from here to check; a fifth, on the sewer agreement, has since been taken down. The rest couldn't be checked from here. The scoring was by Claude models. The searches and scores are in `survey/search-engines/trial/`; the results themselves were not kept. Ceramic was tried too. Its terms forbid publishing test results without its consent, so they aren't here.
+
+### Against Google
+
+The same 20 keyword searches were then run on Google at your request, typed one at a time by a session in a visible browser. One reader scored Google's and Exa's lists together without being told which was which. Google shows 6 to 9 ordinary results on its first page; Exa's lists were cut to 9 to match.
+
+| | Google | Exa |
+|---|---|---|
+| Record is the first result | 12 of 20 | **19 of 20** |
+| Record in the first 3 | 16 of 20 | **20 of 20** |
+| Record anywhere on the first page | 18 of 20 | **20 of 20** |
+| Results that help | 77% | 92% |
+| Results from official sources | 60% | 79% |
+
+The two Google missed were the auditor's report on police overtime and the city's agreement to sell its share of the Coliseum. Its AI summary, which wasn't scored, named or linked the record on 16 of the 20, the overtime report among them. Google's page was read by eye, and it leaned toward local results as the searches went on.
+
+**Bing** couldn't be tried: it asked for a challenge that proves a person is searching, and we stopped there.
 
 ## A useful addition
 
