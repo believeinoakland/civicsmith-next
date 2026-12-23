@@ -16,10 +16,9 @@ import {
   type Run,
 } from "@civicsmith/found-ai-gate";
 import type { Disclosure, EndedEarly, TestFailed, TestFound, TestResults, Unsealed } from "../contract.ts";
-import { TEST_ADAPTERS } from "../src/adapters.ts";
+import { adapterOf, TEST_ADAPTERS } from "../src/adapters.ts";
 import { addressOf } from "../src/asked.ts";
 import type { Given, Said } from "../src/wire.ts";
-import { ADAPTERS } from "./adapters/index.ts";
 import { type Called, Caller, type CallerDeps, type Conversation } from "./caller.ts";
 import { Purse } from "./money.ts";
 import { seal } from "./seal.ts";
@@ -82,14 +81,16 @@ class Test {
     this.#began = deps.now();
     this.#purse = new Purse(ceiling, ai.prices.known ? ai.prices.value : []);
     const { send, now, pause, limit } = deps;
-    this.#caller = new Caller(
-      ai,
-      ADAPTERS[ai.adapter as keyof typeof ADAPTERS],
-      withKey,
-      own?.settings ?? null,
-      this.#purse,
-      { send, now, pause, limit, closing: this.#closing.signal, ending: this.#ending.signal },
-    );
+    const adapter = adapterOf(ai.adapter);
+    if (adapter === undefined) throw new TypeError("ai-tester: an adapter was taken that there is none of");
+    this.#caller = new Caller(ai, adapter, withKey, own?.settings ?? null, this.#purse, {
+      send,
+      now,
+      pause,
+      limit,
+      closing: this.#closing.signal,
+      ending: this.#ending.signal,
+    });
     if (deps.interrupted.aborted) this.#end("interrupted");
     deps.interrupted.addEventListener("abort", () => this.#end("interrupted"));
     limit(LONGEST_MS).addEventListener("abort", () => this.#end("out_of_time"));

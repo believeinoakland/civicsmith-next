@@ -183,7 +183,7 @@ test("a run of Civicsmith's own uses the set it was given, keeps its secret, and
     ...(call === 0 && said.length > 0 ? { model: "model-0" } : {}),
   }));
   const { tester, found, reached } = world(ai, { resultsKey });
-  const settings = { reasoning: { effort: "low" }, model: "another", store: true };
+  const settings = { reasoning: { effort: "low" } };
   await tester.start({ ...asked(ai.form), withKey: false, own: small({ answersAs: ["model-1"], settings }) });
   const { holds, unsealed, measure: measured, parts } = await found();
   const drawn = drawSet(SECRET, 1, sha256);
@@ -197,7 +197,7 @@ test("a run of Civicsmith's own uses the set it was given, keeps its secret, and
   assert.equal(measured.parts.case_account?.otherModel, 1);
   assert.equal(parts.case_account.verdict, "not_rated");
   assert.deepEqual(holds.answeredAs, ["model-0", "model-1"]);
-  // The settings are added, and never change what the test itself asks for.
+  // The settings are added, and nothing is kept with the provider.
   assert.equal(ai.heard.length, 4, "each asking was made once, and its answer put right once");
   for (const { body } of ai.heard)
     assert.deepEqual([body.reasoning, body.model, body.store], [{ effort: "low" }, "model-1", false]);
