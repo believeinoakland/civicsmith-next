@@ -18,7 +18,7 @@
 // one taken in none, whoever asks.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { Capturing } from "@civicsmith/intake-capture";
+import type { Capturing, RestingReader } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type {
   ActiveMemberReader,
@@ -30,6 +30,7 @@ import type {
   NotASession,
   PositionCode,
   PositionReader,
+  ProjectFence,
   ProjectReader,
 } from "@civicsmith/kernel-authority";
 import type { SearchLevel } from "@civicsmith/kernel-dimension";
@@ -77,7 +78,14 @@ import type {
   WorkKind,
 } from "@civicsmith/kernel-work";
 import type { PieceAsked, PieceNamed } from "@civicsmith/slice-content";
-import type { Inquiries, QuestionDivided, QuestionId, QuestionUnknown, WorkOrder } from "@civicsmith/slice-inquiry";
+import type {
+  DemandKindReader,
+  Inquiries,
+  QuestionDivided,
+  QuestionId,
+  QuestionUnknown,
+  WorkOrder,
+} from "@civicsmith/slice-inquiry";
 import type {
   LeadId,
   Look,
@@ -92,6 +100,71 @@ import type {
   SubjectSeen,
 } from "@civicsmith/slice-looks";
 import type { TimelineSource } from "@civicsmith/substrate-time";
+import {
+  acceptStep as acceptStepImpl,
+  addStepCost as addStepCostImpl,
+  alikeSteps as alikeStepsImpl,
+  askForSteps as askForStepsImpl,
+  declineStep as declineStepImpl,
+  deleteStep as deleteStepImpl,
+  endStep as endStepImpl,
+  endStepWait as endStepWaitImpl,
+  expungeFromStep as expungeFromStepImpl,
+  expungeStepProposal as expungeStepProposalImpl,
+  followChoices as followChoicesImpl,
+  followQuestion as followQuestionImpl,
+  judgeOutcome as judgeOutcomeImpl,
+  openStepProposals as openStepProposalsImpl,
+  planStep as planStepImpl,
+  proposeStep as proposeStepImpl,
+  readStep as readStepImpl,
+  recordStepLook as recordStepLookImpl,
+  referStep as referStepImpl,
+  remindMeOfStep as remindMeOfStepImpl,
+  removeStepCost as removeStepCostImpl,
+  rewordStep as rewordStepImpl,
+  STEP_WORK as STEP_WORKImpl,
+  STEPS_PACKAGE as STEPS_PACKAGEImpl,
+  setStepAside as setStepAsideImpl,
+  setStepDay as setStepDayImpl,
+  setStepWait as setStepWaitImpl,
+  sharedCosts as sharedCostsImpl,
+  startStep as startStepImpl,
+  stepFinds as stepFindsImpl,
+  stepHistory as stepHistoryImpl,
+  stepsBehind as stepsBehindImpl,
+  steps as stepsImpl,
+  tieProduct as tieProductImpl,
+  unreferStep as unreferStepImpl,
+  untieProduct as untieProductImpl,
+  writeToSharers as writeToSharersImpl,
+} from "./src/declare.ts";
+import { handToRun as handToRunImpl, runLeft as runLeftImpl } from "./src/doing.ts";
+import { stepsExpungedUnderHold as stepsExpungedUnderHoldImpl } from "./src/expunge.ts";
+import { recordProduct as recordProductImpl, recordRunLook as recordRunLookImpl } from "./src/finds.ts";
+import { toldOfFinds as toldOfFindsImpl } from "./src/following.ts";
+import {
+  registerActionReader as registerActionReaderImpl,
+  registerStepOrder as registerStepOrderImpl,
+  restingReader as restingReaderImpl,
+  stepOf as stepOfImpl,
+  stepReader as stepReaderImpl,
+  stepsChangedAfter as stepsChangedAfterImpl,
+  stepTimeline as stepTimelineImpl,
+  workLeft as workLeftImpl,
+} from "./src/handle.ts";
+import { STEP_ID as STEP_IDImpl } from "./src/ids.ts";
+import { STEPS_ITEMS as STEPS_ITEMSImpl } from "./src/items.ts";
+import {
+  ALIKE_MAX as ALIKE_MAXImpl,
+  STEP_NEARS_DAYS as STEP_NEARS_DAYSImpl,
+  STEP_QUESTIONS_MAX as STEP_QUESTIONS_MAXImpl,
+  STEP_TEXT_MAX as STEP_TEXT_MAXImpl,
+  STEP_WAITS_MAX as STEP_WAITS_MAXImpl,
+  STEPS_PAGE_MAX as STEPS_PAGE_MAXImpl,
+} from "./src/limits.ts";
+import { STEPS_READINGS as STEPS_READINGSImpl } from "./src/readings.ts";
+import { startSteps as startStepsImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -105,17 +178,17 @@ import type { TimelineSource } from "@civicsmith/substrate-time";
  *  owners' messages about a cost and proposals not yet taken up never are. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:emcsgr — Who sees a step on questions, a step in a project, and a step for the team
-export declare const STEPS_PACKAGE: PackageDeclaration<MeaningScope>;
+export const STEPS_PACKAGE: PackageDeclaration<MeaningScope> = STEPS_PACKAGEImpl;
 /** What the rows of steps name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const STEPS_READINGS: OwnerReadings;
+export const STEPS_READINGS: OwnerReadings = STEPS_READINGSImpl;
 
 /** A step's id kind: prefix `STEP`, opaque, so that no gap tells of a step somebody may not see. It is registered with
  *  the record as a kind of row, so that a milestone's edge to a step resolves for whoever sees the step. It is no kind
  *  a leg may name. */
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:g46wna — A step is not an action, and it is never evidence or a leg
-export declare const STEP_ID: IdKind<"STEP">;
+export const STEP_ID: IdKind<"STEP"> = STEP_IDImpl;
 /** A step's id. */
 export type StepId = Id<"STEP">;
 
@@ -124,7 +197,8 @@ export type Steps = Branded<object, "Steps">;
 
 /** What steps is given at startup: its store handle; its holds on ops, the record, the scheduler, work, bound with
  *  `STEP_WORK`, and items, bound with `STEPS_ITEMS`; the handles of inquiry, capture and the log of looks; authority's
- *  readers; the team's jurisdiction, in whose zone a day is read; the clock and the randomness. */
+ *  readers, with its fence, by which a project kept from the assistant is not named to it; the kinds of lawful demand;
+ *  the team's jurisdiction, in whose zone a day is read; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type StepsStart = {
   readonly store: PackageStore;
@@ -142,6 +216,8 @@ export type StepsStart = {
   readonly owners: ProjectReader;
   readonly activeMember: ActiveMemberReader;
   readonly joined: JoinedReader;
+  readonly fence: ProjectFence;
+  readonly demandKinds: DemandKindReader;
   readonly jurisdiction: () => Jurisdiction;
   readonly clock: Clock;
   readonly randomness: Randomness;
@@ -173,7 +249,9 @@ export type StepsConsumer =
   // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
   | "steps-looks"
   /** Removes what is left of each step on questions whose every question was purged. A question's reference never ends
-   *  otherwise while it is the step's last, so such a step is known by having none. */
+   *  otherwise while it is the step's last, so such a step is known by having none. Likewise a proposal that named
+   *  something purged, or whose run was over a hidden project that was, and an expunging that took words said of a
+   *  question that was. */
   // canon:a19qth — Purge clears declared tables only, and names the store it clears
   | "steps-orphans"
   /** Works out, once a day for each step with a cost, whom to tell of it, and keeps what is told. */
@@ -188,17 +266,17 @@ export type StepsConsumer =
  *  an owner's costs, which admit a session alone. Every authored op admits a session of a member who holds contribute,
  *  but for `remindMeOfStep` and `followQuestion`, which any member's session may call. None admits a caller with no
  *  credential. */
-export declare const startSteps: (
+export const startSteps: (
   start: StepsStart,
 ) => Outcome<
   Steps,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
-  { readonly package?: string; readonly code?: string }
->;
+  { readonly package?: string; readonly packageCode?: string }
+> = startStepsImpl;
 
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. */
-export declare const STEPS_PAGE_MAX: 200;
+export const STEPS_PAGE_MAX: 200 = STEPS_PAGE_MAXImpl;
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more that
  *  the call may see follows. It says nothing of what it passed over. */
 // canon:m3nb22 — A count is a disclosure
@@ -223,12 +301,12 @@ export type StepNotStarted = "step_not_started";
 
 /** The longest texts, in characters: a step's work; a note or a reason; what a wait or a cost is for; a message to the
  *  owners who share a cost. */
-export declare const STEP_TEXT_MAX: {
+export const STEP_TEXT_MAX: {
   readonly work: 500;
   readonly note: 2000;
   readonly what: 500;
   readonly message: 2000;
-};
+} = STEP_TEXT_MAXImpl;
 
 /** What a refusal of a member's own act on a step begins with. The codes of position are for a step in a project, whose
  *  acts are those of members who have joined it. */
@@ -257,7 +335,7 @@ export type StepPlaceAsked =
   | { readonly on: "project"; readonly project: string }
   | { readonly on: "team" };
 /** The most questions one step serves. */
-export declare const STEP_QUESTIONS_MAX: 50;
+export const STEP_QUESTIONS_MAX: 50 = STEP_QUESTIONS_MAXImpl;
 /** The caller sees the step serve that many already. */
 export type QuestionsOver = "questions_over";
 /** The questions would show the work done in a member's own matter, or in a project, to others. They are neither all
@@ -304,7 +382,7 @@ export type OutcomeShown = {
 };
 
 /** How many days before its day a step reads as near. */
-export declare const STEP_NEARS_DAYS: 7;
+export const STEP_NEARS_DAYS: 7 = STEP_NEARS_DAYSImpl;
 /** The day by which a step is wanted: a day of the team's own, never a deadline of government; why, or `null`; who set
  *  it; whether it is ahead, near or past, in the team's zone, which changes only how the step looks, `null` for a step
  *  that has ended or was set aside; and whether an action the call may see holds the same day in its own clock, which
@@ -380,18 +458,18 @@ export type StepShown = StepListed & {
 /** A step that does the same work as one described, or work like it: the step, and whether its words are the same. */
 export type AlikeStep = { readonly step: StepListed; readonly same: boolean };
 /** The most alike steps one look answers. */
-export declare const ALIKE_MAX: 50;
+export const ALIKE_MAX: 50 = ALIKE_MAXImpl;
 /** Takes the words of a step not yet planned, and answers the steps doing that work or work like it that the caller may
  *  see, on any question, in any state, the likest first, and whether there are more. Words are compared with case,
  *  accents and punctuation dropped: the same when all are, alike when at least half of the different words of the two
  *  are common to both. It keeps nothing. */
 // canon:ddebj4 — Before a step is created, an existing one doing the same work is looked for and referred to instead
-export declare const alikeSteps: Op<
+export const alikeSteps: Op<
   { readonly work: string },
   { readonly steps: readonly AlikeStep[]; readonly more: boolean },
   ArgumentsMalformed,
   "look"
->;
+> = alikeStepsImpl;
 /** Steps that `alikeSteps` answers do this work or work like it, and the member has not said that theirs is another.
  *  The items name each. The member refers the question to one of them instead (`referStep`), or says it again with each
  *  named in `apart`, and it is written. */
@@ -406,7 +484,7 @@ export type AlikeUnweighed = "alike_unweighed";
 // canon:ddebj4 — Before a step is created, an existing one doing the same work is looked for and referred to instead
 // canon:ccqk4y — A step is seen wherever it is taken, and one in a hidden project names no project
 // canon:s51edd — Members pose questions, take steps, hold hunches, follow leads, decide what becomes evidence, conclude, publish, determine and act
-export declare const planStep: Op<
+export const planStep: Op<
   {
     readonly work: string;
     readonly place: StepPlaceAsked;
@@ -428,19 +506,19 @@ export declare const planStep: Op<
   | DayMalformed
   | AlikeUnweighed,
   "authored"
->;
+> = planStepImpl;
 
 /** Takes a step on questions or for the team, and a question, and has the question refer to the step: what the step has
  *  found and will find is then there for it too, with an outcome of its own to be judged. A question that refers to it
  *  already is answered as it stands. Rung: reversible. */
 // canon:ddebj4 — Before a step is created, an existing one doing the same work is looked for and referred to instead
 // canon:qyq0pc — What a shared step finds is available to every question that refers to it, and each project concludes for itself
-export declare const referStep: Op<
+export const referStep: Op<
   { readonly step: string; readonly question: string },
   { readonly step: StepListed },
   ActRefused | QuestionUnknown | QuestionDivided | QuestionsOver | SeenApart,
   "authored"
->;
+> = referStepImpl;
 
 /** The step does not serve that question, or the call may not see the question; the two answer alike. Likewise none
  *  was named for a step on questions. */
@@ -452,12 +530,12 @@ export type OutcomeStands = "outcome_stands";
 /** Takes a step and one of its questions, and ends the question's reference to it, for one referred to it by mistake.
  *  The step keeps its record on the others. Rung: reversible. */
 // canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
-export declare const unreferStep: Op<
+export const unreferStep: Op<
   { readonly step: string; readonly question: string },
   { readonly step: StepListed },
   ActRefused | NotServed | LastQuestion | OutcomeStands,
   "authored"
->;
+> = unreferStepImpl;
 
 /** The step was worked on: it was started, or a cost was recorded on it, which whoever sees the step can read there. It
  *  keeps its record, and is set aside instead. Nothing found is recorded on a step before somebody has started it. */
@@ -472,23 +550,23 @@ export type StillReferred = "still_referred";
  *  terminal. */
 // canon:tq4y33 — A step nobody started can be deleted; one that was worked on keeps its record
 // canon:m3nb22 — A count is a disclosure
-export declare const deleteStep: Op<
+export const deleteStep: Op<
   { readonly step: string; readonly question: string | null },
   { readonly deleted: StepId },
   ActRefused | NotServed | StepWorkedOn | StillReferred,
   "authored"
->;
+> = deleteStepImpl;
 
 /** Takes a step, its new words and the act that wrote those the member read, and rewords it, its earlier words staying
  *  in its history. Rung: reversible. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:343836 — A write over a stale base is never silently applied
-export declare const rewordStep: Op<
+export const rewordStep: Op<
   { readonly step: string; readonly work: string; readonly was: string },
   { readonly step: StepListed },
   ActRefused | TextMalformed | StepMoved,
   "authored"
->;
+> = rewordStepImpl;
 
 // ---- doing it ----
 
@@ -499,12 +577,12 @@ export type StepUnderWay = "step_under_way";
  *  its waits stand beside it. Rung: reversible. */
 // canon:ysgr1e — A member or the system may do a step, and its record says which
 // canon:981gac — A step may wait on another step, a document arriving or a date, and a loop is refused
-export declare const startStep: Op<
+export const startStep: Op<
   { readonly step: string; readonly takeOver: boolean },
   { readonly step: StepShown },
   ActRefused | StepUnderWay,
   "authored"
->;
+> = startStepImpl;
 
 /** The step has ended or was set aside already. */
 export type StepClosed = "step_closed";
@@ -513,22 +591,22 @@ export type StepClosed = "step_closed";
  *  reversible. */
 // canon:a796a9 — A step is done when it has ended, and a member may take a stuck item off a milestone, on the record
 // canon:e4s6q4 — Each question a step serves records its own outcome, by someone working on the question, never by the system
-export declare const endStep: Op<
+export const endStep: Op<
   { readonly step: string; readonly note: string | null },
   { readonly step: StepShown },
   ActRefused | StepNotStarted | StepClosed | TextMalformed,
   "authored"
->;
+> = endStepImpl;
 /** Takes a step planned or under way and why, or `null`, and sets it aside. It is not done, and a milestone that waits
  *  for it is stuck. What it found stays. Rung: reversible. */
 // canon:psdvea — Deferred, dismissed or set-aside work is not done, and a milestone never reads met when the work was dropped
 // canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
-export declare const setStepAside: Op<
+export const setStepAside: Op<
   { readonly step: string; readonly reason: string | null },
   { readonly step: StepShown },
   ActRefused | StepClosed | TextMalformed,
   "authored"
->;
+> = setStepAsideImpl;
 
 /** Takes a step somebody has started, one of its questions, what the step did for it or `null` to return it to "not yet
  *  judged", a note or `null`, and the instant of the judgment the member read, `null` where there was none; and records
@@ -538,7 +616,7 @@ export declare const setStepAside: Op<
 // canon:x75mph — Outcome
 // canon:jehs3j — After later data, a member working on a question may revise the step's outcome for it
 // canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
-export declare const judgeOutcome: Op<
+export const judgeOutcome: Op<
   {
     readonly step: string;
     readonly question: string;
@@ -549,7 +627,7 @@ export declare const judgeOutcome: Op<
   { readonly outcome: OutcomeShown },
   ActRefused | NotServed | StepNotStarted | StepMoved | TextMalformed,
   "authored"
->;
+> = judgeOutcomeImpl;
 
 // ---- what it looked for and what it found ----
 
@@ -611,7 +689,7 @@ export type SubjectRefused = "subject_refused";
 // canon:7mz2pk — An absence with no authority behind it is not recordable
 // canon:x2ecqv — A member's own search, view or read is not an observation
 // canon:m8ym60 — A look recorded as present names what it found, or is refused
-export declare const recordStepLook: Op<
+export const recordStepLook: Op<
   {
     readonly step: string;
     readonly at: string | null;
@@ -634,7 +712,7 @@ export declare const recordStepLook: Op<
   | TextMalformed
   | Extract<LookRefused, "present_unnamed" | "absent_named">,
   "authored"
->;
+> = recordStepLookImpl;
 
 /** Nothing is held under that name that the call may see. */
 export type ProductUnknown = "product_unknown";
@@ -643,12 +721,12 @@ export type ProductUnknown = "product_unknown";
  *  tied already is answered as it stands. Rung: reversible. */
 // canon:hc236e — A chance find needs no step, and a document that came without one shows who brought it and from where
 // canon:g46wna — A step is not an action, and it is never evidence or a leg
-export declare const tieProduct: Op<
+export const tieProduct: Op<
   { readonly step: string; readonly product: ProductAsked },
   { readonly product: ProductShown },
   ActRefused | StepNotStarted | ProductUnknown,
   "authored"
->;
+> = tieProductImpl;
 /** The step has no such product that the call may see. */
 export type ProductNotTied = "product_not_tied";
 /** The act that made it said which step it was for, so the tie says where it came from and stays. */
@@ -657,36 +735,36 @@ export type TieRecorded = "tie_recorded";
 /** Takes a step and the act that tied a product to it by hand, and unties it. The product stays in the record. Rung:
  *  reversible. */
 // canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
-export declare const untieProduct: Op<
+export const untieProduct: Op<
   { readonly step: string; readonly tied: string },
   { readonly untied: true },
   ActRefused | ProductNotTied | TieRecorded,
   "authored"
->;
+> = untieProductImpl;
 
 /** Takes a step, a position (or `null`) and a limit, and answers its looks and its products, the oldest first. What the
  *  call may not see is left out, uncounted. */
 // canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
 // canon:tqbqjb — Everything a step finds is already in the record as data, and a step keeps no purpose of its own
 // canon:m3nb22 — A count is a disclosure
-export declare const stepFinds: Op<
+export const stepFinds: Op<
   { readonly step: string; readonly after: string | null; readonly limit: number },
   StepsPage<StepLook | ProductShown>,
   ArgumentsMalformed | StepUnknown | PositionMalformed,
   "look"
->;
+> = stepFindsImpl;
 
 /** Takes something the record holds, a position (or `null`) and a limit, and answers the steps that brought it or were
  *  helped by it, each with its questions, by which a member reads why it is held. None says that it came without a step
  *  the call may see: its own arrival then says who brought it and from where. */
 // canon:5awp35 — Why a document is held is read from the record, never written separately
 // canon:hc236e — A chance find needs no step, and a document that came without one shows who brought it and from where
-export declare const stepsBehind: Op<
+export const stepsBehind: Op<
   { readonly product: ProductAsked; readonly after: string | null; readonly limit: number },
   StepsPage<{ readonly step: StepListed; readonly tie: ProductShown }>,
   ArgumentsMalformed | ProductUnknown | PositionMalformed,
   "look"
->;
+> = stepsBehindImpl;
 
 // ---- what it waits for ----
 
@@ -727,7 +805,7 @@ export type StepWaitShown = {
   readonly at: Instant;
 };
 /** The most waits a step has at a time that one member may see. */
-export declare const STEP_WAITS_MAX: 50;
+export const STEP_WAITS_MAX: 50 = STEP_WAITS_MAXImpl;
 /** The caller sees that many on the step. */
 export type WaitsOver = "waits_over";
 /** The step awaited waits for this one, directly or through others, by waits the caller may see. The items name the
@@ -743,23 +821,23 @@ export type AwaitedUnknown = "awaited_unknown";
  *  project needs the member to have joined it, and tells nobody of a hidden one. A question's own wait, for a reply due
  *  by a day, is `slice/inquiry`'s. Rung: reversible. */
 // canon:981gac — A step may wait on another step, a document arriving or a date, and a loop is refused
-export declare const setStepWait: Op<
+export const setStepWait: Op<
   { readonly step: string; readonly awaited: AwaitedAsked; readonly project: string | null },
   { readonly step: StepShown },
   ActRefused | StepClosed | WaitsOver | WaitCircle | AwaitedUnknown | DayMalformed | TextMalformed,
   "authored"
->;
+> = setStepWaitImpl;
 /** The step has no such wait that the caller may see. */
 export type StepWaitUnknown = "step_wait_unknown";
 /** Takes a step, one of its waits and whether what was awaited came, and ends the wait. That a document came is said so
  *  where no address tells it. Rung: reversible. */
 // canon:981gac — A step may wait on another step, a document arriving or a date, and a loop is refused
-export declare const endStepWait: Op<
+export const endStepWait: Op<
   { readonly step: string; readonly wait: string; readonly came: boolean },
   { readonly step: StepShown },
   ActRefused | StepWaitUnknown,
   "authored"
->;
+> = endStepWaitImpl;
 
 // ---- its day, and reminders ----
 
@@ -767,7 +845,7 @@ export declare const endStepWait: Op<
  *  member read, `null` where there was none; and sets it. Rung: reversible. */
 // canon:2227vx — A step's date changes only how the step looks as it nears, and an overdue one is reported once
 // canon:343836 — A write over a stale base is never silently applied
-export declare const setStepDay: Op<
+export const setStepDay: Op<
   {
     readonly step: string;
     readonly day: string | null;
@@ -777,18 +855,18 @@ export declare const setStepDay: Op<
   { readonly step: StepShown },
   ActRefused | StepClosed | DayMalformed | TextMalformed | StepMoved,
   "authored"
->;
+> = setStepDayImpl;
 /** Takes a step and the day on which the caller would be reminded of it, or `null` for no reminder. It is seen by them
  *  alone and changes nothing of the step. It needs no capability, and in a project's step no more than sight of it. On
  *  the ground of the caller's own settings. */
 // canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
 // canon:m9b3rh — An overdue date notifies once, a nearing date changes display only, and nothing repeats unless asked
-export declare const remindMeOfStep: Op<
+export const remindMeOfStep: Op<
   { readonly step: string; readonly on: string | null },
   { readonly on: string | null },
   ArgumentsMalformed | NotASession | StepUnknown | DayMalformed,
   "authored"
->;
+> = remindMeOfStepImpl;
 
 // ---- what it costs ----
 
@@ -796,22 +874,22 @@ export declare const remindMeOfStep: Op<
 export type CostMalformed = "cost_malformed";
 /** Takes a step, an amount, its currency and what it is for, and records the cost. Rung: reversible. */
 // canon:np08vw — A step's cost is the team's working figure, never a money fact, and AI use is not counted in it
-export declare const addStepCost: Op<
+export const addStepCost: Op<
   { readonly step: string; readonly amount: string; readonly currency: string; readonly what: string },
   { readonly step: StepShown },
   ActRefused | CostMalformed | TextMalformed,
   "authored"
->;
+> = addStepCostImpl;
 /** The step has no such cost. */
 export type CostUnknown = "cost_unknown";
 /** Takes a step and one of its costs, and takes the cost off, its history keeping it. Rung: reversible. */
 // canon:np08vw — A step's cost is the team's working figure, never a money fact, and AI use is not counted in it
-export declare const removeStepCost: Op<
+export const removeStepCost: Op<
   { readonly step: string; readonly cost: string },
   { readonly step: StepShown },
   ActRefused | CostUnknown,
   "authored"
->;
+> = removeStepCostImpl;
 
 /** A step's cost as the owners of the projects that share it are told it: the step; the totals; the projects that share
  *  the interest, each drawing on one of the step's questions or the one the step was taken in; when they were told; and
@@ -820,8 +898,9 @@ export declare const removeStepCost: Op<
  *  It is told once for each change of the totals or of the projects, to the active owners of each project, while two or
  *  more share the step and none is hidden. With a hidden one among them nobody is told. What was told is answered only
  *  while every project named in it still shares the step and none of them is hidden: when one stops sharing or is made
- *  hidden, it is withdrawn whole, messages and all, from everybody alike. A hidden project that joins afterwards
- *  changes nothing of it. */
+ *  hidden, it is withdrawn whole, messages and all, from everybody alike, and does not come back if that project shares
+ *  the step again: its owners are told anew. What nobody can read again is cleared within a day, once no litigation hold
+ *  stands. A hidden project that joins afterwards changes nothing of it. */
 // canon:26b6nt — Owners of projects sharing a costed step are told the total and who shares, unless any sharing project is hidden
 // canon:1249ha — Questions and some notices name the discoverable projects that draw on them
 export type SharedCost = {
@@ -835,30 +914,31 @@ export type SharedCost = {
  *  caller as an owner now of one of their projects, the last told first. An empty answer never says why. */
 // canon:26b6nt — Owners of projects sharing a costed step are told the total and who shares, unless any sharing project is hidden
 // canon:m3nb22 — A count is a disclosure
-export declare const sharedCosts: Op<
+export const sharedCosts: Op<
   { readonly step: string | null; readonly after: string | null; readonly limit: number },
   StepsPage<SharedCost>,
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
->;
+> = sharedCostsImpl;
 /** No cost of that step is told to the caller now (`SharedCost`). It does not say why. */
 export type CostUntold = "cost_untold";
 /** Takes a step whose shared cost is told to the caller now, and a message, and passes it once to the owners of the
  *  other projects named in it, under the writer's handle. It names no project unless they write one. Rung:
  *  reversible. */
 // canon:26b6nt — Owners of projects sharing a costed step are told the total and who shares, unless any sharing project is hidden
-export declare const writeToSharers: Op<
+export const writeToSharers: Op<
   { readonly step: string; readonly text: string },
   { readonly written: StepActId },
   ArgumentsMalformed | NotASession | CapabilityMissing | CostUntold | TextMalformed,
   "authored"
->;
+> = writeToSharersImpl;
 
 // ---- reading ----
 
 /** Takes a step, and answers it. */
 // canon:emcsgr — Who sees a step on questions, a step in a project, and a step for the team
-export declare const readStep: Op<{ readonly step: string }, StepShown, ArgumentsMalformed | StepUnknown, "look">;
+export const readStep: Op<{ readonly step: string }, StepShown, ArgumentsMalformed | StepUnknown, "look"> =
+  readStepImpl;
 
 /** Which steps are asked for: those that serve a question, the work done on it; a project's, being those placed in it
  *  and those whose `takenIn` names it, so that while it is hidden only its own are answered, to its members too; or the
@@ -874,7 +954,7 @@ export type StepsOf =
 // canon:aqb9q2 — What is saved, searched and used later is the question, with its work, evidence and answer
 // canon:ccqk4y — A step is seen wherever it is taken, and one in a hidden project names no project
 // canon:m3nb22 — A count is a disclosure
-export declare const steps: Op<
+export const steps: Op<
   {
     readonly which: StepsOf;
     readonly states: readonly StepState[] | null;
@@ -884,7 +964,7 @@ export declare const steps: Op<
   StepsPage<StepListed>,
   ArgumentsMalformed | QuestionUnknown | PositionMalformed,
   "look"
->;
+> = stepsImpl;
 
 /** What an act on a step said or changed, beside its words: an outcome as judged, `null` for "not yet judged"; a day
  *  set, `null` for none; a cost added or taken off, by the act that added it; what is awaited, by the act that set the
@@ -930,16 +1010,17 @@ export type StepAct = {
   readonly said: StepActSaid | null;
 };
 /** Takes a step, a position (or `null`) and a limit, and answers what was done to it, the newest first. An act about a
- *  question, a find or something awaited that the call may not see, or that is no longer there, is left out. A
- *  reminder, and an owner's message, are no act on the step. */
+ *  question, a find or something awaited that the call may not see, or that is no longer there, is left out, and so is
+ *  an expunging of what any such act wrote. A reminder, and an owner's message or its expunging, are no act on the
+ *  step. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:m3nb22 — A count is a disclosure
-export declare const stepHistory: Op<
+export const stepHistory: Op<
   { readonly step: string; readonly after: string | null; readonly limit: number },
   StepsPage<StepAct>,
   ArgumentsMalformed | StepUnknown | PositionMalformed,
   "look"
->;
+> = stepHistoryImpl;
 
 // ---- following a question ----
 
@@ -949,21 +1030,21 @@ export declare const stepHistory: Op<
  *  no capability. On the ground of the caller's own settings. */
 // canon:0ffgc0 — Each member may stop following a question, or start following one
 // canon:n6g1rj — A find goes once to each joined member of every project drawing on the question, in the queue and never by email
-export declare const followQuestion: Op<
+export const followQuestion: Op<
   { readonly question: string; readonly follow: boolean | null },
   { readonly follows: boolean },
   ArgumentsMalformed | NotASession | QuestionUnknown,
   "authored"
->;
+> = followQuestionImpl;
 /** Takes a position (or `null`) and a limit, and answers the questions the caller has chosen to follow or to stop
  *  following. One they may no longer see is left out, and the choice stands again if they come to see it. */
 // canon:0ffgc0 — Each member may stop following a question, or start following one
-export declare const followChoices: Op<
+export const followChoices: Op<
   { readonly after: string | null; readonly limit: number },
   StepsPage<{ readonly question: QuestionId; readonly follow: boolean }>,
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
->;
+> = followChoicesImpl;
 
 // ---- steps that are proposed ----
 
@@ -985,7 +1066,7 @@ export type StepHeld = "step_held";
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export declare const proposeStep: Op<
+export const proposeStep: Op<
   Proposed<StepProposal>,
   ProposalHeld,
   | ArgumentsMalformed
@@ -998,28 +1079,29 @@ export declare const proposeStep: Op<
   | TextMalformed
   | StepHeld,
   "propose"
->;
+> = proposeStepImpl;
 /** The kind of work by which a member has steps toward an answer looked for: what is asked is the question or the
  *  project. Taking one up vouches for nothing. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const STEP_WORK: WorkKind<{ readonly over: "question" | "project"; readonly id: string }, StepProposal>;
+export const STEP_WORK: WorkKind<{ readonly over: "question" | "project"; readonly id: string }, StepProposal> =
+  STEP_WORKImpl;
 /** Takes a question, or a project the member has joined, and asks what could be done next: the request goes to the
  *  member, who may do it or hand it to the assistant by starting a run. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const askForSteps: Op<
+export const askForSteps: Op<
   { readonly over: "question" | "project"; readonly id: string },
   { readonly request: string },
   ArgumentsMalformed | NotASession | CapabilityMissing | PositionCode | QuestionUnknown | QuestionDivided | ForeignCode,
   "authored"
->;
+> = askForStepsImpl;
 /** Answers the proposals no member has decided on that name nothing the call may not see. */
 // canon:3c03sk — Proposal
-export declare const openStepProposals: Op<
+export const openStepProposals: Op<
   OpenProposalsAsked,
   readonly OpenProposal<StepProposal>[],
   ArgumentsMalformed,
   "look"
->;
+> = openStepProposalsImpl;
 /** The proposal is not held, was decided on already, or names something the call may not see; all alike. */
 export type ProposalUnknown = "proposal_unknown";
 /** Takes a proposal, how it is taken up, the steps like it the member found to be other work, and the project the
@@ -1029,7 +1111,7 @@ export type ProposalUnknown = "proposal_unknown";
  *  is started, or handed to a run, by another act. Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:s51edd — Members pose questions, take steps, hold hunches, follow leads, decide what becomes evidence, conclude, publish, determine and act
-export declare const acceptStep: Op<
+export const acceptStep: Op<
   Acceptance<StepProposal> & { readonly apart: readonly string[]; readonly project: string | null },
   { readonly step: StepListed },
   | ActRefused
@@ -1041,26 +1123,30 @@ export declare const acceptStep: Op<
   | TextMalformed
   | AlikeUnweighed,
   "authored"
->;
+> = acceptStepImpl;
 /** Takes a proposal and why, or `null`, and sets it aside for good. Rung: terminal. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export declare const declineStep: Op<
+export const declineStep: Op<
   SettingAside,
   ProposalSetAside,
   ArgumentsMalformed | NotASession | CapabilityMissing | ProposalUnknown,
   "authored"
->;
+> = declineStepImpl;
 
 // ---- removing what may not be held ----
 
 /** Something named holds no words any more, or never did, or the caller may not see it; the items name each. */
 export type NothingThere = "nothing_there";
-/** Takes a step, what is to go, each by the act that wrote it, by an owner's message the caller may read, or by a look
- *  recorded on the step that the log has not taken yet, the ground and why, and removes those words for good wherever
+/** No active profile lists a lawful demand of the kind named. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type DemandKindUnlisted = "demand_kind_unlisted";
+/** Takes a step, what is to go, each by the act that wrote it, by an owner's message the caller may read or wrote, or by
+ *  a look recorded on the step that the log has not taken yet, the ground and why, and removes those words for good wherever
  *  they show, a proposal the step came from among them, leaving a tombstone. Who did what and when stays. The present
  *  words of the work may go so: the step then has none until a member rewords it. A look named loses its subject's
  *  words and its note, and is never handed to the log. The words of a look the log has taken go by the log's own act
- *  (`expungeWords`), and then show here no more.
+ *  (`expungeWords`), and then show here no more. The history keeps why; where an owner's message is among what goes, which
+ *  is no act on the step, it does not.
  *
  *  While a litigation hold covers the step, the confidential ground waits, and the other three go on. A step placed in
  *  a project is covered by a hold on that project; any other, while any hold stands, whatever project it was taken in.
@@ -1070,7 +1156,7 @@ export type NothingThere = "nothing_there";
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const expungeFromStep: Op<
+export const expungeFromStep: Op<
   {
     readonly step: string;
     readonly what: readonly string[];
@@ -1078,13 +1164,14 @@ export declare const expungeFromStep: Op<
     readonly reason: string;
   },
   { readonly expunged: true },
-  ActRefused | NothingThere | GroundIncomplete | HoldInPlace | HoldUnknown | TextMalformed,
+  ActRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown | TextMalformed,
   "authored"
->;
+> = expungeFromStepImpl;
 
 /** Takes a proposal of a step in any state, still open, taken up or set aside, that names nothing the caller may not
  *  see, the ground and why, and removes its words for good: the work and why it was proposed, and the reason given for
- *  setting it aside. It leaves a tombstone, and an open one is open no more. A step it became keeps its own words,
+ *  setting it aside. It leaves a tombstone, and an open one is open no more. Why is held to its bounds and not kept,
+ *  since no read shows it and nobody could take it away again. A step it became keeps its own words,
  *  which go by `expungeFromStep`. A proposal is covered while any litigation hold stands: the confidential ground then
  *  waits, and the other three go on. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -1092,7 +1179,7 @@ export declare const expungeFromStep: Op<
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const expungeStepProposal: Op<
+export const expungeStepProposal: Op<
   { readonly proposal: string; readonly ground: AsData<ExpungeGround>; readonly reason: string },
   { readonly expunged: true },
   | ArgumentsMalformed
@@ -1100,11 +1187,12 @@ export declare const expungeStepProposal: Op<
   | CapabilityMissing
   | NothingThere
   | GroundIncomplete
+  | DemandKindUnlisted
   | HoldInPlace
   | HoldUnknown
   | TextMalformed,
   "authored"
->;
+> = expungeStepProposalImpl;
 
 // ---- what members are told ----
 
@@ -1123,8 +1211,8 @@ export type SharedCostCode = "shared" | "message";
  *
  *  A Status item for a step planned or under way whose day has passed: once for each day set, to who set the day and to
  *  the member doing the step; where neither can be told any more, having left the team or, for a step seen in a project
- *  alone, that project, to all who see it. It offers `endStep`, `setStepDay` and `setStepAside`. It is not told to a
- *  reader who may see an action whose own clock holds that day; to every other it is told as though there were none.
+ *  alone, that project, to all who see it. It offers `setStepDay`, `setStepAside` and, for a step under way, `endStep`.
+ *  It is not told to a reader who may see an action whose own clock holds that day; to every other it is told as though there were none.
  *
  *  A To-do for each reminder whose day has come, to the member who asked for it alone, once. It leaves by
  *  `remindMeOfStep`, with a later day or none.
@@ -1150,22 +1238,22 @@ export type SharedCostCode = "shared" | "message";
 // canon:26b6nt — Owners of projects sharing a costed step are told the total and who shares, unless any sharing project is hidden
 // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-export declare const STEPS_ITEMS: readonly [
+export const STEPS_ITEMS: readonly [
   ItemKind<StepOverdueCode>,
   ItemKind<StepReminderCode>,
   ItemKind<FoundLaterCode>,
   ItemKind<SharedCostCode>,
-];
+] = STEPS_ITEMSImpl;
 
 // ---- for the packages above ----
 
 /** Takes the handle, the call's context and an id from outside, and returns the step, or refuses. It answers at once,
  *  so that it may be asked within a transaction, and so leaves out whether the step waits, which `readStep` answers. */
-export declare const stepOf: (
+export const stepOf: (
   steps: Steps,
   ctx: CallContext,
   id: unknown,
-) => Outcome<Omit<StepListed, "waiting">, StepUnknown>;
+) => Outcome<Omit<StepListed, "waiting">, StepUnknown> = stepOfImpl;
 
 /** What is left to do, on questions and in a project, of what the call may see: whether a step is planned or under way,
  *  and whether such a step waits for something (`StepListed`). */
@@ -1173,12 +1261,12 @@ export type WorkLeft = { readonly open: boolean; readonly awaited: boolean };
 /** Takes the handle, the call's context, a project and the questions it draws on, and returns what is left, by which
  *  `slice/projects` shows once where the evidence stands when nothing is. A question the call may not see counts for
  *  nothing. */
-export declare const workLeft: (
+export const workLeft: (
   steps: Steps,
   ctx: CallContext,
   project: Id<string>,
   questions: readonly Id<string>[],
-) => Promise<WorkLeft>;
+) => Promise<WorkLeft> = workLeftImpl;
 
 /** Takes the handle, the call's context and a question, and returns whether what is found for the question is told to
  *  the caller: `true` for a member, in their own session, who sees the question and follows it, by choice or by having
@@ -1186,7 +1274,7 @@ export declare const workLeft: (
  *  so that nobody works out who follows. */
 // canon:n6g1rj — A find goes once to each joined member of every project drawing on the question, in the queue and never by email
 // canon:0ffgc0 — Each member may stop following a question, or start following one
-export declare const toldOfFinds: (steps: Steps, ctx: CallContext, question: Id<string>) => boolean;
+export const toldOfFinds: (steps: Steps, ctx: CallContext, question: Id<string>) => boolean = toldOfFindsImpl;
 
 /** The run is not one the step can be done in: it is over a question the step does not serve, or over a project where
  *  the step is another project's, or over the team's record alone, which serves no step. */
@@ -1198,13 +1286,14 @@ export type RunApart = "run_apart";
  *  assistant says which are (`recordRunLook`). */
 // canon:ysgr1e — A member or the system may do a step, and its record says which
 // canon:qr7tsf — The system, the AI included, takes steps, explores where switched on, has its own hunches and leads, judges finds and offers them
-export declare const handToRun: (
+export const handToRun: (
   steps: Steps,
   tx: Transaction | null,
   ctx: CallContext,
   step: Id<string>,
   run: CallerRun,
-) => Outcome<StepId, StepUnknown | StepUnderWay | RunApart | NotASession | CapabilityMissing | PositionCode>;
+) => Outcome<StepId, StepUnknown | StepUnderWay | RunApart | NotASession | CapabilityMissing | PositionCode> =
+  handToRunImpl;
 /** The system never did the step in that run. */
 export type RunNotDoing = "run_not_doing";
 /** Takes the handle, the context of the assistant's call, or of the scheduler's for what a run asked for, a step, the
@@ -1212,18 +1301,19 @@ export type RunNotDoing = "run_not_doing";
  *  becomes of the run or the step; or refuses. It is for `slice/assistant`, which says it of each step a look was made
  *  for, and of no other step of the run; and of none asked for after a member took the step over. Given again it
  *  answers the same, so it is repeated after an interruption. A revisit the log only counted has no look to give.
- *  Whoever may not see the look in the log is not shown it on the step. */
+ *  Whoever may not see the look in the log is not shown it on the step. It throws in a call made for a member who is
+ *  away. */
 // canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export declare const recordRunLook: (
+export const recordRunLook: (
   steps: Steps,
   ctx: CallContext,
   step: Id<string>,
   run: RunId,
   look: LookId,
-) => Outcome<StepLookId, StepUnknown | RunNotDoing | LookUnknown>;
+) => Outcome<StepLookId, StepUnknown | RunNotDoing | LookUnknown> = recordRunLookImpl;
 /** How a run left the step it did: it did what it was asked; or something stopped it, a limit or a refusal, by its
  *  code. */
 export type RunLeft = { readonly ended: true } | { readonly stopped: ForeignCode };
@@ -1232,23 +1322,23 @@ export type RunLeft = { readonly ended: true } | { readonly stopped: ForeignCode
  *  left as they stand. */
 // canon:e4s6q4 — Each question a step serves records its own outcome, by someone working on the question, never by the system
 // canon:ysgr1e — A member or the system may do a step, and its record says which
-export declare const runLeft: (steps: Steps, run: RunId, how: RunLeft) => void;
+export const runLeft: (steps: Steps, run: RunId, how: RunLeft) => void = runLeftImpl;
 
 /** Takes the handle, the context of the act that brought something in, a step somebody has started and what was
  *  brought, and ties it as what that act made for the step; or refuses. What is tied already so is answered as it
  *  stands, so it is repeated after an interruption. What a member had tied by hand keeps that tie, with who made it and
  *  when, and counts from then on as made by the act (`byHand` is `false`), so it is not untied. It is for
  *  `slice/assistant`, for what a run brought, and for `slice/action`, for what came back to a records request a step
- *  needed. */
+ *  needed. It throws in a call made for a member who is away. */
 // canon:5awp35 — Why a document is held is read from the record, never written separately
 // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export declare const recordProduct: (
+export const recordProduct: (
   steps: Steps,
   ctx: CallContext,
   step: Id<string>,
   product: Product,
-) => Promise<Outcome<ProductShown, StepUnknown | StepNotStarted | ProductUnknown>>;
+) => Promise<Outcome<ProductShown, StepUnknown | StepNotStarted | ProductUnknown>> = recordProductImpl;
 
 /** A position in the feed of what was done on steps. Positions only increase. */
 export type StepPosition = Branded<number, "StepPosition">;
@@ -1268,34 +1358,36 @@ export type StepChanged = {
 };
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what was done since, in
  *  order. It is for `slice/projects`, whose milestones wait for steps, and for whoever counts the weeks in which a
- *  project's members worked. Internal: it applies no sight, and names hidden projects. */
+ *  project's members worked. Internal: it applies no sight, and names hidden projects; a project or a question purged
+ *  since is named no more. */
 // canon:a796a9 — A step is done when it has ended, and a member may take a stuck item off a milestone, on the record
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const stepsChangedAfter: (
+export const stepsChangedAfter: (
   steps: Steps,
   after: StepPosition | null,
   limit: number,
-) => { readonly changes: readonly StepChanged[]; readonly next: StepPosition | null };
+) => { readonly changes: readonly StepChanged[]; readonly next: StepPosition | null } = stepsChangedAfterImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the steps something was
  *  expunged from while a litigation hold covered them, or could not be asked, in order, for the package that keeps the
- *  holds, which tells the hold's placer and the administrators. Internal: it applies no sight. */
+ *  holds, which tells the hold's placer and the administrators. Where it was a proposal's words that went, `step` is
+ *  `null`. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const stepsExpungedUnderHold: (
+export const stepsExpungedUnderHold: (
   steps: Steps,
   after: StepPosition | null,
   limit: number,
 ) => {
   readonly expunged: readonly {
     readonly position: StepPosition;
-    readonly step: StepId;
+    readonly step: StepId | null;
     readonly ground: ExpungeGround["ground"];
     readonly by: Actor;
     readonly at: Instant;
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: StepPosition | null;
-};
+} = stepsExpungedUnderHoldImpl;
 
 // ---- the slots, and the readers others ask for ----
 
@@ -1317,25 +1409,31 @@ export type ActionReaderRegistered = "action_reader_registered";
  *  reader that throws answers as one that cannot tell. */
 // canon:xenz0n — One date gives one reminder
 // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
-export declare const registerActionReader: (
-  steps: Steps,
-  reader: ActionReader,
-) => Outcome<true, ActionReaderRegistered>;
+export const registerActionReader: (steps: Steps, reader: ActionReader) => Outcome<true, ActionReaderRegistered> =
+  registerActionReaderImpl;
 
 /** A reader of what work serves is already registered. */
 export type StepOrderRegistered = "step_order_registered";
 /** Takes the handle and the reader of what work over a question serves, the one `slice/inquiry` takes, and registers
  *  it; there is one. Until it is, what has waited longest goes first. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
-export declare const registerStepOrder: (steps: Steps, order: WorkOrder) => Outcome<true, StepOrderRegistered>;
+export const registerStepOrder: (steps: Steps, order: WorkOrder) => Outcome<true, StepOrderRegistered> =
+  registerStepOrderImpl;
 
 /** Takes the handle, and returns whether a call may see a step, as steps registers it with the log of looks for the
  *  authority `step`. The composition root gives it to any other package that keeps something under a step. */
 // canon:emcsgr — Who sees a step on questions, a step in a project, and a step for the team
-export declare const stepReader: (steps: Steps) => ActReader;
+export const stepReader: (steps: Steps) => ActReader = stepReaderImpl;
+
+/** Takes the handle, and returns the reader `intake/capture` asks what rests on documents about to be limited to some
+ *  projects (`registerRestingReader`): the steps seen by somebody outside those projects to which a member tied one of
+ *  the documents, or a piece of one, by hand, as what helped them. A tie that an act made says where the document came
+ *  from, and rests on nothing. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const restingReader: (steps: Steps) => RestingReader = restingReaderImpl;
 
 /** Takes the handle, and returns the steps lane of the timeline (`registerTimelineSource`, under the name `steps`): for
  *  entities, each start and end of a step on a question about one of them, on its local day, among what the team did,
  *  under the call's own sight. It cites nothing. */
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
-export declare const stepTimeline: (steps: Steps) => TimelineSource;
+export const stepTimeline: (steps: Steps) => TimelineSource = stepTimelineImpl;

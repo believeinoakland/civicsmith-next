@@ -163,6 +163,12 @@ export const Cases = casesObject({
         [question],
       );
       assert.equal(C.projectsDrawing(w.inquiries, question).length, 2);
+      // One that stops and draws again does so since then; what else it tells moves no such instant.
+      const since = () => C.projectsDrawing(w.inquiries, question).map((one) => [one.project, one.since]);
+      const before = since();
+      w.clock.advance(1000);
+      receive(told(DUES, 3), told(TIPS, 3), told(MINE, 2, false));
+      assert.deepEqual(since(), [before[0], [DUES, new Date(w.clock.now()).toISOString()]]);
       const project = { project: TIPS, how: "draws" } as const;
       const list = await w.done("bo", C.questions, { states: null, about: null, project, after: null, limit: 10 });
       assert.deepEqual(

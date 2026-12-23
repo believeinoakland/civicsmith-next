@@ -45,6 +45,7 @@ import {
   FRONTIER_CHANNELS as FRONTIER_CHANNELSImpl,
   LEAD_ID as LEAD_IDImpl,
   LEAD_TEXT_MAX as LEAD_TEXT_MAXImpl,
+  LOOK_DEPTH_MAX as LOOK_DEPTH_MAXImpl,
   LOOK_PART_MAX as LOOK_PART_MAXImpl,
   LOOK_STATES as LOOK_STATESImpl,
   LOOK_WORDS_MAX as LOOK_WORDS_MAXImpl,
@@ -307,6 +308,8 @@ export const LOOK_WORDS_MAX: 2000 = LOOK_WORDS_MAXImpl;
 /** The most bytes one part of a look (its authority, its subject, its result or its detail) takes, written as JSON in
  *  UTF-8, so that a look's row stays within what the store holds. */
 export const LOOK_PART_MAX: 300_000 = LOOK_PART_MAXImpl;
+/** How deep the extent of a passage may nest; one that nests deeper is refused as `look_malformed`. */
+export const LOOK_DEPTH_MAX: 32 = LOOK_DEPTH_MAXImpl;
 
 /** What a look found: a capture, new bytes at a changed address included; a passage of a held document; anything else
  *  the record holds for the whole team, by its id, a row of a registered kind included; or an address where the thing
@@ -822,7 +825,7 @@ export const textStates: (
 // canon:1ddnn4 — Counts of a member's leads and of indeterminate-marker reads are not published; the log's tallies are taken through the viewer's sight
 export type AnsweredPosition = Branded<number, "AnsweredPosition">;
 
-/** An earlier look that found nothing or could not tell, answered by a later one that found its subject present:
+/** An earlier look that found nothing or could not tell, and a later one that found its subject present:
  *  `found` is the row of the later look (for a routine revisit, the row it repeats) and `foundAt` when it was made.
  *  The earlier look stays as it was. */
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
@@ -836,11 +839,13 @@ export type AnsweredLook = {
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the looks answered since,
  *  in the order they were, with the position to read the next page after (the one given, when none is returned). A look
- *  that found its subject absent or could not tell is answered once, by a look made later than it that found the same
+ *  that found its subject absent or could not tell is answered by a look made later than it that found the same
  *  subject present at the same level, or, for an address looked for on the internet, among the documents. Which of the
- *  two was recorded first does not matter: it is answered as soon as both are, by the one made earliest of those then
- *  recorded, a routine revisit being known by its row's `lastSeen` alone. A search of the open web answers none and is
- *  answered by none. Internal: it applies no sight, for a consumer
+ *  two was recorded first does not matter: it is answered as soon as both are, first by the one made earliest of those
+ *  then recorded, a routine revisit being known by its row's `lastSeen` alone. It is answered again only by a find that
+ *  somebody may see who may not see those that answered it before, since that one names something or was made under an
+ *  act that this one does not; so whoever may see a find is answered. A look on a lead is answered once. A search of the
+ *  open web answers none and is answered by none. Internal: it applies no sight, for a consumer
  *  that keeps its own position and shows a member only what `readLook` answers that member. */
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
 export const answeredAfter: (

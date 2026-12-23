@@ -19,9 +19,13 @@ import {
   world,
   writing,
 } from "./support.ts";
+import { really } from "./time.ts";
 
 const LEASE = "Was the harbor lease put to a vote?";
 const reason = "It bears on the claim.";
+/** Lets the object commit what it has written. Each request is its own in production; run on without a timer between them,
+ *  a case is one storage operation, which the platform ends at 30 seconds on a slow machine. */
+const turn = (): Promise<void> => really(0);
 const conditions = async (w: World, question: string): Promise<readonly string[]> =>
   (await w.shown(question)).basis.legs.flatMap((leg) => leg.conditions.map((one) => one.what));
 const letter = async (w: World, question: string) => {
@@ -173,20 +177,28 @@ export const Cases = casesObject({
           legs: [{ rests: inDocument(document), role: "supports", note: null, limited: false }],
         },
       });
-    for (let n = 0; n < C.VERSIONS_MAX; n += 1) assert.equal(await suggest(n), "accepted");
+    for (let n = 0; n < C.VERSIONS_MAX; n += 1) {
+      await turn();
+      assert.equal(await suggest(n), "accepted");
+    }
     assert.equal(await suggest(C.VERSIONS_MAX), "versions_over");
     // Every account repeats its legs and their notes, so a question of many and long ones is full long before it has all.
     const long = await w.read(text(...Array.from({ length: 20 }, (_, n) => `Paragraph ${n}.`)));
-    for (let n = 0; n < 20; n += 1)
+    for (let n = 0; n < 20; n += 1) {
+      await turn();
       await w.cite(question, inDocument(long, PARA(n)), { note: "漢".repeat(C.TEXT_MAX.note) });
+    }
     const legs = (await w.shown(question)).basis.legs.map((one) => one.leg);
     let [written, code] = [0, "accepted"];
-    for (; code === "accepted" && written < 60; written += 1)
+    for (; code === "accepted" && written < 60; written += 1) {
+      await turn();
       code = await w.refused("ann", C.writeVersion, {
         ...writing(question, `account ${written}`, await w.seen(question)),
         claim: "漢".repeat(C.TEXT_MAX.claim),
         legs,
       });
+    }
+    await turn();
     assert.deepEqual([code, written > 10], ["versions_over", true]);
     assert.equal((await w.shown(question)).basis.legs.length, legs.length);
   },
