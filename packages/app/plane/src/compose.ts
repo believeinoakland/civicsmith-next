@@ -5,6 +5,7 @@
 // A package is added in two places: its start among the others, with its slots below, and its line in `own.ts`.
 import { listSource, sendToService } from "@civicsmith/dist-ai-list";
 import { PASS_MARKS } from "@civicsmith/found-ai-gate";
+import { localDay } from "@civicsmith/found-civil-time";
 import { type ProfileId } from "@civicsmith/found-jurisdictions";
 import {
   ACQUISITION_ITEMS,
@@ -159,6 +160,14 @@ import {
   restingReader as contradictionResting,
   startContradiction,
 } from "@civicsmith/slice-contradiction";
+import {
+  DOCKET_ITEMS,
+  DOCKET_PACKAGE,
+  restingReader as docketResting,
+  publishedLane,
+  RESPONSE_WORK,
+  startDocket,
+} from "@civicsmith/slice-docket";
 import { EXPORT_PACKAGE, registerLeftOut, registerOwnerReadings, startExport } from "@civicsmith/slice-export";
 import { FIND_PACKAGE, registerMarks, registerTeamText, startFind, type TeamText } from "@civicsmith/slice-find";
 import {
@@ -881,6 +890,27 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       },
     }),
   );
+  const docket = kept(
+    startDocket({
+      ...holds(DOCKET_PACKAGE),
+      ...common,
+      ...intake,
+      record: recordOf(DOCKET_PACKAGE),
+      work: workOf(DOCKET_PACKAGE, [RESPONSE_WORK]),
+      items: itemsOf(DOCKET_PACKAGE, DOCKET_ITEMS),
+      sources,
+      contents,
+      inquiries,
+      contradictions,
+      publication,
+      team,
+      today: () => {
+        const now = new Date(clock.now()).toISOString();
+        const day = localDay(now, profiles.zone() ?? "UTC");
+        return typeof day === "string" ? day : now.slice(0, 10);
+      },
+    }),
+  );
   // Every dimension has registered by now, which a search needs.
   const searched = ["corpus", "meaning", "project"] as const;
   const finding = kept(
@@ -980,6 +1010,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [STEPS_PACKAGE.name]: stepsResting(steps),
     [CONTRADICTION_PACKAGE.name]: contradictionResting(contradictions),
     [IMPORT_PACKAGE.name]: importsResting(importing),
+    [DOCKET_PACKAGE.name]: docketResting(docket),
     [CASE_DRAFTS_PACKAGE.name]: draftsResting(drafts),
   };
   for (const { name } of RESTING) kept(registerRestingReader(capturing, name, resting[name] as RestingReader));
@@ -998,6 +1029,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerGoverningLines(time, [lineKinds(organisations).lines.part_of]),
     () => registerTimelineSource(time, "money", moneyLane(money)),
     () => registerTimelineSource(time, "steps", stepTimeline(steps)),
+    () => registerTimelineSource(time, "published", publishedLane(docket)),
     () => registerLiveDeadlines(time, "obligations", liveDeadlines(obligations)),
     () => registerPartyReader(contracts, partyReader(organisations)),
     () => registerMoneyReader(contracts, contractMoneyReader(money)),

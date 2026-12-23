@@ -118,6 +118,7 @@ export const Cases = casesObject({
         publishedAt: now(w),
         delivered: "by_signer",
         takenBack: null,
+        copyDeleted: null,
         says: { text, entry },
       },
     );

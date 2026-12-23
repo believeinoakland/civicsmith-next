@@ -30,6 +30,7 @@ const EMPTY = [
   "slice/content registerRowPlaces",
   "slice/content registerTranslator",
   "slice/contradiction registerMeasured",
+  "slice/docket registerLateDisclosures",
   "slice/find registerFocus",
   "slice/following registerFollowOrder",
   "slice/following registerInterestSource",

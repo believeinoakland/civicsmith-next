@@ -35,6 +35,9 @@
       "path": "../../fleet/sheet-worker"
     },
     {
+      "path": "../../found/civil-time"
+    },
+    {
       "path": "../../found/ai-gate"
     },
     {
@@ -111,6 +114,9 @@
     },
     {
       "path": "../../slice/contradiction"
+    },
+    {
+      "path": "../../slice/docket"
     },
     {
       "path": "../../slice/export"
