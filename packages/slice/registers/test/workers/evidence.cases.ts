@@ -127,6 +127,34 @@ export const Cases = casesObject({
     assert.equal((await search(w, {}, { standing: true })).items.length, 3);
   },
 
+  // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+  "an extract from a source's answer that lost something states neither its fingerprint nor its size": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const rowsFor = [{ is: "filer", space: "person", address: "https://filings.example.gov/of/{value}.csv" }] as const;
+    w.here.listed.push(listing({ columns: listing().columns.filter(({ heading }) => heading !== "phone"), rowsFor }));
+    const extractFrom = async (value_: string, last: string, memo: string) => {
+      const row = { id: Number(value_), last, amount: "5", filer: value_, memo };
+      const text = filed(row).replaceAll(/,[^,\r]*(?=\r|$)/g, "");
+      serve_(w, text, '"1"', `https://filings.example.gov/of/${value_}.csv`);
+      await brought(w, { filter: { identifiers: [{ is: "filer", space: "person", value: value_ }] } });
+      const { items } = await search(w, { names: [last] });
+      const at = items[0]?.latest ?? assert.fail(`no ${last}`);
+      const place = { kind: "sheet-range", ref: "x", sheet: "csv", range: "C2:C2" } as never;
+      const { source, leftOut } = value(await extractOf(w.registers, await w.as("ann"), at.document, place));
+      return [
+        [source.of, source.sha256, source.bytes, leftOut.length],
+        [w.sha256(text), text.length],
+      ];
+    };
+    const [whole, [digest, size] = []] = await extractFrom("77", "Roe", "paid");
+    assert.deepEqual(whole, ["answer", digest, size, 0]);
+    const [lost] = await extractFrom("88", "Poe", "call 510-555-0199");
+    assert.deepEqual(lost, ["answer", null, null, 0], "though the cell cited lost nothing");
+  },
+
   // canon:hf5a4g — Every reference points at content, in one target vocabulary
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date

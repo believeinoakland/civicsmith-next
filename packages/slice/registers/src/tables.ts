@@ -142,7 +142,7 @@ export const LOOSE_FILE = table(
 // ---- rows ----
 
 /** Each kept file: its document; the register and the part it is of; the register as it was described then, its kept
- *  columns and its key; the file its rows came from, and the line each stood on there; what its areas were told by; and,
+ *  columns and its key; the file its rows came from, with whether anything was left out of it, and the line each stood on there; what its areas were told by; and,
  *  once it is in use, its index and where the parts of that stand. `token` is what the ids of its rows begin with.
  *  `state` is `filed` until its index is made. `changes` is `again` where only its index is to be made again, and `empty`
  *  while a row removed still stands in the file. `bytes` is the size of its records, and `blank` how many blank lines

@@ -61,7 +61,7 @@ async function everythingKept(w: World, env: CasesEnv): Promise<string> {
 }
 
 export const Cases = casesObject({
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
   // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
   "a telephone number and a street are left out wherever they stand, and an address keeps where it is": async (
     state,

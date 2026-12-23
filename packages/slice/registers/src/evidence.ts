@@ -115,13 +115,14 @@ export async function extractOf(
   const home = homeOf(state, row);
   const [latest] = placesOfRow(state, home);
   const { document: _, ...source } = segment.source;
+  const isUnsaid = source.of === "answer" && segment.isLessened;
   return accept({
     is: "register_extract",
     register: segment.described,
     cells: segment.columns
       .map(({ heading }, i) => ({ heading, written: writtenOf(cells[i] ?? "") }))
       .slice(at.from, at.to),
-    source,
+    source: isUnsaid ? { ...source, bytes: null, sha256: null } : source,
     line: lineAt(segment, row.n),
     kept: segment.capture as RowExtract["kept"],
     leftOut: segment.leftOut,

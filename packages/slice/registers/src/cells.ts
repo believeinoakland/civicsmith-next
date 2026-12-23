@@ -121,7 +121,7 @@ const ADDRESS = /^(?:addr(?:ess(?:es)?)?|adr|street|strt|domicile)\d*$/;
 const NOT_STREET = /^(?:e|email|mail|web|url|ip|internet|http|website)$/;
 
 /** What a heading says its cells are, where that is a contact: a telephone number or a street address. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export function headingReads(heading: string): "address" | "phone" | null {
   const words = headingWords(heading);
   if (words.some((word) => PHONE.test(word))) return "phone";

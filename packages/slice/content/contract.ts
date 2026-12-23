@@ -1593,7 +1593,7 @@ export const coveredText: (
  *  returns of each text whether it holds an address or a number that one of the copies covers, however it is spaced or
  *  marked. What a member covered by hand as an area has no words here, so of that it tells nothing. Internal: it applies
  *  no sight. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export const tellsCovered: (
   contents: Contents,
   stated: readonly { readonly document: Id<string>; readonly copy: Sha256Hex }[],

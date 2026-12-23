@@ -32,6 +32,7 @@ test("what a guide says, each act on it and each review are only added to", () =
     "proposal_text",
     "review",
     "review_words",
+    "under_hold",
   ]);
 });
 
