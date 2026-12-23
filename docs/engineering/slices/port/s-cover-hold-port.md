@@ -103,14 +103,15 @@ Every open one on the packages changed, but for the 77 of `edge/words`, which I 
 
 ## On landing
 
-23 December 2026. `main` was merged in at pull request 313, with one conflict, in `OWED.md`: both sides' rows are kept, but for those met here. The whole tree type-checks (105 packages).
+23 December 2026. `main` was merged in at pull requests 313 and 319, with one conflict each, in `OWED.md`: both sides' rows are kept, but for those met here. The whole tree type-checks (108 packages).
 
 **Changed here, in other packages**
 - `slice/import`: `carriedAt` answers the copy's place for a `covered_copy`, and its test case states `sealed` and `leftVisible`.
+- `slice/docket`, which landed meanwhile: its test case states the same two.
 - `slice/public-read`: the comment of `FingerprintPage` says that a document whose copy alone was published is "not published" by its own digest, as a photo's original is.
 - `app/plane`: its list of slots nothing fills yet names `registerDraftHolds`, until `slice/action` has its code.
 
-**Tests run:** those of `edge/words`, `slice/publication`, `slice/public-read` and `slice/import`, which both sides or this landing changed, and of `app/plane`. The rest are `ci`'s.
+**Tests run:** those of `edge/words`, `slice/publication`, `slice/public-read`, `slice/import` and `slice/docket`, which both sides or this landing changed, and of `app/plane`. The rest are `ci`'s.
 
 **Questions, settled**
 - *May a telephone number be left visible with a reason?* Not raised for Bob: `vkn739` answers it. Numbers "are never published, with one exception", and that is a home address.
