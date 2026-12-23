@@ -75,7 +75,7 @@ import type {
   WorkKind,
 } from "@civicsmith/kernel-work";
 import type { OutwardAct, RiskTier } from "@civicsmith/slice-case-document";
-import type { CaseDraftId } from "@civicsmith/slice-case-drafts";
+import type { CaseDraftId, CaseDrafts } from "@civicsmith/slice-case-drafts";
 import type {
   BreachStands,
   DeterminationId,
@@ -213,6 +213,7 @@ export type ActionStart = {
   readonly organisations: Organisations;
   readonly obligations: Obligations;
   readonly cases: CaseReader;
+  readonly caseDrafts: CaseDrafts;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
   readonly joined: JoinedReader;
@@ -255,7 +256,8 @@ export type ActionConsumer =
 
 /** Takes what action is given; registers with the record its type, the edge kinds `action_basis`, `responds_to`,
  *  `references` and `arose_from`, its two kinds of row, the checks that no action claiming a breach is held without a
- *  ground or to anyone but an office, and the project each action names as the reader of its focus; registers its
+ *  ground or to anyone but an office, and the project each action names as the reader of its focus; gives
+ *  `slice/case-drafts` its reader of holds (`registerDraftHolds`), which is `publicationHeld`; registers its
  *  consumers and its producers of items; provides every op below; and returns the handle, or refuses. Called once by
  *  the composition root, at startup.
  *
@@ -1753,7 +1755,8 @@ export type LitigationHold = {
  *  While it stands, nothing it covers is purged, no discarded item in the inbox is cleared, and nothing it covers is
  *  expunged as confidential; the other grounds go on, and the hold is written on the act. A hold on a project stops
  *  every edition of its cases set to publish at a time; a hold on a case stops that case's alone, since no other is
- *  named in it.
+ *  named in it. While one stands on a case or its project, `slice/case-drafts` keeps each version of its draft that is
+ *  written over.
  *
  *  Takes what to hold, why, and what prompted it or `null`, and places the hold, at once and alone. Any member who may
  *  see it may, in a project they have not joined too. Several may stand on one thing, each released by itself. Rung:
@@ -1802,7 +1805,9 @@ export declare const beforeReleasing: Op<
   "look"
 >;
 /** Takes a hold and why, and releases it. Any member who may see what it is on may. Whoever placed it and the
- *  administrators are told once. Rung: terminal, since what it kept may then be removed for good. */
+ *  administrators are told once. Where it was on a project or a case, the versions of drafts kept for it alone go for
+ *  good, at once (`slice/case-drafts`' `draftHoldReleased`). Rung: terminal, since what it kept may then be removed for
+ *  good. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 export declare const releaseHold: Op<
   { readonly hold: string; readonly why: Wording },
@@ -1877,9 +1882,10 @@ export declare const registerBundleAction: (
   name: string,
   source: BundleActionSource,
 ) => Outcome<true, SourceTaken>;
-/** Takes the handle, a project and a case of it, and returns whether a hold on either stands, or `null` where that
- *  can't be read, which the package that publishes at a set time takes as standing. A hold on another case of the
- *  project is not one. Internal: it applies no sight. */
+/** Takes the handle, a project and a case of it, `null` for a draft whose case has no id yet, and returns whether a hold
+ *  on either stands, or `null` where that can't be read, which the package that publishes at a set time, and the one that
+ *  keeps the versions of a draft, take as standing. A hold on another case of the project is not one. Internal: it
+ *  applies no sight. */
 // canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
 export declare const publicationHeld: (actions: Actions, project: Id<string>, of: Id<"CASE"> | null) => boolean | null;
 

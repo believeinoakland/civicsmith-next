@@ -468,7 +468,9 @@ export type GuideState = (typeof guideStates)[number];
 /** The keys of a profile's `vocabulary` that hold the words its jurisdiction's own clerks, staff and systems write to
  *  mark a document or its parts, each with the uses an entry `{use, pattern, basis}` names (a `register_words` entry
  *  may also name the `system` printing it). A reader asked for a use the view lacks answers its own stated code, never
- *  a word of its own. */
+ *  a word of its own. Of `register_words`, `entry_filing`, `entry_order` and `entry_hearing` say what an entry of a
+ *  register is, tested on the kind the register writes for it, or on its text where it writes none; an entry none of
+ *  them fits is of no kind the profiles tell. */
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
 export const documentWordUses = lists.documentWordUses;
 /** A document-word key. */
@@ -605,21 +607,30 @@ export type AreaUntold =
   /** The address names no house number and street. */
   | "no_street"
   /** The view holds no such areas, or no address points, of the town; or the address is in another state or country,
-   *  where a town of the same name is another. */
+   *  where a town of the same name is another; or its postal code is none that the addresses of the town's table have. */
   | "not_held"
   /** The town's address points hold no such address: the number as written, with its letter or fraction, and both
    *  numbers of a range. */
   | "address_not_found"
   /** The address stands in none of the areas. */
   | "outside_areas"
-  /** Its points stand in more than one area. */
+  /** The address stands so near a line of the map that the map can't tell on which side it is. Only of a town whose
+   *  addresses stand in a table. */
+  | "near_line"
+  /** Its points stand in more than one area; or, of an address in a table, a point of it stands far from the numbers
+   *  next to its own on the street and in another area than theirs, so the source may have misplaced it. */
   | "areas_disagree";
 
-/** The area an address stands in, with the basis of the areas and of the address points it was told by; or that it is
- *  undetermined, and why. */
+/** Whose map an area is told by: its title and its publisher, as the profile gives them. A neighborhood has no official
+ *  line, and another map may draw it otherwise, so whoever shows one says whose map it is. */
+export type AreaMap = { readonly title: string; readonly publisher: string };
+
+/** The area an address stands in, with whose map says so, and the basis of the areas and of the address points it was
+ *  told by; or that it is undetermined, and why. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type AreaRead =
-  { readonly name: string; readonly basis: readonly string[] } | { readonly undetermined: AreaUntold };
+  | { readonly name: string; readonly map: AreaMap; readonly basis: readonly string[] }
+  | { readonly undetermined: AreaUntold };
 
 /** What may be kept of a person's home address: the town, by the view's own name for one it holds, else as written; the postal code, as
  *  much of it as the form of the place says names no house, `null` for either the address does not give; and the
@@ -650,7 +661,13 @@ export type Locality = {
  * and `districts`, each `{areas: [{name, rings}], basis}`, a ring being its corners as `longitude latitude`, commas
  * between, and a ring within a ring a hole; and `points`, `{streets: [{name, at}], basis}`, `at` being the street's
  * addresses as `number longitude latitude`, semicolons between; and its basis. Longitude and latitude are in decimal
- * degrees. A name, letter case, points and `same_words` aside, is one town's: a profile that gives it to two is refused,
+ * degrees. Each of the three says whose it is: `title`, `publisher` and `license`, `null` where none is stated.
+ *
+ * A town's points may be too many for a profile, which is copied with every view. Such a town names a `table`, one this
+ * package holds of the town's addresses with their areas already told, and its three facts say whose they are and hold
+ * no `areas` and no `streets`. A table is one town's, made from sources of its own: a profile that names it for a town
+ * of another name, or gives a fact another title or publisher than the table's, is refused. An address is found in a
+ * table as among points, and one a few meters from a line of the map is told as neither side's. A name, letter case, points and `same_words` aside, is one town's: a profile that gives it to two is refused,
  * and profiles that differ on a town, or on whose a name is, leave it out of the view, and `combine` reports it. Never
  * throws.
  */

@@ -689,6 +689,34 @@ export const portEllery: Profile = {
       { use: "field_filed", pattern: { re: R`^Date Filed$` }, system: "courtlistener_docket", basis: "TEST" },
       { use: "page", pattern: { re: R`Page`, flags: "i" }, system: "courtlistener_docket", basis: "TEST" },
       { use: "page_of", pattern: { re: R`of`, flags: "i" }, system: "courtlistener_docket", basis: "TEST" },
+      {
+        use: "entry_filing",
+        pattern: { re: R`^(?:EXPARTE|COMMENTS|REPORT|REQUEST|MOTION|AMENDMENT|RESPONSE|PETITION FOR MODIFICATION)$` },
+        system: "cpuc_proceeding",
+        basis: "TEST",
+      },
+      { use: "entry_order", pattern: { re: R`^(?:DECISION|RULING)$` }, system: "cpuc_proceeding", basis: "TEST" },
+      {
+        use: "entry_filing",
+        pattern: { re: R`^(?:(?:Joint|Unopposed|Consent|Cross|ORAL)\s+)*MOTION\b` },
+        system: "courtlistener_docket",
+        basis: "TEST",
+      },
+      {
+        use: "entry_filing",
+        pattern: { re: R`^(?:REPLY|RESPONSE|OBJECTION)\b` },
+        system: "courtlistener_docket",
+        basis: "TEST",
+      },
+      { use: "entry_order", pattern: { re: R`^(?:MINUTE\s+)?ORDER\b` }, system: "courtlistener_docket", basis: "TEST" },
+      {
+        use: "entry_order",
+        pattern: { re: R`^(?:MEMORANDUM\s+)?OPINION\b` },
+        system: "courtlistener_docket",
+        basis: "TEST",
+      },
+      { use: "entry_order", pattern: { re: R`^FINAL\s+JUDGMENT\b` }, system: "courtlistener_docket", basis: "TEST" },
+      { use: "entry_hearing", pattern: { re: R`^Minute\s+Entry\b` }, system: "courtlistener_docket", basis: "TEST" },
     ],
   },
 
@@ -1666,6 +1694,9 @@ export const portEllery: Profile = {
       town: "Port Ellery",
       also: ["Pt Ellery"],
       neighborhoods: {
+        title: "Wards of Port Ellery",
+        publisher: "Port Ellery Historical Society",
+        license: null,
         areas: [
           {
             name: "Ropewalk",
@@ -1679,6 +1710,9 @@ export const portEllery: Profile = {
         basis: "TEST",
       },
       districts: {
+        title: "District Map",
+        publisher: "Town of Port Ellery",
+        license: "Public domain",
         areas: [
           { name: "District 1", rings: ["-70.03 43.01, -69.99 43.01, -69.99 43.03, -70.03 43.03"] },
           { name: "District 2", rings: ["-70.03 42.99, -69.99 42.99, -69.99 43.01, -70.03 43.01"] },
@@ -1686,6 +1720,9 @@ export const portEllery: Profile = {
         basis: "TEST",
       },
       points: {
+        title: "Address list",
+        publisher: "Town of Port Ellery",
+        license: "Public domain",
         streets: [
           { name: "Quay Street", at: "12 -70.019 43.005; 14 -70.005 43.005; 14A -70.005 43.015; 20 -70.015 43.01" },
           { name: "East Mill Avenue", at: "7 -70.005 43.015; 9 -70.05 43.02; 11 -70.019 43.005; 11 -70.005 43.005" },

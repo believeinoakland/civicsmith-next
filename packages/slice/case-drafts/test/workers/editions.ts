@@ -158,6 +158,8 @@ const material = (paper: Id<string>, at: string): Material =>
     selfAttested: { by: { level: "team" }, at, reason: "The page takes no archive" },
     captureGrade: "B",
     releases: [],
+    sealed: false,
+    leftVisible: [],
   }) as unknown as Material;
 
 /** What a case is about: its project, its one question, and the papers its finding rests on. */

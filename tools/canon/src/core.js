@@ -571,7 +571,9 @@ export async function applied(db, { id, change }, who) {
 // Fills the citation and uses indexes with what CI's extraction found. With `packages`, only those packages'
 // rows are replaced (item 139: incremental by package; a package sent with no rows is emptied); without, the
 // whole index is replaced. Each citation names its package, title as written and declaration, if any.
-export async function syncCitations(db, cites, { uses = [], packages: pkgs = null } = {}) {
+// D1 refuses a batch above 32 MiB, so the command sends the whole index as parts of some packages each, and last
+// `keep`, every package there is: the rows of any other are removed.
+export async function syncCitations(db, cites, { uses = [], packages: pkgs = null, keep = null } = {}) {
   const stmts = [];
   if (Array.isArray(pkgs)) {
     const marks = pkgs.map(() => "?").join(",");
@@ -582,6 +584,8 @@ export async function syncCitations(db, cites, { uses = [], packages: pkgs = nul
   } else {
     stmts.push(db.prepare("DELETE FROM citation"), db.prepare("DELETE FROM uses"));
   }
+  if (Array.isArray(keep)) for (const table of ["citation", "uses"])
+    stmts.push(db.prepare(`DELETE FROM ${table} WHERE package IS NULL OR package NOT IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(keep)));
   for (const c of cites) stmts.push(db.prepare("INSERT INTO citation (key, path, line, package, title, declaration) VALUES (?, ?, ?, ?, ?, ?)")
     .bind(c.key, c.path, c.line, c.package || null, c.title ?? null, c.declaration ?? null));
   for (const u of uses) {

@@ -4,8 +4,9 @@ import { useReader } from "@civicsmith/intake-file-safety";
 import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import type { CarriageStated, Carried, ContainerCarried, Contents } from "../contract.ts";
-import { copyOf } from "./copies.ts";
+import type { CarriageStated, Carried, ContainerCarried, Contents, ToCover } from "../contract.ts";
+import { copyOf, isCoveredCopy } from "./copies.ts";
+import { coverDocument } from "./covering.ts";
 import { archivesOf, fileIs, isSupplied, lookAt } from "./kinds.ts";
 import { isMarkedSince, standsAt } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -19,6 +20,8 @@ type DocumentHolder = Extract<Holder, { is: "document" }>;
 
 // ---- the archive a document was cut from ----
 
+/** What a case covers in a document: `null` where nobody looked through it for that case. */
+type Covers = (document: Id<string>) => readonly ToCover[] | null;
 type WhyNot = Extract<ContainerCarried, { travels: false }>["why"];
 /** The documents an archive's files are, at any depth, as far as they are known, and whether they are all known. */
 type Inside = { readonly files: readonly Id<string>[]; readonly isAll: boolean };
@@ -93,11 +96,15 @@ const captureOf = (state: ContentState, document: string): Sha256Hex | null =>
   textOrNull<Sha256Hex>(state.row(sql`SELECT capture FROM ${COPY} WHERE document = ${document}`)?.capture);
 
 /** The archive a document was cut from, and whether it travels with it; `null` where it was cut from none. */
-async function containerOf(viewer: Viewer, document: Id<string>): Promise<ContainerCarried | null> {
+async function containerOf(
+  viewer: Viewer,
+  document: Id<string>,
+  covers: Covers | null,
+): Promise<ContainerCarried | null> {
   const { state } = viewer;
   let refused: WhyNot | null = null;
   for (const archive of archivesOf(state, document)) {
-    const why = await archiveRefused(viewer, archive);
+    const why = await archiveRefused(viewer, archive, covers);
     const capture = why === null ? (viewer.document(archive)?.capture ?? null) : null;
     if (capture !== null) return { travels: true, capture };
     refused ??= why ?? "contents_unknown";
@@ -105,7 +112,7 @@ async function containerOf(viewer: Viewer, document: Id<string>): Promise<Contai
   return refused === null ? null : { travels: false, why: refused };
 }
 
-async function archiveRefused(viewer: Viewer, archive: Id<string>): Promise<WhyNot | null> {
+async function archiveRefused(viewer: Viewer, archive: Id<string>, covers: Covers | null): Promise<WhyNot | null> {
   const { state } = viewer;
   if (isSupplied(state, archive)) return "not_fetched";
   const holder = viewer.document(archive);
@@ -113,12 +120,16 @@ async function archiveRefused(viewer: Viewer, archive: Id<string>): Promise<WhyN
   if (holder.heldFrom !== null) return "held";
   const { files, isAll } = await insideOf(viewer, archive);
   const why = filesRefused(state, archive, files);
-  return why === null && !isAll ? "contents_unknown" : why;
+  if (why !== null || !isAll) return why ?? "contents_unknown";
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  const covered = covers === null ? [] : files.filter((file) => fileIs(state, file) !== "archive").map(covers);
+  if (covered.includes(null)) return "holds_unlooked_through";
+  return covered.some((cover) => cover !== null && cover.length > 0) ? "holds_covered" : null;
 }
 
 // ---- how a document travels ----
 
-async function carriedOf(viewer: Viewer, holder: Holder): Promise<Carried | null> {
+async function carriedOf(viewer: Viewer, holder: Holder, covers: Covers | null = null): Promise<Carried | null> {
   if (holder.is === "observation") return { as: "whole", is: "observation" };
   const { state } = viewer;
   const { document, capture, heldFrom, useLimit } = holder;
@@ -128,13 +139,33 @@ async function carriedOf(viewer: Viewer, holder: Holder): Promise<Carried | null
   if (state.slots.rows?.holds(document)) return { as: "register_extract", useLimit };
   const is = await isA(viewer, holder);
   if (is === "photo") return carriedPhoto(state, holder);
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  if (is !== null && covers !== null) {
+    const cover = covers(document);
+    if (cover === null) return { as: "unchecked", is: "document" };
+    if (cover.length > 0) return coveredAs(viewer, document, cover);
+    if (is === "archive" && !isSupplied(state, document)) {
+      const why = await archiveRefused(viewer, document, covers);
+      if (why !== null) return { as: "cannot", is: "archive", why };
+    }
+  }
   if (is !== null && !isSupplied(state, document))
-    return { as: "whole", is: "document", container: await containerOf(viewer, document) };
+    return { as: "whole", is: "document", container: await containerOf(viewer, document, covers) };
   const copy = copyOf(state, document);
   if (copy?.is === "clean") return { as: "cleaned_copy", ...copy.copy };
   if (copy?.is === "cannot") return { as: "cannot", is: "member_document", why: copy.why };
   const use = viewer.use(document);
   return use?.use === "released" ? { as: "waiting", is: "member_document", since: use.since } : null;
+}
+
+/** As its covered copy, made now where it is not yet; one that can't be made now is waited for. */
+async function coveredAs({ state, ctx }: Viewer, document: Id<string>, cover: readonly ToCover[]): Promise<Carried> {
+  const handle: object = state;
+  const copy = await coverDocument(handle as Contents, ctx, document, cover);
+  if (copy.ok) return { as: "covered_copy", copy: copy.value };
+  return copy.code === "cover_refused" && copy.why !== undefined
+    ? { as: "cannot", is: "covered", why: copy.why }
+    : { as: "waiting", is: "covered" };
 }
 
 function carriedPhoto(state: ContentState, holder: DocumentHolder): Carried {
@@ -143,7 +174,7 @@ function carriedPhoto(state: ContentState, holder: DocumentHolder): Carried {
     case "held":
       return { as: "held", heldFrom: stands.heldFrom };
     case "unmarked":
-      return { as: "unchecked" };
+      return { as: "unchecked", is: "photo" };
     case "made":
       return { as: "photo_copy", copy: stands.copy };
     case "cannot":
@@ -171,12 +202,13 @@ export async function carry(
   contents: Contents,
   ctx: CallContext,
   documents: readonly Id<string>[],
+  covers: Covers,
 ): Promise<readonly (Carried | null)[]> {
   const viewer = new Viewer(ContentState.of(contents), ctx);
   const carried: (Carried | null)[] = [];
   for (const document of few(documents, "documents")) {
     const holder = viewer.holder(document);
-    carried.push(holder === null ? null : await carriedOf(viewer, holder));
+    carried.push(holder === null ? null : await carriedOf(viewer, holder, covers));
   }
   return carried;
 }
@@ -192,6 +224,8 @@ function isLapsed(state: ContentState, { document, copy, container }: CarriageSt
   const is = fileIs(state, document);
   if (is === null) return true;
   if (is === "photo" && isMarkedSince(state, document, since)) return true;
+  // A covered copy is of a file that never changes and of the places it was made of.
+  if (copy !== null && isCoveredCopy(state, document, copy)) return container !== null;
   if (is !== "photo" && !isSupplied(state, document))
     return copy !== null || (container !== null && !mayTravel(state, document, container));
   const stands = copyOf(state, document);

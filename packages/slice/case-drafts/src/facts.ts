@@ -8,6 +8,7 @@ import { type EditionRef, editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type Draft, endGrants, isSession, reach, readDraft, saidBy } from "./drafts.ts";
 import { wholeOf } from "./drawing.ts";
+import { keep } from "./keeping.ts";
 import { accept, refuse } from "./outcome.ts";
 import { leftOutWords, PARTS, partsOf } from "./parts.ts";
 import { standingReadings } from "./reads.ts";
@@ -51,6 +52,13 @@ export const nameDraft: typeof C.nameDraft = (drafts, tx, ctx, project, draft, s
   if (!isItsEdition(state, held, as)) return refuse("draft_stands_elsewhere");
   const joined = shelf.join(tx);
   const at = state.instant();
+  // A draft that loses its name to this one has no other tie to the case that a hold may be on.
+  for (const { draft: other } of runIn(
+    joined,
+    sql`SELECT draft FROM ${NAMING} WHERE project = ${project} AND (draft = ${held.id} OR (case_id = ${as.case} AND edition = ${as.edition}))`,
+  ))
+    if (namingOf(shelf, String(other), as) === null || other !== held.id)
+      keep(joined, shelf, String(other), ctx.caller);
   runIn(
     joined,
     sql`DELETE FROM ${NAMING} WHERE project = ${project} AND (draft = ${held.id} OR (case_id = ${as.case} AND edition = ${as.edition}))`,

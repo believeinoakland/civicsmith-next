@@ -1,7 +1,7 @@
 // The proceeding's facet, judgments' one table: registered and corrected by a member's act, every version kept, and
 // read with its label composed afresh, its caption withheld from a call that may not see it, its parties read from
 // organisations' lines and the judgments made in it read from the core.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, append, type Row, run, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
@@ -348,3 +348,13 @@ export async function proceedingsRun(
   const last = items.at(-1);
   return accept({ items, next: rows.length > limit && last !== undefined ? last.proceeding : null });
 }
+
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const proceedingsResting =
+  (judgments: C.Judgments) =>
+  (documents: readonly Id<string>[]): readonly Id<string>[] =>
+    JudgmentsState.of(judgments)
+      .rows(
+        sql`SELECT f.proceeding FROM ${FACET} f WHERE f.version = (SELECT MAX(g.version) FROM ${FACET} g WHERE g.proceeding = f.proceeding) AND json_extract(f.caption, '$.document') IN (SELECT value FROM json_each(${JSON.stringify(documents)})) ORDER BY f.proceeding`,
+      )
+      .map((row) => text(row.proceeding) as Id<string>);

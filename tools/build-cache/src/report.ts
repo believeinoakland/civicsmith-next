@@ -7,7 +7,7 @@ export type Summary = {
     readonly hash: string;
     readonly command: string;
     readonly logFile: string;
-    readonly cache: { readonly status: string; readonly source?: string };
+    readonly cache: { readonly status: string };
     readonly execution?: { readonly startTime: number; readonly endTime: number; readonly exitCode: number | null };
   }[];
   readonly execution: { readonly startTime: number; readonly endTime: number };
@@ -20,26 +20,46 @@ const LINES = 150;
 
 const seconds = ({ execution }: Task): number =>
   execution === undefined ? 0 : (execution.endTime - execution.startTime) / 1000;
-const isWork = ({ command }: Task): boolean => command !== "" && command !== "<NONEXISTENT>";
+/** Whether a task runs anything, unlike `code`. */
+export const isWork = ({ command }: Pick<Task, "command">): boolean => command !== "" && command !== "<NONEXISTENT>";
 const failed = ({ cache, execution }: Task): boolean =>
   cache.status !== "HIT" && execution !== undefined && execution.exitCode !== 0;
 
-export function totalsOf(summary: Summary, code: number): string[] {
+/** How a run ended: Turborepo's exit code, how many tasks it was to run, the hashes found among this machine's own
+ *  passes, and the signal that stopped it, if one did. */
+export type Ending = {
+  readonly code: number;
+  readonly planned: number;
+  readonly fromMachine: ReadonlySet<string>;
+  readonly signal: string | null;
+};
+
+/** The exit code of a run. Turborepo leaves the tasks it was made to stop out of its summary and exits 0. */
+export function codeOf(summary: Summary | null, { code, planned, signal }: Ending): number {
+  if (signal !== null) return signal === "SIGINT" ? 130 : 143;
+  const reached = summary?.tasks.filter((task) => isWork(task) && (task.cache.status === "HIT" || task.execution));
+  return code === 0 && (reached?.length ?? 0) < planned ? 1 : code;
+}
+
+export function totalsOf(summary: Summary, ending: Ending): string[] {
   const tasks = summary.tasks.filter(isWork);
   const hits = tasks.filter(({ cache }) => cache.status === "HIT");
-  const shared = hits.filter(({ cache }) => cache.source === "REMOTE").length;
+  const shared = hits.filter(({ hash }) => !ending.fromMachine.has(hash)).length;
   const ran = tasks.filter(({ cache, execution }) => cache.status !== "HIT" && execution !== undefined);
   const failures = ran.filter(failed);
-  const notRun = tasks.length - hits.length - ran.length;
+  const code = codeOf(summary, ending);
+  const all = Math.max(ending.planned, tasks.length);
+  const said = ending.signal !== null ? `CUT OFF by ${ending.signal}` : code === 0 ? "Passed" : "FAILED";
+  const notRun = all - hits.length - ran.length;
   const minutes = (summary.execution.endTime - summary.execution.startTime) / 60_000;
   const slowest = ran
     .filter((task) => seconds(task) >= 10)
     .sort((a, b) => seconds(b) - seconds(a))
     .slice(0, SLOWEST);
   return [
-    `${code === 0 ? "Passed" : "FAILED"}: ${tasks.length} ${tasks.length === 1 ? "task" : "tasks"} in ${minutes.toFixed(1)} minutes`,
+    `${said}: ${all} ${all === 1 ? "task" : "tasks"} in ${minutes.toFixed(1)} minutes`,
     `  ${hits.length} had passed before (${shared} from the shared cache, ${hits.length - shared} from this machine's)`,
-    `  ${ran.length} ran, ${failures.length} failed${notRun > 0 ? `, ${notRun} not reached` : ""}`,
+    `  ${ran.length} ran, ${failures.length} failed${notRun > 0 ? `, ${notRun} not reached or not finished` : ""}`,
     ...failures.map((task) => `  failed: ${task.taskId}`),
     ...(slowest.length > 0
       ? [`  slowest: ${slowest.map((task) => `${task.taskId} ${Math.round(seconds(task))} s`).join(", ")}`]

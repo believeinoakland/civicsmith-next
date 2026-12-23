@@ -226,7 +226,7 @@ function sayUnconfirmed(say: Say, one: Unconfirmed): string {
       });
     case "register_file_not_compared":
       // The line is the file's own, counted from one already.
-      return say("unconfirmed.register_file_not_compared", one);
+      return say("unconfirmed.register_file_not_compared", { material: one.material, line: one.line });
     default: {
       const values: Record<string, string | number> = {};
       for (const [name, value] of Object.entries(one) as [string, string | number][])

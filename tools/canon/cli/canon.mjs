@@ -35,8 +35,9 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
   answer <question> <file> [--folded]
   applied <question> <change>   mark an answered question as applied by that change
   cites <key>              code and tests that cite the key (from this repository)
-  sync-cites [--since <sha>]   send the packages' citations and uses to the canon (CI): only the packages
-                           changed since <sha>, or every package without it
+  sync-cites [--since <sha>] [--from <package>]   send the packages' citations and uses to the canon (CI):
+                           only the packages changed since <sha>, or every package without it; --from takes
+                           up a sending that broke off, at the package it named
   stale <package>  [--local]   citations whose title differs from the entry's current title (--local: this
                            checkout's, for an unmerged branch)
   uses <package> [<item>]  who uses the package's contract items, or one of them, and where
@@ -73,6 +74,12 @@ export const CITE_RE = /\bcanon[: ]+([0-9a-hjkmnp-tv-z]{6})\b/g;
 // The Worker binds one value for each key it is asked the title of, and D1 refuses a query of more than 100.
 const TITLES_AT_ONCE = 100;
 const SHOWN_AT_ONCE = 20;
+
+// The Worker writes what one request brings in one D1 batch, which D1 refuses above 32 MiB, each row's statement
+// counted, and binds one value for each package. So citations and uses go in parts of whole packages, well below both.
+const PART_BYTES = 1 << 20;
+const PART_PACKAGES = 90;
+const PART_TRIES = 3;
 
 function parseArgs(argv) {
   const out = { _: [], as: "builder", json: false };
@@ -115,11 +122,16 @@ async function call(send, base, token, who, method, path, body) {
   });
   const unreached = (why) => Object.assign(new Error(`the canon can't be reached: ${why}`), { exitCode: UNREACHED });
   const res = await send(req).catch((e) => { throw unreached(e.cause?.message ?? e.message); });
-  const data = await res.json().catch(() => { throw unreached(`it answered ${res.status} and no JSON`); });
-  if (!res.ok) {
-    const err = new Error(data.error || res.statusText);
-    err.details = data.details;
-    if (res.status >= 500) err.exitCode = UNREACHED;
+  const text = await res.text().catch((e) => { throw unreached(e.cause?.message ?? e.message); });
+  let data = null;
+  // Cloudflare itself answers in text or HTML, as when the Worker is stopped for its time or memory.
+  try { data = JSON.parse(text); } catch { /* told below */ }
+  if (!res.ok || data === null) {
+    const said = data ? [data.error || res.statusText, data.detail].filter(Boolean).join(": ") : `not an answer of the canon: ${text.slice(0, 300)}`;
+    const err = new Error(res.status >= 500 || !data ? `${said} (${method} ${path.split("?")[0]}, HTTP ${res.status})` : said);
+    err.details = data?.details;
+    err.refused = res.status >= 400 && res.status < 500;
+    if (res.status >= 500 || !data) err.exitCode = UNREACHED;
     throw err;
   }
   return data;
@@ -151,6 +163,39 @@ export function packageOf(path, pkgs) {
   if (!m) return null;
   const p = pkgs.find((e) => e.title.startsWith("`" + m[1] + "/" + m[2] + "`"));
   return p ? p.key : null;
+}
+
+// What an extraction found, in parts of whole packages, each small enough for one request, in the packages' order.
+export function partsOf({ citations, uses, packages }) {
+  const of = new Map(packages.map((p) => [p, { packages: [p], citations: [], uses: [] }]));
+  for (const c of citations) of.get(c.package).citations.push(c);
+  for (const u of uses) of.get(u.package).uses.push(u);
+  const parts = [];
+  let last = null, size = 0;
+  for (const one of of.values()) {
+    const bytes = Buffer.byteLength(JSON.stringify(one));
+    if (last && size + bytes <= PART_BYTES && last.packages.length < PART_PACKAGES) {
+      last.packages.push(...one.packages);
+      for (const c of one.citations) last.citations.push(c);
+      for (const u of one.uses) last.uses.push(u);
+      size += bytes;
+    } else {
+      parts.push(last = one);
+      size = bytes;
+    }
+  }
+  return parts;
+}
+
+// Each part replaces its packages' rows whole, so one that failed is sent again as it is. One the canon refuses is not.
+async function sendPart(api, part, wait = 2000) {
+  for (let n = 1; ; n++) {
+    try { return await api("POST", "/api/citations", part); } catch (e) {
+      if (e.refused || n === PART_TRIES) throw e;
+      console.error(`canon: ${e.message}; trying again`);
+      await new Promise((done) => setTimeout(done, wait * n));
+    }
+  }
 }
 
 const FIELDS = ["title", "kind", "standing", "status", "why", "body"];
@@ -320,15 +365,35 @@ async function main() {
     case "cites": return print(scanCitations().filter((c) => c.key === rest[0]), (d) => d.map((c) => `${c.path}:${c.line}`).join("\n") || "(not cited)");
     case "sync-cites": {
       // Item 139: incremental by package. With --since, only the packages changed since that commit are
-      // extracted and replaced (a package removed is emptied); without it, the whole index is replaced.
+      // extracted and replaced (a package removed is emptied); without it, every package is, and then the rows
+      // of any package no longer there are removed.
       const { extract, fsSource } = await extraction();
       const pkgs = await api("GET", "/api/packages");
       const dirs = args.since ? await changedDirs(args.since, "HEAD") : null;
       if (dirs && !dirs.length) return print({ citations: 0, uses: 0, packages: 0 }, () => "no package changed");
       const x = extract(fsSource(git("rev-parse", "--show-toplevel")), (p) => packageOf(p, pkgs), dirs);
       for (const d of x.unmapped) console.error(`canon: ${d} has no package entry; its citations are not sent`);
-      const body = { citations: x.citations, uses: x.uses, ...(dirs ? { packages: x.packages } : {}) };
-      return print(await api("POST", "/api/citations", body), (d) => `${d.citations} citations and ${d.uses} uses${d.packages === null ? " (the whole index)" : ` in ${d.packages} packages`}; not current: ${d.not_current.join(", ") || "none"}`);
+      const from = args.from ? x.packages.indexOf(packageArg(args.from, pkgs)) : 0;
+      if (from < 0) throw new Error(`${args.from} is not among the packages to send`);
+      const going = new Set(x.packages.slice(from));
+      const parts = partsOf({ citations: x.citations.filter((c) => going.has(c.package)), uses: x.uses.filter((u) => going.has(u.package)), packages: [...going] });
+      if (!dirs) parts.push({ packages: [], citations: [], uses: [], keep: x.packages });
+      const sent = { citations: 0, uses: 0, packages: dirs ? 0 : null, not_current: [] };
+      let done = from;
+      for (const part of parts) {
+        let r;
+        try { r = await sendPart(api, part); } catch (e) {
+          const at = pkgs.find((p) => p.key === (part.packages[0] ?? x.packages.at(-1)));
+          const again = at ? `; take it up again with: sync-cites${args.since ? ` --since ${args.since}` : ""} --from ${at.title.match(/^`([^`]+)`/)?.[1] ?? at.key}` : "";
+          throw new Error(`${e.message}\n  ${done} of ${x.packages.length} packages were sent${again}`, { cause: e });
+        }
+        done += part.packages.length;
+        sent.citations += r.citations;
+        sent.uses += r.uses;
+        if (dirs) sent.packages += r.packages;
+        sent.not_current = r.not_current;
+      }
+      return print(sent, (d) => `${d.citations} citations and ${d.uses} uses${d.packages === null ? " (the whole index)" : ` in ${d.packages} packages`}; not current: ${d.not_current.join(", ") || "none"}`);
     }
     case "stale": {
       const pkgs = await api("GET", "/api/packages"), pkg = packageArg(rest[0], pkgs);

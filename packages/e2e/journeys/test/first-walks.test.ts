@@ -169,11 +169,27 @@ test("a team's first days, over the whole program", async (t) => {
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   await t.test(
-    "a document is not limited afterward while some packages can't say what of theirs rests on it",
+    "a document is limited afterward to its member's project once nothing outside rests on it, and others lose it",
     async () => {
+      const told = await given(ann, "The clerk says that the lease was sold twice.\n", "told.txt");
       const { project } = await ann.does<{ project: string }>("create_project", { name: "Pier 7", sight: null });
-      const asked = { documents: [document], projects: [project], reason: "It was given in confidence." };
+      const asked = { documents: [told], projects: [project], reason: "It was given in confidence." };
+      const entity = (kind: string, label: string) =>
+        fay.does<{ entity: string }>("create_entity", { kind, label, aliases: [] });
+      const [from, to] = [await entity("person", "Dana Ruiz"), await entity("body", "The harbor board")];
+      const { relation } = await fay.does<{ relation: string }>("declare_relation", {
+        from: from.entity,
+        to: to.entity,
+        kind: "member_of",
+        justification: "The clerk names her.",
+        cites: { document: told, extent: { kind: "document", ref: "the whole document" } },
+      });
       assert.equal(await ann.refused("limit_to_projects", asked), "rests_elsewhere");
+      await fay.does("withdraw_relation", { relation, reason: "Another of the name." });
+      await fay.does("text_of", { document: told });
+      await ann.does("limit_to_projects", asked);
+      assert.equal(await fay.refused("text_of", { document: told }), "document_unknown");
+      await ann.does("text_of", { document: told });
     },
   );
 

@@ -185,7 +185,9 @@ export const documentWordUses = Object.freeze({
   financial_words: Object.freeze(["caption"] as const),
   // A register page: the page's title as a sign-in, error or search page; a row's sealing statement (unsealed, sealed,
   // under seal, a request to seal, and leave granted); a fee's purchase word; the register's heading, its parties'
-  // heading and the heads of its columns; the page's own field labels; and the words of its pagination.
+  // heading and the heads of its columns; the page's own field labels; the words of its pagination; and what an entry
+  // of it is, a filing, an order or a hearing, tested on the kind the register writes for it, or on its text where it
+  // writes none.
   register_words: Object.freeze([
     "sign_in",
     "error",
@@ -218,6 +220,9 @@ export const documentWordUses = Object.freeze({
     "assigned",
     "page",
     "page_of",
+    "entry_filing",
+    "entry_order",
+    "entry_hearing",
   ] as const),
 } as const);
 

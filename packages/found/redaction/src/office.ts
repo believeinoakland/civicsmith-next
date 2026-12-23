@@ -372,7 +372,7 @@ export async function redactOffice(
 }
 
 // The pictures of the copy that no place named: words in one are not read here.
-const unreadPictures = ({ structure: { images } }: Reading, black: ReadonlySet<string>): readonly Extent[] =>
+export const unreadPictures = ({ structure: { images } }: Reading, black: ReadonlySet<string>): readonly Extent[] =>
   images === null
     ? [{ kind: "document", ref: "document" }]
     : images.filter((i) => !black.has(i.part)).map(({ ref, part }) => ({ kind: "image", ref, part }));

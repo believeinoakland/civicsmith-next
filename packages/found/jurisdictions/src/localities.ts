@@ -1,9 +1,11 @@
 // Where an address is, told from what a view holds and from nothing outside: its town, its postal code, and the
 // neighborhood and council district its address point stands in. A point is found by its street and number, and an area
-// by whether the point stands inside it. What cannot be told is undetermined, with why.
-import type { AddressGiven, AreaRead, AreaUntold, LanguageWordKind, Locality, View } from "../contract.ts";
+// by whether the point stands inside it; or both are told already in a table of the town's addresses. What cannot be told
+// is undetermined, with why.
+import type { AddressGiven, AreaMap, AreaRead, AreaUntold, LanguageWordKind, Locality, View } from "../contract.ts";
 import { compile, isObj, isStr, type Raw } from "./checks.ts";
 import { languageWords } from "./languages/words.ts";
+import { placesTogether, type TablePlace, tableNamed, tableReader } from "./places/table.ts";
 
 /** The marks written for a hyphen or a dash, as they stand inside a character class. */
 export const DASHES = "-\u2010\u2011\u2012\u2013\u2014\u2212";
@@ -12,16 +14,20 @@ const ADDRESS_MOST = 1000;
 
 type Point = readonly [x: number, y: number];
 type Area = { readonly name: string; readonly rings: readonly (readonly Point[])[] };
-type Areas = { readonly areas: readonly Area[]; readonly basis: string };
+type Areas = { readonly areas: readonly Area[]; readonly map: AreaMap; readonly basis: string };
 type Numbers = ReadonlyMap<string, readonly Point[]>;
 
-/** One town as it is read: a street's address points are read when one of its addresses is first asked for. */
+/** One town as it is read: a street's addresses are read when one of them is first asked for. A town whose addresses
+ *  stand in a table has no points, and its areas have no lines. */
 type Town = {
   readonly name: string;
   readonly neighborhoods: Areas | null;
   readonly districts: Areas | null;
   readonly pointsBasis: string | null;
   readonly numbersOn: (street: string) => Numbers | null;
+  readonly tableOn: ((street: string) => ReadonlyMap<string, TablePlace> | null) | null;
+  /** The postal codes the addresses of its table have, or null with no table. */
+  readonly postalCodes: ReadonlySet<string> | null;
 };
 
 const pointRe = /^(-?\d{1,3}(?:\.\d+)?) (-?\d{1,2}(?:\.\d+)?)$/;
@@ -92,6 +98,7 @@ const areasOf = (given: Raw): Areas | null =>
   isObj(given)
     ? {
         basis: String(given.basis ?? ""),
+        map: { title: String(given.title ?? ""), publisher: String(given.publisher ?? "") },
         areas: listOf(given.areas).map((a) => ({
           name: String(a.name),
           rings: listOf(a.rings).map((r) => ringOf(r) ?? []),
@@ -111,6 +118,12 @@ function isInside([x, y]: Point, { rings }: Area): boolean {
   return inside;
 }
 
+const areaNamed = (name: string, { map, basis }: Areas, pointsBasis: string): AreaRead => ({
+  name,
+  map,
+  basis: [basis, pointsBasis],
+});
+
 function areaAt(areas: Areas, pointsBasis: string, points: readonly Point[]): AreaRead {
   const names = new Set<string | null>();
   for (const point of points) {
@@ -120,7 +133,7 @@ function areaAt(areas: Areas, pointsBasis: string, points: readonly Point[]): Ar
   }
   const [name] = names;
   if (names.size !== 1 || name === undefined) return { undetermined: "areas_disagree" };
-  return name === null ? { undetermined: "outside_areas" } : { name, basis: [areas.basis, pointsBasis] };
+  return name === null ? { undetermined: "outside_areas" } : areaNamed(name, areas, pointsBasis);
 }
 
 // ---- an address read ----
@@ -165,6 +178,14 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
     for (const name of [given.town, ...listOf(given.also)]) towns.set(key(String(name)), town);
   }
   const longestTown = Math.max(0, ...[...towns.keys()].map((name) => name.split(" ").length));
+  /** Where a town the view holds begins at the end of some words, or -1. An address that begins with its number has
+   *  that and a street before any town. */
+  const townFrom = (words: readonly string[]): number => {
+    const least = /^\d/.test(words[0] ?? "") ? 2 : 0;
+    for (let at = Math.max(least, words.length - longestTown); at < words.length; at++)
+      if (towns.has(key(words.slice(at).join(" ")))) return at;
+    return -1;
+  };
   const atEnd = (p: unknown): RegExp | null => {
     const re = compile(p);
     return re && new RegExp(`(?:^|\\s)(?:${re.source})$`, re.flags);
@@ -181,7 +202,9 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
     "i",
   );
   const noTown = new RegExp(`^(?:${wordPiece(view, "not_town_words", "address_unit_words")}\\s*)+$`, "i");
-  const endsAsStreet = (written: string): boolean => streetWord.test(written.slice(written.lastIndexOf(" ") + 1));
+  /** Whether a word is one of a street, as the language writes it or as the form of the place shortens it. */
+  const isStreetWord = (word: string): boolean => streetWord.test(word) || streetWord.test(key(word));
+  const endsAsStreet = (written: string): boolean => isStreetWord(written.slice(written.lastIndexOf(" ") + 1));
   const beginsAsNumber = new RegExp(`^(?:\\d|${wordPiece(view, "numbers")}\\s)`, "i");
   const isOfStreet = (piece: string): boolean => beginsAsNumber.test(piece) || endsAsStreet(piece) || unit.test(piece);
 
@@ -222,6 +245,11 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
       const m = code ?? own ?? other;
       if (!m) break;
       const rest = last.slice(0, m.index).trim();
+      // The letters of a state that are a street's own word too ("12 Oak Ct"), where nothing before them is one, nor a
+      // town the view holds.
+      const words = rest.split(" ");
+      if (other && /^\d/.test(last) && endsAsStreet(last) && !words.slice(2).some(isStreetWord) && townFrom(words) < 0)
+        break;
       // A state's name that would leave no town is the town's own: "New York, NY".
       if (
         other &&
@@ -247,9 +275,8 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
   ): { readonly street: string | null; readonly town: string | null } {
     const words = written.split(" ");
     const isNumbered = /^\d/.test(written);
-    for (let at = Math.max(0, words.length - longestTown); at < words.length; at++)
-      if (towns.has(key(words.slice(at).join(" "))) && !(isNumbered && at < 2))
-        return { street: words.slice(0, at).join(" ") || null, town: words.slice(at).join(" ") };
+    const from = townFrom(words);
+    if (from >= 0) return { street: words.slice(0, from).join(" ") || null, town: words.slice(from).join(" ") };
     if (!isNumbered) return { street: null, town: isMarked ? written : null };
     const street = words.findLastIndex((word, at) => at > 1 && streetWord.test(word));
     if (street < 0 || !isMarked) return { street: written, town: null };
@@ -307,9 +334,13 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
     };
   }
 
-  /** The points of the address on the street that its words begin with, where nothing but a unit follows. An address of
-   *  two numbers stands at both. A number is never read as another: neither its letter nor its fraction is passed over. */
-  function pointsAt(town: Town, street: string): readonly Point[] | "no_street" | "address_not_found" {
+  /** What `on` holds for the address on the street that its words begin with, where nothing but a unit follows. An
+   *  address of two numbers stands at both. A number is never read as another: neither its letter nor its fraction is
+   *  passed over. */
+  function heldAt<T>(
+    on: (street: string) => ReadonlyMap<string, T> | null,
+    street: string,
+  ): readonly T[] | "no_street" | "address_not_found" {
     const m = houseRe.exec(street.trim());
     if (!m?.[1] || !m[5] || street.length > ADDRESS_MOST) return "no_street";
     const letter = m[3] ?? "";
@@ -317,11 +348,11 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
     if (m[4] !== undefined) return "address_not_found";
     const words = m[5].split(/[\s,]+/).filter(Boolean);
     for (let n = words.length; n > 0; n--) {
-      const numbers = town.numbersOn(key(words.slice(0, n).join(" ")));
+      const numbers = on(key(words.slice(0, n).join(" ")));
       const rest = words.slice(n).join(" ");
       if (numbers === null || (rest !== "" && !unit.test(rest))) continue;
-      const points = asked.map((number) => numbers.get(number));
-      return points.every((at) => at !== undefined) ? points.flat() : "address_not_found";
+      const found = asked.map((number) => numbers.get(number)).filter((one) => one !== undefined);
+      return found.length === asked.length ? found : "address_not_found";
     }
     return "address_not_found";
   }
@@ -340,12 +371,31 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
     });
     if (town === null) return untold("town_unknown");
     if (held === undefined) return untold("not_held");
-    const at =
-      said.street === null ? "no_street" : held.pointsBasis === null ? "not_held" : pointsAt(held, said.street);
-    if (typeof at === "string") return untold(at);
+    // A code no address of the town has is another town's of the same name, or a mistake that can't be told from one.
+    if (postalCode !== null && held.postalCodes?.has(postalCode) === false) return untold("not_held");
+    if (said.street === null) return untold("no_street");
+    if (held.pointsBasis === null) return untold("not_held");
+    const { neighborhoods, districts, pointsBasis } = held;
+    if (held.tableOn !== null) {
+      const places = heldAt(held.tableOn, said.street);
+      if (typeof places === "string") return untold(places);
+      const place = placesTogether(places);
+      const told = (areas: Areas | null, one: TablePlace["district"]): AreaRead => {
+        if (areas === null) return { undetermined: "not_held" };
+        return "name" in one ? areaNamed(one.name, areas, pointsBasis) : one;
+      };
+      return {
+        town,
+        postalCode,
+        neighborhood: told(neighborhoods, place.neighborhood),
+        district: told(districts, place.district),
+      };
+    }
+    const points = heldAt(held.numbersOn, said.street);
+    if (typeof points === "string") return untold(points);
     const read = (areas: Areas | null): AreaRead =>
-      areas === null ? { undetermined: "not_held" } : areaAt(areas, held.pointsBasis ?? "", at);
-    return { town, postalCode, neighborhood: read(held.neighborhoods), district: read(held.districts) };
+      areas === null ? { undetermined: "not_held" } : areaAt(areas, pointsBasis, points.flat());
+    return { town, postalCode, neighborhood: read(neighborhoods), district: read(districts) };
   };
 }
 
@@ -353,10 +403,20 @@ function townOf(given: Raw, key: (written: string) => string): Town {
   const streets = new Map<string, unknown[]>();
   for (const s of listOf(given.points?.streets)) streets.set(key(s.name), [...(streets.get(key(s.name)) ?? []), s.at]);
   const read = new Map<string, Numbers>();
+  const table = tableNamed(given.table);
+  let tableOn: ReturnType<typeof tableReader> | null = null;
   return {
     name: String(given.town),
     neighborhoods: areasOf(given.neighborhoods),
     districts: areasOf(given.districts),
+    // A table is opened for the first address of its town alone: most views are asked of none.
+    tableOn:
+      table &&
+      ((street) => {
+        tableOn ??= tableReader(table, key);
+        return tableOn(street);
+      }),
+    postalCodes: table && new Set(table.postalCodes),
     pointsBasis: isObj(given.points) ? String(given.points.basis ?? "") : null,
     numbersOn: (street) => {
       const kept = read.get(street);
@@ -396,6 +456,14 @@ export function addressFormFaults(f: Raw, fault: Fault): void {
       if (!ok) fault(`same_words[${i}]`);
       else for (const w of same) seen.add(w);
     });
+}
+
+/** The faults of what says whose map or list a town's areas or points are, and under what license, which is `null` where
+ *  its publisher states none. */
+// canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
+export function sourceFaults(given: Raw, fault: Fault): void {
+  for (const field of ["title", "publisher"]) if (!isStr(given[field])) fault(field);
+  if (given.license !== null && !isStr(given.license)) fault("license");
 }
 
 /** The faults of a set of areas' own fields. */

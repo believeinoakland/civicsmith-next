@@ -22,6 +22,7 @@ import { EDITS, type Reached, reach, touch } from "./drafts.ts";
 import { beginDrawing, draw } from "./drawing.ts";
 import { grantRow } from "./grants.ts";
 import { citesIn, heldProposal } from "./held-proposals.ts";
+import { dropKept, keptOfPart, keptVersion } from "./keeping.ts";
 import { DRAFT_LIMITS, DRAFTS_PAGE_MAX } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { newStamp, partsOf, putPart, wordsKeyed } from "./parts.ts";
@@ -34,6 +35,7 @@ import {
   DECIDED_WORDS,
   EXPUNGING,
   GRANT,
+  KEPT_WORDS,
   PART_WORDS,
   PROPOSAL,
   PROPOSAL_WORDS,
@@ -105,14 +107,26 @@ function goingAt(ctx: CallContext, { shelf, draft }: Reached, place: C.ExpungedP
     case "part": {
       const { part } = place;
       const held = partsOf(shelf, draft.id)[part];
-      if (held.words === null) return [];
+      const kept = keptOfPart(shelf, draft.id, part).map((version) => keptGoing(shelf, version));
+      if (held.words === null) return kept;
       const mark = (tx: Transaction, removed: Removed) =>
         putPart(tx, shelf, draft.id, part, { ...held, words: null, removed, stamp: newStamp(shelf), began: null });
       const words = { table: PART_WORDS, key: wordsKeyed(shelf, draft.id, part), item: null, mark };
-      return part === "account" ? [words, ...flagsOf(ctx, shelf, draft.id)] : [words];
+      return part === "account" ? [words, ...kept, ...flagsOf(ctx, shelf, draft.id)] : [words, ...kept];
     }
+    case "kept_version":
+      return keptVersion(shelf, draft.id, place.version) === null ? [] : [keptGoing(shelf, place.version)];
   }
 }
+
+/** A version kept under a hold, which goes whole. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+const keptGoing = (shelf: Shelf, version: string): Going => ({
+  table: KEPT_WORDS,
+  key: { project: shelf.project, owner: version },
+  item: null,
+  mark: (tx) => dropKept(tx, shelf, version),
+});
 
 /** Every proposal that flags sentences of the account, open or decided: with the account gone each names a sentence that
  *  is not there, and says why in words that may repeat it. */

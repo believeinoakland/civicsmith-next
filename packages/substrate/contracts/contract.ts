@@ -21,7 +21,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
+import type { BundleType, RecordHold, RestingReader } from "@civicsmith/kernel-record";
 import type {
   Actor,
   Clock,
@@ -61,6 +61,7 @@ import {
   CONTRACTS_LOOK_MAX as CONTRACTS_LOOK_MAXImpl,
 } from "./src/find.ts";
 import { CONTRACTS_READINGS as CONTRACTS_READINGSImpl } from "./src/readings.ts";
+import { contractsResting as contractsRestingImpl } from "./src/resting.ts";
 import {
   clauseAt as clauseAtImpl,
   periodOf as periodOfImpl,
@@ -611,3 +612,17 @@ export const debtService: Op<
   ArgumentsMalformed | NotAContract | RecordAbsent | NotADebtInstrument | MoneyUnread | ForeignCode,
   "look"
 > = debtServiceImpl;
+
+// ---- limiting a document afterward ----
+
+/** Takes the handle and a function that gives the scheduler's own context, and returns the reader by which is told what
+ *  here rests on documents that are about to be limited to some projects, by no edge of the record: each contract whose
+ *  record names one of them, by the id of the bundle that holds it: in the text of any version of its terms, within which
+ *  every clause lies, or as what amended it. A contract's record is seen by its entity, so it is seen still once such a
+ *  document is not, without what was read there. A subcontract's join is seen only with the document stating it, so it
+ *  goes with that and is not told. The context, which sees the whole record, only reads the files that name them. The
+ *  composition root gives the reader to `intake/capture`'s `registerRestingReader`, and names this package among
+ *  `CaptureStart.resting`. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const contractsResting: (contracts: Contracts, whole: () => CallContext) => RestingReader = contractsRestingImpl;

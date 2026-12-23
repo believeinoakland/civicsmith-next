@@ -63,7 +63,7 @@ const isRange = (source: Source): source is RangeSource =>
   !(source instanceof ArrayBuffer) &&
   typeof (source as RangeSource)?.read === "function";
 
-async function bytesOf(source: Source): Promise<Uint8Array> {
+export async function bytesOf(source: Source): Promise<Uint8Array> {
   if (isRange(source)) {
     const size = source.size;
     if (!Number.isSafeInteger(size) || size < 0) throw unreadable("source");
@@ -91,7 +91,7 @@ function held(input: unknown): Uint8Array | null {
 
 const NOT_COPIED = new Set(["doc", "xls", "zip"]);
 
-async function formatOf(
+export async function formatOf(
   bytes: Uint8Array,
   declared: string | null,
 ): Promise<{ format: RedactableFormat; mediaType: string; charset: string | null }> {

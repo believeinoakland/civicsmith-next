@@ -6,6 +6,7 @@ import {
   documentOutside,
   type KeptOnDocuments,
   type LimitAsked,
+  type OutsideReader,
   outsideTogether,
   type RestingReader,
   restingOutside,
@@ -52,6 +53,29 @@ function restsOn(
   if (source.kind === "dependency") on.push("apart");
   return on;
 }
+
+/** How what rests on all of these stands, `null` where that turns on one that can't be told. */
+function togetherTold(on: readonly (StandsOutside | null)[]): StandsOutside | null {
+  const told = on.filter((one) => one !== null);
+  const stands = outsideTogether(told);
+  return stands === "goes" || stands === "hidden" || told.length === on.length ? stands : null;
+}
+
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const dutiesOutside =
+  (obligations: Obligations, whole: () => CallContext): OutsideReader =>
+  (asked) => {
+    const state = ObligationsState.of(obligations);
+    const ctx = whole();
+    const bundle = documentOutside(state.record, asked);
+    const fact = factsOutside(state.money, whole, asked);
+    return (id) => {
+      const versions = state.rows(sql`SELECT fields FROM ${VERSION} WHERE obligation = ${id}`);
+      return togetherTold(
+        versions.flatMap((row) => restsOn(state, ctx, json<ObligationFields>(row.fields), bundle, fact)),
+      );
+    };
+  };
 
 /** The match that governs each occurrence of each obligation, by the events and money facts it names. */
 const matches = (state: ObligationsState): readonly Row[] =>

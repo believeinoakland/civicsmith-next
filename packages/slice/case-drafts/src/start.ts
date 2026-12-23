@@ -16,6 +16,7 @@ import { EDITS, ENDS, entered, isSession, RESUMES, standing, WRITES, whereHeld }
 import { expungeRun } from "./expunge.ts";
 import { GRANTS, grantRow, grantRun, grantsRun, revokeRun } from "./grants.ts";
 import { producer } from "./items.ts";
+import { keptRun } from "./keeping.ts";
 import { READING_BOUNDS } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import * as P from "./proposals.ts";
@@ -99,6 +100,7 @@ export const startCaseDrafts: typeof C.startCaseDrafts = (start) => {
     provide(D.takeUpDraft, PARSE.takeUpDraft, takeUpRun, standing(state, RESUMES)),
     provide(D.drafts, PARSE.drafts, listRun),
     provide(D.readDraft, PARSE.readDraft, readRun),
+    provide(D.keptVersions, PARSE.keptVersions, keptRun),
     provide(D.readReviewCopy, PARSE.readReviewCopy, readCopyRun),
     provide(D.exportReviewCopy, PARSE.exportReviewCopy, exportRun),
     provide(D.grantReview, PARSE.grantReview, grantRun, standing(state, GRANTS)),

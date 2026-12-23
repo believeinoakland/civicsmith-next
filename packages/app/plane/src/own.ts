@@ -177,11 +177,16 @@ export const READINGS: readonly OwnerReadings[] = [
 
 /** The packages that say what of theirs rests on a document about to be limited to some projects. */
 export const RESTING: readonly Declared[] = [
+  ENTITIES_PACKAGE,
+  TIES_PACKAGE,
   TIME_PACKAGE,
   MONEY_PACKAGE,
   ORGANISATIONS_PACKAGE,
   NORMS_PACKAGE,
+  JUDGMENTS_PACKAGE,
+  CONTRACTS_PACKAGE,
   OBLIGATIONS_PACKAGE,
+  ANALYSIS_PACKAGE,
   PUBLICATION_PACKAGE,
   OPERATIONS_PACKAGE,
   FOLLOWING_PACKAGE,
@@ -192,15 +197,6 @@ export const RESTING: readonly Declared[] = [
   IMPORT_PACKAGE,
   DOCKET_PACKAGE,
   CASE_DRAFTS_PACKAGE,
-];
-
-/** Those whose tables name documents and that offer no reader. While one is here capture limits no open document to
- *  projects, and says so, since what rests on it there would be left standing with no word. */
-export const RESTING_UNREAD: readonly Declared[] = [
-  ENTITIES_PACKAGE,
-  TIES_PACKAGE,
-  CONTRACTS_PACKAGE,
-  ANALYSIS_PACKAGE,
 ];
 
 /** The root's own name to the record, through which it reads whether a document is held and seen. It keeps nothing. */

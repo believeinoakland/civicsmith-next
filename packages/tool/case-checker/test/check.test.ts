@@ -39,6 +39,7 @@ import {
   legOn,
   MINUTES,
   MINUTES_ID,
+  MINUTES_TEXT,
   material,
   minutes,
   OPTIONS,
@@ -487,6 +488,40 @@ test("a case with an unnamed source recreates, its file its own copy, and an ear
     [told],
   );
   assert.ok(!(await on("none")).unconfirmed.some(({ code }) => code === told.code));
+});
+
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("a document with something covered is held to its copy and that copy's own text, under a fingerprint that is sealed", async () => {
+  const on = (over: object = {}) =>
+    checkOf(
+      caseOf({
+        materials: [
+          minutes(),
+          leaseDocument({
+            travels: { as: "covered_copy", copy: PHOTO_COPY, covered: ["home_address"], leftOut: ["links"] },
+            sealed: true,
+            ...over,
+          }),
+        ],
+      }),
+    );
+  const lease = of(await on(), "lease");
+  assert.deepEqual([lease.result, lease.differs, lease.missing], ["recreated", [], []]);
+  assert.ok(lease.unconfirmed.some((one) => one.code === "text_not_compared" && one.material === LEASE));
+  assert.ok(!lease.unconfirmed.some(({ code }) => code === "passage_text_not_carried"));
+  // A quotation that the copy's text does not hold is not what the case says it is.
+  const other = of(await on({ text: MINUTES_TEXT }), "lease");
+  assert.ok(other.differs.some((one) => one.code === "passage_differs" && one.why === "passage_not_found"));
+  // Where the case carries no text of it, the quotation is neither confirmed nor denied.
+  const bare = of(await on({ text: null }), "lease");
+  assert.deepEqual([bare.result, bare.differs], ["recreated", []]);
+  assert.ok(bare.unconfirmed.some(({ code }) => code === "passage_text_not_carried"));
+  const told = of(await on({ sealed: false }), "lease");
+  assert.deepEqual(
+    told.differs.map((one) => one.code === "check_fails" && one.fault.check),
+    ["original_fingerprint_told"],
+  );
 });
 
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date

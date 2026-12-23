@@ -26,7 +26,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { EdgeKind, RecordHold } from "@civicsmith/kernel-record";
+import type { EdgeKind, OutsideReader, RecordHold, RestingReader } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -102,6 +102,7 @@ import {
   stepSourcesOf as stepSourcesOfImpl,
 } from "./src/handle.ts";
 import { TIES_READINGS as TIES_READINGSImpl } from "./src/readings.ts";
+import { connectionsResting as connectionsRestingImpl } from "./src/resting.ts";
 import { startTies as startTiesImpl } from "./src/start.ts";
 
 // ---- binding ----
@@ -984,3 +985,20 @@ export const overlaps: Op<
   ArgumentsMalformed | EndUnknown | ForeignCode,
   "look"
 > = overlapsImpl;
+
+// ---- limiting a document afterward ----
+
+/** Takes the handle and the reader of how whatever the record holds stands, and returns the reader by which is told what
+ *  here rests on documents that are about to be limited to some projects, by no edge of the record. A connection is seen
+ *  only with both its ends and every document it cites. What counts is a member's act that would be lost with them: a
+ *  standing connection a member asserted, with an end that goes; a source a member attached to a declared relation, which stands without it; an inferred membership of a file
+ *  whose latest judgment confirms it, where part of what it joins stays; and a theme that holds one of the documents, or a
+ *  passage of one, as a member placed it. What the system connects by its rules goes with either of its documents and is
+ *  not told, a member's choice of mention on it with it, since it says nothing but what the two show together; nor is a
+ *  hunch, a rejected membership, or what was withdrawn. A link a source made is an edge, which the record reads for
+ *  itself. It answers `null` where how an end of an asserted connection stands can't be told. The composition root gives
+ *  it `kernel/record`'s `standsOutside` over the packages whose rows an end may be, gives the reader to
+ *  `intake/capture`'s `registerRestingReader`, and names this package among `CaptureStart.resting`. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+export const connectionsResting: (ties: Ties, stands: OutsideReader) => RestingReader = connectionsRestingImpl;

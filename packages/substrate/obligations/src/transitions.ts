@@ -4,7 +4,7 @@
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { append, sql } from "@civicsmith/kernel-store";
+import { append, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Page } from "@civicsmith/substrate-entities";
 import type { LiveDeadline } from "@civicsmith/substrate-time";
 import type {
@@ -13,13 +13,14 @@ import type {
   OccurrenceKey,
   OccurrenceTrigger,
   OverduePosition,
+  SourceUnread,
   Transition,
   TransitionCause,
 } from "../contract.ts";
 import { parseTransitions } from "./declare.ts";
 import { obligorBinding } from "./fields.ts";
-import { fieldsOf, heldIds, periodOf, seenHeld } from "./held.ts";
-import { askOf, dayOf, deriveAll, isKey, transitionOf, windowStart } from "./occurrences.ts";
+import { fieldsOf, heldIds, inForceOn, periodOf, seenHeld } from "./held.ts";
+import { askOf, dayOf, deriveOccurrence, instancesOf, isKey, transitionOf, windowStart } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { type Rests, sameMatch, transitionSight } from "./rests.ts";
 import { canonical, isCalendarDateText, json, pageLimit, secondOf, text } from "./shapes.ts";
@@ -32,6 +33,9 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
  *  consumer. */
 // canon:cmsynw — At a firing the due consumers run in registry order while the budget lasts, then the alarm is set outright
 const BUDGET_MS = 1000;
+/** The most instances one firing goes through. The platform's clock stands still while code runs that waits on nothing, so
+ *  a budget of time alone would let one obligation with thousands of events run on past what a request may take. */
+const PART = 200;
 /** How long after a pass ends the next is due while any obligation is held, so an occurrence's due date passing is
  *  recorded within this interval: an hour. */
 const INTERVAL_MS = 3_600_000;
@@ -70,42 +74,63 @@ function lastRecorded(
   return row === undefined ? undefined : { state: text(row.state), rests: json<Rests>(row.rests) };
 }
 
-/** Derives one standing obligation's occurrences as of the firing's instant and appends a transition for each whose
- *  state differs from the last recorded, with what that state rests on. A firing repeated appends nothing more. A
- *  withdrawn obligation is no longer adopted, so nothing more is recorded for it. Occurrences whose trigger source
- *  could not be read are not derived, so nothing is recorded for them. An event trigger's events are read through
- *  time's synchronous read, within its cut; where that read is cut or refused, the pass records so for the obligation,
- *  and a pass that reads them whole clears it. A contract's period is read beside a clause's obligation. */
+/** Marks for the obligation that its events were not read whole, or that they now were, and since when. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function markUnread(tx: Transaction, obligation: string, unread: Pick<SourceUnread, "why" | "code">, asOf: Instant) {
+  runIn(
+    tx,
+    sql`INSERT INTO ${EVENTS_UNREAD} (obligation, why, code, as_of) VALUES (${obligation}, ${unread.why}, ${unread.code}, ${asOf}) ON CONFLICT (obligation) DO UPDATE SET why = CASE WHEN why = 'refused' THEN why ELSE excluded.why END, code = CASE WHEN why = 'refused' THEN code ELSE excluded.code END, as_of = excluded.as_of`,
+  );
+}
+
+/** Orders triggers as their dates are written, those placed nowhere last. */
+const byDay = (a: OccurrenceTrigger, b: OccurrenceTrigger): number => {
+  const [x, y] = [a.when?.value ?? "~", b.when?.value ?? "~"];
+  return x < y ? -1 : x > y ? 1 : 0;
+};
+
+/** Derives a part of one standing obligation's occurrences as of the firing's instant, at most so many and those after
+ *  the instance given, and appends a transition for each whose state differs from the last recorded, with what that state
+ *  rests on. A firing repeated appends nothing more. A withdrawn obligation is no longer adopted, so nothing more is
+ *  recorded for it. Occurrences whose trigger source could not be read are not derived, so nothing is recorded for them.
+ *  Until an event trigger's events are read to the last, and where one could not be read, the obligation is marked so. A
+ *  contract's period is read beside a clause's obligation. Answers how many instances it went through, and the last where
+ *  more are to come. */
 // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
 // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
-async function recordFor(state: ObligationsState, ctx: CallContext, id: string, asOf: Instant): Promise<void> {
+async function recordPart(
+  state: ObligationsState,
+  ctx: CallContext,
+  id: string,
+  { after, most, asOf }: { readonly after: string; readonly most: number; readonly asOf: Instant },
+): Promise<{ readonly done: number; readonly next: string | null }> {
   const held = seenHeld(state, ctx, id);
-  if (held === null || held.row.withdrawn_at !== null) return;
+  if (held === null || held.row.withdrawn_at !== null) return { done: 0, next: null };
   const today = dayOf(state, asOf);
-  const derived = await deriveAll(
-    state,
-    ctx,
-    held,
-    windowStart(state, held, today),
-    today,
-    asOf,
-    periodOf(state, ctx, fieldsOf(held)),
-    "concerning",
-  );
+  const fields = fieldsOf(held);
+  const instances = await instancesOf(state, ctx, id, fields, windowStart(state, held, today), today);
+  const left = instances.refs.filter((ref) => ref > after);
+  const part = left.slice(0, most);
+  const next = left.length > part.length ? (part.at(-1) ?? null) : null;
+  const read = part.map(instances.read).filter((one) => one !== null);
+  const inForce = inForceOn(state, ctx, fields, today, periodOf(state, ctx, fields));
+  const derived = read
+    .flatMap((one) => ("unread" in one ? [] : [one]))
+    .sort((a, b) => byDay(a.trigger, b.trigger))
+    .map(({ trigger, resting }) =>
+      deriveOccurrence(state, ctx, id, Number(held.row.version), fields, trigger, asOf, inForce, resting),
+    );
+  const refused = instances.unread ?? read.flatMap((one) => ("unread" in one ? [one.unread] : []))[0];
   const at = state.now();
-  const cut = derived.unread.find((one) => one.source === "events");
   inTransaction(state, ctx, (tx) => {
-    if (cut === undefined) runIn(tx, sql`DELETE FROM ${EVENTS_UNREAD} WHERE obligation = ${id}`);
-    else
-      runIn(
-        tx,
-        sql`INSERT INTO ${EVENTS_UNREAD} (obligation, why, code, as_of) VALUES (${id}, ${cut.why}, ${cut.code}, ${asOf}) ON CONFLICT (obligation) DO UPDATE SET why = excluded.why, code = excluded.code, as_of = excluded.as_of`,
-      );
-    for (const occurrence of derived.occurrences) {
+    if (after === "") runIn(tx, sql`DELETE FROM ${EVENTS_UNREAD} WHERE obligation = ${id}`);
+    if (refused !== undefined) markUnread(tx, id, refused, asOf);
+    if (next === null) runIn(tx, sql`DELETE FROM ${EVENTS_UNREAD} WHERE obligation = ${id} AND why = 'truncated'`);
+    else markUnread(tx, id, { why: "truncated", code: null }, asOf);
+    for (const { occurrence, rests } of derived) {
       const last = lastRecorded(state, id, occurrence.key);
       if (last !== undefined && last.state === occurrence.state) continue;
-      const rests = derived.rests.get(occurrence.key) as Rests;
       must(
         append(tx, TRANSITION, {
           obligation: id,
@@ -124,11 +149,13 @@ async function recordFor(state: ObligationsState, ctx: CallContext, id: string, 
     }
     return accept(true);
   });
+  return { done: part.length, next };
 }
 
 /** The consumer `obligation-transitions`: due at once while a pass is under way or an act marked it, else an interval
- *  after the last pass while any obligation is held. Each firing works through the obligations in id order from where
- *  the last stopped, within its budget, at least one a firing. */
+ *  after the last pass while any obligation is held. Each firing works through the obligations in id order, and through
+ *  the instances of each one's trigger, from where the last stopped, at most `PART` of them and within its budget, at
+ *  least one a firing. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export function transitionsConsumer(state: ObligationsState): ConsumerSpec {
@@ -147,31 +174,35 @@ export function transitionsConsumer(state: ObligationsState): ConsumerSpec {
     run: async (ctx, began) => {
       const served = state.serve();
       const startMs = served.nowMs();
-      const [run] = served.rows(sql`SELECT * FROM ${RUN}`);
-      const cursor = run === undefined || run.cursor === null ? "" : text(run.cursor);
-      if (cursor === "")
+      const moved = (statement: Statement): void => {
         inTransaction(served, ctx, (tx) => {
-          runIn(
-            tx,
-            sql`INSERT INTO ${RUN} (one, cursor, due, last_ms) VALUES (1, '', 0, 0) ON CONFLICT (one) DO UPDATE SET cursor = '', due = 0`,
-          );
+          runIn(tx, statement);
           return accept(true);
         });
-      let done = 0;
+      };
+      const [run] = served.rows(sql`SELECT * FROM ${RUN}`);
+      const isUnderWay = run !== undefined && run.cursor !== null;
+      if (!isUnderWay)
+        moved(
+          sql`INSERT INTO ${RUN} (one, cursor, due, last_ms) VALUES (1, '', 0, 0) ON CONFLICT (one) DO UPDATE SET cursor = '', due = 0, under = NULL, instance = NULL`,
+        );
+      const cursor = isUnderWay ? text(run.cursor) : "";
+      const afterIn = (id: string): string => (isUnderWay && run.under === id ? text(run.instance) : "");
+      const asOf = secondOf(Date.parse(began)) as Instant;
+      let taken = 0;
       for (const id of heldIds(served)) {
         if (id <= cursor) continue;
-        if (done > 0 && served.nowMs() - startMs > BUDGET_MS) return { endedRows: false };
-        done += 1;
-        await recordFor(served, ctx, id, secondOf(Date.parse(began)) as Instant);
-        inTransaction(served, ctx, (tx) => {
-          runIn(tx, sql`UPDATE ${RUN} SET cursor = ${id} WHERE one = 1`);
-          return accept(true);
-        });
+        if (taken >= PART || (taken > 0 && served.nowMs() - startMs > BUDGET_MS)) return { endedRows: true };
+        const { done, next } = await recordPart(served, ctx, id, { after: afterIn(id), most: PART - taken, asOf });
+        // An obligation with nothing to derive is read all the same.
+        taken += Math.max(done, 1);
+        if (next !== null) {
+          moved(sql`UPDATE ${RUN} SET under = ${id}, instance = ${next} WHERE one = 1`);
+          return { endedRows: true };
+        }
+        moved(sql`UPDATE ${RUN} SET cursor = ${id}, under = NULL, instance = NULL WHERE one = 1`);
       }
-      inTransaction(served, ctx, (tx) => {
-        runIn(tx, sql`UPDATE ${RUN} SET cursor = NULL, last_ms = ${served.nowMs()} WHERE one = 1`);
-        return accept(true);
-      });
+      moved(sql`UPDATE ${RUN} SET cursor = NULL, last_ms = ${served.nowMs()} WHERE one = 1`);
       return { endedRows: false };
     },
     holdsItself: false,

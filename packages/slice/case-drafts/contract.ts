@@ -3,7 +3,8 @@
 // may acknowledge what the case leaves out; and the assistant may draft the account or what changed, as a proposal.
 // Here too are the review copy, shown inside the team's copy to members and to those readers, and its file.
 //
-// A draft is mutable and keeps no history of its words. It is never a publication: nothing here signs, prepares or
+// A draft is mutable and keeps no history of its words, but while a litigation hold covers its case: then each version of
+// a part is kept as it is written over, until the hold is released. It is never a publication: nothing here signs, prepares or
 // publishes, and no act here is refused because the case could not be published. What a publication would refuse is
 // shown as what is missing. How a case is composed from the record, and every check on it, are
 // `slice/case-preparation`'s, which fills the one slot here (`DraftComposer`); the form of a sentence, a statement and
@@ -105,6 +106,7 @@ import {
   expungeFromDraft as expungeFromDraftImpl,
   grantReview as grantReviewImpl,
   grants as grantsImpl,
+  keptVersions as keptVersionsImpl,
   openDraftings as openDraftingsImpl,
   openReviewCopy as openReviewCopyImpl,
   proposeDrafting as proposeDraftingImpl,
@@ -131,6 +133,10 @@ import {
 import { CASE_DRAFT_ID as CASE_DRAFT_IDImpl, GRANT_ID as GRANT_IDImpl } from "./src/ids.ts";
 import { CASE_DRAFTS_ITEMS as CASE_DRAFTS_ITEMSImpl } from "./src/items.ts";
 import {
+  draftHoldReleased as draftHoldReleasedImpl,
+  registerDraftHolds as registerDraftHoldsImpl,
+} from "./src/keeping.ts";
+import {
   DRAFT_LIMITS as DRAFT_LIMITSImpl,
   DRAFTS_PAGE_MAX as DRAFTS_PAGE_MAXImpl,
   READING_BOUNDS as READING_BOUNDSImpl,
@@ -145,14 +151,15 @@ import {
 // ---- binding ----
 
 /** What case-drafts declares to the store and to ops: its name, a project's scope, its tables, its two id kinds and its
- *  dependencies. Drafts, grants, comments and readings are exported. The digests of readers' secrets, proposals no
+ *  dependencies. Drafts, the versions kept of them under a litigation hold, grants, comments and readings are exported.
+ *  The digests of readers' secrets, proposals no
  *  member has decided on and the evidence drawn into a copy (`Drawn`), which is made again from the record, never are.
  */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const CASE_DRAFTS_PACKAGE: PackageDeclaration<ProjectScope> = CASE_DRAFTS_PACKAGEImpl;
-/** What the rows of case-drafts name, for an export: no file and no history. */
+/** What the rows of case-drafts name, for an export: no file and no history of the record's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const CASE_DRAFTS_READINGS: OwnerReadings = CASE_DRAFTS_READINGSImpl;
 
@@ -230,7 +237,10 @@ export type RegistrationRefused = "registration_refused";
  *  it is to be asked again, and is, an hour later and until it tells. The consumer keeps its position in the three feeds,
  *  moves it only as the copies are dealt with, takes a bounded batch a firing, and wants no wake while no feed has moved
  *  and nothing is to be asked again.
- *  Whether a copy may still be shown is judged when it is read too, so that never waits for it. */
+ *  Whether a copy may still be shown is judged when it is read too, so that never waits for it.
+ *
+ *  It also removes, at its next run, the versions kept under a litigation hold that covers them no more, should
+ *  `draftHoldReleased` never have been called. */
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -267,7 +277,7 @@ export type DraftAside = "draft_aside";
  *  that can be kept as it stands: it holds a control character, or it names a person, or whom the case is addressed to,
  *  who may be one, and holds a telephone number or a street address, by `found/jurisdictions`' `contactFinder`. It is
  *  never cut. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 export type TextMalformed = "text_malformed";
 /** A list holds more than its bound in `DRAFT_LIMITS`, or the same thing twice; or the draft would be longer than a
  *  case document may be. That a hidden thing is given twice is not told: two cites kept from two places (`CiteKept`) are
@@ -745,16 +755,76 @@ export const drafts: Op<
 > = draftsImpl;
 
 /** Takes a draft, and answers it as it is written: what a list shows, and every part, each finding, cite and disclosure
- *  the caller may not see said to be unseen in its place. The words are the project's and are given whole. Admitted to
- *  a member who has joined the project, and to the assistant in a run over it. */
+ *  the caller may not see said to be unseen in its place; and whether words written over now are kept (`keptVersions`),
+ *  so that whoever writes knows it. The words are the project's and are given whole. Admitted to a member who has joined
+ *  the project, and to the assistant in a run over it. */
 // canon:k291yh — Joined participants can list a project's drafts, under the same fence as reading one
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const readDraft: Op<
   { readonly project: string; readonly draft: string },
-  DraftListed & { readonly parts: DraftParts },
+  DraftListed & { readonly parts: DraftParts; readonly keepsVersions: boolean },
   ArgumentsMalformed | DraftUnknown,
   "look"
 > = readDraftImpl;
+
+// ---- the versions kept under a litigation hold ----
+
+/** Whether a litigation hold stands over a project, or over a case of it (`null` for a draft whose case has no id yet),
+ *  or `null` where that can't be read: `slice/action`'s `publicationHeld`. It asks no caller and writes nothing. */
+// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+export type DraftHolds = (project: Id<string>, of: Id<"CASE"> | null) => boolean | null;
+/** A reader of holds is registered already. */
+export type DraftHoldsRegistered = "draft_holds_registered";
+/** Takes the handle and the reader of holds, and registers it; there is one, `slice/action`'s. Where it cannot tell, and
+ *  until it is registered, a hold is taken to stand: a version kept needlessly can still go, and one not kept is lost. */
+// canon:6v3f9w — Nothing named in a litigation hold is purged
+export const registerDraftHolds: (drafts: CaseDrafts, holds: DraftHolds) => Outcome<true, DraftHoldsRegistered> =
+  registerDraftHoldsImpl;
+/** Takes the handle and a project, once a litigation hold on it or on a case of it was released, in any call and again if
+ *  that was stopped, and removes for good every version kept there that no hold covers any more. Nothing is to be told
+ *  when a hold is placed: whether one stands is asked as each act writes. */
+// canon:6v3f9w — Nothing named in a litigation hold is purged
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+export const draftHoldReleased: (drafts: CaseDrafts, project: Id<string>) => void = draftHoldReleasedImpl;
+
+/** One version of a part of a draft that was kept: which part, and the stamp it had, by which it is named; its words;
+ *  who wrote them and when; the mark of a machine's draft, or `null`; and when it was kept and by whose act, which is as
+ *  it was written over, or as its draft was moved off the case or lost its name for it. */
+// canon:6v3f9w — Nothing named in a litigation hold is purged
+// canon:xx89t3 — Every authored act is attributed
+export type KeptVersion = {
+  readonly [Part in DraftPart]: {
+    readonly version: PartStamp;
+    readonly part: Part;
+    readonly words: NonNullable<DraftWords[Part]>;
+    readonly by: Actor | null;
+    readonly at: Instant | null;
+    readonly began: Began | null;
+    readonly kept: { readonly at: Instant; readonly by: Actor };
+  };
+}[DraftPart];
+/** Takes a draft, a position (or `null`) and a limit, and answers the versions kept of its parts, the last kept first,
+ *  each finding, cite and disclosure the caller may not see said to be unseen in its place; and in `keeping` whether
+ *  more would be kept now.
+ *
+ *  While a litigation hold covers the draft's project or its case, or it can't be told that none does, whatever act
+ *  changes a part (`writeDraft`, `takeUpDrafting`) first keeps the part as it stood, so the draft as it was when the
+ *  hold was placed and every version saved after it are held: the ones here, and the draft itself. An act that takes the
+ *  draft off that case (`setDraftCase`, or naming another for its edition) keeps every part first. Without a hold nothing
+ *  is kept, and what was written over before one is gone. Versions kept go for good once no hold covers them, and are
+ *  answered no more from that moment. They are not looked at to say who wrote a statement (`statementFacts`).
+ *
+ *  Admitted to a session of a member who has joined the project, as the draft is, and to nobody else: not to a reader
+ *  through a link, who is never told of them, nor to the assistant, which has no work on them. */
+// canon:6v3f9w — Nothing named in a litigation hold is purged
+// canon:8rjp59 — Where no draft holds the published sentence, the publisher is named as its writer
+// canon:k291yh — Joined participants can list a project's drafts, under the same fence as reading one
+export const keptVersions: Op<
+  { readonly project: string; readonly draft: string; readonly after: string | null; readonly limit: number },
+  DraftsPage<KeptVersion> & { readonly keeping: boolean },
+  ArgumentsMalformed | DraftUnknown | PositionMalformed,
+  "look"
+> = keptVersionsImpl;
 
 // ---- what is missing, and the evidence drawn into a copy ----
 
@@ -1464,8 +1534,9 @@ export const setDraftingAside: Op<
 // ---- removing what may not be held ----
 
 /** Something held here that no other act takes away: a comment's words; an acknowledgment's words, by its member or its
- *  grant and when it was made; a reader's name, wherever it stands; a proposal, open or decided; or, once a case was
- *  published from the draft, one of its parts. */
+ *  grant and when it was made; a reader's name, wherever it stands; a proposal, open or decided; a version kept under a
+ *  litigation hold, by its stamp; or, once a case was published from the draft, one of its parts, with every version kept
+ *  of that part. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungedPlace =
   | { readonly at: "comment"; readonly comment: string }
@@ -1476,10 +1547,12 @@ export type ExpungedPlace =
     }
   | { readonly at: "recipient"; readonly grant: string }
   | { readonly at: "proposal"; readonly proposal: string }
-  | { readonly at: "part"; readonly part: DraftPart };
+  | { readonly at: "part"; readonly part: DraftPart }
+  | { readonly at: "kept_version"; readonly version: string };
 /** The draft holds nothing at a place named. */
 export type NothingThere = "nothing_there";
-/** A part of a draft that can still be written is changed first: nothing of its earlier words is kept. */
+/** A part of a draft that can still be written is changed first: nothing of its earlier words is kept, but where a
+ *  litigation hold covers the case, and the version kept is then named by itself. */
 export type ChangedFirst = "changed_first";
 /** No active profile lists a lawful demand of the kind named. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
