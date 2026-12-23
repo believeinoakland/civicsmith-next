@@ -72,7 +72,7 @@ None.
 
 | Item | Change | Users |
 |---|---|---|
-| `intake/fetch` `FetchRefusal` | `source_refused` gains `unprotected` (V7) | `intake/capture`'s code; no other contract names it |
+| `intake/fetch` `FetchRefusal` | `source_refused` gains `unprotected` (V7) | `intake/capture`'s code; `slice/import`'s contract uses its codes alone, which did not change |
 | `intake/capture` `NotCaptured`, and by it `CaptureOutcome` and `CaptureRequest.refusal` | gains `unprotected`, `null` for all but a source's refusal (V7) | no other contract or package builds or reads its fields |
 | `intake/fetch` `fetchPart`, `renderPage` | comments: V3's rule | `intake/capture` |
 
