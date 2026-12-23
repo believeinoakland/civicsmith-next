@@ -3,9 +3,9 @@
 23 December 2026, branch `claude/s-starter-templates`. Bob's ruling in item 393, contract first.
 
 ## Needs somebody before 1 January 2027
-**The closure lists of 2027.** The profile holds no judicial and no City list for 2027, so a records request whose time runs into January has no date worked out: the answer is "undetermined", with why. Nothing wrong is shown, but nothing is counted either. Needed: the days of Code Civ. Proc. § 135 and the City's own closures for 2027.
+**The City's own closures of 2027.** No list of them was found: the Council's calendar of 2027 gives its recesses, not the days offices close. From 1 January, an immediate disclosure request and the City's own notice times (`closures: "city"`) have no date worked out: "undetermined", with why. Nothing wrong is shown.
 
-The time to answer, which changes that day, is now in the profile (V1 below).
+The judicial days of 2027 are in, so an ordinary records request is counted: one received on 4 January 2027 is answered by 19 January. The time to answer, which changes on 1 January, is in too (V1 below).
 
 ## Done
 - **Contract and validator.** A template that nobody reviewed or approved is taken. A review says its version and may be a `lawyer`'s. Each source has where and when it was read. `needsLawyerReview` answers the label.
@@ -96,10 +96,52 @@ None raised. For Bob to overturn if he reads item 393 otherwise: the first two d
 
 **Hosts to allow, for V11:** `www.hjta.org`, `firstamendmentcoalition.org`, `www.alrp.org`, `homelessactioncenter.org`, `www.apilegaloutreach.org`, `baylegal.org`, `www.centrolegal.org`, `fvlc.org`, `www.sfbar.org`, `www.lrcl.org`; and `oaklandca.nextrequest.com` for the portal.
 
-**OWED.md:** the row on § 7928.215 is met. New: the closure lists of 2027, above.
+**OWED.md:** the row on § 7928.215 is met. New: the City's closures of 2027, above.
 
 **Decided here:**
 - **Business days are counted on the closures the rule already names** (judicial, with the City's beside it as practice), and Saturdays are not among them. The section doesn't say which days are business days. *Against:* the date may be a day or more later than an agency's own count, or than one that takes Saturdays in.
 - **A concern of the same day keeps the label on.** *Against:* a lawyer who asks for a change and clears the version the same day must review it again.
 
 **Questions for Bob:** none raised. The two label decisions listed above stand as they were, for him to overturn.
+
+## Landing
+
+Merged with `main` at pull request 297, 23 December 2026. No conflict, and no package that both sides changed; the whole tree type-checks (102 tasks).
+
+**Added: the judicial days of 2027** (`oakland-alameda.ts`), from the Judicial Council's schedule (`courts.ca.gov/about/court-holidays`) and Code Civ. Proc. § 135 as amended by Stats. 2026, ch. 596, in the Legislature's archive. Farmworkers Day, 10 April, a Saturday, is kept on Friday 9 April. Two tests that listed the profile's years now list this one, and one new check holds the days. `found/jurisdictions` was run again for it: 260 pass. The City's list was looked for and not found.
+
+Nothing else listed for others was both small and settled.
+
+**Questions for Bob:** none raised. Item 393 settles who may take the label off and that a letter goes out without review; the readings of it are below, for him to overturn.
+
+## Each template, and what a lawyer should check first
+
+Every address and the day it was read stand with the template, in `oakland-alameda-templates.ts`. "Records Act" is Gov. Code § 7920.000 and following; "Ordinance" is the Oakland Sunshine Ordinance, Oakland Mun. Code ch. 2.20.
+
+| Template | Sources | Check first |
+|---|---|---|
+| Records request (`TPL-oakland-records-request`) | Records Act §§ 7920.000, 7920.520, 7921.300, 7922.000, 7922.525, 7922.530, 7922.535, 7922.540, 7922.570, 7922.575, 7922.600; the City's staff guide, 2025 | The time for a request received before 1 January 2027 and still open; which days are business days; whether the promise to pay costs binds the team or a member |
+| Immediate disclosure (`…-request-immediate`) | Ordinance §§ 2.20.230 to 2.20.250; Records Act §§ 7920.520, 7922.530, 7922.570, 7922.575; staff guide | That the ordinance still reads as in the copy of 2020; that what counts as "already distributed to the public" is said right |
+| Follow-up (`…-records-follow-up`) | Records Act §§ 7920.520, 7922.000, 7922.535, 7922.540, 7922.600; staff guide; the Ethics Commission's mediation page; Ordinance § 2.20.270 | Whether mediation must come before court: the Commission's page says so, and the ordinance seems to say otherwise |
+| Asking again (`…-records-reconsideration`) | Records Act §§ 7920.520, 7922.000, 7922.525, 7922.540; Ordinance §§ 2.20.240, 2.20.250, 2.20.270; mediation page | Whether asking again affects any time to petition |
+| Request for comment (`…-request-for-comment`) | Penal Code § 933.05(a), (d), for the form of the answers alone | Defamation: accusing words sent to an office before the facts are settled |
+| Grand jury complaint (`…-grand-jury`) | Penal Code §§ 916, 924.1, 924.2, 925, 925a, 929, 933.5, 939.9 | The grand jury's own form and instructions, not read; whether the team may publish its complaint |
+| State Controller (`…-controller-referral`) | Gov. Code §§ 12410, 12410.5, 12422.5, 12464(a); the City Auditor's hotline page | Whether the Controller acts on a referral by the public, and by what door; the site was not read |
+| Public comment (`…-public-comment`) | Gov. Code § 54954.3; the City's speaker page | Whether a comment by a team touches lobbying or campaign rules |
+| Letter to a news outlet (`…-media`) | One City news release, for form alone | Defamation and privacy |
+| Account of what happened (`…-account`) | Penal Code § 933.05(a), for the form of the answers alone | Defamation; what an account may later be used for in court |
+| Offer to put it right (`…-chance-to-fix`) | Penal Code § 933.05(b); Gov. Code § 54960.1(b), (c) | That it can't be taken for a threat, or for a legal notice that starts or misses a time |
+| Thanks (`…-thanks`) | One City news release, for form alone | Little: nothing legal is asserted |
+| Brown Act demand (`…-brown-act-demand`) | Gov. Code §§ 54954.2, 54956, 54960.1, 54960.2 | **First of all:** the 90, 30 and 15 days, and the sections it serves for; whether a team without legal form is an "interested person" |
+| Party status at the Public Utilities Commission (`…-party-status-cpuc`) | The Commission's rules 1.4, 1.5, 1.6, 1.8, 1.13, 1.18, 11.1, May 2021 | **Second:** whether the rules changed since 2021; who may sign for a team, and whether that is practicing law; what a party is then bound to |
+| Briefing: records petition (`…-brief-records-petition`) | Records Act §§ 7922.000, 7923.000, 7923.100, 7923.115; Ordinance § 2.20.270; mediation page | Whether the ordinance's steps must be exhausted first; the time to file, which no section read gives |
+| Briefing: tax, assessment or fee (`…-brief-assessment-challenge`) | Cal. Const. art. XIII C § 2, art. XIII D §§ 4, 6; Gov. Code §§ 53759, 53759.1 | Shorter times to sue; the vote a tax by initiative needs, which court decisions settle |
+| Briefing: unlawful expenditure (`…-brief-taxpayer-action`) | Code Civ. Proc. §§ 526a, 860, 863, 1021.5 | Which taxes give standing; the 60 days of validation |
+| Briefing: consent decree (`…-brief-consent-decree`) | Fed. R. Civ. P. 24, 60, 71; the Mayor's statement of 29 September 2026 | Whether the police settlement still stands, from the docket; whether its text lets anyone who is not a party enforce it |
+| Briefing: constitutional claim (`…-brief-constitutional-claim`) | 42 U.S.C. § 1983; Civ. Code § 52.1; Gov. Code §§ 905, 911.2, 945.4, 945.6 | The time to sue under § 1983, which the statute doesn't give; to which claims the government claims rule applies |
+
+**For all of them:** no court decision was read. Whether a team without legal form may ask, demand or sign in its own name is not settled by any source read. Nor is whether filling in a tier 2 letter comes near to legal advice. The Brown Act demand and the motion ask in their own notes for a lawyer to read them before they go.
+
+## Text for harvest map §6
+
+> **The starter letters for Oakland, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243, on his item 393; `../../engineering/slices/port/s-starter-templates-port.md`, which lists each letter, its sources and what a lawyer should check first). 19 templates, all by Civicsmith and all labeled; five are briefings for counsel. *Read by the session, for Bob to overturn:* (a) *The label comes off only when a lawyer reviewed the whole of that version and found no concerns; a later concern brings it back.* *Tradeoff:* a lawyer who objects to a detail keeps it on until the next version. (b) *A member may record a lawyer's review, which takes the label off in that team alone; nobody checks that the reviewer is a lawyer.* *Tradeoff:* a wrong word removes it. (c) *A team's own template never has the label,* one made from a starter letter too; what it was made from is shown. *Tradeoff:* copying loses the warning. *Decided:* (d) *Which grades of evidence a venue takes is Civicsmith's reading;* no venue uses our scale. *Tradeoff:* it looks more exact than the law is. (e) *From 1 January 2027 a records request is counted in business days, on the courts' closures,* since the law doesn't say which days are business days. *Tradeoff:* it may differ by a day or more from the agency's count. (f) *A request open across that day is counted both ways, and shows two dates.*

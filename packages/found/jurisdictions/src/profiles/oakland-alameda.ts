@@ -3358,6 +3358,30 @@ export const oaklandAlameda: Profile = {
     },
 
     {
+      year: 2027,
+      list: "judicial",
+      citation:
+        "Cal. Code Civ. Proc. § 135, as amended by Stats. 2026, ch. 596; Judicial Council, Holiday Schedule 2027",
+      days: [
+        { date: "2027-01-01", name: "New Year's Day" },
+        { date: "2027-01-18", name: "Martin Luther King, Jr., Day" },
+        { date: "2027-02-12", name: "Lincoln's Birthday" },
+        { date: "2027-02-15", name: "Washington's Birthday" },
+        { date: "2027-04-09", name: "Farmworkers Day (observed)" },
+        { date: "2027-05-31", name: "Memorial Day" },
+        { date: "2027-06-18", name: "Juneteenth (observed)" },
+        { date: "2027-07-05", name: "Independence Day (observed)" },
+        { date: "2027-09-06", name: "Labor Day" },
+        { date: "2027-09-24", name: "Native American Day" },
+        { date: "2027-11-11", name: "Veterans Day" },
+        { date: "2027-11-25", name: "Thanksgiving Day" },
+        { date: "2027-11-26", name: "Day after Thanksgiving" },
+        { date: "2027-12-24", name: "Christmas Day (observed)" },
+      ],
+      status: "researched",
+      basis: `${RECORDS_LAW_READ}; 2026-12-23 https://courts.ca.gov/about/court-holidays`,
+    },
+    {
       year: 2018,
       list: "judicial",
       citation: "Cal. Code Civ. Proc. § 135 (as in force in 2018); San Diego Super. Ct. holiday schedule 2018",
