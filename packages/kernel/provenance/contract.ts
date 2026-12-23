@@ -259,6 +259,7 @@ export type CopyAsShown = "as_shown";
 /** What a copy put together in the browser leaves out of the page: its scripts, and what shows nothing; what stood in
  *  its fields; what the page held and did not show; frames of other origins; sound and moving pictures; and pictures,
  *  styles and other parts the browser did not let be read. */
+// canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
 export type CopyLeftOut = "scripts" | "field_entries" | "hidden" | "other_origins_frames" | "media" | "parts_unread";
 /** What the browser stated of the copy it brought: its kind; when it was taken, by that device's own clock, which may be
  *  wrong and is not held to when the bytes came here; and each kind of thing left out with how many, none twice and
@@ -272,7 +273,9 @@ export type CopyStated = {
 
 /** Takes what a browser stated of a copy, and answers whether it could be so, as `recordReceipt` judges it: the instant
  *  is one, each count a whole number above nought, nothing is named twice, and nothing was left out of a copy
- *  `as_sent`. It is offered so that a member's statement is judged when it is made, and not once the bytes are in. */
+ *  `as_sent`. It is offered so that a member's statement is judged when it is made, and not once the bytes are in. That
+ *  every fact is there, each of its kind, is checked before, where the statement enters: here only what they say is. */
+// canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
 export const isCopyStated: (stated: CopyStated) => boolean = isCopyStatedImpl;
 
 /** No one gave it: the member who brought it in fetched it in their own browser, over their own network, by their own
@@ -416,7 +419,8 @@ export type InPerson = {
 /** A file of a case another team published, imported read-only: the publishing team as the edition names it; whether the
  *  edition was shown to be that team's (`publisherShown`), or only says so; and the edition's digest. What is inherited
  *  is the fact of publication. `fetch` is how it was had from the publisher, or `null` where the case was given as files,
- *  when `locator` is the address the signed case gives and nothing was asked of it. */
+ *  when `locator` is the address the signed case gives and nothing was asked of it. A receipt of such a file recorded in
+ *  a call of the scheduler's class names no member: whose bringing in it finishes is the capturing component's to keep. */
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
 export type ImportedEdition = {
   readonly route: "imported";

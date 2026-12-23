@@ -432,6 +432,7 @@ function soundFetch({ retrievedFrom, onBehalfOf, directedBy, signedInAs }: Fetch
   return ownAct(ctx, onBehalfOf) || (directedBy.kind === "run" && ctx.class === "scheduler");
 }
 
+// canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
 const LEFT_OUT: ReadonlySet<unknown> = new Set<CopyLeftOut>([
   "scripts",
   "field_entries",
@@ -442,6 +443,7 @@ const LEFT_OUT: ReadonlySet<unknown> = new Set<CopyLeftOut>([
 ]);
 
 /** Whether a browser could have stated that of a copy. */
+// canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
 export const isCopyStated = ({ copy, takenAt, left }: CopyStated): boolean =>
   (copy === "as_shown" || (copy === "as_sent" && left.length === 0)) &&
   parseInstant(takenAt).ok &&

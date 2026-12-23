@@ -5,6 +5,8 @@ import { canonicalJson, type Instant, type Sha256Hex } from "@civicsmith/kernel-
 import { type Actor, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type CopyStated,
+  isCopyStated,
   type Observation,
   receiptsAt,
   receiptsOf,
@@ -528,16 +530,21 @@ export const Cases = casesObject({
       assert.ok(sent.source?.source === "own_browser");
       assert.equal(sent.source.copy?.copy, "as_sent");
       const [scripts] = copy.left;
+      const untrue = [
+        { ...copy, copy: "as_printed" },
+        { ...copy, copy: "as_sent" },
+        { ...copy, takenAt: "yesterday" },
+        { ...copy, left: [scripts, scripts] },
+        { ...copy, left: [{ what: "adverts", count: 1 }] },
+        { ...copy, left: [{ what: "hidden", count: 0 }] },
+        { ...copy, left: [{ what: "hidden", count: 1.5 }] },
+      ];
+      assert.ok([copy, { copy: "as_sent", takenAt, left: [] } as const].every(isCopyStated));
+      for (const one of untrue) assert.equal(isCopyStated(one as CopyStated), false, JSON.stringify(one));
       for (const observed of [
         of({ unprotected: false }),
         of({}, "https://old.example.gov/agenda"),
-        of({ copy: { ...copy, copy: "as_printed" } }),
-        of({ copy: { ...copy, copy: "as_sent" } }),
-        of({ copy: { ...copy, takenAt: "yesterday" } }),
-        of({ copy: { ...copy, left: [scripts, scripts] } }),
-        of({ copy: { ...copy, left: [{ what: "adverts", count: 1 }] } }),
-        of({ copy: { ...copy, left: [{ what: "hidden", count: 0 }] } }),
-        of({ copy: { ...copy, left: [{ what: "hidden", count: 1.5 }] } }),
+        ...untrue.map((one) => of({ copy: one })),
       ]) {
         refusedWith(receive(w, bytes, document, observed), "observation_malformed", JSON.stringify(observed));
       }

@@ -27,7 +27,7 @@
 
 ## Tests
 
-46 cases added, none dropped, none weakened. A fetch case now also refuses an import signed in; `under_hold` joined two lists of tables that never leave; six call sites of resting readers give the new argument. Not tested: money's two new codes, which no proposal can meet today, since a proposed fact names no party; and the seams joined, which waits for the composition root.
+47 cases added, none dropped, none weakened. A fetch case now also refuses an import signed in; `under_hold` joined two lists of tables that never leave; six call sites of resting readers give the new argument. Not tested: money's two new codes, which no proposal can meet today, since a proposed fact names no party; and the seams joined, which waits for the composition root.
 
 The fifteen packages touched (the fourteen above and inquiry, whose test call sites changed) ran once: 2,207 pass, none fail. Every package that uses them type-checks, `biome check` is clean, and no citation is stale.
 
@@ -50,3 +50,19 @@ Read, and the code or comments brought to them where they asked: provenance `nqm
 ## Questions
 
 None for Bob.
+
+## Fixes
+
+What the blind verifier found in `kernel/provenance` (`s-below9-verify.md`): five fixed, none rejected. One case added, two widened.
+
+- **V1, fixed.** Cutting an address back now writes `unprotected`, read from the longer address, into a browser's receipt recorded before it was asked. A new case cuts such receipts over another scheme, over none, and twice, and takes a file from them afterwards; it fails without the fix.
+- **V2, fixed in the contract's words.** `ImportedEdition` says that a receipt recorded by the scheduler for a case given as files names no member, and that the capturing component keeps who brought it in. `intake/capture` does, in the document's arrivals, and tests it. `pspvfz` asks for the class of actor, which the receipt has; `dn5xhj` is of fetches, and here nothing was fetched.
+- **V3, fixed in the contract's words.** `isCopyStated` judges what the facts say; that each is there and of its kind is checked where the statement enters, against the op's declaration (`z4kz1j`), as `intake/capture`'s ops do. A missing one is a defect in the caller and throws.
+- **V4, fixed.** `isCopyStated` is asked directly of every true and untrue copy that `recordReceipt` is given; V1's case shows that `unprotected` stays said; an imported file with no fetch is cut back with the other routes.
+- **V5, fixed.** `CopyLeftOut`, `isCopyStated` and `LEFT_OUT` cite `r3y9ev`.
+
+Contract changes, in doc comments and citations alone, no type or behaviour: `CopyLeftOut` and `isCopyStated` (used through `CopyStated` by `intake/fetch` and `intake/capture`), and `ImportedEdition` (used by `intake/capture`).
+
+What V1's fix cannot reach: a browser's receipt whose address was cut back to another scheme by an earlier release. The longer address is gone from it, so it is read by the shorter one.
+
+Questions for Bob: none.

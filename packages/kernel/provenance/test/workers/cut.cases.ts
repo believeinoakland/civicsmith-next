@@ -19,6 +19,7 @@ import {
   damaged,
   digest,
   direct,
+  earlyFromBrowser,
   fetchOf,
   inTx,
   receive,
@@ -95,6 +96,14 @@ export const Cases = casesObject({
         publisherShown: true,
         edition: digest("edition"),
       },
+      imported_as_files: {
+        route: "imported",
+        locator: { locator: "address", address: PAID },
+        fetch: null,
+        publisher: "Partner Team",
+        publisherShown: true,
+        edition: digest("edition"),
+      },
       with_page: {
         route: "with_page",
         page: page.receipt.capture,
@@ -135,7 +144,7 @@ export const Cases = casesObject({
     const kept = tombstones(w.provenanceStore, 0, 100).tombstones;
     assert.deepEqual(
       kept.map((one) => [one.table, one.key, one.ground.ground, one.by]),
-      [2, 3, 4, 5, 6, 7, 8].map((seq) => ["receipts", { seq }, "confidential", "ann"]),
+      [2, 3, 4, 5, 6, 7, 8, 9].map((seq) => ["receipts", { seq }, "confidential", "ann"]),
     );
   },
 
@@ -262,6 +271,47 @@ export const Cases = casesObject({
       ["ann", kept].map((who) => [who, { locator: "address", address: kept }]),
     );
   },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "that an address was unprotected stays said over whichever scheme it is cut back, of a receipt recorded before it was asked too":
+    async (s) => {
+      const w = await world(s);
+      const rest = "old.example.gov/people?name=jane";
+      const page = "old.example.gov/people";
+      for (const [n, [came, kept]] of (
+        [
+          [`http://${rest}`, `https://${page}`],
+          [`http://${rest}`, page],
+          [`https://${rest}`, `http://${page}`],
+          [`http://${rest}`, `http://${page}`],
+        ] as const
+      ).entries()) {
+        const how = `${came} kept as ${kept}`;
+        const unprotected = came.startsWith("http:");
+        const bytes = digest(`early ${n}`);
+        const { document, at, source } = earlyFromBrowser(w, 1000 * (n + 1), bytes, came);
+        const stated = { ...source, unprotected, copy: null };
+        const since = capture(w, digest(`since ${n}`), {
+          route: "own_browser",
+          locator: { locator: "address", address: came },
+          source: stated,
+        });
+        const says = (of: Receipt["capture"], address: string) => {
+          const [read] = reading(w, of);
+          assert.deepEqual(read?.source, stated, how);
+          assert.deepEqual(read?.hops.at(-1)?.asserts.locator, { locator: "address", address }, how);
+        };
+        says(bytes, came);
+        for (const shorter of [kept, kept.replace("/people", "/")]) {
+          value(await cutting(w, [{ document, at } as Receipt, since.receipt], shorter));
+          says(bytes, shorter);
+          says(since.receipt.capture, shorter);
+        }
+        const file = capture(w, digest(`file ${n}`), unpackedFrom(w, bytes, "letter.pdf"));
+        assert.deepEqual(file.receipt.source, stated, `a file cut from it afterwards: ${how}`);
+      }
+    },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   "an address is another cut back where it ends within the other's path, on the same host": () => {
