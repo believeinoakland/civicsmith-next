@@ -1,5 +1,5 @@
 // What members do with a filing: state it anew, take it back, decline to list it, and mark it as pressure.
-import type { CallContext } from "@civicsmith/kernel-ops";
+import type { CallContext, StandingCheck } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -22,17 +22,73 @@ import { sentItem } from "./inbox.ts";
 import { alreadyFiled, filedBefore, judgeStated } from "./judge.ts";
 import { type Answer, accept, type Judged, refuse } from "./outcome.ts";
 import type { RunOf } from "./runs.ts";
-import { actRefused, type DocketState, isSession, ownerRefused, owns, runIn } from "./state.ts";
+import { actRefused, type DocketState, isSession, owns, runIn } from "./state.ts";
 import { FILING, STATED } from "./tables.ts";
 import { keyOf } from "./values.ts";
 
 type On = { readonly one: Filing; readonly stands: C.FilingStands };
-/** A filing as it stands in an act's own transaction, or that it moved since the caller read it. */
-// canon:343836 — A write over a stale base is never silently applied
-function unmoved(state: DocketState, one: Filing, seen: string): Judged<On, C.FilingMoved> {
-  const stands = standsOf(state, one);
-  return seenAs(one, stands) === seen ? accept({ one, stands }) : refuse("filing_moved");
+
+// ---- what each act asks of a filing as it stands ----
+
+/** The filing an act of a member who may contribute is on. */
+function touched(
+  state: DocketState,
+  ctx: CallContext,
+  id: string,
+): Judged<On, "not_a_session" | "capability_missing" | C.FilingUnknown> {
+  const refused = actRefused(state, ctx);
+  if (refused !== null) return refuse(refused);
+  const one = filingSeen(state, ctx, id);
+  return one === null ? refuse("filing_unknown") : accept({ one, stands: standsOf(state, one) });
 }
+function restatable(state: DocketState, ctx: CallContext, id: string) {
+  const on = touched(state, ctx, id);
+  return on.ok && !isOpen(on.value.stands) ? refuse("filing_settled") : on;
+}
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+function takenBackBy(state: DocketState, ctx: CallContext, id: string) {
+  const on = touched(state, ctx, id);
+  if (!on.ok) return on;
+  const { one, stands } = on.value;
+  const isOwner = owns(state, ctx.caller, one.project);
+  if (one.by !== ctx.caller && !isOwner) return refuse("not_the_filer");
+  if (!isOpen(stands)) return refuse("filing_settled");
+  return one.owes && !isOwner ? refuse("owner_decides") : on;
+}
+function declinable(
+  state: DocketState,
+  ctx: CallContext,
+  id: string,
+): Judged<On, "not_a_session" | "not_an_owner" | C.FilingUnknown | C.FilingSettled | C.MustBeListed> {
+  if (!isSession(ctx)) return refuse("not_a_session");
+  const one = filingSeen(state, ctx, id);
+  if (one === null) return refuse("filing_unknown");
+  if (!owns(state, ctx.caller, one.project)) return refuse("not_an_owner");
+  const stands = standsOf(state, one);
+  if (!isPlaceable(one, stands)) return refuse("filing_settled");
+  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+  return one.kind === "court_order" ? refuse("must_be_listed") : accept({ one, stands });
+}
+
+/** The standing check of an act on a filing: what of it turns on the caller and the filing alone. */
+// canon:d4my3b — What an act needs is published as the refusals its own checks find on the object as it stands
+const standingOf =
+  <K extends string>(judge: (state: DocketState, ctx: CallContext, id: string) => Judged<On, K>) =>
+  (state: DocketState): StandingCheck<K> =>
+  async (ctx, id) => {
+    const on = judge(state, ctx, id);
+    return on.ok ? [] : [{ code: on.code }];
+  };
+export const restateStanding = standingOf(restatable);
+export const takeBackStanding = standingOf(takenBackBy);
+export const declineStanding = standingOf(declinable);
+export const pressureStanding = standingOf(touched);
+
+// ---- the acts ----
+
+/** Whether a filing changed since the caller read it. */
+// canon:343836 — A write over a stale base is never silently applied
+const hasMoved = ({ one, stands }: On, seen: string): boolean => seenAs(one, stands) !== seen;
 
 const movedOf = ({ id, edition }: Filing) => ({ filing: id, edition });
 
@@ -59,11 +115,10 @@ export const restateRun: RunOf<typeof C.restateFiling> = async (state, ctx, args
   const sentAbout =
     first.item === null ? null : ((await sentItem(state, ctx, first.item))?.sent.edition ?? first.edition);
   return act(state, ctx, (tx) => {
-    const one = filingSeen(state, ctx, args.filing);
-    if (one === null) return refuse("filing_unknown");
-    const on = unmoved(state, one, args.seen);
+    const on = restatable(state, ctx, args.filing);
     if (!on.ok) return on;
-    if (!isOpen(on.value.stands)) return refuse("filing_settled");
+    const { one } = on.value;
+    if (hasMoved(on.value, args.seen)) return refuse("filing_moved");
     if (given.case !== one.case || given.kind !== one.kind) return refuse("kind_fixed");
     if (sentAbout !== null && given.edition !== sentAbout) return refuse("submission_other");
     // Its document was judged when it was filed, and what became of it since is told by what bars its placing.
@@ -113,16 +168,10 @@ function end(
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export const takeBackRun: RunOf<typeof C.takeBackFiling> = async (state, ctx, args) =>
   act(state, ctx, (tx) => {
-    const refused = actRefused(state, ctx);
-    if (refused !== null) return refuse(refused);
-    const one = filingSeen(state, ctx, args.filing);
-    if (one === null) return refuse("filing_unknown");
-    const isOwner = owns(state, ctx.caller, one.project);
-    if (one.by !== ctx.caller && !isOwner) return refuse("not_the_filer");
-    const on = unmoved(state, one, args.seen);
+    const on = takenBackBy(state, ctx, args.filing);
     if (!on.ok) return on;
-    if (!isOpen(on.value.stands)) return refuse("filing_settled");
-    if (one.owes && !isOwner) return refuse("owner_decides");
+    const { one } = on.value;
+    if (hasMoved(on.value, args.seen)) return refuse("filing_moved");
     const reason = state.words(args.reason, "reason");
     if (reason === null) return refuse("text_malformed");
     end(state, tx, ctx, one, "taken_back", null, reason);
@@ -135,7 +184,6 @@ export const takeBackRun: RunOf<typeof C.takeBackFiling> = async (state, ctx, ar
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
 function isDeclinable({ kind, states, owes }: Filing, because: C.DeclinedFor): boolean {
-  if (kind === "court_order") return false;
   switch (because) {
     case "expunged":
       return states === null;
@@ -150,16 +198,11 @@ function isDeclinable({ kind, states, owes }: Filing, because: C.DeclinedFor): b
 
 export const declineRun: RunOf<typeof C.declineFiling> = async (state, ctx, args) =>
   act(state, ctx, (tx) => {
-    if (!isSession(ctx)) return refuse("not_a_session");
-    const one = filingSeen(state, ctx, args.filing);
-    if (one === null) return refuse("filing_unknown");
-    const refused = ownerRefused(state, ctx, one.project);
-    if (refused !== null) return refuse(refused);
-    const on = unmoved(state, one, args.seen);
+    const on = declinable(state, ctx, args.filing);
     if (!on.ok) return on;
-    if (!isPlaceable(one, on.value.stands)) return refuse("filing_settled");
-    if (!isDeclinable(one, args.because))
-      return refuse(one.owes || one.kind === "court_order" ? "must_be_listed" : "arguments_malformed");
+    const { one } = on.value;
+    if (hasMoved(on.value, args.seen)) return refuse("filing_moved");
+    if (!isDeclinable(one, args.because)) return refuse(one.owes ? "must_be_listed" : "arguments_malformed");
     const reason = state.words(args.reason, "reason");
     if (reason === null) return refuse("text_malformed");
     end(state, tx, ctx, one, "declined", args.because, reason);
@@ -172,10 +215,9 @@ export const pressureRun: RunOf<typeof C.markPressure> = async (state, ctx, args
   const done = state.transact(
     ctx.caller,
     (tx): Judged<C.FilingId, "not_a_session" | "capability_missing" | C.FilingUnknown | C.TextMalformed> => {
-      const refused = actRefused(state, ctx);
-      if (refused !== null) return refuse(refused);
-      const one = filingSeen(state, ctx, args.filing);
-      if (one === null) return refuse("filing_unknown");
+      const on = touched(state, ctx, args.filing);
+      if (!on.ok) return on;
+      const { one } = on.value;
       const note = state.words(args.note, "note");
       if (note === null) return refuse("text_malformed");
       const { pressure } = args;

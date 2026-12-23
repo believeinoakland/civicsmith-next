@@ -2,16 +2,32 @@
 // provided, and its handle made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
-import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
+import {
+  type CallContext,
+  type Nature,
+  type OffendingItems,
+  type Op,
+  provideOp,
+  type StandingCheck,
+} from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
-import { declineRun, pressureRun, restateRun, takeBackRun } from "./acts.ts";
+import {
+  declineRun,
+  declineStanding,
+  pressureRun,
+  pressureStanding,
+  restateRun,
+  restateStanding,
+  takeBackRun,
+  takeBackStanding,
+} from "./acts.ts";
 import { citedConsumer, movedRun } from "./cited.ts";
 import * as D from "./declare.ts";
 import { fileRun } from "./entering.ts";
 import { expungeRun } from "./expunge.ts";
 import { listRun, readRun } from "./filing.ts";
-import { bindInbox, claimAsideRun, doorRun, sendRun } from "./inbox.ts";
+import { bindInbox, claimAsideRun, claimAsideStanding, doorRun, sendRun } from "./inbox.ts";
 import { producer } from "./items.ts";
 import { accept, refuse } from "./outcome.ts";
 import { owesRun } from "./owed.ts";
@@ -52,6 +68,7 @@ export const startDocket: typeof C.startDocket = (start) => {
       ctx: CallContext,
       args: A,
     ) => Promise<Outcome<NoInfer<T>, NoInfer<Codes>, OffendingItems>>,
+    standing: ((state: DocketState) => StandingCheck<string>) | null = null,
   ) =>
     provideOp(
       start.ops,
@@ -61,20 +78,20 @@ export const startDocket: typeof C.startDocket = (start) => {
         return args.ok ? run(state, ctx, args.value) : (args as unknown as Outcome<T, Codes, OffendingItems>);
       },
       null,
-      null,
+      standing === null ? null : (standing(state) as StandingCheck<Codes>),
     );
   const { PARSE } = D;
   const provisions = [
     provide(D.docketDoor, PARSE.docketDoor, doorRun),
     provide(D.sendToDocket, PARSE.sendToDocket, sendRun),
-    provide(D.setClaimAside, PARSE.setClaimAside, claimAsideRun),
+    provide(D.setClaimAside, PARSE.setClaimAside, claimAsideRun, claimAsideStanding),
     provide(D.fileToDocket, PARSE.fileToDocket, fileRun),
     provide(D.filings, PARSE.filings, listRun),
     provide(D.readFiling, PARSE.readFiling, readRun),
-    provide(D.restateFiling, PARSE.restateFiling, restateRun),
-    provide(D.takeBackFiling, PARSE.takeBackFiling, takeBackRun),
-    provide(D.declineFiling, PARSE.declineFiling, declineRun),
-    provide(D.markPressure, PARSE.markPressure, pressureRun),
+    provide(D.restateFiling, PARSE.restateFiling, restateRun, restateStanding),
+    provide(D.takeBackFiling, PARSE.takeBackFiling, takeBackRun, takeBackStanding),
+    provide(D.declineFiling, PARSE.declineFiling, declineRun, declineStanding),
+    provide(D.markPressure, PARSE.markPressure, pressureRun, pressureStanding),
     provide(D.askForResponses, PARSE.askForResponses, askRun),
     provide(D.suggestResponse, PARSE.suggestResponse, suggestRun),
     provide(D.openSuggestedResponses, PARSE.openSuggestedResponses, openRun),

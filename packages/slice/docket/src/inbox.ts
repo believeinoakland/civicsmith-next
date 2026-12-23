@@ -13,7 +13,7 @@ import {
   receiveItem,
 } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { type CallContext, call, type StandingCheck } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { caseOf, editionOf, subjectsIn } from "./cases.ts";
@@ -121,23 +121,45 @@ export async function sentItem(state: DocketState, ctx: CallContext, item: strin
   return sent === null ? null : { sent, hold: holdOf(state, sent.as), inboxItem: found };
 }
 
-// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
-export const claimAsideRun: RunOf<typeof C.setClaimAside> = async (state, ctx, { item, because, reason }) => {
+/** Whether an item was filed, set aside or expunged. */
+const isHandled = (state: DocketState, { item, status }: InboxItem): boolean =>
+  status === "expunged" ||
+  state.row(
+    sql`SELECT 1 AS held FROM ${CLAIM_ASIDE} WHERE item = ${item} UNION SELECT 1 FROM ${FILING} WHERE item = ${item}`,
+  ) !== null;
+/** An item an owner may set aside, whose sender claims standing. */
+async function claimSeen(
+  state: DocketState,
+  ctx: CallContext,
+  item: string,
+): Promise<
+  Judged<SentItem, "not_a_session" | "not_an_owner" | C.SubmissionUnknown | C.NoClaimMade | C.SubmissionStanding>
+> {
   if (!isSession(ctx)) return refuse("not_a_session");
   const found = await sentItem(state, ctx, item);
   if (found === null) return refuse("submission_unknown");
-  const { sent, hold, inboxItem: held } = found;
-  const one = caseOf(state, sent.case);
+  const one = caseOf(state, found.sent.case);
   if (one === null || !owns(state, ctx.caller, one.project)) return refuse("not_an_owner");
-  if (sent.as === "other") return refuse("no_claim_made");
+  if (found.sent.as === "other") return refuse("no_claim_made");
+  return isHandled(state, found.inboxItem) ? refuse("submission_standing") : accept(found);
+}
+// canon:d4my3b — What an act needs is published as the refusals its own checks find on the object as it stands
+export const claimAsideStanding =
+  (state: DocketState): StandingCheck<string> =>
+  async (ctx, item) => {
+    const claimed = await claimSeen(state, ctx, item);
+    return claimed.ok ? [] : [{ code: claimed.code }];
+  };
+
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
+export const claimAsideRun: RunOf<typeof C.setClaimAside> = async (state, ctx, { item, because, reason }) => {
+  const claimed = await claimSeen(state, ctx, item);
+  if (!claimed.ok) return claimed;
+  const { hold, inboxItem: held } = claimed.value;
   const words = state.words(reason, "reason");
   const done = state.transact(ctx.caller, (tx): Judged<string, C.SubmissionStanding | C.TextMalformed> => {
-    const isDone =
-      state.row(
-        sql`SELECT 1 AS held FROM ${CLAIM_ASIDE} WHERE item = ${held.item} UNION SELECT 1 FROM ${FILING} WHERE item = ${held.item}`,
-      ) !== null;
-    if (isDone || held.status === "expunged") return refuse("submission_standing");
+    if (isHandled(state, held)) return refuse("submission_standing");
     if (words === null) return refuse("text_malformed");
     const at = state.instant();
     runIn(
