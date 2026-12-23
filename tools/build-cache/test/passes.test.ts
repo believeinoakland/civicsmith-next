@@ -18,6 +18,8 @@ const ENV = {
   CHECK_HOST: "h1",
 };
 
+const FREE = { barred: () => false, changed: () => false };
+
 /** Each task's hash in the checkout, by `package#task`. */
 function hashesOf(root: string, env: Record<string, string> = {}): Map<string, string> {
   const said = execFileSync(TURBO, ["--skip-infer", "run", "typecheck", "test", "--dry=json"], {
@@ -59,6 +61,7 @@ test("a test runs again when something it rests on changes, and only then", asyn
     });
 });
 
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 test("a new version of a dependency in the lockfile makes the tests of the packages that use it run again", (t) => {
   const root = checkout(t);
   const before = hashesOf(root);
@@ -66,6 +69,7 @@ test("a new version of a dependency in the lockfile makes the tests of the packa
   for (const [task, hash] of hashesOf(root)) if (task.endsWith("#test")) assert.notEqual(hash, before.get(task), task);
 });
 
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 test("the toolchain counts for every test, the machine's programs for a package that says so, and nothing else set there", (t) => {
   const declares = { extends: ["//"], tasks: { test: { env: ["CHECK_HOST"] } } };
   const root = checkout(t, { "packages/x/low/turbo.json": JSON.stringify(declares) });
@@ -82,9 +86,22 @@ test("the toolchain counts for every test, the machine's programs for a package 
   );
 });
 
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("a file outside a package that its code declares counts for the packages above it too", (t) => {
+  const inputs = ["$TURBO_EXTENDS$", "$TURBO_ROOT$/docs/a.json"];
+  const root = checkout(t, {
+    "docs/a.json": "{}",
+    "packages/x/low/turbo.json": JSON.stringify({ extends: ["//"], tasks: { test: { inputs }, code: { inputs } } }),
+  });
+  const before = hashesOf(root);
+  write(root, "docs/a.json", "[]");
+  const after = hashesOf(root);
+  for (const task of EVERY) assert.notEqual(after.get(task), before.get(task), task);
+});
+
 type Outcome = { readonly code: number; readonly said: string };
 async function run(root: string, store: Store): Promise<Outcome> {
-  const relay = await startRelay(store, () => true);
+  const relay = await startRelay(storeIn(new Map()), store, FREE);
   const args = ["--skip-infer", "run", "test", "--continue=dependencies-successful", "--output-logs=full"];
   const child = spawn(TURBO, args, { cwd: root, env: { ...ENV, ...relay.env } });
   let said = "";
@@ -96,13 +113,14 @@ async function run(root: string, store: Store): Promise<Outcome> {
 const scripts = (name: string, test: string) =>
   JSON.stringify({ name: `@civicsmith/${name}`, scripts: { test }, devDependencies: { esbuild: "0.28.2" } });
 
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 test("a pass made on one machine isn't run again on another, a failure is, and the rest of a failed run is kept", async (t) => {
   const root = checkout(t, {
     "packages/x/low/package.json": scripts("low", "node -e \"console.log('low ran')\""),
     "packages/x/mid/package.json": scripts("mid", "node -e \"console.log('mid ran');process.exit(1)\""),
     "packages/x/top/package.json": scripts("top", "node -e \"setTimeout(()=>console.log('top ran'),500)\""),
   });
-  const held = new Map<string, Uint8Array>();
+  const held = new Map<string, Uint8Array<ArrayBuffer>>();
   const first = await run(root, storeIn(held));
   assert.notEqual(first.code, 0);
   assert.equal(held.size, 2, "the two that passed, the one that ended after the failure among them");
@@ -115,19 +133,21 @@ test("a pass made on one machine isn't run again on another, a failure is, and t
   assert.equal(held.size, 2);
 });
 
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 test("a pass is kept as soon as it is made, so a run that is killed loses only what was running", async (t) => {
   const root = checkout(t, {
     "packages/x/low/package.json": scripts("low", "node -e 0"),
     "packages/x/mid/package.json": scripts("mid", 'node -e "setTimeout(()=>{},60000)"'),
     "packages/x/top/package.json": scripts("top", "node -e 0"),
   });
-  const held = new Map<string, Uint8Array>();
+  const held = new Map<string, Uint8Array<ArrayBuffer>>();
   let both = () => {};
   const kept = new Promise<void>((done) => (both = done));
   const memory = storeIn(held);
   const relay = await startRelay(
+    storeIn(new Map()),
     { ...memory, keep: async (hash, body) => (await memory.keep(hash, body), held.size === 2 && both()) as undefined },
-    () => true,
+    FREE,
   );
   const child = spawn(TURBO, ["--skip-infer", "run", "test"], {
     cwd: root,

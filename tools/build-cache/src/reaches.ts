@@ -12,13 +12,32 @@ type Manifest = {
   readonly devDependencies?: Record<string, string>;
 };
 type Task = { readonly inputs?: readonly string[]; readonly env?: readonly string[] };
-type Package = { readonly folder: string; readonly manifest: Manifest; readonly task: Task; readonly files: string[] };
+type Tasks = { readonly test?: Task; readonly code?: Task };
+type Package = {
+  readonly folder: string;
+  readonly manifest: Manifest;
+  readonly tasks: Tasks;
+  readonly files: string[];
+};
 
 const ROOT = "$TURBO_ROOT$/";
 const CODE = /\.(ts|mts|mjs|js)$/;
 /** A relative path upward in quotes, and whether it is made a URL there. */
-const UPWARD = /(new URL\(\s*)?["'`]((?:\.\.\/)+)([^"'`$\s]*)/g;
+const UPWARD = /(new URL\(\s*)?["'`]((?:\.\/)*(?:\.\.\/)+)([^"'`$\s]*)/g;
+/** A path made of the file's own folder and what follows it in quotes. */
+const JOINED =
+  /\b(?:join|resolve)\(\s*(?:import\.meta\.dirname|__dirname|dirname\(\s*fileURLToPath\(\s*import\.meta\.url\s*\)\s*\))((?:\s*,\s*(?:"[^"]*"|'[^']*'|`[^`]*`))+)/g;
 const STARTS = /(?<![.\w])(?:spawn|spawnSync|execFile|execFileSync|exec|execSync)\(\s*([^,)\s]+)/g;
+/** The path that quoted parts make together, as far as it is known: up to the first value put into one. */
+function joined(parts: string): string {
+  const known: string[] = [];
+  for (const [literal] of parts.matchAll(/"[^"]*"|'[^']*'|`[^`]*`/g)) {
+    const text = literal.slice(1, -1);
+    known.push(text.replace(/\$\{.*$/s, ""));
+    if (text.includes("${")) break;
+  }
+  return posix.join(...known);
+}
 /** This tool's own code reads the whole checkout, but its tests run none of that part. */
 const OWN = "tools/build-cache";
 
@@ -39,13 +58,15 @@ function packagesOf(root: string): Package[] {
     const read = (name: string) => JSON.parse(readFileSync(join(root, folder, name), "utf8"));
     // The canon's tool has its own tests, which Turborepo doesn't run.
     if (!read("package.json").name?.startsWith("@civicsmith/")) return [];
-    const task = files.includes(`${folder}/turbo.json`) ? (read("turbo.json").tasks?.test ?? {}) : {};
-    return [{ folder, manifest: read("package.json"), task, files }];
+    const tasks: Tasks = files.includes(`${folder}/turbo.json`) ? (read("turbo.json").tasks ?? {}) : {};
+    return [{ folder, manifest: read("package.json"), tasks, files }];
   });
 }
 
 /** The packages of the checkout at `root` that reach something undeclared, by name, each with one line for each reach,
- *  saying what to write where. */
+ *  saying what to write where. A reach from its tests or its image is its own; one from the rest of its code is also that of every
+ *  package above it, which counts it through the task `code`. */
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 export function undeclaredReaches(root: string): Map<string, string[]> {
   const packages = packagesOf(root);
   const byName = new Map(packages.map((each) => [each.manifest.name, each]));
@@ -77,17 +98,26 @@ export function undeclaredReaches(root: string): Map<string, string[]> {
   const found = new Map<string, string[]>();
   for (const each of packages) {
     const lines: string[] = [];
-    const { folder, task } = each;
+    const { folder, tasks } = each;
+    const needed = (file: string): ("test" | "code")[] =>
+      /^(test|container)\//.test(file.slice(folder.length + 1)) ? ["test"] : ["test", "code"];
+    const lacking = (file: string, declares: (task: Task) => boolean): string =>
+      needed(file)
+        .filter((task) => !declares(tasks[task] ?? {}))
+        .map((task) => `"${task}"`)
+        .join(" and ");
     let below: Set<Package> | null = null;
-    // Turborepo already counts all of a package below but its tests.
-    const counted = (path: string): boolean => {
+    const read = (file: string, path: string): void => {
+      // Turborepo already counts all of a package below but its tests.
       below ??= restsOn(each);
       const owner = [...below].find((other) => path.startsWith(`${other.folder}/`));
-      if (owner !== undefined && !path.startsWith(`${owner.folder}/test/`)) return true;
-      return (task.inputs ?? []).some((pattern) => covering(pattern, path));
+      if (owner !== undefined && !path.startsWith(`${owner.folder}/test/`)) return;
+      const where = lacking(file, ({ inputs = [] }) => inputs.some((pattern) => covering(pattern, path)));
+      if (where !== "")
+        lines.push(
+          `${file} reads ${path}: name it in the inputs of ${where} in ${folder}/turbo.json, as "${ROOT}${path}"`,
+        );
     };
-    const undeclared = (file: string, path: string) =>
-      lines.push(`${file} reads ${path}: name it in the inputs of "test" in ${folder}/turbo.json, as "${ROOT}${path}"`);
 
     for (const file of each.files) {
       if (posix.basename(file) === "Dockerfile") {
@@ -95,27 +125,35 @@ export function undeclaredReaches(root: string): Map<string, string[]> {
         for (const [, sources = ""] of readFileSync(join(root, file), "utf8").matchAll(/^COPY (?!--from)(.+) \S+$/gm))
           for (const source of sources.split(" ").filter((name) => /^[a-z]+\/[a-z-]+\//.test(name))) {
             const path = `packages/${source}`;
-            if (existsSync(join(root, path)) && !path.startsWith(`${folder}/`) && !counted(path))
-              undeclared(file, path);
+            if (existsSync(join(root, path)) && !path.startsWith(`${folder}/`)) read(file, path);
           }
         continue;
       }
       if (!CODE.test(file)) continue;
       const text = readFileSync(join(root, file), "utf8");
-      for (const [, url, up = "", rest = ""] of text.matchAll(UPWARD)) {
-        const path = posix.join(dirname(file), up, rest).replace(/\/$/, "");
-        // Much that looks like a path isn't one: only what is there can be read, and a bare folder only by its URL.
-        const there = existsSync(join(root, path)) && (!/^\.*$/.test(rest) || url !== undefined);
-        const leaves = there && path !== folder && !path.startsWith(`${folder}/`);
+      const paths = [
+        // Much that looks like a path isn't one: a bare folder is read only where the text makes a path of it.
+        ...[...text.matchAll(UPWARD)].map(([, url, up = "", rest = ""]) => ({
+          to: `${up}${rest}`,
+          sure: url !== undefined || !/^\.*$/.test(rest),
+        })),
+        ...[...text.matchAll(JOINED)].map(([, parts = ""]) => ({ to: joined(parts), sure: true })),
+      ];
+      for (const { to, sure } of paths) {
+        const path = posix.join(dirname(file), to).replace(/\/$/, "");
+        const leaves = sure && existsSync(join(root, path)) && path !== folder && !path.startsWith(`${folder}/`);
         // The folder of the tiers itself is what the Dockerfile's lines are read against.
-        const tiers = path === "packages" && rest === "" && each.files.includes(`${folder}/container/Dockerfile`);
-        if (leaves && !tiers && !counted(path)) undeclared(file, path);
+        const tiers = path === "packages" && each.files.includes(`${folder}/container/Dockerfile`);
+        if (leaves && !tiers) read(file, path);
       }
-      if (!/\/(test|container)\//.test(file) || !text.includes("node:child_process")) continue;
+      // A .mjs or .js beside the code in src/ is a tool a person runs, not a test.
+      if (!(/\/(test|container)\//.test(file) || file.endsWith(".ts")) || !/["'](node:)?child_process["']/.test(text))
+        continue;
       const starts = [...text.matchAll(STARTS)].some(([, program]) => program !== "process.execPath");
-      if (starts && !(task.env ?? []).includes("CHECK_HOST"))
+      const where = starts ? lacking(file, ({ env = [] }) => env.includes("CHECK_HOST")) : "";
+      if (where !== "")
         lines.push(
-          `${file} starts a program of the machine: name "CHECK_HOST" in the env of "test" in ${folder}/turbo.json`,
+          `${file} starts a program of the machine: name "CHECK_HOST" in the env of ${where} in ${folder}/turbo.json`,
         );
     }
     if (lines.length > 0) found.set(each.manifest.name, [...new Set(lines)]);
@@ -128,3 +166,30 @@ export const pastTheCache = (root: string): string[] =>
   packagesOf(root).flatMap(({ manifest: { name, scripts } }) =>
     scripts?.test === undefined || scripts.test.includes("build-cache/src/suite.ts") ? [] : [name],
   );
+
+/** The packages of the checkout at `root` that have a `test` script and no test for it to run. */
+export const withoutTests = (root: string): string[] =>
+  packagesOf(root).flatMap(({ folder, files, manifest: { name, scripts } }) =>
+    scripts?.test === undefined ||
+    files.some((file) => file.startsWith(`${folder}/test/`) && /\.test\.[a-z]+$/.test(file))
+      ? []
+      : [name],
+  );
+
+/** What the packages of the checkout at `root` declare outside themselves, as patterns from the root. */
+export function declaredOutside(root: string): string[] {
+  const listed = execFileSync("git", ["ls-files", "-z", "-co", "--exclude-standard", "packages", "tools"], {
+    cwd: root,
+    maxBuffer: 1 << 28,
+  });
+  const found = listed
+    .toString()
+    .split("\0")
+    .filter((file) => file.endsWith("/turbo.json") && existsSync(join(root, file)))
+    .flatMap((file) =>
+      Object.values((JSON.parse(readFileSync(join(root, file), "utf8")).tasks ?? {}) as Record<string, Task>),
+    )
+    .flatMap(({ inputs = [] }) => inputs)
+    .flatMap((input) => (input.startsWith(ROOT) ? [input.slice(ROOT.length)] : []));
+  return [...new Set(found)];
+}

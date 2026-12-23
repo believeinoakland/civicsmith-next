@@ -63,7 +63,7 @@ export function bucketOf(held: Map<string, Uint8Array>): Env["PASSES"] {
   } as unknown as Env["PASSES"];
 }
 
-export const storeIn = (held: Map<string, Uint8Array>): Store => ({
+export const storeIn = (held: Map<string, Uint8Array<ArrayBuffer>>): Store => ({
   name: "memory",
   read: async (hash) => held.get(hash) ?? null,
   keep: async (hash, body) => void held.set(hash, body),
@@ -72,7 +72,7 @@ export const storeIn = (held: Map<string, Uint8Array>): Store => ({
 const REPOSITORY = fileURLToPath(new URL("../../../", import.meta.url));
 export const TURBO = join(REPOSITORY, "node_modules/.bin/turbo");
 
-const manifest = (name: string, below: readonly string[], test: string) =>
+export const manifest = (name: string, below: readonly string[], test: string) =>
   JSON.stringify({
     name: `@civicsmith/${name}`,
     scripts: { typecheck: "true", test },
