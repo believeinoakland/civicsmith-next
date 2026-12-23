@@ -84,10 +84,14 @@ export const content = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     whole: "The whole document",
     photo_copy: "A copy of the photo with parts covered",
     cleaned_copy: "A copy cleaned of hidden details",
+    covered_copy: "A copy with something covered",
     register_extract: "The rows relied on alone",
     not_fetched: "It was not fetched from its publisher.",
     holds_a_picture: "It holds a picture that can't be cleaned of hidden details.",
     contents_unknown: "It isn't known what is in it.",
+    holds_unlooked_through:
+      "No member has looked through each document in it for where a person lives or their telephone number.",
+    holds_covered: "It holds a document in which something is covered.",
   },
   ELSEWHERE,
 );
@@ -97,6 +101,8 @@ export const contentCarriedIs = vocabulary<Codes<At<Content.Carried, "is">>>()({
   photo: "Photo",
   member_document: "Document written by a member",
   observation: "A member's own account",
+  covered: "A document with something to cover",
+  archive: "An archive",
 });
 
 export const contentPhotoCopyStandsIs = vocabulary<

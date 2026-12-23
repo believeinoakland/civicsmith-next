@@ -235,6 +235,10 @@ export const CHECKER = {
   "not_judged.statement_repeated":
     "This file alone can't show whether a statement is only repeated from the edition before.",
   "not_judged.copy_outdated": "This file alone can't show whether each copy with parts covered is the newest.",
+  "not_judged.home_details_unchecked":
+    "This file alone can't show whether a member looked through each document for where a person lives or their telephone number.",
+  "not_judged.home_detail_told":
+    "This file alone can't show whether the case tells elsewhere what is covered in one of its documents.",
   "not_judged.unpublished_reference": "This file alone can't show whether everything the case points to is published.",
   "not_judged.independence_misstated":
     "This file alone can't show whether things said to come from different places do.",
@@ -270,6 +274,8 @@ export const CHECKER = {
   "check.passage_misstated": "A passage is not what the document says at that place.",
   "check.material_not_presentable": "A document can't be shown as the case says.",
   "check.original_carried": "The case carries an original where it should carry a copy.",
+  "check.original_fingerprint_told": "The case gives an original's own fingerprint where it carries a copy.",
+  "check.cover_unexplained": "It isn't said what a copy covers, or why something is left visible.",
   "check.extract_differs": "Rows from a register are not those the register has.",
   "check.standard_text_carried": "The case carries the text of a standard that must be paid for.",
   "check.standard_passage_unrelied": "The case quotes a standard where nothing rests on it.",
