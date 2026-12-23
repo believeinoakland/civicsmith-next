@@ -553,10 +553,11 @@ export const receiptsOf: (provenance: Provenance, ctx: CallContext, capture: Sha
  *  The position is opaque, and is the one given when no receipt is answered, so neither it nor its standing still tells
  *  of a receipt the context may not see.
  *
- *  Positions are made under a key that no export carries (`kernel/record`'s `positionShown`). So in a copy put back
- *  this answers none, though receipts are held (`receiptsOf` answers them), until the scope records its first change
- *  there, which makes a new key; and a position given before the copy was put back names no place in it, so a reader
- *  begins again from the start. */
+ *  Positions are made under a key the record keeps (`kernel/record`'s `positionShown`), which an export carries, so in
+ *  a copy put back a position given before still names its place. Only in a copy put back from an export without the
+ *  key does this answer none, though receipts are held (`receiptsOf` answers them), until the scope records its first
+ *  change there, which makes a new key; and a position given before names no place in it, so a reader begins again from
+ *  the start. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:m3nb22 — A count is a disclosure
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
@@ -848,9 +849,9 @@ export type AuthorityRaised = {
 /** Takes provenance's handle, a position to read after (`null` for the start) and a limit, and returns, in the order
  *  they committed, the undetermined authorities raised at capture, each written in the transaction of its receipt,
  *  with the position to read the next page after. This is the queue the task inbox reads to create each task; a
- *  reader keeps its own position. In a copy put back it answers none until the scope records a change, and a
- *  position kept from before names no place there, both as `receiptsAt` states, so a reader begins again from the
- *  start. Where the task is stored and who sees it is not provenance's (`qxqtgv`, open). */
+ *  reader keeps its own position. In a copy put back from an export without the record's key it answers none until the
+ *  scope records a change, and a position kept from before names no place there, both as `receiptsAt` states, so a
+ *  reader begins again from the start. Where the task is stored and who sees it is not provenance's (`qxqtgv`, open). */
 // canon:y0cd3w — An undetermined authority raises a task
 export const undeterminedRaised: (
   provenance: Provenance,

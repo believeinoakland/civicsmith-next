@@ -1241,7 +1241,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **369** [Providers' own programs, with no token in our hands, as built](rulings/369.md). 22 December, a session, under Bob's delegation
 - **370** [The keyholder itself starts and runs AI providers' own programs, so that no other program of ours can reach a sign-in](rulings/370.md). 22 December, Bob
 - **371** [A later edition keeps a member's level of credit for the very same observation; and what "notes" a publisher may open](rulings/371.md). 22 December, the discussion session, under Bob's delegation
-- **372** [What a published case says of a contradiction, the contracts of inquiry, operations, signing, determinations and action, and how the keyholder runs providers' programs](rulings/372.md). 22 December, a session, under Bob's delegation
+- **372** [What a published case says of a contradiction, the contracts of inquiry, operations, signing, determinations and action, how the keyholder runs providers' programs, and the assistant, AI accounts, filings, escalation and plans](rulings/372.md). 22 December, a session, under Bob's delegation
 - **373** [Google is the default search tool; an administrator may change it, a member may choose their own, and an AI with a search of its own uses that](rulings/373.md). 22 December, Bob
 - **374** [The assistant may ask for the capture of an address it found in a document the team already holds, unless the document is confidential](rulings/374.md). 22 December, Bob
 - **375** [Limiting material afterward, sources and the inbox, fetching through the team's own browser, and Civicsmith's browser tool](rulings/375.md). 22 December, a session, under Bob's delegation
@@ -1254,6 +1254,12 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **382** [An AI with no search of its own searches the web with Exa, through the team's own Cloudflare account](rulings/382.md). 23 December, Bob
 - **383** [The log keeps that the assistant searched the web, never the words it searched with](rulings/383.md). 23 December, Bob
 - **384** [One file for each item of §6, and a handoff of one page](rulings/384.md). 23 December, Bob
+- **385** [The second round against leaks, and a team's name on its test](rulings/385.md). 22 December, a session, under Bob's delegation
+- **386** [Putting a team's copy back whole, as built](rulings/386.md). 23 December, a session, under Bob's delegation
+- **387** [Unattended work as a property of every plan, keys given to providers' own programs, and nine more programs](rulings/387.md). 23 December, a session, under Bob's delegation
+- **388** [Which package asks the engines that search the web, and how](rulings/388.md). 23 December, a session, under Bob's delegation
+- **389** [How a team's copy put back asks who gets in first](rulings/389.md). 23 December, a session, under Bob's delegation
+- **390** [How a captured file is judged fit to use, as built](rulings/390.md). 23 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
