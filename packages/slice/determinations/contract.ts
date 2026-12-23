@@ -241,7 +241,7 @@ export declare const startDeterminations: (
 ) => Outcome<
   Determinations,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
-  { readonly package?: string; readonly code?: string }
+  { readonly package?: string; readonly packageCode?: string }
 >;
 
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole

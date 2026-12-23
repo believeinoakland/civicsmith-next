@@ -242,6 +242,11 @@ export const editionsOf: typeof Contract.editionsOf = (publication, of) => {
 export const hasPublished: typeof Contract.hasPublished = (publication, project) =>
   Kernel.of(publication).one(sql`SELECT 1 AS held FROM ${EDITIONS} WHERE project = ${project} LIMIT 1`) !== null;
 
+// canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
+export const isPublished: typeof Contract.isPublished = (publication, { case: of, edition }) =>
+  Kernel.of(publication).one(sql`SELECT 1 AS held FROM ${EDITIONS} WHERE case_id = ${of} AND edition = ${edition}`) !==
+  null;
+
 // ---- findings ----
 
 /** A finding as its row and its edition's hold it. */
