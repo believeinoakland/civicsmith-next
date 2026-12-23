@@ -267,7 +267,10 @@ test("Vote_values {value, label, citation, basis} and response_statuses {status,
 
     if (key === "vote_values")
       assert.deepEqual(
-        combine([FIRST]).view.vocabulary[key].map((e: any) => [e.label, e.basis === "NOT_YET_REREAD"]),
+        combine([FIRST]).view.vocabulary[key].map((e: any) => [
+          e.label,
+          e.basis === "NOT_YET_REREAD" && /minutes/.test(e.citation),
+        ]),
         [
           ["Aye", false],
           ["Excused", false],
@@ -276,7 +279,7 @@ test("Vote_values {value, label, citation, basis} and response_statuses {status,
           ["Absent", true],
           ["Recused", true],
         ],
-        "a word no vote read has says that its source is not yet read",
+        "a word no vote read has says that it is the minutes', and that its source is not yet read",
       );
     else
       assert.ok(

@@ -22,9 +22,9 @@
 
 ## What it weighs
 
-As a profile holds points, Oakland's take 2.8 MB (0.84 MB packed), and would be part of every view. They are kept apart as a table of 101,219 addresses, each with its two areas already told: 150 KB, 80 KB packed. A view holds only whose they are. The first address asked opens the table in some 8 ms; the 85,330 of the check took 0.5 s. `scripts/place-table.mjs` writes it again from the sources.
+As a profile holds points, Oakland's take 2.8 MB (0.84 MB packed), and would be part of every view. They are kept apart as a table of 101,237 addresses, each with its two areas already told: 150 KB, 80 KB packed. A view holds only whose they are. The first address asked opens the table in some 8 ms; the 85,330 of the check took 0.5 s. `scripts/place-table.mjs` writes it again from the sources.
 
-Of the 101,219, 97,002 have a neighborhood and 101,153 a district. The rest are too near a line, outside every area, or stand in two. An address not in the table, such as one built since 2013, is `address_not_found`.
+Of the 101,237, 96,965 have a neighborhood and 101,150 a district. The rest are too near a line, outside every area, stand in two, or have a meter the source may have misplaced. An address not in the table, such as one built since 2013, is `address_not_found`.
 
 ## Contract changes
 
@@ -47,8 +47,8 @@ Added: 4 (the table's addresses, eight of them public buildings, each in the dis
 
 1. **The table holds the areas, not the points.** *Against:* another map means writing it again.
 2. **A house within 8 m of a neighborhood's line, or 4 m of a district's, is undetermined.** Within 8 m, 2 to 23 in 100 fall on the other side from most of their row. *Against:* some 3 in 100 addresses lose their neighborhood.
-3. **Water meters stand for address points,** the only open list found. *Against:* nothing newer than 2013; 48 far from their street, and those with a fraction, are left out.
-4. **The City's holidays of 2027 are those it lists for street sweeping,** which it calls "City of Oakland holidays", without the two Fridays kept for a Saturday (18 June, 24 December), since its agreement with staff gives no weekday off for one. That agreement ran to 30 June 2026. *Against:* if offices do close then, a date is a day early. The list of 2026, read before, leaves out 9 September and 11 November; this one has both, as the City states them without condition.
+3. **Water meters stand for address points,** the only open list found. *Against:* nothing newer than 2013; those with a fraction are left out, and 52 that stand far from the next numbers of their street, in another area than theirs, are undetermined.
+4. **The City's holidays of 2026 and 2027 leave out the Friday before one on a Saturday,** which only the street sweeping page lists. The guide the City gives its staff says such a holiday is a day of vacation, and the council's calendars have work on 3 July 2026 and 18 June 2027. The list says so where it is cited. *Against:* nothing read speaks of 24 December 2027 itself.
 5. **"Aye" and "Excused" are dated by the votes captured on 5 October 2026.** "No", "Abstained", "Absent" and "Recused" are the minutes' tally words, already in the profile, and are marked as not yet read.
 6. **`PROPOSED DECISION` and `NOTICE` are no kind of register entry.** *Against:* a party's notice stays untold.
 
@@ -65,3 +65,28 @@ None for Bob. *Technical:* the coordinator raises the contract notice to `found/
 ## Left for others, in `OWED.md`
 
 The other cities; four vote words and the county court's register; `slice/following` reading `member_types` and the new uses.
+
+## Fixes
+
+23 December 2026, after the blind verification (`s-place-data-verify.md`). Eleven fixed, one with no code to fix.
+
+| Id | Outcome | Why |
+|---|---|---|
+| V1 | fixed | The rule of 500 m from the middle of a hundred numbers is gone. A meter is now asked against the 1, 2 and 4 next numbers on each side of its street. Where it stands apart from most of them and in another area than most, that area is `areas_disagree`. "5220 7th St" and "288 22nd St" are told neither area |
+| V2 | fixed | The same rule, from 150 m. All 11 addresses are undetermined in the area they don't share, and the verifier's own probe finds none left. 52 addresses in all; some may have been right |
+| V3 | fixed | "CT" or "WY" after a town the view holds is the state again. *Against:* a street given alone as "12 Old Oakland Ct" is read as Connecticut, so `not_held`, as on `main` |
+| V4 | fixed | The sources are now told apart by evidence: the City's guide for all its staff (2026), and the council's calendars, whose packets are given out on Friday 3 July 2026 and Friday 18 June 2027, but a day early where the Friday is itself a holiday. The two Fridays stay out, and the entry's citation says which list it is, what is left out and why |
+| V5 | fixed | 9 September and 11 November are in both of the City's lists of 2026, which are now read again; Friday 3 July is left out, and the citation says so. The old build left the two days out as unclear (a session's reading, K925), since the guide's calendar marks them "if applicable"; the guide's own list, the City's page and the council's calendar now settle it. Two cases of `found/civil-time`'s tests, and one of this package's, held the old list and now expect the new one |
+| V6 | fixed | The four words are cited to the tallies of the minutes, and say that a vote may write them otherwise. They stay `NOT_YET_REREAD`: the site refuses automated readers |
+| V7 | fixed | The basis names the City's list of service requests (`data.oaklandca.gov/d/quth-gb8e`, public domain, read the same day), which writes "Av", "Wy", "Pkwy" and "Hwy". The comment says which source has which |
+| V8 | fixed | The table holds the 23 postal codes its addresses have. An address with another is `not_held`. *Against:* the few requests the City files under 94704 and 94720, Berkeley's codes, are undetermined |
+| V9 | fixed | A table says whose town and which sources it is made from. A profile that names it for another town, or gives another title or publisher, is refused. The script takes the day each source last changed from the portal, so a table written again no longer fits a profile that wasn't |
+| V10 | fixed | Cases for a table's `outside_areas`, `areas_disagree`, and a range whose two numbers are both held |
+| V11 | fixed | The script stops, and writes nothing, on other than seven outlines, a public building told another district than the City gives it (one in each district), fewer than 120 neighborhoods or fewer than 100,000 meters. The script has no test of its own, since it reads the network; it was run |
+| V12 | no code | Bob is to be told by the coordinator. No request was sent to either site for these fixes |
+
+**Contract:** no type changed. The comments of `AreaUntold` (`not_held`, `areas_disagree`) and `localityReader` say what V1, V8 and V9 changed. Contracts that use them: `found/readers-civic` (`Locality`) and `slice/registers` (`AddressKept`). `substrate/organisations` only names `localityReader`.
+
+**Blocked:** `oaklandlibrary.org`, whose hours might show 24 December 2027, is outside this session's network.
+
+**Questions:** none for Bob.

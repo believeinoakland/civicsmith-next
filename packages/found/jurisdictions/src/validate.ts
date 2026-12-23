@@ -103,7 +103,7 @@ import {
   weekdays,
 } from "./lists.ts";
 import { addressFormFaults, areasFaults, pointsFaults, sourceFaults, townFacts, townNames } from "./localities.ts";
-import { isTable } from "./places/table.ts";
+import { tableNamed } from "./places/table.ts";
 
 /** Judges a profile, reporting every fault found; never throws. */
 export function validate(profile: unknown): Validation {
@@ -1457,9 +1457,11 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       )
         err(`${at}.also`, "locality_invalid");
       for (const n of names) seen.add(n);
-      // A table holds the addresses with their areas already told, so the profile says of each only whose it is.
+      // A table holds the addresses of one town with their areas already told, so the profile says of each only whose
+      // it is, and only whose the table was made from.
       const inTable = own(t, "table");
-      if (inTable && (!isTable(t.table) || !own(t, "points"))) err(`${at}.table`, "locality_invalid");
+      const table = tableNamed(t.table);
+      if (inTable && (table?.town !== t.town || !own(t, "points"))) err(`${at}.table`, "locality_invalid");
       for (const f of townFacts) {
         if (!own(t, f) || !entry(`${at}.${f}`, t[f])) continue;
         const isPoints = f === "points";
@@ -1468,6 +1470,8 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         const fault = (path: string) => err(`${at}.${f}.${path}`, "locality_invalid");
         sourceFaults(t[f], fault);
         if (!inTable) (isPoints ? pointsFaults : areasFaults)(t[f], fault);
+        else if (table)
+          for (const said of ["title", "publisher"] as const) if (t[f][said] !== table.sources[f][said]) fault(said);
         basis(`${at}.${f}`, t[f]);
       }
       basis(at, t);

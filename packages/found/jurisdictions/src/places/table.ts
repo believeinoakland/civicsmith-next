@@ -3,10 +3,17 @@
 import type { AreaUntold } from "../../contract.ts";
 import { oakland } from "./oakland.ts";
 
-/** A town's addresses with their areas. `pairs` are the pairs of a neighborhood and a district that addresses stand in,
+/** Whose map or list a table was made from, as its profile must name them. */
+type Source = { readonly title: string; readonly publisher: string };
+
+/** The addresses of `town` with their areas, the sources they were made from, and the postal codes the addresses have.
+ *  `pairs` are the pairs of a neighborhood and a district that addresses stand in,
  *  each by its place among the names, or by a letter where it can't be told. `streets` has a line for each street: its
  *  name, `|`, then for each pair met on it the pair's place and its house numbers, each as what it adds to the last. */
 export type PlaceTable = {
+  readonly town: string;
+  readonly sources: { readonly neighborhoods: Source; readonly districts: Source; readonly points: Source };
+  readonly postalCodes: readonly string[];
   readonly neighborhoods: readonly string[];
   readonly districts: readonly string[];
   readonly pairs: string;
@@ -19,8 +26,9 @@ export type TablePlace = { readonly neighborhood: Told; readonly district: Told 
 
 const tables: ReadonlyMap<string, PlaceTable> = new Map([["oakland", oakland]]);
 
-/** The names of the tables held, by which a town of a profile names its own. */
-export const isTable = (name: unknown): name is string => typeof name === "string" && tables.has(name);
+/** The table a town of a profile names, or null where none is held by that name. */
+export const tableNamed = (name: unknown): PlaceTable | null =>
+  typeof name === "string" ? (tables.get(name) ?? null) : null;
 
 const UNTOLD: ReadonlyMap<string, AreaUntold> = new Map([
   ["o", "outside_areas"],
@@ -50,13 +58,11 @@ function unpacked(run: string): readonly number[] {
 /** Reads a table held: the house numbers of a street with their areas, or null where it holds no such street. Streets
  *  are looked for as `key` compares names. */
 export function tableReader(
-  name: string,
+  table: PlaceTable,
   key: (written: string) => string,
 ): (street: string) => ReadonlyMap<string, TablePlace> | null {
-  const table = tables.get(name);
   const streets = new Map<string, string[]>();
   const read = new Map<string, ReadonlyMap<string, TablePlace>>();
-  if (table === undefined) return () => null;
   for (const line of table.streets.split("\n")) {
     const [street = "", runs = ""] = line.split("|");
     if (runs !== "") streets.set(key(street), [...(streets.get(key(street)) ?? []), runs]);

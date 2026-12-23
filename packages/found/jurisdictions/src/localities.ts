@@ -5,7 +5,7 @@
 import type { AddressGiven, AreaMap, AreaRead, AreaUntold, LanguageWordKind, Locality, View } from "../contract.ts";
 import { compile, isObj, isStr, type Raw } from "./checks.ts";
 import { languageWords } from "./languages/words.ts";
-import { isTable, placesTogether, type TablePlace, tableReader } from "./places/table.ts";
+import { placesTogether, type TablePlace, tableNamed, tableReader } from "./places/table.ts";
 
 /** The marks written for a hyphen or a dash, as they stand inside a character class. */
 export const DASHES = "-\u2010\u2011\u2012\u2013\u2014\u2212";
@@ -26,6 +26,8 @@ type Town = {
   readonly pointsBasis: string | null;
   readonly numbersOn: (street: string) => Numbers | null;
   readonly tableOn: ((street: string) => ReadonlyMap<string, TablePlace> | null) | null;
+  /** The postal codes the addresses of its table have, or null with no table. */
+  readonly postalCodes: ReadonlySet<string> | null;
 };
 
 const pointRe = /^(-?\d{1,3}(?:\.\d+)?) (-?\d{1,2}(?:\.\d+)?)$/;
@@ -176,6 +178,14 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
     for (const name of [given.town, ...listOf(given.also)]) towns.set(key(String(name)), town);
   }
   const longestTown = Math.max(0, ...[...towns.keys()].map((name) => name.split(" ").length));
+  /** Where a town the view holds begins at the end of some words, or -1. An address that begins with its number has
+   *  that and a street before any town. */
+  const townFrom = (words: readonly string[]): number => {
+    const least = /^\d/.test(words[0] ?? "") ? 2 : 0;
+    for (let at = Math.max(least, words.length - longestTown); at < words.length; at++)
+      if (towns.has(key(words.slice(at).join(" ")))) return at;
+    return -1;
+  };
   const atEnd = (p: unknown): RegExp | null => {
     const re = compile(p);
     return re && new RegExp(`(?:^|\\s)(?:${re.source})$`, re.flags);
@@ -235,8 +245,11 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
       const m = code ?? own ?? other;
       if (!m) break;
       const rest = last.slice(0, m.index).trim();
-      // The letters of a state that are a street's own word too ("12 Oak Ct"), where nothing before them is one.
-      if (other && /^\d/.test(last) && endsAsStreet(last) && !rest.split(" ").slice(2).some(isStreetWord)) break;
+      // The letters of a state that are a street's own word too ("12 Oak Ct"), where nothing before them is one, nor a
+      // town the view holds.
+      const words = rest.split(" ");
+      if (other && /^\d/.test(last) && endsAsStreet(last) && !words.slice(2).some(isStreetWord) && townFrom(words) < 0)
+        break;
       // A state's name that would leave no town is the town's own: "New York, NY".
       if (
         other &&
@@ -262,9 +275,8 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
   ): { readonly street: string | null; readonly town: string | null } {
     const words = written.split(" ");
     const isNumbered = /^\d/.test(written);
-    for (let at = Math.max(0, words.length - longestTown); at < words.length; at++)
-      if (towns.has(key(words.slice(at).join(" "))) && !(isNumbered && at < 2))
-        return { street: words.slice(0, at).join(" ") || null, town: words.slice(at).join(" ") };
+    const from = townFrom(words);
+    if (from >= 0) return { street: words.slice(0, from).join(" ") || null, town: words.slice(from).join(" ") };
     if (!isNumbered) return { street: null, town: isMarked ? written : null };
     const street = words.findLastIndex((word, at) => at > 1 && streetWord.test(word));
     if (street < 0 || !isMarked) return { street: written, town: null };
@@ -359,6 +371,8 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
     });
     if (town === null) return untold("town_unknown");
     if (held === undefined) return untold("not_held");
+    // A code no address of the town has is another town's of the same name, or a mistake that can't be told from one.
+    if (postalCode !== null && held.postalCodes?.has(postalCode) === false) return untold("not_held");
     if (said.street === null) return untold("no_street");
     if (held.pointsBasis === null) return untold("not_held");
     const { neighborhoods, districts, pointsBasis } = held;
@@ -389,18 +403,20 @@ function townOf(given: Raw, key: (written: string) => string): Town {
   const streets = new Map<string, unknown[]>();
   for (const s of listOf(given.points?.streets)) streets.set(key(s.name), [...(streets.get(key(s.name)) ?? []), s.at]);
   const read = new Map<string, Numbers>();
-  let table: ReturnType<typeof tableReader> | null = null;
+  const table = tableNamed(given.table);
+  let tableOn: ReturnType<typeof tableReader> | null = null;
   return {
     name: String(given.town),
     neighborhoods: areasOf(given.neighborhoods),
     districts: areasOf(given.districts),
     // A table is opened for the first address of its town alone: most views are asked of none.
-    tableOn: isTable(given.table)
-      ? (street) => {
-          table ??= tableReader(given.table, key);
-          return table(street);
-        }
-      : null,
+    tableOn:
+      table &&
+      ((street) => {
+        tableOn ??= tableReader(table, key);
+        return tableOn(street);
+      }),
+    postalCodes: table && new Set(table.postalCodes),
     pointsBasis: isObj(given.points) ? String(given.points.basis ?? "") : null,
     numbersOn: (street) => {
       const kept = read.get(street);

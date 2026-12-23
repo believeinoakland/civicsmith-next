@@ -1970,6 +1970,19 @@ test("The first profile holds each sourced action fact, with its citation, or le
     "01-01 01-18 02-15 03-31 05-31 06-19 07-04 07-05 09-06 09-09 11-11 11-25 11-26 12-25".split(" "),
     "the City's holidays of 2027, but the Fridays it keeps for a Saturday in sweeping its streets",
   );
+  assert.match(y27[1].citation, /18 June.*24 December.*Saturday/, "whoever reads the list is told what it leaves out");
+  const city26 = f.holidays.filter(
+    (h: any) => h.year === 2026 && (h.list === "city" || h.offices?.includes("City Council")),
+  );
+  assert.equal(city26.length, 2);
+  for (const h of city26) {
+    assert.deepEqual(
+      h.days.map((d: any) => d.date.slice(5)),
+      "01-01 01-19 02-16 03-31 05-25 06-19 07-04 09-07 09-09 11-11 11-26 11-27 12-25".split(" "),
+      "the City's holidays of 2026, as its staff are given them",
+    );
+    assert.match(h.citation, /3 July/);
+  }
   assert.deepEqual(
     y27[2].days.map((d: any) => d.date.slice(5)),
     "01-01 01-18 02-12 02-15 04-09 05-31 06-18 07-05 09-06 09-24 11-11 11-25 11-26 12-24".split(" "),

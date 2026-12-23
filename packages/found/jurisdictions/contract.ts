@@ -607,7 +607,7 @@ export type AreaUntold =
   /** The address names no house number and street. */
   | "no_street"
   /** The view holds no such areas, or no address points, of the town; or the address is in another state or country,
-   *  where a town of the same name is another. */
+   *  where a town of the same name is another; or its postal code is none that the addresses of the town's table have. */
   | "not_held"
   /** The town's address points hold no such address: the number as written, with its letter or fraction, and both
    *  numbers of a range. */
@@ -617,7 +617,8 @@ export type AreaUntold =
   /** The address stands so near a line of the map that the map can't tell on which side it is. Only of a town whose
    *  addresses stand in a table. */
   | "near_line"
-  /** Its points stand in more than one area. */
+  /** Its points stand in more than one area; or, of an address in a table, a point of it stands far from the numbers
+   *  next to its own on the street and in another area than theirs, so the source may have misplaced it. */
   | "areas_disagree";
 
 /** Whose map an area is told by: its title and its publisher, as the profile gives them. A neighborhood has no official
@@ -664,8 +665,9 @@ export type Locality = {
  *
  * A town's points may be too many for a profile, which is copied with every view. Such a town names a `table`, one this
  * package holds of the town's addresses with their areas already told, and its three facts say whose they are and hold
- * no `areas` and no `streets`. An address is found in a table as among points, and one a few meters from a line of the
- * map is told as neither side's. A name, letter case, points and `same_words` aside, is one town's: a profile that gives it to two is refused,
+ * no `areas` and no `streets`. A table is one town's, made from sources of its own: a profile that names it for a town
+ * of another name, or gives a fact another title or publisher than the table's, is refused. An address is found in a
+ * table as among points, and one a few meters from a line of the map is told as neither side's. A name, letter case, points and `same_words` aside, is one town's: a profile that gives it to two is refused,
  * and profiles that differ on a town, or on whose a name is, leave it out of the view, and `combine` reports it. Never
  * throws.
  */

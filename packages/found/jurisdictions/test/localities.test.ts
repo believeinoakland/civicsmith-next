@@ -145,12 +145,64 @@ test("a table's address too near a line, not in it, or in a town with none, is u
   assert.deepEqual(areas(street("125-5366 College Ave", "Oakland"), oakland), both("address_not_found"));
   assert.deepEqual(areas(street("5366 College Ave", "Piedmont"), oakland), both("not_held"));
   assert.deepEqual(areas(street("5366 College Ave", "Oakland", "TX"), oakland), both("not_held"));
+  assert.deepEqual(areas(street("6430 Mystic St", "Oakland"), oakland), both("outside_areas"));
+  assert.deepEqual(areas(street("5362-5366 College Ave", "Oakland"), oakland), ["Rockridge", "District 1"]);
   const bare = get("oakland-alameda");
   delete bare.localities.find((t: any) => t.town === "Oakland").districts;
   assert.deepEqual(areas(street("5366 College Ave", "Oakland"), localityReader(viewOf(bare))), [
     "Rockridge",
     "not_held",
   ]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("an address whose meter stands far from the next numbers of its street, in another area than theirs, is told neither", () => {
+  const oakland = localityReader(viewOf("oakland-alameda"));
+  for (const [one, neighborhood, district] of [
+    // Alone among its hundred numbers, 13 km from the next.
+    ["5220 7th St", "areas_disagree", "areas_disagree"],
+    ["288 22nd St", "areas_disagree", "areas_disagree"],
+    // A few hundred meters from the next: only what they do not share is left untold.
+    ["6955 Foothill Bl", "areas_disagree", "District 6"],
+    ["3607 Market St", "Longfellow", "areas_disagree"],
+    ["1176 19th St", "areas_disagree", "District 3"],
+    ["3054 Logan St", "areas_disagree", "District 5"],
+  ] as const)
+    assert.deepEqual(areas(street(one, "Oakland"), oakland), [neighborhood, district], one);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("an address of Oakland with a postal code that no address there has is another Oakland's, or undetermined all the same", () => {
+  const oakland = localityReader(viewOf("oakland-alameda"));
+  const at = (postalCode: string | null) =>
+    areas({ street: "5366 College Ave", town: "Oakland", region: null, postalCode }, oakland);
+  for (const code of ["07436", "10001"]) assert.deepEqual(at(code), ["not_held", "not_held"], code);
+  for (const code of [null, "94618", "94618-1234"])
+    assert.deepEqual(at(code), ["Rockridge", "District 1"], String(code));
+  assert.deepEqual(areas({ whole: "5366 College Ave, Oakland, CA 10001" }, oakland), ["not_held", "not_held"]);
+});
+
+test("a table is one town's and made from its own sources: a profile that gives it to another, or to other maps, is refused", () => {
+  const refused = (change: (town: any) => void) => {
+    const p = get("oakland-alameda");
+    const at = p.localities.findIndex((t: any) => t.town === "Oakland");
+    change(p.localities[at]);
+    return validate(p).errors.map((e: any) => [e.path.replace(`localities[${at}].`, ""), e.code]);
+  };
+  assert.deepEqual(
+    refused((t) => {
+      t.town = "Reno";
+    }),
+    [["table", "locality_invalid"]],
+  );
+  for (const fact of ["neighborhoods", "districts", "points"])
+    for (const said of ["title", "publisher"])
+      assert.deepEqual(
+        refused((t) => {
+          t[fact][said] = "Another";
+        }),
+        [[`${fact}.${said}`, "locality_invalid"]],
+      );
 });
 
 test("a street's last word that is a state's letters too is the street's, unless a street stands before it", () => {
@@ -160,6 +212,15 @@ test("a street's last word that is a state's letters too is the street's, unless
     assert.equal(read(street(one, "Oakland", "CA")), "address_not_found", one);
   assert.equal(read({ whole: "9 Elm St Oakland CT 06101" }), "not_held");
   assert.equal(read({ whole: "9 Elm St, Oakland, CT" }), "not_held");
+  for (const [whole, town] of [
+    ["44 Broadway Oakland CT 06101", "Oakland"],
+    ["1221 Broadway Oakland CT", "Oakland"],
+    ["7 Embarcadero Berkeley CT", "Berkeley"],
+    ["44 Broadway Alameda WY", "Alameda"],
+  ] as const) {
+    const at = oakland({ whole });
+    assert.deepEqual([at.town, near(at.district)], [town, "not_held"], whole);
+  }
 });
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
@@ -282,13 +343,8 @@ test("a malformed form, town, area or point is refused where it stands, and a to
     );
   const held = (p: any) => {
     const [t] = p.localities;
-    t.table = "oakland";
-    for (const [f, holds] of [
-      ["neighborhoods", "areas"],
-      ["districts", "areas"],
-      ["points", "streets"],
-    ] as const)
-      delete t[f][holds];
+    const { town, neighborhoods, districts, points } = get("oakland-alameda").localities.find((x: any) => x.table);
+    Object.assign(t, { table: "oakland", town, neighborhoods, districts, points });
     return t;
   };
   assert.deepEqual(faultsOf(held), [], "a town whose addresses stand in a table");

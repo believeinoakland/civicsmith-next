@@ -23,10 +23,11 @@ const CPUC_RULES_READ = "2026-12-22 https://docs.cpuc.ca.gov/PublishedDocs/Publi
 const REFERRAL_UNSAID = "the law cited does not say whether, or how, the Controller takes a referral from the public";
 
 // How addresses are written: the states' letters, the words shortened and the ZIP code of 5 and of 9 digits, by the
-// Government Publishing Office's manual (its section 9.13 and its list of abbreviations); and the shorter words that a
-// local utility and the City's own requests write ("E", "Bl", "Pky", "Wy").
+// Government Publishing Office's manual (its section 9.13 and its list of abbreviations); the shorter words that a local
+// utility writes ("E", "Bl", "Pky", "Lp"); and those of the City's own list of service requests ("Av", "Wy", "Pkwy",
+// "Hwy").
 const ADDRESSES_READ =
-  "2026-12-23 https://www.govinfo.gov/content/pkg/GPO-STYLEMANUAL-2016/pdf/GPO-STYLEMANUAL-2016.pdf; 2026-12-23 https://data.oaklandca.gov/d/h6ar-qry5";
+  "2026-12-23 https://www.govinfo.gov/content/pkg/GPO-STYLEMANUAL-2016/pdf/GPO-STYLEMANUAL-2016.pdf; 2026-12-23 https://data.oaklandca.gov/d/h6ar-qry5; 2026-12-23 https://data.oaklandca.gov/d/quth-gb8e";
 
 // The words of registers and of votes, as their pages and answers read on that day stand in the tests of
 // `found/readers-civic`.
@@ -36,8 +37,25 @@ const DOCKET_READ =
   "2026-10-05 https://www.courtlistener.com/docket/4214664/national-veterans-legal-services-program-v-united-states/?page=2";
 const VOTES_READ = "2026-10-05 https://webapi.legistar.com/v1/oakland/eventitems/232608/votes";
 const VOTES_CITED = "City of Oakland, legislative system, the vote on an item";
+const TALLIES_CITED =
+  "City of Oakland, the tallies in the council's minutes; no vote with this word has been read, so a vote may write it otherwise";
 const SEATS_READ =
   "2026-10-05 https://webapi.legistar.com/v1/oakland/officerecords; 2026-12-23 https://www.oaklandca.gov/Government/City-Council-Leadership";
+
+// The City's holidays. The guide its staff are given lists those of 2026 and says that one on a Saturday gives a day
+// of vacation, and closes no weekday. Its calendar marks 9 September and 11 November "if applicable", but its own
+// list and the City's page on street sweeping give both without condition, and the council holds no meeting that
+// September week. The page on street sweeping lists those of 2026 and 2027, and the Friday before each on a Saturday
+// too. The council's calendars show that the City works on such a Friday: its packets are given out on 3 July 2026
+// and 18 June 2027, and a day early where the Friday is itself a holiday (19 June 2026).
+const SWEEPING_READ = "2026-12-23 https://www.oaklandca.gov/Public-Safety-Streets/Streets/Street-Sweeping";
+const CITY_FILES = "2026-12-23 https://www.oaklandca.gov/files/assets/city/v";
+const CITY_STAFF_READ = `${CITY_FILES}/2/human-resources/documents/working-for-oakland/employee-benefits/benefit-documents/employee-benefits-guide-full-time-and-permanent-part-time.pdf`;
+const CITY_2026_READ = `${CITY_STAFF_READ}; ${SWEEPING_READ}; ${CITY_FILES}/1/city-clerk/documents/city-clerk-department/adopted-2026-legislative-calendar-final.pdf`;
+const CITY_2027_READ = `${SWEEPING_READ}; ${CITY_STAFF_READ}; ${CITY_FILES}/2/city-clerk/documents/city-clerk-department/2027-legislative-calendar_final-1.pdf`;
+
+const CITY_2026_CITED =
+  'City of Oakland, holidays of 2026 as its staff are given them; Friday 3 July is left out, which only the list for street sweeping adds for the holiday on Saturday 4 July; Oakland Mun. Code § 2.20.070 "holidays"';
 
 const CITIES_READ = "2026-12-23 https://www.acgov.org/about/cities.htm";
 
@@ -446,10 +464,10 @@ export const oaklandAlameda: Profile = {
     vote_values: [
       { value: "aye", label: "Aye", citation: VOTES_CITED, basis: VOTES_READ },
       { value: "excused", label: "Excused", citation: VOTES_CITED, basis: VOTES_READ },
-      { value: "no", label: "No", citation: VOTES_CITED, basis: "NOT_YET_REREAD" },
-      { value: "abstained", label: "Abstained", citation: VOTES_CITED, basis: "NOT_YET_REREAD" },
-      { value: "absent", label: "Absent", citation: VOTES_CITED, basis: "NOT_YET_REREAD" },
-      { value: "recused", label: "Recused", citation: VOTES_CITED, basis: "NOT_YET_REREAD" },
+      { value: "no", label: "No", citation: TALLIES_CITED, basis: "NOT_YET_REREAD" },
+      { value: "abstained", label: "Abstained", citation: TALLIES_CITED, basis: "NOT_YET_REREAD" },
+      { value: "absent", label: "Absent", citation: TALLIES_CITED, basis: "NOT_YET_REREAD" },
+      { value: "recused", label: "Recused", citation: TALLIES_CITED, basis: "NOT_YET_REREAD" },
     ],
     member_types: [
       {
@@ -3311,6 +3329,7 @@ export const oaklandAlameda: Profile = {
     {
       year: 2026,
       offices: ["Controller", "City Council", "City Auditor"],
+      citation: CITY_2026_CITED,
       days: [
         { date: "2026-01-01", name: "New Year's Day" },
         { date: "2026-01-19", name: "Dr. Martin Luther King, Jr. Day" },
@@ -3320,12 +3339,14 @@ export const oaklandAlameda: Profile = {
         { date: "2026-06-19", name: "Juneteenth National Independence Day" },
         { date: "2026-07-04", name: "Independence Day" },
         { date: "2026-09-07", name: "Labor Day" },
+        { date: "2026-09-09", name: "Admission Day" },
+        { date: "2026-11-11", name: "Veterans Day" },
         { date: "2026-11-26", name: "Thanksgiving Day" },
         { date: "2026-11-27", name: "Day After Thanksgiving" },
         { date: "2026-12-25", name: "Christmas Day" },
       ],
       status: "researched",
-      basis: "NOT_YET_REREAD",
+      basis: CITY_2026_READ,
     },
     {
       year: 2026,
@@ -3373,7 +3394,7 @@ export const oaklandAlameda: Profile = {
     {
       year: 2026,
       list: "city",
-      citation: 'City of Oakland holiday list; Oakland Mun. Code § 2.20.070 "holidays"',
+      citation: CITY_2026_CITED,
       days: [
         { date: "2026-01-01", name: "New Year's Day" },
         { date: "2026-01-19", name: "Dr. Martin Luther King, Jr. Day" },
@@ -3383,12 +3404,14 @@ export const oaklandAlameda: Profile = {
         { date: "2026-06-19", name: "Juneteenth National Independence Day" },
         { date: "2026-07-04", name: "Independence Day" },
         { date: "2026-09-07", name: "Labor Day" },
+        { date: "2026-09-09", name: "Admission Day" },
+        { date: "2026-11-11", name: "Veterans Day" },
         { date: "2026-11-26", name: "Thanksgiving Day" },
         { date: "2026-11-27", name: "Day After Thanksgiving" },
         { date: "2026-12-25", name: "Christmas Day" },
       ],
       status: "researched",
-      basis: "NOT_YET_REREAD",
+      basis: CITY_2026_READ,
     },
     {
       year: 2026,
@@ -3437,13 +3460,11 @@ export const oaklandAlameda: Profile = {
       basis: "NOT_YET_REREAD",
     },
 
-    // The City lists its holidays with the days its streets are not swept. That list also has Friday 18 June and Friday
-    // 24 December, kept for a holiday on a Saturday. They are left out: the City's agreement with its staff gives no
-    // weekday off for a Saturday, but one of vacation, so a count never waits on a day its offices may be open.
     {
       year: 2027,
       list: "city",
-      citation: 'City of Oakland holidays in 2027; Oakland Mun. Code § 2.20.070 "holidays"',
+      citation:
+        "City of Oakland, holidays of 2027 as listed for street sweeping, but not Friday 18 June and Friday 24 December, which that list adds for a holiday on a Saturday: the City's staff have no day off for one, and the council's calendar has work on 18 June; Oakland Mun. Code § 2.20.070 \"holidays\"",
       days: [
         { date: "2027-01-01", name: "New Year's Day" },
         { date: "2027-01-18", name: "Martin Luther King Jr. Day" },
@@ -3461,8 +3482,7 @@ export const oaklandAlameda: Profile = {
         { date: "2027-12-25", name: "Christmas Day" },
       ],
       status: "researched",
-      basis:
-        "2026-12-23 https://www.oaklandca.gov/Public-Safety-Streets/Streets/Street-Sweeping; 2026-12-23 https://www.oaklandca.gov/files/assets/city/v/3/human-resources/documents/working-for-oakland/unions/union-contracts/ifpte-local-21-mou-2025-2026-final.pdf",
+      basis: CITY_2027_READ,
     },
     {
       year: 2027,
