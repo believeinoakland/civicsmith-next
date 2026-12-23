@@ -7,7 +7,13 @@
   },
   "scripts": {
     "typecheck": "tsc -b test test/workers",
-    "test": "node ../../../tools/build-cache/src/suite.ts"
+    "test": "node ../../../tools/build-cache/src/suite.ts",
+    "test:accepting": "node ../../../tools/build-cache/src/suite.ts accepting",
+    "test:bringing": "node ../../../tools/build-cache/src/suite.ts bringing",
+    "test:checking": "node ../../../tools/build-cache/src/suite.ts checking",
+    "test:docket": "node ../../../tools/build-cache/src/suite.ts docket",
+    "test:files": "node ../../../tools/build-cache/src/suite.ts files",
+    "test:filing": "node ../../../tools/build-cache/src/suite.ts filing"
   },
   "dependencies": {
     "@civicsmith/found-signatures": "workspace:*",

@@ -191,6 +191,60 @@ export const Cases = casesObject({
     refusedWith(write(after, sql`UPDATE ${widened.tables[0]!} SET note = 'edited'`), "table_append_only");
   },
 
+  // canon:k297kf — Of two promotions at the same instant, the first written is the earlier
+  "an append-only table keeps its rows' order however the statement that makes it is written": (state) => {
+    const made: Readonly<Record<string, Migration["statements"]>> = {
+      plain: (t) => [sql`CREATE TABLE ${t} (id TEXT NOT NULL, body TEXT, PRIMARY KEY (id), CHECK (body <> ''))`],
+      spread: (t) => [
+        sql`create table if not exists ${t}
+        (id TEXT NOT NULL, body TEXT)`,
+      ],
+      remarked: (t) => [sql`CREATE TABLE ${t} /* what was said */ (id TEXT NOT NULL, body TEXT)`],
+    };
+    const tables = Object.entries(made).map(([name, statements]) =>
+      value(declareTable({ ...entriesTable(), name, key: ["id"], migrations: [{ step: 1, statements }] })),
+    );
+    const store = value(
+      bindPackage(storeOver(state), {
+        name: pkg("app-log"),
+        scope: "corpus",
+        tables,
+        idKinds: [],
+        dependsOn: [],
+      }),
+    );
+    for (const log of tables) {
+      for (const id of ["b", "a"]) {
+        value(transact(store, attribution(), (tx) => append(tx, log, { id, body: "said" })));
+      }
+      assert.deepEqual(value(read(store, sql`SELECT id, write_order FROM ${log} ORDER BY write_order`)), [
+        { id: "b", write_order: 1 },
+        { id: "a", write_order: 2 },
+      ]);
+    }
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "the migrations that make an append-only table may write its first rows by the places of its declared columns": (
+    state,
+  ) => {
+    const made: Migration = { step: 1, statements: (t) => [sql`CREATE TABLE ${t} (id TEXT NOT NULL, body TEXT)`] };
+    const filled: Migration = { step: 2, statements: (t) => [sql`INSERT INTO ${t} VALUES ('a', 'said')`] };
+    const both: Migration = { step: 1, statements: (t) => [...made.statements(t), ...filled.statements(t)] };
+    const tables = Object.entries({ apart: [made, filled], at_once: [both] }).map(([name, migrations]) =>
+      value(declareTable({ ...entriesTable(), name, key: ["id"], migrations })),
+    );
+    const name = pkg("app-log");
+    const store = value(bindPackage(storeOver(state), { name, scope: "corpus", tables, idKinds: [], dependsOn: [] }));
+    for (const log of tables) {
+      value(transact(store, attribution(), (tx) => append(tx, log, { id: "b", body: "added" })));
+      assert.deepEqual(value(read(store, sql`SELECT id, body, write_order FROM ${log} ORDER BY write_order`)), [
+        { id: "a", body: "said", write_order: null },
+        { id: "b", body: "added", write_order: 1 },
+      ]);
+    }
+  },
+
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
   // canon:mxqax7 — No package issues SQL directly; storage is reached only through the store's handle
   "a migration changes only its own table, its indexes and its triggers": (state) => {
@@ -209,6 +263,8 @@ export const Cases = casesObject({
       () => [sql`CREATE TABLE loose (x TEXT)`],
       () => [sql`CREATE TEMP TABLE scratch (x TEXT)`],
       () => [sql`DROP TABLE ${side}`],
+      () => [sql`ALTER TABLE ${side} ADD COLUMN x TEXT`],
+      () => [sql`CREATE INDEX ${side}_late ON ${side} (body)`],
       (t) => [sql`CREATE TRIGGER ${t}_spill AFTER INSERT ON ${side} BEGIN DELETE FROM ${t}; END`],
       () => [sql`CREATE VIEW peek AS SELECT 1`],
     ];

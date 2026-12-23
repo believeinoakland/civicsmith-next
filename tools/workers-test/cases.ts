@@ -32,7 +32,13 @@ export function casesObject(
     async run(name: string): Promise<void> {
       const found = Object.hasOwn(cases, name) ? cases[name] : undefined;
       if (found === undefined) throw new Error(`no case named ${name}`);
-      await found(this.ctx, this.env);
+      try {
+        await found(this.ctx, this.env);
+      } catch (error) {
+        // An error crosses to Node without its stack, but with what else it holds.
+        if (error instanceof Error && Object.isExtensible(error)) Object.assign(error, { thrownAt: error.stack });
+        throw error;
+      }
     }
 
     /** Runs when the object's alarm fires. */

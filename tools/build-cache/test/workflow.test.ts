@@ -1,4 +1,4 @@
-// The step of the workflow that decides which suites `ci` looks at, run as the runner runs it.
+// The workflow of `ci`: the step that decides which suites it looks at, run as the runner runs it, and what may fail it.
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -44,4 +44,22 @@ test("the packages are looked at when a package changes, or a file that one decl
     assert.equal(base, before);
     assert.deepEqual(said, looked, path);
   }
+});
+
+test("a file of the output that can't be sent doesn't fail the check", () => {
+  const steps = WORKFLOW.split(/^ {6}- /m).filter((each) => each.startsWith("uses: actions/upload-artifact@"));
+  assert.equal(steps.length, 1);
+  assert.match(steps[0] ?? "", /^ {8}continue-on-error: true$/m);
+});
+
+// canon:z0v3vz — Each package is tested alone; one end-to-end package proves only the wiring
+test("no step of ci walks the whole program, and the walk's package has nothing else for ci to test", () => {
+  const commands = WORKFLOW.replace(/^\s*#.*$/gm, "");
+  assert.match(commands, /cli\.ts since/);
+  assert.doesNotMatch(commands, /cli\.ts (walk|all)|pnpm (run )?(walk|test:all)/);
+  const { scripts } = JSON.parse(
+    readFileSync(new URL("../../../packages/e2e/journeys/package.json", import.meta.url), "utf8"),
+  );
+  assert.deepEqual(Object.keys(scripts).sort(), ["typecheck", "walk"]);
+  assert.equal(scripts.walk, "node ../../../tools/build-cache/src/walking.ts", "its own script asks whether it is due");
 });

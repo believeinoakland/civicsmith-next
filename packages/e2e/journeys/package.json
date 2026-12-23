@@ -7,7 +7,7 @@
   },
   "scripts": {
     "typecheck": "tsc -b test",
-    "test": "node ../../../tools/build-cache/src/suite.ts"
+    "walk": "node ../../../tools/build-cache/src/walking.ts"
   },
   "devDependencies": {
     "@civicsmith/app-plane": "workspace:*",

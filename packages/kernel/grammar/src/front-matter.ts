@@ -65,6 +65,7 @@ function put(target: object, key: string, value: unknown): void {
 
 // Cuts a `#` comment that starts the text or follows a space, outside quotes.
 function stripComment(raw: string): string {
+  if (!raw.includes("#")) return raw;
   let single = false;
   let double = false;
   for (let i = 0; i < raw.length; i++) {

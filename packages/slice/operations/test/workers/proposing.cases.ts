@@ -17,7 +17,7 @@ import {
   sweeps,
   watches,
 } from "../../contract.ts";
-import { looks } from "./looking.cases.ts";
+import { looks } from "./acts.ts";
 import { type CallerName, HUSH, id, page, request, SITE, sweep, TIPS, type World, world } from "./support.ts";
 
 const MINUTES = `${SITE}/minutes.txt`;

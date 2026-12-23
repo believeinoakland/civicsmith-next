@@ -99,10 +99,12 @@ export function newZones(): Zones {
     return e;
   }
 
-  const isZone = (zone: string): boolean => zonePattern.test(zone) && formatter(zone) !== null;
+  // UTC is asked of no runtime, whose answer costs many times the rest: a table of dates with no zone is read in it.
+  const isZone = (zone: string): boolean => zone === "UTC" || (zonePattern.test(zone) && formatter(zone) !== null);
 
   // Outside the range the runtime can format, 0: only an EDTF year far beyond any calendar reaches there.
   function offsetAt(t: number, zone: string): number {
+    if (zone === "UTC") return 0;
     if (Math.abs(t) > intlLimit - 2 * daySeconds) return 0;
     const f = formatter(zone);
     if (f === null) return 0;

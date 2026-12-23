@@ -5,7 +5,7 @@ import { arm } from "@civicsmith/kernel-scheduler";
 import { acquireClaim, parseStoreName, purge } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { checkNow, ratifySweep, startOperations, stopAct, sweepRuns } from "../../contract.ts";
-import { looks, watchOf } from "./looking.cases.ts";
+import { draft, list, looks, watchOf } from "./acts.ts";
 import {
   actor,
   DAY,
@@ -21,8 +21,6 @@ import {
   type World,
   world,
 } from "./support.ts";
-import { draft } from "./sweeping.cases.ts";
-import { list } from "./watching.cases.ts";
 
 const MINUTES = `${SITE}/minutes.txt`;
 const TEXT = "The council met on 4 May.\n\nThe fee is 40 dollars.\n";

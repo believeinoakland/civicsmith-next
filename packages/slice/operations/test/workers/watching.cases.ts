@@ -16,7 +16,7 @@ import {
   watches,
   watchReader,
 } from "../../contract.ts";
-import { looks, watchOf } from "./looking.cases.ts";
+import { list, looks, wanted, watchOf } from "./acts.ts";
 import {
   type CallerName,
   DAY,
@@ -39,16 +39,6 @@ const TEXT = "The council met on 4 May.\n\nThe fee is 40 dollars.\n";
 const asked = { page: "as_served", archiveSave: "declined", until: null } as const;
 const OFTEN: FrequencyReason = { reason: "changes_often" };
 
-export const list = async (w: World, who: CallerName, given: Partial<Parameters<typeof wanted>[0]> = {}) =>
-  await w.done(who, watches, wanted(given));
-const wanted = (given: {
-  readonly which?: "all" | "running" | "due" | "not_running" | "flagged";
-  readonly project?: string | null;
-  readonly address?: string | null;
-  readonly document?: string | null;
-  readonly after?: string | null;
-  readonly limit?: number;
-}) => ({ which: "all" as const, project: null, address: null, document: null, after: null, limit: 50, ...given });
 const did = async (w: World, act: string) =>
   (await w.done("ann", actHistory, { act, after: null, limit: 50 })).items.map((entry) => entry.did);
 

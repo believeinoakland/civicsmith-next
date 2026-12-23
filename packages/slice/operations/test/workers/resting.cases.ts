@@ -15,10 +15,8 @@ import {
   watchDocument,
   watchInvestigation,
 } from "../../contract.ts";
-import { looks, watchOf } from "./looking.cases.ts";
-import { plant } from "./requesting.cases.ts";
+import { list, looks, plant, watchOf } from "./acts.ts";
 import { type CallerName, DAY, DUES, from, HUSH, id, MINUTE, SITE, TIPS, WEEK, type World, world } from "./support.ts";
-import { list } from "./watching.cases.ts";
 
 const TEXT = "The council met on 4 May.\n";
 const asked = { page: "as_served", archiveSave: "declined", until: null } as const;

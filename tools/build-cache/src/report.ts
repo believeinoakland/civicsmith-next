@@ -67,8 +67,29 @@ export function totalsOf(summary: Summary, ending: Ending): string[] {
   ];
 }
 
-/** Each failed task's own failures: what Node's test runner lists at its end, or else the end of the log. */
-export function failuresOf(summary: Summary, read: (path: string) => string): string {
+/** Reads a run's output line by line, and gives one line of its own for each suite that ends: what Node's test runner
+ *  says of it, in the lines it closes with. Null for every other line. */
+export function endsOf(): (line: string) => string | null {
+  const counts = new Map<string, number>();
+  return (line) => {
+    const [, name = "", task = "", what = "", said = ""] =
+      line.match(/^@civicsmith\/([^\s:]+):(\S+): ℹ (tests|fail|cancelled|duration_ms) ([\d.]+)$/) ?? [];
+    if (what === "") return null;
+    const suite = `${name} ${task}`;
+    if (what !== "duration_ms") {
+      counts.set(`${suite} ${what}`, Number(said));
+      return null;
+    }
+    // Node counts apart, as cancelled, a test that its time limit ended or that never settled.
+    const failures = (counts.get(`${suite} fail`) ?? 0) + (counts.get(`${suite} cancelled`) ?? 0);
+    const passed = failures === 0 ? "passed" : `FAILED (${failures})`;
+    return `${passed}: ${suite}, ${counts.get(`${suite} tests`) ?? 0} tests, ${Math.round(Number(said) / 1000)} s`;
+  };
+}
+
+/** Each failed task's own failures: what Node's test runner lists at its end, or else the end of the log. Of a long one
+ *  it says that the rest is in `whole`, which holds the run's whole output. */
+export function failuresOf(summary: Summary, read: (path: string) => string, whole: string): string {
   return summary.tasks
     .filter((task) => isWork(task) && failed(task))
     .map((task) => {
@@ -76,8 +97,7 @@ export function failuresOf(summary: Summary, read: (path: string) => string): st
       const listed = log.lastIndexOf("✖ failing tests:");
       const lines = (listed < 0 ? log : log.slice(listed)).trimEnd().split("\n");
       const shown = listed < 0 ? lines.slice(-LINES) : lines.slice(0, LINES);
-      const more =
-        lines.length > shown.length ? `\n(${lines.length - shown.length} more lines in ${task.logFile})` : "";
+      const more = lines.length > shown.length ? `\n(${lines.length - shown.length} more lines in ${whole})` : "";
       return `--- ${task.taskId}\n${shown.join("\n")}${more}\n\n`;
     })
     .join("");

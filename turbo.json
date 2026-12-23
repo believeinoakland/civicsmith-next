@@ -1,22 +1,24 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": [".node-version", "tsconfig.base.json", "tools/build-cache/src/suite.ts"],
+  "globalDependencies": [".node-version", "tsconfig.base.json", "tools/build-cache/src/suite.ts", "tools/build-cache/src/parts.ts"],
   "globalEnv": ["CHECK_TOOLCHAIN"],
   "cacheMaxAge": "30d",
   "cacheMaxSize": "10GB",
   "futureFlags": { "filterUsingTasks": true, "hashFilePermissions": true },
   "tasks": {
-    "code": {
-      "dependsOn": ["^code"],
-      "inputs": ["$TURBO_DEFAULT$", "!test/**", "!CLAUDE.md", "!README.md", "!biome.json"]
-    },
+    "beneath": { "inputs": [".turbo/beneath"] },
     "typecheck": {
       "dependsOn": ["^typecheck"],
       "inputs": ["$TURBO_DEFAULT$", "!CLAUDE.md", "!README.md", "!biome.json"],
       "outputs": ["dist/**"]
     },
     "test": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
+      "inputs": ["$TURBO_DEFAULT$", "!CLAUDE.md", "!README.md", "!biome.json"],
+      "outputs": []
+    },
+    "walk": {
+      "dependsOn": ["beneath"],
       "inputs": ["$TURBO_DEFAULT$", "!CLAUDE.md", "!README.md", "!biome.json"],
       "outputs": []
     }

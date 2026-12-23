@@ -15,11 +15,8 @@ import {
   stopAct,
   takeOverAct,
 } from "../../contract.ts";
-import { looks, watchOf } from "./looking.cases.ts";
-import { plant } from "./requesting.cases.ts";
+import { draft, list, looks, plant, watchOf } from "./acts.ts";
 import { DAY, id, MINUTE, SITE, TIPS, WEEK, type World, world } from "./support.ts";
-import { draft } from "./sweeping.cases.ts";
-import { list } from "./watching.cases.ts";
 
 const MINUTES = `${SITE}/minutes.txt`;
 const TEXT = "The council met on 4 May.\n\nThe fee is 40 dollars.\n";

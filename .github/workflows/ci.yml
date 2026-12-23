@@ -1,6 +1,6 @@
 # The one required check (harvest map §6 items 192-193). It always runs and always reports, so a pull
 # request that changes only documents passes in seconds. A suite runs only when its inputs changed
-# (item 128): Turborepo decides that for the packages, with the cache of passes in tools/build-cache.
+# (items 128 and 438): Turborepo decides that for the packages, with the cache of passes in tools/build-cache.
 name: ci
 on:
   pull_request:
@@ -85,24 +85,35 @@ jobs:
               exit "$code"
             fi
           fi
-      # The packages: only the tasks whose inputs the pull request changed, and those that rest on them, and of these
-      # only what hasn't passed before, here or on a worker's machine (canon 6arkxn; tools/build-cache). Each pass is kept
-      # as it is made, and a failure stops only what rests on it. Nothing runs after a merge, and a branch needn't be up
-      # to date to merge, so two pull requests that each passed may meet on main untested together: what breaks there
-      # shows in the next pull request that touches it.
-      # One task for each of the runner's processors: Turborepo's own 10 at once, each running several files, slowed a
-      # single step of a test past the 30 seconds the platform allows one storage operation.
+      # The packages: only the tests whose inputs the pull request changed, which are the package's own files and the
+      # contracts beneath it, not the code behind them; the type checks of what it changed and of all that rests on it;
+      # and of these only what hasn't passed before, here or on a worker's machine (canon 6arkxn; tools/build-cache).
+      # Each pass is kept as it is made, and a failure stops only what rests on it. The walk of the whole program and the
+      # run of every test on all the code as it stands are never made here: they are asked for (pnpm walk, pnpm test:all).
+      # Nothing runs after a merge, and a branch needn't be up to date to merge, so two pull requests that each passed
+      # may meet on main untested together: what breaks there shows in the next pull request that touches it, or in those.
       - name: The packages
         if: github.event_name == 'pull_request' && steps.changed.outputs.packages == 'true'
         run: |
           pnpm install --frozen-lockfile
           base="${{ steps.changed.outputs.base }}"
-          node --no-warnings tools/build-cache/src/cli.ts since "$base" --concurrency=100%
+          node --no-warnings tools/build-cache/src/cli.ts since "$base"
           if git cat-file -e "$base^{commit}" 2>/dev/null; then
             pnpm exec biome ci --changed --since="$base" --no-errors-on-unmatched
           else
             pnpm exec biome ci --no-errors-on-unmatched
           fi
+      # The log above holds a line for each suite and the failures; every test's own line is in this file.
+      # The check says whether the tests passed, so a file that can't be sent doesn't fail it.
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.changed.outputs.packages == 'true'
+        continue-on-error: true
+        with:
+          name: output
+          path: .turbo/check-*.log
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
       # On a push to main only: publish the merged packages' citations and uses to the canon, incrementally by
       # package, then raise the notices the merge missed (items 139, 184; never a halt, item 191;
       # docs/engineering/NOTICES-DESIGN.md, part 2). It needs the repository secrets CANON_URL and CANON_TOKEN

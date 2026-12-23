@@ -39,4 +39,4 @@ Every package it starts, and `tool/team-copy`, for a type. No third-party depend
 
 ## Tests
 
-`test/workers/` runs the program in a case's own object. The first start of a new object takes seconds, since it runs every package's migrations, so a case asks much of one start. What the parts do together is walked in `e2e/journeys`.
+`test/workers/` runs the program in a case's own object. The first start of a new object takes seconds, since it runs every package's migrations, so a case asks much of one start. What the parts do together is walked in `e2e/journeys`, once every package is built and before a release, and not on a change (`z0v3vz`). So the tests here run again when a contract beneath this package changes, and not when only the code behind one does. `test/names.test.ts` reads every package's code and is a part of its own (`test:names`), which runs whenever any of that changes.

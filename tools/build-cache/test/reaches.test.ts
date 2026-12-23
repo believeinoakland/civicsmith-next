@@ -94,14 +94,11 @@ test("a test that starts a program of the machine must count the machine's progr
 });
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
-test("what a package's code reads outside it must be declared for the packages above it too", (t) => {
+test("what a package's code reads outside it must be declared by that package", (t) => {
   const root = checkout(t, { "docs/a.json": "{}" });
   write(root, "packages/x/low/contract.ts", URL_OF('"../../../docs/a.json"'));
-  const inputs = ["$TURBO_EXTENDS$", "$TURBO_ROOT$/docs/a.json"];
-  write(root, "packages/x/low/turbo.json", declaring({ inputs }));
-  assert.match(undeclaredReaches(root).get("@civicsmith/low")?.[0] ?? "", /inputs of "code" in/);
-  const both = { extends: ["//"], tasks: { test: { inputs }, code: { inputs } } };
-  write(root, "packages/x/low/turbo.json", JSON.stringify(both));
+  assert.match(undeclaredReaches(root).get("@civicsmith/low")?.[0] ?? "", /inputs of "test" in/);
+  write(root, "packages/x/low/turbo.json", declaring({ inputs: ["$TURBO_EXTENDS$", "$TURBO_ROOT$/docs/a.json"] }));
   assert.equal(undeclaredReaches(root).size, 0);
 });
 

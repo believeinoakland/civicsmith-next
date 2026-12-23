@@ -16,6 +16,7 @@ import {
   sweeps,
   takeOutOfForce,
 } from "../../contract.ts";
+import { draft } from "./acts.ts";
 import {
   type CallerName,
   DAY,
@@ -37,8 +38,6 @@ import {
 const LIST = `${SITE}/council/list`;
 const at = (name: string) => `${SITE}/council/${name}`;
 
-export const draft = (w: World, who: CallerName, given: Partial<SweepFields> = {}, project = TIPS): Promise<Sweep> =>
-  w.done(who, draftSweep, { fields: sweep(given), project });
 const inForce = async (w: World, given: Partial<SweepFields> = {}): Promise<Sweep> => {
   const { sweep: name, version } = await draft(w, "bo", given);
   return await w.done("ann", ratifySweep, { sweep: name, version });

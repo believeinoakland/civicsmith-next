@@ -2,10 +2,11 @@
 // of its own with SQLite storage, and reports each as a `node:test` subtest. The cases are written with `./cases`.
 
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { SourceMap } from "node:module";
+import { dirname, join, relative, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { build, type Plugin } from "esbuild";
+import { type BuildOptions, build, type Plugin } from "esbuild";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 
 /** The compatibility date every package is tested at. Raised deliberately, with the runtime's version. */
@@ -45,33 +46,59 @@ function partsPlugin(data: readonly string[], parts: Map<string, Part>): Plugin 
   };
 }
 
+/** Bundles the cases at `path` into one script, with the files uploaded beside it. */
+function bundled(path: string, data: readonly string[], parts: Map<string, Part>, more: BuildOptions = {}) {
+  return build({
+    stdin: {
+      contents: [
+        `export { Cases } from ${JSON.stringify(path)};`,
+        "export default { fetch() { return new Response(null, { status: 404 }); } };",
+      ].join("\n"),
+      resolveDir: dirname(path),
+      loader: "ts",
+    },
+    bundle: true,
+    format: "esm",
+    platform: "neutral",
+    target: "es2023",
+    conditions: ["workerd", "worker", "import"],
+    external: ["cloudflare:*", "node:*"],
+    plugins: [partsPlugin(data, parts)],
+    outfile: join(dirname(path), "script.js"),
+    ...more,
+    write: false,
+  });
+}
+
+/** Returns what turns a frame of the bundled script into the file and line it was written at. */
+async function placesOf(path: string, data: readonly string[]): Promise<(stack: string) => string> {
+  const { outputFiles } = await bundled(path, data, new Map(), { sourcemap: "external" });
+  const map = new SourceMap(JSON.parse(outputFiles.find((file) => file.path.endsWith(".map"))?.text ?? "{}"));
+  return (stack) =>
+    stack
+      .split("\n")
+      .flatMap((frame) => {
+        const [, line, column] = frame.match(/script\.js:(\d+):(\d+)\)?$/) ?? [];
+        if (line === undefined || column === undefined) return [];
+        const place = map.findEntry(Number(line) - 1, Number(column) - 1);
+        if (!("originalSource" in place)) return [];
+        const file = relative(process.cwd(), resolve(dirname(path), place.originalSource));
+        return [`    at ${file}:${place.originalLine + 1}:${place.originalColumn + 1}`];
+      })
+      .slice(0, 8)
+      .join("\n");
+}
+
 /** Takes the URL of a cases module, one whose `Cases` export `casesObject` made, and registers one `node:test` test
  *  named after the file, with one subtest per case. Each case runs in a fresh object, so no case sees another's
  *  storage; the bucket is one for the file. A case that throws, or whose promise rejects, fails its subtest with the
- *  error it threw. */
+ *  error it threw and the files and lines it was thrown through. */
 export function workersSuite(casesModule: URL, options: SuiteOptions = {}): void {
   const path = fileURLToPath(casesModule);
   test(path.slice(path.lastIndexOf("/") + 1), async (t) => {
     const parts = new Map<string, Part>();
-    const bundled = await build({
-      stdin: {
-        contents: [
-          `export { Cases } from ${JSON.stringify(path)};`,
-          "export default { fetch() { return new Response(null, { status: 404 }); } };",
-        ].join("\n"),
-        resolveDir: path.slice(0, path.lastIndexOf("/")),
-        loader: "ts",
-      },
-      bundle: true,
-      format: "esm",
-      platform: "neutral",
-      target: "es2023",
-      conditions: ["workerd", "worker", "import"],
-      external: ["cloudflare:*", "node:*"],
-      plugins: [partsPlugin(options.data ?? [], parts)],
-      write: false,
-    });
-    const script = bundled.outputFiles[0]?.text;
+    const { outputFiles } = await bundled(path, options.data ?? [], parts);
+    const script = outputFiles[0]?.text;
     if (script === undefined) throw new Error("the cases module bundled to nothing");
     const runtime = new Miniflare(
       convertV4MiniflareOptions({
@@ -83,11 +110,23 @@ export function workersSuite(casesModule: URL, options: SuiteOptions = {}): void
         r2Buckets: ["FILES"],
       }),
     );
+    let places: ((stack: string) => string) | undefined;
     try {
       const namespace = await runtime.getDurableObjectNamespace("CASES");
       const stubFor = (): CasesStub => namespace.get(namespace.newUniqueId()) as unknown as CasesStub;
       for (const name of await stubFor().names()) {
-        await t.test(name, () => stubFor().run(name));
+        await t.test(name, async () => {
+          try {
+            await stubFor().run(name);
+          } catch (error) {
+            // The error comes back without where it was thrown, which `./cases` adds as the script has it.
+            if (!(error instanceof Error) || !("thrownAt" in error)) throw error;
+            places ??= await placesOf(path, options.data ?? []);
+            error.stack = `${error.name}: ${error.message}\n${places(String(error.thrownAt))}`;
+            delete error.thrownAt;
+            throw error;
+          }
+        });
       }
     } finally {
       await runtime.dispose();

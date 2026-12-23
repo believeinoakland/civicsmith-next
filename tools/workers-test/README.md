@@ -28,7 +28,7 @@ Runs a package's test cases inside workerd, the Workers runtime, through Minifla
    workersSuite(new URL("./workers/store.cases.ts", import.meta.url));
    ```
 
-Each case runs in a fresh object, so no case sees another's storage. A case fails by throwing; the error, with `node:assert`'s diff, is reported on its subtest. The cases are bundled with esbuild, so they import the package's contract and its workspace dependencies as the package itself does.
+Each case runs in a fresh object, so no case sees another's storage. A case fails by throwing; the error, with `node:assert`'s diff and the files and lines it was thrown through, is reported on its subtest. The cases are bundled with esbuild, so they import the package's contract and its workspace dependencies as the package itself does.
 
 ## What ops tell a model
 
@@ -47,6 +47,12 @@ Every form a shape allows (each word, each alternative, null, an empty list, eac
 ## A copy put back
 
 `@civicsmith/workers-test/copies` tries what a package rebuilds of its own once a team's copy is put back (`OwnerRebuild`): `takeCopy` takes all a case's store keeps, `putBack` writes it into a new one over the emptied object, `rebuilt` does the rebuild to its end, and `differing` names every table that holds other rows than it did, those that never leave included.
+
+## What a case costs
+
+Each case starts in an empty object, so a case that binds the store's packages first makes their hundreds of tables, inside `kernel/store`. To find what a slow case spends its time on, profile it before changing it: the cause is seldom in the case.
+
+The platform ends one storage operation at 30 seconds. A case that never yields to a timer is one operation, however many acts it does: `await` a `setTimeout` of 0 between them, as requests in production are apart.
 
 ## Limits
 
