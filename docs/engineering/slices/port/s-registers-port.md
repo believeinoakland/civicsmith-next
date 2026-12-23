@@ -109,4 +109,27 @@ The profiles' section of registers and Oakland's neighborhoods; the root's wirin
 - A line with one comma too many whose last cell is blank passes for a line that ends in a comma, so its cells are read one column off.
 - The log of looks keeps the address asked, with a number in it, after the import is expunged; that log is `slice/looks`'.
 
-**Possible question for Bob:** rows held before the profiles list a town's neighborhoods stay without one until the source changes them, since their street was not kept. Reading them again could fill it in, as no change of the register's. *Recommended:* fill it in; until then the rows say `undetermined`. It does not arise for Oakland if its neighborhoods merge before any register is brought in.
+**The possible question, settled on landing:** rows held from before the profiles list a town's neighborhoods stay without one, since their street was not kept. Not raised for Bob: `3gq50j` already says "undetermined" where the profile can't tell, so what is left is technical. See below.
+
+## On landing
+
+23 December 2026. `main` was merged in, with `slice/import` and `slice/docket`. The one conflict was in `OWED.md`. The whole tree type-checks. The tests run were those of `edge/words`, which both sides changed, and of `slice/following` and this package, changed below; `ci` runs the rest.
+
+**Done here.**
+
+- *A watched import whose reading waits for a member's browser now says so* (`mz962p`). `InterestNotRead` in `slice/following` gains `browser_unread`. Following can't know it, so `slice/registers` adds it to the turn from its own reading.
+- *`import_unknown` has words of its own for registers,* since `slice/import` means an imported case by the same code.
+
+**Decided on landing.** *Rows held without a neighborhood are filled in when their import is read again, as no change of the register's.* Not built, and in `OWED.md`: until then they say `undetermined`. *Against:* a member who filters by neighborhood misses them meanwhile. It does not arise for Oakland if its data merges before any register is brought in (pull request 305).
+
+**Notices.** The five on this package (`nfjjr90c6`, `nkpzj3hgb`, `nr78gqtyj`, `nct7empr5`, `nmgfqetvs`) were read again and are met: they close with this pull request. Of `nct7empr5`, following now reads more kinds of text as a dataset, which this package does not use; of `nmgfqetvs`, the exception is for a document in a published case, and a register's rows still leave streets and phones out.
+
+**What others can now rely on** is as listed above, under "What others can rely on", and is built. In short, for `slice/projects`: `registerProjectFacts` and `imports`. For `slice/case-preparation`: `citeRow`, `extractOf`, `rowsMovedAfter` and `rowsNamed`, with ids and places that never change.
+
+**How large a register can be:** no size is refused. 100,040 rows were run through whole, on this machine; a full federal cycle, near 72 million rows, is reckoned at 2 to 3 hours and 29 GB of files, and was never run.
+
+**Questions for Bob:** none.
+
+## Text for harvest map §6
+
+> **Public registers, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-registers-port.md`, which holds every other point with its tradeoff). (a) *A register's rows stay in files, with an index beside each; the team's store holds only a directory,* since a whole federal cycle's index alone, near 11 GB, outgrows the 10 GB a store holds. *Tradeoff:* a search reads files, so it may give a short page and go on. (b) *No size is refused.* Run whole: 100,040 rows; tens of millions are reckoned, never run. (c) *A file cut midway brings in nothing of itself;* files finished before it stay. *Tradeoff:* a source that keeps failing gives nothing. (d) *With any line of a file unread, a missing row is "not found", never "gone"*. *Tradeoff:* a source with a lasting bad line never tells of a removal. (e) *Removing a row files its kept file again without it.* (f) *A filter that names an organization the registry doesn't know is read again only by a member,* since it may be a person's name (`3gq50j`). (g) *Read by the session, of `3gq50j`:* rows held before a town's neighborhoods are known say "undetermined", and are to be filled in when read again, as no change of the register's; not built yet. (h) The assisted part and company officers' registers are refused to everyone for now, as `3gq50j` has them come later.

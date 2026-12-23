@@ -1849,10 +1849,11 @@ export type InterestSource = {
 export const registerInterestSource: (following: Following, source: InterestSource) => Outcome<true, SlotFilled> =
   registerInterestSourceImpl;
 
-/** Why a stated interest is not read now, in the words `NotRead` has. */
+/** Why a stated interest is not read now, in the words `NotRead` has. `interestTurns` never answers `browser_unread`,
+ *  which only a reading meets: the package that keeps the interest reads it, and says so where it lists them. */
 export type InterestNotRead = Extract<
   NotRead,
-  "fetching_paused" | "pause_unread" | "member_gone" | "ended" | "project_deactivated"
+  "fetching_paused" | "pause_unread" | "member_gone" | "browser_unread" | "ended" | "project_deactivated"
 >;
 /** How the turns of an interest stand: when it is next read, `null` where no turn is to come; and whether it is read,
  *  or why not. */

@@ -165,9 +165,15 @@ export const Cases = casesObject({
     state.storage.sql.exec(`DELETE FROM "${String(kept?.name)}"`);
     assert.equal(await w.refused("ann", takeOverStanding, { standing: made.import }), "act_standing");
     await w.pass(WEEK + HOUR);
-    assert.equal((await importOf(w, made.import)).last.doing, "reading");
+    const waiting = await importOf(w, made.import);
+    assert.equal(waiting.last.doing, "reading");
+    assert.deepEqual(waiting.watched.watched && !waiting.watched.turn.runs && waiting.watched.turn.why, [
+      "browser_unread",
+    ]);
     const taken = await w.done("ann", takeOverStanding, { standing: made.import });
     assert.equal(taken.behind.member, "ann");
+    const { watched } = await importOf(w, made.import);
+    assert.ok(watched.watched && watched.turn.runs);
     serve_(w, filed(...THREE.slice(1)), '"2"');
     await w.pass(HOUR);
     const { last } = await importOf(w, made.import);

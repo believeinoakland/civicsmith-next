@@ -5,7 +5,7 @@ import { type Row, readFile, sql } from "@civicsmith/kernel-store";
 import { MANIFEST_PATH, type Manifest, readCaseFilePath } from "@civicsmith/slice-case-document";
 import type * as Contract from "../contract.ts";
 import type { CaseArchives, EditionRef, EntryRef, FilePlace, OrderRef } from "../contract.ts";
-import { deletedBy } from "./deletion.ts";
+import { copyDeletedBy, deletedBy, destroyedBy } from "./deletion.ts";
 import { Kernel, text, textOrNull, whole } from "./kernel.ts";
 import { entryWithheldBy, firstWithheld, type Standing, wholeWithheldBy, withheldFrom } from "./orders.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -13,7 +13,7 @@ import { ARCHIVED, ARCHIVES, EDITIONS, ENDS, ENTRIES, FILES, NAMINGS, REACH } fr
 import { textOf, textRange } from "./texts.ts";
 
 /** One place a digest stands in: whether its bytes are carried there, where they are held, and the order that withholds
- *  it there; or that it stood in an edition since deleted. */
+ *  it there; or that it stood in an edition, or as an entry's copy, since deleted. */
 type Placed = {
   readonly place: FilePlace;
   readonly bytes: number | null;
@@ -120,6 +120,18 @@ function placesOf(kernel: Kernel, digest: Sha256Hex): readonly Placed[] {
         by: archiveWithheldBy(kernel, at, part, standingAt(at)),
       }));
     });
+  /** An entry's captured copy as it is now: of one deleted, that it was. */
+  const copyAt = (docket: OrderRef, bytes: number): Placed => {
+    const by = copyDeletedBy(kernel, docket.case, docket.entry);
+    return by === null
+      ? { place: { docket, as: "captured_copy" }, bytes, held: "file", by: null }
+      : {
+          place: { docket, as: "captured_copy", deletedBy: { case: by.case, entry: by.entry } },
+          bytes: null,
+          held: null,
+          by: null,
+        };
+  };
   const entries = kernel
     .rows(
       sql`SELECT case_id, entry, text_sha256, text_bytes, captured_sha256, captured_bytes FROM ${ENTRIES} WHERE text_sha256 = ${digest} OR (captured_sha256 = ${digest} AND captured_bytes IS NOT NULL) ORDER BY write_order`,
@@ -133,7 +145,7 @@ function placesOf(kernel: Kernel, digest: Sha256Hex): readonly Placed[] {
             held: "text",
             by: entryWithheldBy(kernel, docket.case, docket.entry),
           }
-        : { place: { docket, as: "captured_copy" }, bytes: whole(row, "captured_bytes"), held: "file", by: null };
+        : copyAt(docket, whole(row, "captured_bytes"));
     });
   // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
   const named = kernel
@@ -171,6 +183,16 @@ export const whereIs: typeof Contract.whereIs = (publication, digest) => {
   const order = withheldBy(kernel, digest, places);
   return order === null ? accept(places.map(({ place }) => place)) : refuse("file_withheld", { order });
 };
+
+export const placesCarrying: typeof Contract.placesCarrying = (publication, files) => {
+  const kernel = Kernel.of(publication);
+  return files.map((file) => ({
+    file,
+    at: placesOf(kernel, file).flatMap(({ place, held }) => (held === null ? [] : [place])),
+  }));
+};
+
+export const destroyedAt: typeof Contract.destroyedAt = (publication, by) => destroyedBy(Kernel.of(publication), by);
 
 /** A file that may be served: its size and where its bytes are held. */
 function served(kernel: Kernel, digest: Sha256Hex) {

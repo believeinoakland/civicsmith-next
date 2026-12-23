@@ -9,6 +9,7 @@ import type {
   ImportFrom,
   ImportId,
   ImportReading,
+  InterestTurn,
   ReadingCut,
   ReadingId,
   RegisterId,
@@ -83,6 +84,15 @@ export function readingTold(state: RegistersState, row: Row): ImportReading {
   };
 }
 
+/** The turns of a watched import as following keeps them, and what only its reading knows: that it waits because the
+ *  browser of the member behind it was never read. */
+// canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+function turnTold(state: RegistersState, row: Row): InterestTurn {
+  const turn = turnOf(state, String(row.import));
+  if (!isUnread(state, row)) return turn;
+  return { next: turn.next, runs: false, why: turn.runs ? ["browser_unread"] : [...turn.why, "browser_unread"] };
+}
+
 export function importTold(state: RegistersState, ctx: CallContext, row: Row): RegisterImport {
   const id = String(row.import) as ImportId;
   const why = notWatched(state, ctx, row);
@@ -96,7 +106,7 @@ export function importTold(state: RegistersState, ctx: CallContext, row: Row): R
     filter: json<RowFilter>(row.filter),
     for: project === null ? "team" : { project },
     behind: behindOf(state, row),
-    watched: why === null ? { watched: true, turn: turnOf(state, id) } : { watched: false, why },
+    watched: why === null ? { watched: true, turn: turnTold(state, row) } : { watched: false, why },
     until: endTold(row),
     last: readingTold(state, last),
   };

@@ -18,6 +18,7 @@ export const REMEDIES = {
     draft_published: "Read the published case. A comment belongs to the draft of its next edition.",
   },
   conclude_question: { question_aside: "Reopen the question, then conclude it." },
+  decline_filing: { must_be_listed: "List it in public. Only one that came with parts taken out can be declined." },
   disclose_tie: { line_withdrawn: "Declare the tie again first, if you still have it." },
   dismiss_lead: { candidate_closed: "There is nothing more to do." },
   divide_question: { question_aside: "Reopen the question, then divide it." },
@@ -59,5 +60,6 @@ export const REMEDIES = {
   translate_content: { document_not_in_use: "Read the original once the document has been released." },
   withdraw_guide: { guide_retired: "There is nothing more to do." },
   withdraw_obligation: { obligation_withdrawn: "There is nothing more to do." },
+  watch_docket: { publisher_unknown: "Give the address of the publisher's public page." },
   write_case_draft: { draft_published: "Start a new draft from the case. It becomes the next edition." },
 } satisfies Readonly<Record<string, Readonly<Partial<Record<keyof typeof REFUSALS, string>>>>>;

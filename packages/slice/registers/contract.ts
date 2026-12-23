@@ -1105,7 +1105,8 @@ export type ImportReading = {
 export const KEPT_FILE_MAX: number = KEPT_FILE_MAXImpl;
 
 /** One import: its id; the register and its parts; the filter, kept with it; for whom; the member behind it; whether it
- *  is watched, with its turns as following keeps them (`InterestTurn`), or why not; its last day, `null` for none; and
+ *  is watched, with its turns as following keeps them (`InterestTurn`), and `browser_unread` while its reading waits
+ *  for that; or why not; its last day, `null` for none; and
  *  its last reading.
  *
  *  It is told whole to whoever may see it. To others no answer, count, item or refusal says that there is one; the rows

@@ -217,6 +217,7 @@ const KINDS: Readonly<Record<PublishedEntry["kind"], true>> = {
   outcome: true,
   withdrawal: true,
   deletion: true,
+  copy_deletion: true,
   standing_granted: true,
   standing_withdrawn: true,
   take_back: true,
@@ -243,6 +244,7 @@ const entryFields = object<PublishedEntry>({
   publishedAt: instant,
   delivered: oneOf({ by_signer: true, by_another_member: true }),
   takenBack: orNull(object({ by: ordinal, date: day })),
+  copyDeleted: orNull(object({ by: ordinal, date: day })),
   says,
 });
 
