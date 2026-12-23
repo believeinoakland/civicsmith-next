@@ -12,12 +12,14 @@ As of 23 December 2026, kept by Port #7 for Port #8. **This is one page of about
 
 ## Running
 
-None.
+None. Port #7 has finished: the process updates of item 421 are all in, `claude/tests-fast` (pull request 330) the last.
 
 ## Queued, in this order (Bob, item 421)
 
 Arguments are in `docs/engineering/slices/workflows/`.
 
+0. **First, what Bob wants to go through with you:** the session's habit of adding tests, checks and walks nobody asked for (439). Port #7 offered him four places to look: four workers for every unit, however small; the blind check for tools and small fixes; holding every package until all notices below it are closed; the long reports and records. Nothing is decided: ask him before the rest starts.
+   Then item 439's three tests that read other packages' code: `app/plane`'s `test/names.test.ts`, `edge/words`' `test/contracts.ts` and `bound.test.ts`, `dist/bundler`'s tests; and the `packages/*/*/src/**` inputs in their `turbo.json`. One worker.
 1. **The open notices of every tier, lowest first:** 650 on 23 December: the kernel 12, the foundations with the fleet 44, the substrate 34, intake, the slices and the tools 273, the edges 287, of which 258 on `edge/words`. `canon notices --below` holds every unit until they are settled; one that needs no change is closed with the reason. Four units, one after another: `notices-all.json`.
 2. `understanding`, then `projects`: `understanding-projects.json`.
 3. `case-preparation`, `case-signing`, `determinations`, `action`, `filings`, `escalation`, `plans`, `assistant`. `OWED.md` says what each must do.
@@ -40,7 +42,8 @@ Held: no secret scanning (422); no search engine's results page is fetched (382)
 
 - He is an experienced architect. Say plainly what is wrong and what it costs, give a view, push back. Plain words, short reports, no list of keys. He edits no file and types no command: give exact clicks.
 - **He watches how long steps run, and asks.** Look at a step that takes over an hour before he does, and tell him why.
-- **No test that has passed is run again, ever.** Pull requests land one at a time, and nobody cancels a run.
+- **Add no test, check, gate, walk or report he hasn't asked for** (439).
+- **No test that has passed is run again, ever.** A package's tests rest on the contracts beneath it, not the code; the walk of the whole program is made only when everything is built and merged and every notice settled (438). Pull requests land one at a time, and nobody cancels a run.
 - Use workers wherever that is reasonable, on Opus at medium effort. Send them paths; they save reports to files. He says not to worry about usage (415).
 - Only what he typed is his. Look at the canon, his rulings and the old log before asking him (208, 243). Whoever finds a question that is his raises it in the viewer.
 - He decides what is built, and when (313). Put nothing off.
@@ -50,7 +53,7 @@ Held: no secret scanning (422); no search engine's results page is fetched (382)
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 439 |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 440 |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md) and [`owed/`](../engineering/slices/port/owed/README.md) |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How to run units, with lessons | [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
