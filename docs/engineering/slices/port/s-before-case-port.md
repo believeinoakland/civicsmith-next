@@ -95,3 +95,21 @@ The checker's specification says the same of a figure's `asRead` and of an expon
 **A limit:** where a figure's `asRead` reads two ways and its stated value is neither, a cell of the same characters agrees with it. That fault is the figure's, and the case shows both beside each other.
 
 **Questions:** none for Bob.
+
+## What preparation and signing still wait for
+
+- **`slice/case-preparation`** has a contract and no code. Of what it imports, six have none either: `slice/contradiction`, `docket`, `import`, `projects`, `registers` and `understanding`, and understanding waits for `slice/steps` as well. `slice/case-drafts` is now built, and waits for this package to fill its slot (`registerDraftComposer`). In no contract yet: fetching again, before signing, the parts of a page that an earlier copy stood in for (OWED.md, "Slices").
+- **`slice/case-signing`** has a contract and no code. It waits for the code of preparation and of `slice/projects`; the rest that it imports is built.
+- **Bob's answer to `qnjk2s07v`** decides whether a home address printed in a document that a case carries is covered. It was open before this unit.
+
+Nothing below either package is owed by this unit.
+
+## Landing
+
+Merged with `main` at pull request 301, 23 December 2026, with no conflict. Both sides changed no package in common, so no test was run again; `ci` runs them. The whole tree type-checks. Nothing listed under "Owed by others" was made here: each needs code that doesn't exist yet. The 33 notices above were read again against their changes, and none asks for more.
+
+**Questions for Bob:** none raised. That a document keeps its letter on one member's word (decision 5) follows his item 367, as this session reads it: the case says how it was shown genuine, and a reader judges it.
+
+## Text for harvest map §6
+
+> **Who knows a withheld source, what shows a document genuine, and when a workbook's cell agrees, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; carries out item 367; `../../engineering/slices/port/s-before-case-port.md`, which holds every other point with its tradeoff). (a) *That a member knows a source is only what they say themselves,* and nothing they recorded is read as it (`c9t9tb`). *Tradeoff:* one more thing to ask. (b) *Read by the session: no other member is shown who said so,* since whoever knows a source could be made to name them; whoever prepares a case is. *Tradeoff:* an owner learns whom to ask only then. (c) *Read by the session: any member who may contribute and sees a document records what shows it genuine,* the one who brought it included; it then keeps its letter (`qbvmsv`). Nobody checks that it is independent; whoever prepares the case is told who said so. *Tradeoff:* a wrong statement raises a letter until it is taken back. (d) *It holds for that document alone,* not for another copy, and is never exported. *Tradeoff:* it is said again for each, and after a copy is put back. (e) *A cell of text agrees only as the same text, so `007` is not `7`; a number is read as its column's language writes it,* and one that could be read two ways, with no language stated, agrees only as the same characters (`xn3q5q`). *Tradeoff:* more cells differ until a column states its language. The format of a case is unchanged.
