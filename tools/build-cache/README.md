@@ -30,7 +30,7 @@ A task's hash holds all of it. `test/passes.test.ts`, `test/beneath.test.ts` and
 | The programs of the machine (`ssh-keygen`, `openssl`, `soffice`, Chromium and others) and whether it runs as root                                                       | `CHECK_HOST`, for the packages whose `turbo.json` names it                                                                              |
 | A file outside the package                                                                                                                                              | named in the `inputs` of `test` in the package's `turbo.json`, with `$TURBO_ROOT$/`                                                     |
 
-A type check rests on more: the package and all the code beneath it, since the compiler reads that.
+A type check rests on more: the package and all the code beneath it. Turborepo counts what a task depends on by its code, before anything has run, and the type check depends on those beneath for the declarations they write (harvest map §6 item 448).
 
 ## The items a package uses
 
@@ -51,7 +51,7 @@ The package is the smallest unit. A part of a slow package's tests rests on what
 
 ## Passes from before this form
 
-Until item 447 a hash counted every contract beneath whole. `src/carry.ts` finds what the same test's hash was at an earlier commit and, where the package, the items it uses, the lockfile's part and the settings of the whole repository are the same here, keeps that commit's pass under the hash of now. A note at the end of the entry says which hash and which commit it was taken from (`tail -c 400` shows it); the totals count them. It happens by itself while a branch's base is from before; `node tools/build-cache/src/cli.ts carry [commit ...]` does it for the commits named and runs nothing. After 22 January 2027 no such pass is left, and the file can go.
+Until item 447 a hash counted every contract beneath whole. `src/carry.ts` finds what the same test's hash was at an earlier commit and, where the package, the items it uses, the lockfile's part and the settings of the whole repository are the same here, keeps that commit's pass under the hash of now. A note at the end of the entry says which hash and which commit it was taken from (`tail -c 400` shows it); the totals count them. It happens by itself while a branch's base is from before; `node tools/build-cache/src/cli.ts carry [commit ...]` does it for the commits named and runs nothing. Once no branch in use began before item 447 merged, the file can go.
 
 ## What a package must declare
 
@@ -77,10 +77,12 @@ To make a part: move its cases to a test file of their own, add the script and t
 
 ## How it reaches the bucket
 
-Turborepo's own cache is off. It talks to a relay on its machine (`src/relay.ts`), which decides what may be found and kept, looks first in the folder where the machine keeps its passes for all its worktrees (`.turbo/passes` of the main one, for 30 days), and passes the rest on:
+Turborepo's own cache is off. It talks to a relay on its machine (`src/relay.ts`), which decides what may be found and kept, looks first in the folder where the machine keeps its passes for all its worktrees (`.turbo/passes` of the main one), and passes the rest on:
 
 - **From `ci`:** to the Worker `civicsmith-build-cache` (`src/worker.ts`), with the identity token GitHub makes for the run, renewed as it ends. The Worker checks GitHub's signature, the audience, the times, the repository by its id, the workflow file and that the event is a pull request. GitHub gives a fork's pull request no such token.
 - **From a worker's machine:** to Cloudflare's own API, whose key the session's proxy adds, for the account in `CLOUDFLARE_ACCOUNT_ID`.
+
+No pass expires by its age, in the bucket or on a machine: one stands until what it rests on changes. A pass may be deleted only when no live version of its package, on main or on an open branch, has the hash it was stored under (harvest map §6 item 449). Nothing deletes any yet: that is built when their size makes it worth its cost.
 
 Nothing secret is stored anywhere. Only passes are kept, each as soon as it is made, and the first one under a hash stands. Cloudflare's API can't promise that by itself, so a worker's machine looks before it writes; two machines that write the same hash at the same moment may still both do so. If the cache can't be reached, fails often or is slow, it is left alone for the rest of the run, the tests run, and the totals say so.
 
@@ -100,5 +102,4 @@ Done once, on 23 December 2026:
 
 ```
 npx wrangler r2 bucket create civicsmith-build-cache
-npx wrangler r2 bucket lifecycle add civicsmith-build-cache old-passes --expire-days 30 --force
 ```

@@ -1316,6 +1316,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **444** [A home address in a response: the sender's own is published as sent once they were told; anyone else's is asked to be left out](rulings/444.md). 23 December, Bob
 - **446** [A finger held on a button explains it, and the help says so](rulings/446.md). 23 December, Bob
 - **447** [Four broad rules: what a test, a check, a measurement, a deployment and a walk must be worth, and when they are run](rulings/447.md). 23 December, Bob
+- **448** [Open notices are cleared in batches; a type check goes on resting on the code beneath](rulings/448.md). 23 December, Bob
+- **449** [No kept pass expires by its age; one is deleted only when no live version of its package has its fingerprint](rulings/449.md). 23 December, Bob
 
 ### Leaning, not yet firm
 

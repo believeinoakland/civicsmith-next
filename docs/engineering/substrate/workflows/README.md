@@ -33,4 +33,5 @@ To run one: put your scratchpad path, commit trailer and session link in a copy 
 - **Whoever lands never cancels a run,** which loses the tasks under way, and merges by the API as soon as `ci` has passed: auto-merge often doesn't fire.
 - **A test that depends on a random gap, the order of random ids or a clock is mended at its cause,** with the bad draw held fixed to show it. Running it again until it passes only hands it to the next unit.
 - **What a unit met, owes or is owed goes in a file of its own,** `../../slices/port/owed/<unit>.md`. `OWED.md` is the records worker's alone: while every unit edited it, every merge made a conflict.
+- **Open notices are cleared in batches** (item 448): one worker and one pull request for several related packages of a tier, those that ask nothing closed first, and a package that holds its batch up taken out.
 - **No unit's code merges past an open notice** on its own packages or on the items they use of others (`canon notices --below`, item 440). Settle those first, or the unit waits at the door.
