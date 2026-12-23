@@ -651,7 +651,17 @@ function edition(w: Whole, project: string, document: string, capture: Sha256Hex
       lens: { sets: [], statements: [] },
     },
     ...{ timeline: { theyDid: [], weDid: [] }, account: [], actions: [], calculations: [], comments: [] },
-    ...{ contradictions: [], exclusions: [], machineDrafts: [], people: [], relatedWork: [], thinking: [], ties: [] },
+    ...{
+      contradictions: [],
+      determinations: [],
+      outcomes: [],
+      exclusions: [],
+      machineDrafts: [],
+      people: [],
+      relatedWork: [],
+      thinking: [],
+      ties: [],
+    },
     findings: [{ key: "lease", role: "relied_on", edition: 1 }],
     chain: [
       {
