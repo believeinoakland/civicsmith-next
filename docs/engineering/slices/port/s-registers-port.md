@@ -122,6 +122,8 @@ The profiles' section of registers and Oakland's neighborhoods; the root's wirin
 
 - *Registers is started by the composition root,* which landed meanwhile (`app/plane`): its start, readings, rebuild, forgetter and resting reader; its rows given to `slice/content` and `intake/acquisition`; its interests to `slice/following` and the turns back; and its pauses joined with the others. `listed` answers no register there until a profile lists one. `registerProjectFacts` waits for `slice/projects`. The tests of `app/plane` pass.
 
+- *A case of `slice/import` that failed by chance in `ci` is mended.* Its test world drew the gap between requests at random, and a short one spent the host's allowance: with the draw held low two cases of `checking.cases.ts` fail each time, and with it held high none. It is now held as in the other test worlds; no assertion changed.
+
 **Decided on landing.** *Rows held without a neighborhood are filled in when their import is read again, as no change of the register's.* Not built, and in `OWED.md`: until then they say `undetermined`. *Against:* a member who filters by neighborhood misses them meanwhile. It does not arise for Oakland if its data merges before any register is brought in (pull request 305).
 
 **Notices.** The five on this package (`nfjjr90c6`, `nkpzj3hgb`, `nr78gqtyj`, `nct7empr5`, `nmgfqetvs`) were read again and are met: they close with this pull request. Of `nct7empr5`, following now reads more kinds of text as a dataset, which this package does not use; of `nmgfqetvs`, the exception is for a document in a published case, and a register's rows still leave streets and phones out.
