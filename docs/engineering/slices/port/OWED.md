@@ -2,7 +2,7 @@
 
 Brought up to date on 23 December 2026 and checked against `main` at pull requests 282 and 283. What `main` has met is taken out; git keeps it (`git log -p` on this page). "Main" says what `main` lacks. A package with a contract and no code is said so.
 
-Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), the others here: `capture2`, `sources`, `fetch-browser`, `browser-tool` (c), `provider-programs`, `keyholder` (`s-keyholder-programs`), `ai-accounts2` and `ai-accounts3` (`s-ai-accounts2`, `s-ai-accounts3`), `assistant` (c), `runs` (`s-runs-standing`), `s-content`, `s-operations`, `assistant-search` and `search` (`s-assistant-search`, `s-search`), `inquiry` (`contract-inquiry-operations`, c), `preparation` (`case-preparation`, c), `projects` (c), `signing` (`contract-case-signing`, c), `action` (`contract-action`, c), `plans-fix` (`s-plans-fix`, c), `contradiction` (`disclosed-contradiction`), `leaks2` (`s-leaks2`), `case-form` (`s-case-form`), `restore` and `first-in` (`s-restore-owners`, `s-first-in`), `file-safety2` (`s-file-safety2`), `acquisition`, `capture-rebuild` (`s-capture-rebuild`).
+Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), the others here: `capture2`, `sources`, `fetch-browser`, `browser-tool` (c), `provider-programs`, `keyholder` (`s-keyholder-programs`), `ai-accounts2` and `ai-accounts3` (`s-ai-accounts2`, `s-ai-accounts3`), `assistant` (c), `runs` (`s-runs-standing`), `s-content`, `s-operations`, `assistant-search` and `search` (`s-assistant-search`, `s-search`), `inquiry` (`contract-inquiry-operations`, c), `preparation` (`case-preparation`, c), `projects` (c), `signing` (`contract-case-signing`, c), `action` (`contract-action`, c), `plans-fix` (`s-plans-fix`, c), `contradiction` (`disclosed-contradiction`), `leaks2` (`s-leaks2`), `case-form` (`s-case-form`), `restore` and `first-in` (`s-restore-owners`, `s-first-in`), `file-safety2` (`s-file-safety2`), `law-limits` (`s-law-limits`), `acquisition`, `capture-rebuild` (`s-capture-rebuild`).
 
 ## What blocks the most, with a unit for each
 
@@ -13,6 +13,7 @@ What is built when is Bob's to say; this is the order the dependencies give. The
 3. **Readers for `registerRestingReader`** in `substrate/norms`, `time`, `money`, `obligations`, `organisations` and `slice/publication`. No material can be limited afterward until every package named has one, inquiry and projects among them, in their code; content and operations have theirs. *Unit:* `s-resting-readers`.
 4. **Before the code of filings and action:** the starter templates, phrasings, evidence standards and legal organizations. The templates wait for no review: each is offered with a label that it needs competent review before filing, until a lawyer has reviewed it (item 393). First `found/jurisdictions` must take a template that nobody has approved, and `slice/filings`' contract must offer one and give its label (below). *Unit:* `s-starter-templates`.
 5. **Before a first case is signed:** which member knows a withheld source and what shows a document genuine (`intake/sources`); a clean copy that is the file itself (`slice/case-document`); `found/calc`'s `sameCell`. *Units:* `s-sources2` and `s-before-first-case`.
+6. **Before the code of `slice/registers`: where the neighborhoods of Oakland are** (item 400; `3gq50j`). `found/jurisdictions` has the form (`localities`, read by `localityReader`), and only the test profile holds any. Get from public sources, for Oakland first and then the county's other cities: the boundaries of neighborhoods and of council districts, and the address points, each with its publisher, its license, its address and the day it was read; and read again how addresses are written (`address_form`, `NOT_YET_REREAD`). Measure first what a city's points weigh, since a profile is copied for each view and is part of the program: if too much, keep the points apart from the profile, behind the same function. Until then every neighborhood is "undetermined"; a register brought in earlier would stay so, since the street isn't kept. *Unit:* `s-place-data`.
 
 ## To decide or assign
 
@@ -68,12 +69,15 @@ Technical, so a session's to settle (item 208).
 | `found/ai-gate` | Items for judging pairs and for hypotheses; `drawSet` takes the words an AI is told | assistant | what the assistant may propose there | no |
 | `found/jurisdictions` | A template with no approver and no review passes its validator (`src/lists.ts` `templateFields`, `src/validate.ts` `templateOf`), and a review says whether a lawyer made it (item 393) | records-4 | any starter template | no: `approved_by` and `approved_at` are required |
 | `found/jurisdictions`, data | In the Oakland profile: a kind that thanks, templates and phrasings | action | filings' texts | no |
+| `found/jurisdictions`, data | Read Cal. Gov. Code 7928.215 at the source: the officials' demand that a home address or telephone number come down. The official site refuses automated readers. What a search gives of it agrees with the citation, its 48 hours too, but AB 883 (2025) proposed to change that section, and whether it passed was not found | law-limits | nothing: a member reads a citation before relying on it | no; the citation stands as shipped |
+| `found/readers-civic` | A roster's address column, which is left unread whole: give its town, postal code and neighborhood by `localityReader`, as a Legistar person's (`n9s455`) | law-limits | nothing | no |
 | `dist/ai-list`, data | Each plan's `keyDoor`, and whether it allows unattended work, with the provider's words (item 376) | ai-accounts2 | a plan connected by key; listing a plan: a list that leaves the answer out is refused whole | no; the form is there (`ListedPlan.unattended`), and the values are `UNATTENDED-RESULT.md`'s, whose "silent" rows still lack the pages read |
 
 ## Substrate
 
 | Package | Owed | By | Blocks | Main |
 |---|---|---|---|---|
+| `substrate/entities` | A person's name or alias, and `substrate/time`'s place of an event in words, refused where `contactFinder` finds a telephone number or a street address in it, as `substrate/organisations` and `money` refuse them; an event's place may be a street where nobody lives, so there it is to be decided | law-limits | nothing: members write these | no |
 | `substrate/norms`, `time`, `money`, `obligations`, `organisations`; `slice/publication` | A reader for `registerRestingReader`: what rests on a document by no edge | capture2 | limiting any material afterward: it is refused until every package named has one | no; operations has one (`actsResting`); only the contracts of inquiry and projects promise one |
 
 ## Slices
@@ -84,13 +88,13 @@ Technical, so a session's to settle (item 208).
 | `slice/inquiry` | Its code; positions by `positionShown` or the clock | leaks2 | steps, contradiction, projects | no: contract alone |
 | `slice/operations` | An act that expunges the words a member wrote on a watch, a request, a sweep, a pause or a proposal (titles, descriptions, terms, reasons), on the four grounds and under a hold as `expungeGuideWords` has it (`9vk4q9`, `00hq97`): in its contract first, then its code | s-operations | nothing; before the beta, since such words can't be taken away now | no: no contract has it |
 | `slice/inquiry` | The question one was divided from, for no caller | signing | nothing: `chainOf` serves | no |
-| `slice/case-preparation` | A want for a member who hasn't said whether they know the source; fill the new fields; warn where a publisher's words name a hidden record; give `thinkingOf` the withheld materials; `carry` is waited for, and answers `register_extract` and `list_withheld` too | case-form, contradiction, signing, s-content | signing a case | no: contract alone |
+| `slice/case-preparation` | A want for a member who hasn't said whether they know the source; fill the new fields; warn where a publisher's words name a hidden record; give `thinkingOf` the withheld materials; `carry` is waited for, and answers `register_extract` too | case-form, contradiction, signing, s-content | signing a case | no: contract alone |
 | `slice/case-preparation` or `slice/case-signing`, with `slice/looks` and `intake/capture` | Before a case is signed, fetch again each part of its pages that an earlier copy stood in for (`PagePart.reused`), and record what came: the same, changed, not to be had, or not tried, with why. A different answer stops nothing. `slice/looks` gives the look its `ratification` authority again (`y120j7`, `arfq6z`, `7senfn`; `s-looks-search-port.md`, "Questions") | records-5 | a signed case that says whether such a part was checked | no: no contract has it |
 | `slice/projects` | Its code, which calls `watchInvestigation` with `null` for the transaction, and says which projects are closed, for `registerProjectStanding`; whether a stake can be read, asked before the commit; the ops `keepOwnWords` and `ownWords` (`rdj7v6`), in the first build, worded in `contracts/s-plans-fix-port.md` | signing, plans-fix | preparing a case; any sweep | no: contract alone, without the two ops |
 | `slice/steps` | Start a step inside another package's commit | action | nothing: the screen's two acts serve | no |
 | `slice/network` | Count work kept as rows (steps, actions, preparing a case) | action, preparation | weeks of work shown whole | no |
 | `slice/ai-accounts`, `dist/ai-list` | The four points of 2 above | assistant, assistant-search, plans-fix | every plan through a program or the keyholder; an AI's own search; runs at a reply | no |
-| `slice/registers` | In its code: fill content's `registerRowPlaces` with `rowPlaces`, and take `UseLimit` and `RowPlaces` from content's contract | s-content | citing a register's row | no: contract alone |
+| `slice/registers` | In its code: fill content's `registerRowPlaces` with `rowPlaces`, and take `UseLimit` and `RowPlaces` from content's contract; leave telephone numbers and street addresses out by `contactFinder`, and keep `AddressKept` by `localityReader`, once `s-place-data` is there | s-content, law-limits | citing a register's row | no: contract alone |
 | `slice/filings` | In its contract: a starter template is offered with no writer named, reviewed or approved; whether a version still needs a lawyer's review is told where templates are listed, read and offered, and on a text prepared from one (item 393) | records-4 | offering any starter template | no: `beforePreparing` says the earlier rule |
 | `slice/assistant` | In its code: a look for each search of the open web, given as `s-looks-search-port.md` says under "What `slice/assistant` can now rely on" | looks-search | nothing: `slice/looks` takes it | no: contract alone |
 | `slice/assistant` | In its contract: `searchWeb` and `WebSearched` say that a search's words may come from confidential material, and that the screen says so (item 394) | records-4 | nothing | no: it says nothing on this |
@@ -101,7 +105,7 @@ Technical, so a session's to settle (item 208).
 | `slice/case-drafts`, `slice/docket` | Use `receiveItem`'s `counted`, `boundOfKind` and `fileItem` | sources | nothing | no: no code |
 | `slice/import` | Fill `registerAcceptedFindings`, now with `since` | inquiry | accepted findings under a question | no: contract alone |
 | `slice/restore`, tests | In `whole.cases.ts`: file safety started, and `intake/sources` and `intake/acquisition` with it. Capture is there | capture-rebuild | nothing: each is shown apart, by the store's calls | no |
-| `slice/export` | The day a canceled event shows; `listExported` with registers | leaks2, notes | nothing | no |
+| `slice/export` | The day a canceled event shows. Render a person's locality: a town or a neighborhood is no address and may be published (`vkn739`, item 400), and is still among what is never rendered | leaks2, law-limits | nothing | no |
 
 ## Nobody's yet
 
@@ -148,6 +152,6 @@ Not checked against `main` unless said so; whoever builds the package checks fir
 ## The canon, still to fold
 
 - Whatever `vh3ss6` is decided to be, above. `h4q6j7` doesn't say what holds for a search an AI makes by itself (item 372 (10) (d)): a word there once it has been tried.
-- `rjqgja` doesn't name a register's kept file, which never travels in a case (`razm7v`; item 396 (a)). Fold it with Bob's answer to `qpye4ntbr`, on a document such rows were taken from.
+- `rjqgja` doesn't name a register's kept file, which never travels in a case (`razm7v`; item 396 (a)).
 - What capture reuses of a page's parts, and for how long, has no entry (item 308; `../../foundations/port/html-capture-port.md`, technical 2). Fold it with the check at signing ("Slices", `slice/case-preparation`).
 - Citations to add in each package's next change: `slice/inquiry` `q990ap`, `tool/browser-capture` `r3y9ev`; `slice/projects` lists `rdj7v6`.
