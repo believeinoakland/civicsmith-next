@@ -138,7 +138,7 @@ export const Cases = casesObject({
         .sort(),
       ["alone", "first"],
     );
-    // Whatever else changes, the record's audit finds the question sound.
+    await w.audit();
     await w.version(question, "third", { claim: "x" });
     await w.conclude(question, "No vote was held");
     assert.equal(await code(w, question, [goes("on No vote was held")]), "version_concluded_on");
@@ -215,5 +215,6 @@ export const Cases = casesObject({
       assert.equal(await code(w, raised.question, why), "nothing_there");
       const { origin } = await w.shown(raised.question);
       assert.ok(origin.from === "machine" && origin.why === null);
+      await w.audit();
     },
 });

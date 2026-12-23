@@ -13,13 +13,14 @@ import {
 import { type Id, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
 import { type Answer, type CallContext, call, type Nature, type Op, serve } from "@civicsmith/kernel-ops";
-import { restrictBundles } from "@civicsmith/kernel-record";
+import { auditPage, restrictBundles } from "@civicsmith/kernel-record";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { transact } from "@civicsmith/kernel-store";
 import { attestText, markCitable, readContent } from "@civicsmith/slice-content";
 import { createEntity, resolve } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
+import { MINUTE, WEEK } from "./time.ts";
 import { type CallerName, id, type Options, value, world as wire } from "./world.ts";
 
 export * from "./time.ts";
@@ -126,6 +127,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     return id(outcome.document);
   }
 
+  /** Has the scanner find something in a document's file, which holds it out of use. */
+  async function hold(text: string): Promise<void> {
+    w.verdicts.set(sha256(bytesOf(text)), ["Eicar-Signature"]);
+    await pass(WEEK + MINUTE);
+    await settle();
+  }
+
   /** Limits a document to projects by the record alone, as one given in confidence is. */
   async function limit(document: string, restrictedTo: readonly Id<string>[]): Promise<void> {
     const ctx = await as("ann");
@@ -179,6 +187,18 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     return done(who, C.concludeQuestion, args);
   }
 
+  /** Has the record's audit go over every question, and asserts that it finds nothing wrong with one. */
+  async function audit(): Promise<void> {
+    const found: unknown[] = [];
+    const probe = async () => true;
+    for (let after: number | null = 0; after !== null; ) {
+      const page = await auditPage(w.recordKernel, await as("scheduler"), probe, [], after, 100);
+      found.push(...page.findings.filter((one) => String(one.bundle).startsWith("INQ-")));
+      after = page.next;
+    }
+    assert.deepEqual(found, []);
+  }
+
   /** What inquiry puts before a member now. */
   async function items(who: CallerName = "ann", limit = 100): Promise<readonly ReadItem[]> {
     const { producers } = value(await readItems(itemReader(w.catalog), await as(who), limit, new Promise(() => {})));
@@ -190,6 +210,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   return {
     ...w,
     items,
+    audit,
     ask,
     done,
     refused,
@@ -201,6 +222,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     limit,
     entity,
     attest,
+    hold,
     mention,
     open,
     shown,

@@ -64,6 +64,20 @@ export const Cases = casesObject({
       // Anybody who may learn of no private matter is told nothing of where it was asked.
       assert.equal((await w.shown(question, "bo")).askedIn, null);
     },
+  "only its asker opens a limited question, and once they have left, an owner of its project": async (state, env) => {
+    const w = await world(state, env);
+    w.here.ownMatters.add(TIPS);
+    const { question } = await w.open(LEASE, { project: TIPS }, "bo");
+    const open = async (who: "ann" | "bo") =>
+      w.refused(who, C.makeTeamQuestion, {
+        question,
+        seen: await w.seen(question, who),
+        reason: "The team should see it.",
+      });
+    assert.equal(await open("ann"), "not_the_asker");
+    w.here.left.add("bo");
+    assert.equal(await open("ann"), "accepted");
+  },
   "a question asked in a hidden project that others have joined is the team's at once": async (state, env) => {
     const w = await world(state, env);
     w.here.ownMatters.clear();

@@ -1,5 +1,9 @@
 // A question's life outside any project: concluded, reopened, set aside, divided, and what it waits for.
 import assert from "node:assert/strict";
+import { type ObjectTypeName, writeDocument } from "@civicsmith/kernel-grammar";
+import { promote } from "@civicsmith/kernel-record";
+import { transact } from "@civicsmith/kernel-store";
+import { type Leg, writeQuestionBasis } from "@civicsmith/slice-basis";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import {
@@ -8,11 +12,13 @@ import {
   DAY,
   DUES,
   inDocument,
+  MINE,
   NONE,
   onQuestion,
   PARA,
   TIPS,
   text,
+  value,
   type World,
   world,
 } from "./support.ts";
@@ -20,6 +26,7 @@ import {
 const LEASE = "Was the harbor lease put to a vote?";
 const CLAIM = "The lease was approved without a vote.";
 const reason = "The record changed.";
+const OWNER = C.INQUIRY_PACKAGE.name;
 
 async function asked(w: World) {
   const document = await w.read(text("The Board approved the lease.", "No vote was held."));
@@ -154,6 +161,24 @@ export const Cases = casesObject({
     await w.done("ann", C.reopenQuestion, { question, seen: await w.seen(question), reason });
     assert.equal((await w.shown(question)).state, "open");
   },
+  // canon:m3nb22 — A count is a disclosure
+  "one that only a hidden question rests on is dismissed as any other is, and that question is flagged": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { question } = await asked(w);
+    const mine = await w.open("Is my rent lawful?", { project: MINE });
+    const { leg } = await w.cite(mine.question, onQuestion(question));
+    await w.done("bo", C.setQuestionAside, { question, seen: await w.seen(question), to: "dismissed", reason });
+    const flag = C.flagOf(w.inquiries, await w.as("ann"), mine.question);
+    assert.ok(flag.ok && flag.value?.events.some((one) => one.through.some((through) => through.leg === leg)));
+    const [shown] = (await w.shown(mine.question)).basis.legs;
+    assert.deepEqual(
+      shown?.conditions.map((one) => one.what),
+      ["set_aside"],
+    );
+  },
   // canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
   // canon:7xjzw9 — A published child names its parent and its siblings
   "a question is divided whole, every leg placed, and is closed for good": async (state, env) => {
@@ -212,9 +237,74 @@ export const Cases = casesObject({
     assert.deepEqual(child.origin, { from: "division", parent: question, siblings: [second] });
     const parent = await w.shown(question);
     assert.deepEqual([parent.state, parent.dividedInto, parent.basis.legs.length], ["divided", [first, second], 2]);
+    await w.audit();
     assert.equal(await divide(), "question_divided");
     assert.equal(await w.refused("ann", C.reopenQuestion, { question, seen: parent.seen, reason }), "question_divided");
     assert.equal(await w.refused("ann", C.withdrawLeg, { question, leg: one, reason }), "question_divided");
+  },
+
+  // canon:k5td4z — A legacy document validates against the vocabulary it was written under
+  // canon:5w4jtp — A legacy `focus` document's states
+  "a question of the earlier vocabulary is read, worked on and concluded in its own words": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(text("The Board approved the lease."));
+    const beneath = await w.open("Who sat on the Board?");
+    const at = "2025-01-02T03:04:05.000Z";
+    const leg = {
+      target: { kind: "inquiry", inquiry: beneath.question },
+      role: "supports",
+      ground: null,
+      stated: {},
+      hunch: false,
+      applied: [],
+      note: null,
+      by: { by: "member", member: "bo" },
+      at,
+    } as unknown as Leg;
+    const version = { name: "old", description: "x", claim: CLAIM, derivedFrom: null, legs: [leg], grounds: [], by: leg.by, at: leg.at, regrouped: null };
+    const fields = {
+      id: "INQ-2025-0001",
+      object_type: "focus",
+      schema: "focus@1",
+      title: LEASE,
+      current_state: "surfaced",
+      prior_state: null,
+      created: at,
+      last_updated: at,
+      produced_by: "bo",
+      group: "oakland-team",
+      references: [],
+      state_history: [],
+      annotations_open: 0,
+      reeval_pending: false,
+      visuals: [],
+      ...writeQuestionBasis({ live: { legs: [leg], grounds: [] }, versions: [version] }),
+    };
+    const ctx = await w.as("bo");
+    const made = value(
+      transact(w.start.store, { producedBy: { component: OWNER, version: "1.0.0" }, actor: actor("bo") }, (tx) =>
+        promote(w.start.record, tx, ctx, {
+          target: { create: "focus" as ObjectTypeName, year: 2025, slug: null },
+          writer: { writer: "authored" },
+          files: [{ held: "inline", path: "bundle.md", text: writeDocument(fields as never, ""), sha256: null }],
+          resolves: [],
+        } as never),
+      ),
+    ) as { readonly bundle: string };
+    const question = made.bundle;
+    const shown = await w.shown(question);
+    assert.deepEqual([shown.words, shown.state, shown.basis.legs.length], [LEASE, "surfaced", 1]);
+    await w.cite(question, inDocument(document));
+    const listed = await w.done("ann", C.questions, { states: null, about: null, project: null, after: null, limit: 10 });
+    assert.equal(listed.items.length, 2);
+    const seen = await w.seen(question);
+    await w.done("ann", C.moveVersion, { question, version: "old", to: "accepted", reason: null });
+    assert.notEqual(await w.seen(question), seen);
+    const args = { question, seen: await w.seen(question), version: "old", falsifier: NONE, drafted: null };
+    assert.equal((await w.done("ann", C.concludeQuestion, args)).conclusion.claim, CLAIM);
+    await w.done("ann", C.reopenQuestion, { question, seen: await w.seen(question), reason });
+    assert.equal((await w.shown(question)).state, "open");
+    await w.audit();
   },
 
   // canon:fa7ast — Dated waits on an inquiry, each saying what, from whom and by when

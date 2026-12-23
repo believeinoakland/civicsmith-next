@@ -886,6 +886,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     alarm: () => alarm,
     /** What each address answers now, as the team's browser is given it. */
     pages,
+    recordKernel: record,
+    /** What the scanner finds in a file, by its digest. */
+    verdicts,
     /** What ann signs with. */
     key,
     capture: { store: captureStore, record: captureRecord },

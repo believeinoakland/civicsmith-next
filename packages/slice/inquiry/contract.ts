@@ -59,6 +59,7 @@ import type {
   CallContext,
   DryRunMismatch,
   ForeignCode,
+  OffendingItems,
   Op,
   OpNameTaken,
   OpNotOwned,
@@ -367,7 +368,8 @@ export const SURFACED_WAITS_DAYS: 30 = SURFACED_WAITS_DAYSImpl;
  *  **Edges.** A question holds a `rests_on` edge to what each leg names: confirmed while the leg is in its live basis
  *  or in an accepted version, and severed otherwise, so that what was withdrawn holds nothing back and still hears of
  *  changes; a `relies_on` edge to each row a leg's grade was read through (an event, a money fact, a line, a
- *  resolution's document), which is never a leg; and a `divided_from` edge to the question it was divided from.
+ *  resolution's document), which is never a leg; and a `divided_from` edge to the question it was divided from. The last
+ *  two are severed from the start: they hear of changes and hold nothing back.
  *
  *  **Checks**, at every write whoever makes it: the document's basis is read whole (`readQuestionBasis`); no version it
  *  held has changed, save one emptied by `expungeFromQuestion`; and no question comes to rest on itself through any
@@ -781,7 +783,8 @@ export type BearingUnsaid = "bearing_unsaid";
 export type TargetLimited = "target_limited";
 /** The live basis holds a leg on the same thing in the same role. */
 export type LegHeld = "leg_held";
-/** The basis has as many legs as it may (`LEGS_MAX`). */
+/** The basis has as many legs as it may (`LEGS_MAX`), or the question's document would outgrow what the record holds of
+ *  one, which a question of many long notes and versions does sooner. */
 export type LegsOver = "legs_over";
 /** The most legs a basis or a version holds. */
 export const LEGS_MAX: 500 = LEGS_MAXImpl;
@@ -1143,6 +1146,7 @@ export type LegConditionCode =
    *  still gives the letters it froze, and they are not counted: nobody can check any more what they stood on, and a
    *  leg would go on saying what the edition may not. The question's own strength never stands in for them. */
   // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:q990ap — A leg on an edition since deleted is undetermined until a member cites something else
   // canon:t5sg25 — A citation names an edition, and is never silently redirected
   | "edition_deleted"
   /** The acceptance of the other team's finding is no longer in force: it is undetermined. */
@@ -1195,8 +1199,8 @@ export type CitedReading = { readonly version: string | null; readonly strength:
  *  with the version read, `null` where that cannot be read, and for one on a question of this team's how that question
  *  read when the leg was written, `null` for any other and for a leg older than that is kept; the bias statements
  *  recorded with it; what has become of what it names; and `wordsWider`, whether the words shown for its passage are
- *  those of a wider place, which no reader may take as the passage's own. A leg that counts for nothing is here like any other. No leg
- *  names who marked a passage, nor whose source or account is withheld. */
+ *  those of a wider place, which no reader may take as the passage's own. A leg that counts for nothing is here like
+ *  any other. No leg names who marked a passage, nor whose source or account is withheld. */
 // canon:cz5tcg — Leg
 // canon:bxd3z6 — Every ungraded leg is named
 // canon:2sj13a — A leg is an edge with a connection grade; a document leg also carries its document's capture grade
@@ -1251,7 +1255,8 @@ export type SetShown = {
 };
 
 /** One leg on one axis: counted at a letter, with what lowered it and the questions and legs beneath it that set it,
- *  down to the last the caller may see; or counted for nothing, with why; or undetermined, with why. */
+ *  down to the last the caller may see; or counted for nothing, with why; or undetermined, with why. `sourceWithheld`
+ *  says that a letter was lowered because a source is withheld, and never whose. */
 // canon:bxd3z6 — Every ungraded leg is named
 // canon:e4bb4x — A leg with no earned grade is inert, and where other legs are graded does not suspend the conclusion
 export type LegReadingShown = { readonly leg: LegKey; readonly role: LegRole; readonly ground: string | null } & (
@@ -1268,7 +1273,8 @@ export type LegReadingShown = { readonly leg: LegKey; readonly role: LegRole; re
 /** One axis: its answer; the legs every reading needs, as one set, or `null` where there are none; each set of reasons;
  *  and every leg on it, those that cut against the claim beside the answer and in no part of it. The answer alone
  *  counts what is withheld from the caller. Its parts are worked out from the legs they may see, and a part with no
- *  such leg is left out, so they may read stronger than the answer: `withheld` says why. */
+ *  such leg is left out, so they may read stronger than the answer: `withheld` says why. `sourceWithheld` is
+ *  `slice/basis`' mark on the answer (`FrozenStrength`). */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
 // canon:vpfkms — A leg that cuts against is in no part of the strength, and its grade is kept beside the answer
@@ -1385,7 +1391,8 @@ export type VersionState = "suggested" | "considering" | "accepted" | "rejected"
  *  version may come to have it, and is never refused for it. */
 // canon:m3nb22 — A count is a disclosure
 export type VersionUnknown = "version_unknown";
-/** A question has as many versions as it may (`VERSIONS_MAX`), or for a suggestion, the call sees as many others not
+/** A question has as many versions as it may (`VERSIONS_MAX`), or one more would have its document outgrow what the
+ *  record holds of one; or for a suggestion, the call sees as many others not
  *  decided on. */
 export type VersionsOver = "versions_over";
 /** The most versions a question has; suggestions no member has taken up are not among them. */
@@ -1697,8 +1704,8 @@ type LegInRefused = VersionUnknown | VersionUndecided | VersionNameRefused | Ver
 
 /** A part of a cited passage that may be the one that matters: its place; its words; and what points at it: a mention of
  *  something the question is about, or a passage the assistant or a member marked; `wordsWider`, whether those words are
- *  of a wider place than the part; and what the document's words may be used for, `null` where nothing limits it. It is worked out as it is asked for,
- *  is labeled as the machine's work, and judges nothing. */
+ *  of a wider place than the part; and what the document's words may be used for, `null` where nothing limits it. It is
+ *  worked out as it is asked for, is labeled as the machine's work, and judges nothing. */
 // canon:fjkdhm — The machine may propose candidate passages for narrowing, and never narrows
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export type NarrowerPart = {
@@ -2608,7 +2615,8 @@ export const acceptOwnVersion: (
   | VersionNotAccepted
   | LegUncitable
   | NotASession
-  | CapabilityMissing
+  | CapabilityMissing,
+  OffendingItems
 > = acceptOwnVersionImpl;
 
 /** What a reading of a finding's strength is asked for: the question, and its version, `null` for the live basis; the
@@ -2843,7 +2851,8 @@ export const readyLegs: (
 ) => Promise<
   Outcome<
     LegsReady,
-    TargetRefused | LegHeld | LegsOver | TextMalformed | PositionCode | NotASession | CapabilityMissing
+    TargetRefused | LegHeld | LegsOver | TextMalformed | PositionCode | NotASession | CapabilityMissing,
+    OffendingItems
   >
 > = readyLegsImpl;
 
@@ -2891,7 +2900,8 @@ export const openFor: (
   | NotCitableNow
   | TargetLimited
   | NotASession
-  | CapabilityMissing
+  | CapabilityMissing,
+  OffendingItems
 > = openForImpl;
 /** Takes a package's hold, its open transaction, the context of a member's own act, a question it opened to conclude
  *  itself, and what `concludeQuestion` is given; and concludes it as that act does, so that what the package records of
@@ -2926,7 +2936,8 @@ export const concludeFor: (
   | FalsifierMalformed
   | TextMalformed
   | NotASession
-  | CapabilityMissing
+  | CapabilityMissing,
+  OffendingItems
 > = concludeForImpl;
 
 // ---- the slots, and the readers others ask for ----
