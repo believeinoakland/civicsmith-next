@@ -4,7 +4,7 @@
 // member is signed in, sees what came, and files it as they file any upload.
 // The tool passes a copy from one tab to another inside the member's browser, and sends nothing of it, or of the
 // member, anywhere else. All it asks of the network is the source, again, for the file a tab shows or a page's pictures
-// and styles. It holds no credential, calls no op, and never learns who the member is. It runs only when pressed.
+// and styles, those alone that the browser had asked for itself. It holds no credential, calls no op, and never learns who the member is. It runs only when pressed.
 // It holds no words, and reaches the browser only through the host its entry gives it.
 
 import type {
@@ -36,6 +36,7 @@ import {
 } from "./src/says.ts";
 import {
   cleanStated as cleanStatedImpl,
+  GIVE_PATH as GIVE_PATHImpl,
   isToolOrigin as isToolOriginImpl,
   largestOf as largestOfImpl,
   parseTeamOrigin as parseTeamOriginImpl,
@@ -81,7 +82,8 @@ export const PRESSED_FILE: "pressed.js" = PRESSED_FILEImpl;
  *  open or frame, and no site or tool that may send it messages. Its own pages may load nothing from outside the
  *  package and connect nowhere. It is off in private windows where the browser lets a tool say so (`private_window`
  *  covers the rest). For Firefox it declares that website content and browsing activity leave the browser, and the
- *  oldest version that shows that to a person installing it. */
+ *  oldest version that shows that to a person installing it. It names no id for Firefox: Mozilla signs no such tool
+ *  without one, and it can never change after, so `app/browser-tool` adds the publisher's. */
 // canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
 export const toolManifest: (browser: ToolBrowser, version: ToolVersion) => { readonly [key: string]: JsonValue } =
   toolManifestImpl;
@@ -133,7 +135,7 @@ export const parseTeamOrigin: (value: unknown) => Outcome<TeamOrigin, TeamOrigin
 export const TEAM_MARK = "civicsmith-team";
 /** The path, on every team's origin, of the page that receives a copy. The tool opens no other, and no site states
  *  another. */
-export const GIVE_PATH = "/give";
+export const GIVE_PATH: "/give" = GIVE_PATHImpl;
 
 /** A team the member keeps in the tool: its origin, the name its page stated then, and when it was kept. A list of
  *  these is all the tool keeps, on this device alone and never in the browser maker's account. */
@@ -162,15 +164,18 @@ export type LeftOutKind =
   /** What the page holds and does not show, as the browser lays it out: what is given no room or marked not to be seen,
    *  as a closed menu or section, a hidden field or a comment is; what is wholly transparent, or of size nought; and
    *  what is cut to a point or placed where no scrolling reaches, as words for a screen reader alone are. What is only
-   *  covered by something else, or of the colour of its background, counts as shown: no browser says so reliably. The
-   *  member opens a section first to have it taken. */
+   *  covered by something else, or of the colour of its background, counts as shown: no browser says so reliably. So
+   *  does what a mask or a clip drawn elsewhere in the page cuts off, or a clip of a form not listed at `takePage`; and
+   *  the words of a style (`::before`) that a box cuts off. The member opens a section first to have it taken. */
   | "hidden"
   /** A frame of another origin, or one the page keeps apart as if it were. The page's own frames are taken. */
   | "other_origins_frames"
   /** Sound and moving pictures. */
   | "media"
   /** A picture, style, drawing or closed part that the browser did not let the tool read, as it mostly does not where a
-   *  page keeps its pictures on another host; or that would pass the size limit. */
+   *  page keeps its pictures on another host, or had not itself asked for yet, as it may not have far down a page; or that would
+   *  pass the size limit; or what lies deeper in the page, or takes longer to measure, than a browser lets a tool go
+   *  on for. */
   | "parts_unread";
 
 /** What was left out of one copy: each kind with how many, those with none not listed. Nothing of `as_sent`. */
@@ -206,7 +211,9 @@ export const ALWAYS_TAKEN: Readonly<Record<CopyKind, readonly AlwaysTaken[]>> = 
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
 export type GivingCost =
   | OwnBrowserCost
-  /** The browser may ask the source again for the file, or for a picture or style of the page, as reloading would. */
+  /** The browser may ask the source again for the file, or for a picture or style of the page, as reloading would. The
+   *  tool asks for no picture that the browser had not; but as the page is read to its end, the browser may ask for
+   *  what it had put off until the member scrolled there, of whichever host the page names. */
   | "source_may_be_asked_again"
   /** The page's address is one over http, so anyone between the source and the member could have changed what came. */
   | "connection_unprotected"
@@ -273,7 +280,8 @@ export type PageTaken = { readonly copy: CopyKind; readonly bytes: number; reado
  *  that long. A web page's holds what the page shows and nothing of `LeftOutKind`: elements that are not shown are left
  *  whole, and of the others only the attributes that say how or what they show, or where a link leads. How each looks
  *  is written as the browser worked it out, so a style kept on another host is not missed where its rules cannot be
- *  read. A file is asked for at its own address, from what the browser already holds where it can, and with the
+ *  read. A clip is judged where it is `clip`, or `clip-path` as an inset, a circle or ellipse of a stated size, a
+ *  polygon or a path. A file is asked for at its own address, from what the browser already holds where it can, and with the
  *  member's sign-in at that site, as the tab itself asked. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 // canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
@@ -365,7 +373,7 @@ export type PageSays =
   | { readonly civicsmith: "stopped" };
 
 /** The message is none of these or not in this shape, states more than `STATED_LIMITS` allows, names a kind twice in
- *  what is left out, or holds a title or name that is not as its own promise says. */
+ *  what is left out, offers as a page the tool made what is no HTML or as a file what is a web page, or holds a title or name that is not as its own promise says. */
 export type NotOurs = "not_ours";
 /** Reads what a window was sent, as the team's page reads the tool's. */
 export const readToolSays: (value: unknown) => Outcome<ToolSays, NotOurs> = readToolSaysImpl;
@@ -604,7 +612,8 @@ export type ReceivingEnded =
   | "tool_stopped"
   /** The tool owed an offer or a piece and none came in time: its page was closed or left, or stopped working. */
   | "tool_silent"
-  /** What came was not what was offered: a piece missing, too long or too short. */
+  /** What came was not what was offered: a piece missing, too long or too short; or the offer was of another release
+   *  than the one that said `hello`. */
   | "not_as_offered"
   /** Whether the address would be taken could not be asked, or was not answered within `WAIT_LIMITS.answer`. */
   | "address_not_judged"

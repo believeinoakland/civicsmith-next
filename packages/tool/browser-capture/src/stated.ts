@@ -12,6 +12,8 @@ export const STATED_LIMITS = Object.freeze({
   protocols: 32,
 } as const);
 
+export const GIVE_PATH = "/give";
+
 export const WAIT_LIMITS = Object.freeze({
   answer: 60_000,
   copy: 600_000,

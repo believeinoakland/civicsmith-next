@@ -44,7 +44,9 @@ The choices with their tradeoffs, and the browsers' and stores' pages they rest 
 
 `page/take.ts` is long because it is one function: whatever it uses has to be inside it. It reads all a page shows in one pass, and waits only for pictures afterwards. An element with a name can stand in for a property of its form, of the document or of the window, so a node is read by its prototype's own reader, never by `node.property`. What is written from a page goes through `written`, `quoted` or `valueOf`, and nothing else may put a page's text into the copy.
 
-How a page is judged: a text is shown where the lines the browser laid it out in reach what scrolling can bring into view (`Around`), its styles let it be read (`legibleIn`), and nothing around it is transparent. A part that is dropped whole counts once, whatever it held. Fonts are not taken and are counted among `parts_unread`.
+How a page is judged: a text is shown where the lines the browser laid it out in reach what scrolling can bring into view (`Around`), its styles let it be read (`legibleIn`), and nothing around it is transparent, masked away or turned from the member. Sizes the browser tells of an element are its own and places are the window's, so a part's own sizes go through `scaleOf` before the two meet. What a drawing repeats (`use`) is judged where it is repeated (`Around.used`). A part that is dropped whole counts once, whatever it held. Fonts are not taken and are counted among `parts_unread`, and so is what lies deeper than the browser's stack goes (`childrenIn`).
+
+No host is to hear of the member by the tool alone: a picture is asked for only where the browser had asked for it (`place`'s `asked`). In Chromium, reading the styles of a part put off by `content-visibility` makes the browser itself ask for its pictures, which nothing here can stop; `source_may_be_asked_again` says so.
 
 The entry that bundles the tool must leave the functions' own text whole: no option that adds a helper to each function (esbuild's `keepNames`), since the page has no such helper.
 

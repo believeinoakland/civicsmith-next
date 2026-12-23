@@ -326,6 +326,17 @@ test("each loading of the team's page begins again with the same copy, until one
   assert.equal(press.view.at, "given");
 });
 
+test("a team's page has the whole copy only once each piece was passed", async () => {
+  const press = new Press();
+  press.page.bytes = new Uint8Array(2 * PIECE_BYTES + 3);
+  await press.give();
+  for (const says of [HERE, READY, next(2), next(2), { civicsmith: "have_it" }]) await press.fromTeam(says);
+  assert.deepEqual(press.view, { at: "giving", team: TEAM, passed: 3, bytes: 2 * PIECE_BYTES + 3 });
+  assert.equal(press.page.held, true);
+  for (const says of [next(0), next(1), { civicsmith: "have_it" }]) await press.fromTeam(says);
+  assert.equal(press.view.at, "given");
+});
+
 test("a file is offered under a name fit for one, with the ending of its type", async () => {
   const cases = [
     ["https://a.example/files/Minutes%202026.pdf?x=1", "", "application/pdf", "Minutes 2026.pdf"],
@@ -479,6 +490,53 @@ test("the member's stop, or the closing of the tool's page, lets the copy go and
   made(null);
   await settle();
   assert.deepEqual([making.view, making.page.held], [stopped("you_stopped", false), false]);
+});
+
+test("a copy whose unused hour ends while it is given is gone, and is told so", async () => {
+  const press = new Press();
+  await press.give();
+  for (let time = 0; time < 2; time++) {
+    for (const says of [HERE, { civicsmith: "sign_in" }]) await press.fromTeam(says);
+    await press.hours.pass(WAIT_LIMITS.sign_in - 1_000);
+    await press.fromTeam(READY);
+  }
+  for (const says of [HERE, { civicsmith: "sign_in" }]) await press.fromTeam(says);
+  await press.hours.pass(2_000);
+  assert.deepEqual([press.view, press.page.held], [stopped("not_signed_in", false), false]);
+  assert.deepEqual(await press.tool.saveCopy(), { ok: false, code: "no_copy" });
+  assert.equal(press.hours.waiting, 0);
+});
+
+test("a host that fails at any act of its own ends nothing but that act", async () => {
+  const fails = (): never => {
+    throw new Error("no");
+  };
+  const refuses = async (): Promise<never> => fails();
+  const unread = new Press({ kept: refuses });
+  await unread.tool.look();
+  assert.deepEqual(unread.view.at === "before" && unread.view.before.teams, []);
+
+  const unkept = new Press({ keep: refuses });
+  unkept.page.seen = { ...unkept.page.seen, address: `${TEAM}/`, teamName: "The team" };
+  await unkept.tool.look();
+  assert.deepEqual(await unkept.tool.keepTeam(), { ok: false, code: "teams_not_written" });
+
+  const unsaved = new Press({ save: refuses });
+  await unsaved.give();
+  await unsaved.hours.pass(WAIT_LIMITS.answer);
+  assert.deepEqual(await unsaved.tool.saveCopy(), { ok: false, code: "copy_not_written" });
+  assert.deepEqual(unsaved.view, stopped("team_silent", true));
+
+  // A window that can't be spoken to is heard no more of; one that can't be asked is as good as closed.
+  const unsaid = new Press({ open: () => ({ say: fails, closed: () => false }) });
+  await unsaid.give();
+  await unsaid.fromTeam(HERE);
+  await unsaid.hours.pass(WAIT_LIMITS.answer);
+  assert.deepEqual(unsaid.view, stopped("team_silent", true));
+  const unasked = new Press({ open: () => ({ say: () => {}, closed: fails }) });
+  await unasked.give();
+  await unasked.hours.pass(WAIT_LIMITS.answer);
+  assert.deepEqual(unasked.view, stopped("window_gone", true));
 });
 
 // ---- saving ----

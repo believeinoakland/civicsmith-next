@@ -31,10 +31,11 @@ import { accept, refuse } from "./outcome.ts";
 import { lookAtPage } from "./page/look.ts";
 import { pieceOfPage } from "./page/piece.ts";
 import { takePage } from "./page/take.ts";
-import { PIECE_BYTES, pieceLength, readLeft, readPageSays, TOOL_PROTOCOLS } from "./says.ts";
+import { pieceLength, readLeft, readPageSays, TOOL_PROTOCOLS } from "./says.ts";
 import {
   cleanStated,
   fileNameOf,
+  GIVE_PATH,
   isOfWeb,
   isUnprotected,
   largestOf,
@@ -45,7 +46,6 @@ import {
 } from "./stated.ts";
 import { ALWAYS_TAKEN, GIVING_COSTS, NEVER_TAKEN } from "./told.ts";
 
-export const GIVE_PATH = "/give";
 /** How often the team's window is asked whether it is closed. */
 const WATCH = 1_000;
 
@@ -61,9 +61,13 @@ type Giving = {
   /** What was said in this round, as far as it matters to what may come next. */
   stage: "opened" | "greeted" | "sign_in" | "ready" | "offered";
   protocol: number;
-  passed: number;
+  /** The pieces passed in this round. */
+  readonly passed: Set<number>;
   readonly waits: Map<"answer" | "copy" | "sign_in" | "watch", () => void>;
 };
+
+const passedOf = ({ passed }: Giving, { bytes }: Offered): number =>
+  [...passed].reduce((sum, index) => sum + pieceLength(bytes, index), 0);
 
 // What a function answered in the page is read again here, since a browser answers nothing where one was cut short.
 function readSeen(value: unknown): Seen | null {
@@ -234,7 +238,7 @@ class Pressed implements Tool {
       round: 0,
       stage: "opened",
       protocol: 0,
-      passed: 0,
+      passed: new Set(),
       waits: new Map(),
     };
     this.#giving = giving;
@@ -312,7 +316,7 @@ class Pressed implements Tool {
     if (says.civicsmith === "here") {
       giving.round += 1;
       giving.stage = "greeted";
-      giving.passed = 0;
+      giving.passed.clear();
       this.#say(giving, { civicsmith: "hello", protocols: TOOL_PROTOCOLS, tool: this.#host.version });
       silence();
       return this.#show({ at: "waiting", team, for: "team_page" });
@@ -345,8 +349,8 @@ class Pressed implements Tool {
       if (pieceLength(copy.offered.bytes, says.index) > 0) void this.#pass(giving, copy.offered, says.index);
       return;
     }
-    // It can have the whole only once the last piece was passed.
-    if (giving.passed < copy.offered.bytes) return;
+    // It can have the whole only once every piece was passed.
+    if (passedOf(giving, copy.offered) < copy.offered.bytes) return;
     this.#close(giving);
     this.#letGo();
     this.#show({ at: "given", team, left: copy.offered.left });
@@ -363,8 +367,8 @@ class Pressed implements Tool {
     }
     this.#say(giving, { civicsmith: "piece", index, bytes });
     this.#wait(giving, "answer", WAIT_LIMITS.answer, () => this.#end("team_silent"));
-    giving.passed = Math.max(giving.passed, index * PIECE_BYTES + bytes.length);
-    this.#show({ at: "giving", team: giving.team, passed: giving.passed, bytes: offered.bytes });
+    giving.passed.add(index);
+    this.#show({ at: "giving", team: giving.team, passed: passedOf(giving, offered), bytes: offered.bytes });
   }
 
   async #piece(offered: Offered, index: number): Promise<Uint8Array | "page_changed" | PageGone> {
@@ -420,7 +424,10 @@ class Pressed implements Tool {
     copy.unused();
     copy.unused = this.#host.after(WAIT_LIMITS.unused, () => {
       if (this.#copy !== copy) return;
-      if (this.#giving === null) this.#unsavable();
+      if (this.#giving === null) return this.#unsavable();
+      // The team's page was made ready and loaded again for an hour, and nobody stayed signed in to take it.
+      this.#copy = null;
+      this.#end("not_signed_in");
     });
   }
 

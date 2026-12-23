@@ -63,6 +63,8 @@ test("a message of any other shape, or that states more than it may, is not ours
     offer({ mediaType: "html" }),
     offer({ mediaType: `text/${long(STATED_LIMITS.mediaType)}` }),
     offer({ copy: "as_fetched" }),
+    offer({ ...PDF, copy: "as_shown" }),
+    offer({ copy: "as_sent", left: [] }),
     offer({ bytes: -1 }),
     offer({ bytes: 1.5 }),
     offer({ takenAt: "yesterday" }),

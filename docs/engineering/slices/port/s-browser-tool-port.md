@@ -52,3 +52,47 @@
 `OWED.md`'s row for this package (line 124) and its citation (line 174) are done.
 
 **Questions.** None for Bob. None on the canon.
+
+## Fixes
+
+23 December 2026, from the blind verification ([`s-browser-tool-verify.md`](s-browser-tool-verify.md)). 20 findings: 20 fixed, 0 rejected, with limits stated at V9 to V12. Each fault of behavior has a test that fails without its fix. Fifteen tests are new, and the lists of what is shown, hidden and typed in are longer.
+
+| Id | Outcome | Why, and how |
+|---|---|---|
+| V1 | fixed | Readers of HTML's own properties are asked of HTML elements alone. One of another namespace has no meaning, whatever its name |
+| V2 | fixed | An element's own sizes are scaled to the window's pixels (`scaleOf`). In something rotated or mirrored, a scrolled part counts as reachable whole |
+| V3 | fixed | Where a part begins is read from its writing mode, direction and flexible layout (`backIn`), or from its scrolling where that tells. A page whose `body` runs right to left had the same fault |
+| V4 | fixed | `will-change`, `contain`, `content-visibility` and `preserve-3d` count too (`holdsPlaced`) |
+| V5 | fixed | The style is read, and `role` as a list. Any field's role in the list makes it a field. *Cost:* a rare part so marked that isn't one is emptied |
+| V6 | fixed | A picture is counted by how often it stands in the finished text |
+| V7 | fixed | A formula goes through the same judging as any other part. HTML in it is kept, within `mtext`, and its attributes of shape with it |
+| V8 | fixed | Repeated words are judged where the `use` puts them, with the visibility it passes on. The original counts as hidden only if none of its words were taken or judged elsewhere |
+| V9 | fixed, with a limit | The tool asks for no lazy picture that hasn't loaded, for none in a part the browser put off, and for one alone of an `image-set`; the rest count in `parts_unread`. *Limit, probed:* in Chromium, reading the styles of a part put off by `content-visibility` makes the browser itself ask for its pictures. Not reading it would lose words the page shows. The contract's cost now says so |
+| V10 | fixed, with a limit | `path()`, sums in `calc()`, circles by place, clear masks, turned backs, generated words moved off the page, and lines of which less than a quarter shows. The contract names what still can't be judged: a clip or mask drawn elsewhere in the page, other forms of clip, and generated words that a box cuts off |
+| V11 | fixed | No fixed depth: where the browser's stack ends, that part is left and counted once. In Chromium 700 levels are copied and markup reaches 512. At 1,800 Chromium itself no longer lays the page out, before the tool runs |
+| V12 | fixed, with a limit | A text is measured by halves: 2 MB cut off takes 0.3 s, and the verifier's 6,000 lines 0.06 s. *Limit:* where every line is cut at its side the time still grows with the square (4,000 lines, 7 s), so after 30 s in all the rest is left out and told in `parts_unread` |
+| V13 | fixed | What styles and drawings name is written at the end of the copy, wherever it is named |
+| V14 | fixed | The pieces passed are kept, and `have_it` counts only once all were. `passed` tells their sum |
+| V15 | fixed | When the unused hour ends, the giving ends as `not_signed_in`, with nothing to save |
+| V16 | fixed | `as_shown` is read only of HTML, and `as_sent` never of a web page. An offer of another release than the one greeted ends as `not_as_offered` |
+| V17 | fixed in the contract | Confirmed in Mozilla's own published source (`extension-workshop`, "Extensions and the add-on ID"): a tool of manifest version 3 must have an id before it is submitted. It is the publisher's to choose (item 377), so the contract now says that `app/browser-tool` adds it |
+| V18 | fixed | Each promise named has its test. The limits on pictures are shown with the page's timer run a hundred times faster, and the installed tool binds fetch's own `readPublicAddress` |
+| V19 | fixed | The test imports `readPublicAddress` from `intake/fetch`'s contract, which bundles for a browser |
+| V20 | fixed | One `GIVE_PATH`, in `src/stated.ts`, bound by the contract |
+
+**Contract changes.** No package's contract or code uses any item of this one (`grep packages/*/*/contract.ts`), so there is no user to tell.
+
+| Item | Change | Why |
+|---|---|---|
+| `GIVE_PATH` | type stated as `"/give"` and bound; same value | V20 |
+| `LeftOutKind.hidden`, `takePage` | comments: which clips are judged, and what counts as shown | V10 |
+| `LeftOutKind.parts_unread` | comment: also a picture the browser had not asked for, and what lies too deep or takes too long | V9, V11, V12 |
+| `GivingCost.source_may_be_asked_again` | comment: the browser may ask for what it had put off, of whichever host the page names | V9 |
+| `ReceivingEnded.not_as_offered`, `NotOurs` | comments: another release than the one greeted; a kind that doesn't fit its type | V16 |
+| `toolManifest` | comment: Firefox's id is added by `app/browser-tool` | V17 |
+
+**Changed of the decisions above:** 4 (a quarter of a line's height has to show, not one pixel), 6 (more roles, and the style), 7 and 8 (more is judged).
+
+**Owed by others, added:** `app/browser-tool` words `cost.source_may_be_asked_again` so that it also says that the page's pictures further down may be asked for, of the hosts they are on.
+
+**Possible questions for Bob.** None.

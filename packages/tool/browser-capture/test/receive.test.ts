@@ -91,6 +91,14 @@ test("no offer is taken before a member is signed in, and one only for each load
   assert.deepEqual(loading.asked, [SOURCE]);
 });
 
+test("an offer of another release than the one let in is not taken", async () => {
+  const loading = new Loading();
+  await loading.tool(HELLO);
+  await loading.tool(offer({ tool: "0.1" }));
+  assert.deepEqual([loading.view, words(loading).at(-1)], [{ at: "ended", why: "not_as_offered" }, "stopped"]);
+  assert.deepEqual(loading.asked, []);
+});
+
 test("only the tool first heard is answered, and what was meant for the page before is passed over", async () => {
   const loading = new Loading();
   await loading.tool(offer());

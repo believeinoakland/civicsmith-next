@@ -43,6 +43,8 @@ const LEFT: Readonly<Record<LeftOutKind, true>> = {
 };
 const isLeftKind = (value: unknown): value is LeftOutKind => isText(value) && Object.hasOwn(LEFT, value);
 
+const isWebPage = (mediaType: string): boolean => /^(text\/html|application\/xhtml\+xml)$/.test(mediaType);
+
 /** What was left out, each kind once with a count above nought; `null` for anything else. */
 export function readLeft(value: unknown): LeftOut | null {
   if (!Array.isArray(value) || value.length > Object.keys(LEFT).length) return null;
@@ -61,6 +63,8 @@ function readOffered(value: unknown): Offered | null {
   if (title !== null && !(isText(title) && isClean(title, STATED_LIMITS.title))) return null;
   if (!isText(mediaType) || !isMediaType(mediaType) || !isText(name) || !isFileName(name, mediaType)) return null;
   if ((copy !== "as_sent" && copy !== "as_shown") || !isCount(bytes) || !isBrowser(browser)) return null;
+  // The tool makes a page of its own of a web page alone, and reads anything else as a file.
+  if (copy === "as_shown" ? mediaType !== "text/html" : isWebPage(mediaType)) return null;
   const [taken, version, without] = [parseInstant(takenAt), parseToolVersion(tool), readLeft(left)];
   if (!taken.ok || !version.ok || without === null || (copy === "as_sent" && without.length > 0)) return null;
   return {

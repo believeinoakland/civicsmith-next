@@ -12,10 +12,10 @@ import { GIVE_PATH, PRESSED_FILE, type ToolVersion, toolManifest } from "../cont
 import { chromium, type Tab } from "./chromium.ts";
 
 const CONTRACT = fileURLToPath(new URL("../contract.ts", import.meta.url));
-const FETCH = fileURLToPath(import.meta.resolve("@civicsmith/intake-fetch")).replace("contract.ts", "src/address.ts");
 
 const TOOL = `
-import { startTool, TOOL_PERMISSIONS } from ${JSON.stringify(CONTRACT)};
+import { readPublicAddress } from "@civicsmith/intake-fetch";
+import { startTool } from ${JSON.stringify(CONTRACT)};
 const tabId = Number(new URLSearchParams(location.search).get("tab"));
 let team = null;
 globalThis.views = [];
@@ -32,7 +32,7 @@ globalThis.tool = startTool({
       return { ok: false, code: /No tab/.test(error.message) ? "page_gone" : "closed_to_tools" };
     }
   },
-  readAddress: (value) => ({ ok: true, value }),
+  readAddress: readPublicAddress,
   open: (address) => {
     team = window.open(address);
     return team && { say: (says, to) => team.postMessage(says, to), closed: () => team.closed };
@@ -51,8 +51,8 @@ globalThis.looked = tool.look();
 `;
 const PRESSED = `chrome.action.onClicked.addListener((tab) => chrome.tabs.create({ url: "tool.html?tab=" + tab.id }));`;
 const GIVE = `
+import { readPublicAddress } from "@civicsmith/intake-fetch";
 import { receiveCopy } from ${JSON.stringify(CONTRACT)};
-import { readPublicAddress } from ${JSON.stringify(FETCH)};
 globalThis.views = [];
 receiveCopy({
   opener: opener && { say: (says, to) => opener.postMessage(says, to) },

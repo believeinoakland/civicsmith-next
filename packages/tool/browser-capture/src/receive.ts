@@ -34,6 +34,8 @@ export function receiveCopy(host: ReceivingHost): Receiving {
 
   let stage: Stage = { at: "calling" };
   let peer: string | null = null;
+  /** The release that greeted this page, by which it was let in. */
+  let release: string | null = null;
   let unwait = (): void => {};
   const wait = (milliseconds: number, then: () => void): void => {
     unwait();
@@ -59,6 +61,7 @@ export function receiveCopy(host: ReceivingHost): Receiving {
   };
 
   const hello = ({ tool, protocols }: Extract<ToolSays, { civicsmith: "hello" }>): void => {
+    release = tool;
     const protocol = TOOL_PROTOCOLS.find((one) => protocols.includes(one));
     if (isOlder(tool, TOOL_OLDEST)) end("tool_too_old", { civicsmith: "refused", why: "tool_too_old" });
     else if (protocol === undefined) end("no_shared_protocol", { civicsmith: "refused", why: "no_shared_protocol" });
@@ -97,6 +100,7 @@ export function receiveCopy(host: ReceivingHost): Receiving {
   };
 
   const offer = async (offered: Offered): Promise<void> => {
+    if (offered.tool !== release) return end("not_as_offered");
     if (offered.bytes > largestOf(offered.mediaType)) return end("copy_too_large");
     const asking: Stage = { at: "asking" };
     stage = asking;

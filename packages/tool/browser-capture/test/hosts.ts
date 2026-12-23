@@ -133,13 +133,12 @@ export class Press {
   closing: () => void = () => {};
   readonly tool: Tool;
 
-  constructor(more: Partial<Pick<ToolHost, "privateWindow" | "version">> = {}, hours = new Hours()) {
+  constructor(more: Partial<ToolHost> = {}, hours = new Hours()) {
     this.hours = hours;
     this.tool = startTool({
       browser: "chrome",
       version: "1.0" as ToolVersion,
       privateWindow: false,
-      ...more,
       inPage: this.page.run,
       readAddress: readPublicAddress,
       open: (address) => {
@@ -174,6 +173,7 @@ export class Press {
       show: (view) => void this.views.push(view),
       clock: { now: () => hours.now },
       randomness: { fill: (bytes) => void bytes.fill(7) },
+      ...more,
     });
   }
 

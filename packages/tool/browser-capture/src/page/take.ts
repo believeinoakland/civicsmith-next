@@ -132,6 +132,12 @@ export async function takePage(order: {
   const baseOf = reader(Node.prototype, "baseURI");
   const designOf = reader(Document.prototype, "designMode");
   const editable = reader(HTMLElement.prototype, "isContentEditable");
+  const drawnIn = reader(HTMLElement.prototype, "editContext" as keyof HTMLElement);
+  const outerWidth = reader(HTMLElement.prototype, "offsetWidth");
+  const outerHeight = reader(HTMLElement.prototype, "offsetHeight");
+  const HTML = "http://www.w3.org/1999/xhtml";
+  const SVG = "http://www.w3.org/2000/svg";
+  const MATH = "http://www.w3.org/1998/Math/MathML";
   const attributeOf = (el: Element, name: string): string | null => Element.prototype.getAttribute.call(el, name);
   const boxOf = (el: Element): DOMRect => Element.prototype.getBoundingClientRect.call(el);
   const holds = (el: Element, selector: string): boolean => {
@@ -178,11 +184,12 @@ export async function takePage(order: {
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
   const quoted = (text: string): string => `"${written(text).replace(/"/g, "&quot;")}"`;
-  /** Each picture by its address: its number, and once read its `data:` address. */
-  const pictures = new Map<string, { readonly number: number; data: string | null; uses: number }>();
-  const place = (address: string, data: string | null = null): string => {
-    const known = pictures.get(address) ?? { number: pictures.size, data, uses: 0 };
-    known.uses += 1;
+  /** Each picture by its address: its number; whether the browser itself asked for it, since another host must not hear
+   *  of the member by the tool alone; and once read its `data:` address. */
+  const pictures = new Map<string, { readonly number: number; asked: boolean; data: string | null }>();
+  const place = (address: string, asked = true, data: string | null = null): string => {
+    const known = pictures.get(address) ?? { number: pictures.size, asked, data };
+    known.asked ||= asked;
     pictures.set(address, known);
     return `\x01${known.number}\x01`;
   };
@@ -316,9 +323,54 @@ export async function takePage(order: {
     css.replace(/\\(?:([0-9a-f]{1,6})\s?|(.))/gis, (_all, code: string | undefined, one: string) =>
       code === undefined ? one : String.fromCodePoint(Math.min(Number.parseInt(code, 16), 0x10ffff) || 0xfffd),
     );
+  /** The parts of a style's value between commas or spaces that stand within no brackets and no quotes. */
+  const partsOf = (text: string, between: "," | " "): string[] => {
+    const parts = [""];
+    let [deep, quoting] = [0, false];
+    for (const [one] of text.matchAll(/\\.|./gs)) {
+      if (one === '"') quoting = !quoting;
+      else if (!quoting && one === "(") deep += 1;
+      else if (!quoting && one === ")") deep -= 1;
+      if (one === between && !quoting && deep === 0) parts.push("");
+      else parts[parts.length - 1] += one;
+    }
+    return parts.map((part) => part.trim()).filter((part) => part !== "");
+  };
+  /** A value whose sets of pictures each hold the one alone that the browser chose for this screen, and so asked for. */
+  const chosenIn = (value: string): string => {
+    const at = /(?:-webkit-)?image-set\(/.exec(value);
+    if (at === null) return value;
+    const from = at.index + at[0].length;
+    let [end, deep, quoting] = [value.length, 1, false];
+    for (const { 0: one, index } of value.slice(from).matchAll(/\\.|["()]/g)) {
+      if (one === '"') quoting = !quoting;
+      else if (!quoting) deep += one === "(" ? 1 : one === ")" ? -1 : 0;
+      if (deep > 0) continue;
+      end = from + index;
+      break;
+    }
+    const inner = partsOf(value.slice(from, end), ",");
+    const options = inner.flatMap((option) => {
+      const [picture = "", ...told] = partsOf(option, " ");
+      const type = told.find((one) => one.startsWith("type("));
+      const known = type === undefined || /image\/(png|apng|jpeg|gif|webp|avif|svg\+xml|bmp|x-icon)"/.test(type);
+      return known ? [{ picture, size: Number.parseFloat(told.find((one) => /x$/.test(one)) ?? "1") }] : [];
+    });
+    options.sort((one, other) => one.size - other.size);
+    const chosen = options.find(({ size }) => size >= devicePixelRatio) ?? options.at(-1);
+    const written = chosen === undefined ? "none" : `image-set(${chosen.picture} ${chosen.size}x)`;
+    return value.slice(0, at.index) + written + chosenIn(value.slice(end + 1));
+  };
+  /** Whether the browser puts off an element's looks until it is scrolled to, its pictures with them. */
+  const putOff = (el: Element): boolean =>
+    typeof Element.prototype.checkVisibility === "function" &&
+    !Element.prototype.checkVisibility.call(el, { contentVisibilityAuto: true }) &&
+    Element.prototype.checkVisibility.call(el);
   /** A style's value as it is written: its pictures as places, the drawings it names as the ids they get here, and
    *  nothing that could end the sheet. */
-  const valueOf = (value: string, near: Element): string => {
+  const valueOf = (stated: string, near: Element): string => {
+    if (!stated.includes("(")) return stated.replace(/[\0-\x1f]/g, " ").replace(/</g, "\\3c ");
+    const value = chosenIn(stated);
     const parts: string[] = [];
     let from = 0;
     const safe = (text: string): string => text.replace(/[\0-\x1f]/g, " ").replace(/</g, "\\3c ");
@@ -327,7 +379,7 @@ export async function takePage(order: {
       from = found.index + found[0].length;
       const address = plain(found[1] ?? found[2] ?? "");
       const own = address.startsWith("#") ? address.slice(1) : null;
-      if (own === null) parts.push(`url("${place(address)}")`);
+      if (own === null) parts.push(`url("${place(address, !putOff(near))}")`);
       else {
         const id = drawingAt(near, own);
         if (id === null) leave("parts_unread");
@@ -406,17 +458,27 @@ export async function takePage(order: {
 
   /** A part of the plane, in the pixels of the window. */
   type Region = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
+  /** The corner that what is placed in a part is measured from, and how many pixels of the window one of its own takes. */
+  type Corner = { readonly left: number; readonly top: number; readonly x: number; readonly y: number };
   /** What reaches a node from those it stands in: how much of it can be brought into view, by how it is placed; how
    *  opaque it still is; whether its text can be read; and the styles passed down in the copy. */
   type Around = {
     readonly flow: Region;
     readonly absolute: Region;
     readonly fixed: Region;
+    readonly corner: { readonly absolute: Corner; readonly fixed: Corner };
+    /** Whether something around it is rotated, slanted or mirrored, so that its sides are not the window's. */
+    readonly askew: boolean;
+    /** Of a part that stands in one space with its parent (`preserve-3d`): how the parent is turned, and whether what
+     *  lies in the parent's own plane shows its back alone. */
+    readonly turned: { readonly by: DOMMatrix; readonly away: boolean } | null;
+    /** Of what a drawing repeats: the styles passed down where it is repeated, from where it stands to where it is
+     *  shown, and the box of the whole. */
+    readonly used: { readonly values: Values; readonly to: DOMMatrix | null; readonly box: Region } | null;
     readonly page: { readonly scrolled: Region; readonly window: Region };
     readonly opacity: number;
     readonly legible: boolean;
     readonly values: Values;
-    readonly deep: number;
     /** Whether a paragraph is open in the copy, which a parser ends at the next block. */
     readonly prose: boolean;
   };
@@ -431,6 +493,7 @@ export async function takePage(order: {
   const NOTHING: Given = { html: "", shown: false, hidden: 0 };
   const HIDDEN: Given = { html: "", shown: false, hidden: 1 };
   const EMPTY: Region = { left: 0, top: 0, right: 0, bottom: 0 };
+  const PLANE: Region = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity };
 
   const meet = (a: Region, b: Region): Region => ({
     left: Math.max(a.left, b.left),
@@ -443,50 +506,154 @@ export async function takePage(order: {
   const within = (a: Region, b: Region): boolean =>
     a.left >= b.left - 1 && a.top >= b.top - 1 && a.right <= b.right + 1 && a.bottom <= b.bottom + 1;
 
-  /** How far a scrolled part reaches along one side, where its edge stands at `edge` and it is scrolled by `scrolled`. A
-   *  part that begins at its far edge counts its scrolling down from nought. */
-  const along = (edge: number, seen: number, whole: number, scrolled: number, back: boolean): [number, number] => {
-    const start = edge - scrolled + (back ? seen - whole : 0);
-    return [start, start + whole];
+  /** Along which sides a scrolled part begins at its far edge, so that all more of it lies before that edge. */
+  const backIn = (
+    style: Pick<CSSStyleDeclaration, "getPropertyValue">,
+  ): { readonly x: boolean; readonly y: boolean } => {
+    const of = (name: string): string => style.getPropertyValue(name);
+    const [mode, across, flex] = [of("writing-mode"), of("direction") === "rtl", of("display").endsWith("flex")];
+    const flat = !/^(vertical|sideways)/.test(mode);
+    const [way, wrap] = [flex ? of("flex-direction") : "row", flex && of("flex-wrap") === "wrap-reverse"];
+    const [lines, blocks] = [mode === "sideways-lr" ? !across : across, mode.endsWith("-rl")];
+    const [main, other] = [way.endsWith("-reverse"), wrap];
+    const [inline, block] = way.startsWith("row") ? [main, other] : [other, main];
+    return flat ? { x: lines !== inline, y: block } : { x: blocks !== block, y: lines !== inline };
+  };
+  /** How far a scrolled part reaches along one side: from its first edge, without an end, since all that lies that way
+   *  can be scrolled to. It is scrolled by `scrolled`, counted down from nought where it begins at its far edge. */
+  const along = (first: number, last: number, scrolled: number, back: boolean): [number, number] =>
+    scrolled < 0 || (back && scrolled === 0) ? [-Infinity, last - scrolled] : [first - scrolled, Infinity];
+
+  /** How many pixels of the window one of an element's own takes, where it stands in something scaled. Its own size is
+   *  told in whole pixels, so a difference of one is none. */
+  const scaleOf = (
+    el: Element,
+    style: CSSStyleDeclaration,
+    box: Region,
+  ): { readonly x: number; readonly y: number } => {
+    const sized = (names: readonly string[]): number =>
+      names.reduce((sum, name) => sum + (Number.parseFloat(style.getPropertyValue(name)) || 0), 0);
+    const inner = style.getPropertyValue("box-sizing") !== "border-box";
+    const edges = (side: string): string[] => (inner ? [`padding-${side}`, `border-${side}-width`] : []);
+    const [width, height] =
+      spaceOf(el) === HTML
+        ? [outerWidth(el), outerHeight(el)]
+        : [
+            sized(["width", ...edges("left"), ...edges("right")]),
+            sized(["height", ...edges("top"), ...edges("bottom")]),
+          ];
+    const of = (shown: number, own: number): number => (own > 0 && Math.abs(shown - own) > 1 ? shown / own : 1);
+    return { x: of(box.right - box.left, width), y: of(box.bottom - box.top, height) };
   };
 
-  /** What `clip` and `clip-path` leave of a box; the whole plane where they are not of a form read here. */
-  const cutOf = (style: CSSStyleDeclaration, box: Region): Region | null => {
+  /** How an element is turned and scaled by its own styles; `null` where it is not. */
+  const turnOf = (style: CSSStyleDeclaration): DOMMatrix | null => {
+    const [rotate = "", scale = "", transform = ""] = ["rotate", "scale", "transform"].map((name) => {
+      const value = style.getPropertyValue(name);
+      return value === "none" ? "" : value;
+    });
+    if (rotate + scale + transform === "") return null;
+    const numbers = (text: string): number[] => (text.match(/-?[\d.]+(?:e[+-]?\d+)?/g) ?? []).map(Number);
+    const turn = new DOMMatrix();
+    if (rotate !== "") {
+      const given = numbers(rotate);
+      const angle = given.pop() ?? 0;
+      const [x = 0, y = 0, z = 0] = given.length === 3 ? given : ["x", "y", "z"].map((one) => +rotate.startsWith(one));
+      turn.rotateAxisAngleSelf(x, y, x || y ? z : 1, angle);
+    }
+    const [across = 1, down = across, deep = 1] = numbers(scale);
+    turn.scaleSelf(across, down, deep);
+    return transform === "" ? turn : turn.multiplySelf(new DOMMatrix(transform));
+  };
+  const isAskew = ({ m11, m12, m13, m14, m21, m22, m23, m24, m31, m32 }: DOMMatrix): boolean =>
+    m11 < 0 || m22 < 0 || [m12, m13, m14, m21, m23, m24, m31, m32].some((one) => Math.abs(one) > 1e-6);
+  /** Whether an element shows its back, and is of those that show nothing then. */
+  const isAway = (style: CSSStyleDeclaration, by: DOMMatrix): boolean =>
+    (style.getPropertyValue("backface-visibility") || style.getPropertyValue("-webkit-backface-visibility")) ===
+      "hidden" && by.inverse().m33 < 0;
+
+  /** What `clip` and `clip-path` leave of a box; `null` where they are not of a form read here. */
+  const cutOf = (style: CSSStyleDeclaration, box: Region, scale: { x: number; y: number }): Region | null => {
     const [width, height] = [box.right - box.left, box.bottom - box.top];
-    const at = (text: string | undefined, of: number): number =>
-      text === undefined ? Number.NaN : Number.parseFloat(text) * (text.endsWith("%") ? of / 100 : 1);
-    const sides = (tops: number, right: number, bottom: number, left: number): Region | null =>
-      [tops, right, bottom, left].some(Number.isNaN) ? null : { left, top: tops, right, bottom };
+    /** A length, or a sum of them, in the pixels of the window. */
+    const at = (text: string | undefined, of: number, by: number): number => {
+      const sum = /^calc\((.*)\)$/.exec(text ?? "")?.[1] ?? text ?? "";
+      if (!/^-?[\d.]+(e[+-]?\d+)?(px|%)?( [+-] [\d.]+(e[+-]?\d+)?(px|%))*$/.test(sum)) return Number.NaN;
+      let whole = 0;
+      for (const [, less, size, unit] of sum.matchAll(/(- )?(-?[\d.]+(?:e[+-]?\d+)?)(px|%)?/g))
+        whole += (less ? -1 : 1) * Number(size) * (unit === "%" ? of / 100 : by);
+      return whole;
+    };
+    const sides = (left: number, top: number, right: number, bottom: number): Region | null =>
+      [left, top, right, bottom].some(Number.isNaN) ? null : { left, top, right, bottom };
+    const around = (points: readonly (readonly [number, number])[]): Region | null => {
+      const [xs, ys] = [points.map(([x]) => box.left + x), points.map(([, y]) => box.top + y)];
+      return sides(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
+    };
     const old = /^rect\(([^)]*)\)$/.exec(style.getPropertyValue("clip"));
     if (old && /^(absolute|fixed)$/.test(style.position)) {
-      const [top, right, bottom, left] = (old[1] ?? "").split(/[\s,]+/).map((one, side) => {
-        if (one !== "auto") return at(one, 0);
+      const [top = 0, right = 0, bottom = 0, left = 0] = (old[1] ?? "").split(/[\s,]+/).map((one, side) => {
+        if (one !== "auto") return at(one, 0, side % 2 === 1 ? scale.x : scale.y);
         return side === 1 ? width : side === 2 ? height : 0;
-      }) as [number, number, number, number];
-      return sides(box.top + top, box.left + right, box.top + bottom, box.left + left);
+      });
+      return sides(box.left + left, box.top + top, box.left + right, box.top + bottom);
     }
-    const shape = /^(inset|circle|ellipse|polygon)\((.*)\)/.exec(style.getPropertyValue("clip-path"));
-    if (!shape || (shape[2] ?? "").includes("calc")) return null;
-    const given = (shape[2] ?? "").split(/\s+(?:round|at)\s+|\s+round\s+/)[0]?.trim() ?? "";
-    if (shape[1] === "inset") {
-      const [top = "", right = top, bottom = top, left = right] = given.split(/\s+/);
+    const [, shape, given = ""] =
+      /^(inset|circle|ellipse|polygon|path)\((.*)\)/.exec(style.getPropertyValue("clip-path")) ?? [];
+    if (shape === "path") {
+      try {
+        const path = document.createElementNS(SVG, "path") as SVGPathElement;
+        path.setAttribute("d", /"(.*)"/.exec(given)?.[1] ?? "");
+        const [length, steps] = [path.getTotalLength(), 256];
+        if (length === 0) return EMPTY;
+        const points = Array.from({ length: steps + 1 }, (_, step) => path.getPointAtLength((length * step) / steps));
+        const all = around(points.map(({ x, y }) => [x * scale.x, y * scale.y] as const));
+        if (all === null || !roomy(all)) return all;
+        // A corner may lie between two of the points.
+        const more = (length / steps) * Math.max(scale.x, scale.y);
+        return sides(all.left - more, all.top - more, all.right + more, all.bottom + more);
+      } catch {
+        return null;
+      }
+    }
+    if (shape === "polygon")
+      return around(
+        partsOf(given.replace(/^(evenodd|nonzero)\s*,/, ""), ",").map((point) => {
+          const [x, y] = partsOf(point, " ");
+          return [at(x, width, scale.x), at(y, height, scale.y)] as const;
+        }),
+      );
+    const words = partsOf(given, " ");
+    const end = words.findIndex((one) => one === "round" || one === "at");
+    const sizes = end === -1 ? words : words.slice(0, end);
+    if (shape === "inset") {
+      const [top, right = top, bottom = top, left = right] = sizes;
       return sides(
-        box.top + at(top, height),
-        box.right - at(right, width),
-        box.bottom - at(bottom, height),
-        box.left + at(left, width),
+        box.left + at(left, width, scale.x),
+        box.top + at(top, height, scale.y),
+        box.right - at(right, width, scale.x),
+        box.bottom - at(bottom, height, scale.y),
       );
     }
-    if (shape[1] === "polygon") {
-      const points = given
-        .replace(/^(evenodd|nonzero)\s*,\s*/, "")
-        .split(/\s*,\s*/)
-        .map((point) => point.split(/\s+/));
-      const xs = points.map(([x]) => box.left + at(x, width));
-      const ys = points.map(([, y]) => box.top + at(y, height));
-      return sides(Math.min(...ys), Math.max(...xs), Math.max(...ys), Math.min(...xs));
-    }
-    return given !== "" && given.split(/\s+/).some((one) => Number.parseFloat(one) === 0) ? EMPTY : null;
+    if (shape === undefined) return null;
+    const of = shape === "circle" ? Math.hypot(width, height) / Math.SQRT2 : null;
+    const [across, down = across] = sizes;
+    const [x, y] = [at(across, of ?? width, scale.x), at(down, of ?? height, scale.y)];
+    if (x === 0 || y === 0) return EMPTY;
+    const [left = "50%", top = "50%"] = end === -1 ? [] : words.slice(end + 1);
+    const [midX, midY] = [at(left, width, scale.x), at(top, height, scale.y)];
+    return around([
+      [midX - x, midY - y],
+      [midX + x, midY + y],
+    ]);
+  };
+  /** Whether a mask leaves nothing of an element: one of no size, or of colors that are all clear. */
+  const isMasked = (style: CSSStyleDeclaration): boolean => {
+    const mask = style.getPropertyValue("mask-image");
+    if (mask === "" || mask === "none") return false;
+    if (/^0(px|%)?( 0(px|%)?)?$/.test(style.getPropertyValue("mask-size"))) return true;
+    const colors = mask.match(/(?:rgba?|color|(?:ok)?l(?:ab|ch)|color-mix)\([^()]*\)/g) ?? [];
+    return !/url\(|element\(|image-set\(/.test(mask) && colors.length > 0 && colors.every(isClear);
   };
 
   const range = Document.prototype.createRange.call(document);
@@ -495,42 +662,63 @@ export async function takePage(order: {
     range.setEnd(text, to);
     return [...range.getClientRects()].filter(({ width, height }) => width > 0 && height > 0);
   };
+  /** The first place at or after `at` where a text can be divided without parting a letter from its marks. */
+  const between = (text: string, at: number): number => {
+    let place = at;
+    while (place < text.length && /[\uDC00-\uDFFF\u200D\p{M}]/u.test(text[place] ?? "")) place += 1;
+    return place;
+  };
+  /** How long texts that are partly cut off have been measured, in milliseconds. The page stands still meanwhile, and a
+   *  long text of which every line is cut takes the square of its length, so there is an end to it. */
+  let measured = 0;
   const textOf = (node: Text, around: Around): Given => {
     const { data } = node;
     if (!/\S/.test(data)) return { html: written(data), shown: false, hidden: 0 };
     if (!around.legible) return HIDDEN;
-    const lines = linesOf(node, 0, data.length);
-    const seen = (line: DOMRect): boolean => roomy(meet(line, around.flow));
-    if (!lines.some(seen)) return HIDDEN;
-    if (lines.every((line) => within(line, around.flow))) return { html: written(data), shown: true, hidden: 0 };
-    // Part of it is cut off, so each word is asked for itself, and each letter of a word that is cut in two.
-    let html = "";
-    let hidden = 0;
-    const part = (from: number, to: number, single: boolean): void => {
-      const own = linesOf(node, from, to);
-      if (!own.some(seen)) {
-        hidden = 1;
-        return;
-      }
-      if (single || own.every((line) => within(line, around.flow))) {
-        html += written(data.slice(from, to));
-        return;
-      }
-      let at = from;
-      for (const letter of data.slice(from, to)) {
-        part(at, at + letter.length, true);
-        at += letter.length;
-      }
+    const upright = /^(vertical|sideways)/.test(around.values["writing-mode"] ?? "");
+    // Of a line cut lengthwise nothing can be read until a good part of its height shows.
+    const seen = (line: DOMRect): boolean => {
+      const part = meet(line, around.flow);
+      const [shows, whole] = upright ? [part.right - part.left, line.width] : [part.bottom - part.top, line.height];
+      return roomy(part) && shows >= whole / 4;
     };
-    for (const { 0: word, index } of data.matchAll(/\s+|\S+/g))
-      if (/\s/.test(word)) html += written(word);
-      else part(index, index + word.length, false);
-    return { html, shown: true, hidden };
+    const began = performance.now();
+    let html = "";
+    let [shown, hidden, late] = [false, 0, false];
+    // Each time it is asked where a part of a text stands, the browser goes through all of the text's lines. So it is
+    // asked of the whole, and then only of the halves of what is partly cut off.
+    const part = (from: number, to: number): void => {
+      const text = data.slice(from, to);
+      const lines = /\S/.test(text) ? linesOf(node, from, to) : [];
+      const middle = between(data, from + Math.ceil((to - from) / 2));
+      const single = middle >= to;
+      if (lines.some(seen)) {
+        if (single || lines.every((line) => within(line, around.flow))) {
+          html += written(text);
+          shown = true;
+          return;
+        }
+        late ||= measured + performance.now() - began > 30_000;
+        if (!late) {
+          part(from, middle);
+          part(middle, to);
+          return;
+        }
+      } else if (/\S/.test(text)) hidden = 1;
+      html += written(text.replace(/\S+/g, ""));
+    };
+    part(0, data.length);
+    measured += performance.now() - began;
+    if (late) leave("parts_unread");
+    return shown ? { html, shown, hidden } : { ...NOTHING, hidden };
   };
 
+  const asIn =
+    (style: CSSStyleDeclaration) =>
+    (name: string): string =>
+      style.getPropertyValue(name);
   /** Whether text in this style can be read at all: of some color, not stood for by dots, and of some size. */
-  const legibleIn = (style: CSSStyleDeclaration, drawn: boolean): boolean => {
-    const of = (name: string): string => style.getPropertyValue(name);
+  const legibleIn = (of: (name: string) => string, drawn: boolean): boolean => {
     if (of("visibility") !== "visible" || Number.parseFloat(of("font-size")) === 0) return false;
     if (!/^(none)?$/.test(of("-webkit-text-security"))) return false;
     if (drawn) {
@@ -546,11 +734,7 @@ export async function takePage(order: {
 
   /** What stands around the nodes of a document: all that scrolling its window reaches, and no more where its window
    *  cannot be scrolled. */
-  const aroundOf = (
-    doc: Document,
-    above: Pick<Around, "values" | "opacity" | "deep" | "prose">,
-    still = false,
-  ): Around => {
+  const aroundOf = (doc: Document, above: Pick<Around, "values" | "opacity" | "prose">, still = false): Around => {
     const view = viewOf(doc) as Window;
     const root = rootOf(doc);
     const [own, body] = [getComputedStyle(root), bodyOf(doc)];
@@ -560,23 +744,26 @@ export async function takePage(order: {
       return !still && !/hidden|clip/.test(given);
     };
     const window: Region = { left: 0, top: 0, right: view.innerWidth, bottom: view.innerHeight };
-    const whole = [wholeWidth(root), wholeHeight(root)] as const;
-    const back = own.direction === "rtl" || /-rl$/.test(own.writingMode);
-    const [left, right] = scrolls("overflow-x")
-      ? along(0, innerWidth(root), Math.max(whole[0], body ? wholeWidth(body) : 0), view.scrollX, back)
-      : [0, window.right];
-    const [top, bottom] = scrolls("overflow-y")
-      ? along(0, window.bottom, Math.max(whole[1], body ? wholeHeight(body) : 0, window.bottom), view.scrollY, false)
-      : [0, window.bottom];
+    const { scrollX, scrollY } = view;
+    // A window is written and scrolled in its body's direction, where it has one; but it is no flexible box.
+    const back = backIn({
+      getPropertyValue: (name: string) =>
+        name === "display" ? "block" : asIn(body ? getComputedStyle(body) : own)(name),
+    });
+    const [left, right] = scrolls("overflow-x") ? along(0, window.right, scrollX, back.x) : [0, window.right];
+    const [top, bottom] = scrolls("overflow-y") ? along(0, window.bottom, scrollY, back.y) : [0, window.bottom];
     const scrolled: Region = { left, top, right, bottom };
     const page = { scrolled, window };
-    return { ...above, flow: scrolled, absolute: scrolled, fixed: window, page, legible: true };
+    const corner = {
+      absolute: { left: -scrollX, top: -scrollY, x: 1, y: 1 },
+      fixed: { left: 0, top: 0, x: 1, y: 1 },
+    };
+    const plain = { askew: false, turned: null, used: null, legible: true };
+    return { ...above, ...plain, flow: scrolled, absolute: scrolled, fixed: window, page, corner };
   };
 
   // ---- drawings ----
 
-  const SVG = "http://www.w3.org/2000/svg";
-  const MATH = "http://www.w3.org/1998/Math/MathML";
   const DRAWN = new Set(
     "svg g path rect circle ellipse line polyline polygon text tspan textPath linearGradient radialGradient stop pattern clipPath mask marker switch a".split(
       " ",
@@ -591,6 +778,9 @@ export async function takePage(order: {
   /** The ids of what drawings name (a gradient, a mask), made anew here, and those still to be written. */
   const ids = new Map<Element, string>();
   const owed: Element[] = [];
+  /** What drawings hold only to repeat it, and those that were repeated, whose words were judged where they were. */
+  const aside: Element[] = [];
+  const repeated = new Set<Element>();
   const found = (near: Element, id: string): Element | null => {
     const root = Node.prototype.getRootNode.call(near);
     const by = kindOf(root) === 9 ? Document.prototype.getElementById : DocumentFragment.prototype.getElementById;
@@ -635,6 +825,78 @@ export async function takePage(order: {
     return text;
   };
 
+  /** What an element passes down where it is repeated: what it sets itself, and else what it is given there. */
+  const passedOn = (own: Values, above: Values, given: Values): Values =>
+    Object.fromEntries(
+      Object.entries(own).map(([key, value]) => [key, value === above[key] ? (given[key] ?? value) : value]),
+    );
+  /** Where an element of a drawing stands in the window; for one that takes no place, where the nearest around it does. */
+  const placeOf = (el: Node | null): DOMMatrix | null => {
+    for (let one = el; one !== null; one = parentOf(one))
+      try {
+        const matrix = SVGGraphicsElement.prototype.getScreenCTM.call(one as SVGGraphicsElement);
+        if (matrix !== null) return DOMMatrix.fromMatrix(matrix);
+      } catch {}
+    return null;
+  };
+  const shownAt = (by: DOMMatrix, x: number, y: number, width: number, height: number): Region => {
+    const corners = [
+      { x, y },
+      { x: x + width, y },
+      { x, y: y + height },
+      { x: x + width, y: y + height },
+    ].map((one) => by.transformPoint(one));
+    const [xs, ys] = [corners.map((one) => one.x), corners.map((one) => one.y)];
+    return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
+  };
+  /** The place and size a `svg` or a `use` gives, in the units of what it stands in. */
+  const frameIn = (el: Element): readonly [number, number, number, number] => {
+    const prototype = nameOf(el) === "use" ? SVGUseElement.prototype : SVGSVGElement.prototype;
+    const of = (name: "x" | "y" | "width" | "height"): number => {
+      try {
+        return reader(prototype, name)(el).baseVal.value;
+      } catch {
+        return 0;
+      }
+    };
+    return [of("x"), of("y"), of("width"), of("height")];
+  };
+  /** What of a drawing is shown where a `use` repeats `target`: how its places are moved there, and what cuts it off. */
+  const movedTo = (el: Element, target: Element, around: Around): Pick<Around, "used" | "flow"> => {
+    const [x, y, wide, high] = frameIn(el);
+    const here = placeOf(el);
+    const outer = around.used;
+    let to = here === null ? null : (outer?.to ?? new DOMMatrix()).multiply(here).translate(x, y);
+    if (outer !== null && outer.to === null) to = null;
+    let { flow } = around;
+    const symbol = nameOf(target) === "symbol";
+    if (symbol && to !== null) {
+      const [, , ...whole] = frameIn(reader(SVGElement.prototype, "ownerSVGElement")(el) ?? el);
+      const [width, height] = [wide || whole[0], high || whole[1]];
+      if (getComputedStyle(target).overflowX !== "visible") flow = meet(flow, shownAt(to, 0, 0, width, height));
+      const box = (attributeOf(target, "viewBox") ?? "")
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number);
+      const [left = 0, top = 0, across = 0, down = 0] = box;
+      if (across > 0 && down > 0) {
+        const [sideways, downward] = [width / across, height / down];
+        const least = Math.min(sideways, downward);
+        const parted = /none/.test(attributeOf(target, "preserveAspectRatio") ?? "");
+        to = parted
+          ? to.scale(sideways, downward)
+          : to.translate((width - across * least) / 2, (height - down * least) / 2).scale(least, least);
+        to = to.translate(-left, -top);
+      }
+    }
+    const from = placeOf(parentOf(target));
+    const box = outer?.box ?? boxOf(el);
+    return {
+      flow,
+      used: { values: around.values, to: from === null || to === null ? null : to.multiply(from.inverse()), box },
+    };
+  };
+
   /** A part of a drawing. `placed` is false of what a drawing only names or repeats: the browser lays that out nowhere,
    *  so it is judged by its styles alone. */
   const drawingOf = (el: Element, around: Around, placed: boolean, uses: readonly Element[] = []): Given => {
@@ -643,24 +905,49 @@ export async function takePage(order: {
       leave("scripts");
       return NOTHING;
     }
-    if (around.deep > 1_000) {
-      leave("parts_unread");
+    if (/^(title|desc|metadata|defs|symbol|style)$/.test(name) || (placed && NAMED.has(name))) {
+      if (name === "style" || !/\S/.test(wordsOf(el) ?? "")) return NOTHING;
+      if (!placed) return HIDDEN;
+      aside.push(el);
       return NOTHING;
     }
-    if (/^(title|desc|metadata|defs|symbol|style)$/.test(name) || (placed && NAMED.has(name)))
-      return name !== "style" && /\S/.test(wordsOf(el) ?? "") ? HIDDEN : NOTHING;
     const style = getComputedStyle(el);
+    if (isTypedIn(el, style)) {
+      if (/\S/.test(wordsOf(el) ?? "")) leave("field_entries");
+      return NOTHING;
+    }
     const opacity = around.opacity * Number.parseFloat(style.opacity || "1");
-    if (style.display === "none" || opacity < 1 / 255) return HIDDEN;
+    if (style.display === "none" || opacity < 1 / 255 || isMasked(style)) return HIDDEN;
+    let { flow } = around;
+    if (placed) {
+      const box = boxOf(el);
+      const cut = roomy(box) ? cutOf(style, box, { x: 1, y: 1 }) : null;
+      if (cut !== null && !roomy(cut)) return HIDDEN;
+      const outer = name === "svg" && style.overflowX !== "visible" ? placeOf(parentOf(el)) : null;
+      if (outer !== null) flow = meet(flow, shownAt(outer, ...frameIn(el)));
+    }
     const { rules, values } = styleOf(el, style, around.values, { drawn: true });
     const look = classOf(rules);
+    const { used } = around;
+    const passed = used === null ? values : passedOn(values, around.values, used.values);
     const inside: Around = {
       ...around,
+      flow,
       opacity,
       values,
-      legible: legibleIn(style, true),
-      deep: around.deep + 1,
+      used: used && { ...used, values: passed },
+      legible: legibleIn((key) => passed[key] ?? "", true),
     };
+    if (name === "text" && used !== null) {
+      const own = placeOf(el);
+      let box = used.box;
+      try {
+        const { x, y, width, height } = SVGGraphicsElement.prototype.getBBox.call(el as SVGGraphicsElement);
+        const place = used.to && own && shownAt(used.to.multiply(own), x, y, width, height);
+        if (place && width > 0 && Object.values(place).every(Number.isFinite)) box = place;
+      } catch {}
+      if (!roomy(meet(box, flow))) return HIDDEN;
+    }
     if (name === "foreignObject") {
       if (!placed) return HIDDEN;
       const box = meet(around.flow, boxOf(el));
@@ -689,14 +976,26 @@ export async function takePage(order: {
         .filter((one) => one.name === "transform")
         .map((one) => ` transform=${quoted(one.value)}`)
         .join("")}><g transform="translate(${at("x")} ${at("y")})">`;
-      const from: Around = { ...inside, values: passedBy(parentOf(target)) };
+      repeated.add(target);
+      const from: Around = {
+        ...inside,
+        ...movedTo(el, target, { ...inside, values: passed }),
+        values: passedBy(parentOf(target)),
+      };
       if (nameOf(target) !== "symbol") {
         const held = drawingOf(target, from, false, within);
         return { ...held, html: `${moved}${held.html}</g></g>` };
       }
       const own = styleOf(target, getComputedStyle(target), from.values, { drawn: true });
-      const held = childrenIn(childrenOf(target), { ...from, values: own.values }, (child, next) =>
-        drawingOf(child, next, false, within),
+      const held = childrenIn(
+        childrenOf(target),
+        {
+          ...from,
+          values: own.values,
+          used: from.used && { ...from.used, values: passedOn(own.values, from.values, from.used.values) },
+        },
+        (child, next) => drawingOf(child, next, false, within),
+        false,
       );
       const size = ["width", "height"].map((side) => ` ${side}=${quoted(attributeOf(el, side) ?? "100%")}`);
       const drawn = `<svg${geometryOf(target, classOf(own.rules), false)}${size.join("")}>${held.html}</svg>`;
@@ -728,43 +1027,52 @@ export async function takePage(order: {
     }
   };
 
-  /** A whole drawing: the box it stands in, and what it names, written once in the first that names it. */
+  /** All that styles and drawings name, written once in a drawing of no size of its own, each within a part
+   *  that passes down to it what it was passed where it stood. */
+  const namedOnes = (around: Around): Given => {
+    let [named, hidden] = ["", 0];
+    for (let next = owed.shift(); next !== undefined; next = owed.shift()) {
+      const parent = parentOf(next) as Element;
+      const values = passedBy(parent);
+      const rules = Object.entries(values)
+        .filter(([name, value]) => value !== "" && value !== DRAWN_DOWN[name])
+        .map(([name, value]) => `${name}:${valueOf(value, parent)}`);
+      const given = drawingOf(next, { ...around, values, legible: false }, false);
+      named += `<g${classOf(rules.join(";"))}>${given.html}</g>`;
+      hidden += given.hidden;
+    }
+    if (named === "") return { ...NOTHING, hidden };
+    const look = classOf("position:absolute;width:0;height:0");
+    return { html: `<svg${look}><defs>${named}</defs></svg>`, shown: true, hidden };
+  };
+
+  /** A whole drawing, in the box it stands in. */
   const wholeDrawing = (el: Element, style: CSSStyleDeclaration, around: Around): Given => {
     const { rules, values } = styleOf(el, style, around.values, { sized: true });
     const drawn = styleOf(el, style, values, { drawn: true });
     const box = /visible/.test(style.overflowX) ? around.flow : meet(around.flow, boxOf(el));
-    const held = childrenIn(
+    const { html, hidden } = childrenIn(
       childrenOf(el),
-      { ...around, flow: box, values: drawn.values, legible: legibleIn(style, true) },
+      { ...around, flow: box, values: drawn.values, legible: legibleIn(asIn(style), true) },
       (child, next) => drawingOf(child, next, true),
     );
-    let [named, hidden] = ["", held.hidden];
-    for (let next = owed.shift(); next !== undefined; next = owed.shift()) {
-      const given = drawingOf(next, { ...around, legible: false, values: passedBy(parentOf(next)) }, false);
-      named += given.html;
-      hidden += given.hidden;
-    }
     const look = classOf([rules, drawn.rules].filter((one) => one !== "").join(";"));
-    const drawings = named === "" ? "" : `<defs>${named}</defs>`;
-    return { html: `<svg${geometryOf(el, look)}>${drawings}${held.html}</svg>`, shown: true, hidden };
+    return { html: `<svg${geometryOf(el, look)}>${html}</svg>`, shown: true, hidden };
   };
 
   const FORMULA = new Set(
-    "math mrow mi mo mn ms mtext mspace msup msub msubsup mfrac msqrt mroot mover munder munderover mtable mtr mtd mstyle mpadded mphantom mmultiscripts mprescripts none semantics".split(
+    "math mrow mi mo mn ms mtext mspace msup msub msubsup mfrac msqrt mroot mover munder munderover mtable mtr mtd mstyle mpadded mphantom mmultiscripts mprescripts none semantics merror".split(
       " ",
     ),
   );
-  const formulaOf = (el: Element, around: Around): Given => {
-    const style = getComputedStyle(el);
-    const name = nameOf(el);
-    if (style.display === "none") return HIDDEN;
-    if (!FORMULA.has(name)) return HIDDEN;
-    const held = childrenIn(
-      childrenOf(el),
-      { ...around, legible: legibleIn(style, false), deep: around.deep + 1 },
-      formulaOf,
-    );
-    return { ...held, html: `<${name}>${held.html}</${name}>` };
+  /** Those in which a parser goes on reading a page, so that what is no formula can stand there. */
+  const HOLDS_PAGE = /^(mi|mo|mn|ms|mtext)$/;
+  /** A child of a part of a formula. Some parts are read by the place of each child, so one left out keeps its place. */
+  const inFormula = (el: Element, around: Around): Given => {
+    const given = partOf(el, around);
+    if (spaceOf(el) === MATH)
+      return given.html === "" && getComputedStyle(el).display !== "none" ? { ...given, html: "<mrow></mrow>" } : given;
+    return given.html === "" ? given : { ...given, html: `<mtext>${given.html}</mtext>` };
   };
 
   // ---- the page's parts ----
@@ -774,6 +1082,10 @@ export async function takePage(order: {
       " ",
     ),
   );
+  const FORMED =
+    "display displaystyle scriptlevel mathvariant linethickness lspace rspace stretchy symmetric largeop movablelimits minsize maxsize accent accentunder columnspan rowspan width height depth voffset".split(
+      " ",
+    );
   // What a page writes in these is in the copy already, as a style, a picture or a field; any other attribute shows
   // nothing.
   const LISTED = new Set(
@@ -815,8 +1127,17 @@ export async function takePage(order: {
     for (const node of nodes) {
       const kind = kindOf(node);
       let given: Given = NOTHING;
-      if (kind === 1) given = each(node as Element, around);
-      else if (kind === 3 || kind === 4) {
+      if (kind === 1) {
+        const unread = counts.get("parts_unread") ?? 0;
+        try {
+          given = each(node as Element, around);
+        } catch (error) {
+          // The page goes deeper than the browser lets a function follow it; Firefox has a name of its own for that.
+          if (!(error instanceof RangeError) && (error as Error).name !== "InternalError") throw error;
+          // Its parts may have been counted already, and a part left whole counts once.
+          counts.set("parts_unread", unread + 1);
+        }
+      } else if (kind === 3 || kind === 4) {
         const words = (node as Text).data;
         // What a drawing repeats is laid out nowhere itself, so its words are shown where they are legible.
         if (placed) given = textOf(node as Text, around);
@@ -829,6 +1150,40 @@ export async function takePage(order: {
     return { html: html.join(""), shown, hidden };
   }
 
+  /** Whether what a style makes stands where it can be seen, reckoned from its styles: from the corner it is placed
+   *  from, or, on a line of its element's, from how far it is moved off it. */
+  const isPlaced = (el: Element, style: CSSStyleDeclaration, around: Around): boolean => {
+    const of = (name: string): number => Number.parseFloat(style.getPropertyValue(name)) || 0;
+    const turn = turnOf(style);
+    const flat = around.turned?.by ?? new DOMMatrix();
+    if (turn === null ? (around.turned?.away ?? false) : turn.m11 * turn.m22 === turn.m12 * turn.m21) return false;
+    if (isAway(style, turn === null ? flat : flat.multiply(turn))) return false;
+    if (around.askew || (turn !== null && isAskew(turn))) return true;
+    const box = boxOf(el);
+    const { position } = style;
+    const free = position === "absolute" || position === "fixed";
+    const from: Corner = free ? around.corner[position] : { left: box.left, top: box.top, x: 1, y: 1 };
+    const [byX = 0, byY = 0] = (style.getPropertyValue("translate").match(/-?[\d.]+px/g) ?? []).map(Number.parseFloat);
+    const moved = (side: "left" | "top", more: number): number => {
+      const set = position !== "static" && style.getPropertyValue(side).endsWith("px");
+      return (set ? of(side) : 0) + of(`margin-${side}`) + more;
+    };
+    const [x, y] = [moved("left", byX + (turn?.m41 ?? 0)), moved("top", byY + (turn?.m42 ?? 0))];
+    if (!free && x === 0 && y === 0 && cutOf(style, box, { x: 1, y: 1 }) === null) return true;
+    const least = (side: "left" | "top"): number =>
+      free && !style.getPropertyValue(side).endsWith("px") ? box[side] : from[side];
+    const [left, top] = [least("left") + x * from.x, least("top") + y * from.y];
+    const place: Region = {
+      left,
+      top,
+      right: left + Math.max(2, of("width") * from.x) + (free ? 0 : box.width),
+      bottom: top + Math.max(2, of("height") * from.y) + (free ? 0 : box.height),
+    };
+    const cut = cutOf(style, place, from);
+    const reach = position === "fixed" ? around.fixed : position === "absolute" ? around.absolute : around.flow;
+    return roomy(meet(cut === null ? place : meet(place, cut), reach));
+  };
+
   /** What stands before or after an element's own content by its style alone. The browser tells no place of it, so it is
    *  judged by its styles, where the element itself is shown. */
   const generated = (el: Element, which: "::before" | "::after", around: Around): Given => {
@@ -836,29 +1191,31 @@ export async function takePage(order: {
     const content = style.getPropertyValue("content");
     if (content === "" || content === "none" || content === "normal" || style.display === "none") return NOTHING;
     let html = "";
-    for (const [all, words, , address] of content.matchAll(
+    for (const [all, words, , address] of chosenIn(content).matchAll(
       /"((?:[^"\\]|\\.)*)"|(url\("((?:[^"\\]|\\.)*)"\))|counters?\([^)]*\)|\/.*$/gs,
     )) {
       if (all.startsWith("/")) break;
       if (words !== undefined) html += written(plain(words));
-      else if (address !== undefined) html += `<img src="${place(plain(address))}">`;
+      else if (address !== undefined) html += `<img src="${place(plain(address), !putOff(el))}">`;
       else leave("parts_unread");
     }
-    const of = (name: string): number => Number.parseFloat(style.getPropertyValue(name));
+    const of = (name: string): number => Number.parseFloat(style.getPropertyValue(name)) || 0;
     const cut = style.overflowX !== "visible" && (of("width") <= 1 || of("height") <= 1);
-    const seen = around.opacity * of("opacity") >= 1 / 255 && !cut && of("text-indent") > -1_000;
+    const opaque = around.opacity * Number.parseFloat(style.opacity || "1") >= 1 / 255 && !isMasked(style);
+    const seen = opaque && !cut && of("text-indent") > -1_000 && isPlaced(el, style, around);
     if (/\S/.test(html)) {
-      if (!seen || !legibleIn(style, false)) return HIDDEN;
+      if (!seen || !legibleIn(asIn(style), false)) return HIDDEN;
     } else if (!seen || (style.backgroundImage === "none" && isClear(style.backgroundColor))) return NOTHING;
     const { rules } = styleOf(el, style, around.values);
     return { html: `<span${classOf(rules)}>${html}</span>`, shown: /\S/.test(html), hidden: 0 };
   };
 
   /** Whether a member could type in it, whatever it is made of. */
-  const isTypedIn = (el: Element): boolean =>
-    editable(el) === true ||
-    /^(textbox|searchbox|combobox|spinbutton)$/i.test((attributeOf(el, "role") ?? "").trim()) ||
-    Boolean((el as { editContext?: unknown }).editContext);
+  function isTypedIn(el: Element, style: CSSStyleDeclaration): boolean {
+    if (spaceOf(el) === HTML && (editable(el) === true || Boolean(drawnIn(el)))) return true;
+    if (/\b(textbox|searchbox|combobox|spinbutton)\b/i.test(attributeOf(el, "role") ?? "")) return true;
+    return ["-webkit-user-modify", "-moz-user-modify"].some((one) => /write/.test(style.getPropertyValue(one)));
+  }
   const FIELD_TYPES =
     /^(checkbox|color|date|datetime-local|email|file|month|number|password|radio|range|search|tel|text|time|url|week)$/;
   const fieldOf = (el: Element, name: string, look: string, legible: boolean): Given => {
@@ -913,7 +1270,7 @@ export async function takePage(order: {
     const { rules, values } = styleOf(el, style, around.values, { sized: true });
     const still = (attributeOf(el, "scrolling") ?? "").toLowerCase() === "no";
     const { opacity, prose } = around;
-    const inner = documentIn(doc, aroundOf(doc, { values, opacity, prose, deep: around.deep + 1 }, still));
+    const inner = documentIn(doc, aroundOf(doc, { values, opacity, prose }, still));
     const tag = prose ? "span" : "div";
     const box = `${rules};overflow:auto`;
     return {
@@ -923,62 +1280,108 @@ export async function takePage(order: {
     };
   };
 
+  const anyOf = (style: CSSStyleDeclaration, names: readonly string[]): boolean =>
+    names.some((name) => !/^(none|normal|auto|visible|)$/.test(style.getPropertyValue(name)));
+  const TURNS = ["transform", "translate", "rotate", "scale", "perspective", "filter", "backdrop-filter"];
+  /** Whether what is placed within an element, `fixed` too, is placed from its corner and cut off by it. */
+  const holdsPlaced = (style: CSSStyleDeclaration): boolean =>
+    anyOf(style, TURNS) ||
+    style.getPropertyValue("transform-style") === "preserve-3d" ||
+    style.getPropertyValue("content-visibility") === "auto" ||
+    /layout|paint|strict|content/.test(style.getPropertyValue("contain")) ||
+    style
+      .getPropertyValue("will-change")
+      .split(/\s*,\s*/)
+      .some((one) => one === "contain" || TURNS.includes(one));
+  /** Whether other styles of an element undo its `preserve-3d`, though it is still stated. */
+  const isFlattened = (style: CSSStyleDeclaration): boolean =>
+    anyOf(style, [
+      "overflow-x",
+      "overflow-y",
+      "filter",
+      "backdrop-filter",
+      "clip",
+      "clip-path",
+      "mask-image",
+      "mix-blend-mode",
+    ]) ||
+    Number.parseFloat(style.opacity || "1") < 1 ||
+    style.getPropertyValue("isolation") === "isolate" ||
+    /paint|strict|content/.test(style.getPropertyValue("contain"));
+
   const slotted = new Set<Node>();
   function partOf(el: Element, around: Around): Given {
-    const name = nameOf(el);
     const space = spaceOf(el);
+    // Of a namespace of its own, it is an element without a meaning, whatever it is called.
+    const name = space === HTML || space === SVG || space === MATH ? nameOf(el) : "";
     if (name === "script") {
       leave("scripts");
       return NOTHING;
     }
     if (/^(style|link|base|title|source|track|param)$/.test(name) && space !== SVG) return NOTHING;
     if (name === "audio" || name === "video") leave("media");
-    if (around.deep > 1_000) {
-      leave("parts_unread");
-      return NOTHING;
-    }
     const style = getComputedStyle(el);
     const { display, position } = style;
+    if (display === "none" && name === "svg" && /\S/.test(wordsOf(el) ?? "")) {
+      aside.push(el);
+      return NOTHING;
+    }
     if (display === "none")
       return name === "audio" || (childrenOf(el).length === 0 && !/^(input|img|iframe|video|template)$/.test(name))
         ? NOTHING
         : HIDDEN;
     const opacity = around.opacity * Number.parseFloat(style.opacity || "1");
-    if (opacity < 1 / 255 || /opacity\(0%?\)/.test(style.filter)) return HIDDEN;
+    if (opacity < 1 / 255 || /opacity\(0%?\)/.test(style.filter) || isMasked(style)) return HIDDEN;
 
     // Where it stands, and what may be brought into view of it.
     const top = position !== "static" && (holds(el, ":modal") || holds(el, ":popover-open"));
     const box = boxOf(el);
+    const of = (property: string): string => style.getPropertyValue(property);
     let { flow, absolute: free, fixed } = around;
     if (top) {
       free = around.page.scrolled;
       fixed = around.page.window;
     }
-    const cut = cutOf(style, box);
+    const cut = cutOf(style, box, scaleOf(el, style, box));
     if (cut !== null) [flow, free, fixed] = [meet(flow, cut), meet(free, cut), meet(fixed, cut)];
     const own = position === "fixed" ? fixed : position === "absolute" ? free : flow;
     const boxed = display !== "contents";
     const visible = style.visibility === "visible";
     const room = boxed && visible && roomy(meet(box, own));
 
-    const legible = legibleIn(style, false);
+    // How it is turned, and whether it stands in one space with what it holds.
+    const [turn, above] = [/^(inline|contents)$/.test(display) ? null : turnOf(style), around.turned];
+    const askew = around.askew || (turn !== null && isAskew(turn));
+    const deep = of("transform-style") === "preserve-3d" && !isFlattened(style);
+    const by = above === null || turn === null ? (turn ?? above?.by ?? null) : above.by.multiply(turn);
+    const away = (turn === null && above?.away === true) || (by !== null && isAway(style, by));
+    if (away && !deep) return HIDDEN;
+
+    const legible = !away && legibleIn(asIn(style), false);
     if (name === "br" || name === "wbr") return { html: `<${name}>`, shown: false, hidden: 0 };
     const replaced =
-      space === SVG
+      space !== HTML
         ? name === "svg"
         : /^(img|canvas|iframe|frame|object|embed|input|select|textarea|audio|video|progress|meter|fencedframe)$/.test(
             name,
           );
-    if (replaced && !room) return name === "audio" || name === "video" ? NOTHING : HIDDEN;
-    if (space === SVG) return name === "svg" ? wholeDrawing(el, style, { ...around, flow: own, opacity }) : NOTHING;
-    if (space === MATH) {
-      const { rules, values } = styleOf(el, style, around.values);
-      const held = formulaOf(el, { ...around, flow: own, opacity, values });
-      return held.shown
-        ? { ...held, html: `<span${classOf(rules)}>${held.html}</span>` }
-        : { html: "", shown: false, hidden: Math.min(held.hidden, 1) };
+    if (replaced && !room) {
+      if (name === "audio" || name === "video") return NOTHING;
+      // The words of a drawing kept only to be repeated may be taken where they are.
+      if (name !== "svg" || !/\S/.test(wordsOf(el) ?? "")) return HIDDEN;
+      aside.push(el);
+      return NOTHING;
     }
-
+    const typed = isTypedIn(el, style);
+    if (space === SVG && typed) {
+      leave("field_entries");
+      return {
+        html: `<span${classOf(styleOf(el, style, around.values, { sized: true }).rules)}></span>`,
+        shown: true,
+        hidden: 0,
+      };
+    }
+    if (space === SVG) return name === "svg" ? wholeDrawing(el, style, { ...around, flow: own, opacity }) : NOTHING;
     if (replaced) {
       const look = classOf(styleOf(el, style, around.values, { sized: true }).rules);
       const pictured =
@@ -991,7 +1394,9 @@ export async function takePage(order: {
         const unshown = name === "img" && image.complete && image.naturalWidth === 0;
         const words = unshown && legible ? attributes(el, ["alt"]) : attributes(el, []);
         if (!address) return { html: `<img${look}${words}>`, shown: false, hidden: 0 };
-        return { html: `<img${look}${words} src="${place(address)}">`, shown: true, hidden: 0 };
+        // One to be loaded once it is scrolled to may not have been asked for.
+        const asked = name !== "img" || image.complete || image.loading !== "lazy";
+        return { html: `<img${look}${words} src="${place(address, asked)}">`, shown: true, hidden: 0 };
       }
       const blank = { html: `<span${look}></span>`, shown: true, hidden: 0 };
       if (name === "progress" || name === "meter") {
@@ -1001,14 +1406,14 @@ export async function takePage(order: {
       for (const one of attributesOf(el)) unlisted(one.name);
       if (name === "audio" || name === "video") return blank;
       if (name === "canvas") {
-        if (isTypedIn(el)) {
+        if (typed) {
           leave("field_entries");
           return blank;
         }
         try {
           const data = HTMLCanvasElement.prototype.toDataURL.call(el);
           if (data.startsWith("data:image/"))
-            return { ...blank, html: `<img${look} src="${place(`canvas ${pictures.size}`, data)}">` };
+            return { ...blank, html: `<img${look} src="${place(`canvas ${pictures.size}`, true, data)}">` };
         } catch {}
         leave("parts_unread");
         return blank;
@@ -1028,53 +1433,67 @@ export async function takePage(order: {
     }
 
     // What clips its content shows what its box shows, and what scrolls shows all that it scrolls to.
-    const of = (property: string): string => style.getPropertyValue(property);
     const page = name === "body" || name === "frameset";
     const pinned = page && getComputedStyle(rootOf(documentOf(el) as Document)).overflowY === "visible";
+    const [x, y] = [of("overflow-x"), of("overflow-y")];
+    const painted = /paint|strict|content/.test(of("contain"));
+    const clips = x !== "visible" || y !== "visible" || painted;
+    const solid = display !== "inline" && boxed;
+    const holding = position !== "static" || (solid && holdsPlaced(style));
     let inner = own;
-    if (boxed && display !== "inline" && !pinned) {
-      const painted = /paint|strict|content/.test(of("contain"));
-      const seen: Region = {
-        left: box.left + edgeLeft(el),
-        top: box.top + edgeTop(el),
-        right: box.left + edgeLeft(el) + innerWidth(el),
-        bottom: box.top + edgeTop(el) + innerHeight(el),
-      };
-      const [x, y] = [of("overflow-x"), of("overflow-y")];
-      const reached = roomy(meet(seen, own));
-      if (x !== "visible" || painted) {
-        const back = of("direction") === "rtl";
-        const [left, right] = /auto|scroll/.test(x)
-          ? along(seen.left, innerWidth(el), wholeWidth(el), scrolledX(el), back)
-          : [Math.max(seen.left, own.left), Math.min(seen.right, own.right)];
-        inner = reached ? { ...inner, left, right } : EMPTY;
+    let { corner } = around;
+    if ((clips && solid && !pinned) || holding) {
+      const scale = scaleOf(el, style, box);
+      const [left, top] = [box.left + edgeLeft(el) * scale.x, box.top + edgeTop(el) * scale.y];
+      const seen: Region = askew
+        ? box
+        : { left, top, right: left + innerWidth(el) * scale.x, bottom: top + innerHeight(el) * scale.y };
+      const [scrollsX, scrollsY] = [/auto|scroll/.test(x) && !pinned, /auto|scroll/.test(y) && !pinned];
+      const [scrolledTo, scrolledBy] = [scrolledX(el) * scale.x, scrolledY(el) * scale.y];
+      if (clips && solid && !pinned) {
+        const reached = roomy(meet(seen, own));
+        const back = backIn(style);
+        if (x !== "visible" || painted) {
+          const [first, last] = !scrollsX
+            ? [Math.max(seen.left, own.left), Math.min(seen.right, own.right)]
+            : askew
+              ? [PLANE.left, PLANE.right]
+              : along(seen.left, seen.right, scrolledTo, back.x);
+          inner = reached ? { ...inner, left: first, right: last } : EMPTY;
+        }
+        if (y !== "visible" || painted) {
+          const [first, last] = !scrollsY
+            ? [Math.max(seen.top, own.top), Math.min(seen.bottom, own.bottom)]
+            : askew
+              ? [PLANE.top, PLANE.bottom]
+              : along(seen.top, seen.bottom, scrolledBy, back.y);
+          inner = reached ? { ...inner, top: first, bottom: last } : EMPTY;
+        }
       }
-      if (y !== "visible" || painted) {
-        const [first, last] = /auto|scroll/.test(y)
-          ? along(seen.top, innerHeight(el), wholeHeight(el), scrolledY(el), false)
-          : [Math.max(seen.top, own.top), Math.min(seen.bottom, own.bottom)];
-        inner = reached ? { ...inner, top: first, bottom: last } : EMPTY;
+      if (holding) {
+        const absolute = { left: left - scrolledTo, top: top - scrolledBy, ...scale };
+        corner = { absolute, fixed: solid && holdsPlaced(style) ? absolute : corner.fixed };
       }
     }
-    const turned = ["transform", "translate", "rotate", "scale", "perspective", "filter", "backdrop-filter"].some(
-      (one) => !/^(none)?$/.test(of(one)),
-    );
     const { rules, values } = styleOf(el, style, around.values, { page });
+    const formula = space === MATH && !HOLDS_PAGE.test(name);
     const block = !/^(inline|contents)/.test(display);
     const inside: Around = {
       ...around,
       prose: around.prose || name === "p",
       flow: inner,
-      absolute: position !== "static" || turned ? inner : free,
-      fixed: turned ? inner : fixed,
+      absolute: holding ? inner : free,
+      fixed: solid && holdsPlaced(style) ? inner : fixed,
+      corner,
+      askew,
+      turned: deep ? { by: by ?? new DOMMatrix(), away } : null,
       opacity,
       legible,
       values,
-      deep: around.deep + 1,
     };
 
     let held: Given;
-    if (isTypedIn(el)) {
+    if (typed) {
       const entered = [...childrenOf(el)].some(
         (one) => (kindOf(one) === 3 && /\S/.test((one as Text).data)) || (kindOf(one) === 1 && nameOf(one) !== "br"),
       );
@@ -1096,7 +1515,7 @@ export async function takePage(order: {
       } else {
         const given = name === "slot" ? HTMLSlotElement.prototype.assignedNodes.call(el, { flatten: true }) : [];
         for (const one of given) slotted.add(one);
-        held = childrenIn(given.length > 0 ? given : childrenOf(el), inside);
+        held = childrenIn(given.length > 0 ? given : childrenOf(el), inside, formula ? inFormula : partOf);
         // A closed part draws what its element does not hold.
         if (name.includes("-") && room && !held.shown && held.hidden === 0) leave("parts_unread");
       }
@@ -1106,11 +1525,21 @@ export async function takePage(order: {
       !/^(table|inline-table|table-(row|column).*|table-(header|footer)-group)$/.test(display)
     ) {
       const [before, after] = [generated(el, "::before", inside), generated(el, "::after", inside)];
+      const told = ({ html }: Given): string => (formula && html !== "" ? `<mtext>${html}</mtext>` : html);
       held = {
-        html: before.html + held.html + after.html,
+        html: told(before) + held.html + told(after),
         shown: held.shown || before.shown || after.shown,
         hidden: held.hidden + before.hidden + after.hidden,
       };
+    }
+    if (space === MATH) {
+      const [tag, more] = [FORMULA.has(name) ? name : "mrow", attributes(el, FORMED)];
+      const html = `<${tag}${more}>${held.html}</${tag}>`;
+      const outer = parentOf(el);
+      if (outer !== null && kindOf(outer) === 1 && spaceOf(outer) === MATH) return { ...held, html };
+      if (held.shown)
+        return { ...held, html: `<span${classOf(rules)}>${name === "math" ? html : `<math>${html}</math>`}</span>` };
+      return { html: "", shown: false, hidden: Math.min(held.hidden, 1) };
     }
     if (!room && !held.shown && !page) return { html: "", shown: false, hidden: Math.min(held.hidden, 1) };
 
@@ -1157,11 +1586,24 @@ export async function takePage(order: {
 
   // ---- the file ----
 
-  const around = aroundOf(document, { values: {}, opacity: 1, deep: 0, prose: false });
+  const around = aroundOf(document, { values: {}, opacity: 1, prose: false });
   const shown = documentIn(document, around);
+  const named = namedOnes(around);
+  /** Whether a part kept aside holds words that nothing repeats or names, and that so are in the copy nowhere. */
+  const isUntold = (el: Element): boolean => {
+    const walker = Document.prototype.createTreeWalker.call(document, el, 4);
+    for (let words = walker.nextNode(); words !== null; words = walker.nextNode()) {
+      if (!/\S/.test((words as Text).data)) continue;
+      let one = parentOf(words);
+      while (one !== null && one !== el && !repeated.has(one as Element) && !ids.has(one as Element))
+        one = parentOf(one);
+      if (one === null || !(repeated.has(one as Element) || ids.has(one as Element))) return true;
+    }
+    return false;
+  };
   const rootLook = classOf(shown.root);
   const bodyLook = classOf(shown.body);
-  leave("hidden", shown.hidden);
+  leave("hidden", shown.hidden + named.hidden + aside.filter(isUntold).length);
   // Fonts are not taken: the copy's words stand in the nearest font its reader has.
   for (const font of reader(Document.prototype, "fonts")(document) ?? [])
     if (font.status === "loaded") leave("parts_unread");
@@ -1178,13 +1620,19 @@ export async function takePage(order: {
   // Whoever opens the copy runs nothing by it and asks nobody for anything.
   const start = `<!DOCTYPE html>
 <html${lang}${rootLook}><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">`;
-  const rest = `<title>${written(title)}</title><style>html,body,body *:not(svg *,math,math *),foreignObject *{all:unset}
-${sheet}</style></head><body${bodyLook}>${shown.html}</body></html>`;
+  const rest = `<title>${written(title)}</title><style>html,body,body *:not(svg *,math,math :is(${[...FORMULA].join(",")})),foreignObject *{all:unset}
+${sheet}</style></head><body${bodyLook}>${shown.html}${named.html}</body></html>`;
   const encoder = new TextEncoder();
   const sizeOf = (text: string): number => encoder.encode(text).length;
 
   const PLACE = /\x01(\d+)\x01/;
   const pieces = rest.split(PLACE);
+  /** How often each picture is written: a style many elements share is written once, and what was left out is not. */
+  const uses = new Map<number, number>();
+  pieces.forEach((piece, at) => {
+    if (at % 2 === 1) uses.set(Number(piece), (uses.get(Number(piece)) ?? 0) + 1);
+  });
+  const placed = [...pictures].filter(([, { number }]) => uses.has(number));
   // The head's own statement is small, but for the address.
   let left = order.largest - sizeOf(start) - sizeOf(rest) - 2_048 - 2 * sizeOf(quoted(order.address));
   if (left < 0) return no("copy_too_large");
@@ -1222,7 +1670,7 @@ ${sheet}</style></head><body${bodyLook}>${shown.html}</body></html>`;
       all.signal.removeEventListener("abort", end);
     }
   };
-  const asked = [...pictures].filter(([, one]) => one.data === null)[Symbol.iterator]();
+  const asked = placed.filter(([, one]) => one.asked && one.data === null)[Symbol.iterator]();
   const readAll = async (): Promise<void> => {
     for (const [address, one] of asked) one.data = await read(address);
   };
@@ -1231,8 +1679,8 @@ ${sheet}</style></head><body${bodyLook}>${shown.html}</body></html>`;
   if (looks.get(order.mark) !== look) return no("page_changed");
 
   const datas: string[] = [];
-  for (const one of pictures.values()) {
-    const cost = one.data === null ? 0 : one.data.length * one.uses;
+  for (const [, one] of placed) {
+    const cost = one.data === null ? 0 : one.data.length * (uses.get(one.number) ?? 1);
     const fits = one.data !== null && cost <= left;
     if (fits) left -= cost;
     else leave("parts_unread");
