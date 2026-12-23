@@ -1798,8 +1798,9 @@ test("The first profile's sourced rule set: each rule with its primary source, r
   );
 
   for (const c of f.counterparties) assert.equal(c.basis, "NOT_YET_REREAD", c.role);
-  for (const k of ["records_request", "records_petition"] as any[])
-    assert.equal(f.action_kinds.find((x: any) => x.kind === k).venue.basis, "NOT_YET_REREAD", k);
+  assert.equal(f.action_kinds.find((x: any) => x.kind === "records_petition").venue.basis, "NOT_YET_REREAD");
+  assert.match(venue(f).basis, /^\d{4}-\d{2}-\d{2} https:\/\/www\.oaklandca\.gov\//);
+  assert.match(venue(f).receipt.basis, /^\d{4}-\d{2}-\d{2} https:\/\/www\.oaklandca\.gov\//);
   assert.equal(venue(f).receipt.rule, "next_business_day");
 
   walkFacts(f, (fact: any, path: any) => {

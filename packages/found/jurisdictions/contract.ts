@@ -10,6 +10,7 @@ import { languageWords as languageWordsImpl } from "./src/languages/words.ts";
 import { legislativeSystems as legislativeSystemsImpl } from "./src/legislative.ts";
 import * as lists from "./src/lists.ts";
 import { localityReader as localityReaderImpl } from "./src/localities.ts";
+import { needsLawyerReview as needsLawyerReviewImpl } from "./src/templates.ts";
 import { validate as validateImpl } from "./src/validate.ts";
 
 /** A value a profile holds: plain JSON data. */
@@ -117,7 +118,9 @@ export type ProfileFaultCode =
   | "tier_invalid"
   /** A kind's law names no records law or standard source of this profile; a contracts source is none. */
   | "law_unknown"
-  /** A template lacks a field of its attribution. */
+  /** A template lacks what says where it comes from: who wrote it, whoever else had a hand in it, its reviews and what
+   *  each names, its sources, or its basis; or it names who approved it without the day, or the day alone. That nobody
+   *  approved or reviewed it is no fault. */
   | "template_unattributed"
   /** A filing template on a Tier 3 kind. */
   | "template_tier3"
@@ -344,6 +347,20 @@ export type RereadDue =
 // canon:rvfa3c — A time rule is due for re-reading 12 months after its source was last read, or earlier on a researcher's date
 // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
 export const rereadDue: (fact: JsonValue) => RereadDue = rereadDueImpl;
+
+/**
+ * Whether a template of a profile or a view still carries the label that it needs competent review before filing. It
+ * does until a review in it is by a lawyer (`kind: "lawyer"`), of the version the template now has, and found no
+ * concerns; a member's review, another professional's, a lawyer's of an earlier version, one that asked for changes, and
+ * an approval leave the label on. What is no template carries it too. Never throws.
+ *
+ * A template names who wrote it in `authored_by`, which is "Civicsmith" where no person did; in `sources` each source it
+ * rests on, `{citation, basis}`, the basis saying where and on what day it was read; in `reviews` each review, `{reviewer,
+ * kind, version, scope, outcome, at}` with an `organisation` and a `credential` where stated; and in `approved_by` and
+ * `approved_at` who approved it and when, both left out where nobody has.
+ */
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
+export const needsLawyerReview: (template: JsonValue) => boolean = needsLawyerReviewImpl;
 
 /** The basis a shipped fact carries until its source is actually read again. */
 // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again

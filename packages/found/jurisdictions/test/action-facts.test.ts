@@ -869,7 +869,7 @@ test("A view says of each kind of action whether it holds its guide, misses it, 
   const first: any = combine([FIRST]);
   const kindsBy = (state: string): string[] =>
     first.view.action_kinds.filter((k: any) => k.guide === state).map((k: any) => k.kind);
-  assert.deepEqual(kindsBy("none"), ["media", "request_for_comment", "other"]);
+  assert.deepEqual(kindsBy("none"), ["media", "request_for_comment", "other", "thanks"]);
   assert.deepEqual(kindsBy("missing"), []);
 });
 
@@ -955,7 +955,7 @@ test("A kind's templates: each attributed, with purpose (once per kind), name an
       "template_unattributed",
       `${K}.templates[1].approved_by`,
     ),
-    "every template names who approved it",
+    "the day of an approval names who gave it",
   );
   assert.ok(
     hasError(
@@ -1009,7 +1009,7 @@ test("A kind's templates: each attributed, with purpose (once per kind), name an
           p.action_kinds[hp].templates[0].sources = bad;
           if (bad === undefined) delete p.action_kinds[hp].templates[0].sources;
         }),
-        "value_invalid",
+        bad === undefined ? "template_unattributed" : "value_invalid",
         `${K}.templates[0].sources`,
       ),
       JSON.stringify(bad),
@@ -1030,7 +1030,7 @@ test("A kind's templates: each attributed, with purpose (once per kind), name an
   assert.ok(
     breakT((p: any) => {
       p.action_kinds[br].template.name = "Complaint";
-      p.action_kinds[br].template.sources = [{ citation: "P.E.B.L. § 9" }];
+      p.action_kinds[br].template.sources = [{ citation: "P.E.B.L. § 9", basis: "TEST" }];
     }).ok,
   );
   assert.ok(
@@ -1070,7 +1070,7 @@ test("A kind's templates: each attributed, with purpose (once per kind), name an
     TEST,
     other((b: any) => {
       b.action_kinds[br].templates = [
-        { ...b.action_kinds[br].template, purpose: "initial", name: "N", sources: [{ citation: "C" }] },
+        { ...b.action_kinds[br].template, purpose: "initial", name: "N", sources: [{ citation: "C", basis: "TEST" }] },
       ];
       delete b.action_kinds[br].template;
     }),
@@ -1365,11 +1365,16 @@ test("The test profile supplies every action fact, with values differing from th
   assert.ok(both.ok);
   assert.ok(
     !both.conflicts.some((c: any) =>
-      /legal_facts|procedure_guides|phrasings|templates|facts\[|time_zone\]|records_laws|owed_by|consequence|starter|defends|shape/.test(
+      /legal_facts|procedure_guides|phrasings|facts\[|time_zone\]|records_laws|owed_by|consequence|starter|defends|shape/.test(
         c.at,
       ),
     ),
     JSON.stringify(both.conflicts.map((c: any) => c.at)),
+  );
+  assert.deepEqual(
+    both.conflicts.map((c: any) => c.at).filter((at: string) => /templates/.test(at)),
+    ["action_kinds[records_request].templates[initial]"],
+    "each holds its own letter for one purpose",
   );
 });
 
@@ -1948,7 +1953,7 @@ test("The first profile holds each sourced action fact, with its citation, or le
   );
 
   assert.equal(f.phrasings, undefined);
-  assert.ok(f.action_kinds.every((k: any) => !k.templates && !k.template && !(k.venue && k.venue.facts)));
+  assert.ok(f.action_kinds.every((k: any) => !(k.venue && k.venue.facts)));
 
   const t45: any = [
     ...f.legal_facts,

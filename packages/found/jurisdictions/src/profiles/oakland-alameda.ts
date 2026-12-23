@@ -5,6 +5,7 @@
 // Patterns are `{re, flags?}` with a JavaScript regular-expression source.
 // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
 import type { Profile, ProfileId } from "../../contract.ts";
+import * as starter from "./oakland-alameda-templates.ts";
 
 const R = String.raw;
 
@@ -1329,29 +1330,75 @@ export const oaklandAlameda: Profile = {
       venue: {
         name: "the City's public records request portal (NextRequest)",
         how: "portal",
-        basis: "NOT_YET_REREAD",
+        basis: "2026-12-23 https://www.oaklandca.gov/Government/Public-Records",
         receipt: {
           rule: "next_business_day",
           citation: "Oakland City Attorney, Public Records Act staff guide § 5 (2025-04-29)",
           status: "researched",
-          basis: "NOT_YET_REREAD",
+          basis:
+            "2026-12-23 https://www.oaklandca.gov/files/assets/city/v/1/city-attorney/documents/staff-guide-to-processing-public-records-requests_final.pdf",
         },
       },
+      templates: starter.recordsRequestTemplates,
+      evidence: starter.recordsRequestEvidence,
       basis: "entry 372vkk",
     },
-    { kind: "grand_jury", label: "complaint to the civil grand jury", tier: 1, basis: "entry 372vkk" },
-    { kind: "controller_referral", label: "referral to the State Controller", tier: 1, basis: "entry 372vkk" },
+    {
+      kind: "grand_jury",
+      label: "complaint to the civil grand jury",
+      tier: 1,
+      templates: starter.grandJuryTemplates,
+      evidence: starter.grandJuryEvidence,
+      basis: "entry 372vkk",
+    },
+    {
+      kind: "controller_referral",
+      label: "referral to the State Controller",
+      tier: 1,
+      templates: starter.controllerReferralTemplates,
+      evidence: starter.controllerEvidence,
+      basis: "entry 372vkk",
+    },
 
-    { kind: "public_comment", label: "public comment to a body", tier: 1, basis: "entry gjhe2c" },
-    { kind: "media", label: "media outreach", tier: 1, procedure: "none", basis: "entry 372vkk" },
+    {
+      kind: "public_comment",
+      label: "public comment to a body",
+      tier: 1,
+      templates: starter.publicCommentTemplates,
+      basis: "entry gjhe2c",
+    },
+    {
+      kind: "media",
+      label: "media outreach",
+      tier: 1,
+      procedure: "none",
+      templates: starter.mediaTemplates,
+      basis: "entry 372vkk",
+    },
     { kind: "litigation_support", label: "support for litigation", basis: "UNMEASURED" },
     {
       kind: "request_for_comment",
       label: "request for comment on specific claims",
       procedure: "none",
+      templates: starter.requestForCommentTemplates,
       basis: "entry d8jx0s",
     },
-    { kind: "other", label: "other action", procedure: "none", basis: "UNMEASURED" },
+    {
+      kind: "other",
+      label: "other action",
+      procedure: "none",
+      templates: starter.infractionTemplates,
+      basis: "UNMEASURED",
+    },
+    {
+      kind: "thanks",
+      label: "letter of thanks",
+      tier: 1,
+      shape: "recognition",
+      procedure: "none",
+      templates: starter.thanksTemplates,
+      basis: "entry 372vkk",
+    },
 
     {
       kind: "records_petition",
@@ -1375,6 +1422,8 @@ export const oaklandAlameda: Profile = {
       advisory:
         "File with caution: a procedural error can have the petition dismissed, usually without " +
         "prejudice, so refiling is possible but costs time and money. Legal review before filing is recommended.",
+      templates: starter.recordsPetitionTemplates,
+      evidence: starter.superiorCourtEvidence,
       basis: "entry 372vkk",
     },
 
@@ -1387,6 +1436,7 @@ export const oaklandAlameda: Profile = {
         "File with caution: the demand must be made in writing within the period the law sets, and an action to " +
         "void must follow within 15 days of the body's answer, or be barred (Gov. Code § 54960.1(c)). Legal review before " +
         "filing is recommended.",
+      templates: starter.brownActDemandTemplates,
       basis: "entry dt313m",
     },
     {
@@ -1396,25 +1446,39 @@ export const oaklandAlameda: Profile = {
       advisory:
         "File with caution: a party's filings are bound by the venue's own rules of practice and deadlines, and a " +
         "procedural error can cost the party its standing. Legal review before filing is recommended.",
+      templates: starter.partyParticipationTemplates,
       basis: "entry gyxb5n",
     },
     {
       kind: "assessment_challenge",
       label: "challenge to a tax, assessment or fee under Proposition 218",
       tier: 3,
+      templates: starter.assessmentChallengeTemplates,
+      evidence: starter.superiorCourtEvidence,
       basis: "entry 372vkk",
     },
     {
       kind: "taxpayer_action",
       label: "taxpayer action (Code of Civil Procedure § 526a)",
       tier: 3,
+      templates: starter.taxpayerActionTemplates,
+      evidence: starter.superiorCourtEvidence,
       basis: "entry 372vkk",
     },
-    { kind: "consent_decree_motion", label: "motion under a federal consent decree", tier: 3, basis: "entry 372vkk" },
+    {
+      kind: "consent_decree_motion",
+      label: "motion under a federal consent decree",
+      tier: 3,
+      templates: starter.consentDecreeMotionTemplates,
+      evidence: starter.federalCourtEvidence,
+      basis: "entry 372vkk",
+    },
     {
       kind: "constitutional_claim",
       label: "claim involving constitutional interpretation or statutory construction",
       tier: 3,
+      templates: starter.constitutionalClaimTemplates,
+      evidence: starter.eitherCourtEvidence,
       basis: "entry 372vkk",
     },
   ],

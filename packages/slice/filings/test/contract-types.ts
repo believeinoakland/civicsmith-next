@@ -5,6 +5,7 @@ import type { Op } from "@civicsmith/kernel-ops";
 import type {
   Approval,
   approveText,
+  beforePreparing,
   checkOwnWords,
   Exhibit,
   exportPacket,
@@ -14,10 +15,13 @@ import type {
   proposeForFilings,
   recordTextSent,
   retireTemplate,
+  reviewTemplate,
   StatedAs,
   setFilingsProposalAside,
   TemplateUse,
+  TemplateVersion,
   TextListed,
+  TextShown,
   useTemplate,
   writeTemplate,
 } from "../contract.ts";
@@ -118,3 +122,25 @@ export const fileable: PacketShown["marked"] = ["for_counsels_review", "no_legal
 // canon:7j4qch — The starter set of templates is Civicsmith's own, not a member's work
 export const starter: Refuses<typeof useTemplate> & Refuses<typeof retireTemplate> & Refuses<typeof writeTemplate> =
   "template_starter";
+
+/** A starter version nobody has reviewed is offered with its label, told wherever a template is, and the label is no
+ *  reason to refuse a text. */
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
+export const unreviewed: Pick<TemplateVersion, "reviews" | "approvedBy" | "needsReview"> = {
+  reviews: [],
+  approvedBy: null,
+  needsReview: true,
+};
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
+export const offered: Answers<typeof beforePreparing>["templates"][number]["versions"] = [
+  { version: 1, needsReview: true },
+];
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
+// @ts-expect-error a text prepared from a template says whether that version still needs a lawyer's review
+export const untoldLabel: NonNullable<TextShown["template"]> = { template: "", version: 1, since: "current" };
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
+// @ts-expect-error whoever records a review says whether it was made as a lawyer
+export const unsaidLawyer: Takes<typeof reviewTemplate> = {} as Omit<Takes<typeof reviewTemplate>, "asLawyer">;
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
+// @ts-expect-error the label stops nothing
+export const held: Refuses<typeof prepareText> | Refuses<typeof approveText> = "template_not_reviewed";

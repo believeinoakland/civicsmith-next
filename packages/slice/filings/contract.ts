@@ -251,8 +251,11 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing | Positio
 export type TemplateUse = "send" | "brief";
 /** The blanks a template or a text may hold, each written `{{name}}`. The first are filled from the record: whom the
  *  action speaks to, by role, body or description; the act judged and its day; the norms, findings and governing laws;
- *  the dates it runs under; the venue and how it takes filings; the team's name; and the day of preparing. The last
- *  four a member fills. */
+ *  the dates it runs under; the venue and how it takes filings; the team's name; and the day of preparing. The rest a
+ *  member fills, from `records` on: the records asked for, their period, their form and the most to pay; how an office
+ *  knows what the text is about, such as a request's number and day, an agenda item or a docket; what the member has to
+ *  say, such as what happened or their reasons; what would put it right; for whom a motion is made and what is at stake
+ *  for them; and how the team can be reached. */
 export type BlankName =
   | "addressee_role"
   | "addressee_body"
@@ -270,16 +273,32 @@ export type BlankName =
   | "records"
   | "period"
   | "form"
-  | "cost_limit";
+  | "cost_limit"
+  | "reference"
+  | "account"
+  | "remedy"
+  | "interest"
+  | "contact";
 /** Whose a template is: part of the starter set of a profile, which is Civicsmith's own; or a member's. */
 // canon:7j4qch — The starter set of templates is Civicsmith's own, not a member's work
 export type TemplateOrigin = "starter" | "team";
+/** A source a starter template rests on, as its profile gives it: its citation, and where and on what day it was read. */
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
+export type TemplateSource = { readonly citation: string; readonly basis: string };
 /** One version of a template as it is read: the template, by the id of a team's or the name a profile gives a starter
  *  one; the version; its words, `null` once expunged; its notes; whether it is offered; who wrote it and what it was
- *  made from; every other member who had a hand in it, or person the profile names; its reviews; when it was written;
- *  and for a starter one what its profile states of it, its sources and who approved it. */
+ *  made from; every other member who had a hand in it, or person the profile names; its reviews; when it was written,
+ *  `null` for a starter one whose profile doesn't say; for a starter one what its profile states of it, its sources and
+ *  who approved it, `null` where nobody has; and `needsReview`, whether it carries the label that it needs competent
+ *  review before filing.
+ *
+ *  A starter version carries the label until a review of that same version, one its profile holds or one a member of the
+ *  team recorded, was made as a lawyer and found `no_concerns`. No other review and no approval takes it off, and a review
+ *  of one version says nothing of another. The label tells and stops nothing: the version is offered, prepared from and
+ *  sent all the same, and no page that is sent carries it. A team's own template never has it. One that no person wrote is
+ *  `by` a `named` Civicsmith, as its profile says. */
 // canon:xcm3zz — A template version is never edited, carries its notes, attribution and reviews, and needs no other person's approval
-// canon:mnvwe4 — Each profile carries an approved starter set of templates, written from public sources, reviewed, approved and attributed
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 export type TemplateVersion = {
   readonly template: string;
   readonly version: number;
@@ -290,16 +309,20 @@ export type TemplateVersion = {
   readonly from: { readonly template: string; readonly version: number } | { readonly text: TextId } | null;
   readonly contributors: readonly (Actor | { readonly named: string })[];
   readonly reviews: readonly TemplateReview[];
-  readonly at: string;
-  readonly sources: readonly string[];
+  readonly at: string | null;
+  readonly sources: readonly TemplateSource[];
   readonly approvedBy: string | null;
+  readonly needsReview: boolean;
 };
 /** A review of one version: by a member, or by a professional outside the team, by name, organization and the
- *  credential they state, which nobody here checked, as a member recorded it; what they found; what they looked at; and
- *  their words. It is shown, and is a condition of nothing. */
+ *  credential they state, which nobody here checked, as a member recorded it; whether they made it as a lawyer; what
+ *  they found; what they looked at; and their words. It is shown, and is a condition of nothing; a lawyer's takes the
+ *  label off a starter version (`TemplateVersion`). */
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // canon:xcm3zz — A template version is never edited, carries its notes, attribution and reviews, and needs no other person's approval
 export type TemplateReview = {
   readonly by: Actor | { readonly named: string; readonly of: string | null; readonly credential: string | null };
+  readonly asLawyer: boolean;
   readonly found: "no_concerns" | "concerns" | "changes_asked" | "comment";
   readonly looked: Written | string;
   readonly says: Written | string | null;
@@ -307,8 +330,9 @@ export type TemplateReview = {
   readonly at: string;
 };
 /** A template as it is listed: its id or name; whose it is; its title; the kind of action it is for; what it is for;
- *  the profiles it was written for, `null` for any place; when and why it was retired, or `null`; and its latest
- *  version in use, `null` for none. */
+ *  the profiles it was written for, `null` for any place; when and why it was retired, or `null`; its latest version in
+ *  use, `null` for none; and whether that version carries the label that it needs competent review before filing. */
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // canon:14xb01 — Every version in use is offered for a filing, the latest by default, and a retired template offers none
 // canon:s8rx2c — Filing template
 export type TemplateListed = {
@@ -320,6 +344,7 @@ export type TemplateListed = {
   readonly profiles: readonly string[] | null;
   readonly retired: { readonly by: Actor; readonly at: Instant; readonly why: Written } | null;
   readonly latest: number | null;
+  readonly needsReview: boolean;
 };
 
 /** No template or version is held under that name. */
@@ -399,13 +424,17 @@ export declare const retireTemplate: Op<
   "authored"
 >;
 /** Takes a version of a template, a starter one too, and a review of it, the member's own or one a professional gave
- *  them, and keeps it beside the version. Rung: reversible. */
+ *  them, with whether it was made as a lawyer, and keeps it beside the version. Whether they are one is the member's
+ *  word. Of a starter version, a lawyer's that found no concerns takes the label off that version, in this team alone.
+ *  Rung: reversible. */
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // canon:xcm3zz — A template version is never edited, carries its notes, attribution and reviews, and needs no other person's approval
 export declare const reviewTemplate: Op<
   {
     readonly template: string;
     readonly version: number;
     readonly by: "me" | { readonly named: string; readonly of: string | null; readonly credential: string | null };
+    readonly asLawyer: boolean;
     readonly found: TemplateReview["found"];
     readonly looked: Wording;
     readonly says: Wording | null;
@@ -416,7 +445,7 @@ export declare const reviewTemplate: Op<
 >;
 /** Takes a kind or `null`, whether retired ones are listed too, a position (or `null`) and a limit, and answers the
  *  library: the team's templates and the starter ones, by kind and title. It suggests no act. */
-// canon:mnvwe4 — Each profile carries an approved starter set of templates, written from public sources, reviewed, approved and attributed
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 export declare const templates: Op<
   {
     readonly kind: string | null;
@@ -500,13 +529,16 @@ export type AccountPoint = {
   readonly grade: Grade | null;
 };
 /** Takes an action that has not ended and what a text would be for, and answers what the record gives for it: the
- *  templates offered, now that the act is chosen, a starter one only where its profile names its writer, a
- *  professional's review and who approved it, the latest version of each first and none at the highest risk; how each
- *  blank would be filled; the points of an account; the exhibits and the venue's standard; the official responsible in
+ *  templates offered, now that the act is chosen, a starter one whether or not anybody has reviewed or approved it, each
+ *  version with whether it carries the label that it needs competent review before filing, the latest of each first and
+ *  none at the highest risk; how each blank would be filled; the points of an account; the exhibits and the venue's standard; the official responsible in
  *  the office addressed, `null` where the record names none; what is shown once; and every code by which preparing one
- *  would be refused. */
+ *  would be refused.
+ *
+ *  A starter template that its profile gives for the purpose `account` or `chance_to_fix` is offered for a text of that
+ *  purpose alone, and any other for one that is the action's own. */
 // canon:qjcerb — A template is offered only after a member has chosen the act
-// canon:mnvwe4 — Each profile carries an approved starter set of templates, written from public sources, reviewed, approved and attributed
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // canon:14xb01 — Every version in use is offered for a filing, the latest by default, and a retired template offers none
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
 // canon:mvz62j — A write-up names the office and the official responsible, and staff below only where the evidence turns on their own act
@@ -514,7 +546,9 @@ export type AccountPoint = {
 export declare const beforePreparing: Op<
   { readonly action: string; readonly purpose: TextPurpose },
   {
-    readonly templates: readonly (TemplateListed & { readonly versions: readonly number[] })[];
+    readonly templates: readonly (TemplateListed & {
+      readonly versions: readonly { readonly version: number; readonly needsReview: boolean }[];
+    })[];
     readonly blanks: readonly BlankFilled[];
     readonly points: readonly AccountPoint[];
     readonly exhibits: readonly Exhibit[];
@@ -756,12 +790,14 @@ export type TextListed = {
   } | null;
 };
 /** One version of a text as its page reads it: what a list shows; its words; its sentences; its blanks still open; the
- *  template version it began as, with whether a later one is in use or it was retired since; its language, and whether
+ *  template version it began as, with whether a later one is in use or it was retired since, and whether that version
+ *  carries the label that it needs competent review before filing, as it stands when read; its language, and whether
  *  a list of phrasings is held for it; the lines it would carry; what is shown once; its exhibits and the venue's
  *  standard; the approvals and signatories; whether something the action rests on, that the call may see, moved since
  *  the version was written, of anything else `withheld` alone being said; whether anything is withheld; and how it
  *  read. What it says stays a draft until a member approves it. */
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
@@ -773,6 +809,7 @@ export type TextShown = TextListed & {
     readonly template: string;
     readonly version: number;
     readonly since: "current" | "later_version" | "retired";
+    readonly needsReview: boolean;
   } | null;
   readonly language: string;
   readonly phrasingsHeld: boolean;

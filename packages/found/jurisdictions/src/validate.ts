@@ -89,6 +89,7 @@ import {
   sectionMarkers,
   sections,
   standardSourceKinds,
+  templateApproval,
   templateFields,
   templateNameMax,
   templateUses,
@@ -942,12 +943,17 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
   const venueKinds = new Set<Raw>();
   const templateIds = new Set<Raw>();
 
+  // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
+  // canon:s8rx2c — Filing template
   const templateOf = (ta: Raw, t: Raw, k: Raw, inList: Raw) => {
     if (!isObj(t)) err(ta, "template_unattributed");
     else {
-      fields(ta, t, [...templateFields, "name", "sources", ...(inList ? ["purpose"] : [])]);
-      for (const f of templateFields)
-        if (!own(t, f) || t[f] === undefined || t[f] === null) err(`${ta}.${f}`, "template_unattributed");
+      fields(ta, t, [...templateFields, ...templateApproval, "name", ...(inList ? ["purpose"] : [])]);
+      const lacks = (f: string) => !own(t, f) || t[f] === undefined || t[f] === null;
+      for (const f of templateFields) if (lacks(f)) err(`${ta}.${f}`, "template_unattributed");
+      // An approval is optional, and half of one is refused at the half that is missing.
+      if (templateApproval.some((f) => own(t, f)))
+        for (const f of templateApproval) if (lacks(f)) err(`${ta}.${f}`, "template_unattributed");
       const bad = (f: string) => {
         if (own(t, f) && t[f] !== undefined && t[f] !== null) err(`${ta}.${f}`, "value_invalid");
       };
@@ -980,6 +986,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
           };
           rbad("reviewer", isStr(r.reviewer));
           rbad("kind", oneOf(reviewKinds, r.kind));
+          rbad("version", isPosInt(r.version) && !(isPosInt(t.version) && r.version > t.version));
           rbad("scope", isStr(r.scope));
           rbad("outcome", oneOf(reviewOutcomes, r.outcome));
           rbad("at", isDate(r.at));
@@ -999,12 +1006,20 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       if (!isStr(t.name) || t.name.length > templateNameMax || /[\r\n]/.test(t.name))
         err(`${ta}.name`, "value_invalid");
     }
-    if (isObj(t) && (inList || own(t, "sources"))) {
+    // Each source is one that was read, so its basis is a dated reading and never a ruling.
+    // canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
+    if (isObj(t) && own(t, "sources") && t.sources !== undefined && t.sources !== null) {
       if (!Array.isArray(t.sources) || !t.sources.length) err(`${ta}.sources`, "value_invalid");
       else
         t.sources.forEach((x: Raw, j: Raw) => {
-          if (!isObj(x) || Object.keys(x).some((f: Raw) => f !== "citation") || !isStr(x.citation))
-            err(`${ta}.sources[${j}]`, "value_invalid");
+          const sa = `${ta}.sources[${j}]`;
+          if (!isObj(x) || !isStr(x.citation)) {
+            err(sa, "value_invalid");
+            return;
+          }
+          fields(sa, x, ["citation", "basis"]);
+          if (basis(sa, x) && !(test && x.basis === "TEST") && !readOrUnread(x.basis))
+            err(`${sa}.basis`, "basis_invalid");
         });
     }
   };

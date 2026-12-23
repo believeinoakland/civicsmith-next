@@ -315,8 +315,7 @@ export const templateFields = Object.freeze([
   "authored_by",
   "contributors",
   "reviews",
-  "approved_by",
-  "approved_at",
+  "sources",
   "basis",
 ]);
 // canon:r6728c — Every evidence scale shares one A to D scale: A easiest for someone else to check, D a person's word alone

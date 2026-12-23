@@ -36,6 +36,7 @@ const tpl: any = (over = {}) => ({
     {
       reviewer: "D. Reviewer",
       kind: "professional",
+      version: 1,
       organisation: "Law Centre",
       credential: "attorney",
       scope: "the whole text",
@@ -43,6 +44,7 @@ const tpl: any = (over = {}) => ({
       at: "2026-08-30",
     },
   ],
+  sources: [{ citation: "Sample Code § 1", basis: "2026-08-01 Sample Code § 1" }],
   basis: "entry k00921",
   ...over,
 });
@@ -1991,6 +1993,7 @@ test("The first profile's action sections: the product's earlier action kinds, t
     "litigation_support",
     "request_for_comment",
     "other",
+    "thanks",
   ];
 
   assert.deepEqual(
@@ -2010,6 +2013,7 @@ test("The first profile's action sections: the product's earlier action kinds, t
     litigation_support: undefined,
     request_for_comment: undefined,
     other: undefined,
+    thanks: 1,
   });
   // A ruling's basis names the entry recording it.
   // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
@@ -2667,8 +2671,6 @@ test("The test profile supplies law levels, oversight, a Tier 2 advisory, eviden
   );
   assert.ok(f.counterparties.filter((c: any) => c.oversight !== true).every((c: any) => c.oversight === undefined));
 
-  assert.ok(f.action_kinds.every((k: any) => k.evidence === undefined));
-
   for (const c of f.counterparties.filter((x: any) => x.oversight)) assert.equal(c.basis, "NOT_YET_REREAD", c.role);
 });
 
@@ -3116,7 +3118,7 @@ const tz: any = (p: any) => p.time_zone;
 const clerkHours: any = (p: any) => p.counterparties[0].hours;
 const venueHours: any = (p: any) => p.action_kinds[0].venue.hours;
 
-test("A template carries its whole attribution: {id, version, use, text, notes, authored_by, contributors, reviews, approved_by, approved_at, basis}", () => {
+test("A template carries its whole attribution: {id, version, use, text, notes, authored_by, contributors, reviews, sources, basis}, with who approved it and when, or neither", () => {
   assert.ok(validate(sample()).ok);
   const T = "action_kinds[0].template";
 
@@ -3141,8 +3143,7 @@ test("A template carries its whole attribution: {id, version, use, text, notes, 
     "authored_by",
     "contributors",
     "reviews",
-    "approved_by",
-    "approved_at",
+    "sources",
     "basis",
   ] as any[]) {
     const r = breakIt((p: any) => {
@@ -3193,12 +3194,34 @@ test("A template carries its whole attribution: {id, version, use, text, notes, 
     { notes: "" },
     { contributors: [] },
     { reviews: [] },
+    { version: 3, reviews: [{ ...tpl().reviews[0], version: 2 }] },
   ] as any[])
     assert.ok(
       breakIt((p: any) => {
         Object.assign(p.action_kinds[0].template, good);
       }).ok,
       JSON.stringify(good),
+    );
+
+  assert.ok(
+    breakIt((p: any) => {
+      const t = p.action_kinds[0].template;
+      Object.assign(t, { authored_by: "Civicsmith", contributors: [], reviews: [] });
+      delete t.approved_by;
+      delete t.approved_at;
+    }).ok,
+    "one that no person wrote, reviewed or approved is taken",
+  );
+  for (const [gone, left] of [
+    ["approved_by", "approved_at"],
+    ["approved_at", "approved_by"],
+  ] as any[])
+    assert.deepEqual(
+      breakIt((p: any) => {
+        delete p.action_kinds[0].template[gone];
+      }).errors,
+      [{ path: `${T}.${gone}`, code: "template_unattributed" }],
+      `${left} alone`,
     );
 
   assert.ok(
@@ -3227,7 +3250,7 @@ test("A template carries its whole attribution: {id, version, use, text, notes, 
   );
 
   const firstReview = `${T}.reviews[0]`;
-  for (const f of ["reviewer", "kind", "scope", "outcome", "at"] as any[])
+  for (const f of ["reviewer", "kind", "version", "scope", "outcome", "at"] as any[])
     assert.ok(
       hasError(
         breakIt((p: any) => {
@@ -3245,7 +3268,7 @@ test("A template carries its whole attribution: {id, version, use, text, notes, 
       }).ok,
       f,
     );
-  for (const kind of ["member", "professional"] as any[])
+  for (const kind of ["member", "professional", "lawyer"] as any[])
     assert.ok(
       breakIt((p: any) => {
         p.action_kinds[0].template.reviews[0].kind = kind;
@@ -3261,6 +3284,9 @@ test("A template carries its whole attribution: {id, version, use, text, notes, 
     );
   for (const [f, bad] of [
     ["kind", "peer"],
+    ["version", 0],
+    ["version", "1"],
+    ["version", 2],
     ["outcome", "approved"],
     ["at", "yesterday"],
     ["reviewer", ""],
@@ -3343,7 +3369,7 @@ test("A template carries its whole attribution: {id, version, use, text, notes, 
   const all: any = breakIt((p: any) => {
     p.action_kinds[0].template = { id: "x", use: "fax" };
   });
-  assert.ok(all.errors.filter((e: any) => e.code === "template_unattributed").length === 9);
+  assert.ok(all.errors.filter((e: any) => e.code === "template_unattributed").length === 8);
   assert.ok(hasError(all, "value_invalid", `${T}.id`) && hasError(all, "value_invalid", `${T}.use`));
 
   const k: any = combine([sample()]).view.action_kinds.find((x: any) => x.kind === "records_request");
@@ -3992,7 +4018,7 @@ test("The test profile supplies templates, hours, zones and holidays; the first 
       validate({ ...t, action_kinds: [k] }).errors.every((e: any) => !e.path.includes("template")),
       k.kind,
     );
-    assert.ok(k.template.reviews.length && k.template.authored_by !== k.template.approved_by, k.kind);
+    assert.ok(k.template.sources.length && k.template.authored_by !== k.template.approved_by, k.kind);
   }
 
   assert.ok(t.time_zone && t.time_zone.value);
