@@ -5,8 +5,10 @@ import { NS_TEAM, timestampInstant, verifySshsig } from "@civicsmith/found-signa
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { cutReceiptAddress, type Observation, type Receipt } from "@civicsmith/kernel-provenance";
+import * as kernelStore from "@civicsmith/kernel-store";
 import { askHold, parseStoreName, purge, read, registerHoldCheck, sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   type ArchiveSaveChoice,
   type Attestations,
@@ -685,6 +687,38 @@ export const Cases = casesObject({
     assert.deepEqual(w.net.sent, []);
     assert.equal(await armAttestations(w.fetching), null);
   },
+
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "a copy put back gives no number of an asking or an attempt again, though the newest was purged, and a place kept goes on":
+    async (state) => {
+      const { w: old, ann } = await begun(state);
+      old.net.on(PAGE, { body: "x" });
+      value(await fetchAddress(old.fetching, ann, named(), bounds()));
+      const { next: place } = attemptsAfter(old.fetching, null, 100);
+      const [kept, purged] = ["minutes", "agenda"].map((bytes) => old.capture(ann, bytes, direct(ann)));
+      await atWake(old);
+      const numbers = (w: World) =>
+        value(read(w.start.store, sql`SELECT attestation, document FROM ${table("attestation")}`));
+      const last = Math.max(...numbers(old).map(({ attestation }) => Number(attestation)));
+      value(registerHoldCheck(old.store, async () => false));
+      const team = value(parseStoreName("oakland-team"));
+      value(await purge(old.store, team, { form: "bundle", bundle: purged?.document as Id<string> }));
+      const highest = Math.max(...numbers(old).map(({ attestation }) => Number(attestation)));
+      assert.ok(highest < last, "the newest asking was the purged document's");
+
+      const copy = takeCopy(kernelStore, state, old.store, FETCH_PACKAGE.name);
+      await state.storage.deleteAll();
+      const { w, ann: again } = await begun(state);
+      putBack(kernelStore, w.store, FETCH_PACKAGE.name, copy);
+      assert.equal(standing(w, again, kept?.capture as Sha256Hex).coAttested, true);
+      const later = w.capture(again, "a letter", direct(again));
+      await atWake(w);
+      const given = numbers(w).filter(({ document }) => document === later.document);
+      assert.ok(given.length > 0 && given.every(({ attestation }) => Number(attestation) > last));
+      w.net.on(PAGE, { body: "x" });
+      value(await fetchAddress(w.fetching, again, named(), bounds()));
+      assert.ok(attemptsAfter(w.fetching, place, 100).attempts.some(({ address }) => address === PAGE));
+    },
 
   // ---- whose choice an archive save is ----
 

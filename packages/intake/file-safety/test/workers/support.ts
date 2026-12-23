@@ -230,11 +230,14 @@ export type Options = {
   readonly before?: (start: FileSafetyStart) => void;
   /** When it is started, for one made again over the same object: a restart. */
   readonly startedAt?: number;
+  /** Files kept apart from the others of the case, as those of a new copy are. */
+  readonly newFiles?: true;
 };
 export type World = Awaited<ReturnType<typeof world>>;
 
 /** The name the files of a case are kept under: every case of a file shares one bucket. */
-const filesName = (state: DurableObjectState) => value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
+const filesName = (state: DurableObjectState, newFiles?: true) =>
+  value(parseStoreName(`${newFiles ? "new" : "team"}-${state.id.toString().toLowerCase()}`));
 
 export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {
   const clock = keepTime(options.startedAt ?? START);
@@ -387,11 +390,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const catalog = createItemCatalog();
 
   const bucket = timeless(env.FILES);
-  const filesOf = filesName(state);
+  const filesOf = filesName(state, options.newFiles);
+  const captured = value(openFiles(bucket, filesOf, "captured"));
   const capturing = value(
     startCapture({
       store: stores.capture,
-      files: value(openFiles(bucket, filesOf, "captured")),
+      files: captured,
       derived: value(openFiles(bucket, filesOf, "derived", CAPTURE_PACKAGE.name)),
       ops: holds.capture,
       record: captureHold,
@@ -585,6 +589,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     start,
     safety,
     capturing,
+    captured,
+    scheduler,
     derived,
     as,
     ask,
