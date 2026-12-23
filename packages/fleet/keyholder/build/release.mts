@@ -4,7 +4,7 @@
 // it writes the release to the folder named and prints its digest, or says what was found and fails.
 
 import { createHash } from "node:crypto";
-import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { imageSources } from "@civicsmith/fleet-provider-programs";
@@ -100,15 +100,21 @@ const MACHINE = join(PACKAGE, "src/machine.ts");
 const digest = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 const json = (value: unknown): Uint8Array => new TextEncoder().encode(`${JSON.stringify(value, null, 2)}\n`);
 
-/** Every file of the images' sources, by its place in the package that has them. */
+/** Every file of the images' sources, by its place in the package that has them. Anything else there, as a link, stops
+ *  the build: passed over, it would be missing from the image with nobody told. */
 async function imageFiles(): Promise<[string, Uint8Array][]> {
   const from = dirname(fileURLToPath(import.meta.resolve("@civicsmith/fleet-provider-programs")));
   const places: string[] = [];
   for (const source of imageSources) {
-    if ((await stat(join(from, source))).isFile()) places.push(source);
-    else
-      for (const each of await readdir(join(from, source), { recursive: true, withFileTypes: true }))
-        if (each.isFile()) places.push(join(each.parentPath, each.name).slice(from.length + 1));
+    if ((await lstat(join(from, source))).isFile()) {
+      places.push(source);
+      continue;
+    }
+    for (const each of await readdir(join(from, source), { recursive: true, withFileTypes: true })) {
+      const place = join(each.parentPath, each.name).slice(from.length + 1);
+      if (each.isFile()) places.push(place);
+      else if (!each.isDirectory()) throw new Error(`neither a file nor a folder: ${place}`);
+    }
   }
   return Promise.all(places.map(async (place) => [place, await readFile(join(from, place))] as [string, Uint8Array]));
 }
