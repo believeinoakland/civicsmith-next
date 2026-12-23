@@ -226,6 +226,7 @@ export class Publisher {
       publishedAt: PUBLISHED,
       delivered: "by_signer",
       takenBack: null,
+      copyDeleted: null,
       says: { text, entry: doc, signature: await sign(key, NS_DOCKET, statement.bytes) },
     } as unknown as PublishedEntry;
     this.entries.push(placed);

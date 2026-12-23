@@ -88,6 +88,7 @@ async function judged(one: PublishedEntry, before: PublishedEntry | null, of: Im
 const FINAL: readonly string[] = [
   "withdrawal",
   "deletion",
+  "copy_deletion",
   "court_order",
   "standing_granted",
   "standing_withdrawn",

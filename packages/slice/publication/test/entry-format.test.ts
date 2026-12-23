@@ -63,6 +63,9 @@ const BODIES: { readonly [K in EntryBody["kind"]]: readonly Extract<EntryBody, {
       reason: "A judge ordered it",
     },
   ],
+  copy_deletion: [
+    { kind: "copy_deletion", ...listed, entry: 2, ground: { is: "unlawful_to_hold" }, reason: "It showed a child" },
+  ],
   standing_granted: [{ kind: "standing_granted", ...listed, holder: "Bo Chen", reason: "It is about his berth" }],
   standing_withdrawn: [{ kind: "standing_withdrawn", ...listed, grant: 1, reason: "The berth is gone" }],
   take_back: [{ kind: "take_back", ...listed, entry: 1, reason: "It was a slip" }],

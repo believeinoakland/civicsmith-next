@@ -392,6 +392,28 @@ export const ACTS = {
   ],
   ask_for_judgments: ["Ask to have these compared", "Members see your request among the work to be done."],
   ask_for_respects: ["Ask how these may differ", "Members see your request among the work to be done."],
+  ask_for_responses: [
+    "Ask for responses to be looked for",
+    "Members see your request among the work to be done. The assistant may do it if a member hands it over.",
+  ],
+  decline_filing: ["Decline to list this", "It stays in your team's record, with your reason, and is not published."],
+  file_to_docket: [
+    "File on this case's docket",
+    "Every member who may see the document sees it. It is public only once an owner of the project lists it.",
+  ],
+  mark_pressure: ["Mark as pressure on your team", "The mark is seen by members and never published."],
+  restate_filing: ["Change what is said of this", "What was said before stays in the record."],
+  send_to_docket: [
+    "Send your response",
+    "It goes to this team's inbox, where its members read it. It is on the docket only once the team lists it.",
+  ],
+  set_claim_aside: [
+    "Say that this is no response of theirs",
+    "It leaves the inbox without being filed, and your reason is kept.",
+  ],
+  suggest_response: ["Suggest this response", "It waits until a member decides."],
+  take_back_filing: ["Take back", "It stays in the record, marked as taken back, and is no longer to be listed."],
+  take_up_response: ["File this response", "It is filed on the case's docket as your own act."],
   conclude_candidate: ["Settle this", "The question is concluded with what the contradiction turned out to be."],
   dismiss_lead: ["Dismiss", "These two are not raised again unless a member reopens it."],
   explore_respect: ["Look into whether they differ in this", "A question is opened for it."],
@@ -937,6 +959,27 @@ export const WARNED_ACTS = {
   begin_export: [
     "Take a copy of the record",
     "Everything your team holds leaves its Civicsmith with whoever takes the copy. Every administrator is told.",
+  ],
+  delete_for_cause: [
+    "Delete for cause",
+    "Nobody can read it any more, and its files are destroyed. Its number and a public entry with your reason stay. Copies that others have made are not reached. This can never be undone.",
+  ],
+  enter_court_order: [
+    "Enter this court order",
+    "What the order names is withheld from every reader at once, in each case that carries it, and each says which order did it. Only a later order ends it. This can never be undone.",
+  ],
+  expunge_from_docket: [
+    "Remove these words for good",
+    "They are destroyed in your team's record. What is published stays as it is. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
+  place_entry: [
+    "Publish on the docket",
+    "Everyone can read it from now on, signed with your key. If it carries a document, look in it first for somebody's home address: it is published as it stands. A later entry can take this one back, and what was read can't be called back.",
+  ],
+  set_response_aside: ["Set aside", "The suggestion ends for good. This can never be undone."],
+  withdraw_editions: [
+    "Withdraw",
+    "Your team no longer stands behind these editions, for the reason you publish. They stay readable, marked as withdrawn. This can never be undone.",
   ],
   expunge_follow_words: [
     "Remove these words for good",

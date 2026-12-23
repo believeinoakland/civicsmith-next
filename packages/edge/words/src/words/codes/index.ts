@@ -119,6 +119,7 @@ import {
   contradictionWeight,
 } from "./slice-contradiction.ts";
 import { determinations } from "./slice-determinations.ts";
+import { docket, docketPressureKind } from "./slice-docket.ts";
 import { exported, exportedUnmet } from "./slice-export.ts";
 import { filings, filingsBlankFilledFrom, filingsFaceLineLine, filingsUnmet } from "./slice-filings.ts";
 import {
@@ -302,6 +303,8 @@ export const VOCABULARIES = {
   "contradiction.side-mark.mark": contradictionSideMarkMark,
   "contradiction.candidate-act.did": contradictionCandidateActDid,
   determinations,
+  docket,
+  "docket.pressure-kind": docketPressureKind,
   export: exported,
   filings,
   "filings.blank-filled.from": filingsBlankFilledFrom,

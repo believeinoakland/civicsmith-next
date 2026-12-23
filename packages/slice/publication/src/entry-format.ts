@@ -129,6 +129,7 @@ const body: Shape<EntryBody> = tagged<EntryBody, "kind">("kind", {
   }),
   withdrawal: object({ kind: word("withdrawal"), ...listed, reason: text }),
   deletion: object({ kind: word("deletion"), ...listed, ground, reason: text }),
+  copy_deletion: object({ kind: word("copy_deletion"), ...listed, entry: ordinal, ground, reason: text }),
   standing_granted: object({ kind: word("standing_granted"), ...listed, holder: text, reason: text }),
   standing_withdrawn: object({ kind: word("standing_withdrawn"), ...listed, grant: ordinal, reason: text }),
   take_back: object({ kind: word("take_back"), ...listed, entry: ordinal, reason: text }),
@@ -155,6 +156,7 @@ const fields: Shape<Omit<DocketEntry, never>> = object<{ readonly [K in keyof Do
 function misjoined({ entry, previous, edition, body }: DocketEntry): string | null {
   if ((entry === 1) !== (previous === null)) return "previous";
   if (typeof edition !== "number" && body.kind !== "withdrawal" && body.kind !== "court_order") return "edition";
+  if (body.kind === "copy_deletion" && body.entry >= entry) return "body.entry";
   // A newer edition is newer than the one its entry is about.
   return body.kind === "new_edition" && typeof edition === "number" && body.newer <= edition ? "body.newer" : null;
 }
