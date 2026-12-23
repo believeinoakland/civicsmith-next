@@ -30,7 +30,7 @@ import {
 import type { ArrivalUnknown, PaidMark, Sources } from "../contract.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { add, idOf, runIn, SourcesState } from "./state.ts";
-import { CONSENT_EVIDENCE, DETAIL, GIVER, ITEM, PAID, REMOVED } from "./tables.ts";
+import { CONSENT_EVIDENCE, DETAIL, GENUINE, GIVER, ITEM, PAID, REMOVED } from "./tables.ts";
 import { bit, isSet, msOf, within } from "./values.ts";
 import { seesHeld } from "./view.ts";
 
@@ -138,8 +138,8 @@ type Cutting = {
   readonly hold: HoldAnswer;
 };
 
-/** Cuts the address where a member gave it here, as evidence, a public citation or a reason, and nothing more. A
- *  sentence of theirs that holds it stays. */
+/** Cuts the address where a member gave it here, as evidence, a public citation, a reason or what shows a document
+ *  genuine, and nothing more. A sentence of theirs that holds it stays. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 function cutCited(cutting: Cutting, address: string, kept: string): void {
   const { state, tx } = cutting;
@@ -170,6 +170,14 @@ function cutCited(cutting: Cutting, address: string, kept: string): void {
   }
   for (const row of runIn(tx, sql`SELECT item, act_reason FROM ${ITEM} WHERE instr(act_reason, ${address}) > 0`))
     if (isIt(row.act_reason)) runIn(tx, sql`UPDATE ${ITEM} SET act_reason = ${kept} WHERE item = ${String(row.item)}`);
+  for (const row of runIn(
+    tx,
+    sql`SELECT seq, who, how, reason FROM ${GENUINE} WHERE instr(who, ${address}) > 0 OR instr(how, ${address}) > 0 OR instr(reason, ${address}) > 0`,
+  ))
+    runIn(
+      tx,
+      sql`UPDATE ${GENUINE} SET who = ${cut(row.who)}, how = ${cut(row.how)}, reason = ${cut(row.reason)} WHERE seq = ${Number(row.seq)}`,
+    );
   for (const row of runIn(tx, sql`SELECT position, reason FROM ${REMOVED} WHERE instr(reason, ${address}) > 0`))
     if (isIt(row.reason))
       runIn(tx, sql`UPDATE ${REMOVED} SET reason = ${kept} WHERE position = ${Number(row.position)}`);

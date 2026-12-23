@@ -31,9 +31,11 @@ import * as consent from "./consent.ts";
 import { consumersOf } from "./consumers.ts";
 import * as D from "./declare.ts";
 import * as disclose from "./disclose.ts";
+import * as genuine from "./genuine.ts";
 import * as givers from "./givers.ts";
 import { sourceTold } from "./history.ts";
 import * as inbox from "./inbox.ts";
+import { sayKnowsSource } from "./knowing.ts";
 import { producerOf } from "./notices.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pageAfter } from "./pages.ts";
@@ -226,6 +228,21 @@ function provide(state: SourcesState): ProvideCode | null {
   op(D.sourcesOf, SESSION, null, (ctx, { document }) => givers.sourcesOf(state, ctx, document));
   op(D.giversStated, SESSION, null, (ctx, { document, after, limit }) =>
     givers.giversStated(state, ctx, document, after, limit),
+  );
+  op(
+    D.sayKnowsSource,
+    ON_SOURCE,
+    ({ source }) => source,
+    (ctx, { source, knows }) => accept(sayKnowsSource(state, ctx, source, knows)),
+  );
+  op(
+    D.recordShownGenuine,
+    ON_DOCUMENT,
+    ({ document }) => document,
+    (ctx, given) => genuine.recordShownGenuine(state, ctx, given),
+  );
+  op(D.shownGenuineStated, SESSION, null, (ctx, { document, after, limit }) =>
+    genuine.shownGenuineStated(state, ctx, document, after, limit),
   );
   op(
     D.recordDisclosure,

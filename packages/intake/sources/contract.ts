@@ -110,14 +110,18 @@ import {
   recordConsent as recordConsentImpl,
   recordDisclosure as recordDisclosureImpl,
   recordGiver as recordGiverImpl,
+  recordShownGenuine as recordShownGenuineImpl,
   recordWithdrawal as recordWithdrawalImpl,
   returnItem as returnItemImpl,
   SOURCES_PACKAGE as SOURCES_PACKAGEImpl,
+  sayKnowsSource as sayKnowsSourceImpl,
   setGatekeeper as setGatekeeperImpl,
+  shownGenuineStated as shownGenuineStatedImpl,
   source as sourceImpl,
   sourcesOf as sourcesOfImpl,
 } from "./src/declare.ts";
 import { DETAIL_MAX as DETAIL_MAXImpl } from "./src/disclose.ts";
+import { isShownGenuine as isShownGenuineImpl } from "./src/genuine.ts";
 import {
   DISCARDS_KEPT_DAYS as DISCARDS_KEPT_DAYSImpl,
   fileItem as fileItemImpl,
@@ -197,8 +201,8 @@ export type SecretKeyMalformed = "secret_key_malformed";
  *  `sources-clear` clears what was discarded (`DISCARDS_KEPT_DAYS`), each batch inside `kernel/store`'s `askHold` of
  *  the whole store and only where that answers that no hold stands, so that while one does, or none can be asked about,
  *  nothing discarded is cleared; takes from an item whose document is gone (`intake/capture`'s `documentsGone`)
- *  everything its sender gave; drops the fingerprints of senders that no bound still counts; and drops each waiting
- *  file that no item holds. Two items may hold the same bytes, so a file is dropped only when the last of them has let
+ *  everything its sender gave, and removes all that was said to show that document genuine; drops the fingerprints of
+ *  senders that no bound still counts; and drops each waiting file that no item holds. Two items may hold the same bytes, so a file is dropped only when the last of them has let
  *  it go. A file is named in this package's own rows before it is put, so one put for an item that was then refused, or
  *  never written, is found and dropped, and one that could not be dropped is tried again at every run. `sources-tell`
  *  flags what cites a source's documents for re-evaluation (`SourceRung`). `sources-gatekeeper` does what `Gatekeeper`
@@ -833,7 +837,9 @@ export type SourceEntry = {
 
 /** A source, as the call may see it: its id; its pseudonym, `null` where it presented no secret; how far it is known,
  *  and the entries that rests on; the audiences a consent to show the pseudonym stands for; its history, oldest first,
- *  as far as the call sees it; and whether a withdrawal of theirs that the call sees waits in the inbox. */
+ *  as far as the call sees it; whether a withdrawal of theirs that the call sees waits in the inbox; and whether the
+ *  caller has said that they know who the source is (`sayKnowsSource`), `null` where they haven't said. That another
+ *  member has said so isn't told: who knows a source is who could be made to name them. */
 // canon:gd690k — A source is held as a dated, attributed history of disclosures
 // canon:k6sc1p — A source's identity is a ladder
 // canon:6yvt2d — A source
@@ -846,6 +852,7 @@ export type Source = {
   readonly pseudonymConsented: readonly Audience[];
   readonly history: readonly SourceEntry[];
   readonly withdrawalWaiting: boolean;
+  readonly known: boolean | null;
 };
 
 /** Takes a source, and answers it. It tells no detail (`readDetail`). There is no list of the sources a team has: one
@@ -967,6 +974,79 @@ export const giversStated: Op<
   ArgumentsMalformed | NotASession | DocumentUnknown | PositionMalformed,
   "look"
 > = giversStatedImpl;
+
+// ---- what stands behind a source and their document ----
+
+/** Takes a source and whether the caller knows who they are, and records the caller's own word on it, answering it. A
+ *  published case that withholds the source says which member knows and vouches for them, credited as that member
+ *  chooses; one who opened a letter nobody signed says that they don't know. Their latest word governs, and none is
+ *  removed. It is asked in no words, so that nothing here says how they know. It is no entry of the source's history and
+ *  changes nothing of how far they are known (`SourceRung`): that a member learned a name is recorded by
+ *  `recordDisclosure`, and never read as their word for the source. Nobody says it for another. Admitted to a session of
+ *  a member who holds contribute and may see the source. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+// canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
+export const sayKnowsSource: Op<
+  { readonly source: string; readonly knows: boolean },
+  { readonly source: SourceId; readonly knows: boolean; readonly at: Instant },
+  ArgumentsMalformed | NotASession | CapabilityMissing | SourceUnknown,
+  "authored"
+> = sayKnowsSourceImpl;
+
+/** What shows, independently of the source and of the team, that a document is genuine: the office that issued it, a
+ *  copy from a public source, or something else; which one, by name or address; and how it shows it. That the document
+ *  looks right, or that whoever handed it over says so, shows nothing. Whether what is said is independent no code can
+ *  judge. A published case that withholds the document's source states it as it stands here, so it says nothing of who
+ *  they are. */
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+export type ShownGenuine = {
+  readonly by: "issuer" | "public_copy" | "other";
+  readonly who: string;
+  readonly how: string;
+};
+
+/** One statement of what shows a document genuine, `null` where nothing does, or no longer: and who said so, when, and
+ *  why. The reason stays with the team. */
+export type GenuineStated = {
+  readonly shown: ShownGenuine | null;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: string;
+};
+
+/** Takes a document, what shows it genuine, or `null` to say that nothing does, and a reason, and records it, answering
+ *  the statement. The latest governs. It is of that document alone: of another copy of the same bytes, of a file cut
+ *  from it and of a redacted copy it is said again, by a member who judges that it holds there too. It is recorded
+ *  whoever the source is and may be before any case is thought of. Admitted to a session of a member who holds
+ *  contribute and may see the document. */
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+// canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
+export const recordShownGenuine: Op<
+  { readonly document: string; readonly shown: ShownGenuine | null; readonly reason: string },
+  GenuineStated,
+  ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | WordsMalformed,
+  "authored"
+> = recordShownGenuineImpl;
+
+/** Takes a document, a position (or `null`) and a limit, and answers every statement of what shows it genuine, newest
+ *  first, so that the first governs; none where nobody has said. Admitted to a member's session. */
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+export const shownGenuineStated: Op<
+  { readonly document: string; readonly after: string | null; readonly limit: number },
+  CapturePage<GenuineStated>,
+  ArgumentsMalformed | NotASession | DocumentUnknown | PositionMalformed,
+  "look"
+> = shownGenuineStatedImpl;
+
+/** Takes the handle, a call's context and a document, and returns whether something is recorded that shows it genuine,
+ *  or refuses one the call may not see. Beside `restsOf` it is all that a grade needs; it gives no member's words, and
+ *  so answers a call of any class, the assistant's too. */
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+export const isShownGenuine: (
+  sources: Sources,
+  ctx: CallContext,
+  document: Id<string>,
+) => Outcome<boolean, DocumentUnknown> = isShownGenuineImpl;
 
 // ---- what becomes known of a source ----
 
@@ -1386,7 +1466,10 @@ export type WithheldReason = "nothing_allows_naming";
 
 /** One source behind a document, for the package that publishes: the source; the receipts of the knocks by which this
  *  document came from them, each as its fingerprint and the day it came in, by UTC, `YYYY-MM-DD`, none for a source who
- *  came another way; what may be shown of them; and why their name is withheld, `null` where it is not. One that shows
+ *  came another way; what may be shown of them; why their name is withheld, `null` where it is not; and each member
+ *  who has said whether they know who the source is, with their latest word (`sayKnowsSource`). Whoever isn't there
+ *  hasn't said, and no one is taken to know for having recorded something of the source. Who they are is for that
+ *  package to ask them and to credit them by: it is told to no other member, and in a case only as each chooses. One that shows
  *  nothing is "an unnamed source", with a receipt's fingerprint and day, which are kept though the knock's file is
  *  expunged. The time is given to no package that publishes: it can point to who was at work, or whose network was
  *  used. The source has it on their own receipt. Withholding it hides the hour from a case's readers, and not from
@@ -1402,6 +1485,8 @@ export type SourceTold = {
   readonly receipts: readonly { readonly fingerprint: Sha256Hex; readonly day: string }[];
   readonly shown: readonly Shown[];
   readonly withheld: WithheldReason | null;
+  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+  readonly said: readonly { readonly by: Actor; readonly knows: boolean }[];
 };
 
 /** Which of a document's trusted timestamps may be shown to an audience without telling the hour at which someone who
@@ -1422,7 +1507,8 @@ export type SourceTold = {
 export type TimestampsShown = "any" | "day_end" | { readonly since: Instant };
 
 /** What may be told of who gave a document, for an audience: what it stands on; each source of it, none where it stands
- *  on `no_source`; and which of its timestamps may be shown. Whether evidence is independent is `sameGiver`'s to say.
+ *  on `no_source`; which of its timestamps may be shown; and what shows it genuine, `null` where nobody has said that
+ *  anything does. Whether evidence is independent is `sameGiver`'s to say.
  *  What a document's own words, its name, its note or its custody tell of a source, and what else in a case tells the
  *  hour, is not judged here. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
@@ -1431,6 +1517,8 @@ export type Attribution = {
   readonly rests: Rests;
   readonly sources: readonly SourceTold[];
   readonly timestamps: TimestampsShown;
+  // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+  readonly genuine: ShownGenuine | null;
 };
 
 /** Takes the handle, the context of a member's session, a document and an audience, and returns what may be told of who
@@ -1483,8 +1571,8 @@ export const withdrawalsWaiting: (sources: Sources, documents: readonly Id<strin
 export type SourceFeedPosition = Branded<number, "SourceFeedPosition">;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the documents for which
- *  what may be told of who gave them may have changed, each time it may have, in order, with the position to read on
- *  from, for the packages that keep a case still to be published. It says neither what changed nor which source. What
+ *  what `attributionOf` answers may have changed, each time it may have, in order, with the position to read on from, for
+ *  the packages that keep a case still to be published. It says neither what changed nor which source. What
  *  follows from another arrival of bytes held already, from limiting or opening a document that a detail was learned
  *  from, and what a change makes of the documents made from one, is said at the consumer's next run (`sources-tell`),
  *  so `attributionOf` is asked again before a case is signed or published.
@@ -1526,7 +1614,8 @@ export type PaidMark = {
  *
  *  In the same commit the address is cut back to where its path ends, or to the one given, in every place that kept it
  *  for them or for whoever was signed in, with what was observed of those fetches (`intake/capture`'s
- *  `cutPaidAddress`), and where a member gave it here as evidence, a citation or a reason and wrote nothing more. It
+ *  `cutPaidAddress`), and where a member gave it here as evidence, a citation, a reason or what shows a document
+ *  genuine, and wrote nothing more. It
  *  stays whole only where another captured it as a public page. The screen shows the member the path that stays, before
  *  and after, and says that the rest is destroyed. A mark made again may cut it further; one taken back brings nothing
  *  back. What was searched for is not asked, and is not to be written: so no reason is taken but the service.

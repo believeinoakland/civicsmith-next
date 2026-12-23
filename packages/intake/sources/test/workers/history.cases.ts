@@ -12,6 +12,7 @@ import {
   recordDisclosure,
   recordWithdrawal,
   type SourceEntry,
+  sayKnowsSource,
   source,
   sourceReader,
 } from "../../contract.ts";
@@ -397,6 +398,17 @@ export const Cases = casesObject({
     assert.deepEqual([...one.items, ...rest.items], all);
     assert.equal(rest.next, null);
     refusedWith(await w.ask("cy", givenBy, { source: who, after: "3", limit: 1 }), "position_malformed");
+  },
+
+  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+  "a source whom a member only said they know is held still once their knock was cleared": async (state, env) => {
+    const w = await world(state, env);
+    const { receipt } = await w.knocked("one");
+    const who = await w.sourceBy(receipt);
+    await w.done("ann", sayKnowsSource, { source: who, knows: true });
+    await w.done("bo", discardItems, { items: [receipt], reason: "nothing in it" });
+    await w.wait(8 * DAY);
+    assert.deepEqual([(await told(w, "ann", who)).known, (await told(w, "cy", who)).known], [true, null]);
   },
 
   "a source whose only knock was cleared is still seen where they can come back, and gone where nothing is left":

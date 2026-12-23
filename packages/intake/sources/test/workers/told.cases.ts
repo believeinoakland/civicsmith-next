@@ -7,14 +7,18 @@ import {
   attributionsChanged,
   type EntryId,
   giversStated,
+  isShownGenuine,
   mayBeShown,
   recordAnswer,
   recordConsent,
   recordDisclosure,
   recordGiver,
+  recordShownGenuine,
   recordWithdrawal,
   restsOf,
   sameGiver,
+  sayKnowsSource,
+  shownGenuineStated,
   source,
   withdrawalsWaiting,
 } from "../../contract.ts";
@@ -167,8 +171,9 @@ export const Cases = casesObject({
       receipts: [{ fingerprint, day: "2026-12-22" }],
       shown: [],
       withheld: "nothing_allows_naming",
+      said: [],
     };
-    const withheld = { rests: "withheld", sources: [told], timestamps: "day_end" };
+    const withheld = { rests: "withheld", sources: [told], timestamps: "day_end", genuine: null };
     assert.deepEqual(await w.attribution(document), withheld);
     assert.equal(JSON.stringify(withheld).includes(receipt), false);
     const { entry } = await w.disclosed("ann", one);
@@ -187,8 +192,75 @@ export const Cases = casesObject({
         },
       ],
       timestamps: "any",
+      genuine: null,
     });
   },
+
+  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+  "each member's own latest word on whether they know a source is given to who publishes, and to no other member":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { receipt } = await w.knocked("a memo");
+      const one = await w.sourceBy(receipt);
+      const document = await w.pulled("ann", receipt);
+      const saidOf = async () => (await w.attribution(document)).sources.map(({ said }) => said);
+      const known = async (who: CallerName) => (await w.done(who, source, { source: one })).known;
+      // To have recorded something of the source is not to have said that one knows them.
+      await w.disclosed("ann", one, { knownTo: "member" });
+      const { rung } = await w.done("cy", source, { source: one });
+      assert.deepEqual([await saidOf(), await known("ann")], [[[]], null]);
+      assert.deepEqual(await w.done("bo", sayKnowsSource, { source: one, knows: true }), {
+        source: one,
+        knows: true,
+        at: at(w.clock.now()),
+      });
+      await w.done("ann", sayKnowsSource, { source: one, knows: false });
+      const both = (bo: boolean) => [
+        [
+          { by: "ann", knows: false },
+          { by: "bo", knows: bo },
+        ],
+      ];
+      assert.deepEqual(await saidOf(), both(true));
+      assert.deepEqual([await known("ann"), await known("bo"), await known("cy")], [false, true, null]);
+      const seen = await w.done("cy", source, { source: one });
+      assert.deepEqual([seen.rung, seen.history.length], [rung, 1]);
+      await w.done("bo", sayKnowsSource, { source: one, knows: false });
+      assert.deepEqual(await saidOf(), both(false));
+      // Whoever has said it sees the source still, though nothing they may see came from it.
+      await w.limited("ann", document, [TIPS]);
+      assert.equal(await known("bo"), false);
+      refusedWith(await w.ask("cy", source, { source: one }), "source_unknown");
+    },
+
+  // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+  // canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
+  "what shows a document genuine is told whole to members and to who publishes, and that it is so to every class":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.pulled("ann", (await w.knocked("a memo")).receipt, [TIPS]);
+      const copy = await w.redacted("ann", document, "a me");
+      const isShown = async (who: Parameters<typeof w.as>[0], of = document) =>
+        isShownGenuine(w.sources, await w.as(who), id(of));
+      const statements = async (limit = 9, after: string | null = null) =>
+        w.done("ann", shownGenuineStated, { document, after, limit });
+      assert.deepEqual([value(await isShown("ann")), (await statements()).items], [false, []]);
+      const shown = { by: "issuer", who: "the county clerk", how: "it sent the same letter when asked" } as const;
+      const first = await w.done("ann", recordShownGenuine, { document, shown, reason: "I asked the clerk" });
+      assert.deepEqual(first, { shown, by: "ann", at: at(w.clock.now()), reason: "I asked the clerk" });
+      assert.deepEqual((await w.attribution(document)).genuine, shown);
+      for (const who of ["run", "ann", "away"] as const) assert.equal(value(await isShown(who)), true, who);
+      refusedWith(await isShown("cy"), "document_unknown");
+      // It holds of that document alone, and not of what was made from it.
+      assert.deepEqual([value(await isShown("cy", copy)), (await w.attribution(copy)).genuine], [false, null]);
+      w.clock.advance(MINUTE);
+      const last = await w.done("ann", recordShownGenuine, { document, shown: null, reason: "It was another letter" });
+      assert.deepEqual([value(await isShown("ann")), (await w.attribution(document)).genuine], [false, null]);
+      const page = await statements(1);
+      assert.deepEqual(page.items, [last]);
+      assert.deepEqual(await statements(1, page.next), { items: [first], next: null });
+      refusedWith(await w.ask("ann", shownGenuineStated, { document, after: "2", limit: 1 }), "position_malformed");
+    },
 
   // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
   // canon:nwmb6j — Off-the-record material's grade reflects an unnamed source and its attestations, and never equals a named source's
@@ -407,6 +479,12 @@ export const Cases = casesObject({
     assert.deepEqual(await since(() => recorded(w)), both);
     const taken = { source: one, of: "everything", given: at(w.clock.now()), evidence: WORDS } as const;
     assert.deepEqual(await since(() => w.done("ann", recordWithdrawal, taken)), both);
+    const know = () => w.done("ann", sayKnowsSource, { source: one, knows: true });
+    assert.deepEqual([await since(know), await since(know)], [both, []]);
+    const shown = { by: "other", who: "a reader", how: "they hold the first print" } as const;
+    const say = (given: typeof shown | null) => () =>
+      w.done("ann", recordShownGenuine, { document: copy, shown: given, reason: "asked" });
+    assert.deepEqual([await since(say(null)), await since(say(shown)), await since(say(null))], [[], [copy], [copy]]);
     const letter = await w.bring("ann", "a letter");
     assert.deepEqual(await since(() => w.given("ann", letter, "no_one")), [letter]);
     assert.equal(attributionsChanged(w.sources, null, 1).changed.length, 1);

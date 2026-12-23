@@ -124,6 +124,21 @@ export const GIVER = table("giver", "append-only", ["statement"], (t) => [
   sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
 ]);
 
+/** Each member's word on whether they know who a source is; their latest governs. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+export const KNOWING = table("knowing", "append-only", ["statement"], (t) => [
+  sql`CREATE TABLE ${t} (statement TEXT NOT NULL UNIQUE, source TEXT NOT NULL, by_member TEXT NOT NULL, knows INTEGER NOT NULL, at TEXT NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
+]);
+
+/** Every statement of what shows a document genuine, the latest governing; `shown_by`, `who` and `how` are `null` where
+ *  nothing does. Its words tell of what the document holds, so they go when it does. */
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+export const GENUINE = table("genuine", "mutable", ["statement"], (t) => [
+  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, statement TEXT NOT NULL UNIQUE, document TEXT NOT NULL, shown_by TEXT, who TEXT, how TEXT, by_member TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+]);
+
 /** Each question made for a source to answer by their secret. */
 export const ASKED = table("asked", "append-only", ["ask"], (t) => [
   sql`CREATE TABLE ${t} (ask TEXT NOT NULL UNIQUE, source TEXT NOT NULL, asked_to TEXT NOT NULL, entry TEXT, by_member TEXT NOT NULL, at TEXT NOT NULL)`,
@@ -204,6 +219,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   READER,
   LEARNED_FROM,
   GIVER,
+  KNOWING,
+  GENUINE,
   ASKED,
   CONSENT,
   CONSENT_EVIDENCE,

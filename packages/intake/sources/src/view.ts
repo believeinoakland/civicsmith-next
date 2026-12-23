@@ -8,7 +8,7 @@ import { bundleHistory, heldAndVisible } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { SourceId, Sources } from "../contract.ts";
 import { idOf, SourcesState } from "./state.ts";
-import { CONSENT, CONTENT, DETAIL, ENTRY, GIVER, ITEM, LEARNED_FROM, READER, SOURCE } from "./tables.ts";
+import { CONSENT, CONTENT, DETAIL, ENTRY, GIVER, ITEM, KNOWING, LEARNED_FROM, READER, SOURCE } from "./tables.ts";
 import { isSet, textOrNull } from "./values.ts";
 
 /** Whether the call is a member's own signed-in session, the member active now. */
@@ -146,7 +146,7 @@ export class View {
       if (ctx === null || isSet(row.gave_openly)) return true;
       const by = ctx.caller;
       const named = state.row(
-        sql`SELECT 1 AS named FROM ${ENTRY} e WHERE e.source = ${source} AND (e.by_member = ${by} OR EXISTS (SELECT 1 FROM ${READER} r WHERE r.entry = e.entry AND r.member = ${by})) UNION ALL SELECT 1 FROM ${CONSENT} WHERE source = ${source} AND by_member = ${by} UNION ALL SELECT 1 FROM ${GIVER} WHERE source = ${source} AND by_member = ${by} LIMIT 1`,
+        sql`SELECT 1 AS named FROM ${ENTRY} e WHERE e.source = ${source} AND (e.by_member = ${by} OR EXISTS (SELECT 1 FROM ${READER} r WHERE r.entry = e.entry AND r.member = ${by})) UNION ALL SELECT 1 FROM ${CONSENT} WHERE source = ${source} AND by_member = ${by} UNION ALL SELECT 1 FROM ${GIVER} WHERE source = ${source} AND by_member = ${by} UNION ALL SELECT 1 FROM ${KNOWING} WHERE source = ${source} AND by_member = ${by} LIMIT 1`,
       );
       return named !== null || givenOf(state, source).some((given) => this.given(given));
     });

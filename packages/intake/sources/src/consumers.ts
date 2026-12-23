@@ -12,7 +12,21 @@ import { hasUnjudged, runGatekeeper, stopWaiting } from "./inbox.ts";
 import { must } from "./outcome.ts";
 import { itemsHolding, markRemoved, writeRemoval } from "./removing.ts";
 import { runIn, type SourcesState, setPlace } from "./state.ts";
-import { CONSENT, CONTENT, COUNTED, DETAIL, ENTRY, FILE, GIVER, ITEM, PUTTING, REMOVED, SOURCE } from "./tables.ts";
+import {
+  CONSENT,
+  CONTENT,
+  COUNTED,
+  DETAIL,
+  ENTRY,
+  FILE,
+  GENUINE,
+  GIVER,
+  ITEM,
+  KNOWING,
+  PUTTING,
+  REMOVED,
+  SOURCE,
+} from "./tables.ts";
 import { givenByThoseIn, hasTelling, runTelling, tell } from "./telling.ts";
 import { HOUR, MINUTE } from "./values.ts";
 
@@ -42,7 +56,8 @@ function clearsAt(state: SourcesState, now: number): number | null {
   return due.length === 0 ? null : Math.min(...due);
 }
 
-/** Takes from each item whose document is gone everything its sender gave. The act that removed the document asked the
+/** Takes from each item whose document is gone everything its sender gave, and removes what was said to show the document
+ *  genuine. The act that removed the document asked the
  *  litigation hold of it and left its tombstones; the item says the same of itself. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -66,6 +81,8 @@ function followGone(state: SourcesState): boolean {
           reason: null,
           capture: remains.waits,
         });
+      // Its words may tell what the document held.
+      runIn(tx, sql`DELETE FROM ${GENUINE} WHERE document = ${document}`);
       // What was public by that document is public by it no longer.
       tell(tx, [...new Set(givenByThoseIn(state, document))], false);
       setPlace(tx, "gone", position);
@@ -104,7 +121,7 @@ async function clearDiscards(state: SourcesState): Promise<boolean> {
 function outliveItem(tx: Transaction, source: string): void {
   const [left] = runIn(
     tx,
-    sql`SELECT 1 AS kept FROM ${SOURCE} s WHERE s.source = ${source} AND (s.digest IS NOT NULL OR EXISTS (SELECT 1 FROM ${ITEM} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${ENTRY} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${CONSENT} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${GIVER} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${DETAIL} WHERE link_to = s.source))`,
+    sql`SELECT 1 AS kept FROM ${SOURCE} s WHERE s.source = ${source} AND (s.digest IS NOT NULL OR EXISTS (SELECT 1 FROM ${ITEM} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${ENTRY} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${CONSENT} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${GIVER} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${KNOWING} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${DETAIL} WHERE link_to = s.source))`,
   );
   runIn(
     tx,

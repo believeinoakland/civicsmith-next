@@ -20,7 +20,9 @@ import {
   readDetail,
   recordConsent,
   recordGiver,
+  recordShownGenuine,
   returnItem,
+  shownGenuineStated,
   source,
   waitingFile,
 } from "../../contract.ts";
@@ -345,6 +347,8 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const { receipt } = await w.knocked("a list", { note: "from my desk", contact: "ask for Sam" });
     const document = await w.pulled("bo", receipt);
+    const shown = { by: "issuer", who: "the harbor office", how: "its list names the same boats" } as const;
+    await w.done("ann", recordShownGenuine, { document, shown, reason: "I compared the boats" });
     await w.done("ann", expungeDocument, { document, ground: CONFIDENTIAL, reason: "promised" });
     w.here.hold = true;
     await w.settle();
@@ -353,7 +357,9 @@ export const Cases = casesObject({
       [left.status, left.file, left.words, left.contact, left.handled?.act, left.expunged?.by, left.expunged?.ground],
       ["expunged", null, null, null, "pulled", "ann", CONFIDENTIAL],
     );
-    assert.equal(kept(w).includes("ask for Sam"), false);
+    // What was said to show the document genuine told of what it held.
+    for (const words of ["ask for Sam", "the harbor office", "the same boats", "I compared the boats"])
+      assert.equal(kept(w).includes(words), false, words);
     // An item expunged after its pull leaves the document as it is.
     const second = await w.knocked("a memo", { contact: "ask for Sam" });
     const stays = await w.pulled("bo", second.receipt);
@@ -442,8 +448,15 @@ export const Cases = casesObject({
       ["no_one", "I was wrong"],
     ] as const)
       await w.done("ann", recordGiver, { document: letter, arrived, giver, reason });
+    const shown = { by: "public_copy", who: PAGE, how: "it reads the same" } as const;
+    await w.done("ann", recordShownGenuine, { document: letter, shown, reason: PAGE });
     value(await mark(w, document));
     const cut = "https://people.example.com/search/rosa";
+    const stated = await w.done("ann", shownGenuineStated, { document: letter, after: null, limit: 9 });
+    assert.deepEqual(
+      stated.items.map((one) => [one.shown, one.reason]),
+      [[{ ...shown, who: cut }, cut]],
+    );
     const evidenceOf = async (entry: string) => (await w.done("ann", readDetail, { source: one, entry })).evidence;
     assert.deepEqual(await evidenceOf(cited.entry), { words: cut, cites: { address: cut } });
     assert.deepEqual(await evidenceOf(written.entry), sentence);
