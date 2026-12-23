@@ -94,6 +94,7 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | `slice/steps` | Start a step inside another package's commit | action | nothing: the screen's two acts serve | no |
 | `slice/network` | Count work kept as rows (steps, actions, preparing a case) | action, preparation | weeks of work shown whole | no |
 | `slice/looks` | The authority `ratification` has no user | signing | nothing | no |
+| `slice/looks` | A described subject whose words nobody says: some providers don't tell what their AI searched for, and the log takes no look without a subject | assistant-search | nothing: `slice/assistant` keeps such a search with its run alone | no |
 | `slice/ai-accounts` | The adapter belongs to a plan, not to an AI | assistant | every plan through a program or the keyholder | no |
 | `slice/ai-accounts` | Whether unattended work is allowed, on every plan (item 376), in place of `whilePresent` | item 376 | listing a plan | no; `s-ai-accounts3` |
 | `slice/ai-accounts` | A read of a run's AI's measured false alarms | assistant | saying how often it is wrong | no |

@@ -43,7 +43,7 @@
 - *`CITES` is a constant,* not something each owner is handed by the record. *Against:* one kind is registered otherwise than the rest.
 - *A mark is made of the run and which answer it is, and of none of its words,* so a verdict can be given once the copy is gone. *Against:* it no longer shows that a device holds the right words.
 - *The team is shown counts of verdicts, never whose or of which run.* *Against:* a wrong answer can't be followed up with its member.
-- *A refused engine isn't replaced in silence; an AI's own search that fails is followed by the system's from the next step,* which the member is told. *Against:* the words then reach a second company.
+- *A refused or failed engine is replaced only once the member chooses another,* an AI's own search included (V8). *Against:* the run searches no more until they do.
 - *An AI's own search is judged only once it is made,* since its words aren't seen before: one aimed at a person nobody tied to the question is dropped and the step begun anew. *Against:* the search was made, and the step costs twice.
 - *A source not yet stated counts as withheld* (as `restsOf` has it). *Against:* some harmless addresses wait for a member.
 
@@ -55,3 +55,41 @@
 
 ## Questions
 None new for Bob. Two of his are open in the viewer, and the contracts are built so that each answer changes one place: the usual engine and Gemini keys (`qaqg367aw`), and judged answers (`qtw1ywdew`). Technical, followed meanwhile: `h4q6j7` doesn't say what holds for a search an AI makes by itself; *recommend* the sixth decision above, with a word in the entry once it has been tried.
+
+## Fixes
+
+23 December 2026, against `s-assistant-search-verify.md`. All 12 findings checked against the canon and the contracts named: **12 fixed, none rejected**, two of them in part otherwise than proposed (V7, V8). "Test" means a type test that would have caught it; the rest are promises in words.
+
+| Finding | | What was done |
+|---|---|---|
+| V1 | fixed | An AI's engine is a code from its adapter's list (`Adapter.engines`), `null` where unknown; a search with no words said has no look and stands with the run (`WebSearched.look`); 2,000 characters at most, an AI's longer ones cut and said to be. Test |
+| V2 | fixed | `CallTold` holds no results; `CallToldNow`, for `told` alone, does. `toldLater` can't carry them, and a halted run's are dropped unread. Test |
+| V3 | fixed | Results are deleted in the transaction that ends the run or the reading, hold or none; said in the header, the consumer, `WebSearched` and rule 11 |
+| V4 | fixed | `AnswerJudged.answer` is the answer's mark, so each reading has its own verdict, given as soon as it is answered. Test |
+| V5 | fixed | Verdicts are never exported, and `ASSISTANT_READINGS` says what is |
+| V6 | fixed | `expungeFromAssistant` expunges the words of the run's searches in the log too, and names those that stay (`left`). For a document expunged, the run's member is told (`RunOwn.wordsLeft`). Rule 11 names the exception. Test |
+| V7 | fixed | `WebSearched.askAgain`; both web ops promise to pass on what they were told. The browser's fault is passed on by `readWebPage` alone: no engine uses the browser (V10). Test |
+| V8 | fixed | The system's engine takes the place of an AI's own search only after the member's `chooseSearch`. This turns round a decision of the report above |
+| V9 | fixed | `Verdict`: right with no cause, or wrong with one, `other` among them; anything else is malformed. Test |
+| V10 | fixed | `WebEngine.search` refuses with `askAgain` alone. Test |
+| V11 | fixed | Both texts |
+| V12 | fixed | Both comments wrapped again; no word changed |
+
+**Contract changes.** No other package's contract uses any of these items.
+
+| Item | Reason |
+|---|---|
+| agent `OwnSearchMade`, `CallToldNow` (new); `OwnSearch`, `CallTold.searched`, `Desk.told` | V2 |
+| agent `Adapter.engines` | V1 |
+| assistant `SearchedBy.engine`, `ASSISTANT_LIMITS.search`, `WebSearched.look`, `.cut`, `.askAgain` | V1, V7 |
+| assistant `Verdict` (new), `AnswerJudged`, `judgeAnswer`'s arguments | V4, V9 |
+| assistant `expungeFromAssistant`'s answer, `RunOwn.wordsLeft` | V6 |
+| assistant `WebEngine.search` | V10 |
+| assistant, words: `ASSISTANT_READINGS`, `startAssistant`, `chooseSearch`, `searchWeb`, `readWebPage`, `assistantDesk`, `assistant-forgetting`; record `createRecord` | V3, V5 to V8, V12 |
+
+**Tradeoffs.**
+- *Results go at the run's end even under a litigation hold.* It follows Bob's "doesn't need to store search results". *Against:* a hold keeps the answer and not what a search showed.
+- *Verdicts stay out of exports.* *Against:* what was measured is lost to a team that leaves with its export.
+- *After a document is expunged, words of searches stay until the run's member removes them,* since no code can tell whether any came from it. *Against:* it takes a second act, and whoever expunged the document isn't told.
+
+**Owed, new:** `slice/looks`, a described subject whose words nobody says (`OWED.md`). It blocks nothing.

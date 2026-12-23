@@ -121,21 +121,22 @@ export type RecordKernel = Branded<object, "RecordKernel">;
 
 /** Takes the clock every write's instant is read from and the randomness it draws from (only for the key under which
  *  the change feed's positions read under a context are made opaque), and returns a record kernel holding no package
- *  yet, the one kind of edge the record registers itself (`CITES`) and only the record's own checks, which the gate runs on every write and the audit on every held bundle: ids and
- *  front matter readable; state and transitions legal for the type at the bundle's stamp, each transition with a
- *  state-history entry the write adds, giving one sentence why and naming the write's author and instant; retirement
- *  refused while a live edge the record reads cites the bundle; a binding transition authored by a member; every edge's
- *  kind registered and its target resolving to a held or a preserved retired bundle, a bundle removed by gated deletion
- *  resolving only for edges held before, or to a row its owner's resolver answers held (`registerRowKind`); a project's
- *  citations within the bound on its state surface, refused before anything is written; written files complete, with a
- *  refreshed last-updated instant (each write's log entry is the version the write path adds to history, in the same
- *  commit); base coherence; and a mechanical write changing only its operation's fields. Required edges, being a
- *  type's, are checks its owner registers. Every guarantee the store states about a bundle is enforced here, on the
- *  write side, whatever gate the producing surface ran first. Every registration (packages, the team reader, the
- *  project reader, the use reader, the passage reader, the newer documents' reader, the readers of a type's files'
- *  references and of its focus, projectors, checks, audit checks, edge kinds, row kinds and mechanical operations) is
- *  made at startup: once the record has served a read or a write, one is a defect and throws. So is a write of any kind
- *  under the context of a call made for a member who is away, which only reads. */
+ *  yet, the one kind of edge the record registers itself (`CITES`) and only the record's own checks, which the gate
+ *  runs on every write and the audit on every held bundle: ids and front matter readable; state and transitions legal
+ *  for the type at the bundle's stamp, each transition with a state-history entry the write adds, giving one sentence
+ *  why and naming the write's author and instant; retirement refused while a live edge the record reads cites the
+ *  bundle; a binding transition authored by a member; every edge's kind registered and its target resolving to a held
+ *  or a preserved retired bundle, a bundle removed by gated deletion resolving only for edges held before, or to a row
+ *  its owner's resolver answers held (`registerRowKind`); a project's citations within the bound on its state surface,
+ *  refused before anything is written; written files complete, with a refreshed last-updated instant (each write's log
+ *  entry is the version the write path adds to history, in the same commit); base coherence; and a mechanical write
+ *  changing only its operation's fields. Required edges, being a type's, are checks its owner registers. Every
+ *  guarantee the store states about a bundle is enforced here, on the write side, whatever gate the producing surface
+ *  ran first. Every registration (packages, the team reader, the project reader, the use reader, the passage reader,
+ *  the newer documents' reader, the readers of a type's files' references and of its focus, projectors, checks, audit
+ *  checks, edge kinds, row kinds and mechanical operations) is made at startup: once the record has served a read or a
+ *  write, one is a defect and throws. So is a write of any kind under the context of a call made for a member who is
+ *  away, which only reads. */
 // canon:vvzh0h — A guarantee the store states is enforced by something the store controls
 // canon:rbywqt — Where the gate runs
 // canon:q7cwva — A promotion's instant is the real time of the write
