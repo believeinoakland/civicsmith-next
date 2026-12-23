@@ -8,16 +8,16 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 
 1. **The code of `intake/file-safety`, then `intake/acquisition`** (`s-file-safety`, `s-acquisition`). `slice/content` waits on both, `inquiry` on content, and `understanding`, `contradiction`, `projects`, `case-preparation` and `case-signing` on inquiry.
 2. **A place in a published case for carried outcomes and for a determination** (`slice/case-document`; `s-case-form2`). Nobody should sign a first case before it is settled.
-3. **An owner for the record's edge kind `cites`** (`kernel/record`). The code of determinations, action, filings, escalation and plans each needs it.
+3. **An owner for the record's edge kind `cites`:** settled. `kernel/record` registers it itself and offers it as `CITES` (`s-assistant-search`).
 4. **`OwnerRebuild`s** (`s-restore-owners`): no team's copy can be put back until each owner offers one.
 
 ## Kernel
 
 | Package | Owed | By | Blocks | Main |
 |---|---|---|---|---|
-| `kernel/record` | Register the edge kind `cites` | action | the code of determinations, action and plans | no |
+| `kernel/record` | Register the edge kind `cites` | action | the code of determinations, action and plans | **yes**, `CITES` (`s-assistant-search`) |
 | `kernel/record` | Offer an `OwnerRebuild` for `edges`; make the key of its opaque lists in a copy put back | restore, leaks2 | putting a copy back | no; `s-restore-owners` |
-| `kernel/ops` | A refusal may carry when to ask again, and what is wrong with the browser (decided: yes) | fetch-browser | telling a member why a sign-in is refused | no; the next unit on the assistant's search |
+| `kernel/ops` | A refusal may carry when to ask again, and what is wrong with the browser (decided: yes) | fetch-browser | telling a member why a sign-in is refused | **yes**, `RefusedWhy.browser` and `.askAgain` (`s-assistant-search`); `intake/fetch` fills them |
 | `kernel/ops`, `kernel/credentials` | A run over the team's record alone; a run opened with no session | assistant | asking outside a question; exploring | **yes** (pull request 257) |
 | `kernel/authority` | Whoever deactivates a member calls `forgetMemberSignIns` | fetch-browser | sign-ins gone at once, not at the next wake | no; the caller is the composition root's |
 | `kernel/authority` | Say where a cloned project came from; expunge the reason of `deactivateProject` | projects | nothing | no |
@@ -34,6 +34,8 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | `intake/file-safety`, `intake/acquisition` | Their code | inquiry, capture2 | content, and all above it | no: contracts alone; `s-file-safety`, then `s-acquisition` |
 | `intake/fetch` | Where a member types `https` and the site has only `http`, fetch over `http`, marked and at C at most (item 348 (b)) | item 375 (3) | nothing | no; `s-small-fixes` |
 | `intake/fetch` | `Mandate.covers` is told whether a page is to be read or captured | assistant | reading an address named by the record or a member | no |
+| `intake/fetch` | Fill `browser` and `askAgain` where an op of its refuses for the browser (`beginSourceSignIn` and what follows it); its comment at `BrowserRefusal` says that `kernel/ops` passes on nothing but the code, which is no longer so | assistant-search | telling a member why a sign-in is refused | **yes** (`s-assistant-search`) |
+| `intake/fetch` | A mandate that refuses an address may say why (only in a confidential document; the member's own) | assistant-search | nothing: the assistant judges first | no |
 | `intake/fetch` | Ask whether an address would be taken from a member's browser, without beginning | browser-tool | `ReceivingHost.takesAddress` | no |
 | `intake/fetch` | An `http` address taken from a member's own browser, stated as unprotected | browser-tool | giving a page of an `http`-only site | part: `beginOwnBrowserFetch` takes the address; nothing says that it was unprotected |
 | `intake/fetch` | The day-end timestamp; the archive fallback's figures; `http` | preparation, inquiry | code of operations and case preparation | **yes** (pull request 242) |
@@ -55,6 +57,8 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | `fleet/provider-programs` | A way to give a key to a program (Amp, Cursor, Devin, Tabnine); Factory and Warp; the own programs of DeepSeek, JetBrains, Kimi Code, OpenCode, Poe, StepFun and Xiaomi | ai-accounts2, item 313 | "full AI provider support" in the first build | no; `s-ai-accounts3` |
 | `fleet/agent` | Name no model where `modelTaken` is false | provider-programs | nothing | **yes**, in its contract |
 | `fleet/agent` | Take `Chosen.door`; name its adapters as `CallForm` does | ai-accounts2 | a call by key | no |
+| `fleet/provider-programs`, `fleet/keyholder` | `Ask` lets a program use its own search, up to a number, and its events give each search's words and results as the program states them | assistant-search | an AI's own search on a plan | no |
+| `slice/ai-accounts`, `dist/ai-list` | The adapter's settings say whether the AI searches by itself in that form, and whether its results are handed over | assistant-search | an AI's own search | no |
 | `fleet/ai-tester`, `dist/ai-scorer` | Use `fleet/agent`'s `ADAPTERS` and `instructionsFor` | assistant | testing the AI that members will meet | no |
 | `found/ai-gate` | Items for judging pairs and for hypotheses; `drawSet` takes the words an AI is told | assistant | what the assistant may propose there | no |
 | `found/jurisdictions`, data | In the Oakland profile: a kind that thanks, templates and phrasings | action | filings' texts | no |
@@ -90,12 +94,13 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | `slice/steps` | Start a step inside another package's commit | action | nothing: the screen's two acts serve | no |
 | `slice/network` | Count work kept as rows (steps, actions, preparing a case) | action, preparation | weeks of work shown whole | no |
 | `slice/looks` | The authority `ratification` has no user | signing | nothing | no |
+| `slice/looks` | A described subject whose words nobody says: some providers don't tell what their AI searched for, and the log takes no look without a subject | assistant-search | nothing: `slice/assistant` keeps such a search with its run alone | no |
 | `slice/ai-accounts` | The adapter belongs to a plan, not to an AI | assistant | every plan through a program or the keyholder | no |
 | `slice/ai-accounts` | Whether unattended work is allowed, on every plan (item 376), in place of `whilePresent` | item 376 | listing a plan | no; `s-ai-accounts3` |
 | `slice/ai-accounts` | A read of a run's AI's measured false alarms | assistant | saying how often it is wrong | no |
 | `slice/ai-accounts`, `slice/assistant` (contract) | An account's use for runs at a reply, off until its owner switches it on; and `slice/plans`' `registerReplyRuns` filled | plans-fix | any run for options as a reply is recorded | no |
-| `slice/assistant` (contract) | Say `present` at each step; pass on `Chosen.door`; the run's keeper puts the opening into `request_capture` itself | ai-accounts2, fetch-browser | its code | no |
-| `slice/assistant`, `fleet/agent` (contracts) | The team's and the member's search tool, an AI's own search, and addresses from held documents (items 373, 374; `nanxzarkp`) | notes | its code. **Fetch no search engine's results page** until Bob answers `q6nsnkavv` | no; the next unit |
+| `slice/assistant` (contract) | Say `present` at each step; pass on `Chosen.door`; the run's keeper puts the opening into `request_capture` itself | ai-accounts2, fetch-browser | its code | part: the opening is in the contract; the rest is `s-ai-accounts3`'s |
+| `slice/assistant`, `fleet/agent` (contracts) | The team's and the member's search tool, an AI's own search, and addresses from held documents (items 373, 374; `nanxzarkp`) | notes | its code. **Fetch no search engine's results page** until Bob answers `qaqg367aw` | **yes**, in both contracts (`s-assistant-search`) |
 | `slice/find` | A read of which things a call may still see | `s-runs-standing` | standing questions' news | no: contract alone |
 | `slice/case-drafts`, `slice/docket` | Use `receiveItem`'s `counted`, `boundOfKind` and `fileItem` | sources | nothing | no: no code |
 | `slice/import` | Fill `registerAcceptedFindings`, now with `since` | inquiry | accepted findings under a question | no: contract alone |
@@ -116,4 +121,4 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 
 ## The canon, still to fold
 
-- `pcrrbz`'s `why`, and `7z23py`'s `body` once Bob has answered `FOR-BOB-s-runs-standing.md`, if it is put to him (`s-runs-standing`'s report).
+- `pcrrbz`'s `why`, and in `7z23py` the device that cannot check for a hold: folded (`c0c6kpkd0`, `ck4n3caxv`).

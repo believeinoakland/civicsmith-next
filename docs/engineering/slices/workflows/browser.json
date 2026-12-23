@@ -8,7 +8,7 @@
   "branch": "claude/contracts-browser",
   "npm": "",
   "title": "The contract of our own browser, in a container",
-  "notes": "Gather only what is truly Bob's, in plain words for the canon viewer in the layout of docs/canon-index/population/BRIEF-POPULATE.md with its entry key, into docs/engineering/slices/contracts/FOR-BOB-browser.md; do not raise it. Write the technical decisions as text for a harvest map §6 item in the integration report. Return, beyond the 8 lines, at most 5 more with whatever would move a ruling, for the discussion session."
+  "notes": "Write the technical decisions as text for a harvest map §6 item in the integration report. Return, beyond the 8 lines, at most 5 more with whatever would move a ruling, for the discussion session."
  },
  "units": [
   {

@@ -104,6 +104,6 @@
   "wt": "/home/user/wt/contracts-l0",
   "branch": "claude/contracts-l0",
   "title": "Contracts: the slices' level 0",
-  "notes": "Gather the notes' refusals and limits the canon does not state, and their questions for Bob, into docs/engineering/slices/contracts/FOR-BOB-level0.md in plain words, and return their number."
+  "notes": "List the notes' refusals and limits the canon does not state in the integration report, in plain words, and return their number."
  }
 }

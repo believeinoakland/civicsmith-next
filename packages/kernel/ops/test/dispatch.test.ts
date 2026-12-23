@@ -165,7 +165,7 @@ test("a handler's refusal is answered with its own code and the items it names, 
 
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
-test("a refusal says why its document is held, and the bound its passage is outside, in every answer that refuses", async () => {
+test("a refusal says why its document is held, the bound its passage is outside, what is wrong with the team's browser and when to ask again, in every answer that refuses", async () => {
   const { notes, desk, ctx } = await world();
   const outside = { code: "extent_outside", field: "page", value: 12, figure: 9 };
   const sheet = { code: "extent_outside", field: "sheet", value: "Totals", figure: null };
@@ -174,11 +174,17 @@ test("a refusal says why its document is held, and the bound its passage is outs
     { code: "passage_outside", items: [id("N-1")], outside },
     { code: "passage_outside", outside: sheet },
     { code: "passage_outside", outside: { code: "extent_not_a_container" } },
+    { code: "browser_down", browser: "not_started" },
+    { code: "browser_full", askAgain: "2026-12-21T09:45:00Z" },
+    { code: "browser_down", items: [id("N-1")], browser: "stopped", askAgain: "2026-12-21T10:30:00Z" },
   ];
-  // What found/passages' own refusals hold besides, and what the record answers beside `heldFor`, goes no further.
+  // What found/passages' own refusals hold besides, what the record answers beside `heldFor`, and an instant or a fault
+  // under any other name, goes no further.
   const given = refusals.map((one) => ({
     ...one,
     newer: { document: "N-9" },
+    until: "2026-12-21T09:31:00Z",
+    fault: "absent",
     ...("outside" in one ? { outside: { ok: false, ...one.outside, container: "pdf" } } : {}),
   }));
   let next = 0;
