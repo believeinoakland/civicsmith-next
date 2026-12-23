@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import type { KeyholderRefused } from "../contract.ts";
 import { packageFolder } from "./images.ts";
-import { sha256Of } from "./open.ts";
+import { sha256Of } from "./read.ts";
 
 const run = promisify(execFile);
 const refused = (said: string) => ({ ok: false, code: "keyholder_refused" as KeyholderRefused, said }) as const;
@@ -18,11 +18,11 @@ const IMAGES = "images/";
 
 /** The keyholder's script, and what its images are made from, each file held to the digest its build gave. */
 // canon:3z91de — `fleet/provider-programs`: AI providers' own programs, run for the members who sign in to them
-export async function builtKeyholder() {
+export async function builtKeyholder(from: string = packageFolder("fleet-keyholder")) {
   const folder = await mkdtemp(join(tmpdir(), "keyholder-"));
   try {
     const built = await run(process.execPath, ["--no-warnings", "build/release.mts", folder], {
-      cwd: packageFolder("fleet-keyholder"),
+      cwd: from,
     }).catch((failure: { readonly stderr?: string }) => ({ stdout: null, stderr: failure.stderr ?? "" }));
     if (built.stdout === null) return refused(built.stderr.trim());
     const list = new Uint8Array(await readFile(join(folder, LIST)));

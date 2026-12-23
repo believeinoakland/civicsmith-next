@@ -56,3 +56,39 @@ Eighteen for the bundler and seven for the installer, each with its tradeoff, in
 ## Rows for `OWED.md`
 
 The table "What others must do" in `dist.md`. The rows there on `dist/bundler` are met: the entry, the feed's words, the checker and the build file among the interface's, the keyholder by its own build, `NODE=node24` for the two programs, and the 16 providers and both gateways' settings, which the settings carry to the installer.
+
+## Fixes
+
+23 December 2026, from the blind check ([`e-dist-verify.md`](e-dist-verify.md)): 23 findings, all real, all fixed; none rejected. V17 to V23 are of a contract without code, so their fix is in its types and words. The sections above are as they were before.
+
+| | What was done |
+|---|---|
+| V1 | Fixed. `readAll` reads the notice last: its form, this release's version and statement, its signature. `verify` with it |
+| V2 | Fixed. `sourceOf` takes the interface's folder and asks that the commit has every file of it; it also refuses files Git was told to look past or this machine alone ignores, and packages changed since they were installed. A patched package is held to the lock alone |
+| V3 | Fixed. The keyholder's script (30 bytes, all dashes in remarks) is written in ASCII, refused where that would change the program |
+| V4 | Fixed. Settings and making are checked whole, field by field, with no field over (`src/form.ts`) |
+| V5 | Fixed. A link in the interface's folder is refused by name; one among an image's files stops the digest |
+| V6 | Fixed. All that is given is checked where it enters, by the same `src/form.ts` |
+| V7 | Fixed. All of `public/` is closed, not only today's addresses |
+| V8 | Fixed. `statement.txt` is compared as bytes |
+| V9 | Fixed. `read` and `readAll` answer `signers_differ` |
+| V10 | Fixed. `staleFiles` is given the places of all in the folder; `verify` names what the list doesn't; `assemble` refuses a folder that holds something |
+| V11 | Fixed. Hidden files and source maps are refused |
+| V12 | Fixed. The notice is written from the signed fields alone, and one with any other is refused when read |
+| V13 | Fixed. The compiler's project files count where a Dockerfile copies them |
+| V14 | Fixed. `readImages` holds each record to the registry, and `assemble` and `check` ask it. Tried once by hand against Docker Hub's own public image (`library/alpine`), read only: it answered as the code expects |
+| V15 | Fixed. A test for each; the codes nothing given can bring about are tested on the function in `src/` |
+| V16 | Fixed. A release is made from a copy of the checkout in another folder and compared; one is opened and read whole in workerd |
+| V17 | Fixed. `version_older`; a release the account doesn't tell is `held_unreadable`, unless too old to say |
+| V18 | Fixed. The work's own credential, drawn and taken away by each work, apart from the founder's, which no update changes |
+| V19 | Fixed. `Finished.whole`; a file not as signed stops the work in `check`, and is no reason of `Without` any more |
+| V20 | Fixed. `Copy.begun`, read from the account; `plan_other` |
+| V21 | Fixed. The lock lapses `LOCK_SECONDS` (600) after the last request, and `other_install_runs` says how long is left |
+| V22 | Fixed. `Checked.costs` |
+| V23 | Fixed. `Offers.aiProgramsNotOffered` names them; the installer takes no file |
+
+**Contract changes, `dist/bundler`:** `sourceOf` takes the interface's folder and may answer `interface_unconfirmed` (V2); `OpenRelease.read` and `readAll` may answer `signers_differ`, `readAll` also `release_malformed` (V1, V9); `staleFiles` takes the places (V10), so `placesIn` is new; `readImages` and `image_unread` are new (V14). No package's contract uses what changed: `dist/installer`'s names `OpenRelease` and neither function's answer. **`dist/installer`:** `VersionOlder`, `PlanOther`, `Copy.begun`, `Finished.whole`, `Cost`, `Checked.costs`, `Offers.aiProgramsNotOffered`, `LOCK_SECONDS`; `files` taken out of `Without.why`. Nothing uses that contract.
+
+**Found on the way:** the AI tester's image can't be built as its `.dockerignore` stands (`dist.md`, "What others must do"). Read, not tried, as this machine builds no image.
+
+**Questions for Bob:** none new. *Technical, `r39y0h` and `t3j48v`:* the canon has the probe's credential shown on the final panel and an update change no credential; the contract now has two, which keeps both. It replaces the recommendation above, under which one was replaced by every update.

@@ -30,6 +30,14 @@ export const STATEMENT = "statement.txt";
 export const NOTICE = "notice.json";
 export const signatureOf = (signed: Signed): string => `signatures/${signed}.sig`;
 
+/** Every file that a completed release's list does not name. */
+export const BESIDE: readonly string[] = Object.freeze([
+  LIST,
+  STATEMENT,
+  NOTICE,
+  ...(["main", "statement", "notice"] satisfies Signed[]).map(signatureOf),
+]);
+
 /** A path the statement can state: its own marks (a colon, a comma, a space, a line) are in none, and no step leads up. */
 export const isStatable = (path: string): boolean =>
   path.split("/").every((step) => /^[A-Za-z0-9._@$+~()[\]-]+$/.test(step) && step !== "." && step !== "..");

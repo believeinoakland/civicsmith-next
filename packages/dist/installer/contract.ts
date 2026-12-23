@@ -147,14 +147,21 @@ export type Account = { readonly id: string; readonly name: string };
 export type Known<T> =
   { readonly known: true; readonly value: T } | { readonly known: false; readonly why: "silent" | "older" };
 
-/** A copy of Civicsmith that an account holds, under its short name: whether it was installed to the end; the release
- *  its programs are of; its address, `null` where it has none; whether it was claimed; which members it has; and whether
- *  it still owes recording the team that makes its record, which an update tells of and never does. */
+/** A copy of Civicsmith that an account holds, under its short name: whether its last work was finished with nothing
+ *  missing (`Finished.whole`); the release its programs are of; the plan that work was begun with, where it was not
+ *  finished, and `null` where it was; its address, `null` where it has none; whether it was claimed; which members it has; and whether
+ *  it still owes recording the team that makes its record, which an update tells of and never does.
+ *
+ *  `version` and `begun` are read from the account and not from the copy, so one that does not answer still has them: the
+ *  installer writes the plan there with the first thing it makes, and the release with the main program as it puts it up.
+ *  Neither holds a secret. So whoever comes back in another browser is offered to go on as it was begun. A copy whose
+ *  plan can't be read can be removed, and nothing else. */
 // canon:462r48 — Where an older copy still owes recording which team produces its record, an update says so and never performs the act
 export type Copy = {
   readonly name: string;
   readonly finished: boolean;
   readonly version: Known<string>;
+  readonly begun: Known<Plan> | null;
   readonly address: string | null;
   readonly claimed: Known<boolean>;
   readonly members: readonly MemberName[];
@@ -189,7 +196,10 @@ export type Place = { readonly near: LocationHint } | { readonly kept_in: "eu" |
  *  where that can't be read, and then none is guessed; `keptIn` is empty while the release's main program can place no
  *  record in a jurisdiction. `profiles` are the jurisdiction profiles held, by name and coverage. `aiPrograms` are the AI
  *  providers' own programs whose image can be made in the account, by the release's names for them; what each needs of
- *  the account's room for images is not known before it is made. */
+ *  the account's room for images is not known before it is made, and `Cost` says the most. `aiProgramsNotOffered` are
+ *  those that their provider gives out only as a file (`ReleasedImage.supplied`): this installer takes no file, so none
+ *  is ever installed by it, and the page says so of each by name. */
+// canon:th776m — An absent member is stated, per member, at install and at update, never silently, with a named consequence
 // canon:zn6py3 — The install offers the jurisdiction profiles held, none preselected, and an update never changes the choice
 // canon:aw62az — A team chooses its level when it installs, and a copy can start at Institution, or at Enterprise once it is built, from day one
 // canon:atr5ve — A team's record is placed near the team, chosen at install from the founder's location, and a team with a legal requirement can pick a region
@@ -200,6 +210,7 @@ export type Offers = {
   readonly keptIn: readonly ("eu" | "us")[];
   readonly profiles: readonly { readonly id: ProfileId; readonly name: string; readonly coverage: string }[];
   readonly aiPrograms: readonly string[];
+  readonly aiProgramsNotOffered: readonly string[];
 };
 
 /** What is to be done, whole, as the page sends it with every request: the browser keeps it, and the installer never.
@@ -207,7 +218,12 @@ export type Offers = {
  *  An install names the account, the short name, which is the copy's for good, the level, the place, and the profiles,
  *  where none is a choice too. `forCopy` says that a team's copy is to be put back into it, so that nothing that a
  *  record begins with is written there: no profile is then given, whatever was chosen. An update names the version
- *  chosen in the copy's own settings. Either may name AI providers' programs to add; one the copy has already stays. */
+ *  chosen in the copy's own settings. Either may name AI providers' programs to add, each of those offered; one the copy
+ *  has already stays.
+ *
+ *  Work that was begun and not finished goes on only by the plan it was begun with (`Copy.begun`): another is stopped by
+ *  `plan_other`, since what was made already can't be made otherwise, the place of the record above all. The one that
+ *  differs only in the AI providers' programs is taken, and an update to a newer release than the one begun. */
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
 // canon:hz5wpf — An update installs exactly the release an administrator chose in the instance's settings, and no other
 export type Plan = { readonly account: string; readonly name: TeamSlug; readonly aiPrograms: readonly string[] } & (
@@ -245,31 +261,50 @@ export type CheckLine = {
   readonly at: string | null;
 };
 
-/** Every line, whether all are ready, and what the copy will be without, each named with the part. Nothing is made that
- *  stays: where only a trial tells, what was tried is taken away again, and named in `left` where it could not be. */
+/** Something of the copy's that Cloudflare charges the team for: the paid plan; the record's storage; the files'; the
+ *  containers; or the images of AI providers' programs, for a plan that names any. `each_month` is a fixed `dollars`;
+ *  `by_use` is not known beforehand, and `dollars` is `null`. `gigabytes` is the most that what is chosen may take up,
+ *  where that is known, as for the images: 2 for each. `at` is Cloudflare's own page of that price, which governs. */
+// canon:98qqtz — Get ready: a plain guide, one numbered step each, with a button to the exact provider page
+// canon:3wfedb — An instance runs on the provider's paid plan, and the installer refuses a free account
+export type Cost = {
+  readonly of: "paid_plan" | "record" | "files" | "containers" | "images";
+  readonly charged: "each_month" | "by_use";
+  readonly dollars: number | null;
+  readonly gigabytes: number | null;
+  readonly at: string;
+};
+
+/** Every line, whether all are ready, what the copy will be without, each named with the part, and what of it costs the
+ *  team, which the page shows before the founder agrees to anything. Nothing is made that stays: where only a trial
+ *  tells, what was tried is taken away again, and named in `left` where it could not be. */
 // canon:z726fp — "Install now" is offered only when every line is ready; the install's own stops are the second line of defense
 // canon:th776m — An absent member is stated, per member, at install and at update, never silently, with a named consequence
 export type Checked = {
   readonly lines: readonly CheckLine[];
   readonly ready: boolean;
   readonly without: readonly Without[];
+  readonly costs: readonly Cost[];
   readonly left: readonly string[];
 };
 
-/** A member the copy is without, and why: this release's main program does not call it yet; the founder declined what it
- *  needs; its files could not be had or were not as signed; its image could not be made or pulled; or the account
- *  refused it. What the team can't do then is the page's to say, by the member. */
+/** A member the copy is without, and why. Two are as they should be: this release's main program does not call it yet
+ *  (`not_called_yet`), and the founder declined what it needs (`declined`). Two are failures, over which no success is
+ *  told: its image could not be made or pulled (`image`), and the account refused it (`refused`). A file of the release
+ *  that is not as it was signed is neither: it stops the work (`file_altered`). What the team can't do without the member
+ *  is the page's to say. */
 // canon:r5n5sz — A member whose upload fails is left unbound, never bound to nothing, and no success is reported over it
 export type Without = {
   readonly member: MemberName;
-  readonly why: "not_called_yet" | "declined" | "files" | "image" | "refused";
+  readonly why: "not_called_yet" | "declined" | "image" | "refused";
 };
 
 // ---- the work ----
 
 /** The steps, in order. A step that has nothing to do is passed over and said to be done already.
  *
- *  1. `check`: every check again, and the lock taken, so that one install runs at a time in an account.
+ *  1. `check`: every check again; every file of the release that the work needs held to its signature, so that none is
+ *     found wanting once something is made; and the lock taken, so that one install runs at a time in an account.
  *  2. `file_stores`: the two file stores, at the place chosen.
  *  3. `gateways`: the two AI gateways.
  *  4. `main_first`: the main program, bound to the members the copy already has; for a new copy, its secrets drawn as it
@@ -279,9 +314,13 @@ export type Without = {
  *     keyholder is before the members that are bound to it.
  *  7. `main_bound`: the main program again, bound to every member now there.
  *  8. `address`: the copy's address and the keyholder's, and what each program is told of them.
- *  9. `serving`: every part asked, through the copy itself, which release it serves, until each says this one.
+ *  9. `serving`: every part asked, through the copy itself, which release it serves, until each says this one. It asks
+ *     with a credential of the work's own, good for that question alone, which `main_first` draws, for an update too.
+ *     Between requests that lies where the permission does (`Begun`), and the copy has it as a secret apart from the
+ *     founder's, which an update neither reads nor changes. Where the browser lost it, this step draws another.
  *  10. `logging`: whether a logging job of the account's records who opens which file.
- *  11. `hand_over`: the mark that the work was finished, the lock given up, and for a new copy the one-time password. */
+ *  11. `hand_over`: the work's own credential taken from the copy; for a new copy, the one-time password and the
+ *      founder's credential drawn; the mark that the work was finished, where nothing is missing; the lock given up. */
 // canon:s3kdm8 — Each install step is named and reported as it happens
 // canon:j89ef9 — The main program is bound to its members in three acts, in a forced order
 // canon:vxg0er — An update first binds the main program to all the members the copy already has
@@ -316,8 +355,14 @@ export type Working = {
   readonly most: number;
 };
 
+/** How long the lock on an account outlasts the last request of the work that holds it, in seconds: ten minutes. Each
+ *  request of that work renews it, and nothing has to run for it to end. So a browser closed for good holds nobody up for
+ *  longer, and whoever comes next may go on with the work or remove the copy. */
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+export declare const LOCK_SECONDS: 600;
+
 /** What `carry_on` answers: the step it did, whether it took up work that was broken off, and what comes next; or, after
- *  the last, that all of it is done. The page asks again until then.
+ *  the last, how it ended. The page asks again until then.
  *
  *  Nothing says how far the work was but the account itself, read anew each time. So a browser that was closed, or a
  *  permission that ended, loses nothing: the same plan sent again goes on from what is there. */
@@ -328,18 +373,23 @@ export type CarriedOn =
 /** A part of the copy, and the release it serves. */
 export type PartServing = { readonly part: ProgramName | "store" | "interface"; readonly version: string };
 
-/** The work done: said only once every part that was installed has answered, through the copy, that it serves this
- *  release. `without` names each member that was not, and `logging` what a logging job in the account would record,
+/** The work ended: said only once every part that was installed has answered, through the copy, that it serves this
+ *  release. `whole` is false where a member failed (`Without`): the page then says that the work is not complete and
+ *  names each, never that the install or the update succeeded; the copy runs with what it has, is not marked as finished,
+ *  and the same plan sent again tries those members again. `without` names each member that was not installed, and `logging` what a logging job in the account would record,
  *  `undetermined` where the permission to look was declined.
  *
  *  `once` is of a new copy alone, and in this answer alone: the one-time password its founder claims it with, drawn in
- *  this step and never before, so that a connection lost earlier loses none; and the credential that may ask the copy
- *  which releases its parts serve, and nothing else. A connection lost here leaves a copy nobody can claim: the same
- *  plan sent again draws another password, until the copy is claimed. No other secret of the copy's is ever shown. */
+ *  this step and never before, so that a connection lost earlier loses none; and the founder's own credential that may
+ *  ask the copy which releases its parts serve, and nothing else, drawn with it. A connection lost here leaves a copy
+ *  nobody can claim: the same plan sent again draws both anew, until the copy is claimed. An update draws neither: the
+ *  founder's credential goes on working as it was. No other secret of the copy's is ever shown. */
 // canon:5msw7y — The installer says "done" only when it has read back that each part is serving the release
 // canon:r39y0h — The final panel shows the address, the one-time password and the probe credential, once, and no credential appears anywhere else
 // canon:memrfj — The installer checks that no logging job in the account records who opens which file
+// canon:r5n5sz — A member whose upload fails is left unbound, never bound to nothing, and no success is reported over it
 export type Finished = {
+  readonly whole: boolean;
   readonly name: string;
   readonly address: string;
   readonly release: string;
@@ -368,14 +418,25 @@ export type AccountUnready = "account_unready";
 /** The version asked for is not the one this installer holds. Nothing was changed, and the copy runs as before. */
 // canon:hz5wpf — An update installs exactly the release an administrator chose in the instance's settings, and no other
 export type VersionOther = "version_other";
-/** The short name is a copy's already, or for an update no copy's. */
+/** The copy runs a newer release than the one this installer holds. Nothing was changed: a program refuses a record whose
+ *  tables a newer one has moved on, so going back would leave the team with a copy that does not start. A copy whose
+ *  release the account does not tell is stopped by `held_unreadable`, unless it is of a release too old to say. */
+// canon:t3j48v — An update goes through the same steps as an install, and changes neither the team's credentials nor its record
+export type VersionOlder = "version_older";
+/** The copy was begun by another plan and is not finished. Nothing was changed: `Copy.begun` is the plan it goes on by. */
+// canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
+export type PlanOther = "plan_other";
+/** The short name is a copy's already, or for an update no copy's. A copy that was begun and not finished is no reason:
+ *  its own plan goes on. */
 // canon:nepd3v — The check that nothing already exists probes the instance's file stores and fleet members, not only its main program
 // canon:hcz2z9 — No install overwrites another instance's fleet
 export type NameTaken = "name_taken";
 export type NoSuchCopy = "no_such_copy";
-/** Another install or update runs in this account now. */
+/** Another install or update runs in this account now, or was left less than `LOCK_SECONDS` ago: `detail` is the seconds
+ *  until it is held to be left, after which the same request is taken. */
 export type OtherInstallRuns = "other_install_runs";
-/** What the copy's main program holds can't be read, where its record is placed among it, so it is not replaced. */
+/** What the copy's main program holds can't be read, where its record is placed and which release it is of among it, so it
+ *  is not replaced. */
 // canon:dcadhk — Every later upload of the main program restates the store's place and generation the held program carries, and never invents one
 export type HeldUnreadable = "held_unreadable";
 /** Cloudflare did not answer, or refused as too many were asked, for as long as the installer waits. */
@@ -394,6 +455,8 @@ export type StopCode =
   | FileAltered
   | AccountUnready
   | VersionOther
+  | VersionOlder
+  | PlanOther
   | NameTaken
   | NoSuchCopy
   | OtherInstallRuns

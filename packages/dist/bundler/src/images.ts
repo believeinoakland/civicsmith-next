@@ -13,7 +13,7 @@ import type {
   PublishedImage,
   ReleasedImage,
 } from "../contract.ts";
-import { placesUnder } from "./folder.ts";
+import { isFile, placesUnder } from "./folder.ts";
 
 /** The folder of a package. */
 export const packageFolder = (name: string): string =>
@@ -44,10 +44,15 @@ const PUBLISHED: readonly {
   })),
 ];
 
+export const IMAGE_NAMES: readonly string[] = PUBLISHED.map(({ name }) => name);
+
 const REGISTRY = "docker.io/civicsmith";
 
+/** The label by which an image in the registry says what it was built from. */
+export const BUILT_FROM = "org.civicsmith.built-from";
+
 /** Every file of its folder that a Dockerfile copies, itself among them: a folder with all in it, and each file a
- *  pattern names. A project file of the compiler's is no part of an image. */
+ *  pattern names. */
 async function builtFrom(folder: string, dockerfile: string): Promise<readonly string[]> {
   const steps = (await readFile(join(folder, dockerfile), "utf8")).replaceAll("\\\n", " ").split("\n");
   const places = new Set([dockerfile]);
@@ -65,14 +70,18 @@ async function builtFrom(folder: string, dockerfile: string): Promise<readonly s
         ? (await placesUnder(folder, dirname(source))).filter((place) => pattern.test(place))
         : await placesUnder(folder, source);
       if (found.length === 0) throw new Error(`${dockerfile} copies ${source}, which is not there`);
-      for (const place of found) if (!place.endsWith("tsconfig.json")) places.add(place);
+      for (const place of found) {
+        // A link left out in silence would be a change that no digest shows.
+        if (!(await isFile(folder, place))) throw new Error(`${dockerfile} copies ${place}, which is no file`);
+        places.add(place);
+      }
     }
   }
   return [...places].sort();
 }
 
 /** The digest of what an image is built from: each file's place and digest, the Dockerfile's place and the arguments. */
-async function digestOf(
+export async function digestOf(
   folder: string,
   dockerfile: string,
   given: Readonly<Record<string, string>>,
@@ -92,6 +101,7 @@ export async function imagesToPublish(version: string): Promise<readonly ImageTo
       const given: Readonly<Record<string, string>> = statesBuild ? { BUILD: version } : {};
       const repository = `${REGISTRY}/${name}`;
       const args = Object.entries(given).flatMap(([key, text]) => ["--build-arg", `${key}=${text}`]);
+      const source = await digestOf(folder, dockerfile, given);
       return {
         name,
         program,
@@ -99,12 +109,14 @@ export async function imagesToPublish(version: string): Promise<readonly ImageTo
         folder,
         dockerfile,
         arguments: given,
-        builtFrom: await digestOf(folder, dockerfile, given),
+        builtFrom: source,
         command: ["docker", "buildx", "build", "--platform", "linux/amd64", "--provenance=false", ...args].concat([
           "--file",
           join(folder, dockerfile),
           "--tag",
           `${repository}:${version}`,
+          "--label",
+          `${BUILT_FROM}=${source}`,
           "--push",
           folder,
         ]),

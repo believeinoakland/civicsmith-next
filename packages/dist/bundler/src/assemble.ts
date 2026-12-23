@@ -24,8 +24,9 @@ import type {
   ReleaseGiven,
   WorkerRefused,
 } from "../contract.ts";
-import { placesUnder } from "./folder.ts";
-import { browserImages, packageFolder, programImages, publishedImages } from "./images.ts";
+import { isFile, placesIn } from "./folder.ts";
+import { malformedIn } from "./form.ts";
+import { browserImages, IMAGE_NAMES, packageFolder, programImages, publishedImages } from "./images.ts";
 import { builtKeyholder } from "./keyholder.ts";
 import {
   IMAGES,
@@ -41,13 +42,17 @@ import {
   SETTINGS,
   STATEMENT,
 } from "./names.ts";
+import { noticeFile } from "./notice.ts";
 import { AWAITED, type Stated, statedFor } from "./programs.ts";
+import { sameBytes } from "./read.ts";
 import { type Listed, listText, placeOf, servicesOf, statementOf } from "./statement.ts";
-import { bundled, workerOf } from "./worker.ts";
+import { asciiOf, bundled, workerOf } from "./worker.ts";
 
-/** Where the release puts files of its own among the interface's, and the addresses the main program answers by itself. */
+/** Where the release puts files of its own among the interface's. */
 const OWN = "release/";
-const PROGRAMS_OWN = "api/";
+/** The folders closed to the interface's files: that one, and those whose addresses the main program answers by itself,
+ *  under `public/` only some of them, and more as `slice/public-read` gains any. */
+const CLOSED = [OWN, "api/", "public/"];
 const CHECKER = `${OWN}check-case.mjs`;
 const TEAM_COPY = `${OWN}team-copy.mjs`;
 const BUILD = `${OWN}build.txt`;
@@ -70,34 +75,27 @@ type Built = {
   readonly images: readonly ReleasedImage[];
 };
 
-// ---- what is given ----
+// ---- the interface ----
 
-/** The first thing given that does not have its form, or `null`. */
-function malformed({ notes, publishedAt, service, images }: ReleaseGiven): string | null {
-  const stated = releaseNoticeStatement({ ...notes, manifest: "0".repeat(64) });
-  if (!stated.ok) return stated.field;
-  if (!isAddress(publishedAt)) return "publishedAt";
-  if (service !== null && (!isAddress(service.address) || new URL(service.address).origin !== service.address))
-    return "service.address";
-  if (service !== null && !/^[A-Za-z0-9_-]{43}$/.test(service.resultsKey)) return "service.resultsKey";
-  return images.every(({ digest }) => /^sha256:[0-9a-f]{64}$/.test(digest)) ? null : "images";
-}
-
-function isAddress(text: string): boolean {
-  return URL.canParse(text) && new URL(text).protocol === "https:" && !/[?#]|\/$/.test(text);
-}
+/** Whether a file at a place may be one of the interface's: it can be stated, stands where neither the release nor the
+ *  program has its own, and is no hidden file and no map of the source, which nobody means to publish. */
+const isFit = (place: string): boolean =>
+  isStatable(place) &&
+  !CLOSED.some((folder) => place.startsWith(folder)) &&
+  !place.endsWith(".map") &&
+  !place.split("/").some((step) => step.startsWith("."));
 
 /** The interface's own files, each held to what a release can state and the platform serve. */
 async function interfaceParts(given: string) {
   const folder = resolve(given);
-  const places = await placesUnder(folder, ".").catch((): readonly string[] => []);
+  const places = await placesIn(folder).catch((): readonly string[] => []);
   if (!places.includes("index.html")) return { ok: false, code: "interface_absent" } as const;
   const parts: Part[] = [];
   for (const place of places) {
+    const unfit = { ok: false, code: "interface_file_unfit", file: place } as const;
+    if (!isFit(place) || !(await isFile(folder, place))) return unfit;
     const bytes = new Uint8Array(await readFile(join(folder, place)));
-    const isOwn = place.startsWith(OWN) || place.startsWith(PROGRAMS_OWN);
-    if (!isStatable(place) || isOwn || bytes.length > LARGEST_SERVED)
-      return { ok: false, code: "interface_file_unfit", file: place } as const;
+    if (bytes.length > LARGEST_SERVED) return unfit;
     parts.push({ path: `${INTERFACE}/${place}`, kind: "interface", bytes });
   }
   return { ok: true, parts } as const;
@@ -106,7 +104,7 @@ async function interfaceParts(given: string) {
 // ---- the programs ----
 
 /** One of the programs a person runs on their own computer: a single file, readable as it stands. */
-async function nodeProgram(
+export async function nodeProgram(
   entry: string,
 ): Promise<{ readonly ok: true; readonly bytes: Uint8Array } | (WorkerRefused & { readonly program: string })> {
   const result = await bundled({
@@ -184,17 +182,33 @@ const makingOf = ({ source }: ReleaseGiven): Making => ({
 const imageParts = (sources: ReadonlyMap<string, Uint8Array>): readonly Part[] =>
   [...sources].map(([place, bytes]) => ({ path: `${IMAGES}/${place}`, kind: "image_source" as const, bytes }));
 
+/** A script that a package's own build made, in ASCII as every other of the release is, and nothing else of it changed;
+ *  with what it imports and exports. The bundler reads it before and after: where the two differ, an escape would have
+ *  changed what the script does, as in a tagged template, and it is refused. */
+export async function asciiProgram(name: MemberName, script: Uint8Array, flags: readonly string[]) {
+  const text = new TextDecoder().decode(script);
+  const plain = asciiOf(text);
+  if ("near" in plain) return { ok: false, code: "script_not_ascii", near: plain.near, program: name } as const;
+  const [before, after] = [
+    await workerOf({ stdin: { contents: text } }, flags),
+    await workerOf({ stdin: { contents: plain.text } }, flags),
+  ];
+  if (!before.ok) return { ...before, program: name };
+  if (!after.ok) return { ...after, program: name };
+  if (!sameBytes(before.value.script, after.value.script))
+    return { ok: false, code: "script_not_ascii", near: "", program: name } as const;
+  return { ok: true, value: { ...after.value, script: utf8(plain.text) } } as const;
+}
+
 async function keyholderBuilt({ compatibilityFlags }: Stated) {
   const keyholder = await builtKeyholder();
   if (!keyholder.ok) return keyholder;
-  // Bundled again only to learn what the script imports and exports: what ships is what its own build made.
-  const read = await workerOf({ stdin: { contents: new TextDecoder().decode(keyholder.script) } }, compatibilityFlags);
-  if (!read.ok) return { ...read, program: "keyholder" };
-  const worker = { ...read.value, script: keyholder.script };
+  const worker = await asciiProgram("keyholder", keyholder.script, compatibilityFlags);
+  if (!worker.ok) return worker;
   const { sources } = keyholder;
   return {
     ok: true,
-    value: { worker, parts: imageParts(sources), images: programImages(sources) } satisfies Built,
+    value: { worker: worker.value, parts: imageParts(sources), images: programImages(sources) } satisfies Built,
   } as const;
 }
 
@@ -224,7 +238,7 @@ function isMet(programs: Programs, owner: ProgramName, binding: ProgramBinding):
 }
 
 /** A program's settings, or the binding of it that leads nowhere. */
-function settingsOf(
+export function settingsOf(
   programs: Programs,
   name: ProgramName,
   stated: Stated,
@@ -260,9 +274,9 @@ function settingsOf(
 export async function assembleRelease(
   given: ReleaseGiven,
 ): Promise<{ readonly ok: true; readonly value: Assembled } | AssemblyRefused> {
-  const { version } = given.notes;
-  const field = malformed(given);
+  const field = malformedIn(given, IMAGE_NAMES);
   if (field !== null) return { ok: false, code: "given_malformed", field };
+  const { version } = given.notes;
   if (given.list !== null) {
     const { text, signature } = given.list;
     if (!(await verifySshsig(signature, utf8(text), NS_AI_LIST, AI_LIST_KEYS)).ok)
@@ -314,7 +328,7 @@ export async function assembleRelease(
   if (!noticeStated.ok) return { ok: false, code: "given_malformed", field: noticeStated.field };
   files.set(LIST, utf8(listText(list)));
   files.set(STATEMENT, statement);
-  files.set(NOTICE, json(notice));
+  files.set(NOTICE, noticeFile(given.notes, notice.manifest));
   const toSign = { main: programs.main.worker.script, statement, notice: noticeStated.bytes };
   return { ok: true, value: { files, toSign } };
 }

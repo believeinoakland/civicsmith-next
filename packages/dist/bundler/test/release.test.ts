@@ -1,22 +1,25 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { cp, symlink } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { mainConfiguration } from "@civicsmith/app-plane";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import {
-  assembleRelease,
+  filesIn,
   imagesToPublish,
   type OpenRelease,
   openRelease,
   PROGRAM_NAMES,
   type ProgramName,
   type ProgramSettings,
+  placesIn,
   staleFiles,
   writeFiles,
 } from "../contract.ts";
-import { assembled, COMMIT, completed, folderOf, given, readOf, signer } from "./support.ts";
+import { type Around, carryOut } from "../src/commands.ts";
+import { assembled, COMMIT, completed, folderOf, given, readOf, signaturesBy, signer } from "./support.ts";
 
 const textOf = (bytes: Uint8Array | undefined): string =>
   new TextDecoder().decode(bytes ?? assert.fail("no such file"));
@@ -132,29 +135,120 @@ test("each container has its images: published ones by digest, the others with a
   assert.deepEqual([cursor?.target, cursor?.supplied, cursor?.version], ["supplied", true, null]);
 });
 
-// canon:zfq92v — A committed built artifact must be exactly what its source builds; a stale artifact fails and does not ship
-test("the same source makes the same release, byte for byte, and any other file is named", async () => {
-  const again = await assembleRelease(await given());
-  assert.ok(again.ok);
-  const { files } = await assembled();
-  assert.deepEqual(await staleFiles(readOf(files), again.value), []);
-  // Nothing of the machine it was made on is in it, so another folder makes the same.
-  const here = fileURLToPath(new URL("../../../..", import.meta.url));
-  for (const [place, bytes] of files) assert.equal(Buffer.from(bytes).includes(here), false, place);
+/** Runs a program of the release as a person would, and answers how it ended and what it printed. */
+const run = (file: string, args: readonly string[], env: Readonly<Record<string, string>> = {}) =>
+  new Promise<{ readonly status: number; readonly out: string }>((resolve) => {
+    execFile(process.execPath, ["--no-warnings", file, ...args], { env: { ...process.env, ...env } }, (failure, out) =>
+      resolve({ status: typeof failure?.code === "number" ? failure.code : 0, out }),
+    );
+  });
 
-  const other = new Map(files);
+const command = fileURLToPath(new URL("../src/command.ts", import.meta.url));
+
+/** A copy of this checkout in another folder, with what is installed in it linked and not copied. */
+async function checkoutElsewhere(): Promise<string> {
+  const here = fileURLToPath(new URL("../../../..", import.meta.url));
+  const elsewhere = await folderOf({});
+  const isSource = (from: string) =>
+    !/\/(?:\.turbo|test)$/.test(from) && !/\/dist\/(?!bundler|installer|ai-list)/.test(from);
+  await cp(join(here, "packages"), join(elsewhere, "packages"), {
+    recursive: true,
+    verbatimSymlinks: true,
+    filter: isSource,
+  });
+  for (const file of ["package.json", "tsconfig.base.json"]) await cp(join(here, file), join(elsewhere, file));
+  await symlink(join(here, "node_modules"), join(elsewhere, "node_modules"));
+  return elsewhere;
+}
+
+/** What only a signature or a source tells apart: a trial says that its commit is not known, and all that names that. */
+const OF_THE_COMMIT = ["main/making.json", "notice.json", "release.json", "statement.txt"];
+
+// canon:zfq92v — A committed built artifact must be exactly what its source builds; a stale artifact fails and does not ship
+test("the same source makes the same release, byte for byte, in whatever folder it stands, by the commands", async () => {
+  const { source: _, ...stated } = await given();
+  const folder = await folderOf({ "given.json": JSON.stringify(stated) });
+  const elsewhere = join(await checkoutElsewhere(), "packages/dist/bundler/src/command.ts");
+  const [file, out] = [join(folder, "given.json"), join(folder, "release")];
+  const made = await run(elsewhere, ["assemble", file, out, "--trial"]);
+  assert.equal(made.status, 0, made.out);
+  assert.deepEqual(await staleFiles(filesIn(out), await placesIn(out), await assembled()), OF_THE_COMMIT);
+
+  // Into a folder that holds one, no other is made.
+  const again = await run(command, ["assemble", file, out, "--trial"]);
+  assert.deepEqual([again.status, JSON.parse(again.out).code], [1, "folder_not_empty"]);
+  const unsigned = await run(command, ["verify", out]);
+  assert.equal(unsigned.status, 1);
+  assert.equal(JSON.parse(unsigned.out).file, "signatures/statement.sig");
+  // The development key of the tests is on no list, so a release it signs is refused by whoever has the real one.
+  await writeFiles(out, await completed(signer()));
+  assert.equal(JSON.parse((await run(command, ["verify", out])).out).why, "unknown-key");
+  assert.equal((await run(command, ["nothing"])).status, 2);
+});
+
+test("a file that differs from what the source makes, is lacking, or is there beside them is named", async () => {
+  const release = await assembled();
+  const stale = (files: ReadonlyMap<string, Uint8Array>) => staleFiles(readOf(files), [...files.keys()], release);
+  assert.deepEqual(await stale(await completed(signer())), []);
+  const other = new Map(release.files);
   other.set("pdf-worker/worker.js", new Uint8Array(1));
   other.delete("sheet-worker/sheet-engine.wasm");
-  assert.deepEqual(await staleFiles(readOf(other), again.value), [
+  other.set("pdf-worker/evil.js", new Uint8Array(1));
+  other.set("signatures/other.sig", new Uint8Array(1));
+  assert.deepEqual(await stale(other), [
+    "pdf-worker/evil.js",
     "pdf-worker/worker.js",
     "sheet-worker/sheet-engine.wasm",
+    "signatures/other.sig",
   ]);
-  // What a release has and the source no longer makes is named too.
-  const fewer = new Map(again.value.files);
-  fewer.delete("browser/images/container/cdp.mts");
-  assert.deepEqual(await staleFiles(readOf(files), { ...again.value, files: fewer }), [
-    "browser/images/container/cdp.mts",
-  ]);
+});
+
+/** Carries out a command where the source and the registry answer as told, and the tests' key is trusted. */
+const carried = (keys: readonly string[], name: string, args: readonly string[], other: Partial<Around> = {}) =>
+  carryOut(
+    {
+      sourceOf: async () => ({ ok: true, value: { commit: COMMIT } }),
+      readImages: async () => ({ ok: true, value: null }),
+      keys,
+      ...other,
+    },
+    name,
+    args,
+  );
+
+test("a release is completed, checked and verified by the commands, and is refused with a file nobody named in it", async () => {
+  const key = signer();
+  const release = await assembled();
+  const { source: _, ...stated } = await given();
+  const signatures = signaturesBy(key, release);
+  const folder = await folderOf({
+    "given.json": JSON.stringify(stated),
+    "main.sig": signatures.main,
+    "statement.sig": signatures.statement,
+    "notice.sig": signatures.notice,
+  });
+  const [file, out] = [join(folder, "given.json"), join(folder, "release")];
+  await writeFiles(out, release.files);
+  const signed = ["main.sig", "statement.sig", "notice.sig"].map((name) => join(folder, name));
+  assert.equal((await carried([], "complete", [out, ...signed]))?.ok, false);
+  assert.equal((await carried([key.line], "complete", [out, ...signed]))?.ok, true);
+  assert.equal((await carried([key.line], "verify", [out]))?.ok, true);
+
+  await writeFiles(out, new Map([["pdf-worker/evil.js", new Uint8Array(1)]]));
+  const files = ["pdf-worker/evil.js"];
+  assert.deepEqual(await carried([key.line], "verify", [out]), { ok: false, code: "files_unnamed", files });
+  assert.deepEqual(await carried([key.line], "check", [file, out]), { ok: false, code: "release_stale", files });
+
+  // What the source or the registry does not confirm is not made, but as a trial.
+  const changed = { ok: false, code: "tree_changed" } as const;
+  assert.deepEqual(await carried([], "check", [file, out], { sourceOf: async () => changed }), changed);
+  const stale = { ok: false, code: "image_stale", image: "ai-tester" } as const;
+  assert.deepEqual(await carried([], "check", [file, out], { readImages: async () => stale }), stale);
+  assert.deepEqual(await carried([], "check", [join(folder, "main.sig"), out]), {
+    ok: false,
+    code: "given_malformed",
+    field: "notes",
+  });
 });
 
 /** A program's modules as the platform is handed them. */
@@ -170,6 +264,16 @@ function modulesOf(files: ReadonlyMap<string, Uint8Array>, name: ProgramName, { 
     ),
   ];
 }
+
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+test("every program's script is ASCII throughout, the keyholder's own build among them", async () => {
+  const { files } = await assembled();
+  for (const name of PROGRAM_NAMES)
+    assert.ok(
+      (files.get(`${name}/worker.js`) ?? assert.fail(name)).every((byte) => byte < 128),
+      name,
+    );
+});
 
 test("every program of a release starts in the Workers runtime, as it is installed", async () => {
   const release = await opened();
@@ -203,14 +307,6 @@ test("every program of a release starts in the Workers runtime, as it is install
   }
 });
 
-/** Runs a program of the release as a person would, and answers how it ended and what it printed. */
-const run = (file: string, args: readonly string[], env: Readonly<Record<string, string>> = {}) =>
-  new Promise<{ readonly status: number; readonly out: string }>((resolve) => {
-    execFile(process.execPath, ["--no-warnings", file, ...args], { env: { ...process.env, ...env } }, (failure, out) =>
-      resolve({ status: typeof failure?.code === "number" ? failure.code : 0, out }),
-    );
-  });
-
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 test("the checker and the copy program run alone, as one file each, with nothing installed beside them", async () => {
@@ -241,22 +337,8 @@ test("an image that states its build is built anew for each version, and one tha
     "file-scanner-renderer",
     "file-scanner-scanner",
   ]);
-  for (const { repository, command } of one) assert.ok(command.includes(`${repository}:1.2.3`));
-});
-
-test("the commands make a release to try things on, and pass none that no release key signed", async () => {
-  const { source: _, ...stated } = await given();
-  const folder = await folderOf({ "given.json": JSON.stringify(stated) });
-  const command = fileURLToPath(new URL("../src/command.ts", import.meta.url));
-  const [file, out] = [join(folder, "given.json"), join(folder, "release")];
-  const made = await run(command, ["assemble", file, out, "--trial"]);
-  assert.equal(made.status, 0, made.out);
-  const unsigned = await run(command, ["verify", out]);
-  assert.equal(unsigned.status, 1);
-  assert.equal(JSON.parse(unsigned.out).file, "signatures/statement.sig");
-  // The development key of the tests is on no list, so a release it signs is refused by whoever has the real one.
-  const key = signer();
-  await writeFiles(out, await completed(key));
-  assert.equal(JSON.parse((await run(command, ["verify", out])).out).why, "unknown-key");
-  assert.equal((await run(command, ["nothing"])).status, 2);
+  for (const { repository, builtFrom, command } of one) {
+    assert.ok(command.includes(`${repository}:1.2.3`));
+    assert.ok(command.includes(`org.civicsmith.built-from=${builtFrom}`));
+  }
 });

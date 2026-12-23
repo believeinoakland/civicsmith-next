@@ -1,5 +1,5 @@
 // What the contract's types must hold to. The compiler is the test.
-import type { Finished, InstallerConfiguration, Plan, Told } from "../contract.ts";
+import type { Checked, Copy, Finished, InstallerConfiguration, Plan, StopCode, Told, Without } from "../contract.ts";
 
 // canon:6y1stn — The installer holds nothing of any team's; its configuration has an empty list of bindings, and a test asserts it
 export const NOTHING_BOUND: InstallerConfiguration["bindings"] = [];
@@ -19,3 +19,13 @@ export const NO_PROFILES = update.profiles;
 
 /** A refusal of the work always says whether anything was made. */
 export const isMade = (told: Told<Finished>): boolean | null => (!told.ok && "made" in told ? told.made : null);
+
+// canon:r5n5sz — A member whose upload fails is left unbound, never bound to nothing, and no success is reported over it
+/** What the page may call a success: `Finished` alone does not say it. */
+export const isSuccess = ({ whole }: Finished): boolean => whole;
+// @ts-expect-error: a file that is not as it was signed stops the work, and is no member left out.
+export const ALTERED: Without["why"] = "files";
+/** The stops that keep a copy from an older release, and from a plan it was not begun with. */
+export const HELD: readonly StopCode[] = ["version_older", "plan_other", "file_altered"];
+/** Whoever comes back is told the plan, and before anything is agreed to, what it costs. */
+export const told = ({ begun }: Copy, { costs }: Checked): boolean => begun?.known === true && costs.length > 0;

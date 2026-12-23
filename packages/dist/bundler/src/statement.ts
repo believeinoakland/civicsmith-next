@@ -8,6 +8,7 @@ import { type FleetMember, type FleetRelease, fleetStatement, sha256Hex } from "
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { FileKind, ProgramBinding, ProgramName, ReleasedFile } from "../contract.ts";
 import { isStatable, PROGRAM_NAMES, SCRIPT } from "./names.ts";
+import { jsonOf } from "./read.ts";
 
 const FORMAT = "civicsmith-release/1";
 
@@ -118,13 +119,4 @@ export function listOf(text: string): List | null {
   if (!programs.every((one) => one !== null) || programs.length !== PROGRAM_NAMES.length) return null;
   if (new Set(programs.map(({ program }) => program)).size !== programs.length) return null;
   return { version, programs };
-}
-
-/** Text as JSON, or `null` where it is none. */
-export function jsonOf(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
 }

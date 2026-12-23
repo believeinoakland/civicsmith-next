@@ -9,10 +9,11 @@ import type { Outcome, Refused, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { SignedList } from "@civicsmith/slice-ai-accounts";
 import { assembleRelease as assembleReleaseImpl } from "./src/assemble.ts";
 import { completeRelease as completeReleaseImpl } from "./src/complete.ts";
-import { filesIn as filesInImpl, writeFiles as writeFilesImpl } from "./src/folder.ts";
+import { filesIn as filesInImpl, placesIn as placesInImpl, writeFiles as writeFilesImpl } from "./src/folder.ts";
 import { imagesToPublish as imagesToPublishImpl } from "./src/images.ts";
 import { PROGRAM_NAMES as PROGRAM_NAMESImpl } from "./src/names.ts";
 import { openRelease as openReleaseImpl } from "./src/open.ts";
+import { readImages as readImagesImpl } from "./src/registry.ts";
 import { sourceOf as sourceOfImpl } from "./src/source.ts";
 import { staleFiles as staleFilesImpl } from "./src/stale.ts";
 import { buildWorker as buildWorkerImpl } from "./src/worker.ts";
@@ -254,12 +255,15 @@ export type OpenRelease = {
     >
   >;
   /** A file's bytes, held to the digest and size the statement gives; the main program's script also to a signature of
-   *  its own. */
+   *  its own, by the same key. */
   readonly read: (
     file: ReleasedFile,
-  ) => Promise<Outcome<Uint8Array, FileAbsent | FileAltered, FileNamed> | SignatureRefused>;
-  /** Reads every file, one at a time, and answers the first that is absent or altered. */
-  readonly readAll: () => Promise<Outcome<null, FileAbsent | FileAltered, FileNamed> | SignatureRefused>;
+  ) => Promise<Outcome<Uint8Array, FileAbsent | FileAltered, FileNamed> | SignatureRefused | Refused<SignersDiffer>>;
+  /** Reads every file, one at a time, and then the notice, which is held to its form, to this release and to its own
+   *  signature by the same key; and answers the first that is not as it should be. */
+  readonly readAll: () => Promise<
+    Outcome<null, FileAbsent | FileAltered | ReleaseMalformed, FileNamed> | SignatureRefused | Refused<SignersDiffer>
+  >;
 };
 
 /** Which file a refusal is about, by its place in the release's folder. */
@@ -268,6 +272,8 @@ export type FileNamed = { readonly file: string };
 export type FileAbsent = "file_absent";
 /** The file is not the one the release's statement names: it has another digest or size. */
 export type FileAltered = "file_altered";
+/** The signatures are not all by one key. */
+export type SignersDiffer = "signers_differ";
 /** A file that says what the release is does not have its form, was written in a form this version does not know, or
  *  does not agree with another. */
 export type ReleaseMalformed = "release_malformed";
@@ -291,7 +297,8 @@ export type SignatureRefused = Refused<
 
 /** Takes how a release's files are read, and the public keys a release may be signed by, and opens it: the statement is
  *  put together again from the release's own list and its signature checked over that; then the settings and the making
- *  are read, and held to it. By default the keys are `RELEASE_KEYS` of `found/signatures`. Never throws for what a file
+ *  are read, and held to it. The main program's script and the notice have signatures of their own, which are not looked
+ *  at before `read` and `readAll`. By default the keys are `RELEASE_KEYS` of `found/signatures`. Never throws for what a file
  *  holds. */
 // canon:kak2av — A release is a signed statement about bytes, decided only by what was read back
 // canon:6va04r — Namespaces keep the meanings of signatures apart: a member's signature ratifying a case can never install software
@@ -343,19 +350,25 @@ export type ReleaseGiven = {
 /** A release that nobody has signed: its files, and the exact bytes that each signature is over. */
 export type Assembled = { readonly files: Files; readonly toSign: Readonly<Record<Signed, Uint8Array>> };
 
-/** A field of what is given does not have its form; `field` names it. */
+/** A field of what is given does not have its form; `field` names it, and is `given` where it is no such thing at all. An
+ *  address has its form only as a reader of addresses writes it, with nobody's name in it; the images have theirs only
+ *  where each is one there is, and there once. */
 export type GivenMalformed = "given_malformed";
 /** The list of AIs is not signed by a key this release accepts one by. */
 export type ListRefused = "list_refused";
 /** The interface's folder cannot be read, or has no `index.html`. */
 export type InterfaceAbsent = "interface_absent";
-/** A file of the interface has a name that a release cannot state, stands where the program answers by itself or the
- *  release puts files of its own, or is over the 25 MiB the platform serves. */
+/** A file of the interface has a name that a release cannot state; is a link, and so no file; stands under `api/` or
+ *  `public/`, where the program answers by itself, or under `release/`, where the release puts files of its own; is a
+ *  hidden file or a source map, which would be public in every copy; or is over the 25 MiB the platform serves. */
 export type InterfaceFileUnfit = "interface_file_unfit";
-/** An image has not been published. */
+/** An image has not been published; or the registry has no image for the platform containers run on under its digest. */
 export type ImageUnpublished = "image_unpublished";
-/** What an image is built from has changed since it was published. */
+/** What an image is built from has changed since it was published; or the image in the registry says that it was built
+ *  from something else. */
 export type ImageStale = "image_stale";
+/** The registry did not answer, so nothing is known. */
+export type ImageUnread = "image_unread";
 /** A program is bound to an entrypoint or a class that the program it names does not export. */
 export type BindingUnmet = "binding_unmet";
 /** The keyholder's own build refused it, since its code could reach into a container's files; or did not answer. */
@@ -386,24 +399,29 @@ export const assembleRelease: (
 
 /** The state of a checkout whose commit the main line has: the commit. */
 export type Source = { readonly commit: string };
-/** Files of the checkout are not as its commit has them. */
+/** Files of the checkout are not as its commit has them, or Git was told to look past a file; or a package installed in it
+ *  is not the one its lock names, or was changed since it was unpacked. */
 export type TreeChanged = "tree_changed";
 /** The main line, as this checkout last fetched it, does not have the commit. */
 export type NotOnMainLine = "not_on_main_line";
-/** Git did not answer, so nothing is known. */
+/** The interface's folder holds a file that the commit does not, so nothing shows that the commit makes it. */
+export type InterfaceUnconfirmed = "interface_unconfirmed";
+/** Git or pnpm did not answer, so nothing is known. */
 export type SourceUnread = "source_unread";
 
-/** Takes a folder of a checkout, and answers the commit it stands at once Git shows that nothing in it is changed or
- *  added and that `origin/main` has the commit. It fetches nothing. */
+/** Takes a folder of a checkout and that of the interface, and answers the commit the checkout stands at once it is shown
+ *  that nothing in it is changed or added, that `origin/main` has the commit, that what is installed is what the lock
+ *  names, and that the commit has every file of the interface. A package this repository patches is held to the lock
+ *  alone, since pnpm can't tell its patch from another change. It fetches nothing. */
 // canon:zpfv0m — A deploy verified is not a build serving: each step is read back, not believed
 // canon:6p2xrn — A release is cut only from a fully passing main line
-export const sourceOf: (folder: string) => Promise<Outcome<Source, TreeChanged | NotOnMainLine | SourceUnread>> =
-  sourceOfImpl;
+export const sourceOf: (
+  folder: string,
+  interfaceFolder: string,
+) => Promise<Outcome<Source, TreeChanged | NotOnMainLine | InterfaceUnconfirmed | SourceUnread>> = sourceOfImpl;
 
 /** The release was made from a source that nothing showed the main line to have. */
 export type SourceUnconfirmed = "source_unconfirmed";
-/** The signatures are not all by one key. */
-export type SignersDiffer = "signers_differ";
 /** A signature that is accepted was accepted over changed bytes, for another use or by no key at all, so nothing that
  *  was checked here can be relied on. */
 export type ControlFailed = "control_failed";
@@ -425,16 +443,18 @@ export const completeRelease: (
   | SignatureRefused
 > = completeReleaseImpl;
 
-/** Takes how a release's files are read and the same release made again, and answers the places of the files that differ
- *  or that the first lacks, in order: none where the release is exactly what the source makes. The signatures, which
- *  no source makes, are not compared. */
+/** Takes how a release's files are read, the place of everything its folder holds (`placesIn`) and the same release made
+ *  again, and answers the places of the files that differ, that the first lacks or that the source does not make, in
+ *  order: none where the release is exactly what the source makes. The three signatures, which no source makes, are not
+ *  compared. */
 // canon:zfq92v — A committed built artifact must be exactly what its source builds; a stale artifact fails and does not ship
-export const staleFiles: (read: ReadFile, again: Assembled) => Promise<readonly string[]> = staleFilesImpl;
+export const staleFiles: (read: ReadFile, places: readonly string[], again: Assembled) => Promise<readonly string[]> =
+  staleFilesImpl;
 
 /** An image to be built and put in the public registry before a release that names it can be made: its name and its
  *  repository there; the folder it is built from, its Dockerfile in it, and its arguments; the digest of all that it is
  *  built from, that version included where the image states it; and the command that builds it, for the platform
- *  containers run on. Two builds of an image are not byte for byte the same, so an image is held to the digest the
+ *  containers run on, with `builtFrom` written on it. Two builds of an image are not byte for byte the same, so an image is held to the digest the
  *  registry gives, and to `builtFrom` for what is in it. */
 // canon:8fkk1v — The container images a release needs are published in a public registry at each release
 export type ImageToPublish = {
@@ -451,8 +471,19 @@ export type ImageToPublish = {
 /** Takes a release's version, and answers every image to publish for it. */
 export const imagesToPublish: (version: string) => Promise<readonly ImageToPublish[]> = imagesToPublishImpl;
 
+/** Takes the records of published images and what reaches the network, and holds each to what the public registry answers:
+ *  that it has the image under that digest, and that the image says it was built from what the record states. */
+// canon:kak2av — A release is a signed statement about bytes, decided only by what was read back
+export const readImages: (
+  images: readonly PublishedImage[],
+  fetch: (address: string, how: RequestInit) => Promise<Response>,
+) => Promise<Outcome<null, ImageUnpublished | ImageStale | ImageUnread, { readonly image: string }>> = readImagesImpl;
+
 /** Takes a folder, and answers how its files are read. */
 export const filesIn: (folder: string) => ReadFile = filesInImpl;
+
+/** Takes a folder, and answers the place of everything in it but folders, in order: a link is among them. */
+export const placesIn: (folder: string) => Promise<readonly string[]> = placesInImpl;
 
 /** Writes files into a folder, making the folders they need. */
 export const writeFiles: (folder: string, files: Files) => Promise<void> = writeFilesImpl;
