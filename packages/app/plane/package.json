@@ -49,6 +49,7 @@
     "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-following": "workspace:*",
     "@civicsmith/slice-guides": "workspace:*",
+    "@civicsmith/slice-import": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/slice-network": "workspace:*",

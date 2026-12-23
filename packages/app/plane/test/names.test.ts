@@ -36,7 +36,7 @@ const EMPTY = [
   "slice/following registerMarkable",
   "slice/following registerPlanReader",
   "slice/guides registerRulesCheck",
-  "slice/inquiry registerAcceptedFindings",
+  "slice/import registerProjects",
   "slice/inquiry registerWorkOrder",
   "slice/operations registerWorkOrder",
   "slice/standing registerStandingReader",

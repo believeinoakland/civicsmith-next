@@ -176,6 +176,13 @@ import {
 } from "@civicsmith/slice-following";
 import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, startGuides } from "@civicsmith/slice-guides";
 import {
+  IMPORT_ITEMS,
+  IMPORT_PACKAGE,
+  importsResting,
+  importsStandingBehind,
+  startImport,
+} from "@civicsmith/slice-import";
+import {
   bindQuestionOpener,
   citedReader,
   INQUIRY_ITEMS,
@@ -251,7 +258,7 @@ import {
   registerPartyReader,
   startContracts,
 } from "@civicsmith/substrate-contracts";
-import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
+import { ENTITIES_PACKAGE, entityOf, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import { JUDGMENTS_PACKAGE, proceedingOf, startJudgments } from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE, startLaw } from "@civicsmith/substrate-law";
 import {
@@ -855,6 +862,25 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       obligations,
     }),
   );
+  const importing = kept(
+    startImport({
+      ...holds(IMPORT_PACKAGE),
+      ...common,
+      ...intake,
+      files: filesOf("imported"),
+      record: recordOf(IMPORT_PACKAGE),
+      items: itemsOf(IMPORT_PACKAGE, IMPORT_ITEMS),
+      operating,
+      inquiries,
+      bias,
+      publication,
+      team,
+      subjectNamed: (ctx, subject) => {
+        const named = entityOf(entities, ctx, subject);
+        return named.ok ? named.value.label : null;
+      },
+    }),
+  );
   // Every dimension has registered by now, which a search needs.
   const searched = ["corpus", "meaning", "project"] as const;
   const finding = kept(
@@ -916,11 +942,13 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerPauseReader(members, "sweep", operationsBehind(operating, "sweep")));
   kept(
     registerPauseReader(members, "watch", async (member) => {
-      const [watched, followed] = await Promise.all([
-        operationsBehind(operating, "watch")(member),
-        followingBehind(following)(member),
-      ]);
-      return watched === null || followed === null ? null : [...watched, ...followed];
+      const behind = [
+        operationsBehind(operating, "watch"),
+        followingBehind(following),
+        importsStandingBehind(importing),
+      ];
+      const said = await Promise.all(behind.map((read) => read(member)));
+      return said.includes(null) ? null : said.flatMap((stood) => stood ?? []);
     }),
   );
   kept(registerQuestionCheck(credentials.root, questionCheck(inquiries)));
@@ -951,6 +979,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [INQUIRY_PACKAGE.name]: inquiryResting(inquiries),
     [STEPS_PACKAGE.name]: stepsResting(steps),
     [CONTRADICTION_PACKAGE.name]: contradictionResting(contradictions),
+    [IMPORT_PACKAGE.name]: importsResting(importing),
     [CASE_DRAFTS_PACKAGE.name]: draftsResting(drafts),
   };
   for (const { name } of RESTING) kept(registerRestingReader(capturing, name, resting[name] as RestingReader));

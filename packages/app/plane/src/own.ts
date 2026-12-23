@@ -33,6 +33,7 @@ import { EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
 import { FOLLOWING_PACKAGE, FOLLOWING_READINGS, type Following, followingRebuild } from "@civicsmith/slice-following";
 import { GUIDES_PACKAGE, GUIDES_READINGS, type Guides, guidesRebuild } from "@civicsmith/slice-guides";
+import { IMPORT_PACKAGE, IMPORT_READINGS } from "@civicsmith/slice-import";
 import { INQUIRY_PACKAGE, INQUIRY_READINGS } from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, LOOKS_READINGS, type Looks, looksRebuild } from "@civicsmith/slice-looks";
 import { NETWORK_PACKAGE, NETWORK_READINGS, NETWORK_REBUILD } from "@civicsmith/slice-network";
@@ -118,6 +119,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   FOLLOWING_PACKAGE,
   FIND_PACKAGE,
   STANDING_PACKAGE,
+  IMPORT_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   GUIDES_PACKAGE,
   EXPORT_PACKAGE,
@@ -160,6 +162,7 @@ export const READINGS: readonly OwnerReadings[] = [
   STEPS_READINGS,
   OPERATIONS_READINGS,
   FOLLOWING_READINGS,
+  IMPORT_READINGS,
   CASE_DRAFTS_READINGS,
   GUIDES_READINGS,
   EXPORT_READINGS,
@@ -179,6 +182,7 @@ export const RESTING: readonly Declared[] = [
   INQUIRY_PACKAGE,
   STEPS_PACKAGE,
   CONTRADICTION_PACKAGE,
+  IMPORT_PACKAGE,
   CASE_DRAFTS_PACKAGE,
 ];
 

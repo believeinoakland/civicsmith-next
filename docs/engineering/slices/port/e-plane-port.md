@@ -92,13 +92,15 @@ Any AI work (no gate, no adapter); limiting an open document to projects (`rests
 
 **Contract changes, `app/plane` alone:** `Release.interfaceBuildAt`, new and required (V10); what is said of statuses, of a failed start and of `NotStarted` (V13, V2). No package's contract uses them; `e2e/journeys`' entry gives the new field, and `dist/bundler` will.
 
-**For whoever lands next:** `test/names.test.ts` fails once `slice/import`, `slice/docket` or `slice/registers` has code and is not started here. `ci` runs only what a change affects, so it may first fail in another pull request that touches `app/plane`. `fleet/agent` has code on `main` since this branch began, and is not bound here yet.
+**For whoever lands next:** `test/names.test.ts` fails once `slice/docket` or `slice/registers` has code and is not started here. `ci` runs only what a change affects, so it may first fail in another pull request that touches `app/plane`. `fleet/agent` has code on `main` since this branch began, and is not bound here yet.
 
 **Questions:** none new for Bob.
 
 ## Landing
 
-23 December 2026. `main` was merged in at pull request 312, and again at 310, which brought `edge/words`; only `OWED.md`, `tsconfig.json` and the lockfile conflicted. The whole tree type-checks. No test was run again: no package was changed by both sides, and only documents were changed here. `ci` runs them.
+23 December 2026. `main` was merged in at pull request 312, and again at 310, which brought `edge/words`; and at 317, which gave `slice/import` its code; only `OWED.md`, `tsconfig.json` and the lockfile conflicted. The whole tree type-checks. No package was changed by both sides. The tests of `app/plane` and `e2e/journeys` were run again, since `slice/import` is now started here; `ci` runs the rest.
+
+**`slice/import` is started too:** its files, its place among those that say what rests on a document, its watches beside the others' when a member leaves, and the name of a bias statement's subject from `substrate/entities`. `armImports` is not called: the alarm is healed after every request, which wakes what is due. *Against:* a bringing in may start up to five and a half seconds later than its contract hopes. Its slot `registerProjects` waits for `slice/projects`.
 
 **Joined without trouble:** every package with code but those below, and the seven members of the fleet that are bound here. Each was started by its contract as it stood.
 
