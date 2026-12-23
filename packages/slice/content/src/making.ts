@@ -48,13 +48,13 @@ function placeNow(
   if (holder.heldFrom !== null) return refuse("document_not_in_use");
   const current = currentOf(state, document);
   if (!current.ok) return refuse(current.code);
-  const { facts, chain, pictures, rows } = current.value;
+  const { facts, chain, pictures, rows, reading } = current.value;
   const parsed = parsePlace(value);
   if (!parsed.ok) return parsed;
   const place = parsed.value;
   const bounds = held(place, facts);
   if (!bounds.ok) return bounds;
-  const made = { document, capture, place, unchecked: bounds.value.unchecked, order: orderOf(place, facts) };
+  const made = { document, capture, place, unchecked: bounds.value.unchecked, order: orderOf(place, facts), reading };
   if (place.kind === "image") {
     // canon:7wxjyv — An image cited as itself has no chain and no cap, and answers "does not apply"
     if (place.citedAs !== "text") return accept({ ...made, rests: "bytes", chain: null });
@@ -66,10 +66,19 @@ function placeNow(
   return accept({ ...made, rests: rows ? "rows" : "reading", chain });
 }
 
+/** Whether a piece of a page is another run of it than the one asked for: acquisition gives a page's runs together. */
+const isOtherRun = (asked: Extent, part: Extent): boolean =>
+  asked.kind === "pdf-page" &&
+  part.kind === "pdf-page" &&
+  asked.run !== undefined &&
+  part.run !== undefined &&
+  asked.run !== part.run;
+
 /** The pieces as acquisition gives them, a picture's words being of no kind of part of the document's text. */
-function* textParts(parts: Iterable<PassagePart>): Generator<Part> {
+function* textParts(parts: Iterable<PassagePart>, asked: Extent): Generator<Part> {
   for (const { kind, place, ...part } of parts)
-    yield { ...part, kind: kind === "picture-words" ? null : kind, place: place as Extent };
+    if (!isOtherRun(asked, place as Extent))
+      yield { ...part, kind: kind === "picture-words" ? null : kind, place: place as Extent };
 }
 
 /** The pieces of a document's text at a place, by its current reading, or `null` where it has none there. */
@@ -80,7 +89,7 @@ export function partsAt(
   place: Extent,
 ): Iterable<Part> | null {
   const read = passageParts(state.given.acquiring, ctx, document, place);
-  return read.ok ? { [Symbol.iterator]: () => textParts(read.value) } : null;
+  return read.ok ? { [Symbol.iterator]: () => textParts(read.value, place) } : null;
 }
 
 /** Whether any step that made the document's text covers a page, or may. */
@@ -110,7 +119,7 @@ async function readPlace(
   if (!now.ok) return now;
   const making = now.value;
   if (isUnreadPage(making)) return refuse("place_without_text");
-  const gatherer = new Gatherer();
+  const gatherer = new Gatherer(making.place);
   const finder = new QuoteFinder(quote ?? "");
   const take = (part: Part): void => {
     gatherer.add(part);
@@ -125,6 +134,24 @@ async function readPlace(
   return accept({ making, gathered: gatherer.all(), isQuoted: finder.isFound });
 }
 
+/** A document as it is to the call now, where its place is still the one that was read; `null` where it is not. What
+ *  stood between the reading of a place and the making of its piece may have removed the document, held it, limited it
+ *  to a project or read it again, and then it is all to be asked anew. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+function asRead(
+  { state, ctx }: Viewer,
+  value: JsonValue | null,
+  { making }: Read,
+): { readonly viewer: Viewer; readonly holder: DocumentHolder } | null {
+  const viewer = new Viewer(state, ctx);
+  const holder = viewer.document(making.document);
+  const now = holder === null ? null : placeNow(state, holder, value);
+  if (holder === null || now === null || !now.ok) return null;
+  const isSame = now.value.reading === making.reading && addressOf(now.value) === addressOf(making);
+  return isSame ? { viewer, holder } : null;
+}
+
 /** Makes a piece in a transaction that names nobody, since who had it made is told to no one; or finds it. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 function made(state: ContentState, { making, gathered }: Omit<Read, "isQuoted">, madeBy: MadeBy): Piece {
@@ -136,7 +163,7 @@ function made(state: ContentState, { making, gathered }: Omit<Read, "isQuoted">,
 
 type Asked = { readonly document: string; readonly place: JsonValue; readonly quote: string | null };
 type MarkingRefused = DocumentUnknown | NotCitableNow | PlaceRefused | QuoteAbsent;
-type Marking = { readonly viewer: Viewer; readonly holder: DocumentHolder; readonly read: Read };
+type Marking = { readonly viewer: Viewer; readonly read: Read };
 
 /** Reads the place to be marked, and holds the words given for it to it. */
 // canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
@@ -151,11 +178,14 @@ async function toMark(
   const read = await readPlace(viewer, holder, place, quote);
   if (!read.ok) return read;
   if (quote !== null && !read.value.isQuoted) return refuse("quote_absent");
-  return accept({ viewer, holder, read: read.value });
+  return accept({ viewer, read: read.value });
 }
 
-const marked = ({ viewer, holder, read }: Marking, madeBy: MadeBy): ContentShown =>
-  shownPiece(viewer, made(viewer.state, read, madeBy), holder);
+/** Makes the piece that was read; `null` where it is to be read anew. */
+function marked({ viewer, read }: Marking, place: JsonValue, madeBy: MadeBy): ContentShown | null {
+  const now = asRead(viewer, place, read);
+  return now === null ? null : shownPiece(now.viewer, made(now.viewer.state, read, madeBy), now.holder);
+}
 
 // canon:rg6180 — Content comes into being on the first reference to it; searching creates none
 export async function markCitable(
@@ -163,8 +193,12 @@ export async function markCitable(
   ctx: CallContext,
   asked: Asked,
 ): Promise<Outcome<ContentShown, MarkingRefused, PlaceFinding>> {
-  const marking = await toMark(state, ctx, asked);
-  return marking.ok ? accept(marked(marking.value, "member")) : marking;
+  for (;;) {
+    const marking = await toMark(state, ctx, asked);
+    if (!marking.ok) return marking;
+    const shown = marked(marking.value, asked.place, "member");
+    if (shown !== null) return accept(shown);
+  }
 }
 
 // canon:0hxwea — The machine may mark a passage as citable, an assistant on its own
@@ -173,10 +207,13 @@ export async function proposeCitable(
   ctx: CallContext,
   asked: Asked,
 ): Promise<Outcome<ContentShown, MarkingRefused | QuoteMissing, PlaceFinding>> {
-  const marking = await toMark(state, ctx, asked);
-  if (!marking.ok) return marking;
-  if (asked.quote === null && marking.value.read.gathered.characters > 0) return refuse("quote_missing");
-  return accept(marked(marking.value, "assistant"));
+  for (;;) {
+    const marking = await toMark(state, ctx, asked);
+    if (!marking.ok) return marking;
+    if (asked.quote === null && marking.value.read.gathered.characters > 0) return refuse("quote_missing");
+    const shown = marked(marking.value, asked.place, "assistant");
+    if (shown !== null) return accept(shown);
+  }
 }
 
 /** The place of an observation, held to its own words. */
@@ -204,8 +241,10 @@ function placeInAccount(
     chain: null,
     unchecked,
     order: orderOf(place, facts),
+    reading: null,
   };
-  return accept({ making, gathered: gather(accountParts(words, place)) });
+  const parts = accountParts(words, place, row.draft !== null);
+  return accept({ making, gathered: gather(parts, place) });
 }
 
 /** By whose means a piece is made in a call: a member's session or the assistant; `null` for any other, which makes
@@ -223,15 +262,27 @@ export async function cite(
   place: JsonValue | null,
 ): Promise<Outcome<Content, DocumentUnknown | NotCitableNow | PlaceRefused | ObservationWithdrawn, PlaceFinding>> {
   const state = ContentState.of(contents);
-  const viewer = new Viewer(state, ctx);
-  const holder = viewer.holder(document);
-  if (holder === null) return refuse("document_unknown");
-  const read =
-    holder.is === "observation" ? placeInAccount(state, holder, place) : await readPlace(viewer, holder, place, null);
-  if (!read.ok) return read;
-  const found = pieceAt(state, idOf(document), addressOf(read.value.making));
-  if (found !== null) return accept(contentOf(viewer, found, holder));
+  for (;;) {
+    const viewer = new Viewer(state, ctx);
+    const holder = viewer.holder(document);
+    if (holder === null) return refuse("document_unknown");
+    if (holder.is === "observation") {
+      const read = placeInAccount(state, holder, place);
+      return read.ok ? accept(cited(viewer, holder, read.value)) : read;
+    }
+    const read = await readPlace(viewer, holder, place, null);
+    if (!read.ok) return read;
+    const now = asRead(viewer, place, read.value);
+    if (now !== null) return accept(cited(now.viewer, now.holder, read.value));
+  }
+}
+
+/** The piece that was read, found or made. */
+function cited(viewer: Viewer, holder: Holder, read: Omit<Read, "isQuoted">): Content {
+  const { state, ctx } = viewer;
+  const found = pieceAt(state, idOf(holder.document), addressOf(read.making));
+  if (found !== null) return contentOf(viewer, found, holder);
   const maker = makerOf(ctx);
   if (maker === null) throw new TypeError("content: a piece is needed that this call makes none of");
-  return accept(contentOf(viewer, made(state, read.value, maker), holder));
+  return contentOf(viewer, made(state, read, maker), holder);
 }

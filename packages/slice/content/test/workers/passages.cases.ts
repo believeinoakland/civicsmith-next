@@ -13,13 +13,28 @@ import {
   markCitable,
   proposeCitable,
   readContent,
+  recordObservation,
+  startContent,
+  survivesIn,
+  translateContent,
+  typePart,
 } from "../../contract.ts";
-import { pdf, SCAN, tracked } from "./made.ts";
+import { docx, pdf, SCAN, tracked, workbook } from "./made.ts";
 import { bytesOf, fakeOcr, id, TIPS, value, type World, world } from "./support.ts";
 
 export const PARA = (para: number) => ({ kind: "doc-para", ref: `¶${para + 1}`, para });
 const PAGE = (page: number) => ({ kind: "pdf-page", ref: `page ${page + 1}`, page });
 const TWO = "The council met on Tuesday.\n\nIt approved the lease by 5 to 2.\n";
+
+const SEEN = {
+  words: "The gate was chained.",
+  observedAt: "2026-12-20",
+  where: null,
+  basis: "I stood there",
+  relays: null,
+  project: null,
+  draft: null,
+} as const;
 
 const mark = (w: World, document: string, place: JsonValue = PARA(0), quote: string | null = null) =>
   w.done("ann", markCitable, { document, place, quote });
@@ -268,8 +283,93 @@ export const Cases = casesObject({
     w.here.idle.add("bo");
     assert.equal(await w.refused("bo", markCitable, asked), "capability_missing");
     assert.equal(await w.refused("ann", markCitable, { ...asked, document: "INFO-nothing" }), "document_unknown");
-    assert.notEqual(await w.refused("run", markCitable, asked), "accepted");
-    assert.notEqual(await w.refused("ann", proposeCitable, asked), "accepted");
+    assert.equal(await w.refused("run", markCitable, asked), "assistant_fenced");
+    assert.equal(await w.refused("ann", proposeCitable, asked), "class_refused");
     assert.equal(await w.atDoor("ann", "mark_citable", { document }), "arguments_malformed");
+  },
+  // canon:ca9j12 — An extent names its kind and carries a form a person can read
+  "a place reads as what it is, never as a part wider than it nor in the words of whoever named it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const reads = async (document: string, place: JsonValue) => (await mark(w, document, place)).place.ref;
+    const one = await w.read("Only one paragraph.\n");
+    assert.equal(await reads(one, null), "document");
+    assert.equal(await reads(one, { ...PARA(0), ref: "the mayor's confession" }), "¶1");
+    const book = await w.read(workbook());
+    assert.equal(await reads(book, { kind: "sheet-cell", ref: "x", sheet: "Fees", cell: "B1" }), "Fees!B1");
+    assert.equal(await reads(book, { kind: "sheet-range", ref: "x", sheet: "Fees", range: "A1:B2" }), "Fees!A1:B2");
+    const rows = ["ab", "cd"].map((row) => [...row]);
+    const letter = await w.read(docx(["Intro"], rows));
+    assert.equal(await reads(letter, { kind: "doc-table", ref: "x", table: 0, cell: "B2" }), "table 1, B2");
+    const page = await w.read(pdf([{ text: ["Top line"], pictures: [[100, 100, 500, 500]] }]));
+    assert.equal(await reads(page, { ...PAGE(0), ref: "x", rect: [30, 730, 300, 760] }), "page 1, region");
+    const image = { kind: "image", ref: "x", page: 0, rect: [100, 100, 500, 500] };
+    assert.equal(await reads(page, image), "page 1, image");
+    const typed = { document: page, place: { ...PAGE(0), ref: "page 99, signed by the mayor" }, typed: "Top" };
+    assert.equal((await w.done("ann", typePart, typed)).place.ref, "page 1");
+    const { observation } = await w.done("ann", recordObservation, SEEN);
+    const own = value(await cite(w.contents, await w.as("ann"), observation, { ...PARA(0), ref: "x" }));
+    assert.equal(own.place.ref, "¶1");
+  },
+  // canon:t8dwf6 — A portion means only that portion
+  // canon:1v4qxp — A citation of a portion refers only to that portion, and earns only from what is in it
+  "a region or a run whose words no reading tells from those around them says so, and a place read for itself does not":
+    async (state, env) => {
+      const w = await world(state, env);
+      const page = await w.read(pdf([{ text: ["Top line of the page", "Bottom line"] }]));
+      const region = await mark(w, page, { ...PAGE(0), rect: [30, 730, 300, 760] });
+      const read = await w.done("ann", readContent, { document: page, address: region.address });
+      assert.deepEqual([read.wordsWider, read.text.words], [true, "Top line of the page\nBottom line"]);
+      const [named] = contentNamed(w.contents, await w.as("ann"), [{ document: id(page), address: region.address }]);
+      assert.equal(named?.wordsWider, true);
+      assert.equal((await mark(w, page, PAGE(0))).wordsWider, false);
+      const document = await w.read(TWO);
+      assert.equal((await mark(w, document, { ...PARA(0), run: 7 })).wordsWider, true);
+      for (const place of [PARA(0), null]) assert.equal((await mark(w, document, place)).wordsWider, false);
+      const book = await w.read(workbook());
+      const cell = await mark(w, book, { kind: "sheet-cell", ref: "x", sheet: "Fees", cell: "B1" });
+      assert.equal(cell.wordsWider, false);
+    },
+  "nothing is cited of a document that is being read for the first time": async (state, env) => {
+    const ocr = fakeOcr();
+    ocr.state.down = true;
+    const w = await world(state, env, { ocr });
+    const document = await w.read(pdf([{ text: ["Words"] }, SCAN]));
+    assert.equal(await w.refused("ann", markCitable, { document, place: PAGE(0), quote: null }), "reading_under_way");
+    const cited = await cite(w.contents, await w.as("ann"), id(document), PAGE(0));
+    assert.equal(!cited.ok && cited.code, "reading_under_way");
+  },
+  // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+  "a passage longer than is kept never gives another reading's words, though that was made by the same steps": async (
+    state,
+    env,
+  ) => {
+    const ocr = fakeOcr();
+    const w = await world(state, env, { ocr });
+    const long = (letter: string) => Array.from({ length: 1_200 }, () => letter.repeat(100));
+    ocr.say("page 0", long("a"));
+    const document = await w.read(pdf([SCAN]));
+    const { address } = await mark(w, document, PAGE(0));
+    const read = async () => (await w.done("ann", readContent, { document, address })).text;
+    const was = await read();
+    assert.equal(was.words?.slice(0, 3), "aaa");
+    await w.again(document, [0]);
+    assert.deepEqual(await read(), was);
+    ocr.say("page 0", long("b"));
+    await w.again(document, [0]);
+    assert.deepEqual(await read(), { words: null, why: "not_kept", digest: "digest" in was && was.digest });
+    const asked = { document, address, to: "es", project: null, account: null };
+    assert.equal(await w.refused("ann", translateContent, asked), "words_not_kept");
+    const other = await w.read("Other words.\n");
+    const survives = await survivesIn(w.contents, await w.as("ann"), { document: id(document), address }, id(other));
+    assert.deepEqual(value(survives), { grade: "undetermined", why: "words_not_kept" });
+  },
+  "content is started once over the packages it registers with, and says which of them refused": async (state, env) => {
+    const w = await world(state, env);
+    const again = startContent(w.start);
+    assert.deepEqual(!again.ok && [again.code, again.package], ["registration_refused", "@civicsmith/kernel-record"]);
+    assert.ok(!again.ok && again.packageCode !== undefined);
   },
 });

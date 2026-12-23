@@ -6,6 +6,7 @@ import { agedFlags, cascadesSetOff, purgedBundle, readBundle, readFile, readPass
 import { newDraftId } from "@civicsmith/kernel-work";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  attestText,
   cite,
   contentNamed,
   contentOfDocument,
@@ -123,7 +124,7 @@ export const Cases = casesObject({
     assert.equal(await refused({ observedAt: "2026-12-22" }), "accepted");
     assert.equal(await refused({ observedAt: { value: "2026-11?", precision: "edtf" } }), "accepted");
     assert.equal(await refused({ observedAt: "2026-12-21T09:15" }), "accepted");
-    assert.notEqual(await w.refused("run", recordObservation, stated()), "accepted");
+    assert.equal(await w.refused("run", recordObservation, stated()), "assistant_fenced");
     w.here.idle.add("bo");
     assert.equal(await refused({}), "capability_missing");
     const { draft: _, ...undrafted } = stated();
@@ -290,5 +291,16 @@ export const Cases = casesObject({
       assert.deepEqual(drafted.draft, draft);
       const machine = text.read(value(readBundle(w.aboveRecord, ctx, drafted.observation)));
       assert.equal(machine?.parts[0]?.machineWritten, true);
+      const piece = { document: drafted.observation, address: drafted.address };
+      const opened = await w.done("bo", readContent, piece);
+      assert.equal(opened.machineRead, true);
+      assert.deepEqual(opened.text.words !== null && opened.text.stretches.map((one) => one.machineRead), [true]);
+      const second = value(await cite(w.contents, ctx, drafted.observation, PARA(1)));
+      assert.equal(second.text.words !== null && second.text.stretches[0]?.machineRead, true);
+      const own = await w.done("bo", readContent, { document: shown.observation, address: shown.address });
+      assert.equal(own.machineRead, false);
+      const digest = "digest" in own.text ? own.text.digest : "";
+      const asked = { document: own.document, address: own.address, shown: digest, compared: "I was there too" };
+      assert.equal(await w.refused("bo", attestText, asked), "nothing_to_attest");
     },
 });

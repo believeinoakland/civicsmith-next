@@ -67,3 +67,23 @@ export const authored = (words: string, author: string): Uint8Array<ArrayBuffer>
   });
 
 export const latin = (bytes: Uint8Array): string => new TextDecoder("latin1").decode(bytes);
+
+const be16 = (value: number): readonly number[] => [value >> 8, value & 255];
+const segment = (marker: number, ...body: readonly number[]) => [0xff, marker, ...be16(body.length + 2), ...body];
+
+/** A JPEG of one grey, 128, as a camera held on its side writes it: stored lying down, and said to be turned a quarter
+ *  clockwise. Every block is a difference of 0 and an end, each a code of one bit. */
+export function turnedPhoto(width: number, height: number): Uint8Array<ArrayBuffer> {
+  const one = [1, ...new Array<number>(15).fill(0), 0];
+  const turned = [0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0];
+  const head = [
+    ...[0xff, 0xd8],
+    ...segment(0xe1, ...bytesOf("Exif\0\0"), ...turned),
+    ...segment(0xdb, 0, ...new Array<number>(64).fill(1)),
+    ...segment(0xc0, 8, ...be16(width), ...be16(height), 1, 1, 0x11, 0),
+    ...segment(0xc4, 0x00, ...one, 0x10, ...one),
+    ...segment(0xda, 1, 1, 0, 0, 63, 0),
+  ];
+  const blocks = Math.ceil(width / 8) * Math.ceil(height / 8);
+  return joined(Uint8Array.from(head), new Uint8Array(Math.ceil(blocks / 4)), Uint8Array.of(0xff, 0xd9));
+}

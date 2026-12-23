@@ -20,7 +20,7 @@ import { decodePng as decodePngImpl } from "./src/codecs/png.ts";
 import { coverAreas as coverAreasImpl, stripMetadata as stripMetadataImpl } from "./src/cover/cover.ts";
 import { cropImage as cropImageImpl } from "./src/pixels/crop.ts";
 import { imagePixels as imagePixelsImpl, pagePixels as pagePixelsImpl } from "./src/pixels/page.ts";
-import { picturePixels as picturePixelsImpl } from "./src/pixels/picture.ts";
+import { picturePixels as picturePixelsImpl, uprightRows as uprightRowsImpl } from "./src/pixels/picture.ts";
 
 // ---- shared ----
 
@@ -471,6 +471,24 @@ export const picturePixels: (
   page: number,
   options: PictureOptions,
 ) => Promise<PicturePixels | PixelsRefusal> = picturePixelsImpl;
+
+/** What is given a picture's rows, from the top down: some whole rows of it, red, green and blue interleaved at 8 bits
+ *  a sample, a grey picture's one sample standing for all three; and the picture's size, the same each time. */
+export type UprightRows = (rows: Uint8Array, size: { readonly width: number; readonly height: number }) => void;
+
+/**
+ * The pixels `picturePixels` gives of a picture file at its own size, never reduced, handed over some rows at a time,
+ * so that a photo too large to be held is still read whole, as for `slice/case-document`'s `startPixelsDigest`. A JPEG
+ * that its EXIF orientation turns is decoded once for each part of it that is held. It answers the picture's size, or
+ * refuses, by the pixels and rows ceilings and never the frame's; a refusal may follow rows already given, which are
+ * then to be dropped.
+ */
+// canon:fdjans — A published rendering that is an image is verified by its pixels
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+export const uprightRows: (
+  bytes: Uint8Array,
+  take: UprightRows,
+) => Promise<{ readonly ok: true; readonly width: number; readonly height: number } | PixelsRefusal> = uprightRowsImpl;
 
 // ---- crop ----
 

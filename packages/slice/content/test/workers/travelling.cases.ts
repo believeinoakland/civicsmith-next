@@ -1,25 +1,31 @@
 // Marks on photos, and how each document would travel in a published case: covered, cleaned, whole, or not at all.
 import assert from "node:assert/strict";
 import { decodePng, picturePixels } from "@civicsmith/found-images";
+import { recordUncaptured } from "@civicsmith/intake-capture";
+import { releaseHold, standingHolds } from "@civicsmith/intake-file-safety";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { pixelsDigest } from "@civicsmith/slice-case-document";
+import { pixelsDigest, startPixelsDigest } from "@civicsmith/slice-case-document";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type Carried,
   carriageLapsed,
   carry,
+  cite,
   howItTravels,
   type MarkedArea,
+  markCitable,
   markPhoto,
   type PhotoShown,
   photoMarks,
+  pictureOf,
   readCopy,
   recordObservation,
+  typePart,
   withdrawMark,
 } from "../../contract.ts";
-import { authored, gif, latin, photo } from "./images.ts";
+import { authored, gif, latin, photo, turnedPhoto } from "./images.ts";
 import { container } from "./made.ts";
-import { at, DAY, id, MINUTE, sha256Of, value, type World, world } from "./support.ts";
+import { at, DAY, FACT, HOUR, id, MINUTE, NOTHING, really, sha256Of, value, type World, world } from "./support.ts";
 
 const face = (box: MarkedArea["box"], more: Partial<MarkedArea> = {}): MarkedArea => ({
   box,
@@ -111,12 +117,21 @@ export const Cases = casesObject({
     assert.equal(await refused([], await w.read("No photo.")), "not_a_photo");
     assert.equal(await refused([], "INFO-none"), "document_unknown");
     assert.equal(await w.refused("ann", photoMarks, { document: await w.read("Nor this.") }), "not_a_photo");
-    assert.notEqual(await w.refused("run", photoMarks, { document }), "accepted");
+    assert.equal(await w.refused("run", photoMarks, { document }), "class_refused");
     assert.equal((await w.done("ann", photoMarks, { document })).marks.length, 0);
     const waiting = await w.bring("ann", await photo(8, 8), { mediaType: "image/png" });
     assert.equal(await refused([], waiting), "document_not_in_use");
     const held = await w.done("ann", photoMarks, { document: waiting });
     assert.deepEqual(held.copy, { is: "held", heldFrom: "awaiting_scan" });
+    // One that came with no word of what it is may be a photo, and is not said to be none.
+    const untold = await w.bring("ann", await photo(9, 9));
+    assert.equal(await refused([], untold), "document_not_in_use");
+    const unknown = await w.done("ann", photoMarks, { document: untold });
+    assert.deepEqual([unknown.checked, unknown.copy], ["unchecked", { is: "held", heldFrom: "awaiting_scan" }]);
+    w.raw.down = true;
+    assert.equal(await refused([]), "files_unavailable");
+    w.raw.down = false;
+    assert.equal((await w.done("ann", photoMarks, { document })).marks.length, 0);
     const odd = await w.read(gif());
     const kept = await mark(w, "ann", odd, [face([0, 0, 1, 1])]);
     assert.deepEqual([kept.checked, kept.copy], ["marked", { is: "cannot", why: "not-a-coverable-format" }]);
@@ -234,6 +249,49 @@ export const Cases = casesObject({
       [0, 120, 0],
     );
   },
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a run stopped after a third try keeps no member waiting past its claim, though its next try is a day off": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.read(await photo(12, 12));
+    w.files.down = true;
+    await mark(w, "ann", document, [face([0, 0, 4, 4])]);
+    await w.pass(3 * MINUTE);
+    // The third try begins and never ends, as where its program is stopped.
+    w.files.stuck = true;
+    w.clock.advance(HOUR);
+    void w.fire();
+    await really(300);
+    Object.assign(w.files, { down: false, stuck: false });
+    assert.deepEqual((await w.done("ann", photoMarks, { document })).copy, { is: "waiting" });
+    w.clock.advance(16 * MINUTE);
+    assert.equal(madeOf(await mark(w, "bo", document, [face([6, 6, 9, 9])])).covered, true);
+  },
+  // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+  // canon:fdjans — A published rendering that is an image is verified by its pixels
+  "a phone's photo, larger than can be held and stored on its side, is covered where it was marked": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [width, height] = [4288, 5712];
+    const document = await w.read(turnedPhoto(width, height));
+    const box = [4000, 160, 4080, 400] as const;
+    const copy = madeOf(await mark(w, "ann", document, [face(box)]));
+    assert.deepEqual([copy.width, copy.height, copy.format, copy.covered], [width, height, "jpeg", true]);
+    let digest = startPixelsDigest(width, height);
+    const row = (isMarked: boolean) =>
+      Uint8Array.from({ length: width * 3 }, (_, at) => {
+        const x = Math.floor(at / 3);
+        return isMarked && x >= box[0] && x < box[2] ? 0 : 128;
+      });
+    const [clear, marked] = [row(false), row(true)];
+    for (let y = 0; y < height; y += 1) digest = digest.update(y >= box[1] && y < box[3] ? marked : clear);
+    assert.equal(copy.pixels, digest.digest());
+  },
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "what a prepared case states lapses once a mark is made or withdrawn, though the copy is again the same": async (
     state,
@@ -303,4 +361,84 @@ export const Cases = casesObject({
       });
       assert.deepEqual(carriageLapsed(w.contents, [held], since), [first]);
     },
+  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+  "an archive that holds a picture in an archive in it never travels, though that one was out of use when it was asked":
+    async (state, env) => {
+      const w = await world(state, env);
+      const inner = container({ "shot.png": await photo(6, 6), "n.txt": "Inner words." });
+      const outer = container({ "a.txt": "The first file.", "inner.zip": inner });
+      const since = at(w.clock.now());
+      w.verdicts.set(sha256(inner), ["Wait-Signature"]);
+      const [first = "", nested = ""] = await w.entries(await w.fetched("ann", "outer.zip", outer, "application/zip"));
+      const containerNow = async () => {
+        const carried = await travels(w, first);
+        return carried.as === "whole" && carried.is === "document" ? carried.container : assert.fail(carried.as);
+      };
+      assert.deepEqual(await containerNow(), { travels: false, why: "held" });
+      const [hold] = (await w.done("ann", standingHolds, { after: null, limit: 5 })).items;
+      const released = { hold: hold?.hold ?? "", reason: "a false alarm" };
+      for (const who of ["ann", "bo"] as const) await w.done(who, releaseHold, released as never);
+      await w.settle();
+      assert.deepEqual((await travels(w, nested)).as, "whole");
+      assert.deepEqual(await containerNow(), { travels: false, why: "holds_a_picture" });
+      assert.deepEqual(carriageLapsed(w.contents, [stated(first, null, sha256(outer))], since), [first]);
+      const clean = container({ "b.txt": "The second file.", "more.zip": container({ "c.txt": "The third." }) });
+      const [second = ""] = await w.entries(await w.fetched("ann", "clean.zip", clean, "application/zip"));
+      assert.deepEqual(await travels(w, second), {
+        as: "whole",
+        is: "document",
+        container: { travels: true, capture: sha256(clean) },
+      });
+    },
+  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a file cut from a fetched archive is cleaned once the archive, by which alone it was fetched, is expunged": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const nested = container({ "a.txt": "The first file.", "in.zip": container({ "b.txt": "The second file." }) });
+    const archive = await w.fetched("ann", "two.zip", nested, "application/zip");
+    const [first = "", inner = ""] = await w.entries(archive);
+    const [second = ""] = await w.entries(inner);
+    for (const one of [first, second]) assert.equal((await travels(w, one)).as, "whole");
+    await w.expunge(archive);
+    await w.pass(HOUR);
+    for (const one of [first, second]) assert.equal((await travels(w, one)).as, "cleaned_copy");
+  },
+  "a source cited and never captured has no way to travel, no picture and nothing to cite or to type from": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { document } = await w.done("ann", recordUncaptured, {
+      source: { words: "The clerk's ledger of 1911" },
+      why: "It is chained to its desk",
+      weighing: FACT,
+      purpose: NOTHING,
+    });
+    const place = { kind: "document", ref: "document" };
+    assert.equal(await w.refused("ann", howItTravels, { document }), "nothing_captured");
+    assert.equal(await w.refused("ann", markCitable, { document, place, quote: null }), "nothing_captured");
+    assert.equal(await w.refused("ann", typePart, { document, place, typed: "x" }), "nothing_captured");
+    const ctx = await w.as("ann");
+    for (const answer of [
+      await cite(w.contents, ctx, document, null),
+      await pictureOf(w.contents, ctx, document, place),
+    ])
+      assert.equal(!answer.ok && answer.code, "nothing_captured");
+    assert.deepEqual(await carry(w.contents, ctx, [document]), [null]);
+  },
+  "a copy and a picture are said to be out of reach while the files are": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(await photo(40, 20));
+    const { digest } = madeOf(await mark(w, "ann", document, []));
+    const ctx = await w.as("ann");
+    Object.assign(w.raw, { down: true });
+    const copy = await readCopy(w.contents, ctx, id(document), digest, all);
+    assert.equal(!copy.ok && copy.code, "files_unavailable");
+    const shown = await pictureOf(w.contents, ctx, id(document), { kind: "document", ref: "document" });
+    assert.equal(!shown.ok && shown.code, "files_unavailable");
+  },
 });

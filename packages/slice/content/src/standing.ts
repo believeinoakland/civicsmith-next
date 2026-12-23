@@ -173,7 +173,7 @@ export function shownPiece(
   holder: Holder,
   attestations: readonly Attested[] = attestationsOf(viewer.state, piece.document),
 ): ContentShown {
-  const { document, address, capture, place, part, hidden, how, machineRead, madeBy, stale, unchecked } = piece;
+  const { document, address, capture, place, part, hidden, how, machineRead, madeBy, stale, unchecked, wider } = piece;
   return {
     address,
     document: document as ContentShown["document"],
@@ -182,6 +182,7 @@ export function shownPiece(
     citedAs: citedAs(place),
     part,
     hidden,
+    wordsWider: wider,
     chain: chainShown(chainFrom(piece.chain)),
     how,
     machineRead,

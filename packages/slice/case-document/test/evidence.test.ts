@@ -8,6 +8,7 @@ import {
   type ExtractedUnit,
   lensFingerprint,
   pixelsDigest,
+  startPixelsDigest,
   writeExtractedText,
 } from "../contract.ts";
 import { digest, extent, LEASE, MINUTES, PAGE_3, passage, statement } from "./support.ts";
@@ -123,6 +124,10 @@ test("a picture's digest is of its size and its samples, and samples of another 
     [Number.NaN, 3],
   ] as const)
     assert.throws(() => pixelsDigest(width, height, samples), RangeError);
+  const begun = startPixelsDigest(2, 3).update(samples.slice(0, 5));
+  assert.throws(() => begun.digest(), RangeError);
+  assert.equal(begun.update(samples.slice(5)).digest(), read);
+  assert.throws(() => startPixelsDigest(2, 3).update(new Uint8Array(19)), RangeError);
 });
 
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file

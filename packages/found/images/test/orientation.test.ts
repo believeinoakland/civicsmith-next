@@ -60,3 +60,36 @@ test("a PNG is never turned by its own eXIf, by picturePixels or coverAreas, bef
     assert.ok(td.ok && td.samples[0] === 0 && td.samples[4 * 20 + 19] === 0 && td.samples[5 * 20] === 200, where);
   }
 });
+
+// canon:fdjans — A published rendering that is an image is verified by its pixels
+test("the rows of a picture, however it is turned, are the pixels it is shown with, and are refused with the same code", async () => {
+  const pictures = [pngOf(40, 20, 0, (x) => x * 5, { before: chunk("eXIf", orientationBlock(6, 3)) })];
+  for (const o of [1, 2, 3, 4, 5, 6, 7, 8])
+    for (const comps of [1, 3] as const) {
+      // One corner is covered, so that no two ways to turn it show the same picture.
+      const cornered = await I.coverAreas(jpegOf(40, 24, comps, exifApp1(orientationBlock(o, 3))), [[0, 0, 8, 16]]);
+      assert.ok(cornered.ok);
+      pictures.push(cornered.bytes);
+    }
+  for (const [n, bytes] of pictures.entries()) {
+    const p = await I.picturePixels(bytes, 0, { maxEdge: 4096 });
+    assert.ok(p.ok);
+    const d = await I.decodePng(p.bytes);
+    assert.ok(d.ok);
+    const wanted = Array.from({ length: d.width * d.height * 3 }, (_, at) =>
+      d.comps === 3 ? d.samples[at] : d.samples[Math.floor(at / 3)],
+    );
+    const rows: number[] = [];
+    const read = await I.uprightRows(bytes, (some, size) => {
+      assert.deepEqual(size, { width: d.width, height: d.height });
+      rows.push(...some);
+    });
+    assert.deepEqual(read, { ok: true, width: d.width, height: d.height });
+    assert.deepEqual(rows, wanted, `picture ${n}`);
+    assert.ok(new Set(rows).size > 1);
+  }
+  for (const bytes of [new Uint8Array(4), jpegOf(40, 24, 1).slice(0, 60), pngOf(8, 8, 0, () => 1).slice(0, 60)]) {
+    const [one, other] = [await I.uprightRows(bytes, () => {}), await I.picturePixels(bytes, 0, { maxEdge: 9 })];
+    assert.ok(!one.ok && !other.ok && one.code === other.code);
+  }
+});

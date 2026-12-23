@@ -178,9 +178,10 @@ export function recordObservation(
       chain: null,
       unchecked: null,
       order: orderOf(WHOLE, NO_FACTS),
+      reading: null,
     };
     // canon:rg6180 — Content comes into being on the first reference to it; searching creates none
-    const address = makePiece(tx, making, gather(accountParts(words, WHOLE)), "system");
+    const address = makePiece(tx, making, gather(accountParts(words, WHOLE, draft !== null), WHOLE), "system");
     add(tx, OBSERVED, {
       document: bundle,
       author: ctx.caller,

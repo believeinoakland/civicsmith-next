@@ -82,13 +82,14 @@ export const isMarkedSince = (state: ContentState, document: string, since: numb
 
 // ---- a photo as it is told ----
 
-/** Whether a document is a photo: a picture file, as its bytes say; or, of one whose bytes cannot be read now, as it
- *  was said to be when it came. */
-async function isPhoto(state: ContentState, ctx: CallContext, { document, held }: DocumentHolder): Promise<boolean> {
+/** Whether a document is no photo: no picture file, as its bytes say; or, of one whose bytes cannot be read now, as it
+ *  was said to be when it came. One of which nothing was said may be a photo, and is not called none. */
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+async function isNoPhoto(state: ContentState, ctx: CallContext, { document, held }: DocumentHolder): Promise<boolean> {
   const { bytes, mediaType } = held;
-  if (bytes === null) return false;
+  if (bytes === null) return true;
   const is = await lookAt(state, ctx, document, { bytes, mediaType });
-  return is === null ? mediaType?.startsWith("image/") === true : is === "photo";
+  return is === null ? mediaType !== null && !mediaType.startsWith("image/") : is !== "photo";
 }
 
 /** Where a photo's copy stands now. */
@@ -124,7 +125,7 @@ export async function photoMarks(
 ): Promise<Outcome<PhotoShown, DocumentUnknown | NotAPhoto>> {
   const holder = new Viewer(state, ctx).document(document);
   if (holder === null) return refuse("document_unknown");
-  if (!(await isPhoto(state, ctx, holder))) return refuse("not_a_photo");
+  if (await isNoPhoto(state, ctx, holder)) return refuse("not_a_photo");
   return accept(shownPhoto(state, ctx, holder));
 }
 
@@ -183,7 +184,7 @@ export async function markPhoto(
 ): Promise<Outcome<PhotoShown, MarkingRefused>> {
   const holder = new Viewer(state, ctx).document(document);
   if (holder === null) return refuse("document_unknown");
-  if (!(await isPhoto(state, ctx, holder))) return refuse("not_a_photo");
+  if (await isNoPhoto(state, ctx, holder)) return refuse("not_a_photo");
   if (holder.heldFrom !== null) return refuse("document_not_in_use");
   const refused = areasRefused(areas);
   if (refused !== null) return refuse(refused);

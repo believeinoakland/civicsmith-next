@@ -2,7 +2,8 @@
 // reading.
 import assert from "node:assert/strict";
 import type { Words } from "@civicsmith/found-query";
-import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { limitToProjects } from "@civicsmith/intake-capture";
+import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { readPassage } from "@civicsmith/kernel-record";
 import { addIdentifier, createEntity, resolve } from "@civicsmith/substrate-entities";
 import { chooseMention, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
@@ -14,6 +15,7 @@ import {
   carry,
   cite,
   contentWhere,
+  KEPT_WORDS_MAX,
   markCitable,
   portionEarns,
   proposeCitable,
@@ -26,7 +28,7 @@ import {
   type UseLimit,
 } from "../../contract.ts";
 import { pdf, SCAN } from "./made.ts";
-import { at, bytesOf, id, sha256Of, TIPS, value, type World, world } from "./support.ts";
+import { at, bytesOf, DUES, everyRow, id, sha256Of, TIPS, value, type World, world } from "./support.ts";
 
 const PARA = (para: number) => ({ kind: "doc-para", ref: `¶${para + 1}`, para });
 const PAGE = (page: number) => ({ kind: "pdf-page", ref: `page ${page + 1}`, page });
@@ -248,5 +250,81 @@ export const Cases = casesObject({
       ]);
       const stated = [kept, listed].map((document) => ({ document, copy: null, container: null }));
       assert.deepEqual(carriageLapsed(w.contents, stated, at(w.clock.now())), [listed]);
+      const row = value(await cite(w.contents, ctx, kept, { ...RANGE, range: "A2:B2" }));
+      const cell = value(await cite(w.contents, ctx, kept, { kind: "sheet-cell", ref: "x", sheet: "csv", cell: "A2" }));
+      assert.deepEqual([row.place.ref, cell.place.ref, cell.wordsWider], ["row 2", "csv!A2", false]);
     },
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "a file expunged, held or limited while its rows are awaited gives no words and leaves none here": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const files = ["one", "two", "three"].map((name) => bytesOf(`${name}: a register's kept file`));
+    const documents: Id<string>[] = [];
+    for (const [n, bytes] of files.entries()) documents.push(id(await w.read(bytes, { name: `${n}.csv` })));
+    let meanwhile = async (): Promise<void> => undefined;
+    const places: RowPlaces = {
+      holds: (document) => documents.includes(document),
+      size: () => ({ rows: 2, columns: 1 }),
+      cells: async () => {
+        const act = meanwhile;
+        meanwhile = async () => undefined;
+        await act();
+        return { ok: true, value: [["quibble"]] };
+      },
+      limitOn: () => null,
+    };
+    value(registerRowPlaces(w.contents, places));
+    const [gone = id(""), held = id(""), limited = id("")] = documents;
+    const place = { kind: "sheet-cell", ref: "x", sheet: "csv", cell: "A2" };
+    meanwhile = async () => void (await w.expunge(gone));
+    assert.equal(await w.refused("ann", markCitable, { document: gone, place, quote: null }), "document_unknown");
+    meanwhile = () => w.hold(sha256Of(files[1] ?? new Uint8Array()));
+    const cited = await cite(w.contents, await w.as("ann"), held, place);
+    assert.equal(!cited.ok && cited.code, "document_not_in_use");
+    const asked = { documents: [limited], projects: [DUES], reason: "it was given in confidence" };
+    meanwhile = async () => void (await w.done("ann", limitToProjects, asked as never));
+    assert.equal(await w.refused("bo", markCitable, { document: limited, place, quote: null }), "document_unknown");
+    assert.ok(!everyRow(w).includes("quibble"));
+  },
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  "a register's rows are cited whole or not at all, and of more than are kept the first are given": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const kept = id(await w.fetched("ann", "kept", bytesOf("a register's kept file")));
+    const COUNT = 3_000;
+    const row = (n: number) => [`${n} ${"x".repeat(60)}`];
+    let size: { readonly rows: number; readonly columns: number } | null = null;
+    let last = 1_500;
+    const places: RowPlaces = {
+      holds: (document) => document === kept,
+      size: () => size,
+      cells: async (_ctx, _document, first, to) =>
+        first > last
+          ? { ok: false, code: "not_a_row" }
+          : { ok: true, value: Array.from({ length: Math.min(to, last) - first + 1 }, (_, n) => row(first + n)) },
+      limitOn: () => null,
+    };
+    value(registerRowPlaces(w.contents, places));
+    const whole = { document: kept, place: { kind: "document", ref: "x" }, quote: null };
+    assert.equal(await w.refused("ann", markCitable, whole), "text_waiting");
+    size = { rows: COUNT, columns: 1 };
+    await assert.rejects(w.ask("ann", markCitable, whole));
+    assert.ok(!everyRow(w).includes("xxx"));
+    last = COUNT;
+    const piece = await w.done("ann", markCitable, whole);
+    const { text, current } = await w.done("ann", readContent, named(piece));
+    if (text.words === null) throw new Error(text.why);
+    assert.deepEqual([text.words.length, text.whole, current], [KEPT_WORDS_MAX, false, true]);
+    assert.ok(text.words.startsWith(`${row(1)}\n${row(2)}\n`));
+    const ctx = await w.as("ann");
+    const other = id(await w.read("Other words.\n"));
+    assert.deepEqual(value(await survivesIn(w.contents, ctx, named(piece), other)), { grade: "not_found" });
+    last = 1_500;
+    await assert.rejects(survivesIn(w.contents, ctx, named(piece), other));
+  },
 });

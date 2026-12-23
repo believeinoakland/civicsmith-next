@@ -316,9 +316,9 @@ export type UseLimit = {
 };
 
 /** What `slice/registers` answers of a document that is a register's kept file, in place of a reading of it, since no
- *  reader reads one: whether it is one; how many rows and columns it has, the headings' row counted; the cells of a
- *  stretch of rows, counted from 1 with the headings, from the first asked on, fewer than asked meaning only that the
- *  rest is to be asked for; and the limit on the use of what stands in a document, `null` for none, for a kept file and
+ *  reader reads one: whether it is one; how many rows and columns it has, the headings' row counted, `null` until that
+ *  is known, and nothing of it is cited before; the cells of a stretch of rows, counted from 1 with the headings, from
+ *  the first asked on, at least one, fewer than asked meaning only that the rest is to be asked for; and the limit on the use of what stands in a document, `null` for none, for a kept file and
  *  for a document rows were taken from. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
@@ -400,9 +400,11 @@ export type BoundUntold = Omit<Extract<ExtentBounds, { readonly within: "undeter
 export type Withdrawn = { readonly at: Instant; readonly reason: string };
 
 /** A piece of content as it is read: its address; the document or observation it is in, and that one's capture; its
- *  place, with the form a person reads; what it is cited as; what kind of part it is, such as a footnote, a comment or
+ *  place, with the form a person reads, which is never the words of whoever named it; what it is cited as; what kind of part it is, such as a footnote, a comment or
  *  a header, `null` where it is several, which its words then tell apart (`WordStretch`), or its reader did not say;
- *  whether the file hides any of it; its chain, `null` where there is none, and how its place was read, `null` where
+ *  whether the file hides any of it; whether its words are of more than its place (`wordsWider`), as those of a region
+ *  of a page are the whole page's where no reading tells which of them stand in it, so that whoever quotes or attests
+ *  them is told that some may stand outside; its chain, `null` where there is none, and how its place was read, `null` where
  *  that cannot be told; whether a machine read or wrote any of its text; whether a member typed it; who had it made;
  *  whether the document has been read otherwise since it was made (`stale`); whether its text is that of the document's
  *  current reading, or rests on none (`current`), which a stale piece's is again where the document came back to its
@@ -415,6 +417,7 @@ export type Withdrawn = { readonly at: Instant; readonly reason: string };
 // canon:tpjpq2 — Content carries two intrinsic properties: its extent and its extraction method
 // canon:a7xhap — Content is the unit the record points at; a whole document is its widest extent
 // canon:ca9j12 — An extent names its kind and carries a form a person can read
+// canon:t8dwf6 — A portion means only that portion
 // canon:ycxmf0 — Stale
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
@@ -427,6 +430,7 @@ export type ContentShown = {
   readonly citedAs: CitedAs;
   readonly part: UnitKind | null;
   readonly hidden: boolean;
+  readonly wordsWider: boolean;
   readonly chain: ChainShown | null;
   readonly how: ChainKind | null;
   readonly machineRead: boolean;
@@ -447,7 +451,8 @@ export type ContentShown = {
 export type WordsAbsent = "held" | "cited_as_itself" | "no_text" | "not_kept";
 
 /** The longest words kept with a piece, in characters. The words of a longer one are read from the document's current
- *  reading while that is the one it was made from. */
+ *  reading while that gives them as they were when it was made. Of rows of a register's kept file, which is never read
+ *  again, the first `KEPT_WORDS_MAX` characters are kept and given, however many more there are. */
 export const KEPT_WORDS_MAX: 100_000 = KEPT_WORDS_MAXImpl;
 
 /** A stretch of a piece's words, from one offset to before another in them: what kind of part it is of, `null` where
@@ -655,8 +660,9 @@ export type AttestingOver = "attesting_over";
  *  records that the text matches the page over that place, answering the piece with its standing now. Of a machine's
  *  text it covers every piece of the same reading that lies within the place, and no typing; of a typing it covers that
  *  typing alone. It raises what a leg may claim to B and no further, changes no text and no cap, and approves nothing.
- *  Admitted to a session of a member who holds contribute, at the reasoned rung, what they compared being the reason;
- *  a machine never attests. */
+ *  Where its words are of more than its place (`wordsWider`) it speaks for the words that stand in the place alone, and
+ *  raises no piece outside it. Admitted to a session of a member who holds contribute, at the reasoned rung, what they
+ *  compared being the reason; a machine never attests. */
 // canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
 // canon:zzyyeh — An attestation needs an extent, and a machine credential cannot attest
 // canon:j7dqx8 — A second member's attestation raises a typing; the typist's own attestation is refused
@@ -681,7 +687,7 @@ export const attestText: Op<
   "authored"
 > = attestTextImpl;
 
-/** The caller made no attestation of that id. */
+/** The caller made no attestation of that id, or may not see the document it is of any longer; the two answer alike. */
 export type AttestationUnknown = "attestation_unknown";
 /** The caller withdrew the attestation already. */
 export type AttestationWithdrawn = "attestation_withdrawn";
@@ -849,7 +855,8 @@ export const translateContent: Op<
  *  record: it is held out of use; nobody has read it, or it is still being read; its reading was refused whole; it
  *  holds no text to look in, as a picture nobody has typed from; it was read only in part, and the words are not in
  *  that part; the passage has no words to compare, being cited as itself, or they were not kept; or it is a member's
- *  typing, whose words another reading may miss by its own errors. */
+ *  typing, whose words another reading may miss by its own errors; or its words are of more than its place
+ *  (`ContentShown.wordsWider`) and do not all stand there, so that what differs may be no part of it. */
 // canon:cs5gc8 — An undetermined answer names its cause, and keeps facts about the document apart from facts about the record
 export type SurvivalUntold =
   | "outside_there"
@@ -861,7 +868,8 @@ export type SurvivalUntold =
   | "there_read_in_part"
   | "no_words"
   | "words_not_kept"
-  | "typed";
+  | "typed"
+  | "words_wider";
 
 /** The least likeness at which another text is called similar, from 0 to 1: the share of words, counted as often as
  *  each occurs, that the two have in common. A word is what stands between white space, exactly as written, its
@@ -1422,7 +1430,8 @@ export const readCopy: (
 
 /** A piece as the packages that cite it are given it: its address, what holds it and that one's capture; its place; the
  *  chain's canonical form, `null` where none applies or is held; its words as kept, with which of them are the
- *  envelope's, `null` with why where there are none; whether it is stale, and whether it is the current reading's all
+ *  envelope's, `null` with why where there are none; whether those are of more than its place, as `ContentShown` has it;
+ *  whether it is stale, and whether it is the current reading's all
  *  the same (`ContentShown`); whether it is of an observation its author withdrew; and the limit on the use of what
  *  stands in its document, as `ContentShown` has it. With these anyone can make the address again. */
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
@@ -1435,6 +1444,7 @@ export type Content = {
   readonly canonical: CanonicalExtent;
   readonly chain: CanonicalChain | null;
   readonly text: ContentWords;
+  readonly wordsWider: boolean;
   readonly stale: boolean;
   readonly current: boolean;
   readonly withdrawn: boolean;

@@ -14,17 +14,17 @@ import type {
   Survival,
   SurvivalUntold,
 } from "../contract.ts";
+import { readOn } from "./content.ts";
 import { partsAt } from "./making.ts";
 import { accept, refuse } from "./outcome.ts";
 import { keptWith, type Piece } from "./pieces.ts";
 import { held, NO_FACTS, WHOLE } from "./places.ts";
 import { seenPiece } from "./reads.ts";
 import { rowsAt } from "./registers.ts";
-import { isCurrent } from "./standing.ts";
 import { ContentState } from "./state.ts";
 import { NEWER_COMPARED_MAX, plain, SIMILAR_AT } from "./values.ts";
 import { type Holder, Viewer } from "./viewer.ts";
-import { gather, joined, type Part } from "./words.ts";
+import { Gatherer, gather, joined, type Part } from "./words.ts";
 
 // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
 export function affectedBy(survival: Survival): Affected {
@@ -38,6 +38,9 @@ export function affectedBy(survival: Survival): Affected {
 interface Other {
   readonly isWhole: boolean;
   readonly at: (place: Extent) => Iterable<Part> | null;
+  /** All of its text, one text after another: the document's own, and then each picture's whose words were read, since
+   *  no other place gives those. */
+  readonly texts: () => Iterable<Iterable<Part>>;
   readonly holds: (place: Extent) => boolean;
 }
 
@@ -53,14 +56,17 @@ async function otherOf(viewer: Viewer, document: Id<string>, asked: Extent): Pro
   const holds = (place: Extent): boolean => held(place, current?.facts ?? NO_FACTS).ok;
   const { rows } = state.slots;
   if (current?.rows && rows !== null) {
-    const read = async (place: Extent): Promise<readonly Part[] | null> => {
-      const parts: Part[] = [];
-      const taken = await rowsAt(rows, ctx, document, place, (part) => parts.push(part));
-      return taken.ok ? parts : null;
-    };
-    const [all, there] = [await read(WHOLE), holds(asked) ? await read(asked) : null];
-    if (all === null) return refuse("there_held");
-    return accept({ isWhole: true, holds, at: (place) => (place === asked ? there : all) });
+    const [all, there]: Part[][] = [[], []];
+    for (const [place, parts] of [[WHOLE, all], ...(holds(asked) ? [[asked, there] as const] : [])] as const) {
+      const read = await rowsAt(rows, ctx, document, place, (part) => parts?.push(part));
+      if (!read.ok) return refuse(read.code === "document_not_in_use" ? "there_held" : "there_unread");
+    }
+    return accept({
+      isWhole: true,
+      holds,
+      at: () => (holds(asked) ? (there ?? null) : null),
+      texts: () => [all ?? []],
+    });
   }
   const [told] = textStatesOf(state.given.acquiring, ctx, [document]);
   switch (told?.state.text) {
@@ -70,13 +76,19 @@ async function otherOf(viewer: Viewer, document: Id<string>, asked: Extent): Pro
       return refuse("there_being_read");
     case "not_read":
       return refuse("there_refused");
-    case "read":
-      if (current === null || current.chain === null) return refuse("there_without_text");
+    case "read": {
+      const pictured = current?.pictured ?? [];
+      if (current === null || (current.chain === null && pictured.length === 0)) return refuse("there_without_text");
+      const at = (place: Extent) => (holds(place) ? partsAt(state, ctx, document, place) : null);
       return accept({
         isWhole: told.state.complete === "whole",
         holds,
-        at: (place) => (holds(place) ? partsAt(state, ctx, document, place) : null),
+        at,
+        *texts() {
+          for (const place of [WHOLE, ...pictured]) yield at(place) ?? [];
+        },
       });
+    }
     default:
       return refuse("there_unread");
   }
@@ -170,23 +182,31 @@ function likestIn(
   const there = other.at(piece.place);
   let best = { at: piece.place, likeness: there === null ? 0 : likenessOf(wanted, bagOf(textOf(there))) };
   if (piece.place.kind !== "document")
-    for (const part of other.at(WHOLE) ?? []) {
-      const likeness = likenessOf(wanted, bagOf(part.text));
-      if (likeness > best.likeness) best = { at: part.place, likeness };
-    }
+    for (const text of other.texts())
+      for (const part of text) {
+        const likeness = likenessOf(wanted, bagOf(part.text));
+        if (likeness > best.likeness) best = { at: part.place, likeness };
+      }
   return best.likeness >= SIMILAR_AT ? best : null;
 }
 
 const untold = (why: SurvivalUntold): Survival => ({ grade: "undetermined", why });
 
-/** The words of a piece to look for, all of them, or why there are none. */
-function wordsToFind(viewer: Viewer, piece: Piece): Outcome<string, "no_words" | "words_not_kept"> {
-  if (piece.rests === "bytes" || piece.digest === null) return refuse("no_words");
-  const kept = keptWith(viewer.state, piece);
-  if (kept !== null) return accept(kept.words);
-  const isRead = piece.rests !== "rows" && isCurrent(piece, viewer.current(piece.document));
-  const parts = isRead ? partsAt(viewer.state, viewer.ctx, piece.document, piece.place) : null;
-  return parts === null ? refuse("words_not_kept") : accept(gather(parts, Number.MAX_SAFE_INTEGER).head);
+/** The words of a piece to look for, all of them, `null` where they are not to be had. */
+async function wordsToFind(viewer: Viewer, piece: Piece): Promise<string | null> {
+  const { state, ctx } = viewer;
+  const { document, place, characters, digest } = piece;
+  const kept = keptWith(state, piece);
+  if (kept !== null && kept.words.length === characters) return kept.words;
+  const { rows } = state.slots;
+  if (piece.rests !== "rows" || rows === null) {
+    const parts = readOn(viewer, piece);
+    return parts === null ? null : gather(parts, place, Number.MAX_SAFE_INTEGER).head;
+  }
+  const gatherer = new Gatherer(place, Number.MAX_SAFE_INTEGER);
+  const read = await rowsAt(rows, ctx, document, place, (part) => gatherer.add(part));
+  const all = gatherer.all();
+  return read.ok && all.digest === digest ? all.head : null;
 }
 
 /** How a piece stands in another document's current reading. */
@@ -200,12 +220,16 @@ async function survivalOf(viewer: Viewer, piece: Piece, document: Id<string>): P
   const other = read.value;
   const there = other.at(piece.place);
   // By the digest, so that a passage longer than is kept is known for the same all the same.
-  if (there !== null && gather(there, 0).digest === piece.digest) return { grade: "A" };
-  const words = wordsToFind(viewer, piece);
-  if (!words.ok) return untold(words.code);
-  const same = identicalIn(other.at(WHOLE) ?? [], words.value, CELLS.includes(piece.place.kind));
-  if (same !== null) return { grade: "B", at: plain(same) };
-  const like = likestIn(other, piece, words.value);
+  if (there !== null && gather(there, piece.place, 0).digest === piece.digest) return { grade: "A" };
+  const words = await wordsToFind(viewer, piece);
+  if (words === null) return untold("words_not_kept");
+  for (const text of other.texts()) {
+    const same = identicalIn(text, words, CELLS.includes(piece.place.kind));
+    if (same !== null) return { grade: "B", at: plain(same) };
+  }
+  // Only some of its words are of its place, so that what differs may lie outside it.
+  if (piece.wider) return untold("words_wider");
+  const like = likestIn(other, piece, words);
   if (like !== null) return { grade: "C", at: plain(like.at), likeness: like.likeness };
   if (piece.rests === "typed") return untold("typed");
   if (other.isWhole) return { grade: "not_found" };

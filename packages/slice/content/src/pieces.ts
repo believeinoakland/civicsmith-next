@@ -32,10 +32,15 @@ export interface Piece {
   readonly unchecked: BoundUntold | null;
   readonly characters: number;
   readonly digest: Sha256Hex | null;
+  /** The reading its words were taken from, `null` where they are of none. */
+  readonly reading: string | null;
+  /** Whether its words are those of a part wider than its place. */
+  readonly wider: boolean;
   readonly stale: boolean;
 }
 
-/** The words kept with a piece, `null` where there are more than are kept, or none. */
+/** The words kept with a piece, `null` where there are more than are kept, or none. Of a register's kept file, which is
+ *  never read again, the first of them are kept however many there are. */
 export type Kept = { readonly words: string; readonly stretches: readonly WordStretch[] } | null;
 
 export const pieceOf = (row: Row): Piece => ({
@@ -54,13 +59,15 @@ export const pieceOf = (row: Row): Piece => ({
   unchecked: jsonOrNull<BoundUntold>(row.unchecked),
   characters: Number(row.characters),
   digest: textOrNull<Sha256Hex>(row.digest),
+  reading: textOrNull(row.reading),
+  wider: isSet(row.wider),
   stale: isSet(row.stale),
 });
 
 /** The piece of an address in a document, whoever asks, or `null`. */
 export function pieceAt(state: ContentState, document: string, address: string): Piece | null {
   const row = state.row(
-    sql`SELECT p.document, p.address, p.capture, p.place, p.canon, p.rests, p.chain, p.how, p.part, p.hidden, p.machine, p.made_by, p.unchecked, p.characters, p.digest, s.at IS NOT NULL AS stale FROM ${PIECE} p LEFT JOIN ${STALE} s ON s.document = p.document AND s.address = p.address WHERE p.document = ${document} AND p.address = ${address}`,
+    sql`SELECT p.document, p.address, p.capture, p.place, p.canon, p.rests, p.chain, p.how, p.part, p.hidden, p.machine, p.made_by, p.unchecked, p.characters, p.digest, p.reading, p.wider, s.at IS NOT NULL AS stale FROM ${PIECE} p LEFT JOIN ${STALE} s ON s.document = p.document AND s.address = p.address WHERE p.document = ${document} AND p.address = ${address}`,
   );
   return row === null ? null : pieceOf(row);
 }
@@ -84,6 +91,8 @@ export interface Making {
   readonly chain: CanonicalChain | null;
   readonly unchecked: BoundUntold | null;
   readonly order: string;
+  /** The reading its words are taken from, `null` where they are of none. */
+  readonly reading: string | null;
 }
 
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
@@ -105,7 +114,7 @@ export function makePiece(tx: Transaction, making: Making, gathered: Gathered, m
   const place = gathered.ref === null ? making.place : { ...making.place, ref: gathered.ref };
   const steps = chainFrom(chain);
   const cap = capOf(rests, steps, place);
-  const isKept = gathered.characters > 0 && gathered.characters <= KEPT_WORDS_MAX;
+  const isKept = gathered.characters > 0 && (gathered.characters <= KEPT_WORDS_MAX || rests === "rows");
   add(tx, PIECE, {
     document: making.document,
     address,
@@ -125,6 +134,8 @@ export function makePiece(tx: Transaction, making: Making, gathered: Gathered, m
     unchecked: writtenOrNull(unchecked),
     characters: gathered.characters,
     digest: gathered.digest,
+    reading: making.reading,
+    wider: bit(gathered.wider),
     words: isKept ? gathered.head : null,
     stretches: isKept ? storedStretches(gathered.stretches) : null,
   });

@@ -10,10 +10,10 @@
 // ceiling.
 
 import { boundOf } from "@civicsmith/found-runtime-limits";
-import type { PictureOptions, PicturePixels, PixelsRefusal, Prepared } from "../../contract.ts";
+import type { PictureOptions, PicturePixels, PixelsRefusal, Prepared, UprightRows } from "../../contract.ts";
 import { sha256Hex } from "../bytes.ts";
 import { decodeJpegRows, readJpegHeader } from "../codecs/dct.ts";
-import { decodePng } from "../codecs/png.ts";
+import { decodePng, decodePngRows } from "../codecs/png.ts";
 import { jpegOrientation } from "../exif.ts";
 import { Refused } from "../refusal.ts";
 import { encodePng8 } from "./encode.ts";
@@ -292,4 +292,78 @@ export async function picturePixels(
   const red = reducer(pic.width, pic.height, pic.comps, { grey, orientation: applied, k });
   red.rows(pic.samples, 0, pic.height);
   return answer(red.done(), source, 1, k, turn, prepare, maxEdge);
+}
+
+// ---- a picture of any size, by its rows ----
+
+/** One pixel as red, green and blue, a grey one three times over, whatever it is copied from. */
+function copyPixel(from: Uint8Array, i: number, comps: number, to: Uint8Array, o: number): void {
+  to[o] = from[i]!;
+  to[o + 1] = from[comps === 1 ? i : i + 1]!;
+  to[o + 2] = from[comps === 1 ? i : i + 2]!;
+}
+
+// A JPEG's rows come from its top as it is stored, so one that is only mirrored is handed on as it is decoded. Of one
+// that is turned, no row of the picture is whole before its last is decoded; so it is decoded once for each band of
+// the picture's rows, and no more of it is held than one band.
+function jpegRows(b: Uint8Array, take: UprightRows, bandMax: number): { width: number; height: number } {
+  const { width: w, height: h, comps } = readJpegHeader(b).frame;
+  const nc = comps.length;
+  const [xToX, xRev, yRev] = AXES[jpegOrientation(b)]!;
+  const [W, H] = xToX ? [w, h] : [h, w];
+  const size = { width: W, height: H };
+  const xAt = (x: number): number => (xRev ? w - 1 - x : x);
+  if (xToX && !yRev) {
+    decodeJpegRows(b, (rows, _, count) => {
+      const out = new Uint8Array(w * count * 3);
+      for (let i = 0; i < w * count; i++) {
+        const x = i % w;
+        copyPixel(rows, i * nc, nc, out, (i - x + xAt(x)) * 3);
+      }
+      take(out, size);
+    });
+    return size;
+  }
+  const high = Math.max(1, Math.floor(bandMax / (W * 3)));
+  for (let top = 0; top < H; top += high) {
+    const end = Math.min(H, top + high);
+    const band = new Uint8Array(W * (end - top) * 3);
+    // The stored columns that fall in the band, where columns become rows.
+    const [from, to] = xToX ? [0, w] : xRev ? [w - end, w - top] : [top, end];
+    decodeJpegRows(b, (rows, y0, count) => {
+      for (let r = 0; r < count; r++) {
+        const y = yRev ? h - 1 - (y0 + r) : y0 + r;
+        if (xToX && (y < top || y >= end)) continue;
+        for (let x = from; x < to; x++) {
+          const at = xToX ? (y - top) * W + xAt(x) : (xAt(x) - top) * W + y;
+          copyPixel(rows, (r * w + x) * nc, nc, band, at * 3);
+        }
+      }
+    });
+    take(band, size);
+  }
+  return size;
+}
+
+/** The contract's `uprightRows`; `bandMax` is the most bytes of a turned picture held at once. */
+export async function uprightRows(
+  bytes: Uint8Array,
+  take: UprightRows,
+  bandMax: number = PICTURE_FRAME_MAX,
+): Promise<{ readonly ok: true; readonly width: number; readonly height: number } | PixelsRefusal> {
+  const format = bytes instanceof Uint8Array ? sniff(bytes) : null;
+  if (format === null) return refuse("not-a-picture");
+  try {
+    if (format === "jpeg") return { ok: true, ...jpegRows(bytes, take, bandMax) };
+    const size = pngHeader(bytes) ?? { width: 0, height: 0 };
+    const { width, height } = await decodePngRows(bytes, (row, comps) => {
+      const out = new Uint8Array(size.width * 3);
+      for (let x = 0; x < size.width; x++) copyPixel(row, x * comps, comps, out, x * 3);
+      take(out, { width: size.width, height: size.height });
+    });
+    return { ok: true, width, height };
+  } catch (e) {
+    if (e instanceof Refused) return fromCodec(e.refusal, { page: 0 });
+    throw e;
+  }
 }

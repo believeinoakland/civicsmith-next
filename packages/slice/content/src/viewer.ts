@@ -1,7 +1,7 @@
 // What one call sees: documents through the record, capture and file safety, and observations through the record, each
 // asked for once and kept only while the call is answered.
 
-import type { DocumentFacts } from "@civicsmith/found-passages";
+import type { DocumentFacts, Extent } from "@civicsmith/found-passages";
 import { type CanonicalChain, type Chain, canonicalChain } from "@civicsmith/found-text-chain";
 import { citedFacts } from "@civicsmith/intake-acquisition";
 import {
@@ -52,7 +52,13 @@ export interface Current {
   readonly facts: DocumentFacts;
   readonly chain: CanonicalChain | null;
   readonly pictures: ReadonlyMap<string, CanonicalChain>;
+  /** Where those pictures are, each cited as text. */
+  readonly pictured: readonly Extent[];
+  /** Which reading it is, `null` where it is none. */
+  readonly reading: string | null;
 }
+
+const NO_READING = { pictures: new Map<string, CanonicalChain>(), pictured: [], reading: null } as const;
 
 /** What a document's own facts are now, or why it has none yet. It applies no sight and asks nothing of use. */
 export function currentOf(
@@ -66,21 +72,23 @@ export function currentOf(
       refused: false,
       facts: registerFacts(rows.size(document)),
       chain: ROWS_CHAIN,
-      pictures: new Map(),
+      ...NO_READING,
     });
   const cited = citedFacts(state.given.acquiring, document);
   if (cited.ok) {
-    const { facts, chain, pictures } = cited.value;
+    const { facts, chain, pictures, reading } = cited.value;
     return accept({
       rows: false,
       refused: false,
       facts,
       chain: canonicalOf(chain),
       pictures: new Map(pictures.map((one) => [keyOf(one.place), canonicalChain(one.chain)])),
+      pictured: pictures.map((one) => one.place),
+      reading,
     });
   }
   if (cited.code !== "text_not_read") return refuse(cited.code);
-  return accept({ rows: false, refused: true, facts: NO_FACTS, chain: null, pictures: new Map() });
+  return accept({ rows: false, refused: true, facts: NO_FACTS, chain: null, ...NO_READING });
 }
 
 export const canonicalOf = (chain: Chain | null): CanonicalChain | null =>

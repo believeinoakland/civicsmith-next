@@ -60,3 +60,43 @@ None for Bob, and none on the canon. Technical: number 2 follows the words of `p
 - **`kernel/ops`:** an op's refusal carries the bound of a place and why a document is held, but not the bytes' fault of `placeMalformed`.
 - **`found/formats`** (not this unit's): two tests cite `4bc8f8`, which the canon no longer has.
 - **OWED.md:** its rows on `slice/content` can go, but for `slice/find`'s index.
+
+## Fixes
+
+23 December 2026, from the blind verifier's report (`s-content-verify.md`). 17 findings: all 17 fixed, none rejected. Each was checked against the canon, the contract and the code first, and has a case that asks what the verifier's probe did. The four packages' tests pass (82 here), and the 96 packages at and above them type-check.
+
+| Finding | What was done, and why |
+|---|---|
+| V1 | Fixed. What an archive holds is kept as known only once every file in it is of a known kind and every archive in it was opened. Until then it is told as `held` or `contents_unknown`. |
+| V2 | Fixed by telling it: `wordsWider`, on a piece and on `Content`. A region is still marked, and may be attested (`takdxa`, `hg809e`), but the contract now says the words may stand outside it, and that an attestation speaks for the place alone. Where the whole page's words are not found, survival is undetermined (`words_wider`), never C or not found. A run of a page that the reading did cut now gives its own words. |
+| V3 | Fixed. The reader's form is taken only from a part whose place is the piece's own; else content writes it (`refOf`), as the readers do. |
+| V4 | Fixed. The words read in each picture of the other document are searched after its text, for every kind of passage, for B and for C. |
+| V5 | Fixed. An account that began as a machine's draft, edited or not, is marked `machineRead`, in its paragraphs too, as `observationText` marks it. |
+| V6 | Fixed. The document is asked for again just before the piece is written, with nothing awaited between: gone, held, limited or read again since, it is all asked anew. |
+| V7 | Fixed. A file that counts as fetched by what it was cut from names that (`via`, at any depth); expunging one of those has its cleaned copy made. |
+| V8 | Fixed, with an item each from `found/images` and `slice/case-document`: the digest is taken by rows, so any photo that is covered can be published. A 24-megapixel JPEG stored on its side is covered and digested in workerd. The case checker, which had the same ceiling, reads by the same rows. |
+| V9 | Fixed. The first 100,000 characters of a register's longer passage are kept with it, since `contentNamed` waits for nothing. Survival reads the rest, held to the digest. |
+| V10 | Fixed. The reading a piece was made from is kept. The words of any other are held to the piece's digest, and `not_kept` is said where they differ. |
+| V11 | Fixed: `attestation_unknown`. The contract's head allows no exception; the member can take their word back once they see the document again. |
+| V12 | Fixed with V3: nothing of a caller's `ref` is kept or shown, for any piece or picture. |
+| V13 | Fixed. A file of which nothing was said, and whose bytes can't be read, is not called no photo: marking answers why it is out of use, and its marks read as held. |
+| V14 | Fixed. A claim ends after 15 minutes whatever the try (`claimed_until`), apart from when the consumer tries next. |
+| V15 | Fixed. A register whose size is not known yet answers `text_waiting`. One that gives fewer rows than its size is a defect and throws: nothing is made. |
+| V16 | Fixed. Cases for every item and code named. No way in limits what was published today, so the newer copy out of sight is limited through the record itself. |
+| V17 | Fixed. The eight checks name the door's code: `assistant_fenced` for an act, `class_refused` for the rest. |
+
+**Contract changes**, each the least that tells the truth:
+
+| Item | Change | Users |
+|---|---|---|
+| `ContentShown.wordsWider`, `Content.wordsWider` | new (V2) | `slice/find` names `ContentShown`; `slice/inquiry` names `Content` |
+| `SurvivalUntold` | `words_wider` added (V2) | `slice/inquiry` and `slice/docket`, through `Survival` |
+| `KEPT_WORDS_MAX`, `AttestationUnknown`, `RowPlaces`, `attestText`, `ContentShown.place` | words alone: V9, V11, V15, V2, V12 | `slice/registers` fills `RowPlaces`: as declared, but `size` is `null` until known, and an answer of rows holds at least one |
+| `found/images` `uprightRows`, `UprightRows` | new (V8) | this package, `tool/case-checker` |
+| `slice/case-document` `startPixelsDigest`, `PixelsDigest` | new (V8); `pixelsDigest` is as it was | this package, `tool/case-checker` |
+
+**Decided here.** A region may still be attested, and the assistant may quote a region with words of its page: refusing either would refuse what `takdxa` allows, since no reading places words on a page yet. *Against:* a leg on such a region can rest on a line outside it, which whoever shows the leg must say.
+
+**Owed by others.** `slice/find`, `slice/inquiry` and the screens: say so where `wordsWider` is true. `intake/acquisition`: `passageText`'s contract promises the lines a reading places inside a rectangle, and its code always gives the whole page; once it places them, `wordsWider` falls away by itself. A Worker that makes copies may need more than the usual 30 seconds of processor time for a 48-megapixel photo stored on its side, which is decoded once for each 37 MB of it: the composition root's to set, once measured on a real one.
+
+**Possible questions for Bob.** None.

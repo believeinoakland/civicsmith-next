@@ -8,6 +8,7 @@ import {
   type Extent,
   type ExtentBounds,
   type ExtentUnreadable,
+  extentRelation,
   type ImageExtent,
   readExtent,
 } from "@civicsmith/found-passages";
@@ -37,13 +38,43 @@ export const NO_FACTS: DocumentFacts = Object.freeze({
 
 type PlaceRead = Outcome<Extent, PlaceMalformed, PlaceFinding>;
 
+/** The form a person reads of a place, as the readers of its container write them. Nothing of it is what whoever named
+ *  the place wrote. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+export function refOf(place: Extent): string {
+  const run = "run" in place && place.run !== undefined ? `, part ${place.run + 1}` : "";
+  switch (place.kind) {
+    case "document":
+      return WHOLE.ref;
+    case "pdf-page":
+      return `page ${place.page + 1}${place.rect === undefined ? "" : ", region"}${run}`;
+    case "doc-para":
+      return `¶${place.para + 1}${run}`;
+    case "slide-shape":
+      return `slide ${place.slide}${place.shape === undefined ? "" : `, shape ${place.shape}`}${run}`;
+    case "sheet-cell":
+      return `${place.sheet}!${place.cell}`;
+    case "sheet-range":
+      return `${place.sheet}!${place.range}${run}`;
+    case "doc-table":
+      return `table ${place.table + 1}${place.cell === undefined ? "" : `, ${place.cell}`}`;
+    case "image":
+      return place.page === undefined ? `image ${place.part}` : `page ${place.page + 1}, image`;
+    case "doc-part":
+      return place.element;
+    case "envelope":
+      return `envelope: ${place.name ?? place.item}${place.at === null ? "" : ` at ${refOf(place.at)}`}`;
+  }
+}
+
 /** An extent given from outside, `null` being the whole, or why it is none. */
 // canon:wz9xm7 — An extent of an unknown or unreadable kind covers nothing
 export function parsePlace(value: JsonValue | null): PlaceRead {
   if (value === null) return accept(WHOLE);
   const read = readExtent(value);
   if (!read.ok) return refuse("place_malformed", { bounds: read as ExtentUnreadable });
-  return written(read.extent).length <= PLACE_CHARS_MAX ? accept(read.extent) : refuse("place_malformed");
+  if (written(read.extent).length > PLACE_CHARS_MAX) return refuse("place_malformed");
+  return accept({ ...read.extent, ref: refOf(read.extent) });
 }
 
 /** An extent held to its document, with the bound that could not be checked, or why it lies outside it. */
@@ -64,6 +95,16 @@ export function held(
 export const asText = (place: ImageExtent): ImageExtent => ({ ...place, citedAs: "text" });
 
 export const keyOf = (place: Extent): CanonicalExtent => canonicalExtent(place);
+
+/** Whether a piece of text given for a place is of a part wider than it: no reading tells the words of a rectangle, or
+ *  of a run it did not cut, from those around them. The cells of a range are cut to it, whatever part they are of. */
+// canon:t8dwf6 — A portion means only that portion
+export function isWider(place: Extent, part: Extent): boolean {
+  if (place.kind === "sheet-cell" || place.kind === "sheet-range") return false;
+  if (place.kind === "pdf-page" && part.kind === "pdf-page" && place.rect !== undefined && part.rect === undefined)
+    return true;
+  return extentRelation(place, part) === "wider";
+}
 
 // ---- the document's order ----
 
@@ -131,9 +172,10 @@ export const accountFacts = (words: string): DocumentFacts => ({
   parts: [],
 });
 
-/** An account's words at a place that lies within them. */
-export function accountParts(words: string, place: Extent): readonly Part[] {
+/** An account's words at a place that lies within them; `isDrafted` where they began as a machine's. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export function accountParts(words: string, place: Extent, isDrafted: boolean): readonly Part[] {
   const text = place.kind === "doc-para" ? paragraphsOf(words)[place.para] : words;
   if (text === undefined) return [];
-  return [{ kind: "body", says: "document", place, text, hidden: false, machineRead: false }];
+  return [{ kind: "body", says: "document", place, text, hidden: false, machineRead: isDrafted }];
 }

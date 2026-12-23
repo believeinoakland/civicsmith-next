@@ -1,6 +1,7 @@
 // Typing what a part says, a member's word that a text matches the page, and what becomes of both when the document is
 // read again.
 import assert from "node:assert/strict";
+import { limitToProjects } from "@civicsmith/intake-capture";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -18,7 +19,7 @@ import {
   withdrawAttestation,
 } from "../../contract.ts";
 import { pdf, SCAN } from "./made.ts";
-import { bytesOf, fakeOcr, id, MINUTE, sha256Of, value, type World, world } from "./support.ts";
+import { bytesOf, DUES, fakeOcr, id, MINUTE, sha256Of, value, type World, world } from "./support.ts";
 
 const PAGE = (page: number) => ({ kind: "pdf-page", ref: `page ${page + 1}`, page });
 const PARA = (para: number) => ({ kind: "doc-para", ref: `¶${para + 1}`, para });
@@ -109,7 +110,7 @@ export const Cases = casesObject({
     assert.equal(await refused("x", PAGE(3)), "place_outside");
     assert.equal(await refused("x", PAGE(0), "INFO-none"), "document_unknown");
     assert.equal(await refused("x", PAGE(0), await w.bring("ann", "Unscanned.")), "document_not_in_use");
-    assert.notEqual(await w.refused("run", typePart, { document, place: PAGE(0), typed: "x" }), "accepted");
+    assert.equal(await w.refused("run", typePart, { document, place: PAGE(0), typed: "x" }), "assistant_fenced");
     w.here.idle.add("ann");
     assert.equal(await refused("x"), "capability_missing");
   },
@@ -167,7 +168,7 @@ export const Cases = casesObject({
     assert.equal(await refused({}), "attested_already");
     await w.hold(sha256Of(bytesOf(TWO)));
     assert.equal(await refused({}), "document_not_in_use");
-    assert.notEqual(await w.refused("run", attestText, { ...named(piece), shown, compared: "x" }), "accepted");
+    assert.equal(await w.refused("run", attestText, { ...named(piece), shown, compared: "x" }), "assistant_fenced");
   },
   // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
   "a withdrawn attestation stays readable, raises nothing, and is its author's alone to withdraw": async (
@@ -187,6 +188,19 @@ export const Cases = casesObject({
     const read = await w.done("ann", readContent, named(piece));
     assert.deepEqual([read.standing.attested, read.attestations], [false, [withdrawn]]);
     assert.equal((await attest(w, "bo", piece)).standing.attested, true);
+  },
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "an attestation of a document its author may no longer see answers as one that is not held": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(TWO);
+    const piece = await attest(w, "bo", await mark(w, document, PARA(0)));
+    const [made] = (await w.done("bo", readContent, named(piece))).attestations;
+    const limited = { documents: [document], projects: [DUES], reason: "it was given in confidence" };
+    await w.done("ann", limitToProjects, limited as never);
+    const asked = { attestation: String(made?.attestation), reason: "I had the wrong page" };
+    assert.equal(await w.refused("bo", withdrawAttestation, asked), "attestation_unknown");
+    const [kept] = (await w.done("ann", readContent, named(piece))).attestations;
+    assert.equal(kept?.withdrawn, null);
   },
   // canon:10xrxj — Reading a capture again under a different chain yields new content, and the earlier is marked stale
   // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves

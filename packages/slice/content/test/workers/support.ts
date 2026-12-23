@@ -94,6 +94,7 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  restrictBundles,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -486,16 +487,18 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   }
   value(registerUnattendedGate(fetching, () => true));
   const catalog = createItemCatalog();
-  const bucket = timeless(env.FILES);
+  const raw = watched(timeless(env.FILES));
+  const { bucket } = raw;
   const files = watched(bucket);
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
+  const [captureStore, captureRecord] = [bound(CAPTURE_PACKAGE), corpus(CAPTURE_PACKAGE, [INFORMATION])];
   const capturing = value(
     startCapture({
-      store: bound(CAPTURE_PACKAGE),
+      store: captureStore,
       files: value(openFiles(bucket, filesOf, "captured")),
       derived: value(openFiles(bucket, filesOf, "derived", CAPTURE_PACKAGE.name)),
       ops: holdOf(CAPTURE_PACKAGE),
-      record: corpus(CAPTURE_PACKAGE, [INFORMATION]),
+      record: captureRecord,
       scheduler: schedulerOf(CAPTURE_PACKAGE),
       items: value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
       provenance,
@@ -716,6 +719,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     state,
     store,
     above,
+    aboveName: ABOVE.name,
     aboveStore,
     aboveRecord,
     clock,
@@ -744,6 +748,17 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       return document;
     },
     files,
+    /** The bucket as every other package reaches it. */
+    raw,
+    /** Limits a document to projects by the record alone: every way in keeps what was published open today, and what a
+     *  limited one is told as does not rest on that. */
+    limit: async (who: CallerName, document: string, restrictedTo: readonly Id<string>[]): Promise<void> => {
+      const ctx = await as(who);
+      const reason = "it was given in confidence";
+      const asked = { bundles: [id(document)], restrictedTo, projects: [TIPS, DUES], reason };
+      const by = { producedBy: { component: CAPTURE_PACKAGE.name, version: "1.0.0" }, actor: ctx.caller };
+      value(transact(captureStore, by, (tx) => restrictBundles(captureRecord, tx, ctx, asked)));
+    },
     /** The documents an archive's files are held as. */
     entries: async (document: string): Promise<readonly string[]> => {
       const { entries } = await done("ann", archiveEntries, { document, state: null, after: null, limit: 50 });
@@ -833,12 +848,13 @@ const findingText = (document: string): string =>
 /** A bucket that can be made to refuse what is put in it, and says what it holds of content's own. */
 function watched(bucket: R2Bucket) {
   const names = new Set<string>();
-  const files = { down: false, derived: () => [...names] };
+  const files = { down: false, stuck: false, derived: () => [...names] };
   const seen = new Proxy(bucket, {
     get(target, name) {
       const usual = Reflect.get(target, name) as unknown;
       if (typeof usual !== "function") return usual;
       return async (key: string, ...more: readonly unknown[]) => {
+        if (files.stuck) return new Promise(() => undefined);
         if (files.down) throw new Error("the bucket cannot be reached");
         const answer = await Reflect.apply(usual, target, [key, ...more]);
         if (name === "put") names.add(key);

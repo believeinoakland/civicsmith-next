@@ -88,10 +88,12 @@ export function attestText(
   return accept(shownPiece(viewer, piece, holder));
 }
 
-/** An attestation of the caller's own, though they may no longer see the document it is of. */
+/** An attestation of the caller's own, of a document they may see. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export function ownAttestation(state: ContentState, ctx: CallContext, attestation: string): Attested | null {
   const found = attestedAs(state, attestation);
-  return found?.by === ctx.caller ? found : null;
+  if (found === null || found.by !== ctx.caller) return null;
+  return new Viewer(state, ctx).document(found.document) === null ? null : found;
 }
 
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals

@@ -20,45 +20,52 @@ type DocumentHolder = Extract<Holder, { is: "document" }>;
 // ---- the archive a document was cut from ----
 
 type WhyNot = Extract<ContainerCarried, { travels: false }>["why"];
-/** The documents an archive's files are, at any depth, or why they are not all known. */
-type Inside = readonly Id<string>[] | null;
+/** The documents an archive's files are, at any depth, as far as they are known, and whether they are all known. */
+type Inside = { readonly files: readonly Id<string>[]; readonly isAll: boolean };
 
-const heldInside = (state: ContentState, archive: string): Inside => {
+const heldInside = (state: ContentState, archive: string): readonly Id<string>[] | null => {
   const row = state.row(sql`SELECT files FROM ${ARCHIVE} WHERE document = ${archive}`);
   return row === null ? null : json<readonly Id<string>[]>(row.files);
 };
 
-/** Reads what an archive holds, as the call is told it. Once every file in it is a document that is known, what it
- *  holds no longer changes, and is kept for `carriageLapsed`, which has no call to ask with. */
+/** Reads what an archive holds, as the call is told it. Once every file in it is a document whose kind is known, and so
+ *  every archive in it was opened too, what it holds no longer changes, and is kept for `carriageLapsed`, which has no
+ *  call to ask with. A file in it that is out of use, or that the call cannot see, may be an archive that holds more. */
 async function insideOf(viewer: Viewer, archive: Id<string>, above: readonly string[] = []): Promise<Inside> {
   const { state, ctx } = viewer;
   const known = heldInside(state, archive);
-  if (known !== null) return known;
-  if (above.includes(archive)) return null;
+  if (known !== null) return { files: known, isAll: true };
+  if (above.includes(archive)) return { files: [], isAll: false };
   const files: Id<string>[] = [];
+  let isAll = true;
   const pageAfter = (after: string | null) =>
     call(state.given.ops, ctx, archiveEntries, { document: archive, state: null, after, limit: 200 });
   for (let read = await pageAfter(null); ; ) {
-    if (!read.ok || read.value.refused !== null || read.value.waits !== null) return null;
+    if (!read.ok || read.value.refused !== null || read.value.waits !== null) return { files, isAll: false };
     const { items, next } = read.value.entries;
     for (const { state: stands } of items) {
       if (stands.entry === "no_file") continue;
-      if ((stands.entry !== "filed" && stands.entry !== "already_held") || stands.document === null) return null;
+      if ((stands.entry !== "filed" && stands.entry !== "already_held") || stands.document === null) {
+        isAll = false;
+        continue;
+      }
       files.push(stands.document);
       const holder = viewer.document(stands.document);
       const is = holder === null ? null : await isA(viewer, holder);
+      if (is === null) isAll = false;
       if (is !== "archive") continue;
       const within = await insideOf(viewer, stands.document, [...above, archive]);
-      if (within === null) return null;
-      files.push(...within);
+      files.push(...within.files);
+      isAll &&= within.isAll;
     }
     if (next === null) break;
     read = await pageAfter(next);
   }
+  if (!isAll) return { files, isAll };
   state.write(null, (tx) =>
     runIn(tx, sql`INSERT OR REPLACE INTO ${ARCHIVE} (document, files) VALUES (${archive}, ${written(files)})`),
   );
-  return files;
+  return { files, isAll };
 }
 
 const isA = ({ state, ctx }: Viewer, { document, held }: DocumentHolder) =>
@@ -104,9 +111,9 @@ async function archiveRefused(viewer: Viewer, archive: Id<string>): Promise<WhyN
   const holder = viewer.document(archive);
   if (holder === null) return "contents_unknown";
   if (holder.heldFrom !== null) return "held";
-  const files = await insideOf(viewer, archive);
-  if (files === null) return "contents_unknown";
-  return filesRefused(state, archive, files);
+  const { files, isAll } = await insideOf(viewer, archive);
+  const why = filesRefused(state, archive, files);
+  return why === null && !isAll ? "contents_unknown" : why;
 }
 
 // ---- how a document travels ----

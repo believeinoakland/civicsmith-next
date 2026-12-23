@@ -66,7 +66,11 @@ import {
 } from "./src/case-file.ts";
 import { CHECKS as CHECKSImpl, checkCaseDocument as checkCaseDocumentImpl } from "./src/checks.ts";
 import { EDITION_SECTIONS as EDITION_SECTIONSImpl } from "./src/content.ts";
-import { lensFingerprint as lensFingerprintImpl, pixelsDigest as pixelsDigestImpl } from "./src/digests.ts";
+import {
+  lensFingerprint as lensFingerprintImpl,
+  pixelsDigest as pixelsDigestImpl,
+  startPixelsDigest as startPixelsDigestImpl,
+} from "./src/digests.ts";
 import { writeCompleteEdition as writeCompleteEditionImpl } from "./src/edition.ts";
 import { caseEvidence as caseEvidenceImpl } from "./src/evidence.ts";
 import {
@@ -723,6 +727,16 @@ export type Travels =
  *  Samples that are not of the size stated are a defect and throw. */
 // canon:fdjans — A published rendering that is an image is verified by its pixels
 export const pixelsDigest: (width: number, height: number, samples: Uint8Array) => Sha256Hex = pixelsDigestImpl;
+
+/** A picture's digest being taken: it is given the samples some at a time, in order, and then answers what
+ *  `pixelsDigest` does of them all. Samples past the size stated, or fewer, are a defect and throw. */
+export type PixelsDigest = {
+  readonly update: (samples: Uint8Array) => PixelsDigest;
+  readonly digest: () => Sha256Hex;
+};
+/** Takes a picture's size and begins its digest, for a picture too large to be held whole. */
+// canon:fdjans — A published rendering that is an image is verified by its pixels
+export const startPixelsDigest: (width: number, height: number) => PixelsDigest = startPixelsDigestImpl;
 
 /** Who wrote a document's content, or that this is undetermined, as of a date and on a stated basis. */
 // canon:8v01kw — An undetermined content author is stated, dated and carried into what the public reads

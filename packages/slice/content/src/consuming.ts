@@ -35,7 +35,10 @@ function takeUses(state: ContentState): boolean {
       runIn(tx, sql`INSERT OR IGNORE INTO ${COPY} (document, capture) VALUES (${document}, ${file})`);
       const due = use === "released" ? now : null;
       // One that a run has is left to it: it asks whether the file is in use at every range.
-      runIn(tx, sql`UPDATE ${COPY} SET due = ${due}, tries = 0 WHERE document = ${document} AND claim IS NULL`);
+      runIn(
+        tx,
+        sql`UPDATE ${COPY} SET due = ${due}, tries = 0 WHERE document = ${document} AND (claim IS NULL OR claimed_until <= ${now})`,
+      );
     }
     setReached(tx, USES, Number(next));
   });

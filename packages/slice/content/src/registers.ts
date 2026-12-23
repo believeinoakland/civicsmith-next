@@ -68,29 +68,31 @@ const rowPlace = (row: number, { left, right }: Corners): Extent => ({
   range: `${lettersOf(left)}${row}:${lettersOf(right)}${row}`,
 });
 
-/** The rows at a place of a kept file, a line a row, its cells told apart by a tab; or why they are not to be had. */
+/** The rows at a place of a kept file, a line a row, its cells told apart by a tab; or why they are not to be had. Rows
+ *  that the file is said to have and that are then not given are a defect of whoever keeps it, and throw: a passage is
+ *  never made of some of its rows. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 export async function rowsAt(
   places: RowPlaces,
   ctx: CallContext,
   document: Id<string>,
   place: Extent,
   take: (part: Part) => void,
-): Promise<Outcome<true, "document_unknown" | "document_not_in_use">> {
+): Promise<Outcome<true, "document_unknown" | "document_not_in_use" | "text_waiting">> {
   const size = places.size(document);
-  const corners = size === null ? null : cornersOf(place, size);
+  if (size === null) return refuse("text_waiting");
+  const corners = cornersOf(place, size);
   if (corners === null) return accept(true);
   for (let row = corners.top; row <= corners.bottom; ) {
     const read = await places.cells(ctx, document, row, Math.min(corners.bottom, row + ROWS_AT_ONCE - 1));
-    if (!read.ok) {
-      if (read.code === "not_a_row") return accept(true);
+    if (!read.ok && read.code !== "not_a_row")
       return refuse(read.code === "row_held" ? "document_not_in_use" : "document_unknown");
-    }
+    if (!read.ok || read.value.length === 0) throw new TypeError("content: a register's rows end before its size does");
     for (const [n, cells] of read.value.entries()) {
       const text = cells.slice(corners.left - 1, corners.right).join("\t");
       const at = rowPlace(row + n, corners);
       take({ kind: "sheet-rows", says: "document", place: at, text, hidden: false, machineRead: false });
     }
-    if (read.value.length === 0) break;
     row += read.value.length;
   }
   return accept(true);

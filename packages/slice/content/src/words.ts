@@ -5,6 +5,7 @@ import type { Extent } from "@civicsmith/found-passages";
 import type { PassagePart } from "@civicsmith/intake-acquisition";
 import { type Sha256Hex, startSha256 } from "@civicsmith/kernel-grammar";
 import type { WordStretch } from "../contract.ts";
+import { isWider, keyOf } from "./places.ts";
 import { utf8 } from "./platform.ts";
 import { bit, headOf, isSet, json, KEPT_WORDS_MAX, written } from "./values.ts";
 
@@ -25,8 +26,10 @@ export interface Gathered {
   readonly part: UnitKind | null;
   readonly hidden: boolean;
   readonly machineRead: boolean;
-  /** The form a person reads of the one unit that is the place, `null` where it is none or several. */
+  /** The form a person reads of the one unit that is the place itself, `null` where no unit is just that place. */
   readonly ref: string | null;
+  /** Whether any of them are of a part wider than the place. */
+  readonly wider: boolean;
 }
 
 type Loose = { readonly run?: number; readonly element?: string };
@@ -69,6 +72,7 @@ const alike = (one: WordStretch, part: Part): boolean =>
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export class Gatherer {
+  readonly #place: Extent;
   readonly #most: number;
   readonly #hash = startSha256();
   readonly #kinds = new Set<UnitKind | null>();
@@ -80,9 +84,11 @@ export class Gatherer {
   #isFull = false;
   #hidden = false;
   #machineRead = false;
+  #wider = false;
   #last: Extent | null = null;
 
-  constructor(most: number = KEPT_WORDS_MAX) {
+  constructor(place: Extent, most: number = KEPT_WORDS_MAX) {
+    this.#place = place;
     this.#most = most;
   }
 
@@ -93,6 +99,7 @@ export class Gatherer {
     this.#kinds.add(part.kind);
     this.#hidden ||= part.hidden;
     this.#machineRead ||= part.machineRead;
+    this.#wider ||= isWider(this.#place, part.place);
     this.#hash.update(utf8(before + part.text));
     this.#characters += before.length + part.text.length;
     if (!this.#isFull) this.#keep(before, part);
@@ -120,6 +127,7 @@ export class Gatherer {
 
   all(): Gathered {
     const [part = null] = this.#kinds;
+    const only = this.#count === 1 ? this.#last : null;
     return {
       characters: this.#characters,
       digest: this.#characters === 0 ? null : this.#hash.digest(),
@@ -128,20 +136,21 @@ export class Gatherer {
       part: this.#kinds.size === 1 ? part : null,
       hidden: this.#hidden,
       machineRead: this.#machineRead,
-      ref: this.#count === 1 ? (this.#last?.ref ?? null) : null,
+      ref: only !== null && keyOf(only) === keyOf(this.#place) ? only.ref : null,
+      wider: this.#wider,
     };
   }
 }
 
-export function gather(parts: Iterable<Part>, most: number = KEPT_WORDS_MAX): Gathered {
-  const gatherer = new Gatherer(most);
+export function gather(parts: Iterable<Part>, place: Extent, most: number = KEPT_WORDS_MAX): Gathered {
+  const gatherer = new Gatherer(place, most);
   for (const part of parts) gatherer.add(part);
   return gatherer.all();
 }
 
 /** One text of one kind, as `gather` puts pieces together. */
 export const gatherOne = (text: string, place: Extent, kind: UnitKind | null): Gathered =>
-  gather([{ kind, says: "document", place, text, hidden: false, machineRead: false }]);
+  gather([{ kind, says: "document", place, text, hidden: false, machineRead: false }], place);
 
 // ---- stretches as a row keeps them ----
 

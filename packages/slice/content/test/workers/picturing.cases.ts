@@ -111,7 +111,7 @@ export const Cases = casesObject({
       assert.equal(await told({ to: "not a language" }), "language_malformed");
       assert.equal(await told({ address: "0".repeat(64) }), "content_unknown");
       assert.equal(await w.refused("bo", translateContent, { ...asked, project: DUES }), "project_not_joined");
-      assert.notEqual(await w.refused("run", translateContent, asked), "accepted");
+      assert.equal(await w.refused("run", translateContent, asked), "assistant_fenced");
       const scan = await w.read(pdf([SCAN]));
       const image = await w.done("ann", markCitable, { document: scan, place: PICTURE, quote: null });
       assert.equal(await told({ document: scan, address: image.address }), "nothing_to_translate");

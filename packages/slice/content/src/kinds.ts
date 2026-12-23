@@ -73,6 +73,20 @@ export function isSupplied(state: ContentState, document: Id<string>, seen: read
   );
 }
 
+/** The documents a document was cut or made from, and those they were, each once. */
+export function originsOf(
+  state: ContentState,
+  document: Id<string>,
+  seen: Set<Id<string>> = new Set(),
+): readonly Id<string>[] {
+  for (const { came, from } of arrivalsOf(state.given.capturing, document)) {
+    if (!MADE_FROM.includes(came) || from === null || seen.has(from)) continue;
+    seen.add(from);
+    originsOf(state, from, seen);
+  }
+  return [...seen];
+}
+
 /** The archives a document was cut from. */
 export const archivesOf = (state: ContentState, document: Id<string>): readonly Id<string>[] => [
   ...new Set(

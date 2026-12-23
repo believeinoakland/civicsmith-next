@@ -2,20 +2,20 @@
 // kept among the derived files, and recorded last of all.
 import { officeFlavours } from "@civicsmith/found-formats";
 import { openPdf } from "@civicsmith/found-formats-pdf";
-import { cleanDocument, coverAreas, type DecodedSamples, decodePng, picturePixels } from "@civicsmith/found-images";
+import { cleanDocument, coverAreas, uprightRows } from "@civicsmith/found-images";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { deleteFile, putFile, type Row, readFile, sql, type Transaction } from "@civicsmith/kernel-store";
-import { pixelsDigest } from "@civicsmith/slice-case-document";
+import { type PixelsDigest, startPixelsDigest } from "@civicsmith/slice-case-document";
 import type { Carried, Contents, CopyUnmade, PhotoCopy, PhotoCopyStands, readCopy as ReadCopy } from "../contract.ts";
 import { readBytes, wholeFile } from "./bytes.ts";
-import { type FileIs, isSupplied, lookAt } from "./kinds.ts";
+import { type FileIs, isSupplied, lookAt, originsOf } from "./kinds.ts";
 import { marksStanding } from "./marks.ts";
 import { refuse } from "./outcome.ts";
 import { ContentState, runIn } from "./state.ts";
 import { COPY, COPY_FILE } from "./tables.ts";
-import { bit, DAY, isSet, MINUTE, textOrNull, written } from "./values.ts";
+import { bit, DAY, isSet, MINUTE, textOrNull, written, writtenOrNull } from "./values.ts";
 import { type Holder, Viewer } from "./viewer.ts";
 
 type DocumentHolder = Extract<Holder, { is: "document" }>;
@@ -31,8 +31,6 @@ const retryAfter = (tries: number): number => (tries >= TRIES ? DAY : tries <= 1
 
 const PHOTO_BYTES = boundOf("image", "cover_bytes");
 const CLEAN_BYTES = boundOf("document", "clean_bytes");
-/** No picture this long is decoded, so none is made smaller. */
-const WHOLE_EDGE = 0x7fffffff;
 
 // ---- what is to be made ----
 
@@ -99,14 +97,6 @@ const NO_COPY: Kept = {
   why: null,
 };
 
-function rgbOf({ width, height, comps, samples }: DecodedSamples): Uint8Array {
-  if (comps === 3) return samples;
-  const rgb = new Uint8Array(width * height * 3);
-  for (let pixel = 0; pixel < width * height; pixel += 1)
-    rgb.fill(samples[pixel * comps] ?? 0, pixel * 3, pixel * 3 + 3);
-  return rgb;
-}
-
 /** A photo with every marked area covered, and nothing of its own details. */
 // canon:fdjans — A published rendering that is an image is verified by its pixels
 async function coveredPhoto(state: ContentState, document: string, photo: Uint8Array | null): Promise<Made> {
@@ -115,11 +105,13 @@ async function coveredPhoto(state: ContentState, document: string, photo: Uint8A
   const covered = await coverAreas(photo, areas);
   if (!covered.ok) return { why: covered.code };
   const { bytes, format, width, height } = covered;
-  const upright = await picturePixels(bytes, 0, { maxEdge: WHOLE_EDGE });
-  if (!upright.ok) return { why: upright.code };
-  const read = await decodePng(upright.bytes);
-  if (!read.ok) return { why: "decode-failed" };
-  const pixels = pixelsDigest(read.width, read.height, rgbOf(read));
+  // The picture is digested by its rows, since a phone's photo is more than can be held.
+  let digest: PixelsDigest = startPixelsDigest(width, height);
+  const read = await uprightRows(bytes, (rows) => {
+    digest = digest.update(rows);
+  });
+  if (!read.ok) return { why: read.code };
+  const pixels = digest.digest();
   const row = { ...NO_COPY, format, width, height, covered: bit(areas.length > 0), pixels };
   return { file: bytes, row: { ...row, digest: sha256(bytes), bytes: bytes.length } };
 }
@@ -138,7 +130,9 @@ async function cleanedDocument(document: DocumentHolder, file: Uint8Array | null
 
 type Claimed = { readonly claim: string; readonly tries: number };
 
-/** Claims the making of a document's copy, or `null` where a run has it. The try is counted before it is made, so that
+/** Claims the making of a document's copy, or `null` where a run has it. The claim ends as soon after a third try as
+ *  after a first, though the consumer then waits a day, so that a member's act never waits for a run that was stopped.
+ *  The try is counted before it is made, so that
  *  one that ends the program is not made again and again. An act that changed what it is made from begins to count
  *  anew. */
 function claimCopy(state: ContentState, holder: DocumentHolder, isAsked: boolean): Claimed | null {
@@ -146,12 +140,15 @@ function claimCopy(state: ContentState, holder: DocumentHolder, isAsked: boolean
   const { document, capture } = holder;
   return state.write(null, (tx) => {
     runIn(tx, sql`INSERT OR IGNORE INTO ${COPY} (document, capture) VALUES (${document}, ${capture})`);
-    const [row] = runIn(tx, sql`SELECT claim, due, tries FROM ${COPY} WHERE document = ${document}`);
-    if (row === undefined || (row.claim !== null && Number(row.due) > now)) return null;
+    const [row] = runIn(tx, sql`SELECT claim, claimed_until, tries FROM ${COPY} WHERE document = ${document}`);
+    if (row === undefined || (row.claim !== null && Number(row.claimed_until) > now)) return null;
     const claim = state.drawn("claim");
     const tries = (isAsked ? 0 : Number(row.tries)) + 1;
     const due = now + Math.max(CLAIM_MS, tries >= TRIES ? DAY : 0);
-    runIn(tx, sql`UPDATE ${COPY} SET claim = ${claim}, due = ${due}, tries = ${tries} WHERE document = ${document}`);
+    runIn(
+      tx,
+      sql`UPDATE ${COPY} SET claim = ${claim}, claimed_until = ${now + CLAIM_MS}, due = ${due}, tries = ${tries} WHERE document = ${document}`,
+    );
     return { claim, tries };
   });
 }
@@ -167,6 +164,7 @@ function endClaim(
     readonly is: FileIs | null;
     readonly made: { readonly of: string; readonly row: Kept } | null;
     readonly due: number | null;
+    readonly via?: readonly string[];
   },
 ): void {
   state.write(null, (tx) => {
@@ -174,7 +172,7 @@ function endClaim(
     if (mine === undefined) return;
     runIn(
       tx,
-      sql`UPDATE ${COPY} SET claim = NULL, due = ${end.due}, is_a = coalesce(${end.is}, is_a) WHERE document = ${document}`,
+      sql`UPDATE ${COPY} SET claim = NULL, claimed_until = NULL, via = ${writtenOrNull(end.via)}, due = ${end.due}, is_a = coalesce(${end.is}, is_a) WHERE document = ${document}`,
     );
     if (end.made === null) return;
     const { of, row } = end.made;
@@ -214,7 +212,11 @@ async function makeClaimed(
   const is = await lookAt(state, ctx, document, { bytes, mediaType: held.mediaType });
   if (is === null) return leave(null, again);
   const of = madeOf(state, document, is);
-  if (of === null || rowOf(state, document)?.of === of) return leave(is, null);
+  if (of === null) {
+    const via = is === "photo" ? undefined : originsOf(state, document);
+    return endClaim(state, document, claimed, { is, made: null, due: null, ...(via === undefined ? {} : { via }) });
+  }
+  if (rowOf(state, document)?.of === of) return leave(is, null);
   const file = await wholeFile(state, ctx, document, bytes, is === "photo" ? PHOTO_BYTES : CLEAN_BYTES);
   if (!file.ok) return leave(is, again);
   const made =

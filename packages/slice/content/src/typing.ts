@@ -90,7 +90,7 @@ export function typePart(
   // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
   const place = found.value.place.kind === "image" ? asText(found.value.place) : found.value.place;
   const chain = typedChain(ctx.caller, asked.typed);
-  const making: Making = { document, capture, place, rests: "typed", chain, unchecked, order };
+  const making: Making = { document, capture, place, rests: "typed", chain, unchecked, order, reading: null };
   const address = state.write(ctx.caller, (tx) => {
     const typed = makePiece(tx, making, gatherOne(asked.typed, place, null), "member");
     const [known] = runIn(tx, sql`SELECT address FROM ${TYPING} WHERE document = ${document} AND address = ${typed}`);
