@@ -20,7 +20,8 @@ for (const form of FORMS) {
     for (const { url, headers, body } of ai.heard) {
       assert.equal(url, `https://ai.provider.example/v1${PATHS[form]}`);
       assert.equal(form === "anthropic-messages" ? headers["x-api-key"] : headers.authorization?.slice(7), KEY);
-      assert.equal(body.stream, false);
+      // As members' calls are made: by a stream in the two forms whose every provider has one.
+      assert.equal(body.stream, form !== "openai-chat");
     }
     const pages = ai.heard.filter(({ pictures }) => pictures > 0);
     assert.ok(pages.length > 0 && pages.every(({ told }) => told.includes("the page in the picture")));
@@ -77,25 +78,38 @@ for (const form of FORMS) {
   });
 }
 
-test("a model's own reasoning goes back with its call, and the field that asks for it is dropped where it is refused", async () => {
-  const takes = provider("openai-responses");
-  const first = world(takes);
-  await first.tester.start({ ...asked(takes.form, only("explore")), withKey: false, own: small() });
-  await first.found();
-  const later = takes.heard.find(({ results }) => results > 0);
-  assert.ok(JSON.stringify(later?.body.input).includes("thought-"));
+test("a model's own reasoning goes back with its call, asked for by name only where the settings say it must be", async () => {
+  for (const settings of [null, { sealed_reasoning: true }]) {
+    const ai = provider("openai-responses");
+    const { tester, found } = world(ai);
+    await tester.start({ ...asked(ai.form, only("explore")), withKey: false, own: small({ settings }) });
+    await found();
+    const later = ai.heard.find(({ results }) => results > 0);
+    assert.ok(JSON.stringify(later?.body.input).includes("thought-"));
+    assert.equal("include" in (later?.body ?? {}), settings !== null);
+  }
+});
 
-  const refuses = provider("openai-responses", (heard, call) =>
-    heard.body.include === undefined
-      ? plain(heard, call)
-      : new Response(JSON.stringify({ error: { message: "Encrypted content is not supported with this model." } }), {
-          status: 400,
-        }),
+test("an answer that comes as a stream is read, and one that broke off is asked for again", async () => {
+  const stream = (events: readonly unknown[]) =>
+    new Response(events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""), {
+      headers: { "content-type": "text/event-stream" },
+    });
+  const response = {
+    status: "completed",
+    model: "model-1",
+    output: [{ type: "message", content: [{ type: "output_text", text: "{}" }] }],
+    usage: { input_tokens: 100, output_tokens: 7 },
+  };
+  const ai = provider("openai-responses", (_, call) =>
+    stream(call === 0 ? [{ type: "response.created" }] : [{ type: "response.completed", response }]),
   );
-  const second = world(refuses);
-  await second.tester.start({ ...asked(refuses.form, only("explore")), withKey: false, own: small() });
-  const { measure } = await second.found();
-  assert.equal(measure.parts.explore?.unfinished, 0);
+  const { tester, found } = world(ai);
+  await tester.start({ ...asked(ai.form), withKey: false, own: small() });
+  const { holds, spent } = await found();
+  assert.deepEqual([holds?.runs[0]?.replies[0]?.text, holds?.runs[0]?.replies[0]?.output], ["{}", 7]);
+  // What the one that broke off took is not known, and is not left out.
+  assert.equal(spent.callsWithoutTokens, 1);
 });
 
 test("an address that names the form's own path is used as it is, with what it asks for", async () => {

@@ -7,7 +7,7 @@
   },
   "scripts": {
     "typecheck": "tsc -b test",
-    "test": "node --test --no-warnings \"test/**/*.test.ts\""
+    "test": "node --test --test-concurrency=1 --no-warnings \"test/**/*.test.ts\""
   },
   "dependencies": {
     "@civicsmith/intake-fetch": "workspace:*",
@@ -15,7 +15,9 @@
     "@civicsmith/kernel-store": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/intake-capture": "workspace:*",
     "@types/node": "^22",
+    "esbuild": "0.28.2",
     "typescript": "7.1.2"
   }
 }

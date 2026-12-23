@@ -1284,6 +1284,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **412** [Drafts of a case and their readers, as built](rulings/412.md). 23 December, a session, under Bob's delegation
 - **413** [Where the record disagrees with itself, as built](rulings/413.md). 23 December, a session, under Bob's delegation
 - **414** [Who knows a withheld source, what shows a document genuine, and when a workbook's cell agrees, as built](rulings/414.md). 23 December, a session, under Bob's delegation
+- **415** [The packages that make Civicsmith deployable move up, and start now](rulings/415.md). 23 December, Bob
+- **417** [A home address printed in a document is covered in a published case, unless a member leaves it visible and gives a reason](rulings/417.md). 23 December, Bob
 
 ### Leaning, not yet firm
 

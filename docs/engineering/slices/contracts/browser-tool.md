@@ -47,7 +47,9 @@ Read 22 December 2026. **This session's network does not allow `developer.chrome
 - A window that went to another origin still reads as open, and its address can't be read. The opened page could send the tool's tab to another address. (Blind check.)
 - A page saved as MHTML kept hidden text and comments. It left out typed values and passwords, hidden fields and scripts. It was saved through the browser's debugging interface, not through `pageCapture`.
 
-**Not tried:** the same handing over in Firefox, Safari and Edge, and a real press of the toolbar button. If one of them parts the two windows, the member sees `team_silent` and can save the copy and drop it in. The way round it is a permission for the team's one site, asked for when the team is kept. It would change `TOOL_PERMISSIONS` and `ToolHost` alone.
+- With the built tool, installed by its own manifest and pressed by its toolbar button: `activeTab` alone let it read the page, a closed part of it included, and a PDF of 5 MB, and hand both over. The browser's own pages were closed to it. This is the package's own test (`test/pressed.test.ts`).
+
+**Not tried:** the same in Firefox, Safari and Edge. If one of them parts the two windows, the member sees `team_silent` and can save the copy and drop it in. The way round it is a permission for the team's one site, asked for when the team is kept. It would change `TOOL_PERMISSIONS` and `ToolHost` alone.
 
 ## Choices, with tradeoffs
 
@@ -63,7 +65,7 @@ Read 22 December 2026. **This session's network does not allow `developer.chrome
 10. **The team's page cannot tell Civicsmith's tool from another.** Firefox gives no fixed origin to check. *Cost:* another tool the member installed could offer them a file. They would see it before filing, and it earns no more than any upload.
 11. **Both sides in one package,** so an exchange cannot be read two ways. *Cost:* the interface imports a `tool/` package.
 12. **Types from `intake/fetch`,** so a new cost there does not compile here until it is shown. *Cost:* the build must take types only, and the entry binds fetch's `readPublicAddress`.
-13. **An address fetch would refuse is refused before the member acts,** by fetch's own reading. *Cost:* a page on a site that offers only `http` can't be given until `intake/fetch` follows `f79d4s` (below). The tool then follows with no rule of its own to change.
+13. **An address fetch would refuse is refused before the member acts,** by fetch's own reading. `intake/fetch` now takes `http`, so such a page can be given, and the member is told beforehand that the connection was unprotected (`connection_unprotected`).
 14. **A page that claims to be a Civicsmith can still be given.** Keeping it is offered beside giving it, so no site escapes by carrying the mark. *Cost:* one more thing on the tool's page.
 15. **Before a second team is kept, those already kept are always shown.** A look-alike name can't be found reliably by comparing. *Cost:* the member has to read them.
 16. **The page the tool opens can send the tool's own tab elsewhere,** as any opened window can. It matters only where a kept address is in other hands (choice 3): the giving ends, and a stranger's page may stand where the tool's was. Its address shows it is not the tool. Closing this would mean opening the page with no link back, and then nothing could be handed over.
@@ -78,6 +80,8 @@ Read 22 December 2026. **This session's network does not allow `developer.chrome
 - **A store that refuses, delays or removes it** costs that browser's members the shortcut only.
 
 ## What others must change
+
+As first asked. What `kernel/provenance`, `intake/fetch` and `intake/capture` owed is done, and joined here: a copy received carries `CopyStated` and the address as `judgeOwnBrowserAddress` answers it. What is still owed is in the build's report ([`../port/s-browser-tool-port.md`](../port/s-browser-tool-port.md)).
 
 | Who | What |
 |---|---|
@@ -109,7 +113,7 @@ Read 22 December 2026. **This session's network does not allow `developer.chrome
 9. Of a web page, hidden parts, fields and drafts, scripts, other origins' frames, sound and video are left out, with a count. Some pictures may be missing, and are counted too.
 10. All the words the page shows are taken, their own name included, and the page's whole address. A file is taken whole, with whatever is filled in or hidden in it. They are told before.
 11. Nothing over 100 MiB, or 50 MiB for a picture. The limit is shown before.
-12. Not in private windows, not on files of their own device, not on the browser's own pages, not on their only team's own pages, and not yet on `http` pages. In Firefox, not on a PDF: they save it and drop it in.
+12. Not in private windows, not on files of their own device, not on the browser's own pages, and not on their only team's own pages. In Firefox, not on a PDF: they save it and drop it in.
 13. Chrome, Edge, Firefox (Android too) and Safari (iPhone and iPad too). Not Chrome on Android, whose members save the file.
 14. If the team's page falls silent for a minute, the copy takes more than ten minutes, or nobody signs in for half an hour, the tool stops, and offers to save the copy if it has one.
 15. A tool older than their team takes from is refused, with what to do.
