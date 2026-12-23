@@ -12,6 +12,7 @@ import {
   interpretedParts,
   interpretPart,
   pagesOf,
+  passageParts,
   passageText,
   readAgain,
   readText,
@@ -296,5 +297,23 @@ export const Cases = casesObject({
     value(registerTextIndex(w.acquiring, w.index.index));
     const stands = await w.stands(await w.read("Words.\n"));
     assert.equal(stands.text === "waiting" && stands.stalled?.code, "reading_listener_absent");
+  },
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  "the pieces of a passage are given however long it is, each with whether the file hides it": async (state, env) => {
+    const w = await world(state, env);
+    const ann = await w.as("ann");
+    const whole = { kind: "document", ref: "document" } as const;
+    const book = await w.read(workbook());
+    const pieces = [...value(passageParts(w.acquiring, ann, book as never, whole))];
+    assert.deepEqual(
+      pieces.filter(({ kind }) => kind === "sheet-rows").map(({ hidden }) => hidden),
+      [false, true],
+    );
+    const long = await w.read(Array.from({ length: 1_200 }, (_, n) => `${n} ${"word ".repeat(200)}`).join("\n\n"));
+    const over = passageText(w.acquiring, ann, long as never, whole);
+    assert.equal(!over.ok && over.code, "passage_over");
+    assert.equal([...value(passageParts(w.acquiring, ann, long as never, whole))].length, 1_200);
+    const past = passageParts(w.acquiring, ann, long as never, { kind: "doc-para", ref: "x", para: 5_000 });
+    assert.equal(!past.ok && past.code, "place_outside");
   },
 });

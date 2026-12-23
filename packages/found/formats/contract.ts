@@ -10,6 +10,7 @@
 // `found/runtime-limits`, named in the refusal with its figure.
 
 import type {
+  Flavour,
   ImageRef,
   ImagesUnread,
   PartRefusal as MemberRefusal,
@@ -32,7 +33,7 @@ import type { BoundKey, BoundRef } from "@civicsmith/found-runtime-limits";
 import { readCells as readCellsImpl, readSheets as readSheetsImpl } from "./src/cells.ts";
 import { detectFormat as detectFormatImpl } from "./src/detect.ts";
 import { openDocument as openDocumentImpl } from "./src/open.ts";
-import { formatRows as formatRowsImpl } from "./src/registry.ts";
+import { formatRows as formatRowsImpl, FLAVOURS as officeFlavoursImpl } from "./src/registry.ts";
 import { countWords as countWordsImpl, textRuns as textRunsImpl, unitKinds as unitKindsImpl } from "./src/units.ts";
 import { readWorkbook as readWorkbookImpl } from "./src/workbook.ts";
 import { writeSpreadsheet as writeSpreadsheetImpl } from "./src/write.ts";
@@ -464,6 +465,12 @@ export type FormatRow = {
 // canon:y8r3mz — A format is known in one place, its registry entry
 // canon:cbrvsx — Office and OpenDocument containers
 export const formatRows: readonly FormatRow[] = formatRowsImpl;
+
+/** The office and OpenDocument flavours the registry knows, as `found/formats-container` tells one from another and
+ * `found/images` cleans one. */
+// canon:y8r3mz — A format is known in one place, its registry entry
+// canon:cbrvsx — Office and OpenDocument containers
+export const officeFlavours: readonly Flavour[] = officeFlavoursImpl;
 
 /** A type that is recognized and has no reader. It is named so the record can say so; the file is held whole all the
  * same. */

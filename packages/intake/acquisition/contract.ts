@@ -141,6 +141,7 @@ import { liveCalibration as liveCalibrationImpl } from "./src/calibrating.ts";
 import { WHAT_IS_READ as WHAT_IS_READImpl } from "./src/choice.ts";
 import {
   citedFacts as citedFactsImpl,
+  passageParts as passagePartsImpl,
   passageText as passageTextImpl,
   textReader as textReaderImpl,
   unitsHeld as unitsHeldImpl,
@@ -2206,6 +2207,25 @@ export const passageText: (
   DocumentUnknown | DocumentNotInUse | NoText | PlaceOutside | PlaceNotText | PassageOver,
   { readonly characters?: number } & Partial<PlaceFinding>
 > = passageTextImpl;
+
+/** One piece of the text at a place, as `PassageText` gives it, and whether the file hides it. */
+export type PassagePart = PassageText["parts"][number] & { readonly hidden: boolean };
+/** Takes what `passageText` takes, and returns the pieces of the text there, however long it is, read one after another
+ *  as they are walked; or refuses. A picture whose words were not read has none, and is not refused. They are walked at
+ *  once, with no waiting between them, since a reading may be replaced meanwhile. It is for the package that keeps the
+ *  words of a passage with it, and compares them with another document's. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+// canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
+export const passageParts: (
+  acquiring: Acquiring,
+  ctx: CallContext,
+  document: Id<string>,
+  place: Extent,
+) => Outcome<
+  Iterable<PassagePart>,
+  DocumentUnknown | DocumentNotInUse | NoText | PlaceOutside | PlaceNotText,
+  Partial<PlaceFinding>
+> = passagePartsImpl;
 
 /** Takes the handle, and returns the reader `substrate/ties` is given (`registerTextReader`) of whether a document's
  *  text holds a value exactly as written, the words an engine read in a picture beside it included: `null` where what

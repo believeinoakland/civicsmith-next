@@ -19,6 +19,7 @@ import type {
   CitedFacts,
   NoText,
   PassageOver,
+  PassagePart,
   PassageText,
   PlaceFinding,
   PlaceNotText,
@@ -54,11 +55,12 @@ const NO_FACTS: DocumentFacts = {
   pageImages: null,
 };
 
-const partOf = (row: Row, text = String(row.text)): Part => ({
+const partOf = (row: Row, text = String(row.text)): PassagePart => ({
   kind: row.kind as Part["kind"],
   says: row.says as Part["says"],
   place: json(row.place),
   text,
+  hidden: Number(row.hidden) === 1,
   machineRead: Number(row.machine) === 1,
 });
 
@@ -101,7 +103,7 @@ function cellsWithin(row: Row, range: string): string | null {
 /** What a document's reading has at a place, each piece by its own place. The words an engine read in a picture beside
  *  the text are given at the picture's place alone. */
 // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
-export function* partsAt(state: AcquisitionState, reading: ReadingRow, place: Extent): Generator<Part> {
+export function* partsAt(state: AcquisitionState, reading: ReadingRow, place: Extent): Generator<PassagePart> {
   const picture = pictureKey(place);
   if (picture !== null) {
     for (const row of state.rows(
@@ -122,6 +124,7 @@ export function* partsAt(state: AcquisitionState, reading: ReadingRow, place: Ex
             says: "envelope",
             place: item.place,
             text: item.text,
+            hidden: false,
             machineRead: false,
           };
     return;
@@ -236,14 +239,10 @@ export function passageText(
   { readonly characters?: number } & Partial<PlaceFinding>
 > {
   const state = AcquisitionState.of(acquiring);
-  const opened = openText(state, ctx, document);
-  if (!opened.ok) return refuse(opened.code);
-  const { reading } = opened.value;
-  const held = within(place, reading.facts ?? NO_FACTS);
-  if (!held.ok) return held;
-  // canon:7wxjyv — An image cited as itself has no chain and no cap, and answers "does not apply"
-  if (place.kind === "image" && place.citedAs !== "text") return refuse("place_not_text");
-  const parts = [...partsAt(state, reading, place)];
+  const opened = textAt(state, ctx, document, place);
+  if (!opened.ok) return opened;
+  const reading = opened.value;
+  const parts = [...partsAt(state, reading, place)].map(({ hidden: _, ...part }): Part => part);
   if (place.kind === "image" && parts.length === 0) return refuse("place_not_text");
   const characters = parts.reduce((n, { text }) => n + text.length, 0);
   if (characters > ANSWER_CHARS) return refuse("passage_over", { characters });
@@ -253,6 +252,42 @@ export function passageText(
     cap: capAt(state, reading, place),
     machineRead: parts.some(({ machineRead }) => machineRead),
   });
+}
+
+/** The reading a place of a document has text in, or why there is none to give. */
+function textAt(
+  state: AcquisitionState,
+  ctx: CallContext,
+  document: Id<string>,
+  place: Extent,
+): Outcome<
+  ReadingRow,
+  DocumentUnknown | DocumentNotInUse | NoText | PlaceOutside | PlaceNotText,
+  Partial<PlaceFinding>
+> {
+  const opened = openText(state, ctx, document);
+  if (!opened.ok) return refuse(opened.code);
+  const { reading } = opened.value;
+  const held = within(place, reading.facts ?? NO_FACTS);
+  if (!held.ok) return held;
+  // canon:7wxjyv — An image cited as itself has no chain and no cap, and answers "does not apply"
+  if (place.kind === "image" && place.citedAs !== "text") return refuse("place_not_text");
+  return accept(reading);
+}
+
+export function passageParts(
+  acquiring: Acquiring,
+  ctx: CallContext,
+  document: Id<string>,
+  place: Extent,
+): Outcome<
+  Iterable<PassagePart>,
+  DocumentUnknown | DocumentNotInUse | NoText | PlaceOutside | PlaceNotText,
+  Partial<PlaceFinding>
+> {
+  const state = AcquisitionState.of(acquiring);
+  const opened = textAt(state, ctx, document, place);
+  return opened.ok ? accept({ [Symbol.iterator]: () => partsAt(state, opened.value, place) }) : opened;
 }
 
 /** The cap of a place: a picture's by the chain of its words alone, any other's by the document's. */

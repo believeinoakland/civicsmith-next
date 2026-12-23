@@ -1,0 +1,288 @@
+// Making a piece of a place, or finding it: the place held to its document as it is read now, and its words kept with
+// it.
+
+import type { Extent } from "@civicsmith/found-passages";
+import { type Chain, stepCovers, stepKinds } from "@civicsmith/found-text-chain";
+import { type PassagePart, passageParts } from "@civicsmith/intake-acquisition";
+import type { DocumentUnknown } from "@civicsmith/intake-capture";
+import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import type {
+  Content,
+  ContentShown,
+  Contents,
+  MadeBy,
+  NotCitableNow,
+  ObservationWithdrawn,
+  PlaceFinding,
+  PlaceRefused,
+  QuoteAbsent,
+  QuoteMissing,
+} from "../contract.ts";
+import { chainFrom } from "./chains.ts";
+import { contentOf, wordsKept } from "./content.ts";
+import { accept, refuse } from "./outcome.ts";
+import { addressOf, type Making, makePiece, type Piece, pieceAt } from "./pieces.ts";
+import { accountFacts, accountParts, asText, held, keyOf, orderOf, parsePlace } from "./places.ts";
+import { rowsAt } from "./registers.ts";
+import { shownPiece } from "./standing.ts";
+import { ContentState } from "./state.ts";
+import { idOf } from "./values.ts";
+import { currentOf, type Holder, ownSession, Viewer } from "./viewer.ts";
+import { type Gathered, Gatherer, gather, type Part, QuoteFinder } from "./words.ts";
+
+type DocumentHolder = Extract<Holder, { is: "document" }>;
+type ObservationHolder = Extract<Holder, { is: "observation" }>;
+
+/** The place of a document as it can be cited now, by its current reading; or why it cannot. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:x25aa5 — Every piece of content belongs to exactly one capture
+function placeNow(
+  state: ContentState,
+  holder: DocumentHolder,
+  value: JsonValue | null,
+): Outcome<Making, NotCitableNow | PlaceRefused, PlaceFinding> {
+  const { document, capture } = holder;
+  if (capture === null) return refuse("nothing_captured");
+  if (holder.heldFrom !== null) return refuse("document_not_in_use");
+  const current = currentOf(state, document);
+  if (!current.ok) return refuse(current.code);
+  const { facts, chain, pictures, rows, reading } = current.value;
+  const parsed = parsePlace(value);
+  if (!parsed.ok) return parsed;
+  const place = parsed.value;
+  const bounds = held(place, facts);
+  if (!bounds.ok) return bounds;
+  const made = { document, capture, place, unchecked: bounds.value.unchecked, order: orderOf(place, facts), reading };
+  if (place.kind === "image") {
+    // canon:7wxjyv — An image cited as itself has no chain and no cap, and answers "does not apply"
+    if (place.citedAs !== "text") return accept({ ...made, rests: "bytes", chain: null });
+    // canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text that no engine has read
+    const read = pictures.get(keyOf(asText(place)));
+    return read === undefined ? refuse("place_without_text") : accept({ ...made, rests: "picture", chain: read });
+  }
+  if (chain === null && place.kind !== "document") return refuse("place_without_text");
+  return accept({ ...made, rests: rows ? "rows" : "reading", chain });
+}
+
+/** Whether a piece of a page is another run of it than the one asked for: acquisition gives a page's runs together. */
+const isOtherRun = (asked: Extent, part: Extent): boolean =>
+  asked.kind === "pdf-page" &&
+  part.kind === "pdf-page" &&
+  asked.run !== undefined &&
+  part.run !== undefined &&
+  asked.run !== part.run;
+
+/** The pieces as acquisition gives them, a picture's words being of no kind of part of the document's text. */
+function* textParts(parts: Iterable<PassagePart>, asked: Extent): Generator<Part> {
+  for (const { kind, place, ...part } of parts)
+    if (!isOtherRun(asked, place as Extent))
+      yield { ...part, kind: kind === "picture-words" ? null : kind, place: place as Extent };
+}
+
+/** The pieces of a document's text at a place, by its current reading, or `null` where it has none there. */
+export function partsAt(
+  state: ContentState,
+  ctx: CallContext,
+  document: Id<string>,
+  place: Extent,
+): Iterable<Part> | null {
+  const read = passageParts(state.given.acquiring, ctx, document, place);
+  return read.ok ? { [Symbol.iterator]: () => textParts(read.value, place) } : null;
+}
+
+/** Whether any step that made the document's text covers a page, or may. */
+const isRead = (chain: Chain, page: number): boolean =>
+  chain.some((step) => stepKinds[step.step].role === "derivation" && stepCovers(step, page) !== false);
+
+/** Whether a place is a page no reading gave any text of. One that was read and is empty is not, nor is a cell with
+ *  nothing in it. */
+// canon:fq1zhh — An extent inside its document is accepted, including a cell that exists and is empty
+function isUnreadPage({ rests, chain, place }: Making): boolean {
+  const steps = rests === "reading" ? chainFrom(chain) : null;
+  return steps !== null && place.kind === "pdf-page" && !isRead(steps, place.page);
+}
+
+/** The words at a place of a document, put together, and whether the words given for its own stand there. */
+type Read = { readonly making: Making; readonly gathered: Gathered; readonly isQuoted: boolean };
+
+/** Reads a place of a document as it can be cited now, or says why it cannot. Only the cells of a register's kept file
+ *  are waited for. */
+async function readPlace(
+  { state, ctx }: Viewer,
+  holder: DocumentHolder,
+  value: JsonValue | null,
+  quote: string | null,
+): Promise<Outcome<Read, DocumentUnknown | NotCitableNow | PlaceRefused, PlaceFinding>> {
+  const now = placeNow(state, holder, value);
+  if (!now.ok) return now;
+  const making = now.value;
+  if (isUnreadPage(making)) return refuse("place_without_text");
+  const gatherer = new Gatherer(making.place);
+  const finder = new QuoteFinder(quote ?? "");
+  const take = (part: Part): void => {
+    gatherer.add(part);
+    finder.add(part);
+  };
+  const { rows } = state.slots;
+  if (making.rests === "rows" && rows !== null) {
+    const read = await rowsAt(rows, ctx, making.document, making.place, take);
+    if (!read.ok) return read;
+  } else if (making.rests !== "bytes" && making.chain !== null)
+    for (const part of partsAt(state, ctx, making.document, making.place) ?? []) take(part);
+  return accept({ making, gathered: gatherer.all(), isQuoted: finder.isFound });
+}
+
+/** A document as it is to the call now, where its place is still the one that was read; `null` where it is not. What
+ *  stood between the reading of a place and the making of its piece may have removed the document, held it, limited it
+ *  to a project or read it again, and then it is all to be asked anew. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+function asRead(
+  { state, ctx }: Viewer,
+  value: JsonValue | null,
+  { making }: Read,
+): { readonly viewer: Viewer; readonly holder: DocumentHolder } | null {
+  const viewer = new Viewer(state, ctx);
+  const holder = viewer.document(making.document);
+  const now = holder === null ? null : placeNow(state, holder, value);
+  if (holder === null || now === null || !now.ok) return null;
+  const isSame = now.value.reading === making.reading && addressOf(now.value) === addressOf(making);
+  return isSame ? { viewer, holder } : null;
+}
+
+/** Makes a piece in a transaction that names nobody, since who had it made is told to no one; or finds it. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+function made(state: ContentState, { making, gathered }: Omit<Read, "isQuoted">, madeBy: MadeBy): Piece {
+  const address = state.write(null, (tx) => makePiece(tx, making, gathered, madeBy));
+  const piece = pieceAt(state, making.document, address);
+  if (piece === null) throw new TypeError("content: a piece that was made is not held");
+  return piece;
+}
+
+type Asked = { readonly document: string; readonly place: JsonValue; readonly quote: string | null };
+type MarkingRefused = DocumentUnknown | NotCitableNow | PlaceRefused | QuoteAbsent;
+type Marking = { readonly viewer: Viewer; readonly read: Read };
+
+/** Reads the place to be marked, and holds the words given for it to it. */
+// canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
+async function toMark(
+  state: ContentState,
+  ctx: CallContext,
+  { document, place, quote }: Asked,
+): Promise<Outcome<Marking, MarkingRefused, PlaceFinding>> {
+  const viewer = new Viewer(state, ctx);
+  const holder = viewer.document(document);
+  if (holder === null) return refuse("document_unknown");
+  const read = await readPlace(viewer, holder, place, quote);
+  if (!read.ok) return read;
+  if (quote !== null && !read.value.isQuoted) return refuse("quote_absent");
+  return accept({ viewer, read: read.value });
+}
+
+/** Makes the piece that was read; `null` where it is to be read anew. */
+function marked({ viewer, read }: Marking, place: JsonValue, madeBy: MadeBy): ContentShown | null {
+  const now = asRead(viewer, place, read);
+  return now === null ? null : shownPiece(now.viewer, made(now.viewer.state, read, madeBy), now.holder);
+}
+
+// canon:rg6180 — Content comes into being on the first reference to it; searching creates none
+export async function markCitable(
+  state: ContentState,
+  ctx: CallContext,
+  asked: Asked,
+): Promise<Outcome<ContentShown, MarkingRefused, PlaceFinding>> {
+  for (;;) {
+    const marking = await toMark(state, ctx, asked);
+    if (!marking.ok) return marking;
+    const shown = marked(marking.value, asked.place, "member");
+    if (shown !== null) return accept(shown);
+  }
+}
+
+// canon:0hxwea — The machine may mark a passage as citable, an assistant on its own
+export async function proposeCitable(
+  state: ContentState,
+  ctx: CallContext,
+  asked: Asked,
+): Promise<Outcome<ContentShown, MarkingRefused | QuoteMissing, PlaceFinding>> {
+  for (;;) {
+    const marking = await toMark(state, ctx, asked);
+    if (!marking.ok) return marking;
+    if (asked.quote === null && marking.value.read.gathered.characters > 0) return refuse("quote_missing");
+    const shown = marked(marking.value, asked.place, "assistant");
+    if (shown !== null) return accept(shown);
+  }
+}
+
+/** The place of an observation, held to its own words. */
+function placeInAccount(
+  state: ContentState,
+  { document, row, withdrawn }: ObservationHolder,
+  value: JsonValue | null,
+): Outcome<Omit<Read, "isQuoted">, PlaceRefused | ObservationWithdrawn, PlaceFinding> {
+  // canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D
+  if (withdrawn) return refuse("observation_withdrawn");
+  const words = wordsKept(state, document, String(row.address));
+  const facts = accountFacts(words);
+  const parsed = parsePlace(value);
+  if (!parsed.ok) return parsed;
+  const place = parsed.value;
+  const bounds = held(place, facts);
+  if (!bounds.ok) return bounds;
+  if (place.kind === "image") return refuse("place_without_text");
+  const { unchecked } = bounds.value;
+  const making: Making = {
+    document,
+    capture: String(row.capture) as Making["capture"],
+    place,
+    rests: "own",
+    chain: null,
+    unchecked,
+    order: orderOf(place, facts),
+    reading: null,
+  };
+  const parts = accountParts(words, place, row.draft !== null);
+  return accept({ making, gathered: gather(parts, place) });
+}
+
+/** By whose means a piece is made in a call: a member's session or the assistant; `null` for any other, which makes
+ *  none. */
+const makerOf = (ctx: CallContext): "member" | "assistant" | null =>
+  ownSession(ctx) ? "member" : ctx.class === "assistant" ? "assistant" : null;
+
+// canon:yzbt2r — Content is made or found first, and the reference to it is written after, by its address
+// canon:rg6180 — Content comes into being on the first reference to it; searching creates none
+// canon:1zq178 — A retired object is not citable by any path
+export async function cite(
+  contents: Contents,
+  ctx: CallContext,
+  document: Id<string>,
+  place: JsonValue | null,
+): Promise<Outcome<Content, DocumentUnknown | NotCitableNow | PlaceRefused | ObservationWithdrawn, PlaceFinding>> {
+  const state = ContentState.of(contents);
+  for (;;) {
+    const viewer = new Viewer(state, ctx);
+    const holder = viewer.holder(document);
+    if (holder === null) return refuse("document_unknown");
+    if (holder.is === "observation") {
+      const read = placeInAccount(state, holder, place);
+      return read.ok ? accept(cited(viewer, holder, read.value)) : read;
+    }
+    const read = await readPlace(viewer, holder, place, null);
+    if (!read.ok) return read;
+    const now = asRead(viewer, place, read.value);
+    if (now !== null) return accept(cited(now.viewer, now.holder, read.value));
+  }
+}
+
+/** The piece that was read, found or made. */
+function cited(viewer: Viewer, holder: Holder, read: Omit<Read, "isQuoted">): Content {
+  const { state, ctx } = viewer;
+  const found = pieceAt(state, idOf(holder.document), addressOf(read.making));
+  if (found !== null) return contentOf(viewer, found, holder);
+  const maker = makerOf(ctx);
+  if (maker === null) throw new TypeError("content: a piece is needed that this call makes none of");
+  return contentOf(viewer, made(state, read, maker), holder);
+}

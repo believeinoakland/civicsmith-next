@@ -1,7 +1,7 @@
 // A PNG decoder: every colour type and bit depth, non-interlaced, each critical chunk's CRC checked. The answer is
 // 8-bit grey or RGB: a palette expanded, 16-bit samples taken to their high byte, alpha and a tRNS key composited over
 // white as Pillow composites them. The image data is inflated as it is read and unfiltered a row at a time, so the
-// working set is the output and two rows.
+// working set is the output, whole or a row of it, and two rows.
 
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { DecodedSamples, PngRefusal } from "../../contract.ts";
@@ -143,20 +143,54 @@ function overWhite(c: number, a: number): number {
 
 const SCALE: Readonly<Record<number, number>> = { 1: 255, 2: 85, 4: 17, 8: 1 };
 
+/** What a PNG's rows are written into, from its size in samples and the bytes two of its stored rows take. */
+type Begin = (width: number, height: number, comps: number, stored: number) => PngTarget;
+/** The samples written into: `at` is where a row begins in them, `done` what is called once a row stands there. */
+interface PngTarget {
+  readonly out: Uint8Array;
+  readonly at: (row: number) => number;
+  readonly done: () => void;
+}
+
+const facts = (width: number, height: number, components: number) => ({ width, height, components });
+const NOTHING = (): void => undefined;
+
 /** Decodes a PNG; throws a refusal. */
 export async function decodePngWhole(d: Uint8Array): Promise<DecodedSamples> {
+  let samples = new Uint8Array();
+  const read = await readPng(d, (width, height, comps, stored) => {
+    const need = width * height * comps + stored;
+    if (need > WORKING_SET_MAX)
+      throw tooLarge(["image", "working_set"], need, "working-set", facts(width, height, comps));
+    samples = new Uint8Array(width * height * comps);
+    return { out: samples, at: (row) => row * width * comps, done: NOTHING };
+  });
+  return { ...read, samples };
+}
+
+/** Decodes a PNG a row at a time, handing each to `onRow`, which is given the same array each time; throws a refusal,
+ *  after some rows where the data turns out not to be whole. */
+export async function decodePngRows(
+  d: Uint8Array,
+  onRow: (row: Uint8Array, comps: number) => void,
+): Promise<{ readonly width: number; readonly height: number }> {
+  return readPng(d, (width, _, comps) => {
+    const out = new Uint8Array(width * comps);
+    return { out, at: () => 0, done: () => onRow(out, comps) };
+  });
+}
+
+async function readPng(d: Uint8Array, begin: Begin): Promise<Omit<DecodedSamples, "samples">> {
   if (d.length < 8 || SIGNATURE.some((b, i) => d[i] !== b)) throw refusedAt("not-a-png", "signature");
   const { ihdr, plte, trns, idat } = readChunks(d);
   const { width: W, height: H, depth, colourType } = ihdr;
   if (ihdr.interlace === 1) throw unsupported("interlaced", { width: W, height: H });
   const ch = CHANNELS[colourType]!;
   const comps = colourType === 0 || colourType === 4 ? 1 : 3;
-  const facts = { width: W, height: H, components: comps };
-  if (Math.max(W, H) > EDGE_MAX) throw tooLarge(["image", "edge"], Math.max(W, H), "edge", facts);
-  if (W * H > PIXELS_MAX) throw tooLarge(["image", "pixels"], W * H, "pixels", facts);
+  if (Math.max(W, H) > EDGE_MAX) throw tooLarge(["image", "edge"], Math.max(W, H), "edge", facts(W, H, comps));
+  if (W * H > PIXELS_MAX) throw tooLarge(["image", "pixels"], W * H, "pixels", facts(W, H, comps));
   const rowBytes = Math.ceil((W * ch * depth) / 8);
-  const need = W * H * comps + 2 * (rowBytes + 1);
-  if (need > WORKING_SET_MAX) throw tooLarge(["image", "working_set"], need, "working-set", facts);
+  const target = begin(W, H, comps, 2 * (rowBytes + 1));
 
   let palette: Uint8Array | null = null;
   let alphaOf: Uint8Array | null = null;
@@ -181,7 +215,7 @@ export async function decodePngWhole(d: Uint8Array): Promise<DecodedSamples> {
   }
   const entries = palette ? palette.length / 3 : 0;
 
-  const out = new Uint8Array(W * H * comps);
+  const { out } = target;
   const bpp = Math.max(1, (ch * depth) >> 3);
   let cur = new Uint8Array(rowBytes + 1);
   let prev = new Uint8Array(rowBytes + 1);
@@ -199,7 +233,7 @@ export async function decodePngWhole(d: Uint8Array): Promise<DecodedSamples> {
   };
 
   const writeRow = (r: Uint8Array, row: number): void => {
-    let o = row * W * comps;
+    let o = target.at(row);
     if (depth < 8) {
       const mask = (1 << depth) - 1;
       const scale = SCALE[depth]!;
@@ -273,6 +307,7 @@ export async function decodePngWhole(d: Uint8Array): Promise<DecodedSamples> {
       }
     } else if (f !== 0) throw refusedAt("corrupt", "filter-type", { row: y, filter: f });
     writeRow(r, y);
+    target.done();
     [cur, prev] = [prev, cur];
     y++;
   };
@@ -330,7 +365,6 @@ export async function decodePngWhole(d: Uint8Array): Promise<DecodedSamples> {
     width: W,
     height: H,
     comps,
-    samples: out,
     facts: { colour_type: colourType, bit_depth: depth, transparency },
   };
 }

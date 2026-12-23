@@ -1,7 +1,7 @@
 // The two digests a case states of things that are no file.
 
 import { canonicalJson, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
-import type { LensStatement } from "../contract.ts";
+import type { LensStatement, PixelsDigest } from "../contract.ts";
 
 const inOrder = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -19,10 +19,27 @@ const PIXELS = "civicsmith-pixels/1";
 
 // The size stands in what is hashed: the same samples in another shape are another picture.
 // canon:fdjans — A published rendering that is an image is verified by its pixels
-export function pixelsDigest(width: number, height: number, samples: Uint8Array): Sha256Hex {
+export function startPixelsDigest(width: number, height: number): PixelsDigest {
+  const wrong = () => new RangeError("the samples are not of the size stated");
   const sized = (side: number): boolean => Number.isSafeInteger(side) && side > 0;
-  if (!sized(width) || !sized(height) || samples.length !== width * height * 3)
-    throw new RangeError("the samples are not of the size stated");
+  if (!sized(width) || !sized(height)) throw wrong();
   const head = Uint8Array.from(`${PIXELS}\n${width}x${height}\n`, (letter) => letter.charCodeAt(0));
-  return startSha256().update(head).update(samples).digest();
+  const hash = startSha256().update(head);
+  let left = width * height * 3;
+  const digest: PixelsDigest = {
+    update(samples) {
+      left -= samples.length;
+      if (left < 0) throw wrong();
+      hash.update(samples);
+      return digest;
+    },
+    digest() {
+      if (left !== 0) throw wrong();
+      return hash.digest();
+    },
+  };
+  return digest;
 }
+
+export const pixelsDigest = (width: number, height: number, samples: Uint8Array): Sha256Hex =>
+  startPixelsDigest(width, height).update(samples).digest();
