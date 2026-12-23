@@ -117,6 +117,7 @@ import {
   findingAt as findingAtImpl,
   findingEdition as findingEditionImpl,
   hasPublished as hasPublishedImpl,
+  isPublished as isPublishedImpl,
   movesAfter as movesAfterImpl,
   nextEdition as nextEditionImpl,
   publishedCases as publishedCasesImpl,
@@ -1344,6 +1345,11 @@ export const editionsOf: (
  *  included. */
 // canon:tg3dnr — A project's states
 export const hasPublished: (publication: Publication, project: Id<string>) => boolean = hasPublishedImpl;
+
+/** Takes the handle and an edition, and returns whether it is published, one since withdrawn or deleted included. It runs
+ *  one statement whatever the answer, for a door that must do the same work for either. */
+// canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
+export const isPublished: (publication: Publication, ref: EditionRef) => boolean = isPublishedImpl;
 
 // ---- findings ----
 

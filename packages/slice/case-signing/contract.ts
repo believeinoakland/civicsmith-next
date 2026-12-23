@@ -185,7 +185,7 @@ export declare const startCaseSigning: (
 ) => Outcome<
   CaseSigning,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
-  { readonly package?: string; readonly code?: string }
+  { readonly package?: string; readonly packageCode?: string }
 >;
 
 /** Which prepared case, in which project, as an op is given it. */

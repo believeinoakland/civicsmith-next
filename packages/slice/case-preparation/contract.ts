@@ -233,7 +233,7 @@ export declare const startCasePreparation: (
 ) => Outcome<
   Preparing,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
-  { readonly package?: string; readonly code?: string }
+  { readonly package?: string; readonly packageCode?: string }
 >;
 
 /** The bounds, in characters: a reason, and a name a member would appear under. */

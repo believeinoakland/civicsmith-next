@@ -249,7 +249,7 @@ export declare const startImport: (
 ) => Outcome<
   Importing,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
-  { readonly package?: string; readonly code?: string }
+  { readonly package?: string; readonly packageCode?: string }
 >;
 
 // ---- shared by the ops ----

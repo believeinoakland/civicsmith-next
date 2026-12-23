@@ -5,7 +5,7 @@
 **Done**
 
 1. *For `slice/import`:* a fetch may be directed by an import, never signed in, and a case given as files needs none; `admitImported` runs in the scheduler's call too, naming its member; `readPulledPage` takes a case's page, held to the edition asked for.
-2. *Limiting a document afterward:* readers in time, money, organisations, norms, obligations and publication, over one rule in `kernel/record`. Limiting still waits for `slice/projects`' code and the composition root.
+2. *Limiting a document afterward:* readers in time, money, organisations, norms, obligations and publication, over one rule in `kernel/record`. What limiting still waits for is under "Landing".
 3. *Expunging a member's words:* `expungeStandingWords` (watches, requests, sweeps, pauses, proposals, declined watches) and `expungeFollowWords` (follows, notes on a second look, proposals), on the four grounds and under a hold.
 4. The two accepting ops of money and organisations list `phone_in_text` and `street_address_in_text`.
 5. *Text for find:* `biasSetText`, `FOLLOW_TEAM_TEXT`, and a watch's type in `OPERATIONS_TEAM_TEXTS`. Guides and publication hold rows and no bundle, so `checkIndex` never names them and `registerTeamText` can't take them.
@@ -66,3 +66,23 @@ Contract changes, in doc comments and citations alone, no type or behaviour: `Co
 What V1's fix cannot reach: a browser's receipt whose address was cut back to another scheme by an earlier release. The longer address is gone from it, so it is read by the shorter one.
 
 Questions for Bob: none.
+
+## Landing
+
+Merged with `main` at pull requests 299 and 301, 23 December 2026. The conflicts were in `OWED.md` and `slice/publication`'s `CLAUDE.md`, and both keep what each side said. `slice/case-drafts` landed meanwhile with a resting reader: its case now gives the third argument, every project, and asserts what it did.
+
+The whole tree type-checks. Two packages were run, the one both sides changed and the one changed here: `slice/publication`, 90 pass, and `slice/case-drafts`, 75 pass. `ci` runs the rest.
+
+**`slice/import`'s code can start.** Every change its contract's report asks for first is in `main` with this: in `kernel/store`, `kernel/provenance`, `slice/case-document`, `intake/fetch`, `intake/capture` and `slice/public-read`; and the code of `intake/file-safety`, `slice/operations` and `slice/inquiry` is there.
+
+**Material can't be limited afterward yet.** Three things are missing: the code of `slice/projects`, with the reader its contract promises; a composition root to register the readers; and readers in `substrate/entities`, `analysis`, `ties` and `contracts`. This unit named those four only as places to look. Their tables do name documents by no edge, so limiting before they answer would leave what rests there unsaid. Four readers are a unit of their own, so they stay listed, with `judgments` to be looked at.
+
+`tool/browser-capture` is a contract alone, so joining it to `CopyStated` and `judgeOwnBrowserAddress` comes with its code.
+
+One notice came after "Notices taken" was written: time's `nbnpfpacn`, a time rule whose law's text changes on a known day. `substrate/time` reads no field of a rule itself, and `found/civil-time` counts it, so nothing changes there.
+
+**Questions for Bob:** none was raised. Nothing here changes what he ruled: a copy over `http`, an edition not shown to be its publisher's, and what holds a limiting back each follow entries of the canon.
+
+## Text for harvest map §6
+
+> **What import, limiting and expunging need below them, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-below9-port.md`, which holds every other point with its tradeoff). (a) *A limiting is held back by what would be left without footing, or what outsiders would still see citing it;* a fact only the document shows goes with it (`72kdx3`). *Tradeoff:* more is refused than need be, and nothing is lost silently. (b) *Expunging an act's words takes every earlier version of them, whole,* since the record can't tell which version said them (`9vk4q9`). *Tradeoff:* the history of its terms goes too, and what it says now is changed first, so a frequent mistake takes two steps. (c) *An expunged proposal goes whole;* the act it became is expunged by its own call. (d) *A copy a member's browser took over `http` is a C at most, and stays marked so when its address is cut back.* The device's clock is kept as stated. (e) *A document of a case not shown to be its publisher's is kept as claimed,* a weaker word than published. (f) *A case given as files needs no fetch; one filed by the scheduler keeps its member in the document's arrivals,* not in the receipt. (g) *A case's page is read up to 32 MiB and 36 levels.* *Tradeoff:* a larger case is brought as files. (h) *Read by the session:* a search finds a bias set's standing words and a register query's identifier, but no address, reason or adoption.

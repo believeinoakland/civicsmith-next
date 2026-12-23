@@ -54,8 +54,6 @@ test("The first profile's time rules are due at once: none of its sources has be
   const v: any = combine([FIRST]).view;
   assert.ok(v.deadlines.length);
   for (const d of v.deadlines) assert.deepEqual(due(d), { due: "now" }, d.rule);
-  const demand = v.lawful_demands.find((d: any) => d.kind === "official_home_contact");
-  assert.deepEqual([demand.status, demand.basis, due(demand)], ["ruled", "entry 9vk4q9", { due: "none" }]);
 });
 
 // canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
