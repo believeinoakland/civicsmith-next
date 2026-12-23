@@ -111,7 +111,7 @@ test("what is quoted of a row is its cells in their order, with only marks and h
 });
 
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 test("an extract of a row nothing cites, two of one, one of no place cited, and one with its notice blank are found", () => {
   const other = rowPassage("BO CHEN | $10.00 | 2026-03-05", "A8:D8");
   const unread = extract({ address: other.address });
@@ -132,8 +132,9 @@ test("an extract of a row nothing cites, two of one, one of no place cited, and 
   assert.deepEqual(faults({ ...supplied, materials } as CaseDocument), ofMaterial);
 });
 
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
-test("no list of a register's rows is carried as a calculation's input, and the limit on a row's use stands wherever it is shown", () => {
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+// canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+test("a register's kept file is not carried as a calculation's input, and the limit on a row's use stands wherever it is shown", () => {
   const listing = { ...citing(), calculations: [calculation({ inputs: [input({ readFrom: [REGISTER] })] })] };
   assert.deepEqual(faultsOf(listing, "original_carried"), ofMaterial);
   const limit = words["register.use_limit"]

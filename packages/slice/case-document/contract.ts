@@ -648,7 +648,7 @@ export type EarlierTimestamp = "left_out" | "none";
 
 /** A limit that a law or its publisher puts on how a register's rows may be used: where it comes from, and its own words,
  *  which stand beside every row wherever a case shows it. */
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type UseLimit = { readonly law: string; readonly words: string };
 
 /** The file of a register that a row was read from, as it came: from where, when, and when its source says it was last
@@ -679,7 +679,7 @@ export type RegisterFile = {
  *  in the register when the case was prepared, or was gone, not found or no longer looked for, since when; whether a
  *  later version of it is held than the one cited; and the limit on its use, `null` for none known. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type RegisterExtract = {
   readonly address: ContentAddress;
   readonly register: { readonly name: string; readonly source: string; readonly address: string };
@@ -1905,7 +1905,7 @@ export type DocumentCheck =
    *  nothing else but their headings. Marks that could change a figure are none: a dash that touches a word or stands
    *  before a figure, and a comma, a colon or an apostrophe alone between two digits. */
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-  // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+  // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
   | "extract_differs"
   /** A document that holds a standard whose text is not known to be free to publish does not travel as the passages
    *  relied on, or as its fingerprint. */
@@ -2182,7 +2182,7 @@ export type RecordCheck =
   /** What the case states of a register's row is not what the record holds: the register, its cells, the columns left
    *  out, its file, its line, whether it stands or a later version of it is held, or the limit on its use, one left out
    *  among them. */
-  // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+  // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
   | "extract_misstated"
   /** What the case states of a calculation is not what the record holds: its question, terms, period, kind or method
@@ -2798,7 +2798,7 @@ export type FixedWordKey =
   | `register.digest.${RegisterFile["of"]}`
   | `register.standing.${RegisterExtract["standing"]["standing"]}`
   | "register.later_version"
-  // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+  // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
   | "register.use_limit"
   // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
   | `access.${StandardAccess}`

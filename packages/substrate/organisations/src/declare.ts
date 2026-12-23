@@ -216,7 +216,7 @@ export const ATTRIBUTIONS: readonly C.Attribution[] = Object.freeze(["team", "pr
 // canon:dk21v7 — Identity claims link records and never merge them
 export const CLAIM_KINDS: readonly C.ClaimKind[] = Object.freeze(["same_as", "not_same_as", "unsure"]);
 
-// canon:n9s455 — Person facts are dated names, birth, death, locality, and an address or contact as a document states it
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 export const PERSON_FACT_KINDS: readonly C.PersonFactKind[] = Object.freeze([
   "name",
   "birth",

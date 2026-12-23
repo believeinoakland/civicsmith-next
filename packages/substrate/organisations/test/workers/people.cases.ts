@@ -232,7 +232,7 @@ export const Cases = casesObject({
     refusedWith(await act(w, samePersonCandidates, { person: office, limit: 5 }), "entity_refused");
   },
 
-  // canon:n9s455 — Person facts are dated names, birth, death, locality, and an address or contact as a document states it
+  // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
   // canon:282yp2 — People are held fully: the record holds what cited documents state
   "a person fact is held as the document states it, seen as its document is seen, and corrected by withdrawal": async (
     s,

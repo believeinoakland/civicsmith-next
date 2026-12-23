@@ -90,7 +90,7 @@ import type { AsJson, Entities, EntityId, EntityUnknown, SpaceUnknown } from "@c
  *  dependencies. Registers a member named, imports with their filters and readings, and alerts are exported, each of a
  *  project marked with it; so are the marks left where a row was removed, and of each row what no file says: its id,
  *  the place of each version, how it stands and which reading found it so. Its cells are not: they are made again from
- *  the files kept, which travel as documents, save those of a register whose limit forbids it (`listExported`). Plans,
+ *  the files kept, which are exported as every document is, whoever they name. Plans,
  *  claims, proposals not taken up and everything of an assisted search never are. No table keeps what a member searched
  *  for by `searchRegisters`; what an assisted search keeps, `RegisterWork` says. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
@@ -205,7 +205,7 @@ export type RegistersConsumer =
  *  forgetter, which does what `RowRemovedAlready` says of a document that is removed; registers its consumers and the
  *  producers of `REGISTERS_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the
  *  composition root, at startup, after those it depends on. The root then gives `interestSource` to following,
- *  `rowPlaces` to content, `listExported` to the export and `rowsTakenFrom` to capture, and joins `standingBehind` with
+ *  `rowPlaces` to content and `rowsTakenFrom` to capture, and joins `standingBehind` with
  *  those of operations and following. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -301,19 +301,18 @@ export type RegisterPart = {
 };
 
 /** A limit on how a register's rows are used: its key in the profiles, `null` for one a member stated; the law or the
- *  terms it comes from, and their own words, which go with every row wherever it is shown; and whether no list of its
- *  rows is ever exported.
+ *  terms it comes from, and their own words, which go with every row wherever it is shown. It is information for the
+ *  reader: nothing is left out of an export or a case for it.
  *
  *  **A limit the profiles give cannot be escaped by another name.** The profiles say by which hosts and which headings
  *  a register under one is known. A register a member names whose address or file is at such a host, or whose headings
  *  are those, has that limit whatever was said of it, from the moment either is known. */
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
-// canon:qcvbre — Never deception, fake accounts or automated collection against a platform's terms; a source's limits on use are kept
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+// canon:qcvbre — Never deception, fake accounts or automated collection against a platform's terms; the law's limits on using a source are kept
 export type UseLimit = {
   readonly limit: string | null;
   readonly law: string;
   readonly words: string;
-  readonly noList: boolean;
 };
 
 /** Where a register comes to be listed: from the active profiles, with the basis they give; from profiles that listed
@@ -478,14 +477,14 @@ export type RegisterFile = {
  *  and the file within an archive; how they are written, all alike; what each column holds, by its heading; and the
  *  columns that together tell one row from another, none where nothing does (`RowId`). A column left unsaid is left
  *  out. */
-// canon:qcvbre — Never deception, fake accounts or automated collection against a platform's terms; a source's limits on use are kept
+// canon:qcvbre — Never deception, fake accounts or automated collection against a platform's terms; the law's limits on using a source are kept
 export type RegisterStated = {
   readonly kind: RegisterKind;
   readonly name: string;
   readonly source: string;
   readonly address: string;
   readonly access: RegisterAccess;
-  readonly useLimit: Pick<UseLimit, "law" | "words" | "noList"> | null;
+  readonly useLimit: Pick<UseLimit, "law" | "words"> | null;
   readonly read: {
     readonly files: readonly [RegisterFile, ...RegisterFile[]];
     readonly form: RegisterForm;
@@ -647,8 +646,7 @@ export declare const prefillFilter: Op<
 
 /** Where the rows are taken from: the register's source, by this program; or a document the record holds, which a
  *  member captured or gave, as a register behind an account or a fee always is. The document keeps whatever it holds;
- *  only the rows and columns wanted are taken from it. One that a register under `UseLimit.noList` was brought in from
- *  is in no export (`listExported`). */
+ *  only the rows and columns wanted are taken from it. */
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
 export type ImportFrom = { readonly at: "source" } | { readonly at: "document"; readonly document: string };
 
@@ -1136,7 +1134,7 @@ export type RowStanding =
  *  register says, and no fact, money or connection of the record's. */
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
 // canon:j89whz — Until rows are read into facts, a ledger's rows are not connections, and a read says so by its search level
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type RegisterRow = {
   readonly row: RowId;
   readonly register: RegisterId;
@@ -1247,7 +1245,7 @@ export type RowHeld = "row_held";
  *  a member who holds contribute. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:hf5a4g — Every reference points at content, in one target vocabulary
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export declare const citeRow: Op<
   { readonly row: string; readonly document: string | null },
   PieceNamed & { readonly useLimit: UseLimit | null },
@@ -1263,7 +1261,7 @@ export declare const citeRow: Op<
  *  on its use, which is printed with it. A checker holds the cells to what the case quotes, and says that the file
  *  itself must be obtained from its source to go further. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type RowExtract = {
   readonly is: "register_extract";
   readonly register: RegisterThen;
@@ -1782,7 +1780,7 @@ export declare const standingBehind: (registers: Registers) => PauseReader;
  *  a document shows the limit's words with it. Its text is no machine's, so its chain is that of a delimited file read
  *  by its own bytes. */
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type RowPlaces = {
   readonly holds: (document: Id<string>) => boolean;
   readonly size: (document: Id<string>) => { readonly rows: number; readonly columns: number } | null;
@@ -1809,27 +1807,6 @@ export declare const rowsNamed: (
   ctx: CallContext,
   rows: readonly RowId[],
 ) => Promise<readonly (RegisterRow | null)[]>;
-
-/** Whether a document may be in an export. Where it may not, what the export states in its place, so that whoever takes
- *  the record up can bring it in again: the register as it was described, the part, the limit, the files the rows were
- *  read from, and the document's own fingerprint. The filter is not here: it is the import's, which travels marked with
- *  its project. */
-// canon:2x4bv8 — Why the evidence is shared and the thinking is not
-export type ListExported =
-  | { readonly exported: true }
-  | {
-      readonly exported: false;
-      readonly register: RegisterThen;
-      readonly parts: readonly string[];
-      readonly useLimit: UseLimit;
-      readonly sources: readonly Omit<SourceFile, "document">[];
-      readonly sha256: Sha256Hex;
-    };
-/** Takes the handle, and returns whether a document may be in an export: not, for a kept file of a register of which no
- *  list is exported (`UseLimit.noList`), nor for a document that such a register was brought in from. `slice/export`
- *  asks it of every document, for a full export as for a rendering. */
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
-export declare const listExported: (registers: Registers) => (document: Id<string>) => ListExported;
 
 /** Takes the handle, and returns whether rows the whole team holds were taken from a document. While they are,
  *  something outside any project rests on it, so it is not limited to projects afterward: the package that limits a

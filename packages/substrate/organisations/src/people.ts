@@ -95,7 +95,7 @@ export function factsOfPerson(state: OrgState, ctx: CallContext, person: string)
 }
 
 /** Records a person fact as the document states it, as the caller's act. There is no free-text biography. */
-// canon:n9s455 — Person facts are dated names, birth, death, locality, and an address or contact as a document states it
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 // canon:t27rzp — No free-text biography and no second home for one fact; a gift is never also a line
 // canon:282yp2 — People are held fully: the record holds what cited documents state
 export async function recordPersonFactRun(

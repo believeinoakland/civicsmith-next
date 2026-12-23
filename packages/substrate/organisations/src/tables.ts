@@ -220,7 +220,7 @@ export const PERSON_FACT = factTable("person_fact", "exported");
 
 /** Every address and contact a document states of a person. Apart from every other fact, since none of these rows ever
  *  leaves. */
-// canon:n9s455 — Person facts are dated names, birth, death, locality, and an address or contact as a document states it
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 export const ADDRESS_OR_CONTACT = factTable("address_or_contact", "never");
 

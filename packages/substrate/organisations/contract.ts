@@ -1322,7 +1322,7 @@ export const samePersonCandidates: Op<
 
 /** A person fact's kind: a dated name, a birth, a death, a locality, and an address or contact as a document states
  *  it. */
-// canon:n9s455 — Person facts are dated names, birth, death, locality, and an address or contact as a document states it
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 export type PersonFactKind = "name" | "birth" | "death" | "locality" | "address" | "contact";
 
 /** A person fact: its id, the person, its kind and value as the document states it, its validity, the passage it
@@ -1351,7 +1351,7 @@ export type FactUnknown = "fact_unknown";
 
 /** Takes a person, a kind, the value as the document states it, a validity and the passage it cites, and records the
  *  fact, as the caller's act. There is no free-text biography. */
-// canon:n9s455 — Person facts are dated names, birth, death, locality, and an address or contact as a document states it
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 // canon:t27rzp — No free-text biography and no second home for one fact; a gift is never also a line
 export const recordPersonFact: Op<
   {
