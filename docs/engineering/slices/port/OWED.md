@@ -119,6 +119,37 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | The starter templates, with their phrasings, evidence standards and legal organizations | In the first build. The list, with where the old repository holds each, is in `contracts/s-plans-fix-port.md` | plans-fix |
 | Trials on real things | Providers' programs on Cloudflare; the tool in Firefox, Safari and Edge; the team's browser with `intake/fetch` | keyholder, browser-tool, fetch-browser |
 
+## Only Bob can do
+
+Moved here on 23 December from the handoff of the day before. None is needed yet.
+
+- Before the first release: read the seven procedure guides, the consent decree motion first, and have a lawyer check the points in [`b7-guides-port.md`](b7-guides-port.md).
+- Make the key that signs the list of AIs. Set the pass marks after the first measuring run (`found/ai-gate`).
+- Open trial accounts with AI providers, OpenAI first (item 335).
+- Allow `registry.cloudflare.com` in the environment when our container images are to be built and pushed; none ever was. The environment's token may use containers, but only a test he approved has.
+- Allow `bos.alamedacountyca.gov`, where Alameda County's Board site has moved, if its pages are wanted again. Oakland's Legistar refuses automated readers.
+
+## Older points, from the handoffs before 23 December
+
+Not checked against `main` unless said so; whoever builds the package checks first. The earlier reports also hold tables, "Left for other packages", which this page doesn't gather: `integration-slices-pub.md`, `integration-slices-l0.md`, `integration-case-tools.md`, `integration-below7.md`, `integration-new5.md`, `integration-ai-tests.md` and `integration-ai-routes.md` here, and `../below/integration-below6.md`.
+
+| What | Owed |
+|---|---|
+| `found/calc`, **before a first case is published** | `sameCell`'s two cases: a text field that reads as a number (`007` and `7`), and a number written for another locale (`integration-case-tools.md`). Its third point, the project id's form, is done |
+| Before a first case is published | A clean copy that is the file itself (`../contracts/integration-contracts-l45.md`) |
+| `found/reading`, then `intake/acquisition` | Reading a picture beside a page's text (`../below/integration-below6.md`, "In no unit yet", 4) |
+| `slice/ai-accounts`, `fleet/provider-programs` | A member's sign-in that must end without its holder (`ai-routes-verify.md`) |
+| `dist/ai-scorer` | Publishing the gate's retired sets, and each result with its interval (`17dm6j`; `ai-scorer-port.md`) |
+| `slice/assistant`, `fleet/agent` | For OpenAI: no scoring or classifying of people, and an opaque id for each member (`../survey/i-openai.md`) |
+| `slice/following`, `slice/operations` | Following compares datasets over the memory bound, and text neither JSON nor delimited: work owed, not a limit. An administrator sets how often the team's own watch runs, touching no project's (item 340 (a)) |
+| `slice/registers` | Before its code, measure whether a whole federal cycle fits the store (`../contracts/registers.md`) |
+| `kernel/record` | A write that cites 12,000 distinct targets reads each once: measure with real data |
+| The task feed; the owner of questions | Tell every administrator of a pending signing key; register the check for question runs (item 267 (6), (7)) |
+| The composition root | `limits.subrequests` above 20,000, after checking Cloudflare's maximum, or `readyEdition` made resumable; the door's caller-source key by `registerSourceKey` before serving (item 269) |
+| Checks against real things | The four export renderings against their published standards; `intake/fetch` against one page, Drive link, archive and timestamp; the scanner images; memory in a deployed Worker; a named key at Cloudflare's gateway. At the first deployment, from outside Cloudflare: that a container's direct request names nobody, with interception off (`../../../harvest/measurements/container-headers/RESULT.md`) |
+| To tell Bob, not known to have reached him | The assistant loses a login when its member signs out; turning archive saves off drops those waiting; there is no built-in AI until the founder answers; and decisions 4, 5, 7 and 8 of `../below/integration-below6.md` |
+| The population maps | About 15 maps not run since items 352 to 356; the check is slow. `wave6-mission-values-requirements` exceeds its group bound, which is accepted |
+
 ## The canon, still to fold
 
 - `pcrrbz`'s `why`, and in `7z23py` the device that cannot check for a hold: folded (`c0c6kpkd0`, `ck4n3caxv`).
