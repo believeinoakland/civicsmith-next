@@ -1,0 +1,203 @@
+// What reaches outside the program, made of what the installation bound: the fleet's clients, the team's own hosts and
+// the network that asks them, the redactor, the spreadsheet engine, and the report on each part.
+import { aiTester } from "@civicsmith/fleet-ai-tester";
+import { browser } from "@civicsmith/fleet-browser";
+import { fileScanner } from "@civicsmith/fleet-file-scanner";
+import { keyholder } from "@civicsmith/fleet-keyholder";
+import { ocrClient } from "@civicsmith/fleet-ocr-worker";
+import { pdfWorker } from "@civicsmith/fleet-pdf-worker";
+import { providerPrograms } from "@civicsmith/fleet-provider-programs";
+import { type RecomputedCell, sheetWorkerClient } from "@civicsmith/fleet-sheet-worker";
+import { redactFile } from "@civicsmith/found-redaction";
+import { type Acquiring, liveCalibration } from "@civicsmith/intake-acquisition";
+import type { Redactor } from "@civicsmith/intake-capture";
+import type { FetchStart } from "@civicsmith/intake-fetch";
+import type { JsonValue } from "@civicsmith/kernel-grammar";
+import type { PartReport, PartsProbe } from "@civicsmith/kernel-instance";
+import type { ForeignCode } from "@civicsmith/kernel-ops";
+import { fileKey, type StoreName } from "@civicsmith/kernel-store";
+import type { CheckerBuild } from "@civicsmith/slice-public-read";
+import type { EngineCell, SheetEngine } from "@civicsmith/substrate-analysis";
+import type { Installed, Release } from "../contract.ts";
+
+export type Fleet = ReturnType<typeof fleetOf>;
+
+/** The fleet's clients: the browser's and the scanner's answer for themselves that a copy has none of them; each other
+ *  is `null` then. */
+// canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
+export function fleetOf(env: Installed) {
+  const over = <B, C>(binding: B | undefined, client: (binding: B) => C): C | null =>
+    binding === undefined ? null : client(binding);
+  const holder = over(env.KEYHOLDER, keyholder);
+  return {
+    browser: browser(env.BROWSER),
+    scanner: fileScanner(env.FILE_SCANNER),
+    pdf: over(env.PDF_WORKER, pdfWorker),
+    ocr: over(env.OCR_WORKER, ocrClient),
+    sheets: over(env.SHEET_WORKER, sheetWorkerClient),
+    keyholder: holder,
+    programs: over(env.KEYHOLDER, providerPrograms),
+    tester: over(env.AI_TESTER, (binding) => aiTester(binding, holder)),
+  };
+}
+
+/** The hosts that are the team's own; `null` while the copy's own address is not known, which refuses every fetch. */
+export function ownHosts(env: Installed, claimed: () => string | null): readonly string[] | null {
+  if (env.ADDRESS === undefined || !URL.canParse(env.ADDRESS)) return null;
+  const others = (env.OWN_HOSTS ?? "").split(",").map((host) => host.trim());
+  return [new URL(env.ADDRESS).hostname, claimed() ?? "", ...others].filter((host) => host !== "");
+}
+
+/** The main program's own network. */
+export const ownNetwork: FetchStart["ownNetwork"] = async ({ address, method, headers, body }, answerWithinMs) => {
+  const stopped = new AbortController();
+  const late = setTimeout(() => stopped.abort(), answerWithinMs);
+  try {
+    const answer = await fetch(address, {
+      method,
+      headers: headers.map(({ name, value }): [string, string] => [name, value]),
+      body: body as BodyInit | null,
+      redirect: "manual",
+      signal: stopped.signal,
+    });
+    return {
+      status: answer.status,
+      headers: [...answer.headers].map(([name, value]) => ({ name, value })),
+      body: answer.body as AsyncIterable<Uint8Array> | null,
+    };
+  } catch (error) {
+    if (stopped.signal.aborted) return { unanswered: "no_answer" };
+    const spent = error instanceof Error && /too many subrequests/iu.test(error.message);
+    return { unanswered: spent ? "requests_spent" : "unreachable" };
+  } finally {
+    clearTimeout(late);
+  }
+};
+
+/** What makes a redacted copy (`found/redaction`), as capture asks for one. */
+export const redactor: Redactor = async (original, read, removals, shownElsewhere) => {
+  const source = {
+    size: original.bytes,
+    read: async (offset: number, length: number) => (await read(offset, length)) ?? new Uint8Array(),
+  };
+  const places = removals.map(({ place }) => place);
+  const made = await redactFile(source, places, { declaredType: original.mediaType, shownElsewhere });
+  if (!made.ok) return { ...made, shownAt: made.shownAt as unknown as readonly JsonValue[] };
+  const { bytes, mediaType, leftOut, unsought, stillShown, unread } = made;
+  const value = { bytes, mediaType, leftOut, unsought, stillShown, unread };
+  return {
+    ok: true,
+    value: value as typeof value & { stillShown: readonly JsonValue[]; unread: readonly JsonValue[] },
+  };
+};
+
+const cellOf = ({ sheet, cell, volatile, result, doubt }: RecomputedCell): EngineCell => {
+  // An error nothing marks as this engine's own may be the one every spreadsheet program gives, so it is a value.
+  const failed = result.kind === "error" && result.cause !== "undetermined";
+  return {
+    sheet,
+    cell,
+    volatile,
+    value: result.kind === "error" ? (failed ? null : result.error) : result.value,
+    cannotCompute: failed ? (result.cause as string as ForeignCode) : null,
+    doubt: (doubt?.cause ?? null) as string | null as ForeignCode | null,
+  };
+};
+
+/** The spreadsheet worker as analysis asks it, with its agreement as last measured. */
+export function sheetEngine(fleet: Fleet, name: StoreName, acquiring: Acquiring): SheetEngine | null {
+  const { sheets } = fleet;
+  if (sheets === null) return null;
+  const agreementOf = (engine: string, version: string) => {
+    const measured = liveCalibration(acquiring, engine, version);
+    const { cells, workbooks } = (measured?.scores ?? {}) as { readonly cells?: unknown; readonly workbooks?: unknown };
+    return measured !== null && typeof cells === "string" && typeof workbooks === "string"
+      ? { cells, workbooks, measuredOn: measured.at.slice(0, 10) }
+      : null;
+  };
+  return {
+    recompute: async (capture) => {
+      const said = await sheets.recompute({ key: fileKey(name, "captured", capture), digest: capture });
+      const engine =
+        "engine" in said
+          ? {
+              name: said.engine.name,
+              version: said.engine.version,
+              agreement: agreementOf(said.engine.name, said.engine.version),
+            }
+          : null;
+      return said.ok
+        ? { engine, cells: { ok: true, value: said.cells.map(cellOf) } }
+        : { engine, cells: { ok: false, code: said.code as string as ForeignCode } };
+    },
+  };
+}
+
+/** The checker's program, read by ranges from among the interface's files. */
+export const checkerOf = (env: Installed, { checker, checkerAt }: Release): CheckerBuild => ({
+  ...checker,
+  read: async ({ offset, length }) => {
+    const range = `bytes=${offset}-${offset + length - 1}`;
+    const answer = await env.ASSETS?.fetch(new Request(`https://assets.local${checkerAt}`, { headers: { range } }));
+    if (answer?.ok !== true) return null;
+    const bytes = new Uint8Array(await answer.arrayBuffer());
+    return answer.status === 206 ? bytes : bytes.subarray(offset, offset + length);
+  },
+});
+
+/** Asks every part which build answers, and whether its binding does, at the moment of the call. */
+// canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
+export function partsProbe(env: Installed, release: Release, fleet: Fleet): PartsProbe {
+  type Said = Pick<PartReport, "build" | "binding">;
+  const member = (name: string, bound: boolean, version: () => Promise<unknown>) => async (): Promise<PartReport[]> => {
+    if (!bound) return [];
+    const said = (await version()) as { readonly ok?: boolean; readonly build?: unknown; readonly version?: unknown };
+    const build = [said?.build, said?.version].find((one) => typeof one === "string") ?? null;
+    return [
+      {
+        part: "fleet_member",
+        name,
+        build: build as string | null,
+        binding: said?.ok === false ? "unhealthy" : "healthy",
+      },
+    ];
+  };
+  const held = async (bucket: unknown): Promise<Said> => {
+    // Asked of a key nothing is kept under: that it answers at all is what is asked.
+    await (bucket as { head(key: string): Promise<unknown> }).head("none");
+    return { build: null, binding: "healthy" };
+  };
+  const files = async (): Promise<Said> => {
+    if (env.ASSETS === undefined) return { build: null, binding: "unhealthy" };
+    const answer = await env.ASSETS.fetch(new Request("https://assets.local/"));
+    return { build: release.build, binding: answer.ok ? "healthy" : "unhealthy" };
+  };
+  const parts: readonly (readonly [PartReport, () => Promise<Said | PartReport[]>])[] = [
+    [{ part: "captured_files", build: null, binding: "unknown" }, () => held(env.CAPTURES)],
+    [{ part: "published_files", build: null, binding: "unknown" }, () => held(env.PUBLISHED)],
+    [{ part: "interface", build: null, binding: "unknown" }, files],
+    [{ part: "front_page", build: null, binding: "unknown" }, files],
+    ...(
+      [
+        ["browser", env.BROWSER, () => fleet.browser.version()],
+        ["file-scanner", env.FILE_SCANNER, () => fleet.scanner.version()],
+        ["pdf-worker", env.PDF_WORKER, async () => fleet.pdf?.version()],
+        ["ocr-worker", env.OCR_WORKER, async () => fleet.ocr?.version()],
+        ["sheet-worker", env.SHEET_WORKER, async () => fleet.sheets?.version()],
+        ["keyholder", env.KEYHOLDER, async () => fleet.keyholder?.version()],
+        ["ai-tester", env.AI_TESTER, async () => fleet.tester?.version()],
+      ] as const
+    ).map(([name, binding, version]) => {
+      const part: PartReport = { part: "fleet_member", name, build: null, binding: "unknown" };
+      return [part, member(name, binding !== undefined, version)] as const;
+    }),
+  ];
+  return async () => {
+    const own = { build: release.build, binding: "healthy" } as const;
+    const others = parts.map(async ([part, ask]) => {
+      const said = await ask().catch(() => part);
+      return Array.isArray(said) ? said : [{ ...part, ...said } as PartReport];
+    });
+    return [{ part: "main", ...own }, { part: "store", ...own }, ...(await Promise.all(others)).flat()];
+  };
+}

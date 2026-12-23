@@ -303,6 +303,12 @@
     },
     {
       "path": "packages/slice/plans/test"
+    },
+    {
+      "path": "packages/app/plane/test"
+    },
+    {
+      "path": "packages/e2e/journeys/test"
     }
   ]
 }
