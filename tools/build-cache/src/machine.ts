@@ -20,6 +20,8 @@ export function toolchainOf(root: string): string {
 
 /** The programs of the machine that some packages' tests start or, where it has none, skip a test over. */
 const PROGRAMS = [
+  "git",
+  "pnpm",
   "ssh-keygen",
   "openssl",
   "python3",

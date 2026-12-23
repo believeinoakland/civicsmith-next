@@ -32,6 +32,15 @@ test("a test that reads another package's file is found unless the file is count
       },
       false,
     ],
+    ["the root itself", { [TEST]: URL_OF('"../../../.."') }, true],
+    [
+      "the same, declared by what is read there",
+      {
+        [TEST]: URL_OF('"../../../.."'),
+        "packages/x/top/turbo.json": declaring({ inputs: ["$TURBO_EXTENDS$", "$TURBO_ROOT$/packages/*/*/src/**"] }),
+      },
+      false,
+    ],
     ["a file of the root", { [TEST]: URL_OF('"../../../../pnpm-lock.yaml"') }, true],
     ["a file of its own", { [TEST]: URL_OF('"../contract.ts"') }, false],
     ["text that only looks like a path", { [TEST]: 'ends("../1985"); ["../..", "../etc/passwd"];' }, false],

@@ -65,6 +65,7 @@ export function undeclaredReaches(root: string): Map<string, string[]> {
   };
   const covering = (pattern: string, path: string): boolean => {
     const place = pattern.startsWith(ROOT) ? pattern.slice(ROOT.length) : "";
+    if (path === ".") return place !== "";
     // A folder is covered by a pattern for what is read in it.
     return (
       place === path ||
