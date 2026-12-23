@@ -1,0 +1,264 @@
+// What this Civicsmith declares of its own packages: each one's declaration and readings, which hold material back that
+// rests on a document, and what each does over its tables once a team's copy is put back.
+import {
+  ACQUISITION_PACKAGE,
+  ACQUISITION_READINGS,
+  type Acquiring,
+  acquisitionRebuild,
+} from "@civicsmith/intake-acquisition";
+import { CAPTURE_PACKAGE, CAPTURE_READINGS, type Capturing, captureRebuild } from "@civicsmith/intake-capture";
+import { FETCH_PACKAGE, FETCH_READINGS } from "@civicsmith/intake-fetch";
+import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
+import { SOURCES_PACKAGE } from "@civicsmith/intake-sources";
+import { AUTHORITY_PACKAGE, AUTHORITY_READINGS, type EveryProjectReader } from "@civicsmith/kernel-authority";
+import { CREDENTIALS_PACKAGE, CREDENTIALS_READINGS } from "@civicsmith/kernel-credentials";
+import { type Id } from "@civicsmith/kernel-grammar";
+import { INSTANCE_PACKAGE, INSTANCE_READINGS } from "@civicsmith/kernel-instance";
+import { PROVENANCE_PACKAGE, PROVENANCE_READINGS } from "@civicsmith/kernel-provenance";
+import { RECORD_PACKAGE, RECORD_READINGS, recordRebuild } from "@civicsmith/kernel-record";
+import {
+  type EveryScopeStores,
+  type OwnerReadings,
+  type OwnerRebuild,
+  type PackageDeclaration,
+  parsePackageName,
+  type Scope,
+} from "@civicsmith/kernel-store";
+import { AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS } from "@civicsmith/slice-ai-accounts";
+import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
+import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
+import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
+import { CONTRADICTION_PACKAGE, CONTRADICTION_READINGS, CONTRADICTION_REBUILD } from "@civicsmith/slice-contradiction";
+import { DOCKET_PACKAGE, DOCKET_READINGS } from "@civicsmith/slice-docket";
+import { EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
+import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
+import { FOLLOWING_PACKAGE, FOLLOWING_READINGS, type Following, followingRebuild } from "@civicsmith/slice-following";
+import { GUIDES_PACKAGE, GUIDES_READINGS, type Guides, guidesRebuild } from "@civicsmith/slice-guides";
+import { IMPORT_PACKAGE, IMPORT_READINGS } from "@civicsmith/slice-import";
+import { INQUIRY_PACKAGE, INQUIRY_READINGS } from "@civicsmith/slice-inquiry";
+import { LOOKS_PACKAGE, LOOKS_READINGS, type Looks, looksRebuild } from "@civicsmith/slice-looks";
+import { NETWORK_PACKAGE, NETWORK_READINGS, NETWORK_REBUILD } from "@civicsmith/slice-network";
+import {
+  OPERATIONS_PACKAGE,
+  OPERATIONS_READINGS,
+  type Operating,
+  operationsRebuild,
+} from "@civicsmith/slice-operations";
+import {
+  PUBLIC_READ_PACKAGE,
+  PUBLIC_READ_READINGS,
+  type PublicRead,
+  publicReadRebuild,
+} from "@civicsmith/slice-public-read";
+import {
+  PUBLICATION_PACKAGE,
+  PUBLICATION_READINGS,
+  type Publication,
+  publicationRebuild,
+} from "@civicsmith/slice-publication";
+import { RESTORE_PACKAGE, RESTORE_READINGS } from "@civicsmith/slice-restore";
+import { STANDING_PACKAGE } from "@civicsmith/slice-standing";
+import { STEPS_PACKAGE, STEPS_READINGS } from "@civicsmith/slice-steps";
+import { WEB_SEARCH_PACKAGE, WEB_SEARCH_READINGS } from "@civicsmith/slice-web-search";
+import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
+import { CONTRACTS_PACKAGE, CONTRACTS_READINGS } from "@civicsmith/substrate-contracts";
+import { ENTITIES_PACKAGE, ENTITIES_READINGS } from "@civicsmith/substrate-entities";
+import { JUDGMENTS_PACKAGE, JUDGMENTS_READINGS } from "@civicsmith/substrate-judgments";
+import { LAW_PACKAGE } from "@civicsmith/substrate-law";
+import { MONEY_PACKAGE, MONEY_READINGS } from "@civicsmith/substrate-money";
+import { NORMS_PACKAGE, NORMS_READINGS } from "@civicsmith/substrate-norms";
+import { OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS } from "@civicsmith/substrate-obligations";
+import { ORGANISATIONS_PACKAGE, ORGANISATIONS_READINGS } from "@civicsmith/substrate-organisations";
+import { POLICIES_PACKAGE } from "@civicsmith/substrate-policies";
+import { STANDARDS_PACKAGE } from "@civicsmith/substrate-standards";
+import { TIES_PACKAGE, TIES_READINGS } from "@civicsmith/substrate-ties";
+import { TIME_PACKAGE, TIME_READINGS, type Time, timeRebuild } from "@civicsmith/substrate-time";
+import { TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
+import { type OwnCivicsmith } from "@civicsmith/tool-team-copy";
+
+import { kept } from "./bound.ts";
+
+type Declared = Pick<PackageDeclaration, "name" | "tables">;
+
+/** Every package started here that keeps tables or could, but the record, which keeps a set in every scope. */
+export const PACKAGES: readonly PackageDeclaration[] = [
+  INSTANCE_PACKAGE,
+  AUTHORITY_PACKAGE,
+  CREDENTIALS_PACKAGE,
+  AI_ACCOUNTS_PACKAGE,
+  WEB_SEARCH_PACKAGE,
+  PROVENANCE_PACKAGE,
+  LOOKS_PACKAGE,
+  ENTITIES_PACKAGE,
+  TRAVERSE_PACKAGE,
+  TIES_PACKAGE,
+  TIME_PACKAGE,
+  FETCH_PACKAGE,
+  CAPTURE_PACKAGE,
+  FILE_SAFETY_PACKAGE,
+  ACQUISITION_PACKAGE,
+  CONTENT_PACKAGE,
+  SOURCES_PACKAGE,
+  MONEY_PACKAGE,
+  CONTRACTS_PACKAGE,
+  ORGANISATIONS_PACKAGE,
+  NORMS_PACKAGE,
+  LAW_PACKAGE,
+  STANDARDS_PACKAGE,
+  JUDGMENTS_PACKAGE,
+  POLICIES_PACKAGE,
+  OBLIGATIONS_PACKAGE,
+  ANALYSIS_PACKAGE,
+  BIAS_PACKAGE,
+  PUBLICATION_PACKAGE,
+  NETWORK_PACKAGE,
+  PUBLIC_READ_PACKAGE,
+  INQUIRY_PACKAGE,
+  CONTRADICTION_PACKAGE,
+  STEPS_PACKAGE,
+  OPERATIONS_PACKAGE,
+  FOLLOWING_PACKAGE,
+  FIND_PACKAGE,
+  STANDING_PACKAGE,
+  IMPORT_PACKAGE,
+  DOCKET_PACKAGE,
+  CASE_DRAFTS_PACKAGE,
+  GUIDES_PACKAGE,
+  EXPORT_PACKAGE,
+  RESTORE_PACKAGE,
+];
+
+/** What the rows that travel name, of every package whose rows do. The rest have tables whose rows never leave, or
+ *  none. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const READINGS: readonly OwnerReadings[] = [
+  RECORD_READINGS,
+  INSTANCE_READINGS,
+  AUTHORITY_READINGS,
+  CREDENTIALS_READINGS,
+  AI_ACCOUNTS_READINGS,
+  WEB_SEARCH_READINGS,
+  PROVENANCE_READINGS,
+  LOOKS_READINGS,
+  ENTITIES_READINGS,
+  TIES_READINGS,
+  TIME_READINGS,
+  FETCH_READINGS,
+  CAPTURE_READINGS,
+  FILE_SAFETY_READINGS,
+  ACQUISITION_READINGS,
+  CONTENT_READINGS,
+  MONEY_READINGS,
+  CONTRACTS_READINGS,
+  ORGANISATIONS_READINGS,
+  NORMS_READINGS,
+  JUDGMENTS_READINGS,
+  OBLIGATIONS_READINGS,
+  ANALYSIS_READINGS,
+  BIAS_READINGS,
+  PUBLICATION_READINGS,
+  NETWORK_READINGS,
+  PUBLIC_READ_READINGS,
+  INQUIRY_READINGS,
+  CONTRADICTION_READINGS,
+  STEPS_READINGS,
+  OPERATIONS_READINGS,
+  FOLLOWING_READINGS,
+  IMPORT_READINGS,
+  DOCKET_READINGS,
+  CASE_DRAFTS_READINGS,
+  GUIDES_READINGS,
+  EXPORT_READINGS,
+  RESTORE_READINGS,
+];
+
+/** The packages that say what of theirs rests on a document about to be limited to some projects. */
+export const RESTING: readonly Declared[] = [
+  TIME_PACKAGE,
+  MONEY_PACKAGE,
+  ORGANISATIONS_PACKAGE,
+  NORMS_PACKAGE,
+  OBLIGATIONS_PACKAGE,
+  PUBLICATION_PACKAGE,
+  OPERATIONS_PACKAGE,
+  FOLLOWING_PACKAGE,
+  INQUIRY_PACKAGE,
+  STEPS_PACKAGE,
+  CONTRADICTION_PACKAGE,
+  IMPORT_PACKAGE,
+  DOCKET_PACKAGE,
+  CASE_DRAFTS_PACKAGE,
+];
+
+/** Those whose tables name documents and that offer no reader. While one is here capture limits no open document to
+ *  projects, and says so, since what rests on it there would be left standing with no word. */
+export const RESTING_UNREAD: readonly Declared[] = [
+  ENTITIES_PACKAGE,
+  TIES_PACKAGE,
+  CONTRACTS_PACKAGE,
+  ANALYSIS_PACKAGE,
+];
+
+/** The root's own name to the record, through which it reads whether a document is held and seen. It keeps nothing. */
+export const PLANE_PACKAGE: PackageDeclaration<"meaning"> = Object.freeze({
+  name: kept(parsePackageName("@civicsmith/app-plane")),
+  scope: "meaning",
+  tables: Object.freeze([]),
+  idKinds: Object.freeze([]),
+  dependsOn: Object.freeze([]),
+});
+
+/** What is done over each package's own tables once a team's copy is put back. `slice/restore` orders them by what each
+ *  is made from. */
+export const rebuildsOf = (made: {
+  readonly scopes: EveryScopeStores;
+  readonly everyProject: EveryProjectReader;
+  readonly time: Time;
+  readonly looks: Looks;
+  readonly capturing: Capturing;
+  readonly acquiring: Acquiring;
+  readonly contents: Contents;
+  readonly bias: Bias;
+  readonly publication: Publication;
+  readonly publicRead: PublicRead;
+  readonly guides: Guides;
+  readonly operating: Operating;
+  readonly following: Following;
+  readonly finding: Finding;
+}): readonly OwnerRebuild[] => [
+  recordRebuild(made.scopes, made.everyProject),
+  timeRebuild(made.time),
+  looksRebuild(made.looks),
+  captureRebuild(made.capturing),
+  acquisitionRebuild(made.acquiring),
+  contentRebuild(made.contents),
+  biasRebuild(made.bias),
+  publicationRebuild(made.publication),
+  publicReadRebuild(made.publicRead),
+  guidesRebuild(made.guides),
+  operationsRebuild(made.operating),
+  followingRebuild(made.following),
+  findRebuild(made.finding),
+  NETWORK_REBUILD,
+  CONTRADICTION_REBUILD,
+];
+
+/** Whether an id is a hypothesis', by its form alone, as `slice/understanding`'s contract gives it: a slot left empty would
+ *  let no event, amount, line, duty or calculation be written. */
+// canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
+export const isHypothesis = (id: Id<string>): boolean => id.startsWith("HYP-");
+
+const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "published"];
+
+export function ownCivicsmith(): OwnCivicsmith {
+  const stated = (scope: Scope, { name: owner, tables }: Declared): readonly TableExpected[] =>
+    tables.map(({ name: table, exportClass, derivedFrom }) => {
+      const carried = exportClass === "never" ? "none" : derivedFrom.length > 0 ? "rule" : "rows";
+      return { scope, owner, table, carried, class: exportClass } as TableExpected;
+    });
+  const tables = [
+    ...SCOPES.flatMap((scope) => stated(scope, RECORD_PACKAGE)),
+    ...PACKAGES.flatMap((declaration) => stated(declaration.scope, declaration)),
+  ];
+  return { readings: READINGS, tables };
+}

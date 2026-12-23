@@ -402,12 +402,14 @@ export function feedPage(kernel: Kernel, of: Id<"CASE">): Outcome<FeedPage, Case
   const last = docketLength(kernel, of);
   const entries = Array.from({ length: Math.min(last, PUBLIC_PAGE_MOST) }, (_, i) => {
     const entry = entryAt(kernel, of, last - i);
-    const { takenBack } = entry;
+    const { takenBack, copyDeleted } = entry;
     return {
       address: addressOf(kernel, { at: "entry", case: of, entry: entry.entry }),
       updated: latest(
         entry.publishedAt,
-        ...(takenBack === null ? [] : [entryAt(kernel, of, takenBack.by).publishedAt]),
+        ...[takenBack, copyDeleted].flatMap((later) =>
+          later === null ? [] : [entryAt(kernel, of, later.by).publishedAt],
+        ),
         ...orderedAt(kernel, entry.says),
       ),
       entry,

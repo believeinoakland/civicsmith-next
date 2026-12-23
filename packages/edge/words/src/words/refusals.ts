@@ -19,11 +19,13 @@ import type * as Bias from "@civicsmith/slice-bias";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as Content from "@civicsmith/slice-content";
 import type * as Contradiction from "@civicsmith/slice-contradiction";
+import type * as Docket from "@civicsmith/slice-docket";
 import type * as Export from "@civicsmith/slice-export";
 import type * as Filings from "@civicsmith/slice-filings";
 import type * as Find from "@civicsmith/slice-find";
 import type * as Following from "@civicsmith/slice-following";
 import type * as Guides from "@civicsmith/slice-guides";
+import type * as Import from "@civicsmith/slice-import";
 import type * as Inquiry from "@civicsmith/slice-inquiry";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
@@ -66,11 +68,13 @@ type OfOps =
   | RefusedBy<typeof CaseDrafts>
   | RefusedBy<typeof Content>
   | RefusedBy<typeof Contradiction>
+  | RefusedBy<typeof Docket>
   | RefusedBy<typeof Export>
   | RefusedBy<typeof Filings>
   | RefusedBy<typeof Find>
   | RefusedBy<typeof Following>
   | RefusedBy<typeof Guides>
+  | RefusedBy<typeof Import>
   | RefusedBy<typeof Inquiry>
   | RefusedBy<typeof Looks>
   | RefusedBy<typeof Network>
@@ -1204,6 +1208,134 @@ export const REFUSALS = {
   nothing_there: [
     "There are no words left at one of these places, or you can't see them.",
     "Reload the page to see what is there.",
+  ],
+  import_unknown: ["There is no such imported case.", "Go back to the list of imported cases."],
+  edition_not_held: [
+    "Your team does not hold that edition of the case.",
+    "Choose one of the editions listed, or bring this one in.",
+  ],
+  edition_expunged: [
+    "This edition was removed from your team's record for good.",
+    "Open the case to see who removed it, and on what ground.",
+  ],
+  imported_finding_unknown: ["This edition has no such finding.", "Look at the findings it lists."],
+  not_yet_checked: ["This edition is still being checked.", "Try again once the check has ended."],
+  edition_moved: ["Something about this edition has changed since you opened it.", "Read it again, then decide."],
+  bringing_unknown: ["There is no such case being brought in.", "Go back to the list of cases being brought in."],
+  bringing_standing: [
+    "This has ended already, or takes no files.",
+    "Look at where it stands. If it has ended, you can bring the case in again.",
+  ],
+  no_case_there: [
+    "That address names no case on a team's public pages.",
+    "Open the case on its publisher's pages, and copy the address from there.",
+  ],
+  file_over_limit: [
+    "This file is larger than may be taken in.",
+    "If the publisher offers the case in smaller parts, give those.",
+  ],
+  files_over_limit: [
+    "There are more files here than can be given at one time, which is 1,000.",
+    "Give the case's archives in place of its single files, or give the rest afterward.",
+  ],
+  piece_malformed: [
+    "A piece of the file did not arrive in its order, or not in its full size.",
+    "Send the file again.",
+  ],
+  files_incomplete: [
+    "One of the files has not arrived whole.",
+    "Wait until every file has arrived, or send that one again.",
+  ],
+  document_not_wanted: [
+    "There is no released document of that kind that your whole team can see, or it is not a file this edition lacks.",
+    "Look at what the edition lacks, and choose a copy of exactly that file.",
+  ],
+  filed_already: [
+    "This edition's documents are among your team's already, or on their way there.",
+    "Open the list of its documents to see each.",
+  ],
+  text_lost: [
+    "The signed text of this edition can't be found among your team's files.",
+    "Tell an administrator of your team.",
+  ],
+  own_lens_unreadable: [
+    "It can't be worked out just now which bias statements apply on your side.",
+    "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
+  ],
+  statement_not_held: [
+    "This statement does not apply on your side now, or it is one of the case's that your side does not share.",
+    "Choose one of the statements offered.",
+  ],
+  leg_not_there: ["The finding has no such reason.", "Look at what the finding rests on, and choose from that."],
+  application_unknown: [
+    "There is no such use of a statement that you can see, or it was taken off.",
+    "Reload the page to see which statements are applied.",
+  ],
+  did_not_recreate: [
+    "A finding named here did not recreate, so it can't be accepted.",
+    "Leave it out, or add what it lacks and have the edition checked again.",
+  ],
+  gaps_unstated: [
+    "A finding named here has a gap that you have said nothing about.",
+    "Say in your own words what follows from each gap.",
+  ],
+  only_beneath: [
+    "A finding named here is not one the case publishes as its own. The case's findings rest on it.",
+    "Accept the case's own finding instead.",
+  ],
+  nothing_accepted: [
+    "None of these findings can be accepted as you asked.",
+    "Look at each: it did not recreate, has a gap you have not spoken to, only lies beneath another, or is accepted already.",
+  ],
+  nothing_raised: [
+    "Nothing about what your team accepted of this edition waits for a decision.",
+    "There is nothing more to do.",
+  ],
+  flag_not_open: ["There is no such open flag that you can see.", "Reload the page to see which are open."],
+  publisher_unknown: [
+    "The case gives no address of its publisher that can be asked.",
+    "Watch its docket, and give the address of the publisher's public page there.",
+  ],
+  not_watching: ["You are not watching this docket.", "There is nothing more to do."],
+  rerun_declared: ["This project already redoes the work of that edition.", "Go on with it from the project."],
+  rerun_unknown: ["There is no such redoing of a case that you can see.", "Open the project to see what it redoes."],
+  rerun_ended: ["This redoing of the case has ended.", "Read it as it stands, or begin another from the project."],
+  question_not_drawn: [
+    "The project draws on no such question that you can see.",
+    "Choose one of the project's questions.",
+  ],
+  body_too_large: [
+    "The file at that address is larger than is taken.",
+    "Download it yourself. If it comes in smaller parts, bring those in.",
+  ],
+  drive_not_a_document: [
+    "This is a folder on Google Drive, or no document.",
+    "Open the document itself there, and copy its address.",
+  ],
+  drive_shell: [
+    "Google Drive showed its own page in place of the document.",
+    "Download the file yourself and bring it in.",
+  ],
+  host_held: [
+    "This site is being left alone for a while.",
+    "Try again later, or download it yourself and bring in the file.",
+  ],
+  private_address: [
+    "The address leads to a place that is not on the public internet.",
+    "Check the address, or bring in the file yourself.",
+  ],
+  redirect_refused: [
+    "The address led somewhere Civicsmith does not go.",
+    "Open the page yourself, and copy the address it ends at.",
+  ],
+  sign_in_asked: ["The site asks for a sign-in.", "Sign in there yourself, download it and bring in the file."],
+  source_failed: [
+    "The site did not answer, or not with a document.",
+    "Try again later, or download it yourself and bring in the file.",
+  ],
+  source_refused: [
+    "The site refused this, or has nothing there.",
+    "Check the address, or download it yourself and bring in the file.",
   ],
   own_statement: ["You wrote this statement, so you can't be its second reader.", "Ask another member to read it."],
   project_unknown: ["There is no such project that you can see.", "Choose one from your list of projects."],
@@ -2611,6 +2743,140 @@ export const REFUSALS = {
     "The address of this Civicsmith is not known yet.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
   ],
+  already_deleted: ["This was deleted already.", "There is nothing more to do."],
+  already_withdrawn: ["Every edition named was withdrawn already.", "There is nothing more to do."],
+  copy_would_wait: [
+    "The copy of this order is too large to be published at once, and an order can't wait.",
+    "Enter the order without its copy, and say why the copy is not shown.",
+  ],
+  deletion_moved: ["What you were told about this deletion has changed since.", "Read it again, then decide."],
+  document_barred: [
+    "This document can't be published: it is held back, limited to projects, or came from somebody who has not agreed to be shown.",
+    "Open the document to see which. A court order can be entered without its copy.",
+  ],
+  document_missing: [
+    "This has to rest on a document, and none is given.",
+    "Choose the document, or bring it in first.",
+  ],
+  entry_differs: [
+    "What you signed is not what would be published now. Something it rests on has changed, or the text was altered.",
+    "Prepare it again and sign it.",
+  ],
+  entry_final: [
+    "This entry can't be taken back. A withdrawal, a deletion and a court order stand, and so does an entry that gives or ends the right to have responses listed, or that takes another back.",
+    "Add a later entry that says what has changed.",
+  ],
+  entry_misdated: [
+    "The day of this entry can't be right. It lies too far ahead, or before something the entry is about.",
+    "Check the days in it, then prepare it again.",
+  ],
+  entry_stale: ["Another entry or edition was published since you prepared this.", "Prepare it again and sign it."],
+  entry_too_long: [
+    "This is longer than an entry of the docket may be, and nothing is ever cut.",
+    "Shorten what you wrote. An order that names many parts can be divided between several entries.",
+  ],
+  file_being_destroyed: [
+    "A file this would publish is being destroyed just now, because what carried it was deleted.",
+    "Try again in a few minutes.",
+  ],
+  file_not_carried: ["The document's copy did not reach the published record.", "Prepare it again and sign it."],
+  filing_barred: ["This can't be listed as things stand.", "Open it to see what keeps it back."],
+  filing_moved: ["Somebody changed this since you read it.", "Read it again as it now stands, then decide."],
+  filing_settled: [
+    "This was listed, declined, taken back or kept to your team's record, so it can't be changed in this way.",
+    "Open it to see how it stands. One kept to the record has to be chosen for the public docket first.",
+  ],
+  filing_unknown: ["Nothing filed that you can see has that reference.", "Go back to the list of what was filed."],
+  key_not_accepted: [
+    "Your signing key is not accepted for this now.",
+    "Look at your keys to see how it stands. An administrator approves a new one.",
+  ],
+  kind_fixed: [
+    "This was filed on another case or as something else, and that can't be changed.",
+    "Take it back, then file it again as what it is.",
+  ],
+  material_under_order: [
+    "This would show a document that a court order withholds.",
+    "Leave the document out. It can be shown again only after a later order.",
+  ],
+  must_be_listed: [
+    "A response or a statement from the subject of a case, and a court order, have to be listed in public.",
+    "Choose the public docket for it.",
+  ],
+  no_claim_made: [
+    "Whoever sent this did not say that the case is about them, or that they were given the same right.",
+    "Discard it in the inbox if it is not wanted.",
+  ],
+  no_private_person: [
+    "Nobody has said that this names a private person, so it is listed with its text.",
+    "List it as it is, or first say that it names a private person.",
+  ],
+  no_standing: [
+    "Nobody of that name had the right to have responses listed here on the day this came.",
+    "Check the name and the day, or file it as from somebody else.",
+  ],
+  not_named_in_case: [
+    "The edition names nobody in those words.",
+    "Choose one of the names it uses, or file it as from somebody else.",
+  ],
+  not_the_filer: [
+    "Only the member who filed this, or an owner of the case's project, can take it back.",
+    "Ask one of them.",
+  ],
+  nothing_carried: [
+    "The entry carries no copy to delete, or one of the files given is not in what would be deleted.",
+    "Look again at what the entry or the edition carries.",
+  ],
+  nothing_owed: [
+    "The docket has nothing left of this to list. It may have been listed since.",
+    "Reload the page to see what is still to be done.",
+  ],
+  nothing_replaced: [
+    "What this is said to replace was not listed as received without its text, or came from somebody else.",
+    "Choose the earlier response it was sent in place of, or say that there is none.",
+  ],
+  order_not_fitting: [
+    "That entry is no court order that stands and requires this to be deleted. An order that only seals, covers or removes something from view is no ground to delete it.",
+    "Choose the order that requires it, or enter that order first.",
+  ],
+  order_unmatched: [
+    "The order names a part that this case, this edition or its docket does not have, or that an earlier order does not withhold.",
+    "Check each part it names.",
+  ],
+  owner_decides: [
+    "Only an owner of the case's project can do this, because the docket would no longer list a response it has to list.",
+    "Ask one of the project's owners.",
+  ],
+  placing_goes_on: [
+    "Another entry of this docket is still being published.",
+    "Wait until it is on the docket, then try again.",
+  ],
+  quote_differs: [
+    "What this quotes is not what the newer edition says has changed.",
+    "Prepare it again; the words are taken from the edition.",
+  ],
+  signer_not_owner: [
+    "Whoever signed this does not own the case's project, so it can't be published under that signature.",
+    "Ask one of the project's owners to sign it.",
+  ],
+  submission_other: [
+    "This was sent about another case or another edition.",
+    "File it on the one it was sent about. If the sender meant this one, they send it again.",
+  ],
+  submission_standing: [
+    "This was filed, set aside, discarded or removed already.",
+    "Reload the page to see what became of it.",
+  ],
+  submission_unknown: ["Nothing sent to a docket has that reference.", "Go back to the inbox."],
+  suggestion_other: [
+    "What you state is not of the document, the case or the edition that was suggested.",
+    "State it of those, or set the suggestion aside and file the other yourself.",
+  ],
+  team_differs: [
+    "This names another team than yours, or your team's name has not been recorded.",
+    "Ask an administrator to look at how your team is named, then prepare it again.",
+  ],
+  words_under_order: ["This repeats words that a court order withholds.", "Say it without them."],
   file_withheld: ["A court order withholds this file.", "The docket says which."],
   file_deleted: ["This file was published and has since been deleted.", "The docket says why."],
   file_lost: ["This file was published, and can't be found any more.", "Tell the team that published it."],
@@ -2659,6 +2925,24 @@ export const OWNERS_REFUSALS = {
       "Choose a shorter period within the last 90 days.",
     ],
   },
+  docket: {
+    day_malformed: [
+      "That is not a day in the calendar, is later than today, or comes before the edition was published.",
+      "Check the date.",
+    ],
+    entry_unknown: [
+      "The case's docket has no such entry, or it is of another kind.",
+      "Open the docket to see its entries.",
+    ],
+    filed_already: [
+      "This document is already filed on this edition.",
+      "Open what is filed, and change what it says there.",
+    ],
+    text_malformed: [
+      "The text is empty, longer than fits, or holds a phone number or a street address.",
+      "Write something, shorten it, or leave the number or the address out. Nothing is ever cut off for you.",
+    ],
+  },
   export: {
     part_unknown: ["This export has no part of that number.", "Go back to the export to see its parts."],
   },
@@ -2684,6 +2968,10 @@ export const OWNERS_REFUSALS = {
     ],
     reading_unknown: ["There is no such reading that you can see.", "Open what you follow to see its readings."],
     not_asked: ["You are not being asked about that any more.", "There is nothing more to do."],
+  },
+  import: {
+    not_accepted: ["A finding named here is not accepted, or no longer.", "Reload the page to see which are."],
+    nothing_there: ["There is nothing at that place that you can see.", "Reload the page to see what is there."],
   },
   inquiry: {
     nothing_to_reopen: ["This question is already open.", "There is nothing more to do."],
@@ -2733,10 +3021,12 @@ export const OWNERS_REFUSALS = {
   content: OwnRefusals<typeof Content>;
   contradiction: OwnRefusals<typeof Contradiction>;
   credentials: OwnRefusals<typeof Credentials>;
+  docket: OwnRefusals<typeof Docket>;
   export: OwnRefusals<typeof Export>;
   "file-safety": OwnRefusals<typeof FileSafety>;
   find: OwnRefusals<typeof Find>;
   following: OwnRefusals<typeof Following>;
+  import: OwnRefusals<typeof Import>;
   inquiry: OwnRefusals<typeof Inquiry>;
   looks: OwnRefusals<typeof Looks>;
   money: OwnRefusals<typeof Money>;

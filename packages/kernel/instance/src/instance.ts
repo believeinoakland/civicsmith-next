@@ -28,6 +28,7 @@ import type {
   ProducingTeamReader,
   ProfileChoice,
   ProfileRepeated,
+  ProfilesReader,
   ProfileUnknown,
   StatedFiscalYear,
   TeamBar,
@@ -36,6 +37,7 @@ import type {
   TeamDescription,
   TeamDescriptionReader,
   TeamFiscalYearReader,
+  TeamZoneReader,
 } from "../contract.ts";
 import { checkBar, checkChoice, checkFiscalYear, checkReason, checkZone } from "./checks.ts";
 import {
@@ -443,4 +445,16 @@ export function teamDefaultBarReader(root: InstanceRoot): TeamDefaultBarReader {
 export function teamDescriptionReader(root: InstanceRoot): TeamDescriptionReader {
   const store = Root.storeOf(root);
   return () => recordedDescription(store);
+}
+
+/** Returns the reader of the profiles chosen, which reads the store at every call. */
+export function profilesReader(root: InstanceRoot): ProfilesReader {
+  const store = Root.storeOf(root);
+  return () => recordedChoice(store) ?? [];
+}
+
+/** Returns the reader of the time zone the team stated, which reads the store at every call. */
+export function teamZoneReader(root: InstanceRoot): TeamZoneReader {
+  const store = Root.storeOf(root);
+  return () => recordedZone(store);
 }

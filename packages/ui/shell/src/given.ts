@@ -1,0 +1,546 @@
+// What a member has typed, chosen, ticked and picked on the screen before them, and the fields and tables drawn from it.
+// It lives in the page's memory alone, and goes when the member leaves the screen.
+
+import type { Choice, Column, FieldOptions, Given, TableOptions } from "../contract.ts";
+import { undetermined as undeterminedMark } from "./kit/marks.ts";
+import { empty } from "./kit/states.ts";
+import {
+  type Content,
+  contentOf,
+  element,
+  guidance,
+  icon,
+  made,
+  mark,
+  type Phrase,
+  parts,
+  placed,
+  sayIt,
+  saysNothing,
+  several,
+  unlinked,
+} from "./view.ts";
+
+type TableState = {
+  readonly open: Set<string>;
+  readonly picked: Set<string>;
+  sorted: { readonly column: number; readonly down: boolean } | null;
+  onlyUndetermined: boolean;
+};
+
+/** A cell that is undetermined: its column, and why. */
+type Gap = { readonly column: number; readonly heading: Phrase; readonly why: readonly Content[] };
+
+const PHOTO = "image/*";
+
+export class GivenHere {
+  readonly #redraw: () => void;
+  readonly #typed = new Map<string, string>();
+  readonly #chosen = new Map<string, string>();
+  readonly #ticked = new Map<string, Set<string>>();
+  readonly #files = new Map<string, File>();
+  /** The fields whose draft the member kept or changed. */
+  readonly #theirs = new Set<string>();
+  /** The fields drawn with somebody else's words, with those words, as last drawn. */
+  readonly #drafts = new Map<string, string>();
+  readonly #tables = new Map<string, TableState>();
+  readonly #changed: () => void;
+  /** What the member asked to be brought to, once it is drawn. */
+  #sought: string | null = null;
+
+  /** Takes what draws the screen again, and what is told each time the member gives something. */
+  constructor(redraw: () => void, changed: () => void) {
+    this.#redraw = redraw;
+    this.#changed = changed;
+  }
+
+  /** Puts right what a drawing cannot say, in the part of the page this screen is drawn in: a field drawn anew holds the
+   *  file chosen in it, and the member is brought to what they asked for. */
+  settle(within: ParentNode, window: Window & typeof globalThis): void {
+    for (const [name, file] of this.#files) {
+      const input = within.querySelector<HTMLInputElement>(`#${window.CSS.escape(`field-${name}`)}`);
+      if (input?.type !== "file" || input.files?.length !== 0) continue;
+      const held = new window.DataTransfer();
+      held.items.add(file);
+      input.files = held.files;
+    }
+    if (this.#sought === null) return;
+    const sought = [...within.querySelectorAll<HTMLElement>("[data-item]")].find(
+      (one) => one.dataset.item === this.#sought,
+    );
+    this.#sought = null;
+    sought?.scrollIntoView({ block: "nearest" });
+    sought?.focus({ preventScroll: true });
+  }
+
+  /** Whether what stands in a field is somebody else's draft, which the member has neither kept nor changed. Words the
+   *  member wrote before a draft came are theirs, and stay. */
+  // canon:g0dss1 — In descriptive own-words fields a labeled draft may be offered, and is the member's only when kept or edited
+  #drafted(name: string, starts: string, draft: boolean): boolean {
+    const before = this.#drafts.get(name);
+    if (!draft) {
+      this.#drafts.delete(name);
+      if (before !== undefined && !this.#theirs.has(name)) this.#typed.delete(name);
+      return false;
+    }
+    this.#drafts.set(name, starts);
+    if (before === undefined && (this.#typed.get(name) ?? "") === "") this.#theirs.delete(name);
+    if (this.#theirs.has(name)) return false;
+    if (before !== starts) this.#typed.set(name, starts);
+    return true;
+  }
+
+  given(own: { readonly reason: string; readonly password: string }): Given {
+    return {
+      ...own,
+      typed: (name) => (this.#drafts.has(name) && !this.#theirs.has(name) ? "" : (this.#typed.get(name) ?? "")),
+      chosen: (name) => this.#chosen.get(name) ?? null,
+      ticked: (name) => [...(this.#ticked.get(name) ?? [])],
+      file: (name) => this.#files.get(name) ?? null,
+      picked: (name) => [...(this.#tables.get(name)?.picked ?? [])],
+    };
+  }
+
+  /** Forgets the passwords typed, once they were sent or the screen is taken away. */
+  forgetSecrets(names: Iterable<string> = this.#secrets): void {
+    for (const name of names) this.#typed.delete(name);
+  }
+  readonly #secrets = new Set<string>();
+
+  // ---- fields ----
+
+  field(options: FieldOptions): Content {
+    const { name, label, help, takes, most, starts, draft } = options;
+    const id = `field-${name}`;
+    const helped = help === undefined ? null : `${id}-help`;
+    const words = [
+      element("label", { for: id }, [sayIt(label)]),
+      ...(helped === null || help === undefined ? [] : [element("span", { class: "help", id: helped }, [sayIt(help)])]),
+    ];
+    if (typeof takes === "object" && !("file" in takes))
+      return "one" in takes
+        ? this.#choices(options, takes.one, "radio")
+        : this.#choices(options, takes.any, "checkbox");
+    const drafted = this.#drafted(name, starts ?? "", draft !== undefined);
+    if (starts !== undefined && !this.#typed.has(name)) this.#typed.set(name, starts);
+    if (takes === "password") this.#secrets.add(name);
+
+    const typed = (_: Event, field: HTMLElement): void => {
+      this.#typed.set(name, (field as HTMLInputElement).value);
+      this.#theirs.add(name);
+      if (drafted) this.#redraw();
+      this.#changed();
+    };
+    const shared = {
+      id,
+      class: `cs-input${options.ownWords === true ? " rec" : ""}${drafted ? " cs-draft" : ""}`,
+      // The field says that it holds a draft, and whose, to someone who can't see its edge.
+      "aria-describedby": [helped, drafted ? `${id}-draft` : null].filter((one) => one !== null).join(" ") || null,
+      "data-home": true,
+      maxlength: most ?? null,
+      autocomplete: options.autocomplete ?? null,
+    };
+    const file = typeof takes === "object" || takes === "photo";
+    const input = file
+      ? element(
+          "input",
+          {
+            ...shared,
+            type: "file",
+            accept: typeof takes === "object" ? takes.file : PHOTO,
+            capture: takes === "photo" ? "environment" : null,
+          },
+          [],
+          {
+            key: "input",
+            on: {
+              change: (_, field) => {
+                const chosen = (field as HTMLInputElement).files?.[0];
+                if (chosen === undefined) this.#files.delete(name);
+                else this.#files.set(name, chosen);
+                this.#changed();
+              },
+            },
+          },
+        )
+      : element(
+          takes === "lines" ? "textarea" : "input",
+          {
+            ...shared,
+            type: takes === "lines" ? null : takes === "line" ? "text" : takes === "day" ? "date" : takes,
+            value: this.#typed.get(name) ?? "",
+          },
+          [],
+          { key: "input", on: { input: typed } },
+        );
+    return element(
+      "div",
+      { class: "cs-field" },
+      [
+        ...words,
+        input,
+        ...(drafted
+          ? [
+              element("span", { class: "cs-draftlabel", id: `${id}-draft` }, [icon("machine"), ...parts(draft)]),
+              element(
+                "button",
+                { type: "button", class: "cs-btn", "data-tone": "quiet" },
+                [sayIt("screen.shell.keep-draft")],
+                {
+                  on: {
+                    click: () => {
+                      this.#theirs.add(name);
+                      this.#redraw();
+                      this.#changed();
+                    },
+                  },
+                },
+              ),
+            ]
+          : []),
+      ],
+      { key: id },
+    );
+  }
+
+  #choices(options: FieldOptions, choices: readonly Choice[], type: "radio" | "checkbox"): Content {
+    const { name, label, help, atOnce } = options;
+    const ticked = this.#ticked.get(name) ?? new Set<string>();
+    this.#ticked.set(name, ticked);
+    const isOn = (value: string): boolean =>
+      type === "checkbox" ? ticked.has(value) : (atOnce?.stands ?? this.#chosen.get(name)) === value;
+    const helped = help === undefined ? null : `field-${name}-help`;
+    return element(
+      "fieldset",
+      { class: "cs-choice", "aria-describedby": helped },
+      [
+        element("legend", {}, [sayIt(label)]),
+        ...(help === undefined ? [] : [element("span", { class: "help", id: helped }, [sayIt(help)])]),
+        ...choices.map(({ value, words, means }) =>
+          element(
+            "label",
+            {},
+            [
+              element("input", { type, name: `field-${name}`, checked: isOn(value) }, [], {
+                key: "input",
+                on: {
+                  change: (_, field) => {
+                    const on = (field as HTMLInputElement).checked;
+                    if (atOnce !== undefined) return atOnce.choose(value);
+                    if (type === "radio") this.#chosen.set(name, value);
+                    else if (on) ticked.add(value);
+                    else ticked.delete(value);
+                    this.#redraw();
+                    this.#changed();
+                  },
+                },
+              }),
+              element("span", { class: "t" }, [contentOf(words)]),
+              ...(means === undefined ? [] : [element("span", { class: "help" }, [sayIt(means)])]),
+            ],
+            { key: value },
+          ),
+        ),
+      ],
+      { key: `field-${name}` },
+    );
+  }
+
+  // ---- tables ----
+
+  #tableOf(name: string): TableState {
+    const state = this.#tables.get(name) ?? {
+      open: new Set(),
+      picked: new Set(),
+      sorted: null,
+      onlyUndetermined: false,
+    };
+    this.#tables.set(name, state);
+    return state;
+  }
+
+  table(options: TableOptions<unknown>, phone: boolean): Content {
+    const { name, columns, key, panel, undetermined, hold } = options;
+    if (options.rows.length === 0)
+      return options.empty === undefined
+        ? element("div", { class: "cs-state", "data-state": "empty" }, [sayIt("screen.shell.nothing-here")])
+        : contentOf(options.empty);
+    const state = this.#tableOf(name);
+    const here = new Set(options.rows.map(key));
+    for (const one of [...state.picked]) if (!here.has(one)) state.picked.delete(one);
+    const act = (does: () => void) => ({
+      click: (): void => {
+        does();
+        this.#redraw();
+      },
+    });
+
+    /** What the columns say is undetermined of a row: which column, and why. */
+    const gapsOf = (row: unknown): readonly Gap[] =>
+      columns.flatMap((column, index) => {
+        const why = parts(column.undetermined?.(row));
+        return why.every(saysNothing) ? [] : [{ column: index, heading: column.heading, why }];
+      });
+    const unsettled = options.rows.filter((row) => undetermined?.(row) === true || gapsOf(row).length > 0);
+    const rows = this.#sorted(state.onlyUndetermined ? unsettled : options.rows, columns, state);
+    const sorts = (index: number): { readonly click: () => void } =>
+      act(() => {
+        const by = state.sorted?.column === index ? state.sorted : null;
+        state.sorted = { column: index, down: by !== null && !by.down };
+      });
+    const heading = (column: Column<unknown>, index: number): Content => {
+      const by = state.sorted?.column === index ? state.sorted : null;
+      const says = guidance(
+        ...(column.means === undefined ? [] : [sayIt(column.means)]),
+        ...(column.sortedBy === undefined ? [] : [sayIt("screen.shell.sorts")]),
+      );
+      const label = sayIt(column.heading);
+      return element(
+        "th",
+        {
+          scope: "col",
+          "aria-sort":
+            column.sortedBy === undefined ? null : by === null ? "none" : by.down ? "descending" : "ascending",
+        },
+        [
+          // On a phone the headings are out of sight, so what sorts stands above the cards instead.
+          column.sortedBy === undefined || phone
+            ? element("span", {}, [label], { tip: phone ? null : says })
+            : element("button", { type: "button", class: "mk-sort" }, [label], { tip: says, on: sorts(index) }),
+        ],
+        { key: `c${index}` },
+      );
+    };
+    const wide = columns.length + (hold === undefined ? 0 : 1);
+    const rowOf = (row: unknown): readonly Content[] => {
+      const id = key(row);
+      const open = state.open.has(id);
+      const [first, ...others] = columns;
+      const named = parts(first.cell(row));
+      const place = `${name}:${id}`;
+      const gaps = gapsOf(row);
+      const pick = element("td", { class: "mk-pickc" }, [
+        element(
+          "input",
+          {
+            type: "checkbox",
+            class: "mk-pick",
+            checked: state.picked.has(id),
+            "aria-label": { words: [sayIt("screen.shell.pick"), { is: "text", text: " " }, ...named] },
+          },
+          [],
+          {
+            key: "pick",
+            on: {
+              change: (_, field) => {
+                if ((field as HTMLInputElement).checked) state.picked.add(id);
+                else state.picked.delete(id);
+                this.#redraw();
+                this.#changed();
+              },
+            },
+          },
+        ),
+      ]);
+      // A name that leads somewhere can't lead there from inside the button: its card is the button's, its link the panel's.
+      const { words, things } = unlinked(several(...named));
+      const opens =
+        panel === undefined
+          ? named
+          : [
+              element(
+                "button",
+                { type: "button", class: "mk-open", "aria-expanded": open ? "true" : "false" },
+                [words],
+                {
+                  tip: mark(...things.flatMap(({ card }) => card.lines), sayIt("screen.shell.opens-row")),
+                  on: act(() => {
+                    if (open) state.open.delete(id);
+                    else state.open.add(id);
+                  }),
+                },
+              ),
+            ];
+      const item = (column: number): string => JSON.stringify([name, id, column]);
+      // canon:05dwjr — A row's name opens a panel beneath it: where it came from, what is undetermined, and every act on that row
+      const cellOf = (column: Column<unknown>, index: number): readonly Content[] => {
+        const gap = gaps.find((one) => one.column === index);
+        if (gap === undefined) return parts(column.cell(row));
+        const shown = contentOf(undeterminedMark(gap.why.map(made)));
+        if (panel === undefined) return [shown];
+        return [
+          element(
+            "button",
+            { type: "button", class: "mk-gapbtn", "aria-expanded": open ? "true" : "false" },
+            [unlinked(shown).words],
+            {
+              tip: guidance(sayIt("screen.shell.opens-gap")),
+              on: act(() => {
+                state.open.add(id);
+                this.#sought = item(index);
+              }),
+            },
+          ),
+        ];
+      };
+      return [
+        element(
+          "tr",
+          { class: "mk-r", "data-row": id, "data-pickless": phone && hold === undefined },
+          [
+            ...(hold === undefined ? [] : [pick]),
+            element("td", {}, [placed(place, element("span", { class: "mk-rowname" }, opens))]),
+            ...others.map((column, index) => {
+              const held = cellOf(column, index + 1);
+              const cell = held.length === 0 ? [] : [placed(place, ...held)];
+              return element(
+                "td",
+                {
+                  class: column.figures === true ? "num" : null,
+                  "data-label": phone && cell.length > 0 ? { words: [sayIt(column.heading)] } : null,
+                },
+                phone ? [element("span", {}, cell)] : cell,
+              );
+            }),
+          ],
+          { key: `r${id}` },
+        ),
+        ...(open && panel !== undefined
+          ? [
+              element(
+                "tr",
+                { class: "mk-detail" },
+                [
+                  element("td", { colspan: wide }, [
+                    placed(
+                      place,
+                      element("div", { class: "mk-detailbox" }, [
+                        ...(things.length === 0 ? [] : [element("p", {}, things)]),
+                        ...gaps.map(({ column, heading: of, why }) =>
+                          element("div", { class: "mk-gapblock", "data-item": item(column), tabindex: "-1" }, [
+                            element("b", {}, [sayIt(of)]),
+                            contentOf(undeterminedMark(why.map(made))),
+                          ]),
+                        ),
+                        ...parts(panel(row)),
+                      ]),
+                    ),
+                  ]),
+                ],
+                { key: `d${id}` },
+              ),
+            ]
+          : []),
+      ];
+    };
+    return element(
+      "div",
+      { class: "tw" },
+      [
+        ...(phone && columns.some(({ sortedBy }) => sortedBy !== undefined)
+          ? [
+              element("div", { class: "mk-tablebar mk-sortrow", role: "group" }, [
+                sayIt("screen.shell.sort-by"),
+                ...columns.flatMap((column, index) =>
+                  column.sortedBy === undefined
+                    ? []
+                    : [
+                        element(
+                          "button",
+                          {
+                            type: "button",
+                            class: "cs-btn",
+                            "data-tone": "quiet",
+                            "aria-pressed": state.sorted?.column === index ? "true" : "false",
+                          },
+                          [sayIt(column.heading)],
+                          { key: `s${index}`, tip: guidance(sayIt("screen.shell.sorts")), on: sorts(index) },
+                        ),
+                      ],
+                ),
+              ]),
+            ]
+          : []),
+        // The filter's button stands while the filter holds, so that it can always be turned off.
+        ...(unsettled.length === 0 && !state.onlyUndetermined
+          ? []
+          : [
+              element("div", { class: "mk-tablebar" }, [
+                element(
+                  "button",
+                  {
+                    type: "button",
+                    class: "cs-btn",
+                    "data-tone": "quiet",
+                    "aria-pressed": state.onlyUndetermined ? "true" : "false",
+                  },
+                  [sayIt({ key: "screen.shell.only-undetermined", values: { count: unsettled.length } })],
+                  {
+                    on: act(() => {
+                      state.onlyUndetermined = !state.onlyUndetermined;
+                    }),
+                  },
+                ),
+              ]),
+            ]),
+        element("table", { class: "mk-table mk-rows" }, [
+          element("thead", { class: phone ? "sr" : null }, [
+            element("tr", {}, [
+              ...(hold === undefined
+                ? []
+                : [
+                    element("th", { class: "mk-pickc" }, [
+                      element("span", { class: "sr" }, [sayIt("screen.shell.pick")]),
+                    ]),
+                  ]),
+              ...columns.map(heading),
+            ]),
+          ]),
+          element("tbody", {}, rows.flatMap(rowOf)),
+        ]),
+        ...(rows.length === 0 ? [contentOf(empty())] : []),
+        ...(hold === undefined || state.picked.size === 0
+          ? []
+          : [placed(`${name}:held`, this.#hold(state, hold, act))]),
+      ],
+      { key: `table-${name}` },
+    );
+  }
+
+  #sorted(rows: readonly unknown[], columns: readonly Column<unknown>[], state: TableState): readonly unknown[] {
+    const by = state.sorted === null ? undefined : columns[state.sorted.column]?.sortedBy;
+    if (by === undefined || state.sorted === null) return rows;
+    const turned = state.sorted.down ? -1 : 1;
+    return [...rows].sort((one, other) => {
+      const [a, b] = [by(one), by(other)];
+      if (typeof a === "string" && typeof b === "string") return turned * a.localeCompare(b);
+      return a === b ? 0 : turned * (a < b ? -1 : 1);
+    });
+  }
+
+  // canon:q1egev — The hold strip: how many, until when, and what changed since they were picked
+  // canon:1eemvj — An action lands on the set the member saw; a selection is never updated automatically
+  #hold(
+    state: TableState,
+    hold: NonNullable<TableOptions<unknown>["hold"]>,
+    act: (does: () => void) => { readonly click: () => void },
+  ): Content {
+    const count: Phrase = { key: "screen.shell.held", values: { count: state.picked.size } };
+    return element(
+      "div",
+      { class: "cs-hold mk-rowhold", role: "region", "aria-label": { words: [sayIt(count)] } },
+      [
+        element("span", { class: "n" }, [sayIt(count)]),
+        ...parts(hold.until),
+        element("span", { class: "drift" }, parts(hold.changed)),
+        element("span", { class: "acts" }, [
+          ...parts(hold.acts([...state.picked])),
+          element("button", { type: "button", class: "cs-btn", "data-tone": "quiet" }, [sayIt("screen.shell.let-go")], {
+            on: act(() => state.picked.clear()),
+          }),
+        ]),
+      ],
+      { key: "hold" },
+    );
+  }
+}

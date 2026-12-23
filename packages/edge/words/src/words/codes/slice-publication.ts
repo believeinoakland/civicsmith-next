@@ -57,7 +57,7 @@ export const publication = vocabulary<Met, typeof UNMET>()({
   harm_addressed: "The harm was addressed.",
   cure: "The breach was put right.",
   subject: "From somebody the case is about",
-  holder: "From somebody allowed to add to the docket",
+  holder: "From somebody the team gave the right to have their responses listed",
   other: "From somebody else",
   unseal: "Unseal",
   captured_copy: "A captured copy",
@@ -65,6 +65,7 @@ export const publication = vocabulary<Met, typeof UNMET>()({
 
 export const publicationEntryBodyKind = vocabulary<Codes<At<Publication.EntryBody, "kind">>>()({
   deletion: "Deletion",
+  copy_deletion: "Deletion of a document's copy",
   outcome: "Outcome",
   receipt: "Receipt",
   court_order: "Court order",
@@ -74,8 +75,8 @@ export const publicationEntryBodyKind = vocabulary<Codes<At<Publication.EntryBod
   new_edition: "New edition",
   response: "Response",
   reaction: "Reaction",
-  standing_granted: "May add to this docket",
-  standing_withdrawn: "May no longer add to this docket",
+  standing_granted: "Right to have responses listed, given",
+  standing_withdrawn: "Right to have responses listed, ended",
   take_back: "Taken back",
 });
 

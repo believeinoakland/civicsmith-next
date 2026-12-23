@@ -1,12 +1,13 @@
 // The docket: the commit that places an entry with every stamp it puts on an edition, and the reads of it.
 
 import type { SshPublicKey } from "@civicsmith/found-signatures";
-import { canonicalJson, type Id, type Instant, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as Contract from "../contract.ts";
 import type { DocketEntry, EditionRef, EntryRefusal, OrderRef, PublishedEntry, RefusalDetail } from "../contract.ts";
 import { type EntryAct, readyEntryOf } from "./crossing.ts";
-import { destroyedSoFar, forgetText } from "./deletion.ts";
+import { copyDeletedBy, destroyedSoFar, forgetText } from "./deletion.ts";
+import { readDocketEntry, writeDocketEntry } from "./entry-format.ts";
 import { type Effects, editionsConcerned, judgeEntry, lastEntry } from "./judge.ts";
 import { add, Kernel, keyAsActor, text, whole } from "./kernel.ts";
 import { entryWithheldBy, newestOf, type Reached } from "./orders.ts";
@@ -27,6 +28,8 @@ function targetOf({ body }: DocketEntry): number | null {
       return body.entry;
     case "standing_withdrawn":
       return body.grant;
+    case "copy_deletion":
+      return body.entry;
     case "new_edition":
       return body.newer;
     case "court_order":
@@ -213,6 +216,28 @@ export const appendDocketEntry: typeof Contract.appendDocketEntry = (publication
   return done.ok ? done : refuse(done.code, detail);
 };
 
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export const foreseeEntry: typeof Contract.foreseeEntry = (publication, entry, signer) => {
+  const kernel = Kernel.of(publication);
+  const signed = writeDocketEntry(entry);
+  const read = readDocketEntry(signed);
+  if (!read.ok) return read;
+  if (kernel.start.team() !== entry.team) return refuse("team_differs");
+  const { case: of } = entry;
+  const project = projectOf(kernel, of);
+  if (project === null) return refuse("case_unknown");
+  const { judged, effects } = judgeEntry(kernel, { entry, text: { sha256: sha256(signed) }, project, signer });
+  if (typeof judged === "object") return judged;
+  const { kind } = entry.body;
+  const isStamping = kind === "withdrawal" || kind === "deletion" || kind === "court_order";
+  const stamps = isStamping ? editionsConcerned(entry.edition).map((edition) => ({ case: of, edition })) : [];
+  const reached = new Map(
+    effects.reached.map(inEdition).flatMap((ref) => (ref === null ? [] : [[canonicalJson(ref), ref]])),
+  );
+  return accept({ stamps, reaches: [...reached.values()] });
+};
+
 // ---- reading it ----
 
 export const nextDocketEntry: typeof Contract.nextDocketEntry = (publication, of) => {
@@ -232,6 +257,7 @@ function shown(kernel: Kernel, of: Id<"CASE">, row: Row): PublishedEntry {
   const taken = kernel.one(
     sql`SELECT entry, date FROM ${ENTRIES} WHERE case_id = ${of} AND kind = 'take_back' AND target = ${entry} LIMIT 1`,
   );
+  const copy = copyDeletedBy(kernel, of, entry);
   const withheld = entryWithheldBy(kernel, of, entry);
   const signed = withheld === null ? textOf(kernel, digest) : "";
   return {
@@ -243,6 +269,7 @@ function shown(kernel: Kernel, of: Id<"CASE">, row: Row): PublishedEntry {
     publishedAt: text(row, "published_at") as Instant,
     delivered: text(row, "delivered") as Contract.Delivered,
     takenBack: taken === null ? null : { by: whole(taken, "entry"), date: text(taken, "date") },
+    copyDeleted: copy === null ? null : { by: copy.entry, date: copy.date },
     says:
       withheld === null
         ? { text: signed, entry: JSON.parse(signed) as DocketEntry, signature: textOf(kernel, text(row, "signature")) }
