@@ -59,10 +59,10 @@ Old paths are in `civicsmith-copy`. The machinery is ported: `found/jurisdiction
 2. **Phrasings.** English is in `bio-plane/src/action-grammar/phrasings.mjs` (15 assertions, 10 positions, 6 asks for own benefit) with its finder beside it. They go in `slice/filings`' `src/`. No other language has any, and the profile adds none. The lists were never measured on real letters.
 3. **Evidence standards.** None for Oakland anywhere, old or new; the shape is in `test-port-ellery.ts`. To be researched for each kind with a venue: the grand jury, the Controller, the records portal, and the court, for its counsel packets.
 4. **Legal organizations.** The two Bob named (K283, K303) are ported already. Still to be read at their sources: Howard Jarvis Taxpayers Association (`UNMEASURED`, `oakland-alameda.ts` line 2517); the First Amendment Coalition (line 2524) and every legal aid entry of `pointers` (from line 2540), all `NOT_YET_REREAD`; and the venue of a records request, the City's portal (line 1324), `NOT_YET_REREAD` too, which both written templates go through. Nobody takes `consent_decree_motion`.
-5. **Before any is offered** (`mnvwe4`): a named writer, a professional's review with no concerns, and an approver who isn't the writer.
+5. **Offered at once, labeled** (`mnvwe4`; Bob, item 393): a draft needs no named writer, review or approver first. It names its sources, and carries the label that it needs competent review before filing until a lawyer has reviewed that version.
 
 ## What `ys5778` would take
-"If this finding holds, what could we do, and what else would have to be true?" Bob's Action v0.2 §8, approved whole, lists it as waiting until a group needs it; item 313 is later, so when it is built is his to say. Most of it stands: a plan opens on an open question, and its options read hypothetical. Missing:
+"If this finding holds, what could we do, and what else would have to be true?" Bob's Action v0.2 §8, approved whole, lists it as waiting until a group needs it; item 313 is later, so he was asked, and it waits until a team asks for it (Bob, item 395). Most of it stands: a plan opens on an open question, and its options read hypothetical. Missing:
 - in `slice/plans`, a look from a question with no plan: each kind of action the profile holds, its venue and guide, and what still stands in its way, from `beforeStarting`'s refusals. No AI;
 - on an option proposed, what else would have to be true, each as words with the question it is, if held, or an offer to open one or a step (`slice/inquiry`, `slice/steps`);
 - proposals kept by question until a plan takes them; one kind of work, its instructions, and a test of that part of the assistant;
@@ -70,7 +70,7 @@ Old paths are in `civicsmith-copy`. The machinery is ported: `found/jurisdiction
 About one table, two ops and a proposal field, after the code of plans. It moves no rule: nothing is asserted.
 
 ## Questions
-Both of Bob's are in the canon viewer: `qqfsqahk1` on `mnvwe4` (who writes, reviews and approves the Oakland starter templates) and `qbw1qkf89` on `ys5778` (when it is built). Drafting and research of the templates don't wait. Technical: none open.
+Both of Bob's are answered: `qqfsqahk1` on `mnvwe4` (item 393: the drafts are offered with a label until a lawyer has reviewed them) and `qbw1qkf89` on `ys5778` (item 395: it waits until a team asks). Technical: none open.
 
 ## Fixes
 After the blind check (`s-plans-fix-verify.md`), 23 December 2026. Thirteen findings: thirteen fixed, none rejected; one point of V2 is not taken. V7 and V9 also need a fold, which this unit wasn't to make.
