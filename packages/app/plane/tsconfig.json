@@ -1,0 +1,212 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": ".",
+    "lib": ["es2023", "dom", "dom.iterable", "dom.asynciterable"]
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../dist/ai-list"
+    },
+    {
+      "path": "../../fleet/ai-tester"
+    },
+    {
+      "path": "../../fleet/browser"
+    },
+    {
+      "path": "../../fleet/file-scanner"
+    },
+    {
+      "path": "../../fleet/keyholder"
+    },
+    {
+      "path": "../../fleet/ocr-worker"
+    },
+    {
+      "path": "../../fleet/pdf-worker"
+    },
+    {
+      "path": "../../fleet/provider-programs"
+    },
+    {
+      "path": "../../fleet/sheet-worker"
+    },
+    {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/ai-gate"
+    },
+    {
+      "path": "../../found/id-spaces"
+    },
+    {
+      "path": "../../found/jurisdictions"
+    },
+    {
+      "path": "../../found/redaction"
+    },
+    {
+      "path": "../../intake/acquisition"
+    },
+    {
+      "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/fetch"
+    },
+    {
+      "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/sources"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/credentials"
+    },
+    {
+      "path": "../../kernel/dimension"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/instance"
+    },
+    {
+      "path": "../../kernel/notice"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/provenance"
+    },
+    {
+      "path": "../../kernel/record"
+    },
+    {
+      "path": "../../kernel/scheduler"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../../kernel/work"
+    },
+    {
+      "path": "../../slice/ai-accounts"
+    },
+    {
+      "path": "../../slice/bias"
+    },
+    {
+      "path": "../../slice/case-drafts"
+    },
+    {
+      "path": "../../slice/content"
+    },
+    {
+      "path": "../../slice/contradiction"
+    },
+    {
+      "path": "../../slice/docket"
+    },
+    {
+      "path": "../../slice/export"
+    },
+    {
+      "path": "../../slice/find"
+    },
+    {
+      "path": "../../slice/following"
+    },
+    {
+      "path": "../../slice/guides"
+    },
+    {
+      "path": "../../slice/import"
+    },
+    {
+      "path": "../../slice/inquiry"
+    },
+    {
+      "path": "../../slice/looks"
+    },
+    {
+      "path": "../../slice/network"
+    },
+    {
+      "path": "../../slice/operations"
+    },
+    {
+      "path": "../../slice/public-read"
+    },
+    {
+      "path": "../../slice/publication"
+    },
+    {
+      "path": "../../slice/restore"
+    },
+    {
+      "path": "../../slice/standing"
+    },
+    {
+      "path": "../../slice/steps"
+    },
+    {
+      "path": "../../slice/web-search"
+    },
+    {
+      "path": "../../substrate/analysis"
+    },
+    {
+      "path": "../../substrate/contracts"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/judgments"
+    },
+    {
+      "path": "../../substrate/law"
+    },
+    {
+      "path": "../../substrate/money"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligations"
+    },
+    {
+      "path": "../../substrate/organisations"
+    },
+    {
+      "path": "../../substrate/policies"
+    },
+    {
+      "path": "../../substrate/standards"
+    },
+    {
+      "path": "../../substrate/ties"
+    },
+    {
+      "path": "../../substrate/time"
+    },
+    {
+      "path": "../../substrate/traverse"
+    },
+    {
+      "path": "../../tool/team-copy"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+# One cache of passed checks
+
+Harvest map §6 items 121, 123, 128 and 416; canon `6arkxn`. The tool, how to use it and what a pass rests on: `tools/build-cache/README.md`. No package's contract changed. The canon was not folded.
+
+## What was done
+
+- **The hashes** (`turbo.json`). A test's hash now holds its package whole, the code of every package below it, the lockfile's part, Node's version and platform, `tsconfig.base.json`, and, where a package says so, the machine's programs and files outside it. It no longer holds the tests of the packages below: a change to one test file of `kernel/store` ran 66 packages' tests before and runs one now.
+- **The cache.** R2 bucket `civicsmith-build-cache` (objects expire after 30 days) and Worker `civicsmith-build-cache`, both new, in item 97's account. Nothing else there was touched. No secret is stored.
+- **One command.** `pnpm check <folder>`, `pnpm turbo ...` and each package's own `test` script all go through it. It shows failures and totals, and keeps the rest in a file.
+- **ci.** Compares with main as merged (it took in what main had brought); a failure stops only what rests on it; each pass is kept as it is made. Cancelling a run on a new push stays: it now loses only the tasks under way.
+- **The process** (`units.js`, `level.js`, the building skill): that command alone, no whole suite when landing, main merged once, a failed run mended by the one failing file and pushed once, the builder's report unread until the verifier's findings are written.
+
+## Stale passes found and closed
+
+- `tools/workers-test/copies.ts`, and any file a package kept outside the folders listed, were in no hash.
+- This machine has no `ssh-keygen`: the tests that need it skip here and run in `ci`. A pass here would have hidden them.
+- `intake/acquisition` reads fixtures of `found/readers-civic`; `edge/words`, `app/plane`, `dist/bundler` and `tool/case-checker` read other packages' files.
+- This worktree's installed modules were behind its lockfile. The command now refuses to run then.
+- A file edited while its test runs: the pass is neither shared nor kept here.
+
+## Proof
+
+`tools/build-cache/test`: 30 tests, several with many cases, all new (there were none to port): every refusal of the Worker; one case for each kind of change that must, or must not, run a test again, by Turborepo itself; a pass made in one checkout found in another; a failure never kept; a killed run's passes kept; a cache that is down.
+
+In `ci`, on pull request 314:
+
+| Run | What the push changed | Tasks | From the cache | Ran | Failed | Minutes in tasks |
+|---|---|---|---|---|---|---|
+| 1 (51362261235) | everything: `turbo.json` counts for every task | 206 | 26 | 180 | 0 | 53.2 |
+| 2 (51379435791) | main merged, with `slice/docket`, `slice/import` and a change to `slice/content` | 208 | 179 | 29 | 0 | 17.3 |
+| 3 (51383801968) | main merged, with a change to `kernel/authority`, which most rests on | 218 | 107 | 111 | 1 | 44.0 |
+| 4 (51393327460) | one small package, `tools/build-cache` (2 tasks); the other 35 are `dist/bundler`, which main gained meanwhile, and what rests on what it changed | 222 | 185 | 37 | 0 | 2.9 |
+| 5 (51394299776) | what `dist/bundler` declares, and two more programs in `CHECK_HOST` | 222 | 204 | 18 | 1 | 4.4 |
+
+**Passed here, not run by `ci`:** `slice/docket` and `slice/import` ran on this machine before run 2 (875 and 917 s); run 2 took both from the cache. The other way, 43 of `ci`'s passes were used here while run 1 was still going. Every test run 2 did run rests on a package the merge changed, checked against the packages' dependencies. After run 3 failed, run 4 took its 110 passes from the cache.
+
+A push that changes only words is the next one, this report's own; its figures are in a comment on pull request 314. While `turbo.json` differs from main, every task is looked up; after the merge only those a pull request touches are.
+
+A stranger, from `ci`'s runner (run 1): with no token, a token for another audience, or one altered, reading and writing are refused with 401, for a pass that is there and one that isn't. A fork's pull request was not tried: GitHub's documentation says that its write permissions, `id-token` among them, are lowered to read, and without `id-token: write` no token can be asked for.
+
+## Decisions
+
+- **A relay on the machine for each run,** because Turborepo takes one token for a run and GitHub's ends sooner. It also makes a cache that is down harmless. Cost: about 100 lines.
+- **An undeclared reach is not an error:** the package runs each time, is never kept, and the totals say what to write. Refusing would have stopped units landing now.
+- **Node's exact version counts,** and `ci` takes it from `.node-version` (22.24.0, this environment's). When the environment moves on, change that file, or nothing is shared; the totals say so.
+- **`test` no longer waits for `typecheck`,** so a type error doesn't hide the tests' results. Both must pass.
+- **The first pass under a hash stands.** A wrong one is removed by hand from the bucket, or ends in 30 days.
+
+## Left open
+
+- **A pass made here counts in `ci`,** though this machine runs as root and is faster. A test of this package that used `/root` passed here and failed when `ci` first ran it (run 3). A test that depends on the user or the speed of the machine should name `CHECK_HOST`, or be mended.
+- **No signing.** Whoever may push a branch, or holds the account, could keep a false pass. It needs a key in the repository's secrets.
+- **Type checks still run again when a package below changes only its tests,** as `tsc -b` builds in that order. They are short.
+- **A case of `tool/browser-capture` races the page's load:** "no host is asked for a picture that the browser had not asked for" (`test/page.test.ts`, line 466) passed in runs 1 and 3 and failed in run 5 on the same code (no picture in the copy, one expected). It belongs to that package; I left it as it is.
+- **`e2e/journeys`, `slice/registers` and `ui/feed`** keep their old `test` script, so as not to conflict with units in flight; through `pnpm check` and `ci` they are cached all the same. Their units should change it (the totals name them).
+- **The packages that start the machine's programs** (`CHECK_HOST`) are not shared between this machine and `ci`, nor when the runner's image changes.
+- **The speed of single suites** is the next unit's: found/formats 1133 s, slice/inquiry 720, slice/contradiction 594, slice/steps 585, slice/following 567, intake/capture 538, found/calc 512 (run 1).
+
+## Questions
+
+None for Bob. Item 416 is not yet in `docs/harvest/rulings`; the coordinator records it.

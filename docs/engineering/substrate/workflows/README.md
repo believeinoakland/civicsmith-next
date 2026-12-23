@@ -16,7 +16,8 @@ To run one: put your scratchpad path, commit trailer and session link in a copy 
 - The blind check finds leaks of sight at almost every level. Keep asking for them, and for the opposite fault. A layer's finding sometimes needs a change in the core below it: make it there once.
 - New code has been larger than the old. Size a package by that.
 - `ci`'s runner is several times slower than the container: a test near the 30 s storage limit fails there only. Thousands of writes in one Durable Object call run as one transaction, so yield to a timer every hundred. Measure before calling a failure a flake.
-- `NODE_OPTIONS` on this machine raises Node's memory and hides failures that a small heap would show.
+- **A test that has passed isn't run again,** here or in `ci`: `pnpm check <folder>` and a package's own `test` script go through one cache (`tools/build-cache`). Merging main into a branch, and pushing twice where once would do, are what still cost runs.
+- `NODE_OPTIONS` on this machine raises Node's memory and hides failures that a small heap would show: the command above runs tests without it.
 - When merging main turns a test's "undetermined" into an answer, read the change below before suspecting the unit.
 - **`then` in `units.js` starts its chains once all of `chains` have merged,** and their first builders make their own worktrees; if any unit failed, none starts.
 - **A worker once sent requests under a browser's name after a site refused it** (V12 in `s-place-data-port.md`), so the prompt now forbids it.

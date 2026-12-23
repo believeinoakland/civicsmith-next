@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -b test",
-    "test": "node --test --no-warnings \"test/**/*.test.ts\""
+    "test": "node ../build-cache/src/suite.ts"
   },
   "devDependencies": {
     "@types/node": "^22",

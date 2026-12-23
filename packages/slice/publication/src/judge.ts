@@ -30,7 +30,7 @@ import type {
   SignedAct,
 } from "../contract.ts";
 import type { EditionAct, EntryAct } from "./crossing.ts";
-import { beingDestroyed, deletedBy, deletionAt } from "./deletion.ts";
+import { beingDestroyed, copyDeletedBy, deletedBy, deletionAt } from "./deletion.ts";
 import { type Kernel, text, whole } from "./kernel.ts";
 import {
   documentAt,
@@ -273,13 +273,27 @@ const requiresDeletion = (kernel: Kernel, order: OrderRef, { case: of, edition }
     sql`SELECT 1 AS held FROM ${REACH} r JOIN ${HOLDS} h ON h.order_case = r.order_case AND h.order_entry = r.order_entry AND h.place = r.place WHERE r.order_case = ${order.case} AND r.order_entry = ${order.entry} AND r.case_id = ${of} AND r.edition = ${edition} AND h.effect = 'delete' AND (r.at IS NULL OR r.at NOT LIKE 'previous.%' OR NOT (json_extract(h.part, '$.part') = 'edition' OR ifnull(json_extract(h.part, '$.path'), '') IN (${CASE_TEXT}, ${COMPLETE_EDITION}))) AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = r.order_case AND e.order_entry = r.order_entry AND e.place = r.place) LIMIT 1`,
   ) !== null;
 
+/** Whether an order that stands now requires deletion of an entry, whose copy goes with it, or of the bytes of that copy. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+const requiresCopyDeletion = (kernel: Kernel, order: OrderRef, of: Id<"CASE">, entry: number, copy: string): boolean =>
+  kernel.one(
+    sql`SELECT 1 AS held FROM ${REACH} r JOIN ${HOLDS} h ON h.order_case = r.order_case AND h.order_entry = r.order_entry AND h.place = r.place WHERE r.order_case = ${order.case} AND r.order_entry = ${order.entry} AND h.effect = 'delete' AND ((r.reached = 'file' AND r.sha256 = ${copy}) OR (json_extract(h.part, '$.part') = 'entry' AND r.reached = 'entry' AND r.case_id = ${of} AND r.entry = ${entry})) AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = r.order_case AND e.order_entry = r.order_entry AND e.place = r.place) LIMIT 1`,
+  ) !== null;
+
 /** What an entry does beyond being placed, found while it is judged: what its order reaches, or which of an earlier
  *  order's parts it ends. */
 export type Effects = { readonly reached: readonly Reached[]; readonly ended: readonly number[] };
 
 export function judgeEntry(
   kernel: Kernel,
-  { entry, text: signed, project, signer }: EntryAct,
+  {
+    entry,
+    text: signed,
+    project,
+    signer,
+  }: Pick<EntryAct, "entry" | "project" | "signer"> & {
+    readonly text: Pick<EntryAct["text"], "sha256">;
+  },
 ): { readonly judged: Judged<EntryRefusal>; readonly effects: Effects } {
   const none: Effects = { reached: [], ended: [] };
   const no = (code: EntryRefusal, detail: RefusalDetail = {}) => ({ judged: refuse(code, detail), effects: none });
@@ -331,6 +345,18 @@ export function judgeEntry(
     const ref: EditionRef = { case: of, edition: through };
     if (deletedBy(kernel, ref) !== null) return no("already_deleted");
     if (body.ground.is === "court_order" && !requiresDeletion(kernel, body.ground.order, ref))
+      return no("order_unmatched");
+  }
+
+  if (body.kind === "copy_deletion") {
+    const target = entryRow(kernel, of, body.entry);
+    if (target === null || target["captured_bytes"] === null) return no("entry_unknown");
+    if (copyDeletedBy(kernel, of, body.entry) !== null) return no("already_deleted");
+    const { ground } = body;
+    if (
+      ground.is === "court_order" &&
+      !requiresCopyDeletion(kernel, ground.order, of, body.entry, text(target, "captured_sha256"))
+    )
       return no("order_unmatched");
   }
 
@@ -401,6 +427,7 @@ export function judgeEntry(
 const FINAL: ReadonlySet<string> = new Set([
   "withdrawal",
   "deletion",
+  "copy_deletion",
   "court_order",
   "standing_granted",
   "standing_withdrawn",
