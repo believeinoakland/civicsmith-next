@@ -28,9 +28,9 @@ The canon is the requirements database; `canon` is its command (root CLAUDE.md).
 - Never settle a contradiction silently.
 
 ## Who answers a question
-By harvest map §6 item 208: decide a technical question yourself (where code lives, interfaces, data shapes, units, caching, internal mechanics, a reading that changes nothing a member sees), record it in §6 as "decided by the session under Bob's delegation" with its tradeoffs, fold it and answer the question. Bring Bob, in one batch with context, both options and a recommendation, only questions that change what members or teams see, can do or are refused, or touch the product's values or trust posture, the Foundation, or a ruling of his. Before sending any question to Bob, check whether it can be answered properly from the canon, his rulings and the code (item 243): if so, it is decided, not sent. Only his intent behind a term he coined, a conflict between two of his principles, a new product direction, or information only he holds goes to him.
+By harvest map §6 item 208: decide a technical question yourself (where code lives, interfaces, data shapes, units, caching, internal mechanics, a reading that changes nothing a member sees), record it in §6 as "decided by the session under Bob's delegation" with its tradeoffs, fold it and answer the question. Bring Bob only questions that change what members or teams see, can do or are refused, or touch the product's values or trust posture, the Foundation, or a ruling of his. Only his intent behind a term he coined, a conflict between two of his principles, a new product direction, or information only he holds goes to him.
 
-Bob reads and answers his questions in the canon viewer. Raise each with `canon ask <key> <file> --kind question`, one on each entry it concerns, in plain words, in the layout of `docs/canon-index/population/BRIEF-POPULATE.md`; chat only says that it is there.
+How a question for Bob is raised: the root `CLAUDE.md`, "Questions for Bob". A contradiction put to him follows the same rule, with `--kind challenge`.
 
 ## Applying an answer
 Record it in §6, fold it with notes, run `canon applied <question> <change>`, and re-run the maps.
