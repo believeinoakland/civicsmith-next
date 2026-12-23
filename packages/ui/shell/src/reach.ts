@@ -4,6 +4,7 @@
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { ActNeeds, OpDescription } from "@civicsmith/kernel-ops";
 import type { Ask, ProgramCode, Reading, RefOf, RefusalCame } from "../contract.ts";
+import { isOfTheProgram } from "./kit/states.ts";
 
 // ---- what is asked ----
 
@@ -41,6 +42,13 @@ export const misnamed = (
 
 /** Two asks that are the same request have one answer. */
 export const sameAs = (ask: HeldAsk): string => JSON.stringify(ask.request);
+
+/** Takes an ask and the ops as offered, and throws where the op writes: only a member's press sends such a one. */
+// canon:skfwwy — A wizard never says or submits anything for a member; the member alone presses an act's button
+export function onlyReads({ request }: HeldAsk, offered: ReadonlyMap<string, OpDescription> | null): void {
+  if (request.to === "op" && offered?.get(request.op)?.nature === "authored")
+    throw new Error(`${request.op} writes to the record, so it is an act and never something a screen asks`);
+}
 
 // ---- the program's addresses ----
 
@@ -96,9 +104,15 @@ const SESSION_OVER: ReadonlySet<string> = new Set([
 export const saysSessionOver = (code: string): boolean => SESSION_OVER.has(code);
 
 /** Codes of the program's door that may pass by themselves, so that what was asked is asked again. */
-const PASSING: ReadonlySet<string> = new Set<ProgramCode>(["being_put_back", "not_started"]);
+const PASSING: ReadonlySet<string> = new Set<ProgramCode>(["being_put_back", "not_started", "failed"]);
 export const mayPass = (came: Came): boolean =>
   came.is === "unreached" || (came.is === "refused" && PASSING.has(came.refusal.code));
+/** How long until what was not answered is asked again, in milliseconds. */
+export const RETRIED = 30_000;
+
+/** Whether what was asked got to whoever answers it, who gave a value or a refusal of their own. */
+export const wasHeard = (came: Came): boolean =>
+  came.is === "read" || (came.is === "refused" && !isOfTheProgram(came.refusal.code));
 
 // ---- asking ----
 

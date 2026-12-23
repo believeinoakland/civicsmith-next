@@ -5,30 +5,44 @@ import { type createProject, type memberFacts, ownFacts, roster } from "@civicsm
 import { ASSETS } from "@civicsmith/ui-assets";
 import {
   act,
+  activity,
   actsIn,
   called,
+  changed,
   defineScreen,
   due,
   field,
+  fileAddress,
   gap,
   grade,
+  hint,
+  hunch,
+  itemClass,
   keysIn,
   ladder,
   look,
+  machineWork,
   misnamed,
+  nextSteps,
   opRef,
   origin,
   type ProgramCode,
   pageHtml,
+  part,
+  people,
   type Reading,
   reading,
+  recreated,
   refusal,
   said,
   screenAddress,
   state,
+  storyInBrief,
   strength,
   strip,
   table,
+  tension,
+  together,
   undetermined,
   wait,
   written,
@@ -36,7 +50,16 @@ import {
 
 // canon:k5yf9r — "Undetermined" never appears without its reason, a mandatory "because…" line
 test("undetermined is never said without its reason", () => {
-  for (const none of [null, [], [null, [null]]]) assert.throws(() => undetermined(none));
+  const nothing = [
+    null,
+    [],
+    [null, [null]],
+    together(),
+    written(""),
+    written(" "),
+    [together(written("")), called("")],
+  ];
+  for (const none of nothing) assert.throws(() => undetermined(none));
   const keys = keysIn(undetermined(said("screen.shell.no-answer")));
   assert.ok(keys.includes("mark.gap.undetermined.name"));
   assert.ok(keys.includes("screen.shell.no-answer"));
@@ -53,6 +76,12 @@ test("a grade names its scale and what its letter means, and a strength says its
   const one = grade({ scale: "connection", letter: "C", because: said("screen.shell.no-answer") });
   for (const key of ["mark.scale.connection.name", "mark.scale.connection.means", "mark.grade.C.means"])
     assert.ok((keysIn(one) as readonly string[]).includes(key), key);
+  // canon:a3z71f — Clicking a reached ladder step shows how it was reached; clicking a grade opens its scale's full ladder
+  const [c, here, d] = ["screen.shell.connection-c", "screen.shell.grade-here", "screen.shell.connection-d"].map(
+    (key) => (keysIn(one) as readonly string[]).indexOf(key),
+  );
+  assert.ok(keysIn(one).includes("screen.shell.connection-a") && keysIn(one).includes("screen.shell.connection-b"));
+  assert.deepEqual([here, d], [Number(c) + 1, Number(c) + 2]);
   const whole = strength({ grades: [one], phrase: said("screen.shell.met"), weakest: said("screen.shell.no-answer") });
   assert.ok(keysIn(whole).includes("mark.strength.means"));
   assert.ok(keysIn(whole).includes("screen.shell.no-answer"));
@@ -69,19 +98,27 @@ test("who made something is said in words", () => {
 // canon:9v552n — Each ladder has its own color family and texture, and every step is named, reached or not
 // canon:1j31gn — An abandoned project never reads as a finished one
 test("every step of a ladder is named, with whether it was reached", () => {
-  const steps = (["reached", "ahead", "unjudged", "closed"] as const).map(
-    (state) => ({ word: "screen.shell.path", state }) as const,
-  );
+  const word = "screen.shell.path";
+  const steps = [
+    { word, state: "reached", how: said("screen.shell.met") },
+    ...(["ahead", "unjudged", "closed"] as const).map((state) => ({ word, state }) as const),
+  ] as const;
   assert.deepEqual(keysIn(ladder("stage", steps)), [
     "screen.shell.path",
     "screen.shell.step-reached",
+    "screen.shell.met",
     "screen.shell.path",
     "screen.shell.step-ahead",
+    "screen.shell.step-ahead-means",
     "screen.shell.path",
     "mark.origin.unevaluated.name",
+    "mark.origin.unevaluated.means",
     "screen.shell.path",
     "screen.shell.step-closed",
+    "screen.shell.step-closed-means",
   ]);
+  // canon:a3z71f — Clicking a reached ladder step shows how it was reached; clicking a grade opens its scale's full ladder
+  assert.throws(() => ladder("stage", [{ word, state: "reached", how: written("") }]));
 });
 
 test("a date that has passed is said to be overdue, and only that one", () => {
@@ -218,4 +255,65 @@ test("a screen is held as it was given", () => {
     draw: () => written("x"),
   });
   assert.equal(screen.id, "one");
+});
+
+// canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+test("each state of recreating a finding has a word of its own", () => {
+  const words = (["unchecked", "recreated", "in_part", "not_recreated"] as const).map(
+    (one) => keysIn(recreated(one))[0],
+  );
+  assert.deepEqual(words, [
+    "screen.shell.recreated-unchecked",
+    "screen.shell.recreated",
+    "screen.shell.recreated-in-part",
+    "screen.shell.recreated-not",
+  ]);
+});
+
+// canon:0rsab6 — Every chart and badge has a text equivalent a screen reader can speak
+test("each mark says its word, and what its caller gave to explain it", () => {
+  const why = said("screen.shell.no-answer");
+  const marks = [
+    [hint(why), "mark.hint.name"],
+    [hunch(why), "mark.hunch.name"],
+    [tension(why), "screen.shell.tension"],
+    [changed("screen.shell.met", why), "screen.shell.met"],
+    [machineWork(why), "mark.origin.machine.name"],
+  ] as const;
+  for (const [mark, name] of marks) {
+    assert.equal(keysIn(mark)[0], name);
+    assert.ok(keysIn(mark).includes("screen.shell.no-answer"), name);
+  }
+  assert.deepEqual(
+    (["to_do", "noticed", "status"] as const).map((one) => keysIn(itemClass(one))[0]),
+    ["mark.kind.to_do.name", "mark.kind.noticed.name", "mark.kind.status.name"],
+  );
+  assert.ok(keysIn(activity([1, 2], "screen.shell.met")).includes("screen.shell.met"));
+  assert.deepEqual(keysIn(people(["ana"])), ["screen.shell.people"]);
+});
+
+// canon:ex0thw — Long tasks are drawn in numbered parts that open and close
+test("a part of a long task says its title, what it is for and whether it is needed, then what it holds", () => {
+  const states = { needed: "part-needed", done: "part-done", optional: "part-optional" } as const;
+  for (const [state, word] of Object.entries(states))
+    assert.deepEqual(
+      keysIn(part(1, "screen.shell.path", "screen.shell.met", state as keyof typeof states, said("screen.shell.pick"))),
+      ["screen.shell.path", "screen.shell.met", `screen.shell.${word}`, "screen.shell.pick"],
+    );
+});
+
+test("a story keeps the order and the words of its events, and a path the acts of its steps", () => {
+  const events = (["they", "we"] as const).map(
+    (did, at) =>
+      ({ day: "2026-03-04", did, words: said(at === 0 ? "screen.shell.met" : "screen.shell.pick") }) as const,
+  );
+  assert.deepEqual(keysIn(storyInBrief(events)), ["screen.shell.met", "screen.shell.pick"]);
+  const press = act(opRef<typeof createProject>("create_project"), { args: () => ({ missing: "screen.shell.pick" }) });
+  assert.deepEqual(actsIn(nextSteps([{ words: said("screen.shell.met"), act: press, now: true }])), ["create_project"]);
+});
+
+test("a file's address carries all that is asked of it", () => {
+  const address = new URL(fileAddress("safe view", { document: "a/b&c", file: null }), "https://here.example");
+  assert.equal(address.pathname, "/api/files/safe%20view");
+  assert.deepEqual(JSON.parse(address.searchParams.get("asked") ?? ""), { document: "a/b&c", file: null });
 });

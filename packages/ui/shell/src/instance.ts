@@ -3,14 +3,27 @@
 
 import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { ActNeeds } from "@civicsmith/kernel-ops";
-import type { Address, Ask, Reading, ScreenView } from "../contract.ts";
+import type { Address, Ask, Liking, Reading, ScreenView } from "../contract.ts";
 import { type ActDesk, Acts } from "./acts.ts";
 import { GivenHere } from "./given.ts";
-import { type HeldAsk, held, mayPass, needs, type Program, readingOf, sameAs, saysSessionOver } from "./reach.ts";
+import {
+  type Came,
+  type HeldAsk,
+  held,
+  mayPass,
+  needs,
+  onlyReads,
+  type Program,
+  readingOf,
+  sameAs,
+  saysSessionOver,
+} from "./reach.ts";
 import type { HeldScreen } from "./screen.ts";
 import { type Content, contentOf, type Offers } from "./view.ts";
 
-type Asked = { ask: HeldAsk; same: string; turn: number; reading: Reading<unknown> };
+/** One thing asked: the ask as last drawn, which drawing that was, what came of it, and whether the last time it was
+ *  asked it was not answered, so that it is to be asked again. */
+type Asked = { ask: HeldAsk; same: string; turn: number; drawn: number; came: Came | null; owed: boolean };
 
 /** What an instance needs of the interface it stands in. */
 export type Surroundings = {
@@ -21,6 +34,8 @@ export type Surroundings = {
   readonly go: (address: string) => void;
   readonly print: () => void;
   readonly sessionOver: () => void;
+  readonly liking: () => Liking;
+  readonly choose: (some: Partial<Liking>) => void;
   /** Something was not answered that may be later: it is to be asked again. */
   readonly again: () => void;
   readonly acting: Pick<ActDesk, "phone" | "moment" | "signedIn" | "pressed" | "sound" | "later"> & {
@@ -33,14 +48,18 @@ const NEEDS = "needs ";
 
 export class Instance {
   readonly screen: HeldScreen;
-  readonly address: Address;
+  /** What it is about; of a panel, what the screen beside it is about. */
+  address: Address;
+  /** Of a panel, the screen it stands beside. */
+  beside: string | null = null;
   readonly given: GivenHere;
   readonly acts: Acts;
-  /** The folds that stand open on this visit, since this device had not drawn them before. */
+  /** The parts and folds of this visit, each open or closed as the member left it. */
   readonly folds = new Map<string, boolean>();
   readonly #at: Surroundings;
   readonly #asked = new Map<string, Asked>();
   #memory: object;
+  #drawing = 0;
   #ended = false;
 
   constructor(screen: HeldScreen, address: Address, at: Surroundings) {
@@ -51,10 +70,11 @@ export class Instance {
     const redraw = (): void => {
       if (!this.#ended) at.redraw();
     };
-    this.given = new GivenHere(redraw);
+    this.given = new GivenHere(redraw, () => this.acts.givenMore());
     this.acts = new Acts({
       ...at.acting,
       program: at.program,
+      screen: screen.id,
       offers: at.offers,
       redraw,
       sessionOver: at.sessionOver,
@@ -75,9 +95,10 @@ export class Instance {
 
   get view(): ScreenView<Record<string, unknown>, object> {
     const me = this.#at.me();
-    const asks = Object.entries(this.screen.asks(this.address, this.#memory, me));
+    const asks = Object.entries(this.screen.asks(this.address, this.#memory, me, this.beside));
     return {
       address: this.address,
+      beside: this.beside,
       me,
       readings: Object.fromEntries(asks.map(([name, ask]) => [name, this.#reading(name, ask)])),
       memory: this.#memory,
@@ -88,26 +109,32 @@ export class Instance {
       offers: ({ name }) => this.#at.offers()?.has(name) === true,
       go: this.#at.go,
       print: this.#at.print,
+      liking: this.#at.liking(),
+      choose: this.#at.choose,
     };
   }
 
   draw(view: ScreenView<Record<string, unknown>, object>): Content {
+    this.#drawing += 1;
+    this.acts.begin();
     return contentOf(this.screen.draw(view));
   }
 
   /** What was asked under a name, asking it where it is new or no longer the same. */
   #reading(name: string, given: Ask<unknown>): Reading<unknown> {
     const ask = held(given);
+    onlyReads(ask, this.#at.offers());
     const same = sameAs(ask);
-    const before = this.#asked.get(name);
-    if (before?.same === same) {
-      before.ask = ask;
-      return before.reading;
+    let asked = this.#asked.get(name);
+    if (asked?.same !== same) {
+      asked = { ask, same, turn: 0, drawn: 0, came: null, owed: false };
+      this.#asked.set(name, asked);
+      void this.#ask(asked);
     }
-    const asked: Asked = { ask, same, turn: 0, reading: WAITING };
-    this.#asked.set(name, asked);
-    void this.#ask(asked);
-    return asked.reading;
+    asked.ask = ask;
+    asked.drawn = this.#drawing;
+    // Made of the answer at each drawing, since what the screen makes of it may turn on its memory.
+    return asked.came === null ? WAITING : readingOf(ask, asked.came, this.#at.offers() ?? new Map());
   }
 
   async #ask(asked: Asked): Promise<void> {
@@ -116,30 +143,22 @@ export class Instance {
     const came = await this.#at.program.ask(asked.ask.request);
     if (this.#ended || asked.turn !== turn) return;
     if (came.is === "refused" && saysSessionOver(came.refusal.code)) return this.#at.sessionOver();
-    if (mayPass(came)) this.#at.again();
-    const reading = readingOf(asked.ask, came, this.#at.offers() ?? new Map());
+    asked.owed = mayPass(came);
+    if (asked.owed) this.#at.again();
     // A value already shown stands while the program can't be reached: it was true, and it is asked again.
-    if (reading.is === "unreached" && asked.reading.is === "read") return;
-    asked.reading = reading;
+    if (came.is === "unreached" && asked.came?.is === "read") return;
+    asked.came = came;
     this.#at.redraw();
   }
 
-  /** Asks again: everything; what is kept fresh; or what was not answered. */
+  /** Asks again: everything; what is kept fresh; or what was not answered. What is known stands until the answer comes. */
   refresh(which: "all" | "live" | "unanswered"): void {
     for (const [name, asked] of this.#asked) {
-      const { reading, ask } = asked;
-      if (which === "live" && !ask.live) continue;
-      if (which === "unanswered" && reading.is !== "unreached" && !(reading.is === "refused" && isPassing(reading)))
-        continue;
+      if (which === "live" && !asked.ask.live) continue;
+      if (which === "unanswered" && !asked.owed) continue;
       // What an object's acts need is asked as they are drawn: those no longer drawn are let go.
-      if (which === "all" && name.startsWith(NEEDS)) {
-        this.#asked.delete(name);
-        continue;
-      }
-      void this.#ask(asked);
+      if (name.startsWith(NEEDS) && asked.drawn !== this.#drawing) this.#asked.delete(name);
+      else void this.#ask(asked);
     }
   }
 }
-
-const isPassing = (reading: Extract<Reading<unknown>, { readonly is: "refused" }>): boolean =>
-  mayPass({ is: "refused", refusal: reading.refusal });

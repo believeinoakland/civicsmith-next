@@ -15,7 +15,20 @@ import type {
   ViewPart,
 } from "../../contract.ts";
 import { term } from "../term.ts";
-import { type Content, contentOf, element, icon, made, mark, nothing, type Phrase, parts, sayIt } from "../view.ts";
+import {
+  type Content,
+  contentOf,
+  element,
+  icon,
+  made,
+  mark,
+  nothing,
+  type Phrase,
+  parts,
+  sayIt,
+  saysNothing,
+  several,
+} from "../view.ts";
 
 const text = (value: string): Content => ({ is: "text", text: value });
 const says = (key: Phrase): Content => sayIt(key);
@@ -36,6 +49,39 @@ const GRADE_READING: Readonly<Record<GradeShown["letter"], Phrase>> = {
   D: term("mark.grade.D.means"),
 };
 
+/** What each letter says on each scale. Of testimony only the last is given. */
+// canon:9yta5c — The four evidence scales: the question each answers, its letters, and what it never means
+const STEPS: Readonly<Record<Scale, readonly (readonly [GradeShown["letter"], Phrase])[]>> = {
+  capture: [
+    ["A", "screen.shell.capture-a"],
+    ["B", "screen.shell.capture-b"],
+    ["C", "screen.shell.capture-c"],
+    ["D", "screen.shell.capture-d"],
+  ],
+  connection: [
+    ["A", "screen.shell.connection-a"],
+    ["B", "screen.shell.connection-b"],
+    ["C", "screen.shell.connection-c"],
+    ["D", "screen.shell.connection-d"],
+  ],
+  testimony: [["D", "screen.shell.testimony-d"]],
+  subject: [
+    ["A", "screen.shell.subject-a"],
+    ["B", "screen.shell.subject-b"],
+    ["C", "screen.shell.subject-c"],
+    ["D", "screen.shell.subject-d"],
+  ],
+};
+/** A scale's whole ladder, with the letter given marked where it stands. */
+// canon:a3z71f — Clicking a reached ladder step shows how it was reached; clicking a grade opens its scale's full ladder
+const placeOn = (scale: Scale, here: GradeShown["letter"]): readonly Content[] =>
+  STEPS[scale].map(([letter, means]) => {
+    const line = [text(`${letter}: `), says(means)];
+    return letter === here
+      ? element("b", { "data-here": letter }, [...line, text(" "), says("screen.shell.grade-here")])
+      : several(...line);
+  });
+
 // canon:r6728c — Every evidence scale shares one A to D scale: A easiest for someone else to check, D a person's word alone
 // canon:j5qd9c — Each evidence scale has its own icon, and every grade badge has the same shape
 // canon:8kdge1 — A grade shows its scale's name where there is room; where space is short, the icon carries the scale
@@ -51,7 +97,15 @@ export const grade = (given: GradeShown): View => {
         element("span", { class: given.short === true ? "sr" : "sc" }, [says(name)]),
         text(given.letter),
       ],
-      { tip: mark(plain(name), says(means), says(GRADE_READING[given.letter]), ...parts(given.because)) },
+      {
+        tip: mark(
+          plain(name),
+          says(means),
+          ...parts(given.because),
+          ...placeOn(given.scale, given.letter),
+          says(GRADE_READING[given.letter]),
+        ),
+      },
     ),
   );
 };
@@ -93,7 +147,7 @@ const gapped = (name: GapName, reason: readonly Content[]): View => {
 // canon:k5yf9r — "Undetermined" never appears without its reason, a mandatory "because…" line
 export const undetermined = (because: ViewPart): View => {
   const reason = parts(because);
-  if (reason.length === 0) throw new Error("undetermined, and no reason given");
+  if (reason.every(saysNothing)) throw new Error("undetermined, and no reason given");
   return gapped("undetermined", reason);
 };
 // canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
@@ -212,37 +266,31 @@ export const due = (
   );
 
 const LADDERS: Readonly<Record<LadderName, string>> = { stage: "stage", readiness: "ready", identity: "ident" };
+/** What a step's state means, and how that is said beside it. A reached step says how it was reached instead. */
+const STATES: Readonly<Record<LadderStep["state"], readonly [says: Phrase, means: Phrase | null]>> = {
+  reached: ["screen.shell.step-reached", null],
+  ahead: ["screen.shell.step-ahead", "screen.shell.step-ahead-means"],
+  unjudged: ["mark.origin.unevaluated.name", "mark.origin.unevaluated.means"],
+  closed: ["screen.shell.step-closed", "screen.shell.step-closed-means"],
+};
+const stepOf = ({ word, state, how }: LadderStep): Content => {
+  const [said, means] = STATES[state];
+  const more = parts(how);
+  if (state === "reached" && more.every(saysNothing)) throw new Error("a step was reached, and how is not said");
+  return element(
+    "li",
+    { class: state === "reached" ? "on" : state === "unjudged" ? "pend" : state === "closed" ? "closed" : null },
+    [says(word), element("span", { class: "meta" }, [says(said)])],
+    { tip: mark(...(means === null ? [] : [says(means)]), ...more) },
+  );
+};
+
+// canon:b19vyf — Every grade, bar step and mark opens its meaning on hover, focus or tap
 // canon:srvcd5 — The three ladders members see, and a closed project's
 // canon:9v552n — Each ladder has its own color family and texture, and every step is named, reached or not
 // canon:a3z71f — Clicking a reached ladder step shows how it was reached; clicking a grade opens its scale's full ladder
 export const ladder = (name: LadderName, steps: readonly LadderStep[]): View =>
-  made(
-    element(
-      "ol",
-      { class: "cs-ladder", "data-ladder": LADDERS[name] },
-      steps.map(({ word, state, how }) =>
-        element(
-          "li",
-          { class: state === "reached" ? "on" : state === "unjudged" ? "pend" : state === "closed" ? "closed" : null },
-          [
-            says(word),
-            element("span", { class: "meta" }, [
-              says(
-                state === "reached"
-                  ? "screen.shell.step-reached"
-                  : state === "unjudged"
-                    ? "mark.origin.unevaluated.name"
-                    : state === "closed"
-                      ? "screen.shell.step-closed"
-                      : "screen.shell.step-ahead",
-              ),
-            ]),
-          ],
-          { tip: how === undefined ? null : mark(...parts(how)) },
-        ),
-      ),
-    ),
-  );
+  made(element("ol", { class: "cs-ladder", "data-ladder": LADDERS[name] }, steps.map(stepOf)));
 
 /** An act's weight, for its button: the dots and the rung's name, or nothing for an act a member can undo. */
 // canon:w872jp — Only an act heavier than reversible shows a weight mark: Reasoned, Terminal, Signed or Irreversible

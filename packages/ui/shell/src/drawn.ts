@@ -2,7 +2,7 @@
 // drawn for this member and this width, and each explanation on one element.
 
 import { addressOf } from "@civicsmith/ui-assets";
-import type { Attribute, Content, Listener, Phrase, Tip } from "./view.ts";
+import type { Attribute, Content, Element, Listener, Phrase, Tip } from "./view.ts";
 
 /** An element as the page is to hold it. */
 export type Drawn = {
@@ -21,8 +21,15 @@ export type Drawing = {
   readonly figure: (value: number) => string;
   readonly day: (value: string) => string;
   readonly moment: (at: string) => string;
+  /** The place this stands in, from the outermost: what tells its acts and folds from those of another. */
+  readonly place: string;
   /** What an act, a field, a table or a name is drawn as, as things stand. */
-  readonly made: (content: Extract<Content, { readonly is: "act" | "field" | "table" | "thing" }>) => Content;
+  readonly made: (
+    content: Extract<Content, { readonly is: "act" | "field" | "table" | "thing" }>,
+    place: string,
+  ) => Content;
+  /** A part or a fold, open or closed as the member left it. */
+  readonly folded: (element: Element, place: string) => Element;
 };
 
 type Lines = (readonly (Drawn | string)[])[];
@@ -46,7 +53,8 @@ function attributeOf(value: Attribute, drawing: Drawing): string | true | null {
   return typeof value === "object" ? textOf(drawEach(value.words, drawing, null)) : String(value);
 }
 
-function drawOne(content: Content, drawing: Drawing, within: Within): readonly (Drawn | string)[] {
+function drawOne(given: Content, drawing: Drawing, within: Within): readonly (Drawn | string)[] {
+  const content = given.is === "element" && given.tag === "details" ? drawing.folded(given, drawing.place) : given;
   switch (content.is) {
     case "said":
       return [drawing.say(content.said)];
@@ -62,13 +70,15 @@ function drawOne(content: Content, drawing: Drawing, within: Within): readonly (
       return content.drawn;
     case "several":
       return drawEach(content.parts, drawing, within);
+    case "placed":
+      return drawOne(content.content, { ...drawing, place: `${drawing.place}/${content.place}` }, within);
     case "narrow":
       return drawOne(drawing.phone ? content.phone : content.wide, drawing, within);
     case "act":
     case "field":
     case "table":
     case "thing":
-      return drawOne(drawing.made(content), drawing, within);
+      return drawOne(drawing.made(content, drawing.place), drawing, within);
     case "element":
       break;
   }
@@ -127,6 +137,8 @@ export const wordsAlone = (say: Drawing["say"], figure: Drawing["figure"] = Stri
   figure,
   day: (value) => value,
   moment: (at) => at,
+  place: "",
+  folded: (element) => element,
   made: ({ is }) => {
     throw new Error(`a frame holds no ${is}`);
   },

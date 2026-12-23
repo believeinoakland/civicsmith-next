@@ -1,6 +1,6 @@
 // Which screen an address opens, and the address a screen has.
 
-import type { Address, AnyScreen, Place } from "../contract.ts";
+import type { Address, AnyScreen, Landmark, Place } from "../contract.ts";
 import { type HeldScreen, heldScreen } from "./screen.ts";
 
 const SUBJECT = ":subject";
@@ -45,6 +45,18 @@ function matched(at: readonly string[], parts: readonly string[]): Address | nul
   return about;
 }
 
+const isNamed = (part: string | undefined): boolean => part === SUBJECT || part === WITHIN;
+/** How many of an address's parts are words of its own, by which one of two that match is chosen. */
+const own = (at: readonly string[]): number => at.filter((part) => !isNamed(part)).length;
+/** Whether some address would open either of two, with nothing to choose between them. */
+function clash(one: readonly string[], other: readonly string[]): boolean {
+  if (own(one) !== own(other)) return false;
+  const least = (at: readonly string[]): number => at.findLastIndex((part) => !isNamed(part)) + 1;
+  const from = Math.max(least(one), least(other));
+  if (from > Math.min(one.length, other.length)) return false;
+  return one.slice(0, from).every((part, at) => isNamed(part) || isNamed(other[at]) || part === other[at]);
+}
+
 export type Opened = { readonly screen: HeldScreen; readonly address: Address };
 
 /** The screens by their addresses, places and the kinds they open. */
@@ -52,6 +64,7 @@ export type ScreenMap = {
   readonly screens: readonly HeldScreen[];
   readonly open: (path: string) => Opened | null;
   readonly leading: (place: Place) => HeldScreen | null;
+  readonly landmark: (mark: Landmark) => HeldScreen | null;
   readonly opening: (kind: string) => HeldScreen | null;
 };
 
@@ -63,18 +76,19 @@ function once<K>(held: Map<K, HeldScreen>, key: K, screen: HeldScreen, what: str
 export function mapOf(given: readonly AnyScreen[]): ScreenMap {
   const screens = given.map(heldScreen);
   const ids = new Map<string, HeldScreen>();
-  const addresses = new Map<string, HeldScreen>();
   const places = new Map<Place, HeldScreen>();
+  const landmarks = new Map<Landmark, HeldScreen>();
   const kinds = new Map<string, HeldScreen>();
   for (const screen of screens) {
     once(ids, screen.id, screen, "the id");
-    once(addresses, screen.at.map((part) => (part.startsWith(":") ? ":" : part)).join("/"), screen, "the address");
+    const other = screens.find((one) => one !== screen && clash(one.at, screen.at));
+    if (other !== undefined) throw new Error(`two screens have the address ${screenAddress(screen.at)}`);
     if (screen.opensPlace === true && screen.place !== undefined) once(places, screen.place, screen, "the place");
+    if (screen.landmark !== undefined) once(landmarks, screen.landmark, screen, "the landmark");
     for (const kind of screen.opens ?? []) once(kinds, kind, screen, "the kind");
   }
   // Of two that match, the one with more words of its own is meant: `question/new` before `question/:subject`.
-  const own = ({ at }: HeldScreen): number => at.filter((part) => !part.startsWith(":")).length;
-  const tried = [...screens].sort((a, b) => own(b) - own(a));
+  const tried = [...screens].sort((a, b) => own(b.at) - own(a.at));
   return {
     screens,
     open(path) {
@@ -88,6 +102,7 @@ export function mapOf(given: readonly AnyScreen[]): ScreenMap {
       return null;
     },
     leading: (place) => places.get(place) ?? null,
+    landmark: (mark) => landmarks.get(mark) ?? null,
     opening: (kind) => kinds.get(kind) ?? null,
   };
 }

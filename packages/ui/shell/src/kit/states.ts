@@ -18,14 +18,8 @@ export const loading: View = made(
 export const empty = (word: Phrase = "screen.shell.nothing-here", next?: ViewPart): View =>
   made(element("div", { class: "cs-state", "data-state": "empty" }, [sayIt(word), ...parts(next)]));
 
-const unread = (...why: readonly Content[]): View =>
-  made(
-    element("p", { class: "cs-state", "data-state": "failed", role: "alert" }, [
-      sayIt("screen.shell.could-not-read"),
-      space,
-      ...why,
-    ]),
-  );
+const unread = (what: Phrase, ...why: readonly Content[]): View =>
+  made(element("p", { class: "cs-state", "data-state": "failed", role: "alert" }, [sayIt(what), space, ...why]));
 
 /** What is said of a code of the program's own door, and what to do then. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
@@ -40,10 +34,14 @@ const OF_THE_PROGRAM: Readonly<Record<ProgramCode, readonly [says: Phrase, next:
   failed: ["screen.shell.failed", "screen.shell.failed-next"],
 };
 
+/** Whether a code is one the program's door gives whoever asks: nothing was asked of a package, so it says nothing of the
+ *  caller. */
+export const isOfTheProgram = (code: string): boolean => Object.hasOwn(OF_THE_PROGRAM, code);
+
 /** What a refusal says to do next, and the items it names, after its sentence. */
 const said = (given: RefusalShown): { readonly says: Content; readonly rest: readonly Content[] } => {
   const { refusal, op, names } = given;
-  const own = Object.hasOwn(OF_THE_PROGRAM, refusal.code) ? OF_THE_PROGRAM[refusal.code as ProgramCode] : null;
+  const own = isOfTheProgram(refusal.code) ? OF_THE_PROGRAM[refusal.code as ProgramCode] : null;
   const words =
     own === null
       ? refusalWords({ code: refusal.code, op: op ?? null })
@@ -68,18 +66,24 @@ const said = (given: RefusalShown): { readonly says: Content; readonly rest: rea
   };
 };
 
+/** Says that something could not be read, what it was, and why. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export const couldNotRead = (
+  what: Phrase,
+  reading: Extract<Reading<unknown>, { readonly is: "refused" | "unreached" }>,
+): View => {
+  if (reading.is === "unreached") return unread(what, sayIt("screen.shell.no-answer"));
+  const { says, rest } = said({ refusal: reading.refusal, op: reading.op });
+  return unread(what, says, ...rest);
+};
+
 export const state = <T>(
   reading: Reading<T>,
   draw: (value: T) => ViewPart,
   options: { readonly none?: (value: T) => boolean; readonly empty?: View } = {},
 ): View => {
   if (reading.is === "waiting") return loading;
-  if (reading.is === "unreached") return unread(sayIt("screen.shell.no-answer"));
-  if (reading.is === "refused") {
-    const { says, rest } = said({ refusal: reading.refusal, op: reading.op });
-    return unread(says, ...rest);
-  }
+  if (reading.is !== "read") return couldNotRead("screen.shell.could-not-read", reading);
   if (options.none?.(reading.value) === true) return options.empty ?? empty();
   return made({ is: "several", parts: parts(draw(reading.value)) });
 };

@@ -297,7 +297,8 @@
   font: 600 var(--t-lg) / 1.2 var(--f-serif);
 }
 .cs-mast .grp img,
-.cs-mast .logo {
+.cs-mast .logo,
+.cs-pubhead .logo {
   height: 24px;
   width: auto;
 }

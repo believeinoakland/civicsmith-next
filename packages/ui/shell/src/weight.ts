@@ -46,11 +46,31 @@ export const heldOnPhone = (op: Pick<OpDescription, "weight">, larger: boolean):
 const NOT_THEIRS: ReadonlySet<string> = new Set([
   "capability_missing",
   "class_refused",
+  "not_a_contributor",
   "not_a_participant",
   "not_a_session",
   "not_an_administrator",
   "not_an_owner",
+  "not_its_author",
   "not_joined",
+  "not_joined_participant",
+  "not_the_asker",
+  "not_the_author",
+  "not_the_bringer",
+  "not_the_capturer",
+  "not_the_filer",
+  "not_the_founder",
+  "not_the_holder",
+  "not_the_placer",
+  "not_your_aspiration",
+  "not_your_contribution",
+  "not_your_word",
+  "not_yours",
   "session_required",
 ]);
+
+/** Whether an op may be a step of another act: one with no rung, nothing felt outside and nothing beyond undoing. */
+// canon:t6q5xx — Friction is as low as it can be, and rises with the rung
+export const mayBeStep = ({ weight }: Pick<OpDescription, "weight">): boolean =>
+  weight === null || (weight.rung === null && !weight.neverUndone && !weight.effectOutside);
 export const notTheirs = (code: string): boolean => NOT_THEIRS.has(code);

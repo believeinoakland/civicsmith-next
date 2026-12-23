@@ -1858,6 +1858,12 @@ div > .cs-part:last-child {
     border-bottom: 0;
     background: var(--c-surface);
   }
+  :root:root .mk-rows tr.mk-r[data-pickless] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root:root .mk-gapbtn .cs-gap {
+    white-space: normal;
+  }
   :root:root .mk-rows tr.mk-r td {
     display: block;
     padding: 0;

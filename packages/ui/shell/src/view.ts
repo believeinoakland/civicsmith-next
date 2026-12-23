@@ -1,8 +1,8 @@
 // What a view is made of, before it is drawn: words by their keys, what people wrote, and the elements around them. The
-// kit makes these and `resolve.ts` turns them into what the page holds. A screen only ever holds them opaquely.
+// kit makes these and `drawn.ts` turns them into what the page holds. A screen only ever holds them opaquely.
 
 import type { Said, WordKey } from "@civicsmith/edge-words";
-import type { OpDescription, WouldRefuse } from "@civicsmith/kernel-ops";
+import type { OpDescription } from "@civicsmith/kernel-ops";
 import type { IconName } from "@civicsmith/ui-assets";
 import type { ActOptions, FieldOptions, TableOptions, View, ViewPart } from "../contract.ts";
 import type { Drawn } from "./drawn.ts";
@@ -45,15 +45,21 @@ export type Content =
   | { readonly is: "thing"; readonly kind: string; readonly id: string; readonly name: Content; readonly card: Tip }
   | { readonly is: "narrow"; readonly wide: Content; readonly phone: Content }
   | { readonly is: "several"; readonly parts: readonly Content[] }
+  /** What stands in a place that has a name, such as a row, by which its acts are told from those of the next. */
+  | { readonly is: "placed"; readonly place: string; readonly content: Content }
   | { readonly is: "drawn"; readonly drawn: readonly (Drawn | string)[] }
   | Element;
 
-/** The acts the program offers the caller, by op name; what the acts on an object need, or `null` while it is not known. */
+/** The acts the program offers the caller, by op name. */
 export type Offers = ReadonlyMap<string, OpDescription>;
-export type Needs = ReadonlyMap<string, readonly WouldRefuse<string>[]>;
 
 export const several = (...parts: readonly Content[]): Content => ({ is: "several", parts });
 export const nothing: Content = several();
+export const placed = (place: string, ...given: readonly Content[]): Content => ({
+  is: "placed",
+  place,
+  content: several(...given),
+});
 export const sayIt = (said: Phrase): Content => ({ is: "said", said });
 
 export const element = (
@@ -92,3 +98,47 @@ export const parts = (given: ViewPart | undefined): readonly Content[] =>
     : Array.isArray(given)
       ? (given as readonly ViewPart[]).flatMap(parts)
       : [contentOf(given as View)];
+
+/** Whether a part of a view, though it is there, says nothing to a person. */
+export function saysNothing(content: Content): boolean {
+  switch (content.is) {
+    case "text":
+      return content.text.trim() === "";
+    case "several":
+      return content.parts.every(saysNothing);
+    case "placed":
+      return saysNothing(content.content);
+    case "narrow":
+      return saysNothing(content.wide) || saysNothing(content.phone);
+    case "element":
+      return content.children.every(saysNothing);
+    default:
+      return false;
+  }
+}
+
+type NamedThing = Extract<Content, { readonly is: "thing" }>;
+/** Takes what is to stand inside a button, and returns it with each name in it as words alone, since a link can't stand
+ *  there; and the names themselves, to be put where they can lead. */
+// canon:7nyfjr — A heading that names a thing explains that thing first; one element carries one explanation
+export function unlinked(content: Content): { readonly words: Content; readonly things: readonly NamedThing[] } {
+  const things: NamedThing[] = [];
+  const words = (one: Content): Content => {
+    switch (one.is) {
+      case "thing":
+        things.push(one);
+        return one.name;
+      case "several":
+        return { ...one, parts: one.parts.map(words) };
+      case "placed":
+        return { ...one, content: words(one.content) };
+      case "narrow":
+        return { ...one, wide: words(one.wide), phone: words(one.phone) };
+      case "element":
+        return { ...one, children: one.children.map(words) };
+      default:
+        return one;
+    }
+  };
+  return { words: words(content), things };
+}

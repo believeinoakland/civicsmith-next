@@ -4,20 +4,49 @@ import { say, type Translated } from "@civicsmith/edge-words";
 import type { MemberFacts, ownFacts } from "@civicsmith/kernel-authority";
 import type { signIn, signOut } from "@civicsmith/kernel-credentials";
 import type { OpDescription } from "@civicsmith/kernel-ops";
-import type { Address, Ask, Browser, Interface, InterfaceParts, RefusalCame, TeamShown } from "../contract.ts";
+import type {
+  Address,
+  Ask,
+  Browser,
+  Interface,
+  InterfaceParts,
+  Liking,
+  Reading,
+  RefusalCame,
+  TeamShown,
+} from "../contract.ts";
 import { mapOf, type Opened, screenAddress } from "./address.ts";
 import { Device, DOCK, SAID } from "./device.ts";
 import { type Drawing, draw, textOf, wordsAlone } from "./drawn.ts";
 import { type FrameState, framed, lockedOver, type Panelled } from "./frame.ts";
 import { Instance, type Surroundings } from "./instance.ts";
-import { empty, loading, refusal } from "./kit/states.ts";
+import { couldNotRead, empty, loading, refusal } from "./kit/states.ts";
 import { ROOT, TIP_BOX } from "./page.ts";
 import { patch } from "./patch.ts";
-import { type Came, held, opRef, program as programAt, readingOf, saysSessionOver } from "./reach.ts";
+import {
+  type Came,
+  held,
+  onlyReads,
+  opRef,
+  program as programAt,
+  RETRIED,
+  readingOf,
+  saysSessionOver,
+  wasHeard,
+} from "./reach.ts";
 import { heldScreen } from "./screen.ts";
 import { term } from "./term.ts";
 import { explain } from "./tips.ts";
-import { type Content, contentOf, element, type Offers, type Phrase, sayIt, several } from "./view.ts";
+import {
+  type Content,
+  contentOf,
+  type Element as Drawn,
+  element,
+  type Offers,
+  type Phrase,
+  sayIt,
+  several,
+} from "./view.ts";
 
 /** The ops the shell itself asks, by their owners' types. */
 export const SHELL_OPS = {
@@ -34,16 +63,27 @@ const AWAY = { own: 30 * MINUTE, shared: 15 * MINUTE } as const;
 const GONE = 12 * HOUR;
 /** How often it is looked at whether the member is away; and the least time between two notes that they are not. */
 const LOOKED = 10 * SECOND;
-/** How often what is kept fresh is asked again, and what was not answered. */
+/** How often what is kept fresh is asked again. */
 const FRESH = 45 * SECOND;
-const RETRIED = 30 * SECOND;
 /** When a member is asked whether to keep explanations as they are. */
 // canon:6214yv — Two levels of explanation: marks and names always, and guidance
 const MONTH = 30 * 24 * HOUR;
 const PHONE = "(max-width: 760px)";
 
-const RETURN_TO = "civicsmith:return";
 type Said = { readonly said?: unknown };
+type Unread = Extract<Reading<unknown>, { readonly is: "refused" | "unreached" }>;
+
+/** The member is away and the page is locked: for whom, and since when; whether the page as it was is kept, or was
+ *  closed meanwhile; what is known of their session; and the password being given. */
+type Away = {
+  readonly member: string;
+  readonly since: number;
+  readonly kept: boolean;
+  session: "ended" | "standing" | "asked";
+  password: string;
+  busy: boolean;
+  refused: RefusalCame | "unanswered" | null;
+};
 
 export async function startInterface(browser: Browser, parts: InterfaceParts): Promise<Interface> {
   const running = new Running(browser, parts);
@@ -78,10 +118,12 @@ class Running {
   #onScreen: (screen: string) => void = () => {};
   #onAct: (op: string, answered: boolean) => void = () => {};
   #words: Translated | null = null;
-  #unreached = false;
+  /** Why who is here is not known: the program was not reached, or could not say. */
+  #unknown: Unread | null = null;
   #begun = false;
-  #away: { since: number; password: string; busy: boolean; refused: RefusalCame | "unanswered" | null } | null = null;
+  #away: Away | null = null;
   #retrying = false;
+  #askingWho = false;
   #drawing = false;
   #noted = 0;
   #sounds: AudioContext | null = null;
@@ -200,27 +242,46 @@ class Running {
       this.#program.ask({ to: "op", op: SHELL_OPS.ownFacts.name, args: {} }),
     ]);
     if (this.#ended) return;
-    this.#unreached = offered.is === "unreached" || facts.is === "unreached";
-    if (this.#unreached) {
-      this.#later(() => void this.#whoIsHere().then(() => this.#open()), RETRIED);
-      return;
-    }
-    if (facts.is === "refused" && saysSessionOver(facts.refusal.code) && !tried) return this.#whoIsHere(true);
-    this.#begun = true;
-    this.#offers =
-      offered.is === "read" && Array.isArray(offered.value)
-        ? new Map((offered.value as readonly OpDescription[]).map((op) => [op.name as string, op]))
-        : new Map();
+    const over = [offered, facts].some((came) => came.is === "refused" && saysSessionOver(came.refusal.code));
+    if (over && !tried) return this.#whoIsHere(true);
+    // A program that can't say who is asking has not said that nobody is.
+    // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+    if (!wasHeard(facts)) return this.#askWhoLater(facts);
+    if (!wasHeard(offered)) return this.#askWhoLater(offered);
+    this.#unknown = null;
+    const ops =
+      offered.is === "read" && Array.isArray(offered.value) ? (offered.value as readonly OpDescription[]) : [];
+    this.#offers = new Map(ops.map((op) => [op.name as string, op]));
     this.#me = facts.is === "read" ? (facts.value as MemberFacts) : null;
-    if (this.#me !== null && this.#isAway()) {
-      // The page was opened again after its member had been away too long.
-      await this.#signOutThere();
-      this.#me = null;
-      this.#offers = null;
-      return this.#whoIsHere();
-    }
+    if (this.#me !== null && this.#isAway()) return this.#foundAway(this.#me.member);
+    this.#begun = true;
     if (this.#me !== null) this.#active(true);
     this.#frameAsks();
+  }
+
+  /** The page was opened again after its member had been away too long: their session is ended before anything of theirs
+   *  is read, and on their own device the page is locked for them. */
+  async #foundAway(member: string): Promise<void> {
+    this.#me = null;
+    this.#offers = null;
+    if (this.#device.get("kind") === "own") this.#noteLocked(member, this.#device.get("active") + AWAY.own);
+    const came = await this.#signOutThere();
+    if (this.#ended) return;
+    if (!wasHeard(came)) return this.#askWhoLater(came);
+    this.#device.set("active", 0);
+    return this.#whoIsHere();
+  }
+
+  /** Says that it is not known who is here, and asks again after a while. */
+  #askWhoLater(came: Came): void {
+    this.#unknown = came.is === "refused" ? { is: "refused", refusal: came.refusal, op: null } : { is: "unreached" };
+    this.#redraw();
+    if (this.#askingWho) return;
+    this.#askingWho = true;
+    this.#later(() => {
+      this.#askingWho = false;
+      if (this.#away === null) void this.#whoIsHere().then(() => this.#open());
+    }, RETRIED);
   }
 
   /** Asks what the frame shows on every screen. */
@@ -236,10 +297,22 @@ class Running {
     if (assistant !== null)
       this.#panels.assistant ??= this.#instance({ screen: heldScreen(assistant.screen), address: nowhere });
     if (guide !== null) this.#panels.guide ??= this.#instance({ screen: heldScreen(guide.screen), address: nowhere });
+    this.#standPanels();
+  }
+
+  /** Tells the dock's panels which screen they stand beside. */
+  // canon:5em39g — The assistant is docked beside the screen it serves, and some of the work always stays visible
+  #standPanels(): void {
+    for (const panel of [this.#panels.assistant, this.#panels.guide]) {
+      if (panel === null) continue;
+      panel.beside = this.#here?.screen.id ?? null;
+      panel.address = this.#here?.address ?? { subject: null, within: null };
+    }
   }
 
   async #learn(name: string, ask: Ask<unknown>): Promise<void> {
     const asked = held(ask);
+    onlyReads(asked, this.#offers);
     const reading = readingOf(asked, await this.#program.ask(asked.request), this.#offers ?? new Map());
     if (this.#ended || reading.is !== "read") return;
     this.#known.set(name, reading.value);
@@ -253,6 +326,7 @@ class Running {
     this.#assistantOpen = false;
     this.#guideShown = false;
     this.#away = null;
+    this.#tips.close();
     for (const name of ["open", "assistant"]) this.#known.delete(name);
     this.#here?.end();
     this.#here = null;
@@ -261,9 +335,14 @@ class Running {
     this.#panels = { assistant: null, guide: null };
   }
 
-  /** The session is over: nothing of the member's stays in the page, and they come back to where they were. */
+  /** The session is over: nothing of the member's stays in the page, and they come back to where they were. A page that is
+   *  locked already holds nothing to take away, and is kept for its password. */
   async #over(): Promise<void> {
-    if (this.#me !== null) this.#keepReturn();
+    if (this.#away !== null) return;
+    if (this.#me !== null) this.#device.returnsTo = this.#window.location.pathname;
+    await this.#startAgain();
+  }
+  async #startAgain(): Promise<void> {
     this.#forget();
     this.#redraw();
     await this.#whoIsHere();
@@ -276,22 +355,15 @@ class Running {
   async #signOut(): Promise<void> {
     const came = await this.#signOutThere();
     // Said as it is: a session that could not be ended still stands, so the member is not shown as signed out.
-    if (came.is === "unreached") {
-      this.#unreached = true;
-      this.#later(() => void this.#whoIsHere().then(() => this.#open()), RETRIED);
-      return this.#redraw();
-    }
-    this.#device.tell("out", this.#browser.now());
-    this.#window.sessionStorage.removeItem(RETURN_TO);
-    this.#forget();
-    this.#replace("/");
-    await this.#whoIsHere();
-    this.#open();
+    if (!wasHeard(came)) return this.#askWhoLater(came);
+    await this.#leave();
   }
 
   async #signedIn(device: "own_device" | "shared_device"): Promise<void> {
     this.#device.set("kind", device === "own_device" ? "own" : "shared");
-    this.#active(true);
+    // Noted before it is known who they are: whoever was here last may have been away for long.
+    this.#device.set("active", this.#browser.now());
+    this.#noteUnlocked();
     this.#device.tell("back", this.#browser.now());
     this.#forget();
     await this.#whoIsHere();
@@ -299,12 +371,9 @@ class Running {
     this.#open();
   }
 
-  #keepReturn(): void {
-    this.#window.sessionStorage.setItem(RETURN_TO, this.#window.location.pathname);
-  }
   #takeReturn(): string {
-    const kept = this.#window.sessionStorage.getItem(RETURN_TO);
-    this.#window.sessionStorage.removeItem(RETURN_TO);
+    const kept = this.#device.returnsTo;
+    this.#device.returnsTo = null;
     return kept !== null && this.#map.open(kept) !== null ? kept : "/";
   }
 
@@ -322,36 +391,79 @@ class Running {
     return last > 0 && this.#browser.now() - last >= AWAY[this.#device.get("kind")];
   }
 
+  /** The lock is noted on a member's own device, so that a page opened anew finds it locked. */
+  // canon:cagrsg — Your team's page
+  #noteLocked(member: string, since: number): void {
+    this.#device.set("lockedFor", member);
+    this.#device.set("lockedSince", since);
+  }
+  #noteUnlocked(): void {
+    this.#device.set("lockedFor", "");
+    this.#device.set("lockedSince", 0);
+  }
+
   #lookAway(): void {
     if (this.#away !== null) {
       if (this.#browser.now() - this.#away.since >= GONE) void this.#leave();
       return;
     }
-    if (this.#me === null || !this.#isAway()) return;
+    if (this.#me === null || this.#unknown !== null || !this.#isAway()) return;
     if (this.#device.get("kind") === "shared") return void this.#signOut();
-    this.#lock();
-    void this.#signOutThere();
+    this.#noteLocked(this.#me.member, this.#browser.now());
+    this.#lock(this.#me.member);
     this.#device.tell("away", this.#browser.now());
+    if (this.#away !== null) void this.#endSession(this.#away);
   }
   /** Takes the screen away and keeps what stood on it in the page's memory, passwords left out. */
-  #lock(): void {
+  #lock(member: string): void {
     for (const one of [this.#here, this.#panels.assistant, this.#panels.guide]) {
       one?.given.forgetSecrets();
       one?.acts.forgetSecrets();
     }
     this.#menuOpen = false;
     this.#tips.close();
-    this.#away = { since: this.#browser.now(), password: "", busy: false, refused: null };
+    this.#away = {
+      member,
+      since: this.#browser.now(),
+      kept: true,
+      session: "asked",
+      password: "",
+      busy: false,
+      refused: null,
+    };
     this.#redraw();
+  }
+  /** Ends the session of a page that was locked, and tries again for as long as it can't be. */
+  async #endSession(away: Away): Promise<void> {
+    const came = await this.#signOutThere();
+    if (this.#away !== away) return;
+    away.session = wasHeard(came) ? "ended" : "standing";
+    this.#redraw();
+    if (away.session === "standing")
+      this.#later(() => {
+        if (this.#away === away && !away.busy) void this.#endSession(away);
+      }, RETRIED);
+  }
+  /** Locks a page opened while its member's own device is locked, since nobody but them may go on. */
+  #lockedMeanwhile(): boolean {
+    const [member, since] = [this.#device.get("lockedFor"), this.#device.get("lockedSince")];
+    if (member === "" || this.#device.get("kind") !== "own") return false;
+    if (this.#browser.now() - since >= GONE) {
+      this.#noteUnlocked();
+      return false;
+    }
+    this.#away = { member, since, kept: false, session: "ended", password: "", busy: false, refused: null };
+    this.#redraw();
+    return true;
   }
   async #unlock(): Promise<void> {
     const away = this.#away;
-    if (away === null || away.busy || this.#me === null) return;
+    if (away === null || away.busy) return;
     away.busy = true;
     this.#redraw();
     const came = await this.#program.send(
       SHELL_OPS.signIn.name,
-      { handle: this.#me.member, password: away.password },
+      { handle: away.member, password: away.password },
       null,
     );
     if (this.#away !== away) return;
@@ -359,10 +471,14 @@ class Running {
     away.password = "";
     if (came.is !== "read") {
       away.refused = came.is === "refused" ? came.refusal : "unanswered";
+      if (away.session === "standing") void this.#endSession(away);
       return this.#redraw();
     }
+    this.#noteUnlocked();
+    this.#device.set("active", this.#browser.now());
     this.#device.tell("back", this.#browser.now());
-    this.#back();
+    if (away.kept) this.#back();
+    else await this.#startAgain();
   }
   #back(): void {
     this.#away = null;
@@ -371,7 +487,8 @@ class Running {
     this.#redraw();
   }
   async #leave(): Promise<void> {
-    this.#window.sessionStorage.removeItem(RETURN_TO);
+    this.#device.returnsTo = null;
+    this.#noteUnlocked();
     this.#device.tell("out", this.#browser.now());
     this.#forget();
     this.#replace("/");
@@ -382,23 +499,24 @@ class Running {
 
   #toldByAnother(event: StorageEvent): void {
     if (event.key === null || event.newValue === null) return;
-    if (event.key !== SAID) return this.#dress();
+    if (event.key !== SAID) return void this.#readWords().then(() => this.#dress());
     let told: Said = {};
     try {
       told = JSON.parse(event.newValue) as Said;
     } catch {
       return;
     }
-    if (told.said === "away" && this.#me !== null && this.#away === null) this.#lock();
+    if (told.said === "away" && this.#me !== null && this.#away === null) this.#lock(this.#me.member);
     if (told.said === "back" && this.#away !== null) {
       // Whoever signed in elsewhere may be somebody else: what stands here is shown only to the member it was drawn for.
-      const before = this.#me?.member;
+      const { member: before, kept } = this.#away;
       void this.#program.ask({ to: "op", op: SHELL_OPS.ownFacts.name, args: {} }).then((came) => {
         if (this.#ended || this.#away === null) return;
-        if (came.is === "read" && (came.value as MemberFacts).member === before) this.#back();
-        else void this.#over();
+        if (came.is === "read" && (came.value as MemberFacts).member === before && kept) this.#back();
+        else void this.#startAgain();
       });
-    } else if (told.said === "back" || told.said === "out") void this.#over();
+    } else if (told.said === "out") void this.#startAgain();
+    else if (told.said === "back") void this.#over();
   }
 
   // ---- addresses ----
@@ -419,6 +537,13 @@ class Running {
       redraw: () => this.#redraw(),
       go: (to) => this.go(to),
       print: () => this.#window.print(),
+      liking: () => ({
+        theme: this.#device.get("theme"),
+        pace: this.#device.get("pace"),
+        sounds: this.#device.get("sounds"),
+        language: this.#device.get("language"),
+      }),
+      choose: (some) => this.#choose(some),
       sessionOver: () => void this.#over(),
       again: () => this.#askAgain(),
       acting: {
@@ -441,13 +566,14 @@ class Running {
   }
 
   #open(): void {
-    if (this.#ended || !this.#begun || this.#away !== null) return this.#redraw();
+    if (this.#ended || !this.#begun || this.#away !== null || this.#unknown !== null) return this.#redraw();
     const path = this.#window.location.pathname;
     const home = this.#map.leading("home");
     if (path === "/" && this.#me !== null && home !== null) this.#replace(`/${home.at.join("/")}`);
     let opened = this.#map.open(this.#window.location.pathname);
+    if (this.#me === null && (path === "/" || opened?.screen.frame === "working") && this.#lockedMeanwhile()) return;
     if (opened !== null && opened.screen.frame === "working" && this.#me === null) {
-      this.#keepReturn();
+      this.#device.returnsTo = this.#window.location.pathname;
       this.#replace("/");
       opened = this.#map.open("/");
     }
@@ -456,6 +582,7 @@ class Running {
     this.#path = now;
     this.#here?.end();
     this.#here = opened === null ? null : this.#instance(opened);
+    this.#standPanels();
     this.#menuOpen = false;
     this.#ring = null;
     this.#tips.close();
@@ -510,6 +637,8 @@ class Running {
     this.#retrying = true;
     this.#later(() => {
       this.#retrying = false;
+      // Nothing is asked for a locked page: its session is over, and all of it is asked anew once it is brought back.
+      if (this.#away !== null) return;
       for (const one of [this.#here, this.#panels.assistant, this.#panels.guide]) one?.refresh("unanswered");
     }, RETRIED);
   }
@@ -529,13 +658,25 @@ class Running {
     this.#device.set("paceAsked", true);
     this.#redraw();
   }
+  /** Changes what the member likes, on this device and in its other tabs. */
+  #choose(some: Partial<Liking>): void {
+    if (some.theme !== undefined) this.#device.set("theme", some.theme);
+    if (some.pace !== undefined) this.#setPace(some.pace);
+    if (some.sounds !== undefined) this.#device.set("sounds", some.sounds);
+    this.#dress();
+    if (some.language === undefined || some.language === this.#device.get("language")) return;
+    this.#device.set("language", some.language);
+    void this.#readWords().then(() => this.#redraw());
+  }
   async #readWords(): Promise<void> {
     const language = this.#device.get("language");
-    if (language === "en" || this.#parts.language === null) return;
-    const words = await this.#parts.language(language).catch(() => null);
-    if (words === null || this.#ended) return;
-    this.#window.document.documentElement.lang = language;
-    this.#words = (key) => (Object.hasOwn(words, key) ? (words[key] ?? null) : null);
+    const words =
+      language === "en" || this.#parts.language === null
+        ? null
+        : await this.#parts.language(language).catch(() => null);
+    if (this.#ended || language !== this.#device.get("language")) return;
+    this.#window.document.documentElement.lang = words === null ? "en" : language;
+    this.#words = words === null ? null : (key) => (Object.hasOwn(words, key) ? (words[key] ?? null) : null);
   }
 
   // canon:4v1g1z — Sounds are each member's own choice and are off to start
@@ -601,10 +742,12 @@ class Running {
           : when.toLocaleDateString(this.#language, { dateStyle: "long", timeZone: "UTC" });
       },
       moment: this.#moment,
-      made: (content) => {
+      place: "",
+      folded: (element, place) => this.#folded(instance, element, place),
+      made: (content, place) => {
         switch (content.is) {
           case "act":
-            return this.#ringing(content.op, instance.acts.draw(content.op, content.options));
+            return this.#ringing(content.op, instance.acts.draw(content.op, content.options, place));
           case "field":
             return instance.given.field(content.options);
           case "table":
@@ -651,6 +794,8 @@ class Running {
   #drawNow(): void {
     if (this.#ended) return;
     const { document } = this.#window;
+    const was = document.activeElement;
+    const kept = was !== null && was !== this.#root && this.#root.contains(was) ? ancestry(was) : null;
     // What an instance made of its view is drawn with that instance's own acts and fields, inside the one frame.
     const inner = (
       instance: Instance | null,
@@ -659,21 +804,22 @@ class Running {
       const view = instance.view;
       return { content: this.#settledIn(instance, instance.draw(view)), view };
     };
-    if (this.#away !== null && this.#me !== null) {
-      patch(document, this.#root, draw(this.#lockedContent(this.#me.member), wordsAlone(this.#say)));
-      this.#focusFirst();
+    if (this.#away !== null) {
+      patch(document, this.#root, draw(this.#lockedContent(this.#away), wordsAlone(this.#say)));
+      this.#focus(kept);
       return;
     }
     const here = this.#here;
     const { content, view } = inner(here);
     const screen = here?.screen ?? null;
-    const body = this.#unreached
-      ? element("p", { class: "cs-state", "data-state": "failed", role: "alert" }, [sayIt("screen.shell.no-answer")])
-      : !this.#begun
-        ? contentOf(loading)
-        : here === null
-          ? this.#nothingThere()
-          : content;
+    const body =
+      this.#unknown !== null
+        ? contentOf(couldNotRead("screen.shell.could-not-read", this.#unknown))
+        : !this.#begun
+          ? contentOf(loading)
+          : here === null
+            ? this.#nothingThere()
+            : content;
     const title = screen === null ? null : sayIt(screen.title);
     const panel = this.#panel(inner);
     const state: FrameState = {
@@ -683,6 +829,8 @@ class Running {
       me: this.#me,
       team: (this.#known.get("team") as TeamShown | undefined) ?? null,
       place: screen?.place ?? null,
+      leads: screen?.opensPlace === true,
+      landmark: screen?.landmark ?? null,
       path: view === null ? [] : (screen?.path?.(view) ?? []),
       title,
       band: view === null ? null : (screen?.band?.(view) ?? null),
@@ -692,9 +840,9 @@ class Running {
         const leading = this.#map.leading(place);
         return leading === null ? null : screenAddress(leading.at);
       },
-      screenAddress: (id) => {
-        const found = this.#map.screens.find((one) => one.id === id);
-        return found === undefined ? null : screenAddress(found.at);
+      landmarkAddress: (mark) => {
+        const found = this.#map.landmark(mark);
+        return found === null ? null : screenAddress(found.at);
       },
       assistant: this.#known.get("assistant") === true ? { open: this.#assistantOpen } : null,
       panel,
@@ -744,31 +892,35 @@ class Running {
         : team === null
           ? named
           : this.#say({ key: "screen.shell.tab-title", values: { screen: named, team } });
-    this.#focusFirst();
+    here?.given.settle(this.#root.querySelector("main") ?? this.#root, this.#window);
+    const dock = this.#root.querySelector<HTMLElement>(".cs-dock");
+    if (dock !== null)
+      this.#panels[dock.dataset.panel === "guide" ? "guide" : "assistant"]?.given.settle(dock, this.#window);
+    this.#focus(kept);
   }
 
   /** Draws what belongs to an instance (its acts, fields, tables and names) into what the frame then holds. */
   #settledIn(instance: Instance, content: Content): Content {
-    return { is: "drawn", drawn: draw(this.#folded(instance, content), this.#draws(instance)) };
+    return { is: "drawn", drawn: draw(content, this.#draws(instance)) };
   }
-  /** A fold that stands open on a first visit, for as long as this visit lasts. */
+  /** A part or a fold, open or closed as the member left it; one that frames a screen stands open on a first visit. */
   // canon:0ggwx5 — An explanation that frames a screen folds to one line
-  #folded(instance: Instance, content: Content): Content {
-    if (content.is === "several") return { ...content, parts: content.parts.map((one) => this.#folded(instance, one)) };
-    if (content.is !== "element") return content;
-    const children = content.children.map((one) => this.#folded(instance, one));
-    const name = content.attributes["data-first-visit"];
-    if (typeof name !== "string") return { ...content, children };
-    const id = `${instance.screen.id}.${name}`;
-    let open = instance.folds.get(id);
+  #folded(instance: Instance, content: Drawn, place: string): Drawn {
+    const { "data-first-visit": name, ...attributes } = content.attributes;
+    const kept = `${place}/${content.key ?? ""}`;
+    let open = instance.folds.get(kept);
     if (open === undefined) {
-      const seen = this.#device.get("folds");
-      open = !seen.includes(id) && this.#device.get("pace") !== "longer";
-      instance.folds.set(id, open);
-      if (!seen.includes(id)) this.#device.set("folds", [...seen, id]);
+      open = attributes["data-opens"] === true;
+      if (typeof name === "string") {
+        const id = `${instance.screen.id}.${name}`;
+        const seen = this.#device.get("folds");
+        open = !seen.includes(id) && this.#device.get("pace") !== "longer";
+        if (!seen.includes(id)) this.#device.set("folds", [...seen, id]);
+      }
+      instance.folds.set(kept, open);
     }
-    const { "data-first-visit": _, ...attributes } = content.attributes;
-    return { ...content, attributes: { ...attributes, "data-opens": open }, children };
+    const toggle = (_: Event, at: HTMLElement): void => void instance.folds.set(kept, (at as HTMLDetailsElement).open);
+    return { ...content, attributes: { ...attributes, "data-opens": open }, on: { ...content.on, toggle } };
   }
 
   #set(change: () => void): void {
@@ -796,34 +948,57 @@ class Running {
     );
   }
 
-  #lockedContent(handle: string): Content {
-    const away = this.#away;
-    const refused = away?.refused ?? null;
+  #lockedContent(away: Away): Content {
+    const { refused } = away;
     return lockedOver({
-      handle,
-      busy: away?.busy === true,
+      handle: away.member,
+      kept: away.kept,
+      session: away.session,
+      busy: away.busy,
       refused:
         refused === null
           ? null
           : refused === "unanswered"
             ? element("p", { class: "cs-state", "data-state": "failed", role: "alert" }, [
-                sayIt("screen.shell.no-answer"),
+                sayIt("screen.shell.act-unanswered"),
               ])
             : contentOf(refusal({ refusal: refused, op: null })),
       typed: (_, field) => {
-        if (away !== null) away.password = (field as HTMLInputElement).value;
+        away.password = (field as HTMLInputElement).value;
       },
       unlock: () => void this.#unlock(),
       leave: () => void this.#leave(),
     });
   }
 
-  /** Puts the member in the first field of what has just opened, once. */
-  #focusFirst(): void {
+  /** Puts the member in the first field of what has just opened, once; else, where what held the keyboard's focus was
+   *  taken away, at what it had been opened from, or as near as anything still stands. */
+  // canon:n7xh77 — Every member screen, and the published case as page, print and file, meets WCAG 2.2 at level AA
+  #focus(kept: readonly Element[] | null): void {
     const { document } = this.#window;
-    const first = this.#root.querySelector<HTMLElement>("[data-first]");
-    if (first === null || this.#entered.has(first)) return;
-    this.#entered.add(first);
-    if (first !== document.activeElement) first.focus();
+    const opened = [...this.#root.querySelectorAll<HTMLElement>("[data-first]")].filter(
+      (one) => !this.#entered.has(one),
+    );
+    for (const one of opened) this.#entered.add(one);
+    if (opened[0] !== undefined) {
+      if (opened[0] !== document.activeElement) opened[0].focus();
+      return;
+    }
+    if (kept === null || this.#away !== null) return;
+    const [was, ...around] = kept;
+    const at = document.activeElement;
+    if (at !== null && at !== document.body && !(at === was && at.matches(":disabled"))) return;
+    const holder = around.find((one) => one.isConnected && one.matches(HOLDERS));
+    const home = holder?.querySelector<HTMLElement>("[data-home]:not(:disabled)");
+    (home ?? this.#root.querySelector<HTMLElement>("main"))?.focus({ preventScroll: true });
   }
+}
+
+/** What opens and closes something of its own, and holds the control that did, marked `data-home`. */
+const HOLDERS = ".mk-actwrap, .mk-menuwrap, .cs-field";
+/** An element and all it stands in, from the inside out. */
+function ancestry(element: Element): readonly Element[] {
+  const all: Element[] = [];
+  for (let one: Element | null = element; one !== null; one = one.parentElement) all.push(one);
+  return all;
 }

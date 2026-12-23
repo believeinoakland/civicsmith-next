@@ -26,6 +26,8 @@ function see(content: Content, seen: Seen): void {
       return;
     case "several":
       return all(content.parts);
+    case "placed":
+      return see(content.content, seen);
     case "narrow":
       return see(content.wide, seen);
     case "thing":
@@ -49,7 +51,7 @@ function see(content: Content, seen: Seen): void {
       for (const { heading, means } of columns)
         seen.keys.push(...keysOf(heading), ...(means === undefined ? [] : keysOf(means)));
       for (const row of rows) {
-        for (const { cell } of columns) all(parts(cell(row)));
+        for (const { cell, undetermined } of columns) all([...parts(cell(row)), ...parts(undetermined?.(row))]);
         all(parts(panel?.(row)));
       }
       if (hold !== undefined) all([...parts(hold.until), ...parts(hold.changed), ...parts(hold.acts([]))]);

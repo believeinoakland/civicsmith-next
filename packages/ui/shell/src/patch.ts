@@ -2,6 +2,7 @@
 // what they opened stay as they are.
 
 import type { Drawn } from "./drawn.ts";
+import { TIP_BOX } from "./page.ts";
 import type { Listener } from "./view.ts";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -12,6 +13,7 @@ type Held = {
   on: Readonly<Record<string, Listener>>;
   readonly bound: Set<string>;
   tip: Drawn["tip"];
+  described: string | null;
 };
 const HELD = new WeakMap<Element, Held>();
 
@@ -20,6 +22,15 @@ export const tipOf = (element: Element): Drawn["tip"] => HELD.get(element)?.tip 
 
 /** Attributes that say how an element begins, and are the member's from then on. */
 const BEGINS = new Set(["data-opens"]);
+
+const DESCRIBED = "aria-describedby";
+/** Says by what an element is described: what it was drawn with, and the box of explanations while that stands beside it. */
+export function describe(element: Element, drawn: string | null, explained: boolean): void {
+  const by = [...(drawn === null ? [] : [drawn]), ...(explained ? [TIP_BOX] : [])].join(" ");
+  if (by === "") element.removeAttribute(DESCRIBED);
+  else if (element.getAttribute(DESCRIBED) !== by) element.setAttribute(DESCRIBED, by);
+}
+export const describedBy = (element: Element): string | null => HELD.get(element)?.described ?? null;
 
 function setAttribute(element: Element, name: string, value: string | true): void {
   const text = value === true ? "" : value;
@@ -46,7 +57,7 @@ function make(document: Document, drawn: Drawn): Element {
   const element = SVG_TAGS.has(drawn.tag)
     ? document.createElementNS(SVG, drawn.tag)
     : document.createElement(drawn.tag);
-  HELD.set(element, { key: drawn.key, on: {}, bound: new Set(), tip: null });
+  HELD.set(element, { key: drawn.key, on: {}, bound: new Set(), tip: null, described: null });
   if ("data-opens" in drawn.attributes) (element as HTMLDetailsElement).open = true;
   return element;
 }
@@ -54,15 +65,18 @@ function make(document: Document, drawn: Drawn): Element {
 function update(document: Document, element: Element, drawn: Drawn): void {
   const held = HELD.get(element) as Held;
   for (const name of element.getAttributeNames())
-    if (!(name in drawn.attributes) && name !== "style" && name !== "open" && name !== "aria-describedby")
+    if (!(name in drawn.attributes) && name !== "style" && name !== "open" && name !== DESCRIBED)
       element.removeAttribute(name);
   if (!("checked" in drawn.attributes) && element.tagName === "INPUT") (element as HTMLInputElement).checked = false;
   held.tip = drawn.tip;
+  const described = drawn.attributes[DESCRIBED];
+  held.described = typeof described === "string" ? described : null;
+  describe(element, held.described, element.getAttribute(DESCRIBED)?.split(" ").includes(TIP_BOX) === true);
   bind(element, held, drawn.on);
   // The children first: a select takes its value only once it holds the option.
   patch(document, element, drawn.children);
   for (const [name, value] of Object.entries(drawn.attributes))
-    if (!BEGINS.has(name)) setAttribute(element, name, value);
+    if (!BEGINS.has(name) && name !== DESCRIBED) setAttribute(element, name, value);
 }
 
 /** Takes an element and what it is to hold, and makes it so. */

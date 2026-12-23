@@ -3,7 +3,7 @@
 
 import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { IconName } from "@civicsmith/ui-assets";
-import type { Band, FrameName, PathStep, Place, TeamShown } from "../contract.ts";
+import type { Band, FrameName, Landmark, PathStep, Place, TeamShown } from "../contract.ts";
 import { DOCK, type Pace, RAIL, type Theme } from "./device.ts";
 import {
   type Content,
@@ -29,13 +29,16 @@ export type FrameState = {
   readonly me: MemberFacts | null;
   readonly team: TeamShown | null;
   readonly place: Place | null;
+  /** Whether this screen is the one its place leads to. */
+  readonly leads: boolean;
+  readonly landmark: Landmark | null;
   readonly path: readonly PathStep[];
   readonly title: Content | null;
   readonly band: Band | null;
   readonly openItems: number | null;
   readonly test: boolean;
   readonly placeAddress: (place: Place) => string | null;
-  readonly screenAddress: (id: string) => string | null;
+  readonly landmarkAddress: (mark: Landmark) => string | null;
   readonly assistant: { readonly open: boolean } | null;
   readonly panel: Panelled | null;
   readonly menuOpen: boolean;
@@ -156,10 +159,20 @@ const testBand = (): Content =>
   ]);
 
 // canon:vd97x0 — Civicsmith is software, never an organization, a firm or a person, and is credited quietly
-const credit = (): Content =>
-  element("span", { class: "cs-credit" }, [icon("mark"), sayIt("screen.shell.made-with")], {
-    tip: mark(sayIt("screen.shell.made-with-means")),
-  });
+const credit = (at: FrameState): Content => {
+  const about = at.landmarkAddress("about");
+  return element(
+    about === null ? "span" : "a",
+    { class: "cs-credit", href: about },
+    [icon("mark"), sayIt("screen.shell.made-with")],
+    { tip: mark(sayIt("screen.shell.made-with-means")) },
+  );
+};
+
+/** The team's logo, beside its name and never in its place. */
+// canon:nasjdn — A team may add its own logo; it is optional, and the team's name is always in words too
+const logoOf = (team: TeamShown | null): readonly Content[] =>
+  team === null || team.logo === null ? [] : [element("img", { class: "logo", src: team.logo, alt: "" })];
 
 function masthead(at: FrameState): Content {
   const { does, look, phone } = at;
@@ -168,11 +181,10 @@ function masthead(at: FrameState): Content {
   const pace: Phrase = look.pace === "longer" ? "screen.shell.pace-longer" : "screen.shell.pace-promptly";
   const find = at.placeAddress("find");
   const queue = at.placeAddress("queue");
-  const account = at.screenAddress("account");
-  const about = at.screenAddress("group-identity");
+  const account = at.landmarkAddress("account");
+  const about = at.landmarkAddress("team");
   const name = nameOf(at.team);
   const named = name === null ? [] : [name];
-  const logo = at.team?.logo ?? null;
   return element("header", { class: "cs-mast" }, [
     element(
       "span",
@@ -182,7 +194,7 @@ function masthead(at: FrameState): Content {
         tip: mark(sayIt("screen.shell.civicsmith-means")),
       },
     ),
-    ...(logo === null ? [] : [element("img", { class: "logo", src: logo, alt: "" })]),
+    ...logoOf(at.team),
     element(about === null ? "span" : "a", { class: "mk-grp", href: about }, named, {
       key: "team",
       tip: name === null ? null : mark(name, sayIt("screen.shell.team-means")),
@@ -257,6 +269,7 @@ function masthead(at: FrameState): Content {
           class: "mk-avatar",
           "aria-expanded": at.menuOpen ? "true" : "false",
           "aria-label": { words: [sayIt("screen.shell.menu"), text(`, ${handle}`)] },
+          "data-home": true,
         },
         [text(handle.slice(0, 1).toUpperCase())],
         {
@@ -295,10 +308,17 @@ function masthead(at: FrameState): Content {
   ]);
 }
 
-const BANDS = { working: null, review: "outward", imported: "elsewhere" } as const;
+/** Each band's icon, and who can see what stands under it. */
+// canon:wr2gex — Civicsmith never claims more protection than there is: what is not public is called "not public"
+// canon:gyreax — What is not public is explained one hover away, and Civicsmith holds as little as it can
+const BANDS: Readonly<Record<Band["is"], readonly [IconName | null, means: Phrase]>> = {
+  working: [null, "screen.shell.not-public-means"],
+  review: ["outward", "screen.shell.band-review-means"],
+  imported: ["elsewhere", "screen.shell.band-imported-means"],
+};
 function band(at: FrameState): Content {
   const is = at.band?.is ?? "working";
-  const drawn = BANDS[is];
+  const [drawn, means] = BANDS[is];
   const words = at.band === null ? [sayIt("screen.shell.band-working")] : [several(...parts(at.band.words))];
   return element("div", { class: "cs-band", "data-band": is }, [
     ...(drawn === null ? [] : [icon(drawn)]),
@@ -306,8 +326,7 @@ function band(at: FrameState): Content {
       "span",
       {},
       [...(is === "working" ? [element("b", {}, [sayIt("mark.path.working.name")]), text(" · ")] : []), ...words],
-      // canon:gyreax — What is not public is explained one hover away, and Civicsmith holds as little as it can
-      { tip: mark(sayIt("mark.band.means"), sayIt("screen.shell.not-public-means")) },
+      { tip: mark(sayIt("mark.band.means"), sayIt(means)) },
     ),
   ]);
 }
@@ -338,7 +357,8 @@ function crumbs(at: FrameState): Content {
   const back = (words: Content, to: string): Content =>
     element("a", { href: to }, [words], { tip: mark(sayIt("screen.shell.back-to"), words) });
   const leads = at.path.map(({ words, to }) => back(contentOf(words), to));
-  if (place !== null && root !== null && at.title !== null) steps.push(back(sayIt(PLACES[place][1]), root));
+  // The screen its place leads to is that place: a step back to it would lead to where the member is.
+  if (place !== null && root !== null && !at.leads) steps.push(back(sayIt(PLACES[place][1]), root));
   steps.push(...leads);
   if (at.title !== null) steps.push(element("b", { "aria-current": "page" }, [at.title]));
   return element(
@@ -400,7 +420,7 @@ function working(at: FrameState, width: number): Content {
   const most = Math.max(DOCK.usual, Math.round((width - at.look.rail) * 0.6));
   const wide = Math.min(at.look.dock, most);
   const panel = at.panel;
-  const more = at.screenAddress("more");
+  const more = at.landmarkAddress("more");
   return element(
     "div",
     {
@@ -442,7 +462,7 @@ function working(at: FrameState, width: number): Content {
                     {
                       href: more,
                       "aria-current":
-                        at.screen === "more" || (at.place !== null && MORE.includes(at.place)) ? "page" : null,
+                        at.landmark === "more" || (at.place !== null && MORE.includes(at.place)) ? "page" : null,
                     },
                     [icon("settings"), sayIt("screen.shell.place-more")],
                     { key: "more", tip: guidance(sayIt("screen.shell.place-more-holds")) },
@@ -481,7 +501,10 @@ function outside(at: FrameState): Content {
         icon("mark"),
         element("span", { class: "mk-wordmark" }, [sayIt("screen.shell.civicsmith")]),
       ])
-    : element("header", { class: "cs-pubhead" }, [element("span", { class: "grp" }, name === null ? [] : [name])]);
+    : element("header", { class: "cs-pubhead" }, [
+        ...logoOf(at.team),
+        element("span", { class: "grp" }, name === null ? [] : [name]),
+      ]);
   const main = (kind: string): Content =>
     element("main", { class: kind, "data-screen": at.screen, tabindex: "-1" }, [...(setup ? [head] : []), at.body], {
       key: "main",
@@ -493,7 +516,7 @@ function outside(at: FrameState): Content {
   return element(
     "div",
     { class: "cs-frame", "data-frame": "published" },
-    [head, main("mk-pubmain"), element("footer", { class: "cs-pubfoot" }, [credit()])],
+    [head, main("mk-pubmain"), element("footer", { class: "cs-pubfoot" }, [credit(at)])],
     { key: at.frame },
   );
 }
@@ -506,6 +529,9 @@ export const framed = (at: FrameState, width: number): Content =>
 // canon:cagrsg — Your team's page
 export function lockedOver(given: {
   readonly handle: string;
+  /** Whether the page as it was is kept, to be brought back; and what is known of the session it stood on. */
+  readonly kept: boolean;
+  readonly session: "ended" | "standing" | "asked";
   readonly refused: Content | null;
   readonly busy: boolean;
   readonly typed: Listener;
@@ -521,7 +547,19 @@ export function lockedOver(given: {
         { class: "cs-dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "locked-title" },
         [
           element("h1", { id: "locked-title", class: "mk-h2" }, [sayIt("screen.shell.locked")]),
-          element("p", {}, [sayIt({ key: "screen.shell.locked-says", values: { member: given.handle } })]),
+          element("p", {}, [
+            sayIt({
+              key: !given.kept
+                ? "screen.shell.locked-again"
+                : given.session === "ended"
+                  ? "screen.shell.locked-says"
+                  : "screen.shell.locked-away",
+              values: { member: given.handle },
+            }),
+          ]),
+          ...(given.session === "standing"
+            ? [element("p", { role: "status" }, [sayIt("screen.shell.locked-standing")])]
+            : []),
           element("div", { class: "cs-field" }, [
             element("label", { for: "locked-password" }, [sayIt("screen.shell.password")]),
             element(

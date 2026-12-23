@@ -1,104 +1,31 @@
 // The interface in a real Chromium, over a program that answers as the main one does.
 import assert from "node:assert/strict";
-import test, { after, beforeEach } from "node:test";
-import { findWord } from "@civicsmith/edge-words";
-import { ownFacts } from "@civicsmith/kernel-authority";
-import { signIn, signOut } from "@civicsmith/kernel-credentials";
-import { chromium, type Tab } from "./chromium.ts";
-import { described, no, program, type Told, yes } from "./program.ts";
-
-const here = await program();
-const browser = await chromium();
-after(async () => {
-  await browser.close();
-  here.close();
-});
-
-const NAMES = { own: ownFacts.description.name, in: signIn.description.name, out: signOut.description.name };
-const ANA = {
-  member: "ana",
-  active: true,
-  administrator: false,
-  founder: false,
-  capabilities: ["contribute"],
-  expertise: [],
-  cover: null,
-};
-const receipt = (written: unknown): Told => yes({ written, by: "ana", at: "2026-12-23T18:05:00.000Z" });
-let signedIn = true;
-
-beforeEach(() => {
-  signedIn = true;
-  here.asked.length = 0;
-  here.answers.clear();
-  here.needs = () => yes([]);
-  here.offered = [described("sign_in", "authored", { rung: null, ground: "own_settings" })];
-  const always: Readonly<Record<string, () => Told>> = {
-    [NAMES.own]: () => (signedIn ? yes(ANA) : no("class_refused")),
-    [NAMES.out]: () => {
-      signedIn = false;
-      return receipt({ ended: 1 });
-    },
-    [NAMES.in]: () => {
-      signedIn = true;
-      return receipt({ member: "ana" });
-    },
-    team: () => yes({ name: "Harbor <b>Watch</b>", logo: null }),
-    zone: () => yes("America/Los_Angeles"),
-    open_items: () => yes(3),
-    is_test: () => yes(false),
-    serves: () => yes(false),
-    roster: () => yes([ANA, ANA]),
-    read_thing: () => yes({ title: "The <i>thing</i>", says: "<img src=x onerror=alert(1)> said" }),
-    rows: () =>
-      yes([
-        { id: "r1", name: "Beta", amount: 10, unsure: true },
-        { id: "r2", name: "Alpha", amount: 9, unsure: false },
-        { id: "r3", name: "Gamma", amount: 100, unsure: false },
-      ]),
-  };
-  for (const [op, answer] of Object.entries(always)) here.answers.set(op, answer);
-});
-
-/** Offers ops that act on a thing, and says that nothing about it stands in their way but what is given. */
-function offer(ops: readonly object[], refused: Readonly<Record<string, readonly object[]>> = {}): void {
-  here.offered.push(...ops);
-  here.needs = ({ kind }) =>
-    yes(
-      (ops as readonly { readonly name: string; readonly target: string | null }[])
-        .filter(({ target }) => target === kind)
-        .map((op) => ({ op, refusals: refused[op.name] ?? [] })),
-    );
-}
-const onThing = (name: string, weight: object, more: object = {}): object =>
-  described(name, "authored", weight, { target: "thing", ...more });
-
-async function opened(path: string, before = ""): Promise<Tab> {
-  const tab = await browser.tab();
-  if (before !== "") {
-    await tab.go(`${here.address}/assets/look.css`);
-    await tab.run(before);
-  }
-  await tab.go(here.address + path);
-  await tab.until("document.querySelector('main [data-screen], main[data-screen]')");
-  return tab;
-}
-/** Ends a test: nothing was thrown in the page that nobody caught. */
-async function done(tab: Tab): Promise<void> {
-  assert.deepEqual(tab.threw, []);
-  await tab.close();
-}
-
-/** A word's text as the page has it. Tests name the key; the English is the list's. */
-const word = (key: string): string => findWord(key)?.en ?? assert.fail(`no word ${key}`);
-const q = (selector: string): string => `document.querySelector(${JSON.stringify(selector)})`;
-const shows = (text: string, within = "main"): string => `${q(within)}?.innerText.includes(${JSON.stringify(text)})`;
-const press = (selector: string): string => `${q(selector)}.click()`;
-const type = (selector: string, text: string): string =>
-  `(() => { const at = ${q(selector)}; at.focus(); at.value = ${JSON.stringify(text)}; at.dispatchEvent(new Event("input", { bubbles: true })); })()`;
-const button = (op: string): string => `button[data-act="${op}"]`;
-const confirms = (op: string): string => `button[data-confirms="${op}"]`;
-const sent = (op: string) => here.asked.filter((one) => one.op === op && one.dryRun !== true);
+import test from "node:test";
+import {
+  ANA,
+  browser,
+  button,
+  confirms,
+  done,
+  here,
+  later,
+  MADE,
+  NAMES,
+  offer,
+  onThing,
+  opened,
+  pointer,
+  press,
+  q,
+  receipt,
+  sent,
+  session,
+  shows,
+  TIP,
+  type,
+  word,
+} from "./desk.ts";
+import { described, no, type Told, yes } from "./program.ts";
 
 // ---- the frame ----
 
@@ -113,7 +40,8 @@ test("a working screen has a masthead, a band, a rail and the work, and opens wi
   assert.deepEqual(order, ["cs-mast", "cs-band", "cs-rail", "cs-main", "cs-tabs"]);
   assert.equal(await tab.run("getComputedStyle(document.querySelector('.cs-rail')).width"), "184px");
   const path = await tab.run<string>("document.querySelector('main').firstElementChild.innerText");
-  assert.deepEqual(path.split(" › "), [word("screen.shell.place-projects"), "Between", word("screen.shell.places")]);
+  // The screen a place leads to is that place, so no step leads back to where the member is.
+  assert.deepEqual(path.split(" › "), ["Between", word("screen.shell.places")]);
   assert.equal(await tab.run(`${q(".cs-rail a[aria-current]")}.pathname`), "/app/rows");
   assert.equal(await tab.run(`${q(".cs-band")}.dataset.band`), "review");
   assert.ok(await tab.run(shows("Shared until Friday", ".cs-band")));
@@ -280,8 +208,6 @@ test("a program that is putting a copy back is said to be, in its own words", as
 });
 
 // ---- acts ----
-
-const MADE = { name: "made" };
 
 // canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
 test("an act not offered, or not the member's to take, is not drawn; one the thing would refuse says why instead", async () => {
@@ -519,8 +445,11 @@ test("a reason a screen asks for and drops is a defect, and nothing is sent", as
 
 test("two screens that stand in each other's way are a defect as the interface starts", async () => {
   const tab = await opened("/app");
-  for (const what of ["id", "address", "place", "kind"])
-    assert.match(await tab.run<string>(`startWith("${what}")`), new RegExp(`two screens have the ${what}`));
+  for (const what of ["id", "address", "nearby", "place", "landmark", "kind"])
+    assert.match(
+      await tab.run<string>(`startWith("${what}")`),
+      new RegExp(`two screens have the ${what === "nearby" ? "address" : what}`),
+    );
   await done(tab);
 });
 
@@ -559,7 +488,7 @@ test("a table sorts, opens a row beneath its name, filters what is undetermined,
   assert.equal(await tab.run(q(".cs-hold")), null);
   await tab.run(press("tr[data-row=r1] .mk-pick"));
   await tab.run(press("tr[data-row=r3] .mk-pick"));
-  await tab.until(shows("2 picked", ".cs-hold"));
+  await tab.until(shows(word("screen.shell.held").replace("{count}", "2"), ".cs-hold"));
   await tab.run(press(button("set_aside_documents")));
   await tab.until(q(".cs-hold textarea"));
   await tab.run(type(".cs-hold textarea", "Out of scope"));
@@ -572,14 +501,6 @@ test("a table sorts, opens a row beneath its name, filters what is undetermined,
 });
 
 // ---- explanations ----
-
-const pointer = async (tab: Tab, selector: string): Promise<void> => {
-  const [x, y] = await tab.run<[number, number]>(
-    `(() => { const at = ${q(selector)}.getBoundingClientRect(); return [at.left + at.width / 2, at.top + at.height / 2]; })()`,
-  );
-  await tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
-};
-const TIP = "!document.querySelector('.cs-tip').hidden";
 
 // canon:az6zqv — One explanation is open at a time, after half a second's rest, and it stays while the pointer is on it
 // canon:4kcqa8 — A mark's explanation opens beside it on hover, focus or tap, never over what it explains
@@ -649,7 +570,7 @@ test("what frames a screen stands open the first time and is closed the next", a
 
 // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
 test("with nobody signed in an address leads to the first page, and back once somebody is", async () => {
-  signedIn = false;
+  session.stands = false;
   const tab = await opened("/app/thing/one");
   assert.equal(await tab.run("location.pathname"), "/");
   assert.equal(await tab.run(q(".cs-rail")), null);
@@ -669,7 +590,7 @@ test("with nobody signed in an address leads to the first page, and back once so
 test("a session that ends leaves nothing of the member's in the page", async () => {
   const tab = await opened("/app/thing/one");
   await tab.until(shows("onerror"));
-  signedIn = false;
+  session.stands = false;
   here.answers.set("read_thing", () => no("credential_expired"));
   await tab.run("interfaceHere.go('/app/thing/two')");
   await tab.until("location.pathname === '/'");
@@ -677,9 +598,6 @@ test("a session that ends leaves nothing of the member's in the page", async () 
   assert.equal(await tab.run("document.body.innerText.includes('onerror')"), false);
   await done(tab);
 });
-
-const LOOK = "document.dispatchEvent(new Event('visibilitychange'))";
-const later = (minutes: number): string => `window.ahead += ${minutes * 60_000}; ${LOOK}`;
 
 // canon:cagrsg — Your team's page
 test("on a member's own device the page is locked after 30 minutes away and the session ended; the password brings it back as it was", async () => {
@@ -701,7 +619,7 @@ test("on a member's own device the page is locked after 30 minutes away and the 
   await tab.run(press(".mk-scrim button[type=submit]"));
   await tab.until(shows(word("refusal.sign_in_refused.says"), ".mk-scrim"));
   here.answers.set(NAMES.in, () => {
-    signedIn = true;
+    session.stands = true;
     return receipt({ member: "ana" });
   });
   await tab.run(type("#locked-password", "right"));
@@ -723,7 +641,7 @@ test("on a shared device the session ends after 15 minutes away, and a page open
   assert.equal(sent(NAMES.out).length, 1);
   await done(tab);
 
-  signedIn = true;
+  session.stands = true;
   here.asked.length = 0;
   const again = await opened("/app/thing/one");
   await again.until(shows("onerror"));

@@ -208,7 +208,8 @@ export type GradeShown = {
   readonly because?: ViewPart;
   readonly short?: boolean;
 };
-/** A grade's badge. */
+/** A grade's badge. Its explanation holds its scale's whole ladder, with this grade's place on it. */
+// canon:a3z71f — Clicking a reached ladder step shows how it was reached; clicking a grade opens its scale's full ladder
 // canon:r6728c — Every evidence scale shares one A to D scale: A easiest for someone else to check, D a person's word alone
 // canon:9yta5c — The four evidence scales: the question each answers, its letters, and what it never means
 export const grade: (given: GradeShown) => View = gradeImpl;
@@ -228,7 +229,8 @@ export const strength: (given: StrengthShown) => View = strengthImpl;
 /** What the record cannot tell, or will not. A refusal, the fifth of the family, is `refusal`. */
 // canon:zp3cqz — All five are written as named terms
 export type GapName = "undetermined" | "withheld" | "unrated" | "nobody";
-/** "Undetermined", with its reason. The reason is never empty: one that is throws. */
+/** "Undetermined", with its reason. The reason is never empty: one that is, or that holds nothing but what is empty,
+ *  throws. */
 // canon:j3jp1x — "Undetermined" is one component, rendered identically everywhere it appears
 // canon:k5yf9r — "Undetermined" never appears without its reason, a mandatory "because…" line
 export const undetermined: (because: ViewPart) => View = undeterminedImpl;
@@ -282,12 +284,13 @@ export const due: (
 /** A ladder of progress: a project's stage, a case's readiness, or how far a source is known. */
 export type LadderName = "stage" | "readiness" | "identity";
 /** A step of one: its name; whether it was reached, lies ahead, cannot be judged yet, or is a closing that finished
- *  nothing; and how it was reached. */
-export type LadderStep = {
-  readonly word: Phrase;
-  readonly state: "reached" | "ahead" | "unjudged" | "closed";
-  readonly how?: ViewPart;
-};
+ *  nothing; and how it was reached, which a reached step always says: one that says nothing throws. Of another step,
+ *  `how` is what more there is to say of it. */
+// canon:a3z71f — Clicking a reached ladder step shows how it was reached; clicking a grade opens its scale's full ladder
+export type LadderStep = { readonly word: Phrase } & (
+  | { readonly state: "reached"; readonly how: ViewPart }
+  | { readonly state: "ahead" | "unjudged" | "closed"; readonly how?: ViewPart }
+);
 /** The ladder, every step named. */
 // canon:9v552n — Each ladder has its own color family and texture, and every step is named, reached or not
 // canon:1j31gn — An abandoned project never reads as a finished one
@@ -346,8 +349,8 @@ export type WireNature = Nature;
 
 declare const refTypes: unique symbol;
 /** An op as a screen names it: its name, and its types, taken from the owner's contract. The handle itself is not held,
- *  since with it the package's whole program would travel to the browser. */
-// canon:rzqj80 — Every use of another package names an item of its contract
+ *  since with it the package's whole program would travel to the browser. So it is a name, where the coding standard
+ *  asks for the handle; what holds the name to the op is `misnamed`. */
 export type OpRef<A, T extends JsonValue, C extends string, N extends Nature> = Branded<
   {
     readonly name: string;
@@ -386,7 +389,8 @@ export const look: <A, T extends JsonValue, C extends string, N extends Exclude<
 export const needs: (target: { readonly kind: string; readonly id: string }) => Ask<readonly ActNeeds[]> = needsImpl;
 /** Asks a public page as data, by its address (`publicPath` of `slice/public-read`). `T` is that page's type. */
 export const dataAt: <T extends JsonValue>(address: string) => Ask<T> = dataAtImpl;
-/** Takes an ask and a function, and asks the same, its answer given through the function. */
+/** Takes an ask and a function, and asks the same, its answer given through the function. The function is the one of the
+ *  latest drawing, so it may turn on the screen's memory; it is called as often as the screen is drawn. */
 export const taken: <T, U>(ask: Ask<T>, through: (answer: T) => U) => Ask<U> = takenImpl;
 /** Takes an ask and has it asked again every 45 seconds while the screen is before the member, so that what others do
  *  shows; never while the member is typing. */
@@ -489,7 +493,10 @@ export type FieldKind =
  *
  *  `starts` is what stands in it to begin with, there to be seen and changed; nothing to choose from is ever chosen
  *  beforehand. `draft` says whose words `starts` are, where they are the assistant's or a template's: the field is then
- *  marked as a draft and counts as empty until the member keeps the words or changes them. */
+ *  marked as a draft and counts as empty until the member keeps the words or changes them.
+ *
+ *  `atOnce` is for one of several whose choice takes effect as it is made and is no act, such as a filter kept in the
+ *  screen's memory or what the member likes on this device: which is chosen now, and what a choice does. */
 // canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 // canon:g0dss1 — In descriptive own-words fields a labeled draft may be offered, and is the member's only when kept or edited
@@ -503,8 +510,10 @@ export type FieldOptions = {
   readonly starts?: string;
   readonly draft?: ViewPart;
   readonly autocomplete?: string;
+  readonly atOnce?: { readonly stands: string; readonly choose: (value: string) => void };
 };
-/** A field. What is in it is kept through redraws and a lock, and goes when the member leaves the screen. */
+/** A field. What is in it, a file included, is kept through redraws and a lock, and goes when the member leaves the
+ *  screen. A draft that comes once the member has written something is not put in its place. */
 export const field: (options: FieldOptions) => View = fieldImpl;
 
 /** What the member has given on a screen: what is typed in a field, blank where nothing is; what is chosen, `null` where
@@ -524,10 +533,27 @@ export type Given = {
 /** Something the member has yet to give, said beside the act in place of sending it. */
 export type Missing = { readonly missing: Phrase };
 
+/** Sends an op as a step of the act that was pressed, with a file's bytes where it takes some, and returns its answer.
+ *  Where it is refused or not answered the act stops there, and that is what stands beside the button; what sent it
+ *  need not look. Only an op with no rung, nothing felt outside and nothing beyond undoing may be a step: any other is an
+ *  act of its own, and throws. */
+// canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
+export type SendStep = <A, T extends JsonValue, C extends string, N extends Nature>(
+  op: OpRef<A, T, C, N>,
+  args: Arguments<A>,
+  bytes?: { readonly at: readonly string[]; readonly file: Blob },
+) => Promise<Answer<T, N>>;
+
 /** How a screen offers an act.
  *
  *  - `on`, the id of the object it acts on, where its op has a target.
+ *  - `key`, what tells it from another of its op on the same object under the same label. Acts in different rows (of a
+ *    table, or of a `row` with a key) are told apart by the row. Two that nothing tells apart throw as they are drawn,
+ *    since what is typed for one would stand in the other.
  *  - `args`, its arguments from what the member has given, or what is missing.
+ *  - `first`, what has to be done between the member's press and the sending, and takes time: their key signs, or a
+ *    large file is sent in parts, by `send`. It takes the arguments and returns them as they are to be sent, or what is
+ *    missing. The button says that it is working meanwhile. It is never run for a dry run, which is given `args` alone.
  *  - `bytes`, a file sent with them, and where among them it goes.
  *  - `reason`: a reasoned act asks for one, unless the screen says that a field of its own holds it (`own`) or that the
  *    op takes none (`none`); any other act asks where the screen says that its op takes one (`asked`). A reason asked and
@@ -540,7 +566,9 @@ export type Missing = { readonly missing: Phrase };
  *  - `signs`, for the act that begins a session: the shell starts again as whoever signed in. */
 export type ActOptions<A, T extends JsonValue, _C extends string, N extends Nature> = {
   readonly on?: string;
+  readonly key?: string;
   readonly args: (given: Given) => Arguments<A> | Missing;
+  readonly first?: (args: Arguments<A>, given: Given, send: SendStep) => Promise<Arguments<A> | Missing>;
   readonly bytes?: (given: Given) => { readonly at: readonly string[]; readonly file: Blob } | null;
   readonly reason?: "own" | "asked" | "none";
   readonly password?: true;
@@ -558,12 +586,15 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
  *  **It is drawn only where the caller may take it.** Until the program has said who is asking and what they are
  *  offered, nothing is. An op the caller's class is not offered, or one that their part in the team or the project
  *  doesn't allow, is not drawn at all. Where the object as it stands would refuse it, the refusal stands in its place.
+ *  Where what the acts on an object need could not be read, that is said once for the object, and it is asked again.
  *
  *  **Its four beats.** Pressing chooses it. An act a member can undo runs. A reasoned one opens a field for the reason,
  *  which nothing fills. One that ends something, is signed, can never be undone or has an effect outside the record opens
  *  a dialog that says what it does and what follows, whatever its rung; so does one a password confirms. Where the op has
- *  a dry run, what it would refuse is shown there before it is sent. Then the button says that it is working, and a
- *  second press does nothing; and the receipt says what was done, by whom and when, or the refusal stands beside it.
+ *  a dry run, what it would refuse is shown there before it is sent, and asked again as the member gives more; that it
+ *  is still asked, or could not be, is said too. Then the button says that it is working, and a second press does
+ *  nothing, also after the dialog is left, which stops nothing that was sent; and the receipt says what was done, by
+ *  whom and when, or the refusal stands beside it. The receipt stays though the act can no longer be taken.
  *
  *  Of an act on a set, the button says how it applies, and every item refused is named with why. On a phone, an act that
  *  signs, publishes, sends or can never be undone says where to finish it. */
@@ -579,11 +610,14 @@ export const act: <A, T extends JsonValue, C extends string, N extends Nature>(
 // ---- tables ----
 
 /** A column: its heading, what it shows, its cell in a row, and what the rows are sorted by where they can be. A column
- *  of figures is set to the right. */
+ *  of figures is set to the right. `undetermined` says of a row why this column's cell is undetermined there, and what
+ *  evidence would help, or `null` where it is not. The cell is then drawn as undetermined in place of `cell`, and opens
+ *  the row's panel at that; the first column's, which names the row, is told in the panel alone. */
 export type Column<Row> = {
   readonly heading: Phrase;
   readonly means?: Phrase;
   readonly cell: (row: Row) => ViewPart;
+  readonly undetermined?: (row: Row) => ViewPart;
   readonly sortedBy?: (row: Row) => string | number;
   readonly figures?: boolean;
 };
@@ -596,8 +630,9 @@ export type HoldParts = {
 };
 
 /** A table. Its first column names the row. `panel` is what opens beneath a row: where it came from, what is
- *  undetermined about it, and every act on it, which stand nowhere else. `undetermined` says which rows have something
- *  undetermined, for the filter that keeps those alone. */
+ *  undetermined about it, and every act on it, which stand nowhere else. Where the row's name is a `thing`, the panel
+ *  begins with the way to it, and what a column says is undetermined is told there too. `undetermined` says which rows
+ *  have something undetermined that no column says, for the filter that keeps those alone. */
 export type TableOptions<Row> = {
   readonly name: string;
   readonly rows: readonly Row[];
@@ -633,11 +668,29 @@ export type Band = { readonly is: "working" | "review" | "imported"; readonly wo
 /** What a screen's address names: the thing it is about, and a second, such as the project it was opened from. */
 export type Address = { readonly subject: string | null; readonly within: string | null };
 
+/** How the member likes the interface on this device: light or dark, or as the device is set; how soon explanations
+ *  open; whether it makes sounds; and its language, `en` for English. */
+// canon:va8h7j — Member screens follow the device's light or dark setting, with a choice in settings; the public case follows the reader's
+// canon:6214yv — Two levels of explanation: marks and names always, and guidance
+// canon:4v1g1z — Sounds are each member's own choice and are off to start
+// canon:xydv97 — Each member chooses their language; a missing translation falls back to English word by word, never blank
+export type Liking = {
+  readonly theme: "device" | "light" | "dark";
+  readonly pace: "promptly" | "longer";
+  readonly sounds: boolean;
+  readonly language: string;
+};
+
 /** A screen as it is being drawn: its address; the member, `null` where nobody is signed in; what it asked, by name; and
  *  its memory, which lasts while the member is on it. `remember` changes some of that memory and draws again. `offers`
- *  says whether the caller is offered an op, for words that turn on it. `go` opens an address; `print` prints. */
+ *  says whether the caller is offered an op, for words that turn on it. `go` opens an address; `print` prints. `liking`
+ *  is what the member chose for this device, and `choose` changes some of it, for the screen where they do.
+ *
+ *  A panel of the dock stands beside a screen: `beside` is that screen's id, and `address` what it is about. Of a screen
+ *  itself, `beside` is `null`. */
 export type ScreenView<R, M> = {
   readonly address: Address;
+  readonly beside: string | null;
   readonly me: MemberFacts | null;
   readonly readings: { readonly [K in keyof R]: Reading<R[K]> };
   readonly memory: M;
@@ -645,7 +698,16 @@ export type ScreenView<R, M> = {
   readonly offers: (op: { readonly name: string }) => boolean;
   readonly go: (address: string) => void;
   readonly print: () => void;
+  readonly liking: Liking;
+  readonly choose: (some: Partial<Liking>) => void;
 };
+
+/** A screen the frame itself leads to, where there is one: the member's own `account`, from their menu; the `team`'s, from
+ *  its name; `more`, the phone's fifth tab, with the places the others don't hold; and `about`, the short page that says
+ *  what Civicsmith is, from "Made with Civicsmith". */
+// canon:svzte0 — On a phone, the rail becomes five tabs and the dock a sheet
+// canon:vd97x0 — Civicsmith is software, never an organization, a firm or a person, and is credited quietly
+export type Landmark = "account" | "team" | "more" | "about";
 
 /** One step of the path to a screen: its words, and the address it leads back to. */
 export type PathStep = { readonly words: View; readonly to: string };
@@ -655,11 +717,13 @@ export type PathStep = { readonly words: View; readonly to: string };
  *  - `id`, its name in addresses and word keys. `at`, its address's parts, `:subject` and `:within` standing for what it
  *    is about: `["app", "question", ":subject", ":within"]`. The last may be left out of an address.
  *  - `frame`; `title`, its name, for the path and the browser's tab.
- *  - `place`, whose entry of the rail it belongs to; `opensPlace`, whether that entry leads to it.
+ *  - `place`, whose entry of the rail it belongs to; `opensPlace`, whether that entry leads to it; `landmark`, which of
+ *    the screens the frame leads to it is.
  *  - `opens`, the kinds of thing it opens, so that a name of one (`thing`) leads to it.
  *  - `path`, the steps between the place and the screen.
  *  - `band`, what a working screen's band says; the team's own sentence where it is left out.
- *  - `asks`, what it reads, by name; `memory`, what it remembers to begin with.
+ *  - `asks`, what it reads, by name, a panel's told which screen it stands beside; `memory`, what it remembers to begin
+ *    with.
  *  - `draw`, the screen: `heading` once, and all it shows. It only draws: it is called as often as anything changes. */
 // canon:fgyexd — Every screen opens with its path in the same place
 export type Screen<R, M> = {
@@ -669,11 +733,17 @@ export type Screen<R, M> = {
   readonly title: Phrase;
   readonly place?: Place;
   readonly opensPlace?: true;
+  readonly landmark?: Landmark;
   readonly opens?: readonly string[];
   readonly path?: (view: ScreenView<R, M>) => readonly PathStep[];
   readonly band?: (view: ScreenView<R, M>) => Band;
   readonly memory: M;
-  readonly asks: (address: Address, memory: M, me: MemberFacts | null) => { readonly [K in keyof R]: Ask<R[K]> };
+  readonly asks: (
+    address: Address,
+    memory: M,
+    me: MemberFacts | null,
+    beside: string | null,
+  ) => { readonly [K in keyof R]: Ask<R[K]> };
   readonly draw: (view: ScreenView<R, M>) => View;
 };
 
@@ -685,7 +755,8 @@ export const defineScreen: <R, M>(screen: Screen<R, M>) => AnyScreen = defineScr
 /** Takes a screen's address parts and what it is about, and returns the address. */
 export const screenAddress: (at: readonly string[], about?: Partial<Address>) => string = screenAddressImpl;
 
-/** What the dock holds beside the work: the assistant's panel, or a wizard's guide. `asks` and `draw` are a screen's. */
+/** What the dock holds beside the work: the assistant's panel, or a wizard's guide. `asks` and `draw` are a screen's, and
+ *  are told which screen it stands beside and what that is about. */
 // canon:5em39g — The assistant is docked beside the screen it serves, and some of the work always stays visible
 export type Panel = { readonly screen: AnyScreen; readonly serves: Ask<boolean> };
 
@@ -731,18 +802,24 @@ export type Browser = { readonly window: Window & typeof globalThis; readonly no
 /** The interface, running: it opens an address, and ends, taking down all it set. */
 export type Interface = { readonly go: (address: string) => void; readonly end: () => void };
 
-/** Takes the browser and the parts, and starts the interface in the page `pageHtml` wrote. Two screens with one id or
- *  one address, two that lead one place, or two that open one kind of thing, are a defect, and throw.
+/** Takes the browser and the parts, and starts the interface in the page `pageHtml` wrote. Two screens with one id, two
+ *  that one address could open with nothing to choose between them, two that lead one place or are one landmark, or two
+ *  that open one kind of thing, are a defect, and throw. Of two an address could open, the one with more words of its
+ *  own is meant: `question/new` before `question/:subject`.
  *
  *  **Who is signed in** is asked of the program and never of the member. With nobody signed in, an address of the
- *  working frame leads to the page at `/`, and back to itself once somebody is.
+ *  working frame leads to the page at `/`, and back to itself once somebody is. While the program can't say, the page
+ *  says so and asks again; it is never taken to say that nobody is.
  *
  *  **Away from the device.** On a member's own, after 30 minutes with nothing done the screen is taken away and the
- *  session ended; the password brings it back as it was, with what was typed; after 12 hours more it is gone. On a
- *  shared one the session ends after 15 minutes. What any of the browser's tabs does counts for all of them.
+ *  session ended; the password brings it back as it was, with what was typed and what was open; after 12 hours more it
+ *  is gone. A page closed or loaded again meanwhile asks for the password alone, and opens at its address, without what
+ *  was typed. On a shared one the session ends after 15 minutes. What any of the browser's tabs does counts for all of
+ *  them. A session that could not be ended is said to stand, and is ended as soon as it can be.
  *
  *  **What is kept on the device,** and nothing of the record: the rail's and the dock's width and side, light or dark,
- *  the language, how soon explanations open, sounds, and when something was last done. */
+ *  the language, how soon explanations open, sounds, when something was last done, and, while a member's own device is
+ *  locked, for whom. */
 // canon:weh7q9 — Every working screen has the same anatomy: masthead, band, rail, the work and the dock
 // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
 // canon:cagrsg — Your team's page

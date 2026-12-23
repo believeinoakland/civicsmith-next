@@ -11,21 +11,26 @@ Written with the code, 23 December 2026. Which screens there are and how they di
 5. **It computes no refusal and no weight.** It offers an act where it belongs, with `on`, and the shell draws it, or doesn't, by what the program publishes.
 6. **A fact is shown as it came:** a refused read by `state`, an unknown by `undetermined` with its reason, a withheld part by `gap("withheld")`, an imported or machine-made one by `madeBy`.
 7. **Every screen is made both ways,** with the assistant and without (`3f1ekm`): what the assistant offers is a part that isn't there when `offers` says no.
-8. **Its tests** check keys and acts (`keysIn`, `actsIn`) of a screen drawn from given readings, in plain Node, for each state the canon names. A walk in a browser is `e2e/journeys`'.
+8. **What the frame leads to is said by `landmark`,** never by a screen's name: `account`, `team`, `more` and `about`. Without one the frame has no link there.
+9. **What takes time between a press and the sending is `first`:** the member's key signs, or a file goes up in parts by `send`. A choice that is no act (a filter, a language) is a field with `atOnce`.
+10. **Its tests** check keys and acts (`keysIn`, `actsIn`) of a screen drawn from given readings, in plain Node, for each state the canon names. A walk in a browser is `e2e/journeys`'.
 
 ## Choices, with their tradeoffs
 
 1. **A view is data, drawn by the shell.** *Against:* the shell has a renderer of its own, some 240 lines. *Instead of:* a framework, a dependency in every page nobody here reviewed (`vg78jc`); or strings of HTML, as before, where one forgotten escape shows a stranger's text as the page's own.
-2. **Ops are held by type and name, not by handle.** `rzqj80` asks for the handle. *Against:* the name is checked by a test and not by the compiler. A handle brings its package's program: the main one is 5.5 MB.
+2. **Ops are held by type and name, not by handle.** `rzqj80` asks for the handle, and says "never a name": this departs from it, and the entry has to name the exception (the port report's questions). *Against:* the name is checked by a test and not by the compiler. A handle brings its package's program: the main one is 5.5 MB.
 3. **An act's needs are asked as it is drawn,** once for each object. *Against:* a request for each open row. A table's closed rows ask nothing.
-4. **Which refusals mean "not yours"** is a list of eight codes (`src/weight.ts`). An act so refused is not drawn; for any other, the refusal stands in its place. *Against:* a new such code has to be added. Left out, the member is told a true refusal in place of nothing.
-5. **Away from the device,** the session is ended and the page kept in memory, shown again once the password is given (survey, section 4, 1). *Against:* a page closed meanwhile is lost. *Instead of:* waiting for an op that locks.
+4. **Which refusals mean "not yours"** is a list of codes (`src/weight.ts`), those whose own words say that the act is somebody else's and nothing more. `not_the_receiver`, `not_yours_to_withdraw` and `not_own_tie` say something of the object too, so they are shown. An act so refused is not drawn; for any other, the refusal stands in its place. *Against:* a new such code has to be added. Left out, the member is told a true refusal in place of nothing.
+5. **Away from the device,** the session is ended and the page kept in memory, shown again once the password is given (survey, section 4, 1). For whom a member's own device is locked is kept on it, so a page closed or loaded again asks for the password alone, as `cagrsg` has it. *Against:* what was typed there and not sent is lost; the member's handle stands on their own device for up to 12 hours. *Instead of:* waiting for an op that locks.
 6. **After an act everything the screen reads is read again.** *Against:* more requests than are needed. *Instead of:* each act naming what it changed, which the old screens did and often got wrong.
 7. **Preferences stay on the device** until the record has a place for them. *Against:* each device is set by itself.
 8. **The page has no script or style of its own,** so it can be served with a policy that forbids both; the tests serve it so.
 9. **An act for good stays disabled once done, with a check,** and the word "Outward" stands for the act's published effect outside (`6ewnwd` is open). *Against:* to do it again the member opens the screen again.
-10. **`strip` throws at five readings,** `undetermined` at an empty reason, an act at a reason dropped. Each is a mistake in a screen, found by its test.
-11. **The words come whole:** the tests' page, with all of `edge/words`, is about 500 KB before compression.
+10. **`strip` throws at five readings,** `undetermined` at an empty reason, a reached step at an empty `how`, an act at a reason dropped, two acts at being alike, a screen at asking an op that writes. Each is a mistake in a screen, found by its test.
+11. **By touch, a finger held on a control explains it** and presses nothing; a tap does what the control does (`zngj89`). *Against:* nobody is told to hold; on a phone, holding a link that explains itself no longer opens the browser's own menu, and an iPhone may show its preview as well. *Instead of:* a mark beside every control; or the first tap explaining and the second pressing.
+12. **A step of an act (`send`) may only be an op with no rung,** nothing felt outside and nothing beyond undoing, so that one press never does a second act unseen.
+13. **What was not answered or failed is asked again every 30 seconds,** a failure too. *Against:* a page that goes on failing goes on asking.
+14. **The words come whole:** the tests' page, with all of `edge/words`, is about 500 KB before compression.
 
 ## The look: what was changed as it came over
 
@@ -46,6 +51,8 @@ None changes what Bob approved in a way he would have to be asked about: each br
 
 | Who | What |
 | --- | --- |
+| `kernel/ops`, or the canon | `rzqj80` and an op named by a client in a browser |
+| Whoever builds the public frame's screens (`ui/entry`) | The short page that says what Civicsmith is (`vd97x0`), its `landmark` `about`; until then the credit is no link |
 | `app/plane` | Serve `pageHtml` at every address that is none of its own; say whether this is a test Civicsmith. The items at `/api/items` have no user once `ui/feed` has its code. When it merges, `ProgramCode` is held to `PlaneCode` by a type test |
 | `kernel/authority` | A member's own settings; what an invitation is, before it is used |
 | `kernel/instance` | The court notice, the team's languages |
@@ -60,7 +67,11 @@ None changes what Bob approved in a way he would have to be asked about: each br
 - An act somebody can't take isn't there, and nothing says that it exists (`ey2qg5`).
 - A page of another site can't send a member's act (`app/plane`'s `origin_refused`).
 
+- The band's explanation always names the court order where something isn't public (`gyreax`). What an administrator chooses is whether members are *also* told once at joining and at a first act (`6skcb0`): a notice, which is `kernel/instance`'s to hold and `ui/entry`'s to show.
+
 **Decided by the session**
+- Leaving an act's dialog while it is under way doesn't stop it: its button goes on working, and what came of it is told there. *Tradeoff:* a member may think that Escape stopped it, until they see the button.
+- Of the acts on one thing that could not be read, one sentence says so and not each. *Tradeoff:* it doesn't say which acts.
 - What wasn't answered is asked again every 30 seconds, and what a screen keeps fresh every 45, not while the member types. *Tradeoff:* a colleague's change shows up to 45 seconds late.
 - An act the program didn't answer is said to be uncertain, never "nothing was changed". *Tradeoff:* the member looks for themselves.
 - After a lock, "Sign in as somebody else" leaves everything typed behind. *Tradeoff:* a mistaken press loses it.

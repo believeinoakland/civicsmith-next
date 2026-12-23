@@ -54,7 +54,9 @@ export type Program = {
   /** What each op answers. One not here is unknown. */
   readonly answers: Map<string, (asked: Asked) => Told | Promise<Told> | "nothing">;
   offered: object[];
-  needs: (target: { readonly kind: string; readonly id: string }) => Told;
+  needs: (target: { readonly kind: string; readonly id: string }) => Told | Promise<Told>;
+  /** What each public address answers as data. */
+  readonly pages: Map<string, Told>;
   /** Every request that was asked, in order. */
   readonly asked: Asked[];
   readonly close: () => void;
@@ -90,15 +92,20 @@ export async function program(): Promise<Program> {
     answers: new Map(),
     offered: [],
     needs: () => yes([]),
+    pages: new Map(),
     asked: [],
     close: () => server.closeAllConnections(),
   };
   const server = createServer(async (request, response) => {
-    const path = new URL(request.url ?? "/", "http://here").pathname;
+    const { pathname: path, searchParams } = new URL(request.url ?? "/", "http://here");
     const file = files.get(path);
     if (file !== undefined) return void response.writeHead(200, { "content-type": file.type }).end(file.bytes);
     if (path === "/interface.js")
       return void response.writeHead(200, { "content-type": "text/javascript" }).end(Buffer.from(script));
+    if (searchParams.get("as") === "data")
+      return void response
+        .writeHead(200, { "content-type": "application/json" })
+        .end(JSON.stringify(given.pages.get(path) ?? no("path_unknown")));
     if (!path.startsWith("/api/")) {
       // As strict as a page that brings no script or style of its own allows.
       const only =
@@ -112,7 +119,7 @@ export async function program(): Promise<Program> {
       path === "/api/offered"
         ? yes(given.offered)
         : asked.target !== undefined
-          ? given.needs(asked.target)
+          ? await given.needs(asked.target)
           : await (given.answers.get(asked.op ?? "")?.(asked) ?? no("op_unknown"));
     if (told === "nothing") return void request.socket.destroy();
     response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(told));

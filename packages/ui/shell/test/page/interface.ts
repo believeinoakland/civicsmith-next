@@ -33,6 +33,7 @@ import {
   undetermined,
   written,
 } from "../../contract.ts";
+import { MORE } from "./more.ts";
 
 const ref = <A, T extends JsonValue, N extends "look" | "propose" | "authored">(name: string): OpRef<A, T, string, N> =>
   ({ name }) as unknown as OpRef<A, T, string, N>;
@@ -66,6 +67,11 @@ const front = defineScreen<Record<never, never>, Record<never, never>>({
         args: ({ typed }) => ({ handle: typed("handle"), password: typed("password") }),
         signs: "own_device",
         tone: "primary",
+      }),
+      act(opRef<typeof signIn>("sign_in"), {
+        args: ({ typed }) => ({ handle: typed("handle"), password: typed("password") }),
+        signs: "shared_device",
+        label: "screen.shell.not-me",
       }),
     ),
 });
@@ -232,7 +238,7 @@ const panelled = (id: string, leads: { readonly place: "queue"; readonly opensPl
     ...leads,
     memory: {},
     asks: () => ({}),
-    draw: () => paragraph(called(`Panel ${id}`)),
+    draw: ({ beside, address }) => paragraph(called(`Panel ${id} beside ${beside} ${address.subject}`)),
   });
 
 declare global {
@@ -243,7 +249,7 @@ declare global {
     guideDesk: GuideDesk;
     toldGuide: string[];
     /** Starts another interface with one more screen, and answers why it could not be. */
-    startWith: (more: "id" | "address" | "place" | "kind") => Promise<string>;
+    startWith: (more: "id" | "address" | "nearby" | "place" | "landmark" | "kind") => Promise<string>;
   }
 }
 
@@ -263,9 +269,25 @@ if (sessionStorage.getItem("hurried") !== null) {
   window.setTimeout = ((run: () => void, after = 0) => usual(run, after >= 5_000 ? after / 500 : after)) as never;
 }
 window.ahead = Number(sessionStorage.getItem("ahead") ?? 0);
+// A browser whose settings refuse storage, where a test asks for one.
+if (localStorage.getItem("refuse") !== null)
+  for (const name of ["localStorage", "sessionStorage"])
+    Object.defineProperty(window, name, {
+      get: () => {
+        throw new DOMException("refused", "SecurityError");
+      },
+    });
 const browser: Browser = { window, now: () => Date.now() + window.ahead };
 const teams = ref<Record<never, never>, { readonly name: string | null; readonly logo: string | null }, "look">("team");
-const screens = [front, home, aThing, things, dropping, panelled("queue", { place: "queue", opensPlace: true })];
+const screens = [
+  front,
+  home,
+  aThing,
+  things,
+  dropping,
+  panelled("queue", { place: "queue", opensPlace: true }),
+  ...MORE,
+];
 const parts: InterfaceParts = {
   screens,
   assistant: { screen: panelled("assistant"), serves: look(ref<Record<never, never>, boolean, "look">("serves"), {}) },
@@ -281,6 +303,8 @@ const usual = { frame: "working", title: "screen.shell.path", memory: {}, asks: 
 const twice: Readonly<Record<string, object>> = {
   id: { id: "home", at: ["x"] },
   address: { id: "x", at: ["app", "thing", ":within"] },
+  nearby: { id: "x", at: ["app", "rows", ":subject"] },
+  landmark: { id: "x", at: ["x"], landmark: "more" },
   place: { id: "x", at: ["x"], place: "home", opensPlace: true },
   kind: { id: "x", at: ["x"], opens: ["thing"] },
 };

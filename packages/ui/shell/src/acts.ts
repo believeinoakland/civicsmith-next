@@ -2,10 +2,10 @@
 
 import { actWords, type Said } from "@civicsmith/edge-words";
 import type { ActNeeds, OpDescription } from "@civicsmith/kernel-ops";
-import type { Given, Reading, RefusalCame, RefusalShown, ViewPart } from "../contract.ts";
+import type { Given, Missing, Reading, RefusalCame, RefusalShown, SendStep, ViewPart } from "../contract.ts";
 import { weightMark, weightMeans } from "./kit/marks.ts";
-import { refusal } from "./kit/states.ts";
-import { type Came, type Program, saysSessionOver } from "./reach.ts";
+import { couldNotRead, refusal } from "./kit/states.ts";
+import { type Came, mayPass, type Program, RETRIED, saysSessionOver } from "./reach.ts";
 import {
   type AnyActOptions,
   type Content,
@@ -20,18 +20,28 @@ import {
   sayIt,
   several,
 } from "./view.ts";
-import { asksReason, forGood, frictionOf, heldOnPhone, notTheirs, shownWeight } from "./weight.ts";
+import { asksReason, forGood, frictionOf, heldOnPhone, mayBeStep, notTheirs, shownWeight } from "./weight.ts";
+
+type Unread = Extract<Reading<unknown>, { readonly is: "refused" | "unreached" }>;
+/** What is known of what an open act would refuse: its op has no dry run; it is being asked; something has to be given
+ *  before it can be asked; it could not be read; or what came. */
+type Foresight =
+  | { readonly is: "none" | "asking" }
+  | { readonly is: "missing"; readonly missing: Phrase }
+  | { readonly is: "unread"; readonly reading: Unread }
+  | { readonly is: "read"; readonly refusals: readonly RefusalCame[] };
 
 /** Where one act stands on the screen before the member. */
 type Standing = {
   open: boolean;
-  /** Which press this is, so that what comes back for an earlier one is dropped. */
-  press: number;
   busy: boolean;
   answered: "no" | "for_now" | "for_good";
-  /** What a dry run says it would refuse. */
-  foreseen: readonly RefusalCame[];
-  refused: RefusalCame | null;
+  foresight: Foresight;
+  /** Which dry run this is, so that what comes back for an earlier one is dropped. */
+  look: number;
+  /** The refusal; the op that refused, the act's own or a step's; and whether nothing was changed, which is not so once
+   *  a step was done. */
+  refused: { readonly came: RefusalCame; readonly op: OpDescription | null; readonly whole: boolean } | null;
   unreached: boolean;
   missing: Phrase | null;
   receipt: { readonly by: string; readonly at: string } | null;
@@ -42,10 +52,10 @@ type Standing = {
 };
 const begun = (): Standing => ({
   open: false,
-  press: 0,
   busy: false,
   answered: "no",
-  foreseen: [],
+  foresight: { is: "none" },
+  look: 0,
   refused: null,
   unreached: false,
   missing: null,
@@ -57,6 +67,19 @@ const begun = (): Standing => ({
 
 /** How long an answered button says so before it is ready again, in milliseconds. */
 const ANSWERED_FOR = 2_000;
+/** How long the member has to have given nothing more before a dry run is asked again. */
+const SETTLED_AFTER = 400;
+
+/** Where a step of an act was refused or not answered: the act stops there. */
+class Stopped extends Error {
+  readonly came: Exclude<Came, { readonly is: "read" }>;
+  readonly op: OpDescription | null;
+  constructor(name: string, came: Exclude<Came, { readonly is: "read" }>, op: OpDescription | null) {
+    super(`a step of an act was not done: ${name}`);
+    this.came = came;
+    this.op = op;
+  }
+}
 
 /** What the acts of one screen are pressed against. */
 export type ActDesk = {
@@ -74,6 +97,8 @@ export type ActDesk = {
   readonly pressed: (op: string, answered: boolean) => void;
   readonly sound: (kind: "press" | "refused") => void;
   readonly later: (run: () => void, after: number) => void;
+  /** What tells this screen's acts from those of another on the same page. */
+  readonly screen: string;
 };
 
 const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -103,9 +128,18 @@ const MODES: Readonly<Record<Exclude<OpDescription["applies"], "one">, Phrase>> 
   item_by_item: "screen.shell.applies-item-by-item",
 };
 
+const missingIn = (args: unknown): Phrase | null =>
+  isObject(args) && "missing" in args ? ((args as Missing).missing as Phrase) : null;
+
 export class Acts {
   readonly #desk: ActDesk;
   readonly #standing = new Map<string, Standing>();
+  /** A number for each act, for the ids of its fields. */
+  readonly #numbers = new Map<string, number>();
+  /** The acts of the drawing under way, as the screen gives them in it. */
+  readonly #drawn = new Map<string, { readonly op: OpDescription; readonly options: AnyActOptions }>();
+  /** The objects of which this drawing has said that what their acts need could not be read. */
+  readonly #unread = new Set<string>();
 
   constructor(desk: ActDesk) {
     this.#desk = desk;
@@ -127,51 +161,101 @@ export class Acts {
     for (const at of this.#standing.values()) at.password = "";
   }
 
-  /** Draws the act of that name, or nothing where it is not the member's to take. */
-  draw(name: string, options: AnyActOptions): Content {
+  /** Begins a drawing of the screen: the acts drawn from here on are its own. */
+  begin(): void {
+    this.#drawn.clear();
+    this.#unread.clear();
+  }
+
+  /** The member gave something more, by which what an open act would refuse may be another. */
+  givenMore(): void {
+    for (const [key, at] of this.#standing) {
+      if (!at.open || at.busy || at.foresight.is === "none") continue;
+      at.look += 1;
+      const { look } = at;
+      if (at.foresight.is === "read" || at.foresight.is === "unread") {
+        at.foresight = { is: "asking" };
+        this.#desk.redraw();
+      }
+      this.#desk.later(() => {
+        if (at.look === look) void this.#foresee(key);
+      }, SETTLED_AFTER);
+    }
+  }
+
+  /** Draws the act of that name in that place, or nothing where it is not the member's to take. */
+  draw(name: string, options: AnyActOptions, place: string): Content {
     const op = this.#desk.offers()?.get(name);
     if (op === undefined) return nothing;
-    const key = `${name} ${options.on ?? ""} ${typeof options.label === "string" ? options.label : (options.label?.key ?? "")}`;
+    const labeled = typeof options.label === "string" ? options.label : (options.label?.key ?? "");
+    const key = JSON.stringify([place, name, options.on ?? "", labeled, options.key ?? ""]);
+    if (this.#drawn.has(key)) throw new Error(`two acts of ${name} stand alike on one screen: give one a key`);
+    this.#drawn.set(key, { op, options });
     const words = actWords(op);
     const label = options.label ?? words?.label;
     if (label === undefined) throw new Error(`the word list has no name for the act ${name}`);
 
-    const refusals = this.#standingRefusals(op, options);
-    // canon:v00sb1 — A pre-flight that is a good guess is worse than none
-    if (refusals === null || refusals.some(({ code }) => notTheirs(code))) return nothing;
     const does = words === null ? nothing : sayIt(words.does);
-    if (refusals.length > 0)
-      return element(
-        "div",
-        { class: "cs-reason" },
-        [element("b", {}, [sayIt(label)]), ...refusals.map((one) => this.#refusal(op, options, one, false))],
-        { key },
-      );
-    if (this.#desk.phone() && heldOnPhone(op, options.phone === "larger"))
-      return element(
-        "div",
-        { class: "cs-reason" },
-        [
-          element("b", {}, [sayIt(label)]),
-          element("p", {}, [does]),
-          element("p", {}, [sayIt("screen.shell.larger-screen")]),
-        ],
-        { key },
-      );
-    return this.#button(key, op, options, label, does);
+    const at = this.#standing.get(key);
+    const needs = this.#needsOf(op, options);
+    const free = needs.is === "read" && needs.value?.length === 0;
+    const larger = this.#desk.phone() && heldOnPhone(op, options.phone === "larger");
+    // An act under way, or just done, keeps its button: what it wrote may be why it can't be taken again.
+    if ((free && !larger) || at?.busy === true || (at !== undefined && at.answered !== "no"))
+      return this.#button(key, op, options, label, does);
+
+    const instead = this.#instead(op, options, label, needs, free ? does : null);
+    const came = at === undefined ? [] : this.#cameOf(at, op, options);
+    if (instead.length === 0 && came.length === 0) return nothing;
+    return element(
+      "span",
+      { class: "mk-actwrap" },
+      [
+        element("div", { class: "cs-reason" }, instead.length === 0 ? [element("b", {}, [sayIt(label)])] : instead, {
+          key: "instead",
+        }),
+        element("div", { class: "mk-slot" }, came, { key: "beside" }),
+      ],
+      { key },
+    );
   }
 
-  /** What the object as it stands would have the act refuse; `null` while that is not known, or where the act is not
-   *  among those the object has for the caller. */
-  #standingRefusals(op: OpDescription, options: AnyActOptions): readonly RefusalCame[] | null {
-    if (op.target === null || options.on === undefined) return [];
+  /** What stands in the place of an act's button: why the object as it stands would refuse it; that this could not be
+   *  read; or where the act is finished, where `does` says what it does. Nothing where it is not the member's to take, or
+   *  that is not known yet. */
+  #instead(
+    op: OpDescription,
+    options: AnyActOptions,
+    label: Phrase,
+    needs: Reading<readonly RefusalCame[] | null>,
+    does: Content | null,
+  ): readonly Content[] {
+    if (needs.is === "waiting") return [];
+    if (needs.is !== "read") {
+      if (needs.is === "refused" && notTheirs(needs.refusal.code)) return [];
+      const object = `${op.target} ${options.on}`;
+      if (this.#unread.has(object)) return [];
+      this.#unread.add(object);
+      return [contentOf(couldNotRead("screen.shell.acts-unread", needs))];
+    }
+    // canon:v00sb1 — A pre-flight that is a good guess is worse than none
+    if (needs.value === null || needs.value.some(({ code }) => notTheirs(code))) return [];
+    const named = element("b", {}, [sayIt(label)]);
+    if (does === null) return [named, ...needs.value.map((one) => this.#refusal(op, options, one, false))];
+    return [named, element("p", {}, [does]), element("p", {}, [sayIt("screen.shell.larger-screen")])];
+  }
+
+  /** What the object as it stands would have the act refuse; `null` where the act is not among those the object has for
+   *  the caller. */
+  #needsOf(op: OpDescription, options: AnyActOptions): Reading<readonly RefusalCame[] | null> {
+    if (op.target === null || options.on === undefined) return { is: "read", value: [] };
     const needs = this.#desk.needsOf({ kind: op.target, id: options.on });
-    if (needs.is !== "read") return null;
+    if (needs.is !== "read") return needs;
     const own = needs.value.find((one) => one.op.name === op.name);
-    return own === undefined ? null : (own.refusals as readonly RefusalCame[]);
+    return { is: "read", value: own === undefined ? null : (own.refusals as readonly RefusalCame[]) };
   }
 
-  #refusal(op: OpDescription, options: AnyActOptions, came: RefusalCame, act: boolean): Content {
+  #refusal(op: OpDescription | null, options: AnyActOptions, came: RefusalCame, act: boolean): Content {
     const names = options.names as RefusalShown["names"];
     return contentOf(refusal({ refusal: came, op, act, ...(names !== undefined && { names }) }));
   }
@@ -201,6 +285,7 @@ export class Acts {
         "aria-busy": at.busy ? "true" : null,
         "aria-expanded": at.open ? "true" : null,
         disabled: at.answered === "for_good",
+        "data-home": true,
       },
       [
         ...(options.icon === undefined ? [] : [icon(options.icon)]),
@@ -218,11 +303,9 @@ export class Acts {
     );
   }
 
-  /** What stands beside the button: the reason asked, the dialog, what it would refuse, or what came of it. */
-  #beside(key: string, op: OpDescription, options: AnyActOptions, label: Phrase, does: Content): readonly Content[] {
-    const at = this.#at(key);
-    const asks = { reason: asksReason(op, options.reason), password: options.password === true };
-    const came: readonly Content[] = [
+  /** What came of an act: what is still missing, that it was not answered, the refusal, or the receipt. */
+  #cameOf(at: Standing, op: OpDescription, options: AnyActOptions): readonly Content[] {
+    return [
       ...(at.missing === null ? [] : [element("p", { class: "cs-state", role: "alert" }, [sayIt(at.missing)])]),
       ...(at.unreached
         ? [
@@ -231,7 +314,7 @@ export class Acts {
             ]),
           ]
         : []),
-      ...(at.refused === null ? [] : [this.#refusal(op, options, at.refused, true)]),
+      ...(at.refused === null ? [] : [this.#refusal(at.refused.op, options, at.refused.came, at.refused.whole)]),
       ...at.itemsRefused.map(({ item, refusal: one }) => {
         const named = options.names?.(item) as ViewPart | undefined;
         return element("div", {}, [...parts(named), this.#refusal(op, options, one, false)]);
@@ -240,17 +323,65 @@ export class Acts {
         ? []
         : [
             // canon:ne7r9a — The receipt says what was written, by whom and when; a preview writes nothing
-            element("p", { class: "cs-state", "data-state": "done", role: "status" }, [
-              sayIt({
-                key: "screen.shell.receipt",
-                values: { member: at.receipt.by, at: this.#desk.moment(at.receipt.at) },
-              } satisfies Said),
-            ]),
+            element(
+              "p",
+              { class: "cs-state", "data-state": "done", role: "status", tabindex: "-1", "data-home": true },
+              [
+                sayIt({
+                  key: "screen.shell.receipt",
+                  values: { member: at.receipt.by, at: this.#desk.moment(at.receipt.at) },
+                } satisfies Said),
+              ],
+            ),
           ]),
     ];
+  }
+
+  /** What an open act says of what it would refuse. */
+  // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+  #foreseen(
+    at: Standing,
+    op: OpDescription,
+    options: AnyActOptions,
+    asks: { readonly reason: boolean; readonly password: boolean },
+  ): readonly Content[] {
+    const { foresight } = at;
+    switch (foresight.is) {
+      case "none":
+        return [];
+      case "asking":
+        return [
+          element("p", { class: "cs-state", "data-state": "loading", role: "status" }, [
+            sayIt("screen.shell.foreseeing"),
+          ]),
+        ];
+      case "missing":
+        return at.missing === null
+          ? [element("p", { class: "cs-state", role: "status" }, [sayIt(foresight.missing)])]
+          : [];
+      case "unread":
+        return [contentOf(couldNotRead("screen.shell.unforeseen", foresight.reading))];
+      case "read":
+        // What the reason or the password would be refused for is not said before one is written.
+        return foresight.refusals
+          .filter(
+            ({ code }) =>
+              !(asks.reason && code.startsWith("reason_")) && !(asks.password && code.startsWith("password_")),
+          )
+          .map((one) => this.#refusal(op, options, one, false));
+    }
+  }
+
+  /** What stands beside the button: the reason asked, the dialog, what it would refuse, or what came of it. */
+  #beside(key: string, op: OpDescription, options: AnyActOptions, label: Phrase, does: Content): readonly Content[] {
+    const at = this.#at(key);
+    const asks = { reason: asksReason(op, options.reason), password: options.password === true };
+    const came = this.#cameOf(at, op, options);
     if (!at.open) return came;
 
-    const id = `act-${key.replace(/[^\w-]+/g, "-")}`;
+    const number = this.#numbers.get(key) ?? this.#numbers.size + 1;
+    this.#numbers.set(key, number);
+    const id = `act-${this.#desk.screen}-${number}`;
     const close = (): void => this.#close(key);
     const typed = (name: "reason" | "password") => (_: Event, field: HTMLElement) => {
       at[name] = (field as HTMLInputElement).value;
@@ -320,10 +451,7 @@ export class Acts {
         on: { click: close },
       },
     );
-    // What the reason would be refused for is not said before one is written.
-    const foreseen = at.foreseen
-      .filter(({ code }) => !(asks.reason && code.startsWith("reason_")))
-      .map((one) => this.#refusal(op, options, one, false));
+    const foreseen = this.#foreseen(at, op, options, asks);
     const keys = {
       keydown: (event: Event): void => {
         if ((event as KeyboardEvent).key !== "Escape") return;
@@ -373,8 +501,11 @@ export class Acts {
     ];
   }
 
+  /** Leaves an open act. One that was sent goes on: what comes of it is told beside its button. */
   #close(key: string): void {
-    this.#standing.set(key, begun());
+    const at = this.#at(key);
+    if (at.busy) at.open = false;
+    else this.#standing.set(key, begun());
     this.#desk.redraw();
   }
 
@@ -385,40 +516,60 @@ export class Acts {
     const asks = { reason: asksReason(op, options.reason), password: options.password === true };
     if (frictionOf(op, asks) === "at_once") return void this.#send(key, op, options);
     if (at.open) return this.#close(key);
-    this.#standing.set(key, { ...begun(), open: true, press: at.press + 1 });
-    if (op.dryRun) void this.#foresee(key, op, options);
+    this.#standing.set(key, { ...begun(), open: true, reason: at.reason });
+    if (op.dryRun) void this.#foresee(key);
     this.#desk.redraw();
   }
 
+  /** The arguments of an act, or what is missing; and whether the reason the member gave was taken for them. */
   #argsOf(
     at: Standing,
     options: AnyActOptions,
-    reasonAsked: boolean,
-  ): { readonly args: unknown } | { readonly missing: Phrase } {
-    let taken = false;
+  ):
+    | { readonly args: unknown; readonly given: Given; readonly tookReason: () => boolean }
+    | { readonly missing: Phrase } {
+    let took = false;
     const { reason, password } = at;
-    const given = this.#desk.given({ reason, password });
-    const watched = Object.defineProperty({ ...given }, "reason", {
+    const given = Object.defineProperty({ ...this.#desk.given({ reason, password }) }, "reason", {
       get: () => {
-        taken = true;
+        took = true;
         return reason;
       },
     }) as Given;
-    const args: unknown = options.args(watched);
-    const missing = isObject(args) && "missing" in args ? (args.missing as Phrase) : null;
-    if (missing !== null) return { missing };
-    if (reasonAsked && !taken) throw new Error("an act asked for a reason and dropped it");
-    return { args };
+    const args: unknown = options.args(given);
+    const missing = missingIn(args);
+    return missing === null ? { args, given, tookReason: () => took } : { missing };
   }
 
   // canon:26aehp — The system publishes what each act needs; where a refusal turns on unseen state, the act has a dry run
-  async #foresee(key: string, op: OpDescription, options: AnyActOptions): Promise<void> {
-    const at = this.#at(key);
-    const made = this.#argsOf(at, options, asksReason(op, options.reason));
+  async #foresee(key: string): Promise<void> {
+    const [at, drawn] = [this.#standing.get(key), this.#drawn.get(key)];
+    if (at === undefined || drawn === undefined || !at.open || at.busy) return;
+    const { op, options } = drawn;
+    at.look += 1;
+    const { look } = at;
+    const made = this.#argsOf(at, options);
+    at.foresight = "missing" in made ? { is: "missing", missing: made.missing } : { is: "asking" };
+    this.#desk.redraw();
     if ("missing" in made) return;
     const came = await this.#desk.program.foresee(op.name, made.args);
-    if (this.#standing.get(key) !== at || came.is !== "read" || !Array.isArray(came.value)) return;
-    at.foreseen = came.value.filter((one) => textIn(one, "code") !== null) as readonly RefusalCame[];
+    if (this.#standing.get(key) !== at || at.look !== look) return;
+    if (came.is === "refused" && saysSessionOver(came.refusal.code)) return this.#desk.sessionOver();
+    if (came.is === "read" && Array.isArray(came.value))
+      at.foresight = {
+        is: "read",
+        refusals: came.value.filter((one) => textIn(one, "code") !== null) as readonly RefusalCame[],
+      };
+    else {
+      at.foresight = {
+        is: "unread",
+        reading: came.is === "refused" ? { is: "refused", refusal: came.refusal, op } : { is: "unreached" },
+      };
+      if (came.is === "read" || mayPass(came))
+        this.#desk.later(() => {
+          if (at.look === look) void this.#foresee(key);
+        }, RETRIED);
+    }
     this.#desk.redraw();
   }
 
@@ -436,35 +587,81 @@ export class Acts {
         : options.password === true && at.password === ""
           ? "screen.shell.password-needed"
           : null;
-    const made = at.missing === null ? this.#argsOf(at, options, reasonAsked) : null;
+    const made = at.missing === null ? this.#argsOf(at, options) : null;
     if (made !== null && "missing" in made) at.missing = made.missing;
     if (made === null || "missing" in made) return this.#desk.redraw();
+    const dropped = (): void => {
+      if (reasonAsked && !made.tookReason()) throw new Error("an act asked for a reason and dropped it");
+    };
+    if (options.first === undefined) dropped();
     at.busy = true;
     this.#desk.redraw();
-    const file = options.bytes?.(this.#desk.given({ reason: at.reason, password: at.password })) ?? null;
-    const came = await this.#desk.program.send(op.name, made.args, file);
+    let came: Came;
+    let by: OpDescription | null = op;
+    let whole = true;
+    try {
+      let args = made.args;
+      if (options.first !== undefined) {
+        args = await options.first(
+          args as never,
+          made.given,
+          this.#stepping(() => {
+            whole = false;
+          }),
+        );
+        dropped();
+      }
+      at.missing = missingIn(args);
+      if (at.missing !== null) {
+        at.busy = false;
+        return this.#desk.redraw();
+      }
+      came = await this.#desk.program.send(op.name, args, options.bytes?.(made.given) ?? null);
+    } catch (error) {
+      at.busy = false;
+      this.#desk.redraw();
+      if (!(error instanceof Stopped)) throw error;
+      ({ came, op: by } = error);
+    }
     at.busy = false;
-    this.#came(key, at, op, options, came);
+    this.#came(key, at, { op, by, whole }, options, came);
   }
 
-  #came(key: string, at: Standing, op: OpDescription, options: AnyActOptions, came: Came): void {
-    if (came.is === "refused" && saysSessionOver(came.refusal.code)) return this.#desk.sessionOver();
-    this.#desk.pressed(op.name, came.is === "read");
+  /** Sends a step of an act, and stops the act where it was not done. */
+  // canon:t6q5xx — Friction is as low as it can be, and rises with the rung
+  #stepping = (wrote: () => void): SendStep =>
+    (async ({ name }: { readonly name: string }, args: unknown, bytes) => {
+      const op = this.#desk.offers()?.get(name);
+      if (op !== undefined && !mayBeStep(op)) throw new Error(`${name} is an act of its own, never a step of another`);
+      const came = await this.#desk.program.send(name, args, bytes ?? null);
+      if (came.is !== "read") throw new Stopped(name, came, op ?? null);
+      if (op?.nature === "authored") wrote();
+      return came.value;
+    }) as SendStep;
+
+  #came(
+    key: string,
+    at: Standing,
+    { op, by, whole }: { readonly op: OpDescription; readonly by: OpDescription | null; readonly whole: boolean },
+    options: AnyActOptions,
+    came: Came,
+  ): void {
     if (came.is !== "read") {
-      if (came.is === "refused") at.refused = came.refusal;
+      if (came.is === "refused") at.refused = { came: came.refusal, op: by, whole };
       else at.unreached = true;
       at.password = "";
+      if (came.is === "refused" && saysSessionOver(came.refusal.code)) return this.#desk.sessionOver();
+      this.#desk.pressed(op.name, false);
       this.#desk.sound("refused");
       return this.#desk.redraw();
     }
+    this.#desk.pressed(op.name, true);
     const written = op.nature === "authored" && isObject(came.value) ? came.value.written : came.value;
-    const [by, stamped] = [textIn(came.value, "by"), textIn(came.value, "at")];
-    const good = forGood(op);
+    const [member, stamped] = [textIn(came.value, "by"), textIn(came.value, "at")];
     const now: Standing = {
       ...begun(),
-      press: at.press + 1,
-      answered: op.nature === "look" ? "no" : good ? "for_good" : "for_now",
-      receipt: op.nature === "authored" && by !== null && stamped !== null ? { by, at: stamped } : null,
+      answered: op.nature === "look" ? "no" : forGood(op) ? "for_good" : "for_now",
+      receipt: op.nature === "authored" && member !== null && stamped !== null ? { by: member, at: stamped } : null,
       itemsRefused: refusedOf(written),
     };
     this.#standing.set(key, now);

@@ -2,7 +2,7 @@
 
 import type { IconName } from "@civicsmith/ui-assets";
 import type { LayoutName, PartState, RowParts, ThingShown, View, ViewPart } from "../../contract.ts";
-import { contentOf, element, guidance, icon, made, mark, type Phrase, parts, sayIt } from "../view.ts";
+import { contentOf, element, guidance, icon, made, mark, type Phrase, parts, placed, sayIt } from "../view.ts";
 
 const CLASSES: Readonly<Record<LayoutName, string>> = {
   acts: "mk-acts",
@@ -67,19 +67,18 @@ export const section = (title: Phrase, body: ViewPart, options: { readonly means
 export const row = (given: RowParts): View => {
   const marked = parts(given.mark);
   const beneath = parts(given.beneath);
-  return made(
-    element(
-      "div",
-      { class: "cs-row", "data-lead": marked.length === 0 ? "none" : null },
-      [
-        ...(marked.length === 0 ? [] : [element("span", {}, marked)]),
-        element("span", {}, parts(given.words)),
-        ...(given.end === undefined ? [] : [element("span", {}, parts(given.end))]),
-        ...(beneath.length === 0 ? [] : [element("span", { class: "meta" }, beneath)]),
-      ],
-      { key: given.key },
-    ),
+  const drawn = element(
+    "div",
+    { class: "cs-row", "data-lead": marked.length === 0 ? "none" : null },
+    [
+      ...(marked.length === 0 ? [] : [element("span", {}, marked)]),
+      element("span", {}, parts(given.words)),
+      ...(given.end === undefined ? [] : [element("span", {}, parts(given.end))]),
+      ...(beneath.length === 0 ? [] : [element("span", { class: "meta" }, beneath)]),
+    ],
+    { key: given.key },
   );
+  return made(given.key === undefined ? drawn : placed(given.key, drawn));
 };
 
 // canon:ex0thw — Long tasks are drawn in numbered parts that open and close

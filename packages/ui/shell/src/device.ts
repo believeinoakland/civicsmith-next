@@ -1,5 +1,5 @@
 // What this device keeps for its member: how they like the interface, and when something was last done. Nothing of the
-// record, and nothing that says who somebody is.
+// record, and nothing that says who somebody is but, while a member's own device is locked, whom it is locked for.
 
 import type { Browser } from "../contract.ts";
 
@@ -25,6 +25,9 @@ type Kept = {
   readonly firstSeen: number;
   readonly scaleSaid: boolean;
   readonly folds: readonly string[];
+  /** The member this device is locked for, whom the locked page names, and since when; blank while it is not. */
+  readonly lockedFor: string;
+  readonly lockedSince: number;
 };
 
 export const RAIL = { least: 64, usual: 184, most: 320, icons: 120 } as const;
@@ -45,8 +48,11 @@ const BEGINNING: Kept = {
   firstSeen: 0,
   scaleSaid: false,
   folds: [],
+  lockedFor: "",
+  lockedSince: 0,
 };
 const PREFIX = "civicsmith:";
+const RETURN_TO = `${PREFIX}return`;
 /** What the other tabs are told by. */
 export const SAID = `${PREFIX}said`;
 
@@ -58,16 +64,39 @@ const fits = (value: unknown, like: unknown): boolean =>
 /** The device's memory. A browser that keeps nothing (a private window, storage refused) keeps it for the page. */
 export class Device {
   readonly #storage: Storage | null;
+  readonly #tab: Storage | null;
   readonly #here = new Map<string, unknown>();
+  #returnsTo: string | null = null;
 
   constructor({ window }: Browser) {
-    let storage: Storage | null = null;
+    const allowed = (storage: () => Storage): Storage | null => {
+      try {
+        return storage();
+      } catch {
+        // Storage refused by the browser's settings: the page remembers for itself.
+        return null;
+      }
+    };
+    this.#storage = allowed(() => window.localStorage);
+    this.#tab = allowed(() => window.sessionStorage);
+  }
+
+  /** The address this tab's member comes back to once signed in, or none. */
+  get returnsTo(): string | null {
     try {
-      storage = window.localStorage;
+      return this.#tab?.getItem(RETURN_TO) ?? this.#returnsTo;
     } catch {
-      // Storage refused by the browser's settings: the page remembers for itself.
+      return this.#returnsTo;
     }
-    this.#storage = storage;
+  }
+  set returnsTo(address: string | null) {
+    this.#returnsTo = address;
+    try {
+      if (address === null) this.#tab?.removeItem(RETURN_TO);
+      else this.#tab?.setItem(RETURN_TO, address);
+    } catch {
+      // Full, or refused: the page remembers for itself.
+    }
   }
 
   get<K extends keyof Kept>(name: K): Kept[K] {

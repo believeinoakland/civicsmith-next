@@ -213,7 +213,7 @@ The library (`1zf3sf`), the guide in the dock, and the scripts. There are 23 in 
 
 ## 4. What the screens met that is wrong or unclear
 
-1. **Locking.** `cagrsg` has a member's own device lock after 30 minutes and sign out 12 hours after. No op locks. The shell ends the session, takes the page away and brings it back with the password: what the member sees is what was ruled. A page closed and opened again finds them signed out, not locked.
+1. **Locking.** `cagrsg` has a member's own device lock after 30 minutes and sign out 12 hours after. No op locks. The shell ends the session, takes the page away and brings it back with the password: what the member sees is what was ruled. A page closed and opened again asks for the password alone, since the device keeps for whom it is locked; what was typed and not sent is lost.
 2. **"Reasoned" acts that take no reason.** Of 265 acts declared `reasoned`, up to 131 have no argument for one, by a search of their contracts' text: `create_project`, `create_entity`, `add_participant`, `set_team_zone`. Their mark tells the member "You are asked why", and nobody asks. `bw2r6f` treats an unassigned act as reasoned, so these were probably never assigned. *Recommended:* each owner either takes a reason or declares what the act is, reversible or on a ground; one unit over all the packages.
 3. **Capturing an address opens the full dialog,** since the act is felt outside (`1952m5`). It is among the commonest acts. Built so.
 4. **The type scale** has 13 pixels as the smallest size (`xf3h5z`), and the design used 10 to 12 in six places. Raised to 13.
