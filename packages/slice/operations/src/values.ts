@@ -61,6 +61,11 @@ export const idOf = <P extends string = string>(value: unknown): Id<P> => String
 export const at = (ms: number): Instant => instantAt(Math.max(0, ms), "millisecond");
 export const msOf = (instant: string): number => Date.parse(instant);
 
+/** When what waits since an instant is next asked about where no feed tells of it: the longer it has waited, the less
+ *  often, from ten minutes to a day. */
+export const nextCheck = (now: number, since: number): number =>
+  now + Math.min(Math.max(now - since, 10 * MINUTE), DAY);
+
 /** What shows nothing: white space, controls and invisible marks. */
 const UNSEEN = /[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]/gu;
 

@@ -14,7 +14,7 @@ import { plan } from "./schedule.ts";
 import { actRow } from "./sight.ts";
 import { type OperationsState, runIn, setReached } from "./state.ts";
 import { ACT, ADDRESS, LOOK, NEWS } from "./tables.ts";
-import { bit, DAY, isSet, textOrNull, written } from "./values.ts";
+import { bit, isSet, nextCheck, textOrNull, written } from "./values.ts";
 
 /** A judgment of a document a look met: what was found; whether an earlier look of the act judged the same version
  *  against the same one, so that it says nothing new; and whether either was drawn by a browser. */
@@ -266,7 +266,7 @@ export function settle(
   if (found.found === "waiting") {
     runIn(
       tx,
-      sql`UPDATE ${LOOK} SET word = 'waiting', found = ${written(found)}, rendered = ${bit(rendered)}, check_ms = ${state.now() + DAY} WHERE look = ${number}`,
+      sql`UPDATE ${LOOK} SET word = 'waiting', found = ${written(found)}, rendered = ${bit(rendered)}, check_ms = ${nextCheck(state.now(), Number(look.at_ms))} WHERE look = ${number}`,
     );
     return;
   }

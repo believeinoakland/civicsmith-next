@@ -20,7 +20,7 @@ import { actRow } from "./sight.ts";
 import { type OperationsState, runIn } from "./state.ts";
 import { ACT, OPEN, RUN, RUN_LINK, RUN_PAGE, SWEPT } from "./tables.ts";
 import { isCut, termOf } from "./term.ts";
-import { at, bit, DAY, idOf, MINUTE, numberOrNull, textOrNull, written } from "./values.ts";
+import { at, bit, DAY, idOf, MINUTE, nextCheck, numberOrNull, textOrNull, written } from "./values.ts";
 
 const directing = (sweep: string): StandingOrder["directedBy"] => ({
   directed: "act",
@@ -577,7 +577,7 @@ export async function goOnWaiting(state: OperationsState, ctx: CallContext, run:
   if (left === null || left.ended !== null) return;
   if (left.fetch_ms !== null || stillWaits(state, left))
     return void state.write(null, (tx) =>
-      runIn(tx, sql`UPDATE ${RUN} SET check_ms = ${state.now() + DAY} WHERE sweep = ${sweep} AND n = ${n}`),
+      runIn(tx, sql`UPDATE ${RUN} SET check_ms = ${nextCheck(state.now(), Date.parse(String(run.began)))} WHERE sweep = ${sweep} AND n = ${n}`),
     );
   if (nextLink(state, left) !== null)
     return void state.write(null, (tx) =>
