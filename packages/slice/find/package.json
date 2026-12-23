@@ -6,7 +6,7 @@
     ".": "./contract.ts"
   },
   "scripts": {
-    "typecheck": "tsc -b test",
+    "typecheck": "tsc -b test test/workers",
     "test": "node --test --no-warnings \"test/**/*.test.ts\""
   },
   "dependencies": {
@@ -16,6 +16,8 @@
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-query": "workspace:*",
+    "@civicsmith/found-recognisers": "workspace:*",
+    "@civicsmith/found-text-chain": "workspace:*",
     "@civicsmith/intake-acquisition": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
@@ -31,6 +33,19 @@
     "@civicsmith/substrate-entities": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/fleet-file-scanner": "workspace:*",
+    "@civicsmith/fleet-ocr-worker": "workspace:*",
+    "@civicsmith/intake-fetch": "workspace:*",
+    "@civicsmith/kernel-credentials": "workspace:*",
+    "@civicsmith/kernel-notice": "workspace:*",
+    "@civicsmith/kernel-work": "workspace:*",
+    "@civicsmith/slice-looks": "workspace:*",
+    "@civicsmith/substrate-money": "workspace:*",
+    "@civicsmith/substrate-ties": "workspace:*",
+    "@civicsmith/substrate-time": "workspace:*",
+    "@civicsmith/substrate-traverse": "workspace:*",
+    "@civicsmith/workers-test": "workspace:*",
+    "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",
     "typescript": "7.1.2"
   }

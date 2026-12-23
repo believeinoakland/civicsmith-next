@@ -25,6 +25,12 @@
       "path": "../../found/query"
     },
     {
+      "path": "../../found/recognisers"
+    },
+    {
+      "path": "../../found/text-chain"
+    },
+    {
       "path": "../../intake/acquisition"
     },
     {

@@ -12,7 +12,6 @@
 
 import type { Figure, FigureFault } from "@civicsmith/found-calc";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { UnitKind } from "@civicsmith/found-formats";
 import type { View } from "@civicsmith/found-jurisdictions";
 import type { Extent } from "@civicsmith/found-passages";
 import type { QueryArm, QueryField, QuerySort, QueryWarning } from "@civicsmith/found-query";
@@ -22,6 +21,7 @@ import type {
   ContentUnread,
   Named,
   NothingReads,
+  ReadKind,
   TextRepair,
   TextShown,
   UnitNumber,
@@ -53,6 +53,7 @@ import type {
   PackageName,
   PackageStore,
   Randomness,
+  Scope,
   Transaction,
 } from "@civicsmith/kernel-store";
 import type { ContentShown, Contents, HoldsContent, ObservationShown } from "@civicsmith/slice-content";
@@ -73,7 +74,7 @@ export declare const FIND_PACKAGE: PackageDeclaration<CorpusScope>;
 export type Finding = Branded<object, "Finding">;
 
 /** What find is given at startup: its store handle; its hold on the record and its projector, opened on every scope
- *  whose bundles hold text the team writes; the reader of every project's id, for that projection alone; the
+ *  whose bundles hold text the team writes and on the corpus, and which scopes those are; the reader of every project's id, for that projection alone; the
  *  dimensions' registry; the handles of capture, provenance, acquisition, content and entities; its holds on ops and
  *  the scheduler; the team's jurisdiction, in whose zone a day is read; the view of the active profiles, whose
  *  language's words "find in this" reads by; the clock; and the randomness its selections' ids are drawn from. */
@@ -82,6 +83,7 @@ export type FindStart = {
   readonly store: PackageStore;
   readonly record: RecordHold;
   readonly projector: Projector;
+  readonly scopes: readonly Scope[];
   readonly everyProject: EveryProjectReader;
   readonly dimensions: DimensionsReader;
   readonly capturing: Capturing;
@@ -415,7 +417,7 @@ export type QueryTooLong = "query_too_long";
 // canon:a4vs5c — What the platform measured
 export type QueryTooLarge = "query_too_large";
 /** An `OR` or an exclusion that was typed takes in a condition on a dimension's own field, or one of `content:`, beside
- *  something else or another of them. Those are asked of their owners, each together with the rest. A wider reading is
+ *  something else or another of them, or an exclusion is of one alone. Those are asked of their owners, each together with the rest. A wider reading is
  *  never refused so: it joins whole parts, and each is asked by itself (`SearchAsk`). */
 export type JoinUnsupported = "join_unsupported";
 /** A lane named is none of the vocabulary's. */
@@ -518,7 +520,7 @@ export type DocumentHit = Hit & { readonly document: InformationId };
 export type PassageHit = Hit & {
   readonly document: InformationId;
   readonly unit: UnitNumber;
-  readonly part: UnitKind;
+  readonly part: ReadKind;
   readonly says: "document" | "envelope";
   readonly hidden: boolean;
   readonly place: AsData<Extent>;
@@ -965,7 +967,7 @@ export type FoundHere = {
   readonly document: InformationId;
   readonly place: AsData<Extent>;
   readonly words: string;
-  readonly part: UnitKind;
+  readonly part: ReadKind;
   readonly says: "document" | "envelope";
   readonly hidden: boolean;
   readonly machineRead: boolean;
@@ -1242,6 +1244,15 @@ export declare const selectionHeld: (
   ctx: CallContext,
   selection: string,
 ) => Outcome<{ readonly things: readonly HeldNow[]; readonly drift: Drift }, SelectionUnknown>;
+
+/** Takes the handle, the call's context and things, and returns of each, in the order given, whether it is still held
+ *  and the call may see it now: a document, an item, a subject or a record by its id; a passage with its
+ *  document. What was removed, was closed to the call or never was answers `false` alike. It holds
+ *  nothing and writes nothing, and answers a context made for a member who is away. It is for a package that kept what
+ *  it told of, such as what a standing question found. */
+// canon:w62e6h — Sight is never stale: removing a participant takes effect on their next call
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export declare const stillSeen: (finding: Finding, ctx: CallContext, things: readonly Held[]) => readonly boolean[];
 
 /** Takes what changed under a selection, and returns whether the set is another than the member saw. `moved`: something
  *  in it changed or is gone, or its search now finds something else besides. `untold`: nothing is known to have, and
