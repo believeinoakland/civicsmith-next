@@ -1,0 +1,23 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../dist/test",
+    "rootDir": ".",
+    "types": ["node"]
+  },
+  "include": ["."],
+  "references": [
+    {
+      "path": ".."
+    },
+    {
+      "path": "../../../app/plane"
+    },
+    {
+      "path": "../../../kernel/grammar"
+    },
+    {
+      "path": "../../../tool/team-copy"
+    }
+  ]
+}
