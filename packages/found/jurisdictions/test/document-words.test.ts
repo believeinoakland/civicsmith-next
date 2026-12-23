@@ -68,6 +68,34 @@ test("the shipped profiles hold every document-word key, each use valid, and nam
   }
 });
 
+// Entries of the two registers read, each as its register writes it.
+// canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+test("a register's own words tell a filing, an order and a hearing apart, and leave the rest told as none", () => {
+  const words = get(FIRST).vocabulary.register_words.filter((e: any) => e.use.startsWith("entry_"));
+  const told = (system: string, text: string) => [
+    ...new Set(
+      words
+        .filter((e: any) => e.system === system && new RegExp(e.pattern.re, e.pattern.flags).test(text))
+        .map((e: any) => e.use),
+    ),
+  ];
+  for (const [system, text, use] of [
+    ["cpuc_proceeding", "MOTION", "entry_filing"],
+    ["cpuc_proceeding", "PETITION FOR MODIFICATION", "entry_filing"],
+    ["cpuc_proceeding", "DECISION", "entry_order"],
+    ["cpuc_proceeding", "RULING", "entry_order"],
+    ["cpuc_proceeding", "PROPOSED DECISION", null],
+    ["cpuc_proceeding", "NOTICE", null],
+    ["courtlistener_docket", "Cross MOTION for Summary Judgment by UNITED STATES OF AMERICA", "entry_filing"],
+    ["courtlistener_docket", "REPLY to opposition to motion re 52 MOTION for Summary Judgment", "entry_filing"],
+    ["courtlistener_docket", "MINUTE ORDER Setting Hearing on Motions", "entry_order"],
+    ["courtlistener_docket", "FINAL JUDGMENT AND ORDER granting 158 Plaintiffs' Motion", "entry_order"],
+    ["courtlistener_docket", "Minute Entry for proceedings held before Judge Ellen S. Huvelle", "entry_hearing"],
+    ["courtlistener_docket", "NOTICE Of Filing by UNITED STATES OF AMERICA re 52 MOTION", null],
+  ] as const)
+    assert.deepEqual(told(system, text), use === null ? [] : [use], text);
+});
+
 // canon:xcvweq — `found/jurisdictions`: jurisdiction profiles as data, with their validator
 test("a profile without a document-word key, a language or language words still validates", () => {
   const p = get(TEST);

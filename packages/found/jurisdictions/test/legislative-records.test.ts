@@ -266,7 +266,18 @@ test("Vote_values {value, label, citation, basis} and response_statuses {status,
     );
 
     if (key === "vote_values")
-      assert.equal(combine([FIRST]).view.vocabulary[key], undefined, `${key}: the first profile gives none, so none`);
+      assert.deepEqual(
+        combine([FIRST]).view.vocabulary[key].map((e: any) => [e.label, e.basis === "NOT_YET_REREAD"]),
+        [
+          ["Aye", false],
+          ["Excused", false],
+          ["No", true],
+          ["Abstained", true],
+          ["Absent", true],
+          ["Recused", true],
+        ],
+        "a word no vote read has says that its source is not yet read",
+      );
     else
       assert.ok(
         combine([FIRST]).view.vocabulary[key].every(
@@ -862,7 +873,7 @@ test("The first profile's member_types: Member and Chair on city_council, electe
       ["Chair", "city_council", "elected"],
     ],
   );
-  for (const e of f.vocabulary.member_types) assert.equal(e.basis, "NOT_YET_REREAD");
+  for (const e of f.vocabulary.member_types) assert.match(e.basis, /^\d{4}-\d{2}-\d{2} \S+officerecords; /);
 
   const council = new Set(
     OFFICE_RECORDS.filter((r: any) => r.OfficeRecordBodyId === 1).map((r: any) => r.OfficeRecordPersonId),
@@ -968,7 +979,9 @@ test("The test profile supplies vote values, response statuses, member types and
     !both.conflicts.some((x: any) => /vocabulary\.|counterparties\[|identifier_schemes/.test(x.at)),
     both.conflicts.map((x: any) => x.at).join(),
   );
-  assert.ok(
-    own(both.view.vocabulary, "vote_values") && both.view.vocabulary.vote_values.every((e: any) => e.profile === TEST),
+  assert.deepEqual(
+    [...new Set(both.view.vocabulary.vote_values.map((e: any) => e.profile))],
+    [FIRST, TEST],
+    "each profile's words, side by side",
   );
 });

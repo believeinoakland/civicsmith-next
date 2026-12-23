@@ -1960,13 +1960,18 @@ test("The first profile holds each sourced action fact, with its citation, or le
   const y27 = f.holidays.filter((h: any) => h.year === 2027);
   assert.deepEqual(
     y27.map((h: any) => h.list),
-    ["federal", "judicial"],
+    ["federal", "city", "judicial"],
   );
   const days = y27[0].days.map((d: any) => d.date);
   for (const d of ["2027-06-18", "2027-07-05", "2027-12-24", "2027-12-31", "2027-10-11"] as any[])
     assert.ok(days.includes(d), d);
   assert.deepEqual(
     y27[1].days.map((d: any) => d.date.slice(5)),
+    "01-01 01-18 02-15 03-31 05-31 06-19 07-04 07-05 09-06 09-09 11-11 11-25 11-26 12-25".split(" "),
+    "the City's holidays of 2027, but the Fridays it keeps for a Saturday in sweeping its streets",
+  );
+  assert.deepEqual(
+    y27[2].days.map((d: any) => d.date.slice(5)),
     "01-01 01-18 02-12 02-15 04-09 05-31 06-18 07-05 09-06 09-24 11-11 11-25 11-26 12-24".split(" "),
     "the days the Judicial Council's schedule of 2027 gives, each on the day the courts keep it",
   );

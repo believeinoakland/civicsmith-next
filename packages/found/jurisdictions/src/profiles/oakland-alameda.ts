@@ -22,6 +22,25 @@ const CPUC_RULES_READ = "2026-12-22 https://docs.cpuc.ca.gov/PublishedDocs/Publi
 // What a route that refers a matter to the State Controller says of the referral itself, on which its source is silent.
 const REFERRAL_UNSAID = "the law cited does not say whether, or how, the Controller takes a referral from the public";
 
+// How addresses are written: the states' letters, the words shortened and the ZIP code of 5 and of 9 digits, by the
+// Government Publishing Office's manual (its section 9.13 and its list of abbreviations); and the shorter words that a
+// local utility and the City's own requests write ("E", "Bl", "Pky", "Wy").
+const ADDRESSES_READ =
+  "2026-12-23 https://www.govinfo.gov/content/pkg/GPO-STYLEMANUAL-2016/pdf/GPO-STYLEMANUAL-2016.pdf; 2026-12-23 https://data.oaklandca.gov/d/h6ar-qry5";
+
+// The words of registers and of votes, as their pages and answers read on that day stand in the tests of
+// `found/readers-civic`.
+const CPUC_REGISTER_READ =
+  "2026-10-05 https://apps.cpuc.ca.gov/apex/f?p=401:57:0::NO:RP,57,RIR:P5_PROCEEDING_SELECT:A2106021";
+const DOCKET_READ =
+  "2026-10-05 https://www.courtlistener.com/docket/4214664/national-veterans-legal-services-program-v-united-states/?page=2";
+const VOTES_READ = "2026-10-05 https://webapi.legistar.com/v1/oakland/eventitems/232608/votes";
+const VOTES_CITED = "City of Oakland, legislative system, the vote on an item";
+const SEATS_READ =
+  "2026-10-05 https://webapi.legistar.com/v1/oakland/officerecords; 2026-12-23 https://www.oaklandca.gov/Government/City-Council-Leadership";
+
+const CITIES_READ = "2026-12-23 https://www.acgov.org/about/cities.htm";
+
 const CITY = { label: "City of Oakland", kind: "institution", ids: [] };
 
 export const oaklandAlameda: Profile = {
@@ -422,18 +441,28 @@ export const oaklandAlameda: Profile = {
       },
     ],
 
+    // The first two words are in the votes read. The others are those of the tallies in the same system's minutes, and
+    // no vote with one has been read.
+    vote_values: [
+      { value: "aye", label: "Aye", citation: VOTES_CITED, basis: VOTES_READ },
+      { value: "excused", label: "Excused", citation: VOTES_CITED, basis: VOTES_READ },
+      { value: "no", label: "No", citation: VOTES_CITED, basis: "NOT_YET_REREAD" },
+      { value: "abstained", label: "Abstained", citation: VOTES_CITED, basis: "NOT_YET_REREAD" },
+      { value: "absent", label: "Absent", citation: VOTES_CITED, basis: "NOT_YET_REREAD" },
+      { value: "recused", label: "Recused", citation: VOTES_CITED, basis: "NOT_YET_REREAD" },
+    ],
     member_types: [
       {
         member_type: "Member",
         organisation: "city_council",
         capacity: "elected",
-        basis: "NOT_YET_REREAD",
+        basis: SEATS_READ,
       },
       {
         member_type: "Chair",
         organisation: "city_council",
         capacity: "elected",
-        basis: "NOT_YET_REREAD",
+        basis: SEATS_READ,
       },
     ],
 
@@ -970,6 +999,57 @@ export const oaklandAlameda: Profile = {
       { use: "field_filed", pattern: { re: R`^Date Filed$` }, system: "courtlistener_docket", basis: "NOT_YET_REREAD" },
       { use: "page", pattern: { re: R`Page`, flags: "i" }, system: "courtlistener_docket", basis: "NOT_YET_REREAD" },
       { use: "page_of", pattern: { re: R`of`, flags: "i" }, system: "courtlistener_docket", basis: "NOT_YET_REREAD" },
+      // What an entry is, in the words of the two registers read. "PROPOSED DECISION" and "NOTICE" are neither: the one
+      // orders nothing, and the other may be a party's or the forum's. The county court's register, which shows its
+      // entries only to a member signed in, has not been read.
+      {
+        use: "entry_filing",
+        pattern: { re: R`^(?:EXPARTE|COMMENTS|REPORT|REQUEST|MOTION|AMENDMENT|RESPONSE|PETITION FOR MODIFICATION)$` },
+        system: "cpuc_proceeding",
+        basis: CPUC_REGISTER_READ,
+      },
+      {
+        use: "entry_order",
+        pattern: { re: R`^(?:DECISION|RULING)$` },
+        system: "cpuc_proceeding",
+        basis: CPUC_REGISTER_READ,
+      },
+      {
+        use: "entry_filing",
+        pattern: { re: R`^(?:(?:Joint|Unopposed|Consent|Cross|ORAL)\s+)*MOTION\b` },
+        system: "courtlistener_docket",
+        basis: DOCKET_READ,
+      },
+      {
+        use: "entry_filing",
+        pattern: { re: R`^(?:REPLY|RESPONSE|OBJECTION)\b` },
+        system: "courtlistener_docket",
+        basis: DOCKET_READ,
+      },
+      {
+        use: "entry_order",
+        pattern: { re: R`^(?:MINUTE\s+)?ORDER\b` },
+        system: "courtlistener_docket",
+        basis: DOCKET_READ,
+      },
+      {
+        use: "entry_order",
+        pattern: { re: R`^(?:MEMORANDUM\s+)?OPINION\b` },
+        system: "courtlistener_docket",
+        basis: DOCKET_READ,
+      },
+      {
+        use: "entry_order",
+        pattern: { re: R`^FINAL\s+JUDGMENT\b` },
+        system: "courtlistener_docket",
+        basis: DOCKET_READ,
+      },
+      {
+        use: "entry_hearing",
+        pattern: { re: R`^Minute\s+Entry\b` },
+        system: "courtlistener_docket",
+        basis: DOCKET_READ,
+      },
     ],
   },
 
@@ -3357,6 +3437,33 @@ export const oaklandAlameda: Profile = {
       basis: "NOT_YET_REREAD",
     },
 
+    // The City lists its holidays with the days its streets are not swept. That list also has Friday 18 June and Friday
+    // 24 December, kept for a holiday on a Saturday. They are left out: the City's agreement with its staff gives no
+    // weekday off for a Saturday, but one of vacation, so a count never waits on a day its offices may be open.
+    {
+      year: 2027,
+      list: "city",
+      citation: 'City of Oakland holidays in 2027; Oakland Mun. Code § 2.20.070 "holidays"',
+      days: [
+        { date: "2027-01-01", name: "New Year's Day" },
+        { date: "2027-01-18", name: "Martin Luther King Jr. Day" },
+        { date: "2027-02-15", name: "Presidents Day" },
+        { date: "2027-03-31", name: "Farmworkers Day" },
+        { date: "2027-05-31", name: "Memorial Day" },
+        { date: "2027-06-19", name: "Juneteenth" },
+        { date: "2027-07-04", name: "Independence Day" },
+        { date: "2027-07-05", name: "Independence Day (observed)" },
+        { date: "2027-09-06", name: "Labor Day" },
+        { date: "2027-09-09", name: "California Admission Day" },
+        { date: "2027-11-11", name: "Veterans Day" },
+        { date: "2027-11-25", name: "Thanksgiving Day" },
+        { date: "2027-11-26", name: "Day After Thanksgiving" },
+        { date: "2027-12-25", name: "Christmas Day" },
+      ],
+      status: "researched",
+      basis:
+        "2026-12-23 https://www.oaklandca.gov/Public-Safety-Streets/Streets/Street-Sweeping; 2026-12-23 https://www.oaklandca.gov/files/assets/city/v/3/human-resources/documents/working-for-oakland/unions/union-contracts/ifpte-local-21-mou-2025-2026-final.pdf",
+    },
     {
       year: 2027,
       list: "judicial",
@@ -3427,7 +3534,6 @@ export const oaklandAlameda: Profile = {
     },
   ],
 
-  // Neighborhoods, council districts and address points are not held yet, so an address's are undetermined.
   address_form: {
     postal_code: { re: R`(\d{5})(?:-?\d{4})?` },
     region: {
@@ -3436,19 +3542,24 @@ export const oaklandAlameda: Profile = {
     },
     // Another state by its letters; and, where nothing else stands between two commas, by its name, or another county.
     other_region: {
-      re: R`(?:A[KLRZ]|C[OT]|D\.?C\.?|DE|FL|G[AU]|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|P[AR]|RI|S[CD]|T[NX]|UT|V[AIT]|W[AIVY]|^(?:Alabama|Alaska|Arizona|Arkansas|Colorado|Connecticut|Delaware|District\s+of\s+Columbia|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New\s+(?:Hampshire|Jersey|Mexico|York)|(?:North|South)\s+(?:Carolina|Dakota)|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode\s+Island|Tennessee|Texas|Utah|Vermont|(?:West\s+)?Virginia|Washington|Wisconsin|Wyoming|Canada|Mexico)|^[a-z][a-z.' -]*\s+County)`,
+      re: R`(?:A[KLRZ]|C[OT]|D\.?C\.?|AS|DE|F[LM]|G[AU]|HI|I[ADLN]|K[SY]|LA|M[ADEHINOPST]|N[CDEHJMVY]|O[HKR]|P[ARW]|RI|S[CD]|T[NX]|UT|V[AIT]|W[AIVY]|^(?:Alabama|Alaska|Arizona|Arkansas|Colorado|Connecticut|Delaware|District\s+of\s+Columbia|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New\s+(?:Hampshire|Jersey|Mexico|York)|(?:North|South)\s+(?:Carolina|Dakota)|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode\s+Island|Tennessee|Texas|Utah|Vermont|(?:West\s+)?Virginia|Washington|Wisconsin|Wyoming|Canada|Mexico)|^[a-z][a-z.' -]*\s+County)`,
       flags: "i",
     },
     same_words: [
       ["street", "st"],
       ["avenue", "ave", "av"],
-      ["boulevard", "blvd"],
+      ["boulevard", "blvd", "bl"],
       ["road", "rd"],
       ["drive", "dr"],
       ["lane", "ln"],
       ["court", "ct"],
       ["place", "pl"],
-      ["parkway", "pkwy"],
+      ["parkway", "pkwy", "pky"],
+      ["plaza", "plz"],
+      ["loop", "lp"],
+      ["park", "pk"],
+      ["way", "wy"],
+      ["crescent", "cres"],
       ["square", "sq"],
       ["terrace", "ter"],
       ["highway", "hwy"],
@@ -3458,23 +3569,50 @@ export const oaklandAlameda: Profile = {
       ["east", "e"],
       ["west", "w"],
     ],
-    basis: "NOT_YET_REREAD",
+    basis: ADDRESSES_READ,
   },
-  // The cities of Alameda County.
+  // The cities of Alameda County. Only Oakland's areas and addresses are held: the others' are published on sites that
+  // could not be read, and every address in them is undetermined.
   localities: [
-    { town: "Alameda", basis: "NOT_YET_REREAD" },
-    { town: "Albany", basis: "NOT_YET_REREAD" },
-    { town: "Berkeley", basis: "NOT_YET_REREAD" },
-    { town: "Dublin", basis: "NOT_YET_REREAD" },
-    { town: "Emeryville", basis: "NOT_YET_REREAD" },
-    { town: "Fremont", basis: "NOT_YET_REREAD" },
-    { town: "Hayward", basis: "NOT_YET_REREAD" },
-    { town: "Livermore", basis: "NOT_YET_REREAD" },
-    { town: "Newark", basis: "NOT_YET_REREAD" },
-    { town: "Oakland", basis: "NOT_YET_REREAD" },
-    { town: "Piedmont", basis: "NOT_YET_REREAD" },
-    { town: "Pleasanton", basis: "NOT_YET_REREAD" },
-    { town: "San Leandro", basis: "NOT_YET_REREAD" },
-    { town: "Union City", basis: "NOT_YET_REREAD" },
+    { town: "Alameda", basis: CITIES_READ },
+    { town: "Albany", basis: CITIES_READ },
+    { town: "Berkeley", basis: CITIES_READ },
+    { town: "Dublin", basis: CITIES_READ },
+    { town: "Emeryville", basis: CITIES_READ },
+    { town: "Fremont", basis: CITIES_READ },
+    { town: "Hayward", basis: CITIES_READ },
+    { town: "Livermore", basis: CITIES_READ },
+    { town: "Newark", basis: CITIES_READ },
+    {
+      town: "Oakland",
+      table: "oakland",
+      // The City's data of 131 neighborhoods doesn't say who drew them or for what.
+      neighborhoods: {
+        title: "neighborhoods, as last changed 26 July 2024",
+        publisher: "City of Oakland, open data portal",
+        license: null,
+        basis: "2026-12-23 https://data.oaklandca.gov/d/sb4q-6bkc",
+      },
+      // The portal's own districts are those of 2013. These are the lines in force since the last census.
+      districts: {
+        title: "Final Plan (F5), adopted by Resolution No. 22-004, 23 February 2022",
+        publisher: "City of Oakland Redistricting Commission",
+        license: null,
+        basis:
+          "2026-12-23 https://www.oaklandca.gov/Government/Boards-Commissions/Redistricting-Commission/Final-District-Map-Plan",
+      },
+      // An address first served with water since is not among them.
+      points: {
+        title: "ebmud-meters, as last changed 29 January 2013",
+        publisher: "East Bay Municipal Utility District, on the City of Oakland's open data portal",
+        license: "Creative Commons 1.0 Universal (Public Domain Dedication)",
+        basis: "2026-12-23 https://data.oaklandca.gov/d/h6ar-qry5",
+      },
+      basis: CITIES_READ,
+    },
+    { town: "Piedmont", basis: CITIES_READ },
+    { town: "Pleasanton", basis: CITIES_READ },
+    { town: "San Leandro", basis: CITIES_READ },
+    { town: "Union City", basis: CITIES_READ },
   ],
 };
