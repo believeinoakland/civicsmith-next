@@ -90,6 +90,8 @@ import type {
   HoldAnswer,
   HoldInPlace,
   HoldUnknown,
+  OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageStore,
   Randomness,
@@ -99,7 +101,64 @@ import type {
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type { Bound } from "@civicsmith/slice-basis";
 import type { TextOriginCheck } from "@civicsmith/substrate-policies";
-import type { Connection } from "@civicsmith/substrate-ties";
+import type { Connection, Ties } from "@civicsmith/substrate-ties";
+import { carriageLapsed as carriageLapsedImpl, carry as carryImpl } from "./src/carrying.ts";
+import { readCopy as readCopyImpl } from "./src/copies.ts";
+import {
+  attestText as attestTextImpl,
+  CONTENT_PACKAGE as CONTENT_PACKAGEImpl,
+  contentOfDocument as contentOfDocumentImpl,
+  expungeObservation as expungeObservationImpl,
+  howItTravels as howItTravelsImpl,
+  markCitable as markCitableImpl,
+  markPhoto as markPhotoImpl,
+  myObservations as myObservationsImpl,
+  newerCopiesOf as newerCopiesOfImpl,
+  openObservation as openObservationImpl,
+  photoMarks as photoMarksImpl,
+  proposeCitable as proposeCitableImpl,
+  readContent as readContentImpl,
+  readObservation as readObservationImpl,
+  recordObservation as recordObservationImpl,
+  translateContent as translateContentImpl,
+  typePart as typePartImpl,
+  typingsOf as typingsOfImpl,
+  withdrawAttestation as withdrawAttestationImpl,
+  withdrawMark as withdrawMarkImpl,
+  withdrawObservation as withdrawObservationImpl,
+} from "./src/declare.ts";
+import { forgetContent as forgetContentImpl } from "./src/forget.ts";
+import { OBSERVATION_ID as OBSERVATION_IDImpl, OBSERVATION as OBSERVATIONImpl } from "./src/ids.ts";
+import { staleAfter as staleAfterImpl } from "./src/listening.ts";
+import { cite as citeImpl } from "./src/making.ts";
+import {
+  observationsExpungedUnderHold as observationsExpungedUnderHoldImpl,
+  observationText as observationTextImpl,
+} from "./src/observing.ts";
+import { memberAccounts as memberAccountsImpl, passageReader as passageReaderImpl } from "./src/passages.ts";
+import { pictureOf as pictureOfImpl } from "./src/pictures.ts";
+import { portionEarns as portionEarnsImpl } from "./src/portion.ts";
+import { CONTENT_READINGS as CONTENT_READINGSImpl, contentRebuild as contentRebuildImpl } from "./src/readings.ts";
+import {
+  contentNamed as contentNamedImpl,
+  contentWhere as contentWhereImpl,
+  earnedBy as earnedByImpl,
+} from "./src/reads.ts";
+import { registerRowPlaces as registerRowPlacesImpl } from "./src/registers.ts";
+import { registerCited as registerCitedImpl, startContent as startContentImpl } from "./src/start.ts";
+import { affectedBy as affectedByImpl, survivesIn as survivesInImpl } from "./src/surviving.ts";
+import { registerTranslator as registerTranslatorImpl } from "./src/translating.ts";
+import {
+  AROUND_MAX as AROUND_MAXImpl,
+  CONTENT_PAGE_MAX as CONTENT_PAGE_MAXImpl,
+  KEPT_WORDS_MAX as KEPT_WORDS_MAXImpl,
+  MARK_AREAS_MAX as MARK_AREAS_MAXImpl,
+  NEWER_COMPARED_MAX as NEWER_COMPARED_MAXImpl,
+  OBSERVATION_MAX as OBSERVATION_MAXImpl,
+  SIMILAR_AT as SIMILAR_ATImpl,
+  TRANSLATED_MAX as TRANSLATED_MAXImpl,
+  TYPING_MAX as TYPING_MAXImpl,
+} from "./src/values.ts";
 
 // ---- binding ----
 
@@ -111,16 +170,20 @@ import type { Connection } from "@civicsmith/substrate-ties";
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:ymz66d — Content is never rewritten, and is removed only when its record is purged
-export declare const CONTENT_PACKAGE: PackageDeclaration<CorpusScope>;
+export const CONTENT_PACKAGE: PackageDeclaration<CorpusScope> = CONTENT_PACKAGEImpl;
+
+/** What content's exported rows name, for whoever checks an export: nothing a check follows. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const CONTENT_READINGS: OwnerReadings = CONTENT_READINGSImpl;
 
 /** Content's handle, given by the composition root to the packages that depend on it. */
 export type Contents = Branded<object, "Contents">;
 
 /** What content is given at startup: its store handle; its own space of the files the system derives (`kernel/store`'s
- *  `derived`), where the copies are kept; the handles of capture, file safety, acquisition and provenance; its holds on ops, on the
+ *  `derived`), where the copies are kept; the handles of capture, file safety, acquisition, provenance and ties; its holds on ops, on the
  *  record, bound with `OBSERVATION`, and on the scheduler; the readers of the contribute capability, of a member's
  *  place in a project, of active members and of a project's owners; the team's jurisdiction, in whose zone a member's
- *  dates are read; the clock and the randomness. It reaches ties through ops alone. */
+ *  dates are read; whether an active profile lists a kind of lawful demand; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ContentStart = {
   readonly store: PackageStore;
@@ -136,12 +199,15 @@ export type ContentStart = {
   readonly position: PositionReader;
   readonly activeMember: ActiveMemberReader;
   readonly owners: ProjectReader;
+  readonly ties: Ties;
   readonly jurisdiction: () => Jurisdiction;
+  readonly demandKnown: (kind: string) => boolean;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
 
-/** A registration with another package was refused; the detail names the package and carries its code. */
+/** A registration with another package was refused; the detail names the package and carries the code it gave
+ *  (`packageCode`), apart from this one. */
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what content is given; gives acquisition its reading listener (`registerReadingListener`), so that in the
@@ -149,7 +215,8 @@ export type RegistrationRefused = "registration_refused";
  *  gives capture `forgetContent` (`registerDocumentForgetter`); registers with the record who may open an observation
  *  to the team; registers its consumer; provides every op below; and returns the handle, or refuses. Called once by the
  *  composition root, at startup, which then gives `passageReader` to `kernel/record` and `memberAccounts` to
- *  `substrate/policies`, and fills the slots below.
+ *  `substrate/policies`, and fills the slots below. Capture is given this package's name among those that must forget a
+ *  document (`CaptureStart.forgetters`).
  *
  *  A new reading marks a piece stale, and the attestations of its text with it, only where its own chain is another
  *  now, so a reading that gave the same chain marks none, and one that gave none, having failed, marks none either;
@@ -169,21 +236,27 @@ export type RegistrationRefused = "registration_refused";
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
-export declare const startContent: (
+export const startContent: (
   start: ContentStart,
 ) => Outcome<
   Contents,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
-  { readonly package?: string; readonly code?: string }
->;
+  { readonly package?: string; readonly packageCode?: string }
+> = startContentImpl;
 
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. */
-export declare const CONTENT_PAGE_MAX: 200;
+export const CONTENT_PAGE_MAX: 200 = CONTENT_PAGE_MAXImpl;
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more that
  *  the call may see follows. It says nothing of what it passed over. */
 // canon:m3nb22 — A count is a disclosure
 export type ContentPage<T> = { readonly items: readonly T[]; readonly next: string | null };
+
+/** Takes the handle, and returns what content does over its own tables once a team's copy is put back: it starts its
+ *  feeds again past the last position they gave. No table of it is made from others. The copies of photos and of members'
+ *  documents, whose files never leave, are made again by the consumer as each document comes into use there. */
+// canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
+export const contentRebuild: (contents: Contents) => OwnerRebuild = contentRebuildImpl;
 
 // ---- where a passage is ----
 
@@ -198,9 +271,9 @@ export type PlaceMalformed = "place_malformed";
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PlaceOutside = "place_outside";
 /** The place names a part whose text no reading gave: the document holds no text, or its reading was refused whole; or
- *  it is an image inside a file cited as text. The whole document can still be cited, an image cited as itself, and
- *  what a part says typed. */
-// canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text
+ *  it is an image inside a file cited as text that no engine has read. The whole document can still be cited, an image
+ *  cited as itself, and what a part says typed. */
+// canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text that no engine has read
 export type PlaceWithoutText = "place_without_text";
 /** Why a place cannot be made content of. */
 export type PlaceRefused = PlaceMalformed | PlaceOutside | PlaceWithoutText;
@@ -228,6 +301,47 @@ export type PieceAsked = { readonly document: string; readonly address: string }
 
 /** No piece of that address is held in that document, or the call may not see the document; the two answer alike. */
 export type ContentUnknown = "content_unknown";
+
+// ---- the rows of a public register ----
+
+/** A limit on how a register's rows are used, as `slice/registers` tells it: its key in the profiles, `null` for one a
+ *  member stated; the law or the terms it comes from, and their own words, which go with every row wherever it is
+ *  shown; and whether no list of its rows is ever exported. */
+// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+export type UseLimit = {
+  readonly limit: string | null;
+  readonly law: string;
+  readonly words: string;
+  readonly noList: boolean;
+};
+
+/** What `slice/registers` answers of a document that is a register's kept file, in place of a reading of it, since no
+ *  reader reads one: whether it is one; how many rows and columns it has, the headings' row counted; the cells of a
+ *  stretch of rows, counted from 1 with the headings, from the first asked on, fewer than asked meaning only that the
+ *  rest is to be asked for; and the limit on the use of what stands in a document, `null` for none, for a kept file and
+ *  for a document rows were taken from. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+export type RowPlaces = {
+  readonly holds: (document: Id<string>) => boolean;
+  readonly size: (document: Id<string>) => { readonly rows: number; readonly columns: number } | null;
+  readonly cells: (
+    ctx: CallContext,
+    document: Id<string>,
+    first: number,
+    last: number,
+  ) => Promise<Outcome<readonly (readonly string[])[], DocumentUnknown | "not_a_row" | "row_held">>;
+  readonly limitOn: (document: Id<string>) => UseLimit | null;
+};
+/** The rows of registers are answered already. */
+export type RowPlacesRegistered = "row_places_registered";
+/** Takes the handle and what `slice/registers` offers of its kept files, and registers it; there is one. A kept file is
+ *  a file of one sheet, `csv`, as `found/formats` names the sheet of a delimited file, and its rows are cited as ranges
+ *  of cells there. Its text is the source's own bytes, so its chain is that of a delimited file and no machine's reading
+ *  lowers it. Until this is filled no document is known for one, and no limit on a use is told. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+export const registerRowPlaces: (contents: Contents, places: RowPlaces) => Outcome<true, RowPlacesRegistered> =
+  registerRowPlacesImpl;
 
 // ---- a piece of content ----
 
@@ -293,8 +407,10 @@ export type Withdrawn = { readonly at: Instant; readonly reason: string };
  *  whether the document has been read otherwise since it was made (`stale`); whether its text is that of the document's
  *  current reading, or rests on none (`current`), which a stale piece's is again where the document came back to its
  *  chain; when and why the observation it is of was withdrawn, `null` where it stands or is a document; any bound of
- *  its place left unchecked; its standing; and why its document is out of use, `null` where it is not. A piece of a
- *  document out of use still resolves, without its words, so that whoever cited it is told why. */
+ *  its place left unchecked; its standing; the limit the law or a register's terms put on the use of what stands in
+ *  its document, `null` for none, whose words whoever shows the piece shows with it; and why its document is out of
+ *  use, `null` where it is not. A piece of a document out of use still resolves, without its words, so that whoever
+ *  cited it is told why. */
 // canon:6t411w — Content
 // canon:tpjpq2 — Content carries two intrinsic properties: its extent and its extraction method
 // canon:a7xhap — Content is the unit the record points at; a whole document is its widest extent
@@ -302,6 +418,7 @@ export type Withdrawn = { readonly at: Instant; readonly reason: string };
 // canon:ycxmf0 — Stale
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
 export type ContentShown = {
   readonly address: ContentAddress;
   readonly document: HoldsContent;
@@ -320,6 +437,7 @@ export type ContentShown = {
   readonly withdrawn: Withdrawn | null;
   readonly unchecked: AsData<BoundUntold> | null;
   readonly standing: ContentStanding;
+  readonly useLimit: UseLimit | null;
   readonly heldFrom: HeldFrom | null;
 };
 
@@ -330,7 +448,7 @@ export type WordsAbsent = "held" | "cited_as_itself" | "no_text" | "not_kept";
 
 /** The longest words kept with a piece, in characters. The words of a longer one are read from the document's current
  *  reading while that is the one it was made from. */
-export declare const KEPT_WORDS_MAX: 100_000;
+export const KEPT_WORDS_MAX: 100_000 = KEPT_WORDS_MAXImpl;
 
 /** A stretch of a piece's words, from one offset to before another in them: what kind of part it is of, `null` where
  *  the reader did not say; whether it is the document's own text, or what the file carries beside it, such as a
@@ -371,7 +489,7 @@ export type ContentWords =
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
 // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
-export declare const readContent: Op<
+export const readContent: Op<
   PieceAsked,
   ContentShown & {
     readonly text: ContentWords;
@@ -380,7 +498,7 @@ export declare const readContent: Op<
   },
   ArgumentsMalformed | ContentUnknown,
   "look"
->;
+> = readContentImpl;
 
 /** Takes a document or an observation, a position (or `null`) and a limit, and answers the pieces made of it, in the
  *  document's order and then by address. Every piece is listed, whoever had it made: that a passage was marked is part
@@ -388,12 +506,12 @@ export declare const readContent: Op<
  *  session and to the assistant. */
 // canon:jgrw4q — Content is team-wide; a project holds the content that bears on its objective by reference
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
-export declare const contentOfDocument: Op<
+export const contentOfDocument: Op<
   { readonly document: string; readonly after: string | null; readonly limit: number },
   ContentPage<ContentShown>,
   ArgumentsMalformed | DocumentUnknown | PositionMalformed,
   "look"
->;
+> = contentOfDocumentImpl;
 
 // ---- marking a passage ----
 
@@ -412,12 +530,12 @@ export type QuoteMissing = "quote_missing";
 // canon:rg6180 — Content comes into being on the first reference to it; searching creates none
 // canon:twyb3n — A citation that names no part means the whole document; an extent is never empty
 // canon:15d877 — Every act that changes the record carries a rung, or states the ground on which it has none
-export declare const markCitable: Op<
+export const markCitable: Op<
   { readonly document: string; readonly place: JsonValue; readonly quote: string | null },
   ContentShown,
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | NotCitableNow | PlaceRefused | QuoteAbsent,
   "authored"
->;
+> = markCitableImpl;
 
 /** Takes the same from the assistant, on its own, and marks the place as `markCitable` does. A quote is required where
  *  the place has text, and is held to the document's words. A piece it is the first to have made is labeled the
@@ -427,17 +545,17 @@ export declare const markCitable: Op<
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
 // canon:evbmpc — Machine-made content is part of a finding only when a member's leg cites it
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export declare const proposeCitable: Op<
+export const proposeCitable: Op<
   { readonly document: string; readonly place: JsonValue; readonly quote: string | null },
   ContentShown,
   ArgumentsMalformed | DocumentUnknown | NotCitableNow | PlaceRefused | QuoteAbsent | QuoteMissing,
   "propose"
->;
+> = proposeCitableImpl;
 
 // ---- typing what a part says ----
 
 /** The longest typing, in characters. */
-export declare const TYPING_MAX: 100_000;
+export const TYPING_MAX: 100_000 = TYPING_MAXImpl;
 /** The typing is blank or longer than `TYPING_MAX`. It is never cut. */
 export type TypingMalformed = "typing_malformed";
 
@@ -457,7 +575,7 @@ export type TypingMalformed = "typing_malformed";
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
 // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
 // canon:gf8az9 — Until reading figures from PDFs is measured and passed, a PDF figure enters as a member's typed transcription, and a second member's attestation raises its grade
-export declare const typePart: Op<
+export const typePart: Op<
   { readonly document: string; readonly place: JsonValue; readonly typed: string },
   ContentShown,
   | ArgumentsMalformed
@@ -470,7 +588,7 @@ export declare const typePart: Op<
   | PlaceOutside
   | TypingMalformed,
   "authored"
->;
+> = typePartImpl;
 
 /** A typing as it is listed: the piece; who typed it, and when; and how many attestations of it stand. What it says is
  *  `readContent`'s. */
@@ -484,12 +602,12 @@ export type TypingShown = {
 /** Takes a document, a position (or `null`) and a limit, and answers what members typed of it, newest first. Typings
  *  of one part that differ all stand, each with who typed it. Admitted to a member's session and to the assistant. */
 // canon:yybfhc — A typing is authored text: its fidelity is undetermined and stated, and no machine's letter bounds it
-export declare const typingsOf: Op<
+export const typingsOf: Op<
   { readonly document: string; readonly after: string | null; readonly limit: number },
   ContentPage<TypingShown>,
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | PositionMalformed,
   "look"
->;
+> = typingsOfImpl;
 
 // ---- attesting a text against the page ----
 
@@ -545,7 +663,7 @@ export type AttestingOver = "attesting_over";
 // canon:mqvx9r — An attestation of the machine text does not raise a typing, nor a typing's attestation the machine text
 // canon:ccv46r — A covering attestation raises what a leg citing that extent may claim to B, never to A
 // canon:vfj8fz — The refusals on the content axis are mechanical preconditions, never another person's approval
-export declare const attestText: Op<
+export const attestText: Op<
   PieceAsked & { readonly shown: string; readonly compared: string },
   ContentShown,
   | ArgumentsMalformed
@@ -561,7 +679,7 @@ export declare const attestText: Op<
   | AttestedAlready
   | WordsMalformed,
   "authored"
->;
+> = attestTextImpl;
 
 /** The caller made no attestation of that id. */
 export type AttestationUnknown = "attestation_unknown";
@@ -571,12 +689,12 @@ export type AttestationWithdrawn = "attestation_withdrawn";
  *  nothing from then on; what rested on it reads lower at once. Admitted to a member's session, at the reasoned
  *  rung. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export declare const withdrawAttestation: Op<
+export const withdrawAttestation: Op<
   { readonly attestation: string; readonly reason: string },
   AttestationShown,
   ArgumentsMalformed | NotASession | AttestationUnknown | AttestationWithdrawn | WordsMalformed,
   "authored"
->;
+> = withdrawAttestationImpl;
 
 // ---- a part as a picture ----
 
@@ -611,7 +729,7 @@ export type PictureUnmade = "picture_unmade";
 // canon:xsda2k — A crop shown to a member is a derived rendition and says so
 // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export declare const pictureOf: (
+export const pictureOf: (
   contents: Contents,
   ctx: CallContext,
   document: Id<string>,
@@ -629,7 +747,7 @@ export declare const pictureOf: (
     | FilesUnavailable,
     PlaceFinding & { readonly why?: NotPictured }
   >
->;
+> = pictureOfImpl;
 
 // ---- reading a passage in a member's language ----
 
@@ -662,10 +780,8 @@ export type Translator = (
 export type TranslatorRegistered = "translator_registered";
 /** Takes the handle and the translator, and registers it; there is one. */
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
-export declare const registerTranslator: (
-  contents: Contents,
-  translator: Translator,
-) => Outcome<true, TranslatorRegistered>;
+export const registerTranslator: (contents: Contents, translator: Translator) => Outcome<true, TranslatorRegistered> =
+  registerTranslatorImpl;
 
 /** No translator is registered: this copy has no assistant. */
 export type NoTranslator = "no_translator";
@@ -674,7 +790,7 @@ export type LanguageMalformed = "language_malformed";
 /** The project is not one the caller has joined: one that does not exist and one they may not see answer alike. */
 export type ProjectNotJoined = "project_not_joined";
 /** The longest words one translation takes, in characters. */
-export declare const TRANSLATED_MAX: 20_000;
+export const TRANSLATED_MAX: 20_000 = TRANSLATED_MAXImpl;
 /** The piece is longer than `TRANSLATED_MAX`; a shorter part of it can be asked for. */
 export type TranslationOver = "translation_over";
 /** The piece's words were longer than are kept, and its reading has been replaced since. The passage can be asked for
@@ -687,7 +803,7 @@ export type NothingToTranslate = "nothing_to_translate";
 /** A piece's words in another language, as a machine put them: always labeled so, with the original beside it and the
  *  digest of the words it is of. It is not the document's words nor the member's: it is kept nowhere, is no content, is
  *  never cited, quoted, attested, searched or published, and is made anew each time it is asked for. */
-// canon:6mxbdz — The team's own writing can be read in a member's language as a labeled machine translation, never replacing the original
+// canon:6mxbdz — The team's own writing and captured documents can be read in a member's language as a labeled machine translation, never replacing the original
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export type Translated = {
   readonly machine: { readonly model: string; readonly version: string };
@@ -703,9 +819,9 @@ export type Translated = {
  *  the account pays: its weight says that its effect is outside. An observation is the team's own writing; a captured
  *  document's passage is read the same way. Admitted to a member's session, at the member's own asking and never as a
  *  page is drawn, at the reversible rung, since nothing of it is kept. */
-// canon:6mxbdz — The team's own writing can be read in a member's language as a labeled machine translation, never replacing the original
+// canon:6mxbdz — The team's own writing and captured documents can be read in a member's language as a labeled machine translation, never replacing the original
 // canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
-export declare const translateContent: Op<
+export const translateContent: Op<
   PieceAsked & {
     readonly to: string;
     readonly project: string | null;
@@ -724,7 +840,7 @@ export declare const translateContent: Op<
   | NoTranslator
   | ForeignCode,
   "authored"
->;
+> = translateContentImpl;
 
 // ---- whether a passage survives into another reading or a newer copy ----
 
@@ -750,7 +866,7 @@ export type SurvivalUntold =
 /** The least likeness at which another text is called similar, from 0 to 1: the share of words, counted as often as
  *  each occurs, that the two have in common. A word is what stands between white space, exactly as written, its
  *  punctuation, sign and case included. */
-export declare const SIMILAR_AT: 0.7;
+export const SIMILAR_AT: 0.7 = SIMILAR_ATImpl;
 
 /** Whether a passage stands in another text, by its words alone. `A`: the text at the same place is identical, byte for
  *  byte. `B`: identical text elsewhere, and where. No difference is passed over for either: one in case, punctuation, a
@@ -775,10 +891,10 @@ export type Affected = "unaffected" | "affected" | "undetermined";
 
 /** Takes a survival and returns what it means for whoever cites the passage. Pure. */
 // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
-export declare const affectedBy: (survival: Survival) => Affected;
+export const affectedBy: (survival: Survival) => Affected = affectedByImpl;
 
 /** The most newer documents one answer compares a passage with, the last served first. */
-export declare const NEWER_COMPARED_MAX: 20;
+export const NEWER_COMPARED_MAX: 20 = NEWER_COMPARED_MAXImpl;
 
 /** Whether a passage stands in the newer copies of its document: whether the address's history was read; each newer
  *  document the caller may see, the last served first, with how the passage stands in it; and whether there are more
@@ -804,12 +920,12 @@ export type NewerCopies = {
  *  citation, never as a page is drawn. An observation has no other copy, and answers none with its history read.
  *  Admitted to a member's session. */
 // canon:6qe22n — The answer is asked for on demand by a member at the citation, never when a page is drawn
-export declare const newerCopiesOf: Op<
+export const newerCopiesOf: Op<
   PieceAsked,
   NewerCopies,
   ArgumentsMalformed | NotASession | ContentUnknown | DocumentNotInUse,
   "look"
->;
+> = newerCopiesOfImpl;
 
 /** Takes the handle, the call's context, a piece and a document, and returns how the piece stands in that document's
  *  current reading; or refuses, `document_not_in_use` being of the piece's own. Its own document is compared as any
@@ -818,34 +934,35 @@ export declare const newerCopiesOf: Op<
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 // canon:vvqztt — Whether a cited passage survives into a newer capture is computed, never stored
 // canon:rqrw41 — The grade is computed from the text held for both captures, never from whether the extent still exists
-export declare const survivesIn: (
+export const survivesIn: (
   contents: Contents,
   ctx: CallContext,
   piece: PieceNamed,
   document: Id<string>,
-) => Promise<Outcome<Survival, ContentUnknown | DocumentNotInUse | DocumentUnknown>>;
+) => Promise<Outcome<Survival, ContentUnknown | DocumentNotInUse | DocumentUnknown>> = survivesInImpl;
 
 // ---- a member's own account ----
 
 /** The id kind of an observation: prefix `OBS`, opaque and with no slug, since one may be kept to a project. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const OBSERVATION_ID: IdKind<"OBS">;
+export const OBSERVATION_ID: IdKind<"OBS"> = OBSERVATION_IDImpl;
 /** An observation's id. */
 export type ObservationId = Id<"OBS">;
 
 /** An observation as the record holds it: a bundle of the corpus, limited to its project where it has one. Its one
  *  state is `recorded`: that its author took it back is kept beside it, since what is cited is never retired. Its
  *  document states who wrote it in `produced_by`, as every bundle's does. Its words are a file of their own, inline,
- *  that opens with its id and when it was observed, and names nobody: that file is its capture, its digest what a
- *  citation and a published case name, and two members' accounts in the same words are two. Being no captured file, it
+ *  that opens with its id and when it was observed, a blank line, and names nobody: that file is its capture, its digest
+ *  what a citation and a published case name, and two members' accounts in the same words are two. A paragraph of an
+ *  account is what stands between blank lines, counted in its words from zero. Being no captured file, it
  *  waits for no scan. */
 // canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D
 // canon:wtjztg — The evidence stays shared, with named exceptions
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
-export declare const OBSERVATION: BundleType;
+export const OBSERVATION: BundleType = OBSERVATIONImpl;
 
 /** The longest account, in characters. */
-export declare const OBSERVATION_MAX: 100_000;
+export const OBSERVATION_MAX: 100_000 = OBSERVATION_MAXImpl;
 
 /** Whose words an account relays, where the member tells what somebody said: a person they name; somebody who asked not
  *  to be named, of whom nothing more is kept here; or `null` where it is only what the member saw or did. */
@@ -909,7 +1026,7 @@ export type ObservationShown = {
 // canon:t1nzme — Record a firsthand observation as testimony
 // canon:wtjztg — The evidence stays shared, with named exceptions
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
-export declare const recordObservation: Op<
+export const recordObservation: Op<
   ObservationStated,
   ObservationShown,
   | ArgumentsMalformed
@@ -921,27 +1038,27 @@ export declare const recordObservation: Op<
   | ObservedAtAhead
   | WordsMalformed,
   "authored"
->;
+> = recordObservationImpl;
 
 /** No observation of that id is held, or the call may not see it; the two answer alike. */
 export type ObservationUnknown = "observation_unknown";
 
 /** Takes an observation's id and answers it. Admitted to a member's session and to the assistant. */
-export declare const readObservation: Op<
+export const readObservation: Op<
   { readonly observation: string },
   ObservationShown,
   ArgumentsMalformed | ObservationUnknown,
   "look"
->;
+> = readObservationImpl;
 
 /** Takes a position (or `null`) and a limit, and answers the caller's own observations, newest first. Those of others
  *  are found by search. Admitted to a member's session. */
-export declare const myObservations: Op<
+export const myObservations: Op<
   { readonly after: string | null; readonly limit: number },
   ContentPage<ObservationShown>,
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
->;
+> = myObservationsImpl;
 
 /** The caller did not write the observation, and its author is a member still. */
 export type NotTheAuthor = "not_the_author";
@@ -956,12 +1073,12 @@ export type WithdrawnAlready = "withdrawn_already";
  *  alone may; once they have left the team, an owner of the project. Admitted to a member's session, at the reasoned
  *  rung. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
-export declare const openObservation: Op<
+export const openObservation: Op<
   { readonly observation: string; readonly reason: string },
   ObservationShown,
   ArgumentsMalformed | NotASession | ObservationUnknown | NotTheAuthor | NotAnOwner | OpenAlready | WordsMalformed,
   "authored"
->;
+> = openObservationImpl;
 
 /** Takes an observation of the caller's own and a reason, and withdraws it. Its words stay and are never changed, and
  *  every answer that gives them or the piece says that it was withdrawn; it earns no letter from then on; and nothing
@@ -971,12 +1088,12 @@ export declare const openObservation: Op<
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:aef3q8 — What sets off a cascade
-export declare const withdrawObservation: Op<
+export const withdrawObservation: Op<
   { readonly observation: string; readonly reason: string },
   ObservationShown,
   ArgumentsMalformed | NotASession | ObservationUnknown | NotTheAuthor | WithdrawnAlready | WordsMalformed,
   "authored"
->;
+> = withdrawObservationImpl;
 
 /** What an expunging of an observation answers: its id; the ground; and whether a litigation hold covered it. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -985,6 +1102,10 @@ export type ObservationExpunged = {
   readonly ground: ExpungeGround;
   readonly underHold: boolean;
 };
+
+/** No active profile lists a lawful demand of the kind named. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type DemandKindUnlisted = "demand_kind_unlisted";
 
 /** Takes an observation, a ground and a reason, and removes it: its words, with where, when and how its author knew it,
  *  its history in the record, and every piece made of it, leaving that it was done, on what ground, by whom and when.
@@ -998,7 +1119,7 @@ export type ObservationExpunged = {
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:tnxf4b — The removal of cited material is never silent
-export declare const expungeObservation: Op<
+export const expungeObservation: Op<
   { readonly observation: string; readonly ground: ExpungeGround; readonly reason: string },
   ObservationExpunged,
   | ArgumentsMalformed
@@ -1006,19 +1127,22 @@ export declare const expungeObservation: Op<
   | CapabilityMissing
   | ObservationUnknown
   | GroundIncomplete
+  | DemandKindUnlisted
   | WordsMalformed
   | HoldInPlace
   | HoldUnknown,
   "authored"
->;
+> = expungeObservationImpl;
 
-/** A position in the feed of observations expunged under a litigation hold. Positions only increase. */
+/** A position in the feed of observations expunged under a litigation hold. Positions only increase, and follow the
+ *  clock, so that none tells how many there were. */
+// canon:m3nb22 — A count is a disclosure
 export type ExpungedPosition = Branded<number, "ExpungedPosition">;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the observations expunged
  *  while a litigation hold covered them, or could not be asked, in order, for the package that keeps the holds, which
  *  alone can tell the hold's placer and the administrators. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const observationsExpungedUnderHold: (
+export const observationsExpungedUnderHold: (
   contents: Contents,
   after: ExpungedPosition | null,
   limit: number,
@@ -1032,14 +1156,14 @@ export declare const observationsExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: ExpungedPosition | null;
-};
+} = observationsExpungedUnderHoldImpl;
 
 /** Takes the handle, and returns the check `substrate/policies` is given (`registerTextOriginCheck`, `member_account`):
  *  it answers `member_account` for an observation, and for a document whose every receipt states it as a member's notes
  *  of an event (`witness_account`); and `null` for any other, or one the call may not see. */
 // canon:a78c7q — A commitment whose only text is a member's own account of what they heard is refused
 // canon:qt2g4j — A recording of an event is primary evidence, and notes are a witness account
-export declare const memberAccounts: (contents: Contents) => TextOriginCheck;
+export const memberAccounts: (contents: Contents) => TextOriginCheck = memberAccountsImpl;
 
 // ---- photos: what a published copy covers ----
 
@@ -1073,7 +1197,7 @@ export type PhotoMark = {
 };
 
 /** The most areas one mark holds. */
-export declare const MARK_AREAS_MAX: 100;
+export const MARK_AREAS_MAX: 100 = MARK_AREAS_MAXImpl;
 
 /** A photo as it would be published: whether anybody has checked it, `unchecked` where no mark stands, `marked` where
  *  one that stands has an area, else `nothing_to_obscure`; every mark, the withdrawn ones too, oldest first; and where
@@ -1119,7 +1243,7 @@ export type PhotoCopy = {
 
 /** Why no copy can be made, and signing must wait: `found/images`' code. Of a photo whose format cannot be covered, the
  *  way on is another file of the same photo, or not to rely on it. */
-// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+// canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
 export type CopyUnmade = CoverCode | CleanCode | StripCode | PixelsRefusal["code"];
 
 /** The document is not a photo: no picture file. */
@@ -1128,18 +1252,18 @@ export type NotAPhoto = "not_a_photo";
  *  more than `MARK_AREAS_MAX`. */
 export type AreaMalformed = "area_malformed";
 /** Staff at work are to be covered, and no reason is given. */
-// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+// canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
 export type StaffReasonMissing = "staff_reason_missing";
 
 /** Takes a photo, and answers its marks and its copy as they stand. The photo itself is shown as it was taken, to
  *  whoever may see it. Admitted to a member's session. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
-export declare const photoMarks: Op<
+export const photoMarks: Op<
   { readonly document: string },
   PhotoShown,
   ArgumentsMalformed | NotASession | DocumentUnknown | NotAPhoto,
   "look"
->;
+> = photoMarksImpl;
 
 /** Takes a photo and the areas to cover, none meaning that the member looked and there is nothing to obscure, records
  *  the mark, and makes the copy anew from every mark that stands before it answers. A mark adds to those before it and
@@ -1149,7 +1273,7 @@ export declare const photoMarks: Op<
  *  it. Admitted to a member's session, at the reversible rung. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-export declare const markPhoto: Op<
+export const markPhoto: Op<
   { readonly document: string; readonly areas: readonly MarkedArea[] },
   PhotoShown,
   | ArgumentsMalformed
@@ -1162,7 +1286,7 @@ export declare const markPhoto: Op<
   | WordsMalformed
   | FilesUnavailable,
   "authored"
->;
+> = markPhotoImpl;
 
 /** The photo has no mark of that id, or the call may not see the photo. */
 export type MarkUnknown = "mark_unknown";
@@ -1173,13 +1297,13 @@ export type MarkWithdrawn = "mark_withdrawn";
  *  readable, marked, and the copy is made anew from the marks that stand before it answers, or waits where the files
  *  cannot be reached, the withdrawal standing. With none left standing the photo is unchecked again. Admitted to a
  *  member's session, never to a machine, at the reasoned rung. */
-// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
-export declare const withdrawMark: Op<
+// canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
+export const withdrawMark: Op<
   { readonly mark: string; readonly reason: string },
   PhotoShown,
   ArgumentsMalformed | NotASession | MarkUnknown | MarkWithdrawn | DocumentNotInUse | WordsMalformed,
   "authored"
->;
+> = withdrawMarkImpl;
 
 // ---- how a document travels in a published case ----
 
@@ -1197,7 +1321,10 @@ export type ContainerCarried =
  *  it is an observation; `container` is `null` where it was cut from no archive. `photo_copy`: as its covered copy.
  *  `cleaned_copy`: as a copy of what a member supplied, without its hidden details; `same` says that it held none, so
  *  that the copy is the file itself. `waiting`: that copy is still being made. `unchecked`: a photo nobody has checked.
- *  `cannot`: no copy can be made, and why. `held`: it is out of use. None of it says whether a case asked: a cleaned
+ *  `cannot`: no copy can be made, and why. `register_extract`: it is a register's kept file, which never travels; each
+ *  row a case cites travels as an extract of it (`slice/registers`' `extractOf`). `list_withheld`: rows of a register
+ *  whose law or terms let no list be exported stand in it, so that it can't be carried, and only its rows are cited.
+ *  `held`: it is out of use. None of it says whether a case asked: a cleaned
  *  copy is made of every document that needs one once it is in use, which is when its `waiting` counts from.
  *
  *  What a member supplied is whatever no fetch of this copy's ever brought: given, taken in person, saved from their
@@ -1206,6 +1333,8 @@ export type ContainerCarried =
  *  its public source travels whole. Every picture file is a photo, however it came. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+// canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
 export type Carried =
   | { readonly as: "whole"; readonly is: "document"; readonly container: ContainerCarried | null }
   | { readonly as: "whole"; readonly is: "observation" }
@@ -1221,6 +1350,8 @@ export type Carried =
   | { readonly as: "waiting"; readonly is: "member_document"; readonly since: Instant }
   | { readonly as: "unchecked" }
   | { readonly as: "cannot"; readonly is: "photo" | "member_document"; readonly why: CopyUnmade }
+  | { readonly as: "register_extract"; readonly useLimit: UseLimit | null }
+  | { readonly as: "list_withheld"; readonly useLimit: UseLimit }
   | { readonly as: "held"; readonly heldFrom: HeldFrom };
 
 /** Takes a document or an observation, and answers how it would travel in a case, for a member preparing one or
@@ -1228,22 +1359,24 @@ export type Carried =
  *  session. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-export declare const howItTravels: Op<
+export const howItTravels: Op<
   { readonly document: string },
   Carried,
   ArgumentsMalformed | NotASession | DocumentUnknown | NothingCaptured,
   "look"
->;
+> = howItTravelsImpl;
 
 /** Takes the handle, the call's context and at most `CONTENT_PAGE_MAX` documents, and returns how each travels, in the
  *  order asked, `null` for one the call may not see or that has no capture; more than that is a defect and throws. It
- *  is for the package that prepares a case, which asks again until none waits. */
+ *  is for the package that prepares a case, which asks again until none waits. What an archive holds is told only to a
+ *  member's session and to the assistant (`archiveEntries`), so in any other call it reads `contents_unknown` until
+ *  one of those was told it. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-export declare const carry: (
+export const carry: (
   contents: Contents,
   ctx: CallContext,
   documents: readonly Id<string>[],
-) => readonly (Carried | null)[];
+) => Promise<readonly (Carried | null)[]> = carryImpl;
 
 /** One document as a prepared case states that it travels: the copy, `null` for one carried whole; and the archive that
  *  travels with it, `null` for none. */
@@ -1256,15 +1389,15 @@ export type CarriageStated = {
 /** Takes the handle, what a prepared case states of its documents and the instant it was prepared, and returns those of
  *  which that no longer holds: whose copy now is another, or was at any time since, a mark having been made or
  *  withdrawn though the copy is again the one stated; whose archive is stated and may not travel now; that are out of
- *  use; or of which it cannot be told. It is asked as a case is signed and again as it is published. Internal: it
+ *  use; or of which it cannot be told, as that of an archive nobody was told may travel (`carry`). It is asked as a case is signed and again as it is published. Internal: it
  *  applies no sight. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export declare const carriageLapsed: (
+export const carriageLapsed: (
   contents: Contents,
   stated: readonly CarriageStated[],
   since: Instant,
-) => readonly Id<string>[];
+) => readonly Id<string>[] = carriageLapsedImpl;
 
 /** The document has no copy of that digest that stands. */
 export type CopyUnknown = "copy_unknown";
@@ -1272,7 +1405,7 @@ export type CopyUnknown = "copy_unknown";
  *  copy with its whole size, a range past the end cut there; or refuses. It is how a copy reaches the case file, and a
  *  member who looks at what would be published; an original is never given here. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-export declare const readCopy: (
+export const readCopy: (
   contents: Contents,
   ctx: CallContext,
   document: Id<string>,
@@ -1283,16 +1416,17 @@ export declare const readCopy: (
     { readonly bytes: Uint8Array; readonly size: number },
     DocumentUnknown | DocumentNotInUse | CopyUnknown | RangeMalformed | FileAbsent | FilesUnavailable
   >
->;
+> = readCopyImpl;
 
 // ---- for the packages that cite ----
 
 /** A piece as the packages that cite it are given it: its address, what holds it and that one's capture; its place; the
  *  chain's canonical form, `null` where none applies or is held; its words as kept, with which of them are the
  *  envelope's, `null` with why where there are none; whether it is stale, and whether it is the current reading's all
- *  the same (`ContentShown`); and whether it is of an observation its author withdrew. With these anyone can make the
- *  address again. */
+ *  the same (`ContentShown`); whether it is of an observation its author withdrew; and the limit on the use of what
+ *  stands in its document, as `ContentShown` has it. With these anyone can make the address again. */
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
+// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
 export type Content = {
   readonly address: ContentAddress;
   readonly document: Id<string>;
@@ -1305,6 +1439,7 @@ export type Content = {
   readonly current: boolean;
   readonly withdrawn: boolean;
   readonly unchecked: BoundUntold | null;
+  readonly useLimit: UseLimit | null;
 };
 
 /** The observation was withdrawn by its author, and nothing cites it anew. */
@@ -1314,7 +1449,7 @@ export type ObservationWithdrawn = "observation_withdrawn";
  *  returns the piece there under the document's current reading, made if it was not; or refuses. A piece it makes is
  *  marked as made by the call's own, a member or the assistant, just as `markCitable` and `proposeCitable` mark theirs,
  *  so that nothing says that a citation needed it; in any other call it only finds one, and to need one made there is a
- *  defect and throws. It is asked first, and the reference, by document and address, is written after, in whatever
+ *  defect and throws. It waits for nothing but the cells of a register's kept file (`RowPlaces`). It is asked first, and the reference, by document and address, is written after, in whatever
  *  scope that lives: asked again it gives the same address, and a piece nothing came to cite is counted nowhere. */
 // canon:yzbt2r — Content is made or found first, and the reference to it is written after, by its address
 // canon:rg6180 — Content comes into being on the first reference to it; searching creates none
@@ -1322,12 +1457,13 @@ export type ObservationWithdrawn = "observation_withdrawn";
 // canon:1zq178 — A retired object is not citable by any path
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
-export declare const cite: (
+export const cite: (
   contents: Contents,
   ctx: CallContext,
   document: Id<string>,
   place: JsonValue | null,
-) => Outcome<Content, DocumentUnknown | NotCitableNow | PlaceRefused | ObservationWithdrawn, PlaceFinding>;
+) => Promise<Outcome<Content, DocumentUnknown | NotCitableNow | PlaceRefused | ObservationWithdrawn, PlaceFinding>> =
+  citeImpl;
 
 /** Takes the handle, the call's context and at most `CONTENT_PAGE_MAX` pieces, and returns each in the order asked, or
  *  `null` for one not held, of another document, or that the call may not see; more than that is a defect and throws. A
@@ -1337,11 +1473,11 @@ export declare const cite: (
 // canon:0ksj1k — When a capture is read again, a reference keeps pointing at the content it pointed at
 // canon:ge2m5x — The record never moves an authored edge's target without a member's act, even when the passage is byte-identical
 // canon:1zq178 — A retired object is not citable by any path
-export declare const contentNamed: (
+export const contentNamed: (
   contents: Contents,
   ctx: CallContext,
   asked: readonly PieceNamed[],
-) => readonly (Content | null)[];
+) => readonly (Content | null)[] = contentNamedImpl;
 
 /** What the grading method reads of a leg on a piece: the bounds of its letter on the capture axis, in `slice/basis`'
  *  kinds, which are the document's capture grade, and its text's derivation or, where an attestation covers it, the
@@ -1367,11 +1503,11 @@ export type Earned = {
 // canon:z92465 — A leg citing content may claim no more than the weaker of the capture grade and the derivation cap
 // canon:ccv46r — A covering attestation raises what a leg citing that extent may claim to B, never to A
 // canon:6k9gjx — Nothing outside an attested extent inherits the attestation
-export declare const earnedBy: (
+export const earnedBy: (
   contents: Contents,
   ctx: CallContext,
   pieces: readonly PieceNamed[],
-) => readonly (Earned | null)[];
+) => readonly (Earned | null)[] = earnedByImpl;
 
 /** What a connection earns a leg that cites one portion of a document. `within`: the mention that counts on that end is
  *  inside the portion, with whose mention it is, the member's choice standing in place of the machine's; the grade is
@@ -1400,14 +1536,16 @@ export type ConnectionUnknown = "connection_unknown";
  *  `substrate/ties`'. */
 // canon:t8dwf6 — A portion means only that portion
 // canon:zgzxbd — A connection points at the specific mention in each document that established it
-export declare const portionEarns: (
+export const portionEarns: (
   contents: Contents,
   ctx: CallContext,
   piece: PieceNamed,
   connection: string,
-) => Promise<Outcome<PortionEarns, ContentUnknown | ConnectionUnknown>>;
+) => Promise<Outcome<PortionEarns, ContentUnknown | ConnectionUnknown>> = portionEarnsImpl;
 
-/** A position in the feed of pieces gone stale. Positions only increase. */
+/** A position in the feed of pieces gone stale. Positions only increase, and follow the clock, so that none tells how
+ *  many there were. */
+// canon:m3nb22 — A count is a disclosure
 export type StalePosition = Branded<number, "StalePosition">;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the pieces marked stale
  *  since, in order, with the position to read on from; one the document came back to is there again when its reading is
@@ -1416,7 +1554,7 @@ export type StalePosition = Branded<number, "StalePosition">;
  *  sight. */
 // canon:10xrxj — Reading a capture again under a different chain yields new content, and the earlier is marked stale
 // canon:0ksj1k — When a capture is read again, a reference keeps pointing at the content it pointed at
-export declare const staleAfter: (
+export const staleAfter: (
   contents: Contents,
   after: StalePosition | null,
   limit: number,
@@ -1428,7 +1566,7 @@ export declare const staleAfter: (
     readonly at: Instant;
   }[];
   readonly next: StalePosition | null;
-};
+} = staleAfterImpl;
 
 // ---- for a search of content itself ----
 
@@ -1442,7 +1580,8 @@ export type CitedReaderRegistered = "cited_reader_registered";
 /** Takes the handle and the reader the package that keeps findings' legs offers (`slice/inquiry`), and registers it;
  *  there is one. Until it is, whether a piece is cited cannot be told. */
 // canon:w5j55g — Search at content grain
-export declare const registerCited: (contents: Contents, reader: CitedReader) => Outcome<true, CitedReaderRegistered>;
+export const registerCited: (contents: Contents, reader: CitedReader) => Outcome<true, CitedReaderRegistered> =
+  registerCitedImpl;
 
 /** What a search of content asks, each `null` for any: the kind of place; whether it is stale; who had it made; its
  *  cap; how its place was read, `mixed` where parts of it differ; whether a leg cites it; one document; and words, which
@@ -1471,7 +1610,7 @@ export type WordsAround = {
   readonly cutAfter: boolean;
 };
 /** The most characters of `WordsAround`. */
-export declare const AROUND_MAX: 300;
+export const AROUND_MAX: 300 = AROUND_MAXImpl;
 /** A piece found, and the words around the match, `null` where no words were asked. */
 export type ContentFound = { readonly piece: ContentShown; readonly around: WordsAround | null };
 
@@ -1484,13 +1623,13 @@ export type CitedUnreadable = "cited_unreadable";
 // canon:w5j55g — Search at content grain
 // canon:rg6180 — Content comes into being on the first reference to it; searching creates none
 // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
-export declare const contentWhere: (
+export const contentWhere: (
   contents: Contents,
   ctx: CallContext,
   sought: ContentSought,
   after: string | null,
   limit: number,
-) => Outcome<ContentPage<ContentFound>, PositionMalformed | CitedUnreadable>;
+) => Outcome<ContentPage<ContentFound>, PositionMalformed | CitedUnreadable> = contentWhereImpl;
 
 /** What a search may know of an observation, for the composition root to register with `slice/find` as a text the team
  *  writes (`registerTeamText`): given an observation as the record holds it, its words and where it was made, the words
@@ -1516,7 +1655,7 @@ export type ObservationText = {
   } | null;
 };
 /** Takes the handle, and returns that. */
-export declare const observationText: (contents: Contents) => ObservationText;
+export const observationText: (contents: Contents) => ObservationText = observationTextImpl;
 
 // ---- for the kernel, and for removal ----
 
@@ -1530,7 +1669,7 @@ export declare const observationText: (contents: Contents) => ObservationText;
 // canon:fq1zhh — An extent inside its document is accepted, including a cell that exists and is empty
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
-export declare const passageReader: (contents: Contents) => PassageReader;
+export const passageReader: (contents: Contents) => PassageReader = passageReaderImpl;
 
 /** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
  *  ground, the member and what the litigation hold's check answered, and removes all that is held here of it, leaving a tombstone for each table: its pieces with
@@ -1539,11 +1678,11 @@ export declare const passageReader: (contents: Contents) => PassageReader;
  *  nothing is removed. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export declare const forgetContent: (
+export const forgetContent: (
   contents: Contents,
   tx: Transaction,
   document: Id<string>,
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
-) => Outcome<true, GroundIncomplete>;
+) => Outcome<true, GroundIncomplete> = forgetContentImpl;

@@ -1,0 +1,83 @@
+// What a document's file is, as far as how it travels turns on it, and where its bytes came from.
+import { detectFormat, type FormatKey, type UnreadFormat } from "@civicsmith/found-formats";
+import { type Arrived, arrivalsOf } from "@civicsmith/intake-capture";
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { sql } from "@civicsmith/kernel-store";
+import { FileSource } from "./bytes.ts";
+import type { ContentState } from "./state.ts";
+import { COPY } from "./tables.ts";
+import { textOrNull } from "./values.ts";
+
+/** A picture file, an archive whose files are documents of their own, or any other file. */
+export type FileIs = "photo" | "archive" | "file";
+
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+const PHOTOS: readonly (FormatKey | UnreadFormat)[] = [
+  "jpeg",
+  "png",
+  "gif",
+  "tiff",
+  "webp",
+  "heic",
+  "avif",
+  "bmp",
+  "jp2",
+  "ico",
+];
+const ARCHIVES: readonly (FormatKey | UnreadFormat)[] = [
+  "zip",
+  "gzip",
+  "rar",
+  "seven-zip",
+  "tar",
+  "bzip2",
+  "xz",
+  "zstd",
+];
+
+/** What a document's file is, as it was found when it came into use, or `null` where nobody looked yet. */
+export const fileIs = (state: ContentState, document: string): FileIs | null =>
+  textOrNull<FileIs>(state.row(sql`SELECT is_a FROM ${COPY} WHERE document = ${document}`)?.is_a);
+
+/** Tells what a document's file is from its bytes, or `null` where they are not to be had now. */
+export async function lookAt(
+  state: ContentState,
+  ctx: CallContext,
+  document: Id<string>,
+  file: { readonly bytes: number; readonly mediaType: string | null },
+): Promise<FileIs | null> {
+  const known = fileIs(state, document);
+  if (known !== null) return known;
+  const source = new FileSource(state, ctx, document, file.bytes);
+  const found = await detectFormat(source, file.mediaType);
+  if (source.refused !== null) return null;
+  if (!found.ok) return found.code === "source-unreadable" ? null : "file";
+  const format = found.format ?? found.unread;
+  return PHOTOS.includes(format) ? "photo" : ARCHIVES.includes(format) ? "archive" : "file";
+}
+
+const MADE_FROM: readonly Arrived["came"][] = ["with_page", "unpacked", "redacted"];
+
+/** Whether a document is one a member supplied: no fetch of this copy's ever brought it, nor what it was cut or made
+ *  from. One of whose origin nothing is held any more counts as supplied, since cleaning it withholds nothing but its
+ *  hidden details. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+export function isSupplied(state: ContentState, document: Id<string>, seen: readonly string[] = []): boolean {
+  if (seen.includes(document)) return true;
+  const arrivals = arrivalsOf(state.given.capturing, document);
+  return !arrivals.some(
+    ({ came, from }) =>
+      came === "fetched" ||
+      (MADE_FROM.includes(came) && from !== null && !isSupplied(state, from, [...seen, document])),
+  );
+}
+
+/** The archives a document was cut from. */
+export const archivesOf = (state: ContentState, document: Id<string>): readonly Id<string>[] => [
+  ...new Set(
+    arrivalsOf(state.given.capturing, document).flatMap(({ came, from }) =>
+      came === "unpacked" && from !== null ? [from] : [],
+    ),
+  ),
+];

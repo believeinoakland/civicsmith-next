@@ -1,0 +1,84 @@
+// The kept files of public registers, which no reader reads: what is known of their places, their one chain, and the
+// text of their rows, asked of the package that keeps them.
+import type { DocumentFacts, Extent } from "@civicsmith/found-passages";
+import { type CanonicalChain, canonicalChain, layerChain } from "@civicsmith/found-text-chain";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import type { Contents, RowPlaces, RowPlacesRegistered } from "../contract.ts";
+import { accept, refuse } from "./outcome.ts";
+import { NO_FACTS } from "./places.ts";
+import { fill } from "./state.ts";
+import type { Part } from "./words.ts";
+
+/** The one sheet of a kept file, as `found/formats` names a delimited file's. */
+const SHEET = "csv";
+/** How many rows are asked for at a time. */
+const ROWS_AT_ONCE = 1_000;
+
+/** A register's text is the source's own bytes: a layer nobody measured, as a delimited file's is. */
+// canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
+export const ROWS_CHAIN: CanonicalChain = (() => {
+  const made = layerChain({ tier: 1, container: "delimited" });
+  if (!made.ok) throw new TypeError(`content: a register's chain was refused (${made.code})`);
+  return canonicalChain(made.chain);
+})();
+
+export const registerRowPlaces = (contents: Contents, places: RowPlaces): Outcome<true, RowPlacesRegistered> =>
+  fill(contents, "rows", places, "row_places_registered");
+
+export const registerFacts = (size: ReturnType<RowPlaces["size"]>): DocumentFacts => ({
+  ...NO_FACTS,
+  container: "spreadsheet",
+  sheets: new Map([[SHEET, { formatRows: size?.rows ?? null, formatColumns: size?.columns ?? null, usedRange: null }]]),
+});
+
+type Corners = { readonly top: number; readonly bottom: number; readonly left: number; readonly right: number };
+
+function cellOf(name: string): { readonly row: number; readonly column: number } | null {
+  const [, letters, digits] = name.replaceAll("$", "").match(/^([A-Za-z]+)(\d+)$/) ?? [];
+  if (letters === undefined || digits === undefined) return null;
+  const column = [...letters.toUpperCase()].reduce((n, letter) => n * 26 + letter.charCodeAt(0) - 64, 0);
+  return { row: Number(digits), column };
+}
+
+/** The rows and columns a place of a kept file takes in, or `null` for one that names none of its cells. */
+function cornersOf(place: Extent, size: { readonly rows: number; readonly columns: number }): Corners | null {
+  if (place.kind === "document") return { top: 1, bottom: size.rows, left: 1, right: size.columns };
+  if (place.kind !== "sheet-cell" && place.kind !== "sheet-range") return null;
+  const [from = "", to = from] = (place.kind === "sheet-cell" ? place.cell : place.range).split(":");
+  const [a, b] = [cellOf(from), cellOf(to)];
+  if (a === null || b === null) return null;
+  return {
+    top: Math.min(a.row, b.row),
+    bottom: Math.max(a.row, b.row),
+    left: Math.min(a.column, b.column),
+    right: Math.max(a.column, b.column),
+  };
+}
+
+/** The rows at a place of a kept file, a line a row, its cells told apart by a tab; or why they are not to be had. */
+export async function rowsAt(
+  places: RowPlaces,
+  ctx: CallContext,
+  document: Id<string>,
+  place: Extent,
+  take: (part: Part) => void,
+): Promise<Outcome<true, "document_unknown" | "document_not_in_use">> {
+  const size = places.size(document);
+  const corners = size === null ? null : cornersOf(place, size);
+  if (corners === null) return accept(true);
+  for (let row = corners.top; row <= corners.bottom; ) {
+    const read = await places.cells(ctx, document, row, Math.min(corners.bottom, row + ROWS_AT_ONCE - 1));
+    if (!read.ok) {
+      if (read.code === "not_a_row") return accept(true);
+      return refuse(read.code === "row_held" ? "document_not_in_use" : "document_unknown");
+    }
+    for (const cells of read.value) {
+      const text = cells.slice(corners.left - 1, corners.right).join("\t");
+      take({ kind: "sheet-rows", says: "document", place, text, hidden: false, machineRead: false });
+    }
+    if (read.value.length === 0) break;
+    row += read.value.length;
+  }
+  return accept(true);
+}
