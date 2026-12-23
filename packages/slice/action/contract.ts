@@ -883,12 +883,14 @@ export type DocumentMissing = "document_missing";
  *  that a step started is tied to the step. One by whoever the action is addressed to moves it from `awaiting` to
  *  `active`; an action that has ended stays so until a member moves it. It changes no option, and moves no finding:
  *  it is told to whoever re-examines (`responsesAfter`), and a member cites it, puts it on the docket or opens a
- *  question of it. Rung: reversible. */
+ *  question of it. Once it stands, and before this answers, `registerReplyFollower`'s follower is given it: by that
+ *  the member's own act may start runs for options. Rung: reversible. */
 // canon:j7jxx2 — A response is recorded wherever it is found
 // canon:zs5006 — The body's response is evidence, and the team's own act never is
 // canon:5x14zt — The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
 // canon:mqv3vn — What the team chose changes only by a member's act
 // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
+// canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 export declare const recordReceived: Op<
   ReceivedAsked,
   { readonly entry: EntryShown },
@@ -2055,6 +2057,19 @@ export declare const linkMatter: (
   matter: Id<string>,
 ) => Outcome<true, ActRefused | EntryUnknown>;
 
+/** Takes the handle, an open transaction, an action, a day, a member and the day they asked to be reminded of what falls
+ *  due then, and keeps that reminder on the action's entry due that day, not yet settled, the first stated where several
+ *  are, as `remindMe` would; and returns the entry. A reminder they have there, or answered there with none, stands
+ *  instead, and the entry is returned all the same. It returns `null`, and keeps nothing, where no such entry stands or
+ *  that member may not see the action. It is for `slice/plans`, which then drops its own. */
+// canon:xenz0n — One date gives one reminder
+// canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
+export declare const takeReminder: (
+  actions: Actions,
+  tx: Transaction,
+  asked: { readonly action: ActionId; readonly due: string; readonly member: Actor; readonly on: string },
+) => ClockId | null;
+
 /** A position in the feed of what happened to actions. Positions only increase. */
 export type ActionPosition = Branded<number, "ActionPosition">;
 /** Something that happened to an action: what, which, its project or `null`, the entry it concerns or `null`, and
@@ -2109,6 +2124,17 @@ export declare const actionsExpungedUnderHold: (
 ) => ReturnType<RemovedUnderHoldSource>;
 
 // ---- slots a higher package fills ----
+
+/** What is done within a member's act of recording a reply, once the reply stands: it is given that act's own context
+ *  and the reply. The reply is recorded whatever comes of it: a follower that fails or throws undoes and refuses
+ *  nothing, and is not called again for that reply. What it came to is told the member by its own package, by the
+ *  entry (`slice/plans`' `startedByReply`). */
+// canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
+export type ReplyFollower = (ctx: CallContext, reply: ResponseRecorded) => Promise<void>;
+/** Takes the handle and the follower, which is `slice/plans`', and registers it; there is one. Until it is, recording a
+ *  reply starts nothing. */
+// canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
+export declare const registerReplyFollower: (actions: Actions, follower: ReplyFollower) => Outcome<true, SlotFilled>;
 
 /** Answers a team's outward acts of another package for the record of actions of a project's case, as `outwardActs`
  *  gives this one's, or `null` where they can't be read. */
