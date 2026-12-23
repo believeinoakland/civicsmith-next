@@ -28,11 +28,13 @@ import {
 } from "./src/description.ts";
 import {
   installInstance as installInstanceImpl,
+  profilesReader as profilesReaderImpl,
   startInstance as startInstanceImpl,
   teamDefaultBarReader as teamDefaultBarReaderImpl,
   teamDescriptionReader as teamDescriptionReaderImpl,
   teamFiscalYearReader as teamFiscalYearReaderImpl,
   teamReader as teamReaderImpl,
+  teamZoneReader as teamZoneReaderImpl,
 } from "./src/instance.ts";
 import {
   chooseProfiles as chooseProfilesImpl,
@@ -187,6 +189,14 @@ export const chooseProfiles: Op<
   "authored"
 > = chooseProfilesImpl;
 
+/** Reads the profiles the instance uses, none while none is chosen; read afresh at every call, never kept. */
+export type ProfilesReader = () => ProfileChoice;
+
+/** Takes instance's hold, and returns the reader of the profiles chosen, for the composition root, which combines them
+ *  into the jurisdiction it gives the packages above. A choice made after startup is read from the next call on. */
+// canon:a1yezp — Name the team and choose its jurisdiction profiles
+export const profilesReader: (root: InstanceRoot) => ProfilesReader = profilesReaderImpl;
+
 // ---- the team's time zone ----
 
 /** The time zone the team stated, as a zone name, or `null` while it has stated none. Read beside the profiles wherever
@@ -213,6 +223,15 @@ export const setTeamZone: Op<
   ArgumentsMalformed | NotAnAdministrator | ZoneUnknown,
   "authored"
 > = setTeamZoneImpl;
+
+/** Reads the time zone the team stated, answering `null` while it has stated none; read afresh at every call, never
+ *  kept. */
+export type TeamZoneReader = () => string | null;
+
+/** Takes instance's hold, and returns the reader of the team's stated time zone, for the composition root, which gives
+ *  it to `found/jurisdictions`' `governingZone` wherever a package reads a local day. */
+// canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
+export const teamZoneReader: (root: InstanceRoot) => TeamZoneReader = teamZoneReaderImpl;
 
 // ---- the team's fiscal year ----
 

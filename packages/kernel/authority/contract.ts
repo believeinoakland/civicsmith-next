@@ -86,6 +86,7 @@ import {
   activeMemberReader as activeMemberReaderImpl,
   activeProjectReader as activeProjectReaderImpl,
   counselMatterReader as counselMatterReaderImpl,
+  coverReader as coverReaderImpl,
   custodyReader as custodyReaderImpl,
   everyProjectReader as everyProjectReaderImpl,
   founderReader as founderReaderImpl,
@@ -515,6 +516,17 @@ export type ActiveMemberReader = (member: Actor) => boolean;
 /** Takes authority's hold, and returns the reader of whether a member is active. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export const activeMemberReader: (root: AuthorityRoot) => ActiveMemberReader = activeMemberReaderImpl;
+
+/** Answers the cover an administrator gave a member, or `null` for a handle no member holds. It asks no caller and
+ *  judges nothing: whoever holds it shows a cover only where the member let it stand for them, and never beside their
+ *  handle. */
+// canon:0mywrp — Only administrators see cover and handle together
+export type CoverReader = (member: Actor) => Cover | null;
+
+/** Takes authority's hold, and returns the reader of members' covers, for the packages that show one in a member's place:
+ *  a tie the member disclosed under it (`substrate/organisations`), or the name on a file they save
+ *  (`slice/case-drafts`). */
+export const coverReader: (root: AuthorityRoot) => CoverReader = coverReaderImpl;
 
 /** Answers whether a member is active and holds the contribute capability now, an administrator holding it always:
  *  `false` for one deactivated and for a handle no member holds. It asks no caller, so that work done for a member

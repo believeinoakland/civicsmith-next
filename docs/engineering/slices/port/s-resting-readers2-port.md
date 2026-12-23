@@ -4,7 +4,7 @@
 
 **Done**
 
-1. *What rests on a document by no edge* is told in `substrate/entities`, `ties`, `analysis`, `contracts` and `judgments`. Limiting material afterward now waits for `slice/projects`' code and the composition root alone.
+1. *What rests on a document by no edge* is told in `substrate/entities`, `ties`, `analysis`, `contracts` and `judgments`. `app/plane`, which landed meanwhile, registers them, so a document can now be limited afterward in the whole program; `slice/projects` brings its reader with its code.
 2. *A line or a vote is corrected* when its source's row says otherwise later. The one before is kept, naming what took its place, and the record's cascade flags what cites it.
 3. *Names found by their words:* left in `OWED.md`. It takes an index with its migration and rebuild, and a change of find's lane.
 4. *Obligations' wake,* measured with 700 events of one body in workerd: 5.0 s to read them and about 6 s for one obligation, longer the more there are. Most of it was the order of events, worked out anew at each comparison; now 1.5 s. The wake then goes through 200 instances a firing, about 0.6 s, however many there are.
@@ -31,20 +31,21 @@
 
 | Package | Change | Users |
 |---|---|---|
-| `kernel/record` | `OutsideReader`, `standsOutside` new | ties, analysis, organisations, obligations; the root |
-| entities, ties, analysis, contracts, judgments | `entitiesResting`, `connectionsResting`, `analysesResting`, `calculationsOutside`, `contractsResting`, `proceedingsResting` new | the root |
-| organisations, obligations | `linesOutside`, `dutiesOutside` new | the root |
+| `kernel/record` | `OutsideReader`, `standsOutside` new | ties, analysis, organisations, obligations; `app/plane` |
+| entities, ties, analysis, contracts, judgments | `entitiesResting`, `connectionsResting`, `analysesResting`, `calculationsOutside`, `contractsResting`, `proceedingsResting` new | `app/plane` |
+| organisations, obligations | `linesOutside`, `dutiesOutside` new | `app/plane` |
 | `substrate/time` | `eventsOutside` answers a participant too | money, norms, organisations, obligations, unchanged by it |
 | `substrate/time` | `importSourceRows` answers `corrected` and corrects a vote, a mover, a seconder | following (done here) |
 | `substrate/organisations` | `importSourceLines` may answer `corrected` with `before`; `Line.withdrawn.replacedBy`, optional | following (done here) |
 | `substrate/obligations` | `startObligations`, `SourceUnread`: comments; no event is cut from the consumer's reading any more | none by type |
+| `app/plane` | none; `RESTING_UNREAD` is gone, and the five readers and `standsOutside` are wired | — |
 | `slice/following` | `HandedOn`: comment; `moved` counts corrected events, `lines` corrected lines | none |
 
 Migrations: `participant.by_source`, an index of absorbed events, `line_withdrawal.replaced_by`, `run.under` and `run.instance`, each tested against the shape before. No code a member meets is new, so `edge/words` has none to word.
 
 ## Tests
 
-29 cases added; no old test was ported, none dropped. The ten packages changed ran once and pass: 1,241 tests, `slice/following` among them. One old case of obligations first failed there, by the order two ids happened to fall in: it looked after one firing, and now looks after the whole pass; its file ran again. Every package that uses these type-checks, `edge/words`' test of codes passes, `biome check` is clean and no citation is stale.
+29 cases added; no old test was ported, none dropped. The ten packages changed ran once and pass: 1,241 tests, `slice/following` among them. One old case of obligations first failed there, by the order two ids happened to fall in: it looked after one firing, and now looks after the whole pass; its file ran again. Every package that uses these type-checks, `edge/words`' test of codes passes, `biome check` is clean and no citation is stale. The walk of `e2e/journeys` that asserted that nothing can be limited now limits a document, refused first for a relation that cites it; it and `app/plane`'s tests pass, 31, on the merged tree.
 
 One case of obligations changed what it asserts, since the limit it proved is gone: 502 events on one day were cut, and are now read whole. Not tested: an event whose held day is stale as the consumer comes to it.
 
@@ -69,4 +70,4 @@ None is Bob's and none was raised.
 
 ## Left for others
 
-In `OWED.md`: the composition root, with every prefix; names by their words; an event's place in a later row; `found/civil-time`'s zone formatter, made anew at each call.
+In `OWED.md`: how a slice's rows stand, which `app/plane` can't tell yet; names by their words; an event's place in a later row; `found/civil-time`'s zone formatter, made anew at each call.
