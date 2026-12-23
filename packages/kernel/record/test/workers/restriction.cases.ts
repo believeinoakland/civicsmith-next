@@ -1,4 +1,4 @@
-// A team-wide bundle whose sight is restricted to named projects (harvest map §6 item 272): a confidential policy's
+// A team-wide bundle whose sight is restricted to named projects: a confidential policy's
 // norm bundle in the meaning scope, seen only by a caller who sees one of its projects, and to any other answered
 // exactly as an id not held and counted nowhere: through every read, its history and dependents, the change feed, the
 // flags and citations a write names, the gate and its checks, judging, replays and the audit; released to the team

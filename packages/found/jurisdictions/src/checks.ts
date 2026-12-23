@@ -1,7 +1,9 @@
 // The small readings every part of the package shares: the shapes of ids, dates, times, zones, locales and bases, and
 // the keys that group entries for one value per key.
 
-/** Profile data as the validator and the merge walk it. Every read is checked before it is relied on. */
+/** Profile data as the validator and the merge walk it. The validator checks each read before it relies on it, and the
+ *  merge walks only what the validator passed. */
+// biome-ignore lint/suspicious/noExplicitAny: a profile's many sections share no type, and the validator is what tells their shape
 export type Raw = any;
 
 export const idRe = /^[a-z0-9][a-z0-9-]*$/;

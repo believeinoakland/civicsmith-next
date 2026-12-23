@@ -431,7 +431,7 @@ test("a validity stating no zone is left to the owner's mark where some zone bea
 });
 
 // A relationship that holds at all times, as a resolution or a declared relation does, says so: its validity states
-// no bound and is read as every moment (harvest map §6 item 286).
+// no bound and is read as every moment.
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
 test("a timeless item holds unmarked at any moment asked, or with none asked; an open validity alone stays undetermined", async () => {
   const OPEN = { valid: { from: null, to: null } };

@@ -20,7 +20,7 @@ const areas = (a: AddressGiven, reader = PORT) => {
 };
 
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 test("an address gives its town, postal code, neighborhood and district, each area with its basis, and nothing of the street", () => {
   const read = PORT({ whole: "12 Quay St. Apt 4, Pt Ellery, QX 04999-1234" });
   assert.deepEqual(read, {
@@ -223,7 +223,7 @@ test("a street's last word that is a state's letters too is the street's, unless
   }
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 test("no unit, street, part of a building or other contact is kept as a town, whichever field it stands in", () => {
   const oakland = localityReader(viewOf("oakland-alameda"));
   for (const text of [
@@ -396,7 +396,7 @@ test("a name that profiles give to different towns is told as neither, whichever
   }
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 test("telephone numbers and street addresses are found in a text as they are written, and other numbers are not", () => {
   const finder = contactFinder(viewOf(TEST));
   assert.equal(finder.readsStreets, true);

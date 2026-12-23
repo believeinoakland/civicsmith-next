@@ -7,7 +7,7 @@ import { FORM_MAX_BYTES } from "./limits.ts";
 import { isProgramSignInName, isStorePlace, isTestName, RETURN_PATH } from "./wire.ts";
 
 /** Where each form is sent: a connection's, a key for the gateway's store, a test's key, and the code of a sign-in in a
- *  provider's own program. */
+ *  provider's own program or the key that program runs by. */
 export const GIVE_PATHS = {
   connection: "/give",
   store: "/give-key",
@@ -107,6 +107,7 @@ async function keyToTest(deps: Deps, settings: Settings, ticket: string, key: st
   return onward(settings, { test: says.test, ...keyGiven(given) });
 }
 
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
 async function codeToProgram(deps: Deps, settings: Settings, ticket: string, code: string): Promise<Response> {
   const says = await settings.sealer.slipSays("program", ticket);
   if (says === null || !isProgramSignInName(says.signIn)) return onward(settings, { refused: "ticket-unknown" });

@@ -2,7 +2,7 @@
 // laid on it and the copy written back agree on how it is displayed. It is read as Pillow reads it for
 // `exif_transpose`: IFD0's tag 0x0112, the entry's first value of any integer type (BYTE, SHORT, LONG, SSHORT, SLONG),
 // inline or at its offset; anything that cannot be read so is 1. A PNG's eXIf orientation is read only to be kept in
-// its copies, never applied: a PNG is never turned by its own data (the old `pdf-pixels` R43, Bob's ruling K4831 (10)).
+// its copies, never applied: a PNG is never turned by its own data.
 
 // The byte size of each TIFF integer type an Orientation may be stored as.
 const TIFF_INT: Readonly<Record<number, number>> = { 1: 1, 3: 2, 4: 4, 8: 2, 9: 4 };

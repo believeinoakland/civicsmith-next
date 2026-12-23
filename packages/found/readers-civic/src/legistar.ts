@@ -45,7 +45,7 @@ const isEndpoint = (s: string): s is LegistarEndpoint => Object.hasOwn(ENDPOINTS
 // The contact fields the API carries, named so a test can hold each one; any other field naming an e-mail, phone,
 // fax, street or web address is refused by its name. Neither decides what is read (each endpoint's closed list does):
 // they are the second guard, so a field added to a list by mistake is still dropped.
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 export const CONTACT_FIELDS: readonly string[] = Object.freeze([
   "PersonEmail",
   "PersonEmail2",
@@ -73,7 +73,7 @@ export function isContactField(name: string): boolean {
 /** Reads where each address of a person stands, by the jurisdiction. The source gives a person two addresses and does
  *  not say whether either is their home, so each is taken for one: nothing of the street leaves here. */
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 function localitiesBy(jurisdiction: Jurisdiction): (person: Obj) => readonly Locality[] {
   let where: ((address: AddressGiven) => Locality) | null = null;
   const said = (v: unknown): string | null =>
@@ -407,7 +407,7 @@ const READERS: Readonly<Record<LegistarEndpoint, (o: Obj, j: Jurisdiction, day: 
 
 // The second guard: a fact, or a part of one, named as a contact field never leaves. Copied with a stack of its own,
 // not by recursion, so a value nested as deep as JSON.parse accepts is copied, never a stack overflow.
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 function scrub(v: JsonValue): JsonValue {
   const copy = (x: JsonValue): JsonValue => (x === null || typeof x !== "object" ? x : Array.isArray(x) ? [] : {});
   const root = copy(v);
