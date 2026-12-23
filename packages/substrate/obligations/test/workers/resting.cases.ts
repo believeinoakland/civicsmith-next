@@ -4,7 +4,14 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { recordFact } from "@civicsmith/substrate-money";
 import { holdEvent, recordDatedFacts } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { dutiesResting, linkUse, matchOccurrence, occurrencesOf, withdrawObligation } from "../../contract.ts";
+import {
+  dutiesOutside,
+  dutiesResting,
+  linkUse,
+  matchOccurrence,
+  occurrencesOf,
+  withdrawObligation,
+} from "../../contract.ts";
 import {
   at,
   captured,
@@ -168,5 +175,22 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, doc), []);
     await fireOnce(w);
     assert.deepEqual([resting(w, doc), resting(w, captured(w))], [[citing], []]);
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "how a duty stands is by everything each of its versions names": async (s) => {
+    const w = await world(s);
+    const [doc, open, secret] = [captured(w), captured(w), captured(w, true)];
+    const clerk = await entity(w);
+    const law = await norm(w);
+    const [alone, both, hidden, other] = await Promise.all(
+      [[doc], [doc, open], [open, secret], [open]].map((on) => declared(w, fields(clerk, law, PRACTICE(on)))),
+    );
+    const asked = { documents: [doc as Id<string>], within: [PROJECT_A], projects: [PROJECT_A] };
+    const stands = dutiesOutside(w.obligations, () => w.ctx.scheduler)(asked);
+    assert.deepEqual(
+      [alone, both, hidden, other, "DUT-2026-none"].map((one) => stands(one as Id<string>)),
+      ["goes", "goes", "hidden", "apart", "apart"],
+    );
   },
 });

@@ -12,7 +12,7 @@
 import type { CourtCitation } from "@civicsmith/found-court-citations";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
-import type { Branded, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type {
   Actor,
@@ -83,7 +83,7 @@ import {
   stillStanding as stillStandingImpl,
   TREATMENTS as TREATMENTSImpl,
 } from "./src/declare.ts";
-import { proceedingOf as proceedingOfImpl } from "./src/proceedings.ts";
+import { proceedingOf as proceedingOfImpl, proceedingsResting as proceedingsRestingImpl } from "./src/proceedings.ts";
 import { JUDGMENTS_READINGS as JUDGMENTS_READINGSImpl } from "./src/readings.ts";
 import { judgmentDetail as judgmentDetailImpl, judgmentKinds as judgmentKindsImpl } from "./src/reads.ts";
 import { standing as standingImpl } from "./src/standing.ts";
@@ -674,3 +674,12 @@ export const judgmentsIn: Op<
   ArgumentsMalformed | KindNotJudgments | PositionMalformed,
   "look"
 > = judgmentsInImpl;
+
+/** Takes the handle, and returns the reader by which is told what here rests on documents that are about to be limited to
+ *  some projects, by no edge of the record: each proceeding whose caption, as its facet now stands, is in one of them. A
+ *  facet is everybody's, so it is seen still once the document is not, without the caption that shows it. A judgment is a
+ *  norm, whose own reader tells of it and of all recorded of it. It applies no sight. The composition root gives the
+ *  reader to `intake/capture`'s `registerRestingReader`, and names this package among `CaptureStart.resting`. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const proceedingsResting: (judgments: Judgments) => (documents: readonly Id<string>[]) => readonly Id<string>[] =
+  proceedingsRestingImpl;

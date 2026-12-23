@@ -714,7 +714,7 @@ export const later = (w: World, minutes: number) => w.clock.set(w.clock.now() + 
 
 // ---- what the record holds ----
 
-function documentText(author: string): string {
+function documentText(author: string, cites: readonly string[]): string {
   return writeDocument(
     {
       id: "X-2026-0000",
@@ -727,7 +727,7 @@ function documentText(author: string): string {
       last_updated: "2020-01-01T00:00:00Z",
       produced_by: author,
       group: "ellery-team",
-      references: [],
+      references: cites.map((target) => ({ kind: "cites", target, status: "confirmed", note: "what it rests on" })),
       state_history: [],
       annotations_open: 0,
       reeval_pending: false,
@@ -739,9 +739,9 @@ function documentText(author: string): string {
 
 let captures = 0;
 
-/** A captured document, held team-wide, or restricted to project A where asked, written by the author given; answers
- *  its id. */
-export function captured(w: World, restricted = false, author = "tester"): string {
+/** A captured document, held team-wide, or restricted to project A where asked, written by the author given and citing
+ *  what is given; answers its id. */
+export function captured(w: World, restricted = false, author = "tester", cites: readonly string[] = []): string {
   captures += 1;
   const digest: Sha256Hex = sha256(`capture ${captures} ${Math.random()}`);
   let made: Promoted | undefined;
@@ -759,7 +759,7 @@ export function captured(w: World, restricted = false, author = "tester"): strin
           },
           writer: { writer: "authored" },
           files: [
-            { held: "inline", path: "bundle.md", text: documentText(author), sha256: null },
+            { held: "inline", path: "bundle.md", text: documentText(author, cites), sha256: null },
             { held: "large", path: "capture.bin", sha256: digest, bytes: 1000 },
           ],
           resolves: [],

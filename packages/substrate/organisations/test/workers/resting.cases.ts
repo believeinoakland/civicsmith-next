@@ -4,7 +4,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { recordFact } from "@civicsmith/substrate-money";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { claimIdentity, linesResting, recordPersonFact, withdrawLine } from "../../contract.ts";
+import { claimIdentity, linesOutside, linesResting, recordPersonFact, withdrawLine } from "../../contract.ts";
 import {
   dated,
   days,
@@ -149,5 +149,41 @@ export const Cases = casesObject({
     await payment(w, doc, [held]);
     const paid = await payment(w, other, [held]);
     assert.deepEqual([resting(w, doc), resting(w, other)], [[paid], []]);
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "how a line, a claim and a person fact stand is by all that each names": async (s) => {
+    const w = await world(s);
+    const { pat, kim, office } = await cast(w);
+    const [doc, other] = [document(w), document(w)];
+    const on = (one: string) => line(w, pat, office, { basis: { passage: onPage(one) } });
+    const [going, open, hidden] = [await on(doc), await on(other), await on(document(w, true))];
+    const bounded = await line(w, pat, office, {
+      valid: {
+        valid: { from: { event: (await appointment(w, doc)).id, edge: "start" }, to: null, precision: "day" },
+      },
+    } as never);
+    await dated(w, other, "2021-03-01");
+    const claim = await wrote(w, claimIdentity, {
+      a: pat,
+      b: kim,
+      kind: "same_as",
+      basis: { name: { a: onPage(doc), b: onPage(other), directory: false } },
+      grade: "C",
+      note: "One name.",
+    } as never);
+    const { fact } = await wrote(w, recordPersonFact, {
+      person: pat,
+      kind: "locality",
+      value: "Harbor",
+      valid: days(null, null),
+      cites: onPage(doc),
+    } as never);
+    const asked = { documents: [doc as Id<string>], within: [PROJECT_A], projects: [PROJECT_A] };
+    const stands = linesOutside(w.organisations)(asked);
+    assert.deepEqual(
+      [going, open, hidden, bounded, claim.id, fact, "LIN-2026-none"].map((one) => stands(one as string as Id<string>)),
+      ["goes", "apart", "hidden", "goes", "goes", "goes", "apart"],
+    );
   },
 });

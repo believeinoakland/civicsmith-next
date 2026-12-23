@@ -1,11 +1,12 @@
 // Restricting to named projects what the whole team could see: by whom the owner of its type says, several bundles
 // together or none, while nothing outside those projects cites one of them.
 import assert from "node:assert/strict";
-import type { Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
+import { declareIdKind, type Id, type ObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { append, bindEveryScope, declareTable, openStore, parseStoreName, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  bindRecordPackage,
   bundleHistory,
   changesAfter,
   documentOutside,
@@ -23,10 +24,12 @@ import {
   registerProjectReader,
   registerReleaseJudge,
   registerRestrictionJudge,
+  registerRowKind,
   releaseRestriction,
   restingOutside,
   restrictBundles,
   type StandsOutside,
+  standsOutside,
   wholeRestriction,
 } from "../../contract.ts";
 import {
@@ -43,6 +46,7 @@ import {
   inTx,
   PROJECT_A,
   PROJECT_B,
+  pkg,
   refusedWith,
   testClock,
   value,
@@ -393,4 +397,35 @@ export const Cases = casesObject({
     ] as const)
       assert.equal(outsideTogether(on), stands, on.join());
   },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "how anything stands is its own kind's reader's to say, a bundle's by its sight, and a row's untold with none":
+    async (s) => {
+      const { w } = await started(s);
+      const [EVT, FCT] = ["EVT", "FCT"].map((prefix) => value(declareIdKind(prefix, "sequential", null, false)));
+      assert.ok(EVT !== undefined && FCT !== undefined);
+      const rows = {
+        name: pkg("substrate-events"),
+        scope: "meaning" as const,
+        tables: [],
+        idKinds: [EVT, FCT],
+        dependsOn: [],
+      };
+      const hold = value(bindRecordPackage(w.record, w.stores.meaning, rows, []));
+      for (const kind of [EVT, FCT]) value(registerRowKind(hold, kind, () => true));
+      const [document, open] = [note(w), note(w)];
+      const asked: LimitAsked = { documents: [document], within: [PROJECT_A], projects: [PROJECT_A] };
+      const [event, fact] = [id("EVT-2026-0001"), id("FCT-2026-0001")];
+      const all = (rows: Parameters<typeof standsOutside>[1]) =>
+        [document, open, event, fact].map(standsOutside(w.notes, rows)(asked));
+      assert.deepEqual(all({ EVT: () => () => "loses" }), ["goes", "apart", "loses", null]);
+      // A reader may ask, of what its rows rest on, the very reader it is part of.
+      const joined: Parameters<typeof standsOutside>[1] = {
+        EVT: (given) => () => standsOutside(w.notes, joined)(given)(fact),
+        FCT: (given) => () => standsOutside(w.notes, joined)(given)(document),
+      };
+      assert.deepEqual(all(joined), ["goes", "apart", "goes", "goes"]);
+      assert.throws(() => all({ ZZZ: () => () => "apart" }), TypeError);
+    },
 });

@@ -1167,9 +1167,9 @@ export const eventIdsConcerning: (
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const eventsResting: (time: Time) => RestingReader = eventsRestingImpl;
 
-/** Takes the handle and what is asked, and returns how an event stands, by any id it answers to, with whoever sees none
- *  of the projects named once the documents are limited to them; one not held stands `apart`. For the packages above,
- *  whose own facts name events. Internal: it applies no sight. */
+/** Takes the handle and what is asked, and returns how an event, by any id it answers to, or a participant stands with
+ *  whoever sees none of the projects named once the documents are limited to them; one not held stands `apart`. For the
+ *  packages above, whose own facts name events. Internal: it applies no sight. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const eventsOutside: (time: Time, asked: LimitAsked) => (event: Id<string>) => StandsOutside = eventsOutsideImpl;
 

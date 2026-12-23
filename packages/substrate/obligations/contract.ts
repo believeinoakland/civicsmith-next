@@ -25,7 +25,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { RecordHold, RestingReader } from "@civicsmith/kernel-record";
+import type { OutsideReader, RecordHold, RestingReader } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -113,7 +113,7 @@ import {
   stateKnownOn as stateKnownOnImpl,
 } from "./src/handle.ts";
 import { OBLIGATIONS_READINGS as OBLIGATIONS_READINGSImpl } from "./src/readings.ts";
-import { dutiesResting as dutiesRestingImpl } from "./src/resting.ts";
+import { dutiesOutside as dutiesOutsideImpl, dutiesResting as dutiesRestingImpl } from "./src/resting.ts";
 import { startObligations as startObligationsImpl } from "./src/start.ts";
 
 // ---- ids ----
@@ -1449,3 +1449,10 @@ export const OBLIGATIONS_WORK_KINDS: readonly [
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const dutiesResting: (obligations: Obligations, whole: () => CallContext) => RestingReader = dutiesRestingImpl;
+
+/** Takes the handle and that function, and returns the reader of how an obligation stands with whoever sees none of the
+ *  projects named once the documents asked are limited to them, by everything each of its versions names: a withdrawn one
+ *  as a standing one, one not held `apart`, and `null` where that turns on a money fact whose table names no document.
+ *  For the packages above, whose own records name obligations. Internal: it applies no sight. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const dutiesOutside: (obligations: Obligations, whole: () => CallContext) => OutsideReader = dutiesOutsideImpl;

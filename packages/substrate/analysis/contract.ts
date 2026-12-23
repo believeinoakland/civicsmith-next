@@ -21,7 +21,7 @@ import type {
 } from "@civicsmith/found-calc";
 import type { DateTime, Validity, Weekday } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
-import type { PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
+import type { HiddenReader, PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
 import type { DimensionHold, Grade } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
@@ -34,7 +34,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { RecordHold } from "@civicsmith/kernel-record";
+import type { OutsideReader, RecordHold, RestingReader } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -130,6 +130,10 @@ import {
   staleSince as staleSinceImpl,
 } from "./src/handle.ts";
 import { ANALYSIS_READINGS as ANALYSIS_READINGSImpl } from "./src/readings.ts";
+import {
+  analysesResting as analysesRestingImpl,
+  calculationsOutside as calculationsOutsideImpl,
+} from "./src/resting.ts";
 import { startAnalysis as startAnalysisImpl } from "./src/start.ts";
 
 // ---- ids ----
@@ -1857,3 +1861,35 @@ export const setAsideAnalysisProposal: Op<
   ArgumentsMalformed | NotAMember | ProposalUnknown,
   "authored"
 > = setAsideAnalysisProposalImpl;
+
+// ---- limiting a document afterward ----
+
+/** Takes the handle, the reader of which projects are hidden and the reader of how whatever the record holds stands, and
+ *  returns the reader by which is told what here rests on documents that are about to be limited to some projects, by no
+ *  edge of the record. A table, a frozen set, a draw, a calculation (a workbook among them) or an ingest is seen only
+ *  with everything it rests on, so one that rests on those documents alone goes with them, and counts only where
+ *  something outside those projects cites it. Any other counts: one that rests on something besides that stays; one made
+ *  in a project that is not among them, which is that project's work whatever it rests on; a draw whose visit's testimony
+ *  or exhibit goes, since its spot check is then answered to nobody outside; and a calculation given as the evidence of
+ *  an occurrence of an obligation that stays. One made in a hidden project among them is seen by nobody outside, and
+ *  counts for nothing.
+ *
+ *  Not told: a declaration of a table whose bytes another shows still, for what is computed over it; an adopted binding,
+ *  which is its table's; the money facts written from a table, which `substrate/money` tells of; a proposal nobody has
+ *  taken up; and a pattern's result, which the machine makes anew at each run. It answers `null` where how something it
+ *  rests on stands can't be told. The composition root gives it `kernel/authority`'s `hiddenReader` and
+ *  `kernel/record`'s `standsOutside` over the packages whose rows a set, a calculation or a table of uses may name, gives
+ *  the reader to `intake/capture`'s `registerRestingReader`, and names this package among `CaptureStart.resting`. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+// canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+export const analysesResting: (analysis: Analysis, hidden: HiddenReader, stands: OutsideReader) => RestingReader =
+  analysesRestingImpl;
+
+/** Takes the same, and returns the reader of how a calculation stands with whoever sees none of the projects named once
+ *  the documents asked are limited to them: one not held `apart`, and `null` where that can't be told. For the packages
+ *  above, whose own records name calculations, and for the composition root to give `kernel/record`'s `standsOutside`,
+ *  which never asks it of anything but a calculation. Internal: it applies no sight. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const calculationsOutside: (analysis: Analysis, hidden: HiddenReader, stands: OutsideReader) => OutsideReader =
+  calculationsOutsideImpl;

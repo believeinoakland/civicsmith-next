@@ -8,3 +8,4 @@ workersSuite(new URL("./workers/resolve.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/citing.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/reads.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/handle.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/resting.cases.ts", import.meta.url));

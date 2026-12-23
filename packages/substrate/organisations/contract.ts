@@ -37,7 +37,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { RecordHold, RestingReader } from "@civicsmith/kernel-record";
+import type { OutsideReader, RecordHold, RestingReader } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -159,7 +159,7 @@ import {
 } from "./src/handle.ts";
 import { linesListed as linesListedImpl, personFactsListed as personFactsListedImpl } from "./src/listed.ts";
 import { ORGANISATIONS_READINGS as ORGANISATIONS_READINGSImpl } from "./src/readings.ts";
-import { linesResting as linesRestingImpl } from "./src/resting.ts";
+import { linesOutside as linesOutsideImpl, linesResting as linesRestingImpl } from "./src/resting.ts";
 import { startOrganisations as startOrganisationsImpl } from "./src/start.ts";
 
 // ---- ids ----
@@ -588,7 +588,7 @@ export type TextMalformed = "text_malformed";
 /** What is said of a person, or a line's title, holds what `found/jurisdictions`' `contactFinder` reads as a telephone
  *  number or a street address. Neither is taken into the record, whoever's it is; the document cited keeps it. A street
  *  is told only by the words of the active profiles' language. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 export type ContactInText = "phone_in_text" | "street_address_in_text";
 /** A kind, capacity, role, sector, attribution, claim kind, fact kind or selector is not one of its list; the detail
  *  names which. */
@@ -1543,6 +1543,13 @@ export const ORGANISATIONS_READINGS: OwnerReadings = ORGANISATIONS_READINGSImpl;
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const linesResting: (organisations: Organisations, whole: () => CallContext) => RestingReader = linesRestingImpl;
+
+/** Takes the handle, and returns the reader of how a line, an identity claim or a person fact stands with whoever sees
+ *  none of the projects named once the documents asked are limited to them: a withdrawn one as a standing one, and one
+ *  not held `apart`, as is a member's declared tie, which names no document. For the packages above, whose own records
+ *  name them. Internal: it applies no sight. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const linesOutside: (organisations: Organisations) => OutsideReader = linesOutsideImpl;
 
 /** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
  *  answers a page of the standing lines the call may see, in the order of their ids as text, whatever the call's class:
