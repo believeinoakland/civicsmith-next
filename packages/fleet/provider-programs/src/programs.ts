@@ -182,7 +182,18 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     statesUse: true,
     toolsOff: "none-offered",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
-    words: [],
+    words: [
+      {
+        text: "Modifying, copying, leasing, selling, distributing, or manipulating our Service; using bots to access the Service.",
+        page: "https://qwen.ai/termsservice",
+        read: READ,
+      },
+      {
+        text: "Extracting data or outputting content through automated or programmatic means.",
+        page: "https://qwen.ai/termsservice",
+        read: READ,
+      },
+    ],
     memoryMib: 1024,
     source: "npm",
   },
@@ -466,7 +477,13 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     statesUse: false,
     toolsOff: "none-offered",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
-    words: [],
+    words: [
+      {
+        text: "Kimi Code subscriptions are for personal interactive use only. Using it for non-interactive purposes — such as scripted batch execution or data annotation pipelines — goes beyond normal use.",
+        page: "https://www.kimi.com/code/docs/en/kimi-code/community-guidelines.html",
+        read: READ,
+      },
+    ],
     memoryMib: 1024,
     source: "npm",
   },
@@ -484,7 +501,13 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     statesUse: true,
     toolsOff: "none-offered",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
-    words: [],
+    words: [
+      {
+        text: 'You represent, warrant, and agree that you will not provide or contribute anything, including any Content (as that term is defined below), to the Services, or otherwise use or interact with the Services, in a manner that: […] runs Maillist, Listserv, any form of auto-responder or "spam" on the Services, or any processes that run or are activated while you are not logged into the Services, or that otherwise interfere with the proper working of the Services (including by placing an unreasonable load on the Services\' infrastructure);',
+        page: "https://opencode.ai/legal/terms-of-service",
+        read: READ,
+      },
+    ],
     memoryMib: 1024,
     source: "npm",
   },

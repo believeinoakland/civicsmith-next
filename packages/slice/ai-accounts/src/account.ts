@@ -36,6 +36,8 @@ export type Account = {
   readonly route: string | null;
   /** The sealed secret that opens its sign-in in a provider's program. */
   readonly secret: string | null;
+  /** The same sealed to the team, for the steps of those it is lent to; while no loan of it stands it opens for none. */
+  readonly lentSecret: string | null;
   readonly connectionName: ConnectionName | null;
   readonly federated: string | null;
   /** When what the keyholder holds for it ends by itself, where it said. */
@@ -91,6 +93,7 @@ function accountOf(state: AiState, row: Row): Account {
     place: textOrNull(row.place),
     keyDue: textOrNull(row.key_due),
     secret: textOrNull(row.secret),
+    lentSecret: textOrNull(row.lent_secret),
     dueWay: textOrNull(row.due_way),
     route: textOrNull(row.route),
     connectionName: textOrNull(row.connection_name),
@@ -257,7 +260,12 @@ export function putLast(state: AiState, put: Put, owner: C.AccountOwner, account
 export type Presents =
   | { readonly way: KeyWay; readonly place: C.KeyPlace }
   | { readonly way: KeyWay; readonly due: C.KeyPlace }
-  | { readonly way: "program" | "program_key"; readonly route: string; readonly secret: string }
+  | {
+      readonly way: "program" | "program_key";
+      readonly route: string;
+      readonly secret: string;
+      readonly lentSecret?: string;
+    }
   | {
       readonly way: "keyholder" | "keyholder_token";
       readonly route: string;
@@ -306,12 +314,13 @@ export function putPresents(state: AiState, put: Put, account: C.AiAccountId, pr
   const place = "place" in presents ? presents.place : null;
   const route = "route" in presents ? presents.route : null;
   const secret = "secret" in presents ? presents.secret : null;
+  const lentSecret = "secret" in presents ? (presents.lentSecret ?? null) : null;
   const connection = "connectionName" in presents ? presents.connectionName : null;
   const endsAt = "endsAt" in presents ? presents.endsAt : null;
   const federated = "federated" in presents ? presents.federated : null;
   const reference = "reference" in presents ? JSON.stringify(presents.reference) : null;
   put(
-    sql`UPDATE ${ACCOUNT} SET way = ${presents.way}, place = ${place}, key_due = NULL, due_way = NULL, route = ${route}, secret = ${secret}, connection_name = ${connection}, ends_at = ${endsAt}, federated = ${federated}, unnamed_at = NULL, reference = ${reference},
+    sql`UPDATE ${ACCOUNT} SET way = ${presents.way}, place = ${place}, key_due = NULL, due_way = NULL, route = ${route}, secret = ${secret}, lent_secret = ${lentSecret}, connection_name = ${connection}, ends_at = ${endsAt}, federated = ${federated}, unnamed_at = NULL, reference = ${reference},
         connection = ${presents.way === "built_in" ? "not_needed" : "held"}, refused_at = NULL, generation = generation + 1,
         connected_by = ${by}, connected_at = ${state.now()}, health = NULL, tested = NULL
       WHERE account = ${account}`,

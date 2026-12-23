@@ -8,6 +8,7 @@ import {
   type AiList,
   aiCatalog,
   beginSignIn,
+  type Chosen,
   type Day,
   finishSignIn,
   type ListedPlan,
@@ -26,7 +27,7 @@ const OWN: OwnerGiven = { kind: "own" };
 const TEAM: OwnerGiven = { kind: "team" };
 const SEATS = from<ListedPlan["plan"]>("teams-seats");
 
-/** Words that rule it out. They are made up: no plan was judged to, when this was written. */
+/** Words that rule it out, made up. */
 const PAGE = "https://north.example.com/terms";
 const READ = from<Day>("2026-12-22");
 const WORDS = [
@@ -34,7 +35,7 @@ const WORDS = [
   { text: "Scheduled and background use is not permitted on this plan.", page: PAGE, read: READ },
 ];
 const RULED_OUT: Unattended = { answer: "ruled_out", words: WORDS };
-/** What OpenCode's terms said that day of its Go Teams keys, which may be read in two ways. */
+/** Words of OpenCode's terms that may be read in two ways. */
 const TWO_MEANINGS: Unattended = {
   answer: "not_clear",
   because: "two_meanings",
@@ -97,6 +98,17 @@ async function another(w: World, session: string, owner: OwnerGiven) {
   const made = await w.account(session, owner, { name: "By use" });
   await w.done(session, setAccountUses, { account: made.account, uses: { ...NO_CHANGE, standing: true } });
   return made;
+}
+
+/** Publishes a list that leaves a plan or an AI unread, and finds each step that presented before presenting no more. */
+async function stopsAll(w: World, session: string, steps: readonly Pick<Chosen, "hold">[], next: object, id: string) {
+  const present = async ({ hold }: Pick<Chosen, "hold">) => w.seam.credential(await w.admit(session), hold, true);
+  for (const step of steps) value(await present(step));
+  w.published.list = await w.key.sign(next as never);
+  await w.fire();
+  const taken = (await w.look(session, aiCatalog, { project: null })).list;
+  assert.deepEqual([taken?.number, taken?.unread.map((entry) => entry.id)], [2, [id]]);
+  for (const step of steps) refusedWith(await present(step), "no_ai_offered");
 }
 
 export const Cases = casesObject({
@@ -193,6 +205,24 @@ export const Cases = casesObject({
     await w.fire();
     refusedWith(await present(unattended), "unattended_ruled_out");
     value(await present(attended));
+  },
+
+  // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+  "a plan of which a newer list says what this release can't read serves no further call of a step under way": async (
+    state,
+  ) => {
+    const { w, ann, standing } = await seated(state, list({}, TWO_MEANINGS));
+    const steps = [value(await standing()), value(await w.choose(ann, w.asked("ann")))];
+    const next = list({ number: 2 }, { answer: "ruled_out_as_never_before", words: WORDS } as never);
+    await stopsAll(w, ann, steps, next, SEATS);
+  },
+  // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+  "nor does an AI of which it does": async (state) => {
+    const { w, ann } = await seated(state);
+    const steps = [value(await w.choose(ann, w.asked("ann")))];
+    const next = list({ number: 2 });
+    const ais = next.ais.map((one) => ({ ...one, standing: { ...one.standing, standing: "paused" } }));
+    await stopsAll(w, ann, steps, { ...next, ais }, LARGE);
   },
 
   // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them

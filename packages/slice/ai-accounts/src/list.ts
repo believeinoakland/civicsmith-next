@@ -185,30 +185,28 @@ const signInAt = (spot: Spot): C.PlanSignIn =>
         ),
       };
 
-/** Whether a plan's sign-in is the one its ways need: a program that has a sign-in for `program`, one that takes a key
- *  for `program_key`, a provider whose token comes so to the
- *  keyholder for each of the keyholder's ways, and none where no way is a sign-in. */
+/** Holds a plan's sign-in to its ways: a program for the ways of one, the keyholder for its own, and none where no way
+ *  is a sign-in; anything else is a fault of the list. A way that the program or the provider does not have in
+ *  this release is news: it may have gained it since. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
-function isSignInFor(ways: readonly C.ConnectWay[], signIn: C.PlanSignIn | null): boolean {
+// canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+function holdSignIn(ways: readonly C.ConnectWay[], signIn: C.PlanSignIn | null, at: string): void {
   const [byProgram, byProgramKey, bySignIn, byToken] = (
     ["program", "program_key", "keyholder", "keyholder_token"] as const
   ).map((way) => ways.includes(way));
   const inProgram = byProgram === true || byProgramKey === true;
   const withKeyholder = bySignIn === true || byToken === true;
-  if (signIn === null) return !inProgram && !withKeyholder;
+  if (inProgram !== (signIn?.by === "program") || withKeyholder !== (signIn?.by === "keyholder")) throw new Fault(at);
+  if (signIn === null) return;
+  let isKnown: boolean;
   if (signIn.by === "program") {
     const facts = programCatalog.find((row) => row.program === signIn.program);
-    return (
-      inProgram &&
-      !withKeyholder &&
-      (!byProgram || (facts?.signInEnds ?? null) !== null) &&
-      (!byProgramKey || facts?.takesKey === true)
-    );
+    isKnown = (!byProgram || (facts?.signInEnds ?? null) !== null) && (!byProgramKey || facts?.takesKey === true);
+  } else {
+    const takes = keyholderRows.find((row) => row.id === signIn.provider)?.ways ?? [];
+    isKnown = (!bySignIn || takes.includes("sign-in")) && (!byToken || takes.includes("entered"));
   }
-  const takes = keyholderRows.find((row) => row.id === signIn.provider)?.ways ?? [];
-  return (
-    !inProgram && withKeyholder && (!bySignIn || takes.includes("sign-in")) && (!byToken || takes.includes("entered"))
-  );
+  if (!isKnown) throw new Fault(at, true);
 }
 
 const DOORS = keyDoors.map(({ id }) => id);
@@ -258,7 +256,7 @@ function planAt(spot: Spot): C.ListedPlan {
   const ways = itemsAt(field(spot, "ways")).map((way) => wordAt(way, WAYS));
   const signIn = nullOr(field(spot, "signIn"), signInAt);
   if (ways.length === 0 || new Set(ways).size !== ways.length) throw new Fault(field(spot, "ways").at);
-  if (!isSignInFor(ways, signIn)) throw new Fault(field(spot, "signIn").at);
+  holdSignIn(ways, signIn, field(spot, "signIn").at);
   const kind = wordAt(field(spot, "kind"), ["pay_per_use", "subscription", "built_in"]);
   const money = wordAt(field(spot, "money"), ["reported", "priced", "none"]);
   const freeEachDay = nullOr(field(spot, "freeEachDay"), (held) => factAt(held, moneyAt));

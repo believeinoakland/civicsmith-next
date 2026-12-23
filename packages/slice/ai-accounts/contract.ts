@@ -70,6 +70,7 @@ import type {
 import {
   AI_ACCOUNT_ID as AI_ACCOUNT_IDImpl,
   AI_ACCOUNTS_PACKAGE as AI_ACCOUNTS_PACKAGEImpl,
+  AI_PROGRAM_LOAN_PURPOSE as AI_PROGRAM_LOAN_PURPOSEImpl,
   AI_PROGRAM_SIGN_IN_PURPOSE as AI_PROGRAM_SIGN_IN_PURPOSEImpl,
   AI_TEST_ID as AI_TEST_IDImpl,
   OPS,
@@ -416,8 +417,9 @@ export type SharedResult = {
   }[];
 };
 
-/** A plan or an AI the list names and this release cannot read, since it says something the release does not know: its
- *  id, its name where that reads, and the first place that did not. It serves nothing until the copy is updated. */
+/** A plan or an AI the list names and this release cannot read, since it says something the release does not know, such as
+ *  a way of connecting that its program or provider does not have here: its id, its name where that reads, and the first
+ *  place that did not. It serves nothing until the copy is updated. */
 // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
 export type UnreadEntry = {
   readonly of: "plan" | "ai";
@@ -445,7 +447,7 @@ export type AiList = {
  *  its ways need; an answer of a provider's to a check has no words quoted, or exceptions that its answer does not
  *  match; a part has a verdict and no test, or the other way round; a built-in plan does not state its free amount
  *  or a way to know its money, or another plan states one; a plan names a door where no way is a key the gateway
- *  holds, or doesn't say once for each of its ways whether it may do unattended work, in words of its provider's
+ *  holds, names a way twice, or doesn't say once for each of its ways whether it may do unattended work, in words of its provider's
  *  where the answer rests on some; or an AI names a plan or provider the list lacks. The detail names the
  *  first place found. */
 export type ListMalformed = "list_malformed";
@@ -619,6 +621,12 @@ export const AI_ACCOUNTS_READINGS: OwnerReadings = AI_ACCOUNTS_READINGSImpl;
  *  with the program. It opens in a session's calls, the assistant's and the scheduler's. */
 // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 export const AI_PROGRAM_SIGN_IN_PURPOSE: SecretPurpose = AI_PROGRAM_SIGN_IN_PURPOSEImpl;
+
+/** The purpose under which the same is sealed a second time, to the team, while an account whose key is in a provider's
+ *  program is lent, for the composition root to bind beside the first: the steps of those it is lent to open it, and
+ *  `credential` judges each. It is destroyed once the account is lent to nobody. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+export const AI_PROGRAM_LOAN_PURPOSE: SecretPurpose = AI_PROGRAM_LOAN_PURPOSEImpl;
 
 /** This package's hold for the composition root. Held by it alone. */
 export type AiAccountsRoot = Branded<object, "AiAccountsRoot">;
@@ -994,7 +1002,7 @@ export const connectAccount: Op<
 
 /** Takes an account, the caller's password, what they were told of the way and how it is to be connected now, and
  *  replaces what it presents, its settings, limits and place in every list unchanged. Signed in to in a provider's
- *  program, by a sign-in or a key, it can be lent no more, so its loans end. A key is waited for in `keyDue`,
+ *  program it can be lent no more, so its loans end; with its key given to that program they go on. A key is waited for in `keyDue`,
  *  a place of its own, and what the account presented before serves, if it still does, until `confirmKeyEntered`. Its
  *  AI is told anew how it is used. A session's act. */
 // canon:7gsw18 — Connect an AI
@@ -1253,8 +1261,8 @@ export const openAccount: Op<
 > = OPS.openAccount.op;
 
 /** The account may not be lent: it is not a member's own, or it is no API account, being on a subscription, on the
- *  built-in AI, whose use the team would be charged for, or connected in a provider's program, where what opens its
- *  sign-in or its key is sealed to the member alone. */
+ *  built-in AI, whose use the team would be charged for, or signed in to in a provider's program, which is a
+ *  person's own sign-in and no API's. */
 // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
 // canon:g9d4dd — A member's own subscription serves only that member
 export type NotLendable = "not_lendable";
@@ -1282,7 +1290,14 @@ export const lendAccount: Op<
     readonly toldTheyPay: boolean;
   },
   AiAccount,
-  AccountCode | PositionCode | NotLendable | PaymentNotTold | LimitMalformed | MoneyNotMeasurable,
+  | AccountCode
+  | PositionCode
+  | NotLendable
+  | PaymentNotTold
+  | LimitMalformed
+  | MoneyNotMeasurable
+  | SealKeyMissing
+  | SecretUnreadable,
   "authored"
 > = OPS.lendAccount.op;
 
@@ -2531,8 +2546,8 @@ export type AccountsForWork = {
    *
    *  The first of them is used. It refuses, and the work moves nowhere, if it is off, stopped, not connected or
    *  waits for a warning to be accepted. At a limit, with the member's budget on it or the built-in AI's free amount
-   *  used up, with no credit left, serving no AI offered for the work, or, for unattended work, on a plan its provider
-   *  keeps to the time its person is there, it is passed, and the work goes on with the next account available to the
+   *  used up, with no credit left, serving no AI offered for the work, or, for unattended work, on a plan whose provider
+   *  rules that out, it is passed, and the work goes on with the next account available to the
    *  member, whoever's: each is judged whole as the first was, and one that cannot serve for any other cause is not
    *  available and is passed too. Where none serves, the first's refusal is answered. Three things end the search
    *  instead, wherever they are met: an account whose owner has it not pay for the use, which refuses the work; a
@@ -2585,8 +2600,8 @@ export type AccountsForWork = {
    *  no one's) and the project it is in, and chooses the account to explore it, as `choose` does but by the account and
    *  with no list. A member's own account explores only that member's own questions, where they may see them; a
    *  project's only that project's; the team's any. Where its owner said no it refuses `use_switched_off`; where they
-   *  said yes it goes ahead within its limits. An account whose plan's provider keeps it to the time its person is there
-   *  explores nothing: `unattended_ruled_out`. Where they are asked every day it goes ahead only for the question put
+   *  said yes it goes ahead within its limits. An account whose plan's provider rules unattended work out explores nothing:
+   *  `unattended_ruled_out`. Where they are asked every day it goes ahead only for the question put
    *  today and answered yes, and for one act; with none put today it puts this one; and it answers `not_answered` for
    *  this one until then, and for any other all day. */
   // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
@@ -2645,8 +2660,8 @@ export type AccountsForWork = {
   /** Takes the call's context, an open hold and whether the member is there now, as `UseAsked.present` has it, and
    *  answers what its account presents for one call, and what its AI is to be told first. It judges again what may have
    *  changed since the hold was given: a stop, the team's or the project's keeping away, the account's removal, the end
-   *  of its loan to the project and, for an account its provider keeps to the time its person is there, their being
-   *  gone each refuse the very next call, save that a connection's test, which sends no material, is not refused for
+   *  of its loan to the project, a plan or an AI that a newer list says something of that this release cannot read
+   *  (`no_ai_offered`) and, for an account whose provider rules unattended work out, the member's being gone each refuse the very next call, save that a connection's test, which sends no material, is not refused for
    *  keeping away. A hold given for an unattended step stays one, and any presented in the scheduler's call is. A
    *  member's step answers `hold_absent` to a session or a run that does not act for that member. Its holder passes it
    *  to the assistant's worker and to nothing else. */
@@ -2669,6 +2684,7 @@ export type AccountsForWork = {
       | KeepAwayUnreadable
       | ProjectKeptAway
       | NotConnected
+      | NoAiOffered
       | UnattendedRuledOut
       | SealKeyMissing
       | SecretUnreadable,

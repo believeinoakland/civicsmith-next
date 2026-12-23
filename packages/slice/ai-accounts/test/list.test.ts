@@ -111,12 +111,11 @@ test("a plan's sign-in is by a program or by the keyholder and never both, and o
   const signIn = (id: typeof SEAT, change: object) => readAiList(JSON.stringify(withPlan(id, change as never)));
   for (const [id, change] of [
     [SEAT, { ways: ["program", "keyholder"] }],
+    [SEAT, { ways: ["program_key", "keyholder_token"] }],
     [SEAT, { signIn: null }],
     [SEAT, { ways: ["key"] }],
     [SEAT, { ways: ["keyholder"] }],
     [PASS, { ways: ["program"] }],
-    // Its token comes to the keyholder by a sign-in alone.
-    [PASS, { signIn: { by: "keyholder", provider: providers.find((row) => !row.ways.includes("entered"))?.id } }],
   ] as const) {
     const read = signIn(id, change);
     assert.deepEqual([read.ok, !read.ok && read.code], [false, "list_malformed"], JSON.stringify(change));
@@ -125,6 +124,8 @@ test("a plan's sign-in is by a program or by the keyholder and never both, and o
     [SEAT, { signIn: { by: "program", program: "a-later-one" } }],
     [PASS, { signIn: { by: "keyholder", provider: "a-later-one" } }],
     [PASS, { signIn: { by: "telepathy" } }],
+    // Its token comes to the keyholder here by a sign-in alone.
+    [PASS, { signIn: { by: "keyholder", provider: providers.find((row) => !row.ways.includes("entered"))?.id } }],
   ] as const) {
     const read = signIn(id, change);
     assert.ok(read.ok);
@@ -223,16 +224,25 @@ test("every plan says once for each of its ways whether it may do unattended wor
 });
 
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
-test("a plan is connected in a program only as that program can be: by its sign-in, by a key, or by either", () => {
+// canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+test("a plan is connected in a program only as that program can be here, and one that says another way is left out alone", () => {
   for (const { program, signInEnds, takesKey } of programCatalog) {
-    const can = (ways: ListedPlan["ways"]) =>
-      Array.isArray(keyed({ ways, signIn: { by: "program", program }, unattended: allowedBy(ways) })) === false;
+    const by = (ways: ListedPlan["ways"]) =>
+      keyed({ ways, signIn: { by: "program", program }, unattended: allowedBy(ways) });
+    const can = (ways: ListedPlan["ways"]) => {
+      const read = by(ways);
+      assert.ok(!Array.isArray(read) && "unread" in read, program);
+      const left = read.unread.map(({ id, at }) => [id, at]);
+      assert.deepEqual(left, left.length === 0 ? [] : [[KEYS, "plans[0].signIn"]]);
+      assert.equal(read.plans.length + left.length, listOf().plans.length);
+      return left.length === 0;
+    };
     assert.deepEqual(
       [can(["program"]), can(["program_key"]), can(["program", "program_key"])],
       [signInEnds !== null, takesKey, signInEnds !== null && takesKey],
       program,
     );
-    assert.equal(can(["program_key", "keyholder_token"]), false);
+    assert.deepEqual(by(["program_key", "keyholder_token"]), inPlan("signIn"));
   }
   assert.deepEqual(keyed({ ways: ["program_key"], signIn: null }), inPlan("signIn"));
 });

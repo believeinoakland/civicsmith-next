@@ -13,7 +13,7 @@ import { accountToSet, answered, change, wake } from "./access.ts";
 import { type Account, federatedAs, type Presents, putAccount, putPresents } from "./account.ts";
 import { ACCOUNT_NAME_MAX, Catalog, catalogNow, hasEnded } from "./catalog.ts";
 import { instantOf } from "./days.ts";
-import { dropLoansOf, endUnlendable } from "./loans.ts";
+import { dropLoansOf, endUnlendable, isApi, isLent } from "./loans.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   type Ended,
@@ -22,6 +22,7 @@ import {
   newConnection,
   openSignIn,
   programsOf,
+  sealForLoans,
   sealSignIn,
   secretId,
   WITHDRAWN,
@@ -611,12 +612,29 @@ async function connected(
   plan: C.AiPlanId,
   { presents, before }: Finished,
   from: { readonly signIn: C.SignInId; readonly told: readonly C.Recipient[] },
-): Promise<Outcome<{ readonly account: C.AiAccount; readonly before: C.AtProvider }, C.AccountCode | C.OwnerCode>> {
-  const now = await target(state, ctx, made);
+): Promise<
+  Outcome<
+    { readonly account: C.AiAccount; readonly before: C.AtProvider },
+    C.AccountCode | C.OwnerCode | "seal_key_missing" | "secret_unreadable"
+  >
+> {
+  let now = await target(state, ctx, made);
+  // What opens the new key for those the account is lent to is sealed before the old one is let go. A loan made during
+  // the wait is of the old one, so it is asked again.
+  let forLoans: string | null | undefined;
+  while (now.ok && isAccount(now.value) && forLoans === undefined && "secret" in presents) {
+    const { account, plan: planId } = now.value;
+    if (!isLent(state, account) || !isApi(new Catalog(state).plan(planId)?.kind, presents.way)) break;
+    const sealed = await sealForLoans(state, ctx, { plan: planId, secret: presents.secret });
+    if (!sealed.ok) return sealed;
+    forLoans = sealed.value;
+    now = await target(state, ctx, made);
+  }
   if (!now.ok) return now;
   const over = (put: Put) => put(sql`DELETE FROM ${SIGN_IN} WHERE sign_in = ${from.signIn}`);
   if (isAccount(now.value)) {
-    const done = await replaced(state, ctx, now.value, presents, from.told, over);
+    const given = "secret" in presents && forLoans ? { ...presents, lentSecret: forLoans } : presents;
+    const done = await replaced(state, ctx, now.value, given, from.told, over);
     // The keyholder has said what became of a token of the same connection; of anything else, whoever kept it.
     const isSame = "connectionName" in presents && presents.connectionName === now.value.connectionName;
     return accept({ account: done.account, before: isSame ? worse(before ?? "may_stay", done.before) : done.before });

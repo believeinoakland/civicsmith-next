@@ -148,11 +148,13 @@ export const programReach: Readonly<Record<string, readonly ProgramReach[]>> = O
     { host: "prem.factory.ai", paths: DROID_PATHS },
     { host: "prem.eu.factory.ai", paths: DROID_PATHS },
   ],
+  // By its source: its sign-in gives a token that it trades at Google's service for others' sign-ins too, once when the
+  // member signs in and then each time it is renewed. Where that service refuses, it asks by its provider's own host.
   oz: [
     { host: "app.warp.dev" },
     { host: "rtc.app.warp.dev" },
     { host: "securetoken.googleapis.com", paths: ["/v1/token"] },
-    { host: "identitytoolkit.googleapis.com", paths: ["/v1/accounts:lookup", "/v1/accounts:signInWithCustomToken"] },
+    { host: "identitytoolkit.googleapis.com", paths: ["/v1/accounts:signInWithCustomToken"] },
   ],
 });
 
