@@ -18,6 +18,7 @@ import { accept, refuse } from "./outcome.ts";
 import {
   type Ended,
   forgotten,
+  keepNamed,
   keyholderOf,
   newConnection,
   openSignIn,
@@ -328,6 +329,7 @@ async function openInProgram(
     await programs.signOut(ref);
     return sealed;
   }
+  keepNamed(state, ctx.caller, ref, sealed.value);
   const over = Date.parse(opened.lapses);
   const { page, codeToType } = "page" in opened ? opened : { page: null, codeToType: null };
   const shown = {

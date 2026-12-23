@@ -68,6 +68,14 @@ test("The first profile carries a records_help block read from the statute, vali
   const broken: any = structuredClone(get(FIRST));
   delete broken.records_help.days;
   assert.ok(validate(broken).errors.some((e: any) => e.path === "records_help.days"));
+  for (const [field, bad] of Object.entries({ from: "soon", days: 0, extra_days: "14", count: "working" })) {
+    const p: any = structuredClone(get(FIRST));
+    p.records_help.amended[field] = bad;
+    assert.deepEqual(
+      validate(p).errors.map((e: any) => e.path),
+      [`records_help.amended.${field}`],
+    );
+  }
 });
 
 test("The first profile's block agrees with its records_response deadline and its records_laws entry", () => {
@@ -76,6 +84,11 @@ test("The first profile's block agrees with its records_response deadline and it
   const rule = f.deadlines.find((d: any) => d.rule === "records_response");
   assert.equal(h.days, rule.amount);
   assert.equal(h.extra_days, rule.extension.days);
+  const { from, count, extension } = rule.amended;
+  assert.deepEqual(
+    [h.amended.from, h.amended.days, h.amended.count, h.amended.extra_days, h.amended.count],
+    [from, rule.amended.amount ?? rule.amount, count, extension.days, extension.count],
+  );
   assert.ok(f.records_laws.some((l: any) => l.name === h.law));
   const c: any = combine([FIRST, FIRST]);
   assert.deepEqual(c.view.records_help.days, 10);

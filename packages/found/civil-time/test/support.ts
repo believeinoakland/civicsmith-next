@@ -46,6 +46,12 @@ export function jurisdictionOf(ids: string[], extra: any[] = []): any {
 }
 
 export const first = (): any => jurisdictionOf(["oakland-alameda"], historical);
+/** The first profile's jurisdiction without the courts' closures of 2027, so that a count into that year is uncovered. */
+export const firstUncovered2027 = (): any => {
+  const j = first();
+  j.view.holidays = j.view.holidays.filter((h: any) => !(h.list === "judicial" && h.year === 2027));
+  return j;
+};
 export const port = (): any => jurisdictionOf(["test-port-ellery"]);
 export const none = (): any => jurisdictionOf([]);
 

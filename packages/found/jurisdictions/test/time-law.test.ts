@@ -1018,7 +1018,7 @@ test("Closure lists: a holiday entry's list and citation; a year once per list a
 
   assert.deepEqual(
     lists.map((x: any) => `${x[0]} ${x[1]}`),
-    ["judicial 2026", "city 2026", "federal 2026", "federal 2027", "judicial 2018", "judicial 2020"],
+    ["judicial 2026", "city 2026", "federal 2026", "federal 2027", "judicial 2027", "judicial 2018", "judicial 2020"],
   );
   assert.ok(lists.every((x: any) => typeof x[2] === "string" && x[2].length));
   assert.deepEqual(v.deadlines.find((d: any) => d.rule === "records_response").observed.closures, "city");
@@ -1517,8 +1517,12 @@ test("Lawful_demands: kind, label, covers from home_address, phone, other, withi
   );
 
   assert.deepEqual(
-    get(FIRST).lawful_demands.map((d: any) => [d.citation, d.covers, d.within, d.status, d.basis]),
-    [["Cal. Gov. Code § 7928.215", ["home_address", "phone"], { amount: 48, units: "hours" }, "ruled", "entry 9vk4q9"]],
+    get(FIRST).lawful_demands.map((d: any) => [d.kind, d.citation, d.covers, d.within, d.status]),
+    [
+      ["safe_at_home", "Cal. Gov. Code § 6208.1(b)", ["home_address", "phone"], undefined, "researched"],
+      ["health_care_services", "Cal. Gov. Code § 6218(b)", ["home_address", "phone", "other"], undefined, "researched"],
+    ],
+    "each cites a section that stands, and neither section states a time",
   );
 });
 
@@ -1728,6 +1732,38 @@ test("Combine: time-law one-value facts withheld and reported when profiles disa
   );
 });
 
+// canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+test("A deadline whose law changes names the day, what then reads otherwise, and its citation and basis", () => {
+  const good = {
+    from: "2027-01-01",
+    amount: 12,
+    count: "business",
+    extension: { days: 3, count: "business", when: "by notice" },
+    citation: "T.S. § 9",
+    status: "researched",
+    basis: "TEST",
+  };
+  const faults = (amended: unknown) => {
+    const p: any = get(TEST);
+    const i = p.deadlines.findIndex((d: any) => d.rule === "records_answer");
+    p.deadlines[i].amended = amended;
+    return (validate(p).errors ?? []).map((e: any) => [e.path.replace(`deadlines[${i}].amended`, ""), e.code]);
+  };
+  assert.deepEqual(faults(good), []);
+  assert.deepEqual(faults("2027-01-01"), [["", "value_invalid"]]);
+  for (const [over, path, code] of [
+    [{ from: "2027-02-30" }, ".from", "value_invalid"],
+    [{ from: undefined }, ".from", "value_invalid"],
+    [{ amount: 0 }, ".amount", "value_invalid"],
+    [{ count: "working" }, ".count", "count_unknown"],
+    [{ extension: { ...good.extension, days: 0 } }, ".extension.days", "value_invalid"],
+    [{ citation: "" }, ".citation", "value_invalid"],
+    [{ basis: undefined }, ".basis", "basis_missing"],
+    [{ starts: "act" }, ".starts", "unknown_section"],
+  ] as any[])
+    assert.deepEqual(faults({ ...good, ...over }), [[path, code]], path);
+});
+
 test("The first profile's sourced rule set: each rule with its primary source, researched, not yet re-read since shipped", () => {
   const f: any = get(FIRST);
   const rows = Object.fromEntries(f.deadlines.map((d: any) => [d.rule, d]));
@@ -1762,6 +1798,13 @@ test("The first profile's sourced rule set: each rule with its primary source, r
   assert.deepEqual([cpra.roll, cpra.closures, cpra.computation], [true, "judicial", "ccp_12"]);
   assert.deepEqual([cpra.extension.days, cpra.extension.count], [14, "calendar"]);
   assert.match(cpra.extension.citation, /7922\.535\(b\)/);
+  const later = cpra.amended;
+  assert.deepEqual(
+    [later.from, later.count, later.extension.days, later.extension.count, "amount" in later],
+    ["2027-01-01", "business", 14, "business", false],
+    "ten and fourteen days, counted as business days from the day the amended text takes effect",
+  );
+  assert.deepEqual(combine([FIRST]).view!.deadlines!.find((d: any) => d.rule === "records_response").amended, later);
   assert.equal(cpra.observed.closures, "city");
   assert.equal(rows.omc_special_meeting_notice.closures, "city", "an Oakland ordinance's holidays are the City's list");
 
@@ -1798,8 +1841,9 @@ test("The first profile's sourced rule set: each rule with its primary source, r
   );
 
   for (const c of f.counterparties) assert.equal(c.basis, "NOT_YET_REREAD", c.role);
-  for (const k of ["records_request", "records_petition"] as any[])
-    assert.equal(f.action_kinds.find((x: any) => x.kind === k).venue.basis, "NOT_YET_REREAD", k);
+  assert.equal(f.action_kinds.find((x: any) => x.kind === "records_petition").venue.basis, "NOT_YET_REREAD");
+  assert.match(venue(f).basis, /^\d{4}-\d{2}-\d{2} https:\/\/www\.oaklandca\.gov\//);
+  assert.match(venue(f).receipt.basis, /^\d{4}-\d{2}-\d{2} https:\/\/www\.oaklandca\.gov\//);
   assert.equal(venue(f).receipt.rule, "next_business_day");
 
   walkFacts(f, (fact: any, path: any) => {

@@ -4,7 +4,7 @@ import { type KeyDoorId, keyDoors, providers as keyholderRows, type ProviderId }
 import { type ProgramId, programCatalog } from "@civicsmith/fleet-provider-programs";
 import type { NotRated, PartResult } from "@civicsmith/found-ai-gate";
 import { isCalendarDate } from "@civicsmith/found-civil-time";
-import { type JsonValue, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type JsonValue, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type * as C from "../contract.ts";
 import { METERED, money } from "./money.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -12,6 +12,7 @@ import { byName, isObject, type Loose, plainJson } from "./shapes.ts";
 import { ABILITIES, ADDRESS_MAX, CHECKS, checkAnswer, ID_MAX, isAtGateway, PARTS, page, WAYS } from "./words.ts";
 
 const FORMAT = "civicsmith-ai-list/1";
+const SEARCH_ROUTE = "web-search";
 /** The longest text of the list's own words, and the most entries one of its lists holds. */
 const WORDS_MAX = 20_000;
 const ENTRIES_MAX = 5000;
@@ -166,6 +167,10 @@ const termAt = (spot: Spot): C.PlanTerm => ({
   takesEffect: nullOr(field(spot, "takesEffect"), dayAt),
 });
 
+/** The rows of the keyholder's that are of AI accounts: one that is asked only for web searches is of no AI. */
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+const AI_ROWS = keyholderRows.filter(({ routes }) => routes.some(({ name }) => name !== SEARCH_ROUTE));
+
 /** What a plan is signed in to by: a program or a provider of the keyholder's that this release has, any other being
  *  news. */
 const signInAt = (spot: Spot): C.PlanSignIn =>
@@ -181,7 +186,7 @@ const signInAt = (spot: Spot): C.PlanSignIn =>
         by: "keyholder",
         provider: wordAt<ProviderId>(
           field(spot, "provider"),
-          keyholderRows.map((row) => row.id),
+          AI_ROWS.map((row) => row.id),
         ),
       };
 
@@ -203,7 +208,7 @@ function holdSignIn(ways: readonly C.ConnectWay[], signIn: C.PlanSignIn | null, 
     const facts = programCatalog.find((row) => row.program === signIn.program);
     isKnown = (!byProgram || (facts?.signInEnds ?? null) !== null) && (!byProgramKey || facts?.takesKey === true);
   } else {
-    const takes = keyholderRows.find((row) => row.id === signIn.provider)?.ways ?? [];
+    const takes = AI_ROWS.find((row) => row.id === signIn.provider)?.ways ?? [];
     isKnown = (!bySignIn || takes.includes("sign-in")) && (!byToken || takes.includes("entered"));
   }
   if (!isKnown) throw new Fault(at, true);
@@ -374,18 +379,92 @@ const typicalAt = (spot: Spot): C.TypicalUse => ({
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 const MOVING = /(^|[-_:@./])(latest|default|stable)$/i;
 
-function aiAt(spot: Spot): C.ListedAi {
+/** The settings an adapter is handed, `search` among them. */
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
+function settingsAt(spot: Spot): C.AdapterSettings {
+  const settings = plainJson(objectAt(spot));
+  if (!isObject(settings)) throw new Fault(spot.at);
+  const search = factAt(field(spot, "search"), (held) => wordAt(held, OWN_SEARCHES));
+  return { ...(settings as { readonly [setting: string]: JsonValue }), search };
+}
+const OWN_SEARCHES: readonly C.OwnSearchGiven[] = ["none", "results_given", "results_not_given"];
+
+/** How an AI is asked, its ways as the list names them, known to this release or not. */
+type AskedAs = Omit<C.AskedBy, "ways"> & { readonly ways: readonly string[] };
+/** An AI as the list has it, before its ways are held to those of its plans. */
+type AiAsRead = Omit<C.ListedAi, "plans"> & {
+  readonly plans: readonly (Omit<C.ListedAi["plans"][number], "asked"> & { readonly asked: readonly AskedAs[] })[];
+};
+
+/** How an AI is asked by each way of a plan, each way once. */
+// canon:251ejq — One adapter per provider, with plans, prices and models held as data
+function askedAt(spot: Spot): readonly AskedAs[] {
+  const asked = itemsAt(spot).map((one) => {
+    const adapter = field(one, "adapter");
+    const ways = itemsAt(field(one, "ways")).map((way) => textAt(way, ID_MAX));
+    if (ways.length === 0) throw new Fault(field(one, "ways").at);
+    return {
+      ways,
+      adapter: {
+        name: textAt(field(adapter, "name"), ID_MAX),
+        atLeast: wholeAt(field(adapter, "atLeast"), 0),
+        settings: settingsAt(field(adapter, "settings")),
+      },
+    };
+  });
+  if (asked.length === 0 || repeated(asked.flatMap(({ ways }) => ways))) throw new Fault(spot.at);
+  return asked;
+}
+
+/** Holds an AI's plans to asking it alike wherever they do so through one adapter, since what tests found stands by the
+ *  adapter's name. Whether the AI searches by itself may differ: no test has it search. */
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+function holdAlike(plans: AiAsRead["plans"], at: string): void {
+  const alike = new Map<string, string>();
+  for (const [index, { asked }] of plans.entries())
+    for (const { adapter } of asked) {
+      const { search: _, ...settings } = adapter.settings;
+      const how = canonicalJson({ atLeast: adapter.atLeast, settings });
+      if ((alike.get(adapter.name) ?? how) !== how) throw new Fault(`${at}[${index}].asked`);
+      alike.set(adapter.name, how);
+    }
+}
+
+/** The ways of how an AI is asked that this release knows. One it does not is passed over once its AI is held to its
+ *  plans: the plan that has it is left out for it. */
+// canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+const byKnownWays = (ai: AiAsRead): C.ListedAi => ({
+  ...ai,
+  plans: ai.plans.map((plan) => ({
+    ...plan,
+    asked: plan.asked
+      .map((one) => ({ ...one, ways: one.ways.flatMap((way) => WAYS.find((known) => known === way) ?? []) }))
+      .filter(({ ways }) => ways.length > 0),
+  })),
+});
+
+const formAt = (spot: Spot): C.ListedForm => ({
+  adapter: textAt(field(spot, "adapter"), ID_MAX),
+  parts: byName(PARTS, (part) => partAt(field(field(spot, "parts"), part))),
+  typical: byName(PARTS, (part) => nullOr(field(field(spot, "typical"), part), typicalAt)),
+});
+
+function aiAt(spot: Spot): AiAsRead {
   const model = textAt(field(spot, "model"), ID_MAX);
   const moves = factAt(field(spot, "moves"), flagAt);
   if (moves.known ? moves.value : MOVING.test(model)) throw new Fault(field(spot, "model").at);
-  const settings = plainJson(field(field(spot, "adapter"), "settings").value);
-  if (settings === undefined) throw new Fault(`${spot.at}.adapter.settings`);
   const plans = itemsAt(field(spot, "plans")).map((held) => ({
     plan: idAt<C.AiPlanId>(field(held, "plan")),
+    asked: askedAt(field(held, "asked")),
     prices: factAt(field(held, "prices"), pricesAt),
     checks: byName(CHECKS, (check) => checkAt(field(field(held, "checks"), check))),
   }));
   if (plans.length === 0) throw new Fault(field(spot, "plans").at);
+  holdAlike(plans, field(spot, "plans").at);
+  const forms = itemsAt(field(spot, "forms")).map(formAt);
+  const found = forms.map(({ adapter }) => adapter);
+  const isEachFound = plans.every(({ asked }) => asked.every(({ adapter }) => found.includes(adapter.name)));
+  if (repeated(found) || !isEachFound) throw new Fault(field(spot, "forms").at);
   return {
     ai: idAt(field(spot, "ai")),
     name: textAt(field(spot, "name"), ID_MAX),
@@ -400,13 +479,7 @@ function aiAt(spot: Spot): C.ListedAi {
     answersAs: itemsAt(field(spot, "answersAs")).map((name) => textAt(name, ID_MAX)),
     plans,
     endsOn: factAt(field(spot, "endsOn"), dayAt),
-    adapter: {
-      name: textAt(field(field(spot, "adapter"), "name"), ID_MAX),
-      atLeast: wholeAt(field(field(spot, "adapter"), "atLeast"), 0),
-      settings,
-    },
-    parts: byName(PARTS, (part) => partAt(field(field(spot, "parts"), part))),
-    typical: byName(PARTS, (part) => nullOr(field(field(spot, "typical"), part), typicalAt)),
+    forms,
     standing: standingAt(field(spot, "standing")),
   };
 }
@@ -414,6 +487,7 @@ function aiAt(spot: Spot): C.ListedAi {
 const resultAt = (spot: Spot): C.SharedResult => ({
   ai: nullOr(field(spot, "ai"), (held) => idAt<C.AiId>(held)),
   name: textAt(field(spot, "name"), ID_MAX),
+  adapter: textAt(field(spot, "adapter"), ID_MAX),
   parts: byName(PARTS, (part) => partAt(field(field(spot, "parts"), part))),
   jobs: itemsAt(field(spot, "jobs")).map((job) => ({
     job: textAt(field(job, "job"), ID_MAX),
@@ -478,6 +552,12 @@ function read(value: unknown): C.AiList {
     if (!providerIds.includes(held.host)) throw new Fault(`ais.${held.ai}.host`);
     if (!held.plans.every((one) => planIds.includes(one.plan)) || repeated(held.plans.map((one) => one.plan)))
       throw new Fault(`ais.${held.ai}.plans`);
+    for (const { plan, asked } of held.plans) {
+      const ways = plans.find((one) => one.plan === plan)?.ways;
+      const said = asked.flatMap((one) => one.ways);
+      if (ways !== undefined && (said.length !== ways.length || !ways.every((way) => said.includes(way))))
+        throw new Fault(`ais.${held.ai}.plans.${plan}.asked`);
+    }
   }
   return {
     format: FORMAT,
@@ -485,7 +565,7 @@ function read(value: unknown): C.AiList {
     issued: instantAt(field(top, "issued")),
     providers,
     plans,
-    ais,
+    ais: ais.map(byKnownWays),
     // A result this release cannot read is another team's word on an AI, which nothing here rests on.
     results: known(field(top, "results"), resultAt, () => undefined),
     unread,

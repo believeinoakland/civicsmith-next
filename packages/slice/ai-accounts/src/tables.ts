@@ -160,6 +160,14 @@ export const KEYHOLDER_CONNECTION = table("keyholder_connection", {}, (t) => [
   sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, made_ms INTEGER NOT NULL)`,
 ]);
 
+/** Every sign-in in a provider's program that is not known to be over: the program's name for it, whom it was opened
+ *  for, as the program was told, and the sealed secret that opens it. Neither name opens anything: by them alone it is
+ *  ended once the secret is gone, as it is when its member is deactivated. */
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+export const PROGRAM_SIGN_IN = table("program_sign_in", {}, (t) => [
+  sql`CREATE TABLE ${t} (in_program TEXT PRIMARY KEY, member TEXT NOT NULL, secret TEXT NOT NULL, made_ms INTEGER NOT NULL)`,
+]);
+
 /** Sign-ins begun and not finished, each in a provider's program, with the sealed secret that opens it there, or with
  *  the keyholder, under a connection's name. `route` is the program or the keyholder's provider; `lapses` the instant
  *  from which it cannot be finished. */
@@ -223,6 +231,8 @@ export const USE_HOLD = table(
   (t) => [sql`ALTER TABLE ${t} DROP COLUMN generation`],
   // Whether the step was chosen with nobody there, which each call under it is judged by again.
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN unattended INTEGER NOT NULL DEFAULT 0`],
+  // The adapter and the door the step was given, `NULL` for one held before they were kept.
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN asked_by TEXT`],
 );
 
 /** Each call made. `tokens` and `cost` are `NULL` where nobody has said; `cost_by` says whether the cost was stated or
@@ -329,6 +339,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ORDER_RULE,
   KEY_PLACE,
   KEYHOLDER_CONNECTION,
+  PROGRAM_SIGN_IN,
   SIGN_IN,
   OPENING,
   END_USER,

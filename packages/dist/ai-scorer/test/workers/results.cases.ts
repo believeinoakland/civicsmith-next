@@ -56,8 +56,8 @@ export const Cases = casesObject({
     assert.ok(first !== undefined);
     assert.deepEqual(first.source, { kind: "team", receipt, challenge: holds.challenge });
     assert.deepEqual(
-      [first.name, first.provider, first.host, first.model, first.day, first.team, first.answeredAs],
-      [MODEL, HOST, HOST, MODEL, "2026-12-22", "Oak Watch", [MODEL]],
+      [first.name, first.provider, first.host, first.model, first.adapter, first.day, first.team, first.answeredAs],
+      [MODEL, HOST, HOST, MODEL, "openai-responses", "2026-12-22", "Oak Watch", [MODEL]],
     );
     assert.deepEqual(first.measure, holds.measure);
     const took = holds.measure.parts.case_account?.took;

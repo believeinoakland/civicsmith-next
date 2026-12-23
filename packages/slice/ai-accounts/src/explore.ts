@@ -8,7 +8,7 @@ import type * as C from "../contract.ts";
 import { accountToSet } from "./access.ts";
 import { type Account, liveAccount, servedBy } from "./account.ts";
 import { askedToday } from "./acts.ts";
-import { hasEnded } from "./catalog.ts";
+import { hasEnded, isAsked } from "./catalog.ts";
 import { barred, benchOf, hold, isRoom, isTold, judge, ready, roomFor, type Work, wakeFor } from "./choose.ts";
 import { estimateFor } from "./estimates.ts";
 import { planReasons, reasonsOn } from "./offers.ts";
@@ -132,10 +132,14 @@ export async function chooseToTest(
   const bench = benchOf(state, waited.days, work);
   // Whether the AI may be used for the team's work is not asked: the call is of the connection, and sends none of it.
   const served = servedBy(bench.catalog, held);
-  const view = served.find(
-    (one) =>
-      one.isServable && !hasEnded(one.standing) && planReasons(bench.catalog, one, held.plan, held.way).length === 0,
-  );
+  const view = served
+    .filter(isAsked)
+    .find(
+      (one) =>
+        one.form.isServable &&
+        !hasEnded(one.standing) &&
+        planReasons(bench.catalog, one, held.plan, held.way).length === 0,
+    );
   if (view === undefined)
     return refuse("no_ai_offered", {
       ...detail,

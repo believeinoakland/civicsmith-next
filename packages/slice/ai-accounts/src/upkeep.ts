@@ -13,7 +13,15 @@ import { DAY_MS, instantOf, utcDay } from "./days.ts";
 import { endLeftLoans } from "./loans.ts";
 import { type MarkName, mark, setMark } from "./marks.ts";
 import { must } from "./outcome.ts";
-import { endConnection, endSecret, keyholderOf, strayConnections, straySecrets } from "./outside.ts";
+import {
+  closedSignIns,
+  endClosed,
+  endConnection,
+  endSecret,
+  keyholderOf,
+  strayConnections,
+  straySecrets,
+} from "./outside.ts";
 import { followTest } from "./own-ai.ts";
 import { keyOf, memberOf, TEAM } from "./owners.ts";
 import { emptyPlace, PLACE_GRACE, strayPlaces } from "./places.ts";
@@ -140,7 +148,7 @@ function nextUpkeep(state: AiState, ran: number | null): number | null {
   const wants: number[] = [];
   if (state.given.reach.keys !== null)
     for (const { due } of strayPlaces(state)) wants.push(Math.max(due, again(RETRY)));
-  for (const { made } of [...straySecrets(state), ...strayConnections(state)])
+  for (const { made } of [...straySecrets(state), ...strayConnections(state), ...closedSignIns(state)])
     wants.push(Math.max(made + SIGN_IN_GRACE, again(RETRY)));
   const lapses = state.row(sql`SELECT MIN(lapses) AS first FROM ${SIGN_IN}`)?.first ?? null;
   if (lapses !== null) wants.push(Date.parse(String(lapses)));
@@ -169,6 +177,9 @@ export const upkeepConsumer = (state: AiState): ConsumerSpec =>
     for (const { place, due } of strayPlaces(state)) if (due <= state.nowMs()) await emptyPlace(state, place);
     for (const { secret, made } of straySecrets(state))
       if (made + SIGN_IN_GRACE <= state.nowMs()) await endSecret(state, ctx, secret);
+    // Among them those a stray secret opened no more, which that ended by their names just now.
+    for (const { named, made } of closedSignIns(state))
+      if (made + SIGN_IN_GRACE <= state.nowMs()) await endClosed(state, named);
     for (const { name, made } of strayConnections(state))
       if (made + SIGN_IN_GRACE <= state.nowMs()) await endConnection(state, name);
     for (const row of state.rows(

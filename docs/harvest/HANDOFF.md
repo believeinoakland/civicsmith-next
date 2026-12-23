@@ -4,30 +4,31 @@ As of 23 December 2026, kept by Port #7. **This is one page of about 5 KB, repla
 
 ## Where the work stands
 
-The kernel, the substrate, the foundations and intake are built, but for `fleet/agent`. Of the slices, these are built: `basis`, `case-document`, `seal-format`, `publication`, `public-read`, `network`, `looks`, `bias`, `export`, `restore`, `guides`, `ai-accounts`, `web-search`, `content`. `intake/capture` makes its own tables again once a copy is put back. The others have a merged contract and wait for their code. The order and levels are in [`SURVEY.md`](../engineering/slices/SURVEY.md).
+The kernel, the substrate, the foundations and intake are built, but for `fleet/agent`. Of the slices, these are built: `basis`, `case-document`, `seal-format`, `publication`, `public-read`, `network`, `looks`, `bias`, `export`, `restore`, `guides`, `ai-accounts`, `web-search`, `content`, `find`, `inquiry`, `operations`, `standing`, `following`. `intake/capture` makes its own tables again once a copy is put back. The others have a merged contract and wait for their code. Between the packages a document is now read, found and cited; a deployed copy reads none until somebody builds what nobody holds yet ("Queued", 4). The order and levels are in [`SURVEY.md`](../engineering/slices/SURVEY.md).
 
 **The porting session is Port #7,** started by Port #6 (`session_018BhcefzGxnQT6H7DJxSM4a`), which has finished all its work. Port #7 is depth 1; the porting session replaces itself at about half its context, up to depth 6 (item 391).
 
 ## Running
 
-Three chains, side by side:
+Side by side, a unit after "then" starting when the one before it has merged:
 
-- `claude/s-inquiry`: the code of `slice/inquiry`, on which most of the later slices wait.
-- `claude/s-find`, then `claude/s-standing`: a team reads no document until `slice/find` registers its text index with acquisition.
-- `claude/s-operations`, then `claude/s-following`.
+- `claude/s-starter-templates`: the starter letters in `found/jurisdictions`, labeled until a lawyer has reviewed them (393). Arguments: `law-limits-templates.json`.
+- `claude/s-ai-accounts4`, then `claude/s-below9`: what the assistant's code needs of AI accounts; then what import, limiting and expunging need below them.
+- `claude/s-steps`, then `claude/s-contradiction`.
+- `claude/s-case-drafts`.
 
-Their arguments: `inquiry-find-operations.json` in `../engineering/slices/workflows/`.
+The arguments of the last three lines are in `accounts-steps-drafts.json`; both files are in `../engineering/slices/workflows/`.
 
 ## Queued, in this order (Bob may change it)
 
-1. `s-starter-templates`, before the code of filings and action: the starter templates in `found/jurisdictions`, offered with a label until a lawyer has reviewed them (393).
-2. `s-ai-accounts4`, before the assistant's code. `s-sources2` and `s-before-first-case`, before the first case is signed. [`OWED.md`](../engineering/slices/port/OWED.md) says what each is, and what is still to decide or assign.
-3. Then `steps`, `contradiction`, `case-drafts`, `import`, `docket`, `understanding`, `registers`, `projects`, `case-preparation`, `case-signing`, `determinations`, `action`, `filings`, `escalation`, `plans`, and `assistant` with `fleet/agent`. Each one's notes in `contracts/` say what comes first.
+1. `s-sources2` and `s-before-first-case`, before the first case is signed. [`OWED.md`](../engineering/slices/port/OWED.md) says what each is, and what is still to decide or assign.
+2. `s-place-data`, Oakland's neighborhoods and address points, before the code of registers (400).
+3. Then the code of `import`, `docket`, `understanding`, `registers`, `projects`, `case-preparation`, `case-signing`, `determinations`, `action`, `filings`, `escalation`, `plans`, and `assistant` with `fleet/agent`. Each one's notes in `contracts/` say what comes first.
 4. What nobody holds: the composition root, `edge`, the screens, the installer.
 
 ## Blocked or held
 
-- **For Bob, in the viewer:** none that holds up a unit. Read `canon questions` for the current list. He is away for an extended time: a question holds up only what depends on it.
+- **For Bob, in the viewer,** two on 23 December, neither holding up a unit: `qnjk2s07v`, whether a home address printed in a published document is covered (before a first case is published); and `qg9zc2c9d`, whether an event at somebody's home keeps the street (the code keeps it, as recommended). Read `canon questions` for the current list. A question holds up only what depends on it.
 - **Before StepFun's, Xiaomi's and Warp's programs, or a key for Cursor, are offered:** they are run against the stand-in. The first three's download hosts are blocked in our environment (`OWED.md`).
 - **Fetch no search engine's results page** (382).
 - **Publishing at a set time** stays in signing's contract; its code waits until after the beta (82).
@@ -51,5 +52,5 @@ Their arguments: `inquiry-find-operations.json` in `../engineering/slices/workfl
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How to run units, with lessons | [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
 | The old repository | the porting skill |
-| The discussion session's brief | [`DISCUSSION.md`](DISCUSSION.md). It is Arch #8 (`session_018Bhcedg8znZ2oG2B8DqMxN`), after Arch #7 (`session_018BhcedRPjCEk2cRNvpdqdT`); it gives out §6 numbers (next free: 399) |
+| The discussion session's brief | [`DISCUSSION.md`](DISCUSSION.md). It is Arch #8 (`session_018Bhcedg8znZ2oG2B8DqMxN`), after Arch #7 (`session_018BhcedRPjCEk2cRNvpdqdT`); it gives out §6 numbers (next free: 408) |
 | The prompt for your successor | [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md) |

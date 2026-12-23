@@ -9,6 +9,7 @@ import { isFields, PATHS, parsed, SIGN_IN } from "./wire.ts";
 /** What a request comes to in the object of one sign-in. */
 export type HoldRequest =
   | { readonly act: "open" | "open-key"; readonly signIn: SignInId; readonly program: string; readonly member: string }
+  | { readonly act: "forget"; readonly member: string }
   | ({ readonly member: string; readonly holder: string } & (
       | { readonly act: "finish" }
       | { readonly act: "ask"; readonly ask: Ask }
@@ -56,6 +57,7 @@ function requestOf(path: string, v: Readonly<Record<string, unknown>>): Asked | 
     const act = path === PATHS.open ? "open" : "open-key";
     return isText(v.program, nameChars) ? { act, program: v.program, member } : null;
   }
+  if (path === PATHS.forget) return { act: "forget", member };
   const { holder } = v;
   if (!isText(holder, nameChars)) return null;
   const ref = { member, holder };
@@ -131,7 +133,7 @@ export function programRun({ programs, ...deps }: ProgramRunDeps): ProgramRun {
 
 /** What the object of a sign-in answers a request with. */
 export async function answerOf(
-  hold: Pick<Hold, "open" | "openKey" | "finish" | "ask" | "standing" | "update" | "signOut">,
+  hold: Pick<Hold, "open" | "openKey" | "finish" | "ask" | "standing" | "update" | "signOut" | "forget">,
   asked: HoldRequest,
 ): Promise<Response> {
   switch (asked.act) {
@@ -153,5 +155,7 @@ export async function answerOf(
       return json(await hold.update(asked, asked.version));
     case "sign-out":
       return json(await hold.signOut(asked));
+    case "forget":
+      return json(await hold.forget(asked.member));
   }
 }

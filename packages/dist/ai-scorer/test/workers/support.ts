@@ -173,6 +173,21 @@ const stated = <T>(held: T) => ({
   ...{ known: true, value: held, by: "provider", page: "https://north.example/prices", read: "2026-12-01" },
   quote: "as the page says",
 });
+/** How the AI here is asked, unless a case says otherwise. */
+const ASKED = {
+  ways: ["key"],
+  adapter: {
+    ...{ name: "openai-responses", atLeast: 1 },
+    settings: { search: stated("results_given"), reasoning: { effort: "low" } },
+  },
+};
+/** The AI asked on its plans by an adapter changed so. */
+export const askedBy = (change: object): Pick<AiFacts, "plans"> => ({
+  plans: fact().plans.map((plan) => ({
+    ...plan,
+    asked: [{ ...ASKED, adapter: { ...ASKED.adapter, ...change } }] as never,
+  })),
+});
 export const fact = (change: object = {}): AiFacts =>
   ({
     ai: NORTH,
@@ -186,22 +201,22 @@ export const fact = (change: object = {}): AiFacts =>
     plans: [
       {
         plan: "keys",
+        asked: [ASKED],
         prices: stated([line("input", "2"), line("input", "4", 5000), line("output", "10")]),
         checks: {},
       },
-      { plan: "unpriced", prices: { known: false }, checks: {} },
+      { plan: "unpriced", asked: [ASKED], prices: { known: false }, checks: {} },
     ],
     endsOn: { known: false },
-    adapter: { name: "openai-responses", atLeast: 1, settings: { reasoning: { effort: "low" } } },
     ...change,
   }) as unknown as AiFacts;
 
 /** Whether a result is one the service takes, by its contract: every field there and no other, each in its form. */
 function isTaken(given: ResultGiven, today: string): boolean {
-  const fields = "ai answeredAs day host jobs measure model name provider source team typical";
+  const fields = "adapter ai answeredAs day host jobs measure model name provider source team typical";
   const isSaid = (one: unknown) =>
     typeof one === "string" && one.trim() !== "" && one.length <= 200 && !/\p{Surrogate}/u.test(one);
-  const { source, ai, name, provider, host, model, team, answeredAs, day, measure, jobs, typical } = given;
+  const { source, ai, name, provider, host, model, adapter, team, answeredAs, day, measure, jobs, typical } = given;
   const read = readMeasure(measure);
   const isOfKind =
     source.kind === "team"
@@ -221,7 +236,13 @@ function isTaken(given: ResultGiven, today: string): boolean {
       },
       results: [
         {
-          ...{ ai: null, name: "one", tests: [], parts: partResultsApart({}, { version: "", gate: {}, matters: {} }) },
+          ...{
+            ai: null,
+            name: "one",
+            adapter: "any",
+            tests: [],
+            parts: partResultsApart({}, { version: "", gate: {}, matters: {} }),
+          },
           jobs: [...jobs, ...uses.filter((use) => use.typical !== null)],
         },
       ],
@@ -230,7 +251,7 @@ function isTaken(given: ResultGiven, today: string): boolean {
   return (
     Object.keys(given).sort().join(" ") === fields &&
     isOfKind &&
-    [ai, name, provider, host, model, ...answeredAs, ...(team === null ? [] : [team])].every(isSaid) &&
+    [ai, name, provider, host, model, adapter, ...answeredAs, ...(team === null ? [] : [team])].every(isSaid) &&
     new Date(day).toISOString().startsWith(day) &&
     day <= today &&
     read.ok &&
@@ -374,7 +395,13 @@ export function tester() {
 // ---- the scorer ----
 
 export const runAsked = (change: Partial<RunAsked> = {}): RunAsked => ({
-  ...{ ai: NORTH, plan: "keys" as RunAsked["plan"], address: `https://${HOST}/v1`, withKey: true },
+  ...{
+    ai: NORTH,
+    plan: "keys" as RunAsked["plan"],
+    adapter: "openai-responses",
+    address: `https://${HOST}/v1`,
+    withKey: true,
+  },
   ...{ parts: AI_PARTS, ceiling: usd("50"), ...change },
 });
 
