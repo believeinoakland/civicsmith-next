@@ -209,9 +209,9 @@ export const standingBehind =
       });
   };
 
-/** What rests here on documents that are to be limited to some projects, and is seen from outside them: a follow or a
- *  watch that a version of was met by, and a flag for a second look. Whose meetings a document is about goes with the
- *  document. */
+/** What rests here on documents that are to be limited to some projects, and is seen from outside them: each follow and
+ *  each policy's watch that met one or rests on it. A flag for a second look, and whose meetings a document is about, go
+ *  with the document. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const followsResting =
   (following: Following): RestingReader =>
@@ -253,36 +253,41 @@ export const watchedReader =
     return answers.includes(false) ? false : null;
   };
 
+/** The looks are taken by when each was made: a copy given may have been taken long before the look that precedes it. */
 function unbroken(state: FollowingState, followed: string, key: string, from: number, to: number): boolean | null {
   const row = state.row(
-    sql`SELECT (SELECT MAX(look) FROM ${LOOK} WHERE followed = ${followed} AND address_key = ${key} AND at_ms <= ${from}) AS first, (SELECT MIN(look) FROM ${LOOK} WHERE followed = ${followed} AND address_key = ${key} AND at_ms >= ${to}) AS last`,
+    sql`SELECT (SELECT MAX(at_ms) FROM ${LOOK} WHERE followed = ${followed} AND address_key = ${key} AND at_ms <= ${from}) AS first, (SELECT MIN(at_ms) FROM ${LOOK} WHERE followed = ${followed} AND address_key = ${key} AND at_ms >= ${to}) AS last`,
   );
   const [first, last] = [row?.first ?? null, row?.last ?? null];
   if (first === null || last === null) return null;
   const looks = state.rows(
-    sql`SELECT look, word, route, told FROM ${LOOK} WHERE followed = ${followed} AND address_key = ${key} AND look BETWEEN ${first} AND ${last} ORDER BY look`,
+    sql`SELECT word, route, told FROM ${LOOK} WHERE followed = ${followed} AND address_key = ${key} AND at_ms BETWEEN ${first} AND ${last} ORDER BY at_ms, look`,
   );
-  // An archive's copy that told of nothing may be older than what is held, and says of no change. The look that begins
-  // the span brought what stood as it began.
-  const isChange = ({ look, word, route, told }: Row): boolean =>
-    look !== first && (word === "removed" || (word === "changed" && (route !== "archive" || isSet(told))));
-  if (looks.some(isChange)) return false;
-  return looks.every(
-    ({ look, word, route }) => (look === first && word !== "removed") || (word === "unchanged" && route !== "archive"),
-  )
-    ? true
-    : null;
+  const isSource = ({ route }: Row): boolean => route !== "archive";
+  // The look that begins the span brought what stood as it began, whether or not that was new; and where what stood is
+  // not known, nothing is told of the whole.
+  const [opening, ...others] = looks;
+  const isBegun =
+    opening !== undefined && isSource(opening) && ["first", "unchanged", "changed"].includes(String(opening.word));
+  // An archive's copy that told of nothing may be older than what is held, and says of no change.
+  const isChange = (look: Row): boolean =>
+    look.word === "removed" || (look.word === "changed" && (isSource(look) || isSet(look.told)));
+  if (others.some(isChange)) return false;
+  return isBegun && others.every((look) => look.word === "unchanged" && isSource(look)) ? true : null;
 }
 
+/** What keeps something followed from being read for a while, whatever it is, and not for a reason of its own. */
+const WAITS: readonly NotRead[] = ["fetching_paused", "pause_unread"];
+
 /** Whether a document's address is already read for the whole team, as a policy's watch or a follow of the team's own
- *  does. */
+ *  does; one that nobody reads, being behind a fee or its member gone, reads nothing. */
 // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
 export const alsoWatched = (state: FollowingState, address: string): boolean => {
   const key = keyOf(address);
   return state
     .rows(sql`SELECT * FROM ${FOLLOWED} WHERE state = 'standing' AND project IS NULL AND kind <> 'body'`)
     .some((row) => {
-      if (!isLive(state, row) || !isTeams(state, row)) return false;
+      if (!isTeams(state, row) || !whyNot(state, row, null).every((why) => WAITS.includes(why))) return false;
       const named = isPolicy(row) ? [policyAddress(row)] : addressesOf(subjectOf(row));
       return named.some((one) => keyOf(one) === key);
     });

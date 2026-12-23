@@ -12,13 +12,14 @@ import { judgePages, type Leads, leadsOf, type Page, pageIn, type Ref, type What
 import { partsOf, readable, waiting } from "./bytes.ts";
 import { servedBefore } from "./counting.ts";
 import { registerIn } from "./court.ts";
-import { asRows, type ListingRead, listingIn } from "./portal.ts";
-import { countDifferences } from "./rows/compare.ts";
+import { asRows, type ListingRead, listingIn, listsAny } from "./portal.ts";
+import { countDifferences, type NoRows } from "./rows/compare.ts";
 import { type Differences, listingDifferences, registerDifferences } from "./rows/listed.ts";
 import { readRows } from "./rows/read.ts";
 import { Unreadable } from "./rows/source.ts";
 import { type Rows, RowsBroken, RowTooLong } from "./rows/values.ts";
 import { subjectOf } from "./schedule.ts";
+import { withShelf } from "./shelving.ts";
 import { isPolicy } from "./sight.ts";
 import type { FollowingState } from "./state.ts";
 import { LOOK, STEP } from "./tables.ts";
@@ -149,6 +150,10 @@ export function filesOf(
   return [String(one?.capture ?? before), String(other?.capture ?? after)];
 }
 
+/** What two versions come to by their rows: the counts, and whether those tell of the rows meant; why there are none;
+ *  or `null` for what has no rows. */
+type Compare = RowsUnread | NoRows | { readonly counts: RowCounts; readonly isTold: boolean } | null;
+
 /** The rows two versions of a subject differ in, or why that cannot be told. Every difference is given to nobody but
  *  counted, since a dataset may differ in millions. */
 async function rowsCompared(
@@ -160,30 +165,41 @@ async function rowsCompared(
     after,
     bases,
   }: { readonly before: string; readonly after: string; readonly bases: readonly [string, string] },
-): Promise<RowCounts | RowsUnread | null> {
-  const counts = (told: Differences | RowsUnread) => (typeof told === "string" ? told : told.counts);
+): Promise<Compare> {
+  const counts = (told: Differences | RowsUnread | NoRows): Compare =>
+    typeof told === "string" ? told : { counts: told.counts, isTold: true };
+  /** What two readings are set against each other by, or why one of them has no rows to set. */
+  const both = <T>(one: T | RowsUnread, other: T | RowsUnread, compare: (a: T, b: T) => Compare): Compare => {
+    const isWhy = (read: T | RowsUnread): read is RowsUnread => typeof read === "string";
+    if (isWhy(one) && isWhy(other)) return one === "no_rows" ? other : one;
+    if (isWhy(one)) return one === "no_rows" ? "rows_in_one" : one;
+    if (isWhy(other)) return other === "no_rows" ? "rows_in_one" : other;
+    return compare(one, other);
+  };
   switch (subject.of) {
     case "dataset": {
       const [one, other] = [
         await datasetIn(state, ctx, before, subject.key),
         await datasetIn(state, ctx, after, subject.key),
       ];
-      if (typeof one === "string") return one;
-      if (typeof other === "string") return other;
-      return await countDifferences(one, other, subject.key, filesOf(state, ctx, before, after));
+      if (typeof one === "string" || typeof other === "string") return both<Rows>(one, other, () => null);
+      const files = filesOf(state, ctx, before, after);
+      return await withShelf(state, (shelf) => countDifferences(one, other, subject.key, files, shelf));
     }
     case "register":
     case "register_query": {
-      const one = await registerIn(state, ctx, before, bases[0]);
-      if (typeof one === "string") return one;
-      const other = await registerIn(state, ctx, after, bases[1]);
-      return typeof other === "string" ? other : counts(registerDifferences(one, other));
+      const [one, other] = [
+        await registerIn(state, ctx, before, bases[0]),
+        await registerIn(state, ctx, after, bases[1]),
+      ];
+      return both(one, other, (a, b) => counts(registerDifferences(a, b)));
     }
     case "policy_portal": {
-      const one = await listingIn(state, ctx, before, bases[0], subject.under);
-      if (typeof one === "string") return one;
-      const other = await listingIn(state, ctx, after, bases[1], subject.under);
-      return typeof other === "string" ? other : counts(listingDifferences(asRows(one), asRows(other)));
+      const [one, other] = [
+        await listingIn(state, ctx, before, bases[0], subject.under),
+        await listingIn(state, ctx, after, bases[1], subject.under),
+      ];
+      return both(one, other, (a, b) => counts(listingDifferences(asRows(a), asRows(b))));
     }
     default:
       return null;
@@ -266,7 +282,10 @@ export async function judge(state: FollowingState, ctx: CallContext, row: Row, l
   if (what === "listing" && subject?.of === "policy_portal") {
     const read = await listingIn(state, ctx, document, address, subject.under);
     if (read === "not_readable") return only(waiting("safety_check", since), before);
-    if (typeof read === "string") isRead = false;
+    // A page that lists nothing, where it listed something, may be an outage's: what it listed is not told as gone.
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    if (typeof read === "string" || (read.tellsGone && read.entries.size === 0 && listsAny(state, look)))
+      isRead = false;
     else listing = read;
   } else if (isRowed && subject?.of === "body") {
     const read = await pageIn(state, ctx, document, String(look.address));
@@ -307,8 +326,14 @@ export async function judge(state: FollowingState, ctx: CallContext, row: Row, l
           rowsCompared(state, ctx, subject, { before, after: document, bases: [earlierBase, address] }),
         );
   if (compared === "not_readable") return only(waiting("safety_check", since), before);
-  if (compared !== null && typeof compared === "object")
-    return told(changed(judgeRows(compared), compared).found, compared, isOlder);
+  if (compared !== null && typeof compared === "object") {
+    const { counts, isTold } = compared;
+    return told(changed(isTold ? judgeRows(counts) : "undetermined").found, counts, isOlder);
+  }
+  // Where one version has rows and the other none, the two are not compared by their words: an outage served in the
+  // place of a list says nothing of its rows.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  if (compared === "rows_in_one") return told(changed("undetermined").found, { why: "no_rows" }, isOlder);
   if (compared !== null && compared !== "no_rows" && compared !== "words_lacking")
     return told(changed("undetermined").found, { why: compared }, isOlder);
   const found = await comparedWhole(state, ctx, before, document, since);

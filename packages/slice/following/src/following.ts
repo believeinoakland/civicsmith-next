@@ -1,10 +1,10 @@
 // A follow as it is told, the listing of follows, and reading one there and then or by a copy a member gives.
 import { arrivalsOf, documentFacts, documentsAt, heldDocuments, type InformationId } from "@civicsmith/intake-capture";
 import type { NotJoined } from "@civicsmith/kernel-authority";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import { type Id, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { VersionKey } from "@civicsmith/kernel-record";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { acquireClaim, type Row, releaseClaim, sql } from "@civicsmith/kernel-store";
 import type { ActEnded, AddressClosed, PauseNow, PositionMalformed, TakenUp } from "@civicsmith/slice-operations";
 import type {
   ActRequired,
@@ -30,7 +30,7 @@ import { listFollowed, type Which, wants } from "./listing.ts";
 import { hasChanged, lastReading, reachedBy, readingOf } from "./looks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pauseNow } from "./pausing.ts";
-import { begin, goOn, underWay, writeLook } from "./reading.ts";
+import { begin, goOn, noteReadAgain, READING_TERM_MS, readingClaim, underWay, writeLook } from "./reading.ts";
 import {
   addressesOf,
   barredBy,
@@ -128,13 +128,32 @@ export async function readFollowNow(
   // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
   if (!isPolicy(row) && row.kind !== "body" && settingsOf(row).access !== "open") return refuse("act_required");
   if (isShut(state, row)) return refuse("address_closed");
-  const reading = numberOrNull(underWay(state, row)?.reading) ?? begin(state, ctx, row, ctx.caller, "member_asked");
-  if (reading === null) return refuse("body_unread");
-  await goOn(state, ctx, followed, reading, "member_asked", state.now() + CALL_MS);
-  await state.arm();
-  const told = readingOf(state, ctx, row, state.row(sql`SELECT * FROM ${READING} WHERE reading = ${reading}`) as Row);
-  if (told === null) throw new TypeError("following: a member's own reading is out of their sight");
-  return accept({ reading: told, paused: pauseNow(state) });
+  const toldOf = (reading: number): Outcome<{ readonly reading: FollowReading; readonly paused: PauseNow }, never> => {
+    const made = state.row(sql`SELECT * FROM ${READING} WHERE reading = ${reading}`) as Row;
+    const told = readingOf(state, ctx, row, made);
+    if (told === null) throw new TypeError("following: a member's own reading is out of their sight");
+    return accept({ reading: told, paused: pauseNow(state) });
+  };
+  const claim = acquireClaim(state.given.store, readingClaim(followed), ctx.caller, READING_TERM_MS);
+  // Whoever holds the claim is reading it now, and each address is asked once: theirs is the reading there is.
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  const theirs = claim.ok
+    ? null
+    : state.row(
+        sql`SELECT * FROM ${READING} WHERE followed = ${followed} AND settled IS NULL ORDER BY reading DESC LIMIT 1`,
+      );
+  const seen = theirs === null ? null : readingOf(state, ctx, row, theirs);
+  if (seen !== null) return accept({ reading: seen, paused: pauseNow(state) });
+  try {
+    const reading = numberOrNull(underWay(state, row)?.reading) ?? begin(state, ctx, row, ctx.caller, "member_asked");
+    if (reading === null) return refuse("body_unread");
+    noteReadAgain(state, ctx, row);
+    if (claim.ok) await goOn(state, ctx, followed, reading, "member_asked", state.now() + CALL_MS);
+    return toldOf(reading);
+  } finally {
+    if (claim.ok) releaseClaim(state.given.store, claim.value);
+    await state.arm();
+  }
 }
 
 // ---- a copy a member gives ----
@@ -194,13 +213,16 @@ export async function giveReading(
   const address = isPolicy(row) ? policyAddress(row) : (addressesOf(subjectOf(row))[0] ?? "");
   const brought = broughtBy(state, ctx.caller, document);
   if (brought === null || !isFrom(state, document, address)) return refuse("not_a_reading");
-  const when = taken === null ? brought : Date.parse(taken);
-  if (!Number.isFinite(when) || when > brought) return refuse("arguments_malformed");
+  const stated = taken === null ? null : parseInstant(taken);
+  if (stated?.ok === false) return refuse("arguments_malformed");
+  const when = stated === null ? brought : msOf(stated.value);
+  if (when > brought) return refuse("arguments_malformed");
   if (isLimitedFromFollowed(state, document, row)) return refuse("document_limited");
   const last = state.row(
     sql`SELECT MAX(at_ms) AS last FROM ${LOOK} WHERE followed = ${followed} AND address_key = ${keyOf(address)} AND document IS NOT NULL`,
   );
   if (last?.last != null && when <= Number(last.last)) return refuse("not_later");
+  noteReadAgain(state, ctx, row, when);
   const reading = begin(state, ctx, row, ctx.caller, "member_gave", when) as number;
   const came: Came = {
     came: "document",

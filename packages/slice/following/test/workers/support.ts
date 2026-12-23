@@ -190,6 +190,7 @@ import {
   followReadings,
   followSubject,
   followsResting,
+  type MarkableChange,
   type MarkableReader,
   type PlanReader,
   registerFollowOrder,
@@ -1203,7 +1204,7 @@ const questionsOf = (held: Map<string, QuestionHeld>): StandingQuestions => {
 
 export type Thing = {
   readonly title: string | null;
-  readonly changes: { at: Instant; what: "state_moved" | "words_changed" }[];
+  readonly changes: { at: Instant; what: MarkableChange }[];
 };
 
 const thingsOf = (held: ReadonlyMap<string, Thing>): MarkableReader => ({

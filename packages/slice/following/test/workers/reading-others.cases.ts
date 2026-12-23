@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { type PublicAddress, readPublicAddress } from "@civicsmith/intake-fetch";
 import type { Instant } from "@civicsmith/kernel-grammar";
+import { pauseFetching, resumeFetching } from "@civicsmith/slice-operations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type FollowSubject,
@@ -10,13 +11,17 @@ import {
   followLooks,
   followReader,
   followsResting,
+  giveReading,
   policyWatches,
   publisherRoutes,
+  readFollowNow,
   registerFollowOrder,
   setFollowEnd,
   standingBehind,
   watchedReader,
 } from "../../contract.ts";
+import { alsoWatched } from "../../src/readers.ts";
+import { FollowingState } from "../../src/state.ts";
 import {
   actor,
   at,
@@ -67,6 +72,45 @@ export const Cases = casesObject({
     w.pages.set(DATA, csv("1,deck\n"));
     await w.pass(2 * DAY);
     assert.equal(isWatched(w, from + HOUR, from + 4 * DAY), false);
+  },
+
+  // canon:c3bj1m — Contemporaneity is established by four routes, strongest first
+  "an address is watched over no span that a refusal begins or that only an earlier copy given stands in": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const start = w.clock.now();
+    w.pages.set(DATA, { status: 403 });
+    const { follow } = await following(w, "ann", permits);
+    const document = await w.read("number,kind\n1,roof\n", {
+      name: "permits.csv",
+      arrival: { came: "given", from: "the city's site", where: { address: DATA } },
+    });
+    await w.wake();
+    await w.pass(HOUR);
+    await w.done("ann", giveReading, { followed: follow, document, taken: at(start - 10 * DAY) });
+    assert.equal(isWatched(w, start - 5 * DAY, start - 2 * DAY), null, "nothing was looked at between");
+    w.pages.set(DATA, { type: "text/csv", body: "number,kind\n1,roof\n" });
+    await w.pass(2 * DAY + HOUR);
+    assert.equal(isWatched(w, start + HOUR / 2, start + DAY), null, "what stood as it began is not known");
+    assert.equal(isWatched(w, start + 2 * HOUR, start + DAY), true);
+  },
+
+  // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
+  "an address counts as watched for the team only where somebody reads it": async (state, env) => {
+    const w = await world(state, env);
+    const isRead = (one: string) => alsoWatched(FollowingState.of(w.following), one);
+    const own = `${SITE}/own.csv`;
+    const paid = `${SITE}/paid.csv`;
+    await following(w, "ann", permits);
+    await following(w, "ann", { ...permits, address: paid }, { settings: { access: "fee" } });
+    await following(w, "ann", { ...permits, address: own }, { project: TIPS });
+    assert.deepEqual([DATA, paid, own].map(isRead), [true, false, false]);
+    await w.done("ada", pauseFetching, { reason: "the city asked us to wait" });
+    assert.equal(isRead(DATA), true, "what waits for everything alike is read again with it");
+    w.here.left.add("ann");
+    assert.equal(isRead(DATA), false);
   },
 
   // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
@@ -147,6 +191,7 @@ export const Cases = casesObject({
 
   // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
   // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+  // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
   "what is beyond a batch is read by what it serves, and a turn that passed unread is in the history once": async (
     state,
     env,
@@ -160,10 +205,18 @@ export const Cases = casesObject({
     }
     const last = made.at(-1) ?? "";
     w.here.serves.set(last, "objective_gap");
+    w.here.serves.set(made[30] ?? "", "aspiration");
+    // What waits longer than its own cadence stands before what serves an open gap.
+    w.clock.advance(DAY + HOUR);
+    const late = `${SITE}/d/0.csv`;
+    for (const n of Array.from({ length: 39 }, (_, at) => at + 1))
+      w.state.storage.sql.exec(
+        `UPDATE corpus__slice_following__followed SET set_ms = ${w.clock.now()}, due = ${w.clock.now()} WHERE followed = '${made[n]}'`,
+      );
     await w.wake();
-    await w.pass(DAY);
-    const place = w.asked.indexOf(`${SITE}/d/39.csv`);
-    assert.ok(place >= 0 && w.asked.filter((one) => one.startsWith(`${SITE}/d/`)).indexOf(`${SITE}/d/39.csv`) === 0);
+    await w.pass(HOUR);
+    const order = w.asked.filter((one) => one.startsWith(`${SITE}/d/`));
+    assert.deepEqual(order.slice(0, 4), [late, `${SITE}/d/39.csv`, `${SITE}/d/30.csv`, `${SITE}/d/1.csv`]);
     assert.equal(registerFollowOrder(w.following, () => null).ok, false);
     w.here.left.add("ann");
     await w.pass(WEEK);
@@ -173,5 +226,32 @@ export const Cases = casesObject({
       ["made"],
       "it is written once it is read again",
     );
+  },
+
+  // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+  // canon:sygewt — Every look is recorded, including one that found nothing
+  "every reason for which turns passed is in the history, whoever's act reads it again": async (state, env) => {
+    const w = await world(state, env);
+    w.pages.set(DATA, csv("1,roof\n"));
+    const { follow } = await following(w, "ann", permits);
+    await w.wake();
+    await w.pass(HOUR);
+    const missed = async () =>
+      (await w.done("bo", followHistory, { followed: follow, ...paged })).items.flatMap((one) =>
+        one.did === "not_read" ? [[one.turns, ...one.why]] : [],
+      );
+    await w.done("ada", pauseFetching, { reason: "the city asked us to wait" });
+    await w.pass(4 * DAY);
+    w.here.left.add("ann");
+    await w.done("ada", resumeFetching, {} as never);
+    await w.wake();
+    await w.pass(3 * DAY);
+    assert.deepEqual(await missed(), []);
+    await w.done("bo", readFollowNow, { followed: follow });
+    assert.deepEqual(await missed(), [[6, "fetching_paused", "member_gone"]]);
+    w.here.left.delete("ann");
+    await w.wake();
+    await w.pass(2 * DAY);
+    assert.equal((await missed()).length, 1, "it is written once");
   },
 });

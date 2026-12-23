@@ -21,11 +21,13 @@ import type {
   ProjectUnknown,
   SubjectRefused,
 } from "../contract.ts";
+import { keyOf } from "./address.ts";
 import { createBundle, moveBundle, reviseBundle } from "./bundles.ts";
 import { followNow } from "./following.ts";
 import { note } from "./history.ts";
 import { accept, refuse } from "./outcome.ts";
-import { cutShort } from "./reading.ts";
+import { takeOut } from "./portal.ts";
+import { cutShort, dropSteps } from "./reading.ts";
 import { behindOf, endOf, isDayToCome, isLive, plan } from "./schedule.ts";
 import { followedRow, isPolicy, ownSession, seenFollowed, seesHeldProject } from "./sight.ts";
 import { type FollowingState, runIn } from "./state.ts";
@@ -138,7 +140,13 @@ export function follow(
   from: TakenUp | null,
 ): { readonly follow: string; readonly stood: boolean } {
   const held = followOf(state, project, subject);
-  if (held !== null && isLive(state, held)) return { follow: String(held.followed), stood: true };
+  if (held !== null && isLive(state, held)) {
+    const stood = String(held.followed);
+    // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+    if (from !== null)
+      note(state, tx, stood, ctx.caller, { did: "taken_up", version: String(held.version) as VersionKey, from });
+    return { follow: stood, stood: true };
+  }
   const document = { project, subject, settings, behind: ctx.caller, from };
   const now = state.now();
   if (held === null) {
@@ -163,6 +171,8 @@ export function follow(
   standBehind(state, tx, ctx, name);
   note(state, tx, name, ctx.caller, { did: "set_going", version, from });
   if (until !== null || held.ended_day !== null) writeEnd(state, tx, ctx, name, until);
+  // What was still being read as it ended was asked for as it then stood.
+  cutShort(state, tx, name);
   plan(state, tx, name);
   return { follow: name, stood: false };
 }
@@ -230,6 +240,10 @@ export async function changeFollow(
     standBehind(state, tx, ctx, name);
     note(state, tx, name, ctx.caller, { did: "changed", version: revised, from: null });
     if (subject.of === "body") cutShort(state, tx, name);
+    if (subject.of === "policy_portal") {
+      takeOut(tx, name, subject);
+      dropSteps(state, tx, name, subject.listings.map(keyOf));
+    }
     plan(state, tx, name);
   });
   await state.arm();

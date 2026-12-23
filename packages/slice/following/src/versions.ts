@@ -19,9 +19,10 @@ import { datasetIn, filesOf, orWhy } from "./judging.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pauseNow } from "./pausing.ts";
 import { asRows, listingIn } from "./portal.ts";
-import { pageOfDifferences } from "./rows/compare.ts";
+import { type NoRows, pageOfDifferences } from "./rows/compare.ts";
 import { type Differences, listingDifferences, registerDifferences } from "./rows/listed.ts";
 import { subjectOf } from "./schedule.ts";
+import { withShelf } from "./shelving.ts";
 import { seenFollowed, seesDocument } from "./sight.ts";
 import type { FollowingState } from "./state.ts";
 import { LOOK } from "./tables.ts";
@@ -49,17 +50,20 @@ async function differences(
   from: number,
   most: number,
 ): Promise<Told | RowsUnread> {
-  const cut = (told: Differences): Told => ({
-    rows: told.rows.slice(from, from + most),
-    counts: told.counts,
-    total: told.rows.length,
-  });
+  const cut = (told: Differences | RowsUnread | NoRows): Told | RowsUnread => {
+    if (typeof told === "string") return told === "rows_in_one" ? "no_rows" : told;
+    return { rows: told.rows.slice(from, from + most), counts: told.counts, total: told.rows.length };
+  };
   if (subject.of === "dataset") {
     const one = await datasetIn(state, ctx, before, subject.key);
     if (typeof one === "string") return one;
     const other = await datasetIn(state, ctx, after, subject.key);
     if (typeof other === "string") return other;
-    return await pageOfDifferences(one, other, subject.key, filesOf(state, ctx, before, after), from, most);
+    const files = filesOf(state, ctx, before, after);
+    const told = await withShelf(state, (shelf) =>
+      pageOfDifferences(one, other, subject.key, files, from, most, shelf),
+    );
+    return typeof told === "string" ? "no_rows" : told;
   }
   if (subject.of === "policy_portal") {
     const one = await listingIn(state, ctx, before, bases[0], subject.under);
@@ -71,8 +75,7 @@ async function differences(
   if (typeof one === "string") return one;
   const other = await registerIn(state, ctx, after, bases[1]);
   if (typeof other === "string") return other;
-  const told = registerDifferences(one, other);
-  return typeof told === "string" ? told : cut(told);
+  return cut(registerDifferences(one, other));
 }
 
 /** The looks of a follow that met a document, one for each address. */

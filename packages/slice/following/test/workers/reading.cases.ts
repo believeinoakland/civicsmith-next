@@ -46,6 +46,15 @@ const day = async (w: World, address: string, page: Parameters<World["pages"]["s
   await w.wake();
   await w.pass(DAY);
 };
+/** Counts from now on the chunks of numbers that comparisons put away, answering how many were, and how many are kept. */
+const shelving = (w: World): (() => { readonly put: number; readonly left: number }) => {
+  const { sql } = w.state.storage;
+  const table = "corpus__slice_following__shelf";
+  sql.exec("CREATE TABLE put_away (chunk INTEGER)");
+  sql.exec(`CREATE TRIGGER puts AFTER INSERT ON ${table} BEGIN INSERT INTO put_away VALUES (new.chunk); END`);
+  const count = (of: string) => Number(sql.exec(`SELECT COUNT(*) AS n FROM ${of}`).toArray()[0]?.n);
+  return () => ({ put: count("put_away"), left: count(table) });
+};
 /** The versions a follow was served, oldest first. */
 const served = async (w: World, follow: string) => [
   ...new Set((await looksAt(w, follow)).map(({ document }) => document).filter((one) => one !== null)),
@@ -132,10 +141,13 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    const text = "x".repeat(150);
+    // Enough rows that their numbers are put away in storage while the versions are compared.
     const rows = (changed: number) =>
-      Array.from({ length: 40_000 }, (_, n) => `${n},${n === changed ? "deck" : "porch"} ${text}`);
-    w.pages.set(DATA, csv(...rows(-1)));
+      Array.from({ length: 200_000 }, (_, n) => `${n},${n === changed ? "deck" : "porch"} ${"x".repeat(12)}`).join(
+        "\n",
+      );
+    const shelved = shelving(w);
+    w.pages.set(DATA, csv(rows(-1)));
     const { follow } = await following(w, "ann", permits);
     const notes = `${SITE}/notes.txt`;
     w.pages.set(notes, { type: "text/plain", body: "The pier is open.\nThe crane is not.\n" });
@@ -143,10 +155,48 @@ export const Cases = casesObject({
     await w.wake();
     await w.pass(HOUR);
     w.pages.set(notes, { type: "text/plain", body: "The pier is open.\nThe crane is mended.\n" });
-    await day(w, DATA, csv(...rows(39_999), "40000,shed"));
+    await day(w, DATA, csv(rows(199_999), "200000,shed"));
     assert.deepEqual((await readings(w, follow)).at(-1)?.rows, { added: 1, removed: 0, changed: 1, undetermined: 0 });
     assert.deepEqual((await readings(w, lines)).at(-1)?.rows, { added: 1, removed: 1, changed: 0, undetermined: 0 });
+    const { put, left } = shelved();
+    assert.ok(put > 0 && left === 0, `the numbers are put away, and none is kept: ${put}, ${left}`);
   },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+  "an outage served in the place of a dataset tells of no row, whatever it is written as, and rows are found by their key":
+    async (state, env) => {
+      const w = await world(state, env);
+      const LIST = `${SITE}/list.json`;
+      const PARTS = `${SITE}/parts.json`;
+      const json = (body: unknown) => ({ type: "application/json", body: JSON.stringify(body) });
+      const answer = (state: string) =>
+        json({
+          fields: [{ name: "number" }, { name: "state" }, { name: "date" }],
+          features: [{ attributes: { number: 1, state: "open" } }, { attributes: { number: 2, state } }],
+        });
+      w.pages.set(DATA, csv("1,roof", "2,porch", "3,fence"));
+      w.pages.set(LIST, json([{ number: 1 }, { number: 2 }]));
+      w.pages.set(PARTS, answer("open"));
+      const table = (await following(w, "ann", permits)).follow;
+      const list = (await following(w, "ann", { ...permits, address: LIST })).follow;
+      const parts = (await following(w, "ann", { ...permits, address: PARTS })).follow;
+      await w.wake();
+      await w.pass(HOUR);
+      w.pages.set(LIST, json([]));
+      w.pages.set(PARTS, answer("shut"));
+      await day(w, DATA, { type: "text/csv", body: "Service temporarily unavailable." });
+      for (const follow of [table, list]) {
+        assert.deepEqual(await found(w, follow), ["first", "changed undetermined"]);
+        assert.deepEqual((await readings(w, follow)).at(-1)?.rows, { why: "no_rows" });
+      }
+      const [before = "", after = ""] = await served(w, table);
+      const asked = { follow: table, before, after, position: null, limit: 9 };
+      assert.equal(await w.refused("ann", compareVersions, asked), "no_rows");
+      assert.deepEqual(await found(w, parts), ["first", "changed changed"]);
+      assert.deepEqual((await readings(w, parts)).at(-1)?.rows, { added: 0, removed: 0, changed: 1, undetermined: 0 });
+      assert.equal((await looksAt(w, parts)).at(-1)?.wrote, "modified");
+    },
 
   // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
   // canon:xpkmpa — Register, of a proceeding
@@ -170,8 +220,8 @@ export const Cases = casesObject({
         "changed routine",
         "changed changed",
         "changed undetermined",
-        // A page of no register is judged by its words.
-        "changed changed",
+        // A page of no register, where there was one, is as likely an outage's: it is set against nothing.
+        "changed undetermined",
       ]);
       assert.deepEqual(
         (await readings(w, follow)).slice(1).map(({ rows }) => rows),
@@ -313,7 +363,8 @@ export const Cases = casesObject({
       await w.refused("ann", giveReading, { ...later, taken: at(w.clock.now() + HOUR) }),
       "arguments_malformed",
     );
-    assert.equal(await w.refused("ann", giveReading, { ...later, taken: "yesterday" }), "arguments_malformed");
+    for (const taken of ["yesterday", "1", "2026-12-22"])
+      assert.equal(await w.refused("ann", giveReading, { ...later, taken }), "arguments_malformed");
     assert.equal(await w.refused("ann", giveReading, { ...later, taken: at(w.clock.now() - 2 * HOUR) }), "not_later");
     const next = await w.done("ann", giveReading, { ...later, taken: at(w.clock.now() - MINUTE) });
     assert.deepEqual(next.rows, { added: 1, removed: 0, changed: 0, undetermined: 0 });

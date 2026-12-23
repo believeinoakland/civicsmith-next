@@ -732,14 +732,15 @@ export const follows: Op<
 > = followsImpl;
 
 /** Something done to a follow or to a policy's watch, as its history keeps it: by whom, `null` for what the system did;
- *  and when. `ended` is its last day passing, or its policy's end. `not_read` tells of turns that passed with no
+ *  and when. `taken_up` is the acceptance of a proposal of what was followed already, which changed nothing of it
+ *  (`from`). `ended` is its last day passing, or its policy's end. `not_read` tells of turns that passed with no
  *  reading: from when until when, how many, and every reason that held; it is written once, when it is read again. */
 // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 export type FollowEntry = { readonly at: Instant; readonly by: Actor | null } & (
   | {
-      readonly did: "made" | "changed" | "set_going" | "taken_over";
+      readonly did: "made" | "changed" | "set_going" | "taken_over" | "taken_up";
       readonly version: VersionKey | null;
       readonly from: TakenUp | null;
     }
@@ -778,7 +779,9 @@ export type RowCounts = {
 
 /** Why the rows of two versions could not be set against each other, though the bytes differ. */
 export type RowsUnread =
-  /** The page is no register of a kind read here, or the answer holds no rows. */
+  /** The page is no register of a kind read here, or the answer holds no rows. Where the other version does hold them
+   *  the two are not compared at all, and the change is `undetermined`: an outage may be served in the rows' place. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
   | "no_rows"
   /** A register or a listing is over the bound its reader reads within, or one row of a dataset is longer than is read
    *  (8 million characters). A dataset itself may be of any size. Every byte is held. */
@@ -947,7 +950,8 @@ export type PolicyOver = "policy_over";
  *  not it is due, stopped or paused, and whether or not unattended fetching is. It answers the reading as far as it
  *  came: of a body the first records, the rest going on at the follow's turns if it is being read, as the member behind
  *  it; and how the pause stands. Where a reading of a body is under way this goes on with that one, and begins no
- *  other. New bytes are not settled in this call. Admitted to a session of a member who holds contribute; its effect
+ *  other; and where another call or the follow's own turn is reading it at that moment, it answers that reading as it
+ *  stands, so that nothing is asked for twice. New bytes are not settled in this call. Admitted to a session of a member who holds contribute; its effect
  *  outside the record cannot be taken back. */
 // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
@@ -1067,7 +1071,12 @@ export type LeftOut =
   /** Its date, status, vote or kind is written in a way the active profiles do not tell. */
   | "word_unread"
   /** The package that holds such facts refused it. */
-  | "refused";
+  | "refused"
+  /** None of the document's rows could be read as they were to be handed on: it was over the bound or held from use for
+   *  the moment, it is no register read here, the profiles lacked the words, or the body's number was withdrawn. It is
+   *  left out whole, as one row of no key. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  | "document_unread";
 
 /** One row not handed on: the document it stands in, the row's own key there (`null` for none), the source's identifier
  *  of whom it names, `null` where that is not the reason, and why. No name is kept: a screen reads it from the
@@ -1092,7 +1101,8 @@ export const rowsLeftOut: Op<
 > = rowsLeftOutImpl;
 
 /** One policy a followed portal lists: its address; the words of its link, quoted from the listing; the listing that
- *  links to it, and whether it links to it now; since when it has been listed, as this follow saw it; and the document
+ *  links to it, and whether it links to it now, which a page that lists nothing at all is not taken to deny; since when
+ *  it has been listed, as this follow saw it; and the document
  *  held at that address that the call may see, `null` for none. That says only that the caller sees none. */
 // canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
 export type PortalEntry = {
@@ -1105,7 +1115,7 @@ export type PortalEntry = {
 };
 
 /** Takes a follow of a policy portal, which entries to read (all listed now; those listed now with nothing held; those
- *  listed no longer), a position (or `null`) and a limit, and answers them, the latest listed first. A member brings
+ *  listed no longer, or whose listing page was taken out of the portal), a position (or `null`) and a limit, and answers them, the latest listed first. A member brings
  *  one in by capturing it, or drafts a sweep over the listing. Admitted to a member's session and to the assistant. */
 // canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
 export const portalEntries: Op<

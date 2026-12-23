@@ -10,7 +10,7 @@ import { addSteps, noteSeen, type Ref } from "./body.ts";
 import { isRemovalTold } from "./counting.ts";
 import type { Judged } from "./judging.ts";
 import { noteListed } from "./portal.ts";
-import { plan, subjectOf } from "./schedule.ts";
+import { addressesOf, plan, subjectOf } from "./schedule.ts";
 import { followedRow, isPolicy, isTeams } from "./sight.ts";
 import { type FollowingState, runIn } from "./state.ts";
 import { LOOK, READING, STEP } from "./tables.ts";
@@ -84,7 +84,9 @@ export function settle(state: FollowingState, tx: Transaction, ctx: CallContext,
   const isGone =
     found.found === "removed" && found.confirmed && !isRemovalTold(state, followed, key, Number(look.look));
   const wrote = writeSource(state, tx, ctx, row, look, judged, isGone);
-  if (listing !== null) noteListed(tx, followed, look, listing);
+  // A page taken out of the portal since it was asked lists nothing of it any longer.
+  if (listing !== null && addressesOf(subjectOf(row)).some((one) => keyOf(one) === key))
+    noteListed(tx, followed, look, listing);
   const [step] = runIn(tx, sql`SELECT * FROM ${STEP} WHERE reading = ${reading} AND place = ${place}`);
   const [open] = runIn(tx, sql`SELECT * FROM ${READING} WHERE reading = ${reading} AND cut = 0 AND settled IS NULL`);
   if (step !== undefined && open !== undefined) {

@@ -145,9 +145,14 @@ export const Cases = casesObject({
     const unread = await watch();
     assert.ok(unread?.running.runs === false && unread.running.why.includes("browser_unread"), JSON.stringify(unread));
     assert.deepEqual(await codes(w, "follow_unread"), ["browser_unread"]);
+    const { reading } = await w.done("ann", readFollowNow, { followed: unread.watch });
+    assert.deepEqual([reading.as, reading.whole], ["ann", true]);
+    await w.pass(3 * DAY);
+    const still = await watch();
+    assert.ok(still?.running.runs === false && still.running.why.includes("browser_unread"), "cy is still behind it");
     await w.done("ann", takeOverFollow, { followed: unread.watch });
     await w.wake();
-    await w.pass(HOUR);
+    await w.pass(7 * DAY);
     const read = await watch();
     assert.deepEqual([read?.running.runs, read?.last?.as], [true, "ann"]);
   },

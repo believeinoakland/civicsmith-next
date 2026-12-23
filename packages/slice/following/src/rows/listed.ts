@@ -3,7 +3,7 @@
 import { type Change, compareRegisters, type RegisterReading, type RegisterRow } from "@civicsmith/found-readers-civic";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { RowChanged, RowCounts, RowsUnread } from "../../contract.ts";
-import { fieldsOf, noRows } from "./compare.ts";
+import { fieldsOf, type NoRows, noRows } from "./compare.ts";
 import type { Row } from "./values.ts";
 
 export type Differences = { readonly rows: readonly RowChanged[]; readonly counts: RowCounts };
@@ -30,10 +30,13 @@ const PARTIAL: readonly (string | null)[] = ["page_of_several", "rows_short"];
 /** What two readings of one register say otherwise, or why that cannot be told: one read in part would tell rows as
  *  gone that were only not read. What the register says of its proceeding is told as a row of no key. */
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
-export function registerDifferences(before: RegisterReading, now: RegisterReading): Differences | RowsUnread {
+export function registerDifferences(before: RegisterReading, now: RegisterReading): Differences | RowsUnread | NoRows {
   if (PARTIAL.includes(before.incomplete) || PARTIAL.includes(now.incomplete)) return "not_the_same_list";
   const compared = compareRegisters(before, now);
-  if (!compared.ok) return compared.code === "readings_differ" ? "not_the_same_list" : "no_rows";
+  if (!compared.ok) {
+    if (compared.code === "readings_differ") return "not_the_same_list";
+    return (before.rows.length === 0) === (now.rows.length === 0) ? "no_rows" : "rows_in_one";
+  }
   const [was, is] = [before, now].map(({ rows }) => new Map(rows.map((row) => [row.key, registerRow(row)])));
   const byKey = new Map<string | null, Change[]>();
   for (const change of compared.changes) byKey.set(change.key, [...(byKey.get(change.key) ?? []), change]);
@@ -52,8 +55,14 @@ export function registerDifferences(before: RegisterReading, now: RegisterReadin
   return counted(rows);
 }
 
-/** What two readings of a portal's listing list otherwise, each entry known by its address. */
-export function listingDifferences(before: ReadonlyMap<string, Row>, now: ReadonlyMap<string, Row>): Differences {
+/** What two readings of a portal's listing list otherwise, each entry known by its address. A page that lists nothing
+ *  where the other lists something is as likely an outage's as a listing's, and is set against nothing. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function listingDifferences(
+  before: ReadonlyMap<string, Row>,
+  now: ReadonlyMap<string, Row>,
+): Differences | NoRows {
+  if ((before.size === 0) !== (now.size === 0)) return "rows_in_one";
   const rows: RowChanged[] = [];
   for (const [key, row] of now) {
     const held = before.get(key) ?? null;

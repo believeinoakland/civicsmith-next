@@ -22,6 +22,13 @@ import { at, bit, DAY, HOUR, idOf, json, MINUTE, msOf, numberOrNull, textOrNull,
 
 type Because = FollowReading["because"];
 
+/** How long a claim lasts: longer than the platform lets its holder run. */
+// canon:amzw46 — A claim carries its time and expires by itself
+export const READING_TERM_MS = 15 * MINUTE;
+/** The claim under which something is read, by its own turn or by a member there and then. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+export const readingClaim = (followed: string): string => `read:${followed}`;
+
 /** The act a fetch for something followed is directed by. */
 export const directing = (followed: string): StandingOrder["directedBy"] => ({
   directed: "act",
@@ -122,6 +129,15 @@ export function cutShort(state: FollowingState, tx: Transaction, followed: strin
     sql`UPDATE ${READING} SET cut = 1 WHERE followed = ${followed} AND settled IS NULL AND cut = 0 AND (${bit(isBody)} = 1 OR EXISTS (SELECT 1 FROM ${STEP} s WHERE s.reading = ${READING}.reading AND s.state = 'todo')) RETURNING reading`,
   ))
     runIn(tx, sql`DELETE FROM ${STEP} WHERE reading = ${Number(reading)} AND state = 'todo'`);
+  conclude(state, tx, followed);
+}
+
+/** Takes out of what is being read the addresses that are followed no longer and were not asked yet. */
+export function dropSteps(state: FollowingState, tx: Transaction, followed: string, kept: readonly string[]): void {
+  runIn(
+    tx,
+    sql`DELETE FROM ${STEP} WHERE followed = ${followed} AND state = 'todo' AND address_key NOT IN (SELECT value FROM json_each(${written(kept)})) AND reading IN (SELECT reading FROM ${READING} WHERE followed = ${followed} AND settled IS NULL)`,
+  );
   conclude(state, tx, followed);
 }
 
@@ -278,17 +294,22 @@ export async function goOn(
     const found = foundOf(look);
     if (found.found === "held_back") hold = msOf(found.until);
   }
-  finish(state, followed, reading, stopped, hold);
+  const isBehind = because !== "member_asked" || followedRow(state, followed)?.behind === ctx.caller;
+  finish(state, followed, reading, { stopped, hold, isBehind });
   return stopped;
 }
 
-/** Counts the next turn from the one just taken. */
+/** Counts the next turn from the one just taken. That the browser of the member behind it was never read ends only as
+ *  they themselves are presented. */
 function finish(
   state: FollowingState,
   followed: string,
   reading: number,
-  stopped: Stopped | null,
-  hold: number | null,
+  {
+    stopped,
+    hold,
+    isBehind,
+  }: { readonly stopped: Stopped | null; readonly hold: number | null; readonly isBehind: boolean },
 ): void {
   const now = state.now();
   state.write(null, (tx) => {
@@ -298,7 +319,10 @@ function finish(
     // An order that nobody let out, for no reason known here, is not asked again at once.
     const wait = hold ?? (stopped === "not_read" ? now + HOUR : null);
     if (stopped === null)
-      runIn(tx, sql`UPDATE ${FOLLOWED} SET blocked = NULL, read_ms = ${now} WHERE followed = ${followed}`);
+      runIn(
+        tx,
+        sql`UPDATE ${FOLLOWED} SET blocked = CASE WHEN ${bit(isBehind)} = 1 THEN NULL ELSE blocked END, read_ms = ${now} WHERE followed = ${followed}`,
+      );
     runIn(tx, sql`UPDATE ${FOLLOWED} SET hold_ms = ${wait} WHERE followed = ${followed}`);
     if (!hasMore(state, reading)) conclude(state, tx, followed);
     plan(state, tx, followed);
@@ -309,6 +333,9 @@ function finish(
 
 type Idle = { readonly why: readonly NotRead[] };
 
+/** Whether a reason why something is not read is noted already. */
+export const isNoted = (row: Row, why: NotRead): boolean => row.idle !== null && json<Idle>(row.idle).why.includes(why);
+
 /** Notes why something whose turn has come is not read, for its history once it is. */
 export function noteIdle(tx: Transaction, row: Row, why: readonly NotRead[]): void {
   const held = row.idle === null ? [] : json<Idle>(row.idle).why;
@@ -317,12 +344,12 @@ export function noteIdle(tx: Transaction, row: Row, why: readonly NotRead[]): vo
     runIn(tx, sql`UPDATE ${FOLLOWED} SET idle = ${written({ why: all })} WHERE followed = ${String(row.followed)}`);
 }
 
-/** Writes, as something is read again, the turns that passed since its last was due, with every reason that held. */
+/** Writes, as something is read again, the turns that passed since its last was due, with every reason that held; `now`
+ *  is when it is read, or when the copy given of it was taken. */
 // canon:sygewt — Every look is recorded, including one that found nothing
-export function noteMissed(state: FollowingState, tx: Transaction, row: Row): void {
+export function noteMissed(state: FollowingState, tx: Transaction, row: Row, now = state.now()): void {
   const due = numberOrNull(row.due);
   if (due === null || row.idle === null) return;
-  const now = state.now();
   const turns = Math.floor((now - due) / Number(row.every_ms));
   const [first, ...more] = json<Idle>(row.idle).why;
   if (turns >= 1 && first !== undefined)
@@ -334,6 +361,16 @@ export function noteMissed(state: FollowingState, tx: Transaction, row: Row): vo
       why: [first, ...more],
     });
   runIn(tx, sql`UPDATE ${FOLLOWED} SET idle = NULL WHERE followed = ${String(row.followed)}`);
+}
+
+/** Writes the turns that passed before a member's own act reads something again, with what holds as they do. */
+export function noteReadAgain(state: FollowingState, ctx: CallContext, row: Row, when = state.now()): void {
+  if (row.due === null || Number(row.due) > when) return;
+  state.write(null, (tx) => {
+    noteIdle(tx, row, whyNot(state, row, ctx));
+    const now = followedRow(state, String(row.followed));
+    if (now !== null) noteMissed(state, tx, now, when);
+  });
 }
 
 // ---- what waited ----

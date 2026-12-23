@@ -1,5 +1,5 @@
-// The rows of a text in markup: in XML, the element that is repeated least deep, each a record whose fields are its
-// attributes and what stands in it; in a web page, the rows of its longest table. Read as it comes, one record at a
+// The rows of a text in markup: in XML, the element that is repeated least deep, among those that have the key where any
+// has it, each a record whose fields are its attributes and what stands in it; in a web page, the rows of its longest table. Read as it comes, one record at a
 // time. Pure.
 import { unescapeHtml } from "@civicsmith/found-recognisers";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
@@ -103,20 +103,27 @@ const valueOf = ({ record, text }: Element): JsonValue => {
   return words === "" ? record : { ...record, text: words };
 };
 
-/** The rows of an XML text, or `null` where no element in it is a record. */
-export async function xmlRows(text: Text): Promise<Rows | null> {
-  /** How often each path was met, and whether it ever held an element or an attribute. */
-  const paths = new Map<string, { times: number; holds: boolean }>();
+/** The rows of an XML text by a key, or `null` where no element in it is a record. */
+export async function xmlRows(text: Text, key: string): Promise<Rows | null> {
+  /** How often each path was met; whether it ever held an element or an attribute; and whether one of those was the
+   *  key. */
+  const paths = new Map<string, { times: number; holds: boolean; keyed: boolean }>();
   const open: string[] = [];
   await drive(text, (cursor) =>
     walk(cursor, false, {
       open: (name, attributes, closed) => {
         const above = paths.get(open.join("/"));
-        if (above !== undefined) above.holds = true;
+        if (above !== undefined) {
+          above.holds = true;
+          above.keyed ||= name === key;
+        }
         const path = [...open, name].join("/");
-        const held = paths.get(path) ?? { times: 0, holds: false };
+        const held = paths.get(path) ?? { times: 0, holds: false, keyed: false };
         held.times += 1;
-        if (attributes.includes("=")) held.holds = true;
+        if (attributes.includes("=")) {
+          held.holds = true;
+          held.keyed ||= attributesOf(attributes).some(([written]) => written === key);
+        }
         if (paths.has(path) || paths.size < 10_000) paths.set(path, held);
         if (!closed) open.push(name);
       },
@@ -129,9 +136,13 @@ export async function xmlRows(text: Text): Promise<Rows | null> {
   );
   const depth = (path: string) => path.split("/").length;
   const records = [...paths].filter(([path, { holds }]) => holds && depth(path) > 1);
-  const repeated = records.filter(([, { times }]) => times > 1);
-  const [place] = (repeated.length > 0 ? repeated : records).sort(
-    ([a, one], [b, other]) => depth(a) - depth(b) || other.times - one.times || (a < b ? -1 : 1),
+  const [place] = records.sort(
+    ([a, one], [b, other]) =>
+      Number(other.keyed) - Number(one.keyed) ||
+      Number(other.times > 1) - Number(one.times > 1) ||
+      depth(a) - depth(b) ||
+      other.times - one.times ||
+      (a < b ? -1 : 1),
   );
   if (place === undefined) return null;
   const wanted = place[0];

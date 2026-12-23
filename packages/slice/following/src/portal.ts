@@ -6,7 +6,14 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { PositionMalformed } from "@civicsmith/slice-operations";
-import type { FollowingPage, FollowUnknown, NotOfThatKind, PortalEntry, RowsUnread } from "../contract.ts";
+import type {
+  FollowingPage,
+  FollowSubject,
+  FollowUnknown,
+  NotOfThatKind,
+  PortalEntry,
+  RowsUnread,
+} from "../contract.ts";
 import { isUnder, keyOf } from "./address.ts";
 import { bytesOf, pageText, readable } from "./bytes.ts";
 import { instantIn } from "./counting.ts";
@@ -16,7 +23,7 @@ import type { Row as Fields } from "./rows/values.ts";
 import { subjectOf } from "./schedule.ts";
 import { seenFollowed, seesDocument } from "./sight.ts";
 import { type FollowingState, runIn } from "./state.ts";
-import { LISTED, LOOK } from "./tables.ts";
+import { LISTED, LOOK, READING } from "./tables.ts";
 import { isSet, pageOf } from "./values.ts";
 
 /** What a listing page lists under the portal's prefixes: each address by its key, with the words of its link; and
@@ -51,6 +58,45 @@ export async function listingIn(
 /** A listing's entries as rows, for setting two against each other. */
 export const asRows = ({ entries }: ListingRead): ReadonlyMap<string, Fields> =>
   new Map([...entries].map(([key, { words }]) => [key, { words }]));
+
+/** Whether the page a look is of listed something when it was last read. */
+export const listsAny = (state: FollowingState, look: Row): boolean =>
+  state.row(
+    sql`SELECT 1 AS some FROM ${LISTED} WHERE followed = ${String(look.followed)} AND page_key = ${String(look.address_key)} AND listed = 1 LIMIT 1`,
+  ) !== null;
+
+/** Has what a portal no longer follows listed no longer: what stood on a listing page that was taken out of it, or lies
+ *  under none of its prefixes now. */
+// canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
+export function takeOut(
+  tx: Transaction,
+  followed: string,
+  { listings, under }: Extract<FollowSubject, { readonly of: "policy_portal" }>,
+): void {
+  const pages = listings.map(keyOf);
+  const [last] = runIn(tx, sql`SELECT MAX(reading) AS reading FROM ${READING} WHERE followed = ${followed}`);
+  for (const { n, address, page_key } of runIn(
+    tx,
+    sql`SELECT n, address, page_key FROM ${LISTED} WHERE followed = ${followed} AND listed = 1`,
+  ))
+    if (!pages.includes(String(page_key)) || !isUnder(String(address), under))
+      runIn(tx, sql`UPDATE ${LISTED} SET listed = 0, gone = ${Number(last?.reading ?? 0)} WHERE n = ${Number(n)}`);
+}
+
+/** Forgets what a listing page that is expunged named: an address may say as much as a page does. Where another page
+ *  lists the same, it is listed since the first of the two did, so that nobody is told of it anew. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function forgetListed(tx: Transaction, document: string): void {
+  for (const { followed, address_key, since, reading } of runIn(
+    tx,
+    sql`DELETE FROM ${LISTED} WHERE document = ${document} RETURNING followed, address_key, since, reading, listed`,
+  ))
+    runIn(
+      tx,
+      sql`UPDATE ${LISTED} SET since = ${since ?? null}, reading = ${reading ?? null} WHERE followed = ${followed ?? null} AND address_key = ${address_key ?? null} AND reading > ${reading ?? null}`,
+    );
+}
 
 /** Keeps what a listing page lists now, and since when it lists each. */
 export function noteListed(tx: Transaction, followed: string, look: Row, { entries, tellsGone }: ListingRead): void {
@@ -131,7 +177,7 @@ export async function portalEntries(
     (one) => {
       const held = heldAt(state, ctx, String(one.address));
       if (which === "not_held" && held !== null) return null;
-      return one.document === null || !seesDocument(state, ctx, String(one.document)) ? null : { one, held };
+      return seesDocument(state, ctx, String(one.document)) ? { one, held } : null;
     },
     ({ place }) => state.shown(Number(place)),
   );

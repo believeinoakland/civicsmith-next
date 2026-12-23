@@ -169,7 +169,7 @@ export const LEFT_OUT = table(
 
 /** Each address a followed portal ever listed, on each of its listing pages: the document last read there that lists it;
  *  since when that page has listed it, and by which reading that was seen; whether it does now, and else by which
- *  reading it was seen to do so no longer. */
+ *  reading it was seen to do so no longer, or the last one before its page was taken out of the portal. */
 // canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
 export const LISTED = table(
   "listed",
@@ -178,7 +178,7 @@ export const LISTED = table(
   "followed",
   "exported",
   created((t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, followed TEXT NOT NULL, address TEXT NOT NULL, address_key TEXT NOT NULL, page_key TEXT NOT NULL, document TEXT, since TEXT NOT NULL, reading INTEGER NOT NULL, listed INTEGER NOT NULL DEFAULT 1, gone INTEGER, UNIQUE (followed, address_key, page_key))`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, followed TEXT NOT NULL, address TEXT NOT NULL, address_key TEXT NOT NULL, page_key TEXT NOT NULL, document TEXT NOT NULL, since TEXT NOT NULL, reading INTEGER NOT NULL, listed INTEGER NOT NULL DEFAULT 1, gone INTEGER, UNIQUE (followed, address_key, page_key))`,
     sql`CREATE INDEX ${t}_by_reading ON ${t} (reading)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ]),
@@ -266,6 +266,20 @@ export const PROPOSAL = table(
   ]),
 );
 
+/** The numbers of the comparisons of large files that are under way: of each row of one version its place, its key and
+ *  what it says, as numbers alone. */
+export const SHELF = table(
+  "shelf",
+  "mutable",
+  ["comparison", "side", "part", "chunk"],
+  null,
+  "never",
+  created((t) => [
+    sql`CREATE TABLE ${t} (comparison TEXT NOT NULL, side TEXT NOT NULL, part INTEGER NOT NULL, chunk INTEGER NOT NULL, at_ms INTEGER NOT NULL, numbers BLOB NOT NULL, PRIMARY KEY (comparison, side, part, chunk))`,
+    sql`CREATE INDEX ${t}_by_age ON ${t} (at_ms)`,
+  ]),
+);
+
 /** How far following has read the feeds of the packages below, and when it last did what it does once a day. */
 export const REACHED = table(
   "reached",
@@ -321,5 +335,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PROPOSAL,
   INTEREST,
   INTEREST_READ,
+  SHELF,
   REACHED,
 ]);

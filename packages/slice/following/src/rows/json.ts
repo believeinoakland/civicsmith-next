@@ -1,6 +1,6 @@
-// The rows of a JSON text, read as it comes: the elements of its outermost list of records; or, where it is several
-// values one after another, each of those. A list is told from the rest by its place alone, so that a file of any size is
-// read holding one row at a time. Pure.
+// The rows of a JSON text, read as it comes: the elements of the list whose records have the key; where none has it, of
+// the outermost list of records; or, where the text is several values one after another, each of those. A list is told
+// from the rest by its place, so that a file of any size is read holding one row at a time. Pure.
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { type Cursor, drive } from "./cursor.ts";
 import type { Text } from "./source.ts";
@@ -57,18 +57,28 @@ function* readValue(cursor: Cursor): Read<string> {
   return cursor.read();
 }
 
+/** A run of digits as long as the shortest that a number of 64 bits may not hold as written. */
+const LONG = /\d[\d.]{15}/;
+/** A number's digits short of what adds nothing to them. */
+const digitsOf = (written: string): string => (written.includes(".") ? written.replace(/\.?0+$/, "") : written);
+/** A number as it is written where its value would be rounded, as a long id's is; `source` is what stands in the text. */
+const exact = (_: string, value: unknown, { source }: { readonly source?: string } = {}): unknown =>
+  typeof value === "number" && source !== undefined && !/e/i.test(source) && String(value) !== digitsOf(source)
+    ? source
+    : value;
+
 const parse = (text: string): JsonValue => {
   try {
-    return JSON.parse(text) as JsonValue;
+    return JSON.parse(text, LONG.test(text) ? exact : undefined) as JsonValue;
   } catch {
     throw new RowsBroken();
   }
 };
 
-/** What a walk is after: the elements of the list at one path, or of the text itself; and what stands around them. */
+/** What a walk is after: elements of the lists at some paths, or of the text itself; and what stands around them. */
 type Walk = {
-  /** The path of the list whose elements are given with their text, `null` for none. */
-  readonly wants: string | null;
+  /** Whether the next element of the list at a path is given with its text. */
+  readonly wants: (path: string) => boolean;
   readonly element: (path: string, first: string, text: string | null) => void;
   /** Whether everything but the elements wanted is read into a value. */
   readonly builds: boolean;
@@ -88,7 +98,7 @@ function* list(cursor: Cursor, path: string, walk: Walk): Read<void> {
       continue;
     }
     if (first === "}" || first === ":") throw new RowsBroken();
-    if (walk.wants === path) walk.element(path, first, yield* readValue(cursor));
+    if (walk.wants(path)) walk.element(path, first, yield* readValue(cursor));
     else {
       yield* skipValue(cursor);
       walk.element(path, first, null);
@@ -99,7 +109,7 @@ function* list(cursor: Cursor, path: string, walk: Walk): Read<void> {
 /** Goes past a value that lies in no list, telling of the outermost lists in it, and answers it where it is built. */
 function* outer(cursor: Cursor, path: string, depth: number, walk: Walk): Read<JsonValue> {
   const first = cursor.text[cursor.at];
-  if (first === "[" && (!walk.builds || walk.wants === path)) {
+  if (first === "[" && (!walk.builds || walk.wants(path))) {
     yield* list(cursor, path, walk);
     return [];
   }
@@ -137,8 +147,14 @@ function* whole(cursor: Cursor, walk: Walk): Read<JsonValue> {
   let last: JsonValue = null;
   while (yield* cursor.seek(SPACE)) {
     const first = cursor.text[cursor.at] as string;
-    if (walk.wants === TOP) walk.element(TOP, first, yield* readValue(cursor));
-    else {
+    if (walk.wants(TOP)) walk.element(TOP, first, yield* readValue(cursor));
+    else if (first !== "{" && first !== "[") {
+      // A word that is no value shows that the text only begins as JSON does.
+      const text = yield* readValue(cursor);
+      if (text === "") throw new RowsBroken();
+      parse(text);
+      walk.element(TOP, first, null);
+    } else {
       last = yield* outer(cursor, "", 0, walk);
       walk.element(TOP, first, null);
     }
@@ -148,20 +164,41 @@ function* whole(cursor: Cursor, walk: Walk): Read<JsonValue> {
   return last;
 }
 
-type Counted = { records: number; lists: number };
+/** What a list was found to hold: how many records and lists; whether one of the records looked at has the key; and of
+ *  the first of them, the fields of one and the short words in all, by which a list of columns is told. */
+type Counted = {
+  records: number;
+  lists: number;
+  keyed: boolean;
+  fields: readonly string[];
+  readonly words: Set<string>;
+};
+/** How many records of a list are looked at for the key, how many of those for their words, and how long a word is. */
+const LOOKED = 1000;
+const FIRST = 200;
+const WORD_MAX = 200;
 
-/** Where the rows are: the values at the top, where there are several; else the outermost list of records, or of lists,
- *  the least deep and of those the longest. */
-function placeOf(counts: ReadonlyMap<string, Counted>): string | null {
-  const top = counts.get(TOP);
-  if (top !== undefined && top.records + top.lists > 1) return TOP;
+/** Whether one list only names the fields of another's records, as a source's list of its columns does. */
+const describes = ({ words }: Counted, { fields }: Counted): boolean =>
+  fields.length > 0 && fields.every((name) => name === "geometry" || words.has(name));
+
+/** Where the rows may be, the likeliest first: the lists of records that have the key; then the rest, the least deep and
+ *  of those the longest. */
+function placesOf(counts: ReadonlyMap<string, Counted>): readonly string[] {
   const places = [...counts].filter(([path, { records, lists }]) => path !== TOP && records + lists > 0);
   const depth = (path: string) => path.split("/").length;
-  places.sort(
-    ([a, one], [b, other]) =>
-      depth(a) - depth(b) || other.records + other.lists - (one.records + one.lists) || (a < b ? -1 : 1),
-  );
-  return places[0]?.[0] ?? null;
+  const isKeyed = ([path, one]: readonly [string, Counted]): boolean =>
+    one.keyed && !places.some(([other, held]) => other !== path && held.keyed && describes(one, held));
+  return places
+    .map((place) => ({ place, keyed: isKeyed(place) }))
+    .sort(
+      ({ place: [a, one], keyed }, { place: [b, other], keyed: isOther }) =>
+        Number(isOther) - Number(keyed) ||
+        depth(a) - depth(b) ||
+        other.records + other.lists - (one.records + one.lists) ||
+        (a < b ? -1 : 1),
+    )
+    .map(({ place: [path] }) => path);
 }
 
 const NAMES = ["fieldName", "field_name", "name", "field", "key", "id", "title", "label"];
@@ -197,58 +234,104 @@ function rowOf(record: { readonly [key: string]: JsonValue }): Row {
   return { ...(geometry == null ? {} : { geometry }), ...(id == null ? {} : { id }), ...properties };
 }
 
-/** The rows of a JSON text, or `null` where it is none or holds no list of records. */
-export async function jsonRows(text: Text): Promise<Rows | null> {
-  const counts = new Map<string, Counted>();
-  const count = (path: string, first: string): void => {
-    const held = counts.get(path) ?? { records: 0, lists: 0 };
-    if (first === "{") held.records += 1;
-    if (first === "[") held.lists += 1;
-    if (counts.has(path) || counts.size < 10_000) counts.set(path, held);
-  };
-  try {
-    await drive(text, (cursor) => whole(cursor, { wants: null, element: count, builds: false }));
-  } catch (error) {
-    if (error instanceof RowsBroken) return null;
-    throw error;
-  }
-  const place = placeOf(counts);
-  if (place === null) return null;
-  const { records, lists } = counts.get(place) as Counted;
-  const walkRows = (take: (value: JsonValue) => void) =>
+/** What reading a text's rows by their place needs: each of its values there, and what stands around them. */
+const rowsAt = (text: Text, place: string) => ({
+  each: (take: (value: JsonValue) => void) =>
     drive(text, (cursor) =>
       whole(cursor, {
-        wants: place,
+        wants: (path) => path === place,
         element: (path, _, given) => void (path === place && given !== null && take(parse(given))),
         builds: false,
       }),
-    );
-  if (records >= lists)
-    return {
-      keyed: true,
-      each: async (take) => void (await walkRows((value) => void (isObject(value) && take(rowOf(value))))),
-    };
-  // Rows that are lists take their fields' names from what stands around them, or else from the first.
+    ),
+  around: (): Promise<JsonValue> =>
+    drive(text, (cursor) => whole(cursor, { wants: (path) => path === place, element: () => undefined, builds: true })),
+});
+
+/** Rows that are lists: the names of their fields, from what stands around them or else from the first; and whether the
+ *  first gives them. */
+async function namesAt(
+  text: Text,
+  place: string,
+): Promise<{ readonly names: readonly string[]; readonly isHeader: boolean }> {
+  const at = rowsAt(text, place);
   let header: readonly JsonValue[] | null = null;
-  await walkRows((value) => {
+  await at.each((value) => {
     if (header === null && Array.isArray(value)) header = value;
   });
   const top = (header ?? []) as readonly JsonValue[];
-  const around =
-    place === TOP
-      ? null
-      : await drive(text, (cursor) => whole(cursor, { wants: place, element: () => undefined, builds: true }));
-  const named = columnsIn(around, top.length);
+  const named = columnsIn(place === TOP ? null : await at.around(), top.length);
   const isHeader = named === null && top.every((name) => typeof name === "string") && new Set(top).size === top.length;
-  const names = named ?? (isHeader ? (top as readonly string[]) : top.map((_, at) => `column ${at + 1}`));
+  return { names: named ?? (isHeader ? (top as readonly string[]) : top.map((_, n) => `column ${n + 1}`)), isHeader };
+}
+
+/** The rows of a JSON text by a key, or `null` where it holds no list of records; `"broken"` where it is none. */
+export async function jsonRows(text: Text, key: string): Promise<Rows | "broken" | null> {
+  const counts = new Map<string, Counted>();
+  const count = (path: string, first: string, given: string | null): void => {
+    const held = counts.get(path) ?? {
+      records: 0,
+      lists: 0,
+      keyed: false,
+      fields: [],
+      words: new Set<string>(),
+    };
+    if (first === "{") held.records += 1;
+    if (first === "[") held.lists += 1;
+    if (given !== null && first === "{") {
+      const row = rowOf(parse(given) as Row);
+      if (Object.hasOwn(row, key)) held.keyed = true;
+      if (held.records === 1) held.fields = Object.keys(row);
+      if (held.records <= FIRST)
+        for (const value of Object.values(row))
+          if (typeof value === "string" && value.length <= WORD_MAX) held.words.add(value);
+    }
+    if (counts.has(path) || counts.size < 10_000) counts.set(path, held);
+  };
+  const isLooked = (path: string): boolean => {
+    const held = counts.get(path);
+    if (path === TOP || (held === undefined && counts.size >= 10_000)) return false;
+    return held === undefined || held.records < (held.keyed ? FIRST : LOOKED);
+  };
+  try {
+    await drive(text, (cursor) => whole(cursor, { wants: isLooked, element: count, builds: false }));
+  } catch (error) {
+    if (error instanceof RowsBroken) return "broken";
+    throw error;
+  }
+  const top = counts.get(TOP);
+  const places = top !== undefined && top.records + top.lists > 1 ? [TOP] : placesOf(counts);
+  const isOfLists = (place: string): boolean => {
+    const { records, lists } = counts.get(place) as Counted;
+    return lists > records;
+  };
+  let [place] = places;
+  if (place === undefined) return null;
+  // Lists have no names of their own, so each place that holds them is asked for the key, where no record has it.
+  let names = isOfLists(place) ? await namesAt(text, place) : null;
+  const isFound = counts.get(place)?.keyed === true || names?.names.includes(key) === true;
+  if (!isFound)
+    for (const other of places.filter((one) => one !== place && isOfLists(one)).slice(0, 8)) {
+      const read = await namesAt(text, other);
+      if (!read.names.includes(key)) continue;
+      [place, names] = [other, read];
+      break;
+    }
+  const { each } = rowsAt(text, place);
+  if (names === null)
+    return {
+      keyed: true,
+      each: async (take) => void (await each((value) => void (isObject(value) && take(rowOf(value))))),
+    };
+  const { names: fields, isHeader } = names;
   return {
     keyed: true,
     each: async (take) => {
       let isFirst = isHeader;
-      await walkRows((value) => {
+      await each((value) => {
         if (!Array.isArray(value)) return;
         if (isFirst) isFirst = false;
-        else take(Object.fromEntries(value.map((one, at) => [names[at] ?? `column ${at + 1}`, one])));
+        else take(Object.fromEntries(value.map((one, at) => [fields[at] ?? `column ${at + 1}`, one])));
       });
     },
   };

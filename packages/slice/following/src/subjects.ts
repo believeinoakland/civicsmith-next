@@ -74,6 +74,15 @@ function anyAsksByName(
   return false;
 }
 
+/** Whether an identifier stands whole in what an address asks for: in its path or its query, with no letter or number
+ *  going on from it, so that one number is not taken for another that holds it. */
+// canon:wy6nt9 — A member may follow a register's query for one identifier they name, and nothing wider
+function namesWhole(address: string, identifier: string): boolean {
+  const [, asks = ""] = /^[a-z]+:\/\/[^/?#]*([^#]*)/i.exec(address) ?? [];
+  const one = identifier.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![\\p{L}\\p{N}])${one}(?![\\p{L}\\p{N}])`, "iu").test(decoded(asks));
+}
+
 /** Whether an address may be fetched at all, or why not. */
 function addressFault(state: FollowingState, address: string): SubjectRefused | null {
   const read = readPublicAddress(address);
@@ -107,7 +116,7 @@ function ownFault(state: FollowingState, ctx: CallContext, subject: FollowSubjec
       const identifier = subject.identifier.trim();
       // canon:wy6nt9 — A member may follow a register's query for one identifier they name, and nothing wider
       if (!said(identifier, MOST.identifierChars) || !/\p{N}/u.test(identifier)) return "identifier_unnamed";
-      if (!decoded(subject.address).toLowerCase().includes(identifier.toLowerCase())) return "identifier_unnamed";
+      if (!namesWhole(subject.address, identifier)) return "identifier_unnamed";
       return subject.entity !== null && entityHeld(state, ctx, subject.entity) === null ? "entity_unknown" : null;
     }
     case "dataset":

@@ -171,13 +171,16 @@ const WHAT: Partial<Record<LegistarReading["endpoint"], What>> = {
   officerecords: "seats",
 };
 
-/** The enactment a matter's record states: the only part of it whose change is told. */
+const EMPTY: readonly unknown[] = [null, undefined, ""];
+
+/** The enactment a matter's record states: the only part of it whose change is told. The source gives a matter one
+ *  status, which is its enactment's once it states one; until then it moves with the matter's normal business. */
 // canon:e7asd4 — How a follow's reads are taken and handed on
-const enactmentOf = ({ facts }: LegistarRow): JsonValue => ({
-  number: facts.enactment_number ?? null,
-  date: facts.enactment_date ?? null,
-  status: facts.status ?? null,
-});
+const enactmentOf = ({ facts }: LegistarRow): JsonValue => {
+  const [number, date] = [facts.enactment_number ?? null, facts.enactment_date ?? null];
+  const isEnacted = [number, date].some((one) => !EMPTY.includes(one));
+  return { number, date, status: isEnacted ? (facts.status ?? null) : null };
+};
 
 /** Notes that what hangs on a record was read, as the record then stood. */
 export function noteSeen(tx: Transaction, followed: string, now: number, ref: Ref | null): void {
@@ -207,8 +210,6 @@ export function addSteps(
 }
 
 // ---- judging a change ----
-
-const EMPTY: readonly unknown[] = [null, undefined, ""];
 
 /** How two readings of one page of a body's records differ. A field filled in that was empty, and a row added, are the
  *  source's normal business; of a matter only its enactment counts; and a list of matters says nothing of its own. */

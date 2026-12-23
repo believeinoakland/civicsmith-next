@@ -3,9 +3,10 @@
 import type { DocumentForgetter } from "@civicsmith/intake-capture";
 import { expunge, sql } from "@civicsmith/kernel-store";
 import type { Found } from "@civicsmith/slice-operations";
+import { forgetListed } from "./portal.ts";
 import { conclude } from "./settling.ts";
 import { type FollowingState, runIn } from "./state.ts";
-import { FLAG, HANDED, LEFT_OUT, LISTED, LOOK, MARK, MEETING, NAMED, STEP } from "./tables.ts";
+import { FLAG, HANDED, LEFT_OUT, LOOK, MARK, MEETING, NAMED, STEP } from "./tables.ts";
 import { written } from "./values.ts";
 
 const GONE: Found = { found: "indeterminate", why: "version_removed" };
@@ -26,7 +27,7 @@ export const forgetterOf =
       );
     runIn(tx, sql`UPDATE ${LOOK} SET document = NULL WHERE document = ${document}`);
     runIn(tx, sql`UPDATE ${LOOK} SET before = NULL WHERE before = ${document}`);
-    runIn(tx, sql`UPDATE ${LISTED} SET document = NULL WHERE document = ${document}`);
+    forgetListed(tx, document);
     runIn(tx, sql`DELETE FROM ${HANDED} WHERE document = ${document}`);
     runIn(tx, sql`DELETE FROM ${LEFT_OUT} WHERE document = ${document}`);
     runIn(tx, sql`DELETE FROM ${MEETING} WHERE document = ${document}`);

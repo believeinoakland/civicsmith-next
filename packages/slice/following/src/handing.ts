@@ -27,6 +27,9 @@ const ROWS = 500;
 
 type Left = { readonly key: string | null; readonly names: string | null; readonly why: LeftOut };
 type Handed = { written: number; moved: number; lines: number; readonly left: Left[] };
+/** A document none of whose rows could be read, which is left out whole. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const UNREAD: Left = { key: null, names: null, why: "document_unread" };
 const none = (): Handed => ({ written: 0, moved: 0, lines: 0, left: [] });
 
 type Taking = { readonly entity: string; readonly role: string; readonly vote: string | null };
@@ -287,14 +290,15 @@ async function handBody(
   state: FollowingState,
   ctx: CallContext,
   row: Row,
-  { document, address, ref }: Source,
+  { document, address, ref, what }: Source,
   handed: Handed,
 ): Promise<void> {
   const subject = subjectOf(row);
-  const at = subject.of === "body" ? bodyAt(state, ctx, subject.body) : null;
-  if (subject.of !== "body" || at === null) return;
-  const page = await pageIn(state, ctx, document, address);
-  if (page === null || typeof page === "string") return;
+  // A matter's record is a version at its address, and states nothing that is handed on.
+  if (subject.of !== "body" || what === "matters" || what === "matter") return;
+  const at = bodyAt(state, ctx, subject.body);
+  const page = at === null ? null : await pageIn(state, ctx, document, address);
+  if (at === null || page === null || typeof page === "string") return void handed.left.push(UNREAD);
   const within: Within = { at, body: subject.body, period: subject.period };
   const { endpoint, rows } = page.reading;
   const day = ref?.day !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(ref.day) ? ref.day : today(state);
@@ -324,7 +328,7 @@ async function handRegister(
   handed: Handed,
 ): Promise<void> {
   const reading = await registerIn(state, ctx, document, address);
-  if (typeof reading === "string") return;
+  if (typeof reading === "string") return void handed.left.push(UNREAD);
   const read = matchersOf(state.given.view());
   const dayOf = (written: string | null): string | null => {
     if (written === null) return null;
@@ -363,6 +367,7 @@ type Source = {
   readonly address: string;
   readonly key: string;
   readonly ref: Ref | null;
+  readonly what: string;
 };
 
 /** The documents a reading hands on: those it found new or otherwise, a body's meetings before their items and those
@@ -373,12 +378,13 @@ function sourcesOf(state: FollowingState, reading: number, followed: string): re
     .rows(
       sql`SELECT l.look, l.document, l.address, l.address_key, s.ref, s.what FROM ${LOOK} l JOIN ${STEP} s ON s.reading = l.reading AND s.place = l.place WHERE l.document IS NOT NULL AND ((l.reading = ${reading} AND l.settled = 1 AND l.word IN ('first', 'changed', 'unchanged') AND (l.word <> 'unchanged' OR NOT EXISTS (SELECT 1 FROM ${HANDED} h WHERE h.document = l.document AND h.followed = l.followed))) OR (l.look IN (SELECT look FROM ${LEFT_OUT} WHERE followed = ${followed}) AND NOT EXISTS (SELECT 1 FROM ${LOOK} n WHERE n.followed = l.followed AND n.address_key = l.address_key AND n.look > l.look AND n.document IS NOT NULL AND n.document <> l.document))) ORDER BY CASE s.what WHEN 'meetings' THEN 0 WHEN 'items' THEN 1 WHEN 'votes' THEN 2 ELSE 3 END, l.look`,
     )
-    .map(({ look, document, address, address_key, ref }) => ({
+    .map(({ look, document, address, address_key, ref, what }) => ({
       look: Number(look),
       document: String(document),
       address: String(address),
       key: String(address_key),
       ref: jsonOrNull<Ref>(ref),
+      what: String(what),
     }));
 }
 
@@ -395,10 +401,10 @@ export async function handOn(state: FollowingState, ctx: CallContext, reading: R
   for (const source of sourcesOf(state, number, followed)) {
     if (isDone(source.document)) continue;
     if (state.now() >= until) return false;
-    if (readable(state, ctx, source.document) !== null) continue;
     const handed = none();
     const subject = subjectOf(row);
-    if (subject.of === "body") await handBody(state, ctx, row, source, handed);
+    if (readable(state, ctx, source.document) !== null) handed.left.push(UNREAD);
+    else if (subject.of === "body") await handBody(state, ctx, row, source, handed);
     else if (subject.of === "register" && subject.about?.of === "proceeding")
       await handRegister(state, ctx, subject.about.id, source, handed);
     state.write(null, (tx) => {

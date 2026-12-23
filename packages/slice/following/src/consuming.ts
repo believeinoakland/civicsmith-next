@@ -17,19 +17,30 @@ import { ITSELF } from "./names.ts";
 import { must } from "./outcome.ts";
 import { pauseNow } from "./pausing.ts";
 import { syncPolicies } from "./policies.ts";
-import { begin, goOn, hasMore, judgeAgain, noteIdle, noteMissed, takeUp, underWay } from "./reading.ts";
+import {
+  begin,
+  cutShort,
+  goOn,
+  hasMore,
+  isNoted,
+  judgeAgain,
+  noteIdle,
+  noteMissed,
+  READING_TERM_MS,
+  readingClaim,
+  takeUp,
+  underWay,
+} from "./reading.ts";
 import { barredBy, isOverdue, plan, whyNot } from "./schedule.ts";
+import { clearShelves } from "./shelving.ts";
 import { followedRow } from "./sight.ts";
 import { asked, type FollowingState, runIn, setReached } from "./state.ts";
 import { FOLLOWED, LOOK, OPEN, READING } from "./tables.ts";
-import { at, DAY, HOUR, MINUTE, msOf, nextCheck, numberOrNull, SECOND, sooner, textOrNull, WEEK } from "./values.ts";
+import { at, DAY, HOUR, msOf, nextCheck, numberOrNull, SECOND, sooner, textOrNull, WEEK } from "./values.ts";
 
 const PHASE: Phase = must(parsePhase(4), "the phase of following's consumers");
 /** How long one run works before it leaves the rest to the next. */
 const RUN_MS = 20 * SECOND;
-/** How long a claim lasts: longer than the platform lets its holder run. */
-// canon:amzw46 — A claim carries its time and expires by itself
-const TERM_MS = 15 * MINUTE;
 /** The most that one run reads, and the most it weighs to choose them. */
 const BATCH = 25;
 const WEIGHED = 200;
@@ -139,9 +150,9 @@ async function claimed(
   work: () => Promise<void>,
   postpone: (tx: Transaction, until: number) => void,
 ): Promise<true> {
-  const claim = acquireClaim(state.given.store, key, ITSELF, TERM_MS);
+  const claim = acquireClaim(state.given.store, key, ITSELF, READING_TERM_MS);
   if (!claim.ok) {
-    const until = claim.until === undefined ? state.now() + TERM_MS : msOf(claim.until) + 1;
+    const until = claim.until === undefined ? state.now() + READING_TERM_MS : msOf(claim.until) + 1;
     state.write(null, (tx) => postpone(tx, until));
     return true;
   }
@@ -192,10 +203,10 @@ async function readDue(state: FollowingState, ctx: CallContext, of: Of): Promise
     if (state.now() >= until) break;
     did =
       interest === null
-        ? await claimed(state, `read:${id}`, () => takeTurn(state, ctx, id, until), holdTurn(state, id))
+        ? await claimed(state, readingClaim(id), () => takeTurn(state, ctx, id, until), holdTurn(state, id))
         : await claimed(
             state,
-            `read:${id}`,
+            readingClaim(id),
             () => takeInterest(state, ctx, interest),
             (_, later) => holdInterest(state, id, later),
           );
@@ -246,7 +257,8 @@ const moved = (state: FollowingState, ...names: readonly FeedName[]): boolean =>
   return names.some((name) => feeds[name](state.reached(name), 1).count > 0);
 };
 
-/** Reads the feeds named to their ends. */
+/** Reads the feeds named to their ends. What they told of has been marked as due by then, so that whatever a run leaves
+ *  is taken up by the next. */
 function drain(state: FollowingState, ...names: readonly FeedName[]): void {
   const feeds = feedsOf(state);
   for (const name of names)
@@ -277,15 +289,15 @@ async function settleWaiting(state: FollowingState, ctx: CallContext): Promise<b
   const until = state.now() + RUN_MS;
   let did = false;
   const now = state.now();
-  const hasEnded = moved(state, "ended");
-  if (hasEnded) drain(state, "ended");
-  for (const open of state.rows(
-    sql`SELECT * FROM ${OPEN} WHERE ${hasEnded ? 1 : 0} = 1 OR check_ms <= ${now} ORDER BY check_ms LIMIT 500`,
-  )) {
+  if (moved(state, "ended")) {
+    state.write(null, (tx) => runIn(tx, sql`UPDATE ${OPEN} SET check_ms = ${now} WHERE check_ms > ${now}`));
+    drain(state, "ended");
+  }
+  for (const open of state.rows(sql`SELECT * FROM ${OPEN} WHERE check_ms <= ${now} ORDER BY check_ms LIMIT 500`)) {
     if (state.now() >= until) return true;
     await claimed(
       state,
-      `read:${String(open.followed)}`,
+      readingClaim(String(open.followed)),
       () => takeUp(state, ctx, open),
       (tx, later) => {
         runIn(tx, sql`UPDATE ${OPEN} SET check_ms = ${later} WHERE request = ${String(open.request)}`);
@@ -293,10 +305,17 @@ async function settleWaiting(state: FollowingState, ctx: CallContext): Promise<b
     );
     did = true;
   }
-  const isRead = moved(state, "uses", "readings");
-  if (isRead) drain(state, "uses", "readings");
+  if (moved(state, "uses", "readings")) {
+    state.write(null, (tx) =>
+      runIn(
+        tx,
+        sql`UPDATE ${LOOK} SET check_ms = ${now} WHERE settled = 0 AND document IS NOT NULL AND check_ms > ${now}`,
+      ),
+    );
+    drain(state, "uses", "readings");
+  }
   for (const look of state.rows(
-    sql`SELECT * FROM ${LOOK} WHERE settled = 0 AND document IS NOT NULL AND (${isRead ? 1 : 0} = 1 OR check_ms <= ${now}) ORDER BY look LIMIT 500`,
+    sql`SELECT * FROM ${LOOK} WHERE settled = 0 AND document IS NOT NULL AND check_ms <= ${now} ORDER BY look LIMIT 500`,
   )) {
     if (state.now() >= until) return true;
     const number = Number(look.look);
@@ -341,13 +360,13 @@ const hasUpkeep = (state: FollowingState): boolean =>
   filesArrived(state.given.capturing, null, 1).files.length > 0;
 
 /** What has a turn that came and was not taken, for a reason not noted yet. Why something is not read is told by no
- *  feed, and may have ended by the time it is read again, so it is noted as the turn passes, once. */
+ *  feed, and may have ended by the time it is read again, so each reason is noted as the turn passes, once. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 function unexplained(state: FollowingState): { readonly rows: readonly Row[]; readonly next: number | null } {
   const now = state.now();
   const rows = state
-    .rows(sql`SELECT * FROM ${FOLLOWED} WHERE due <= ${now} AND idle IS NULL ORDER BY due`)
-    .filter((row) => whyNot(state, row, null).length > 0);
+    .rows(sql`SELECT * FROM ${FOLLOWED} WHERE due <= ${now} ORDER BY due`)
+    .filter((row) => whyNot(state, row, null).some((why) => !isNoted(row, why)));
   return {
     rows,
     next: least(state.row(sql`SELECT MIN(due) AS next FROM ${FOLLOWED} WHERE due > ${now} AND idle IS NULL`)),
@@ -373,6 +392,7 @@ function noteEnds(state: FollowingState): boolean {
     state.write(null, (tx) => {
       runIn(tx, sql`UPDATE ${FOLLOWED} SET ended_noted = 1, idle = NULL WHERE followed = ${followed ?? null}`);
       note(state, tx, String(followed), null, { did: "ended", why: "last_day" });
+      cutShort(state, tx, String(followed));
       plan(state, tx, String(followed));
     });
   return rows.length > 0;
@@ -383,7 +403,9 @@ function noteEnds(state: FollowingState): boolean {
 function askAnew(state: FollowingState, ctx: CallContext): void {
   for (const row of state.rows(sql`SELECT * FROM ${FOLLOWED} WHERE state = 'standing' ORDER BY seq`)) {
     const barred = barredBy(state, ctx, row);
-    const isStale = row.blocked !== null && Number(row.blocked) <= state.now() - DAY;
+    // A browser is told to be read only by a turn that asks for it, so what is not due stays as it was found.
+    const isDue = row.due !== null && Number(row.due) <= state.now();
+    const isStale = isDue && row.blocked !== null && Number(row.blocked) <= state.now() - DAY;
     if (barred === textOrNull(row.barred) && !isStale) continue;
     state.write(null, (tx) => {
       runIn(
@@ -404,6 +426,7 @@ async function keepUp(state: FollowingState, ctx: CallContext): Promise<boolean>
   if (!hasUpkeep(state) || state.reached(UPKEPT) + DAY > state.now()) return did;
   // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
   syncPolicies(state, ctx);
+  clearShelves(state);
   askAnew(state, ctx);
   await workOutMeetings(state, ctx);
   state.write(null, (tx) => setReached(tx, UPKEPT, state.now()));

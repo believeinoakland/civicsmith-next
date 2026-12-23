@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { acquireClaim } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type FollowSubject, follows, startFollowing } from "../../contract.ts";
+import { type FollowSubject, followReadings, follows, readFollowNow, startFollowing } from "../../contract.ts";
 import { lists, meeting, rows, seat } from "./pages.ts";
 import {
   actor,
@@ -41,6 +41,101 @@ export const Cases = casesObject({
     assert.deepEqual(await looksAt(w, follow), []);
     await w.pass(20 * MINUTE);
     assert.equal((await looksAt(w, follow)).length, 1);
+  },
+
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "members who read a follow at once, and its own turn beside them, ask its source once and share the reading": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    w.pages.set(DATA, csv);
+    const { follow } = await following(w, "ann", permits);
+    await w.wake();
+    const [ann, bo] = await Promise.all([
+      w.done("ann", readFollowNow, { followed: follow }),
+      w.done("bo", readFollowNow, { followed: follow }),
+      w.fire(),
+    ]);
+    await w.pass(HOUR);
+    assert.equal(ann.reading.reading, bo.reading.reading);
+    assert.deepEqual([w.asked.filter((one) => one === DATA).length, (await looksAt(w, follow)).length], [1, 1]);
+    const { items } = await w.done("ann", followReadings, { followed: follow, ...paged });
+    assert.deepEqual(
+      items.map(({ whole }) => whole),
+      [true],
+    );
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "what a run left when its time was up is taken up by the next, not when each would be asked about again": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    w.here.scanning = false;
+    const made: string[] = [];
+    for (const name of ["a", "b", "c"]) {
+      const address = `${SITE}/${name}.csv`;
+      w.pages.set(address, csv);
+      made.push((await following(w, "ann", { ...permits, address })).follow);
+    }
+    await w.wake();
+    await w.pass(5 * HOUR);
+    const settled = () =>
+      Number(
+        w.state.storage.sql.exec("SELECT COUNT(*) AS n FROM corpus__slice_following__look WHERE settled = 1").one().n,
+      );
+    assert.equal(settled(), 0);
+    w.here.scanning = true;
+    // Each look settled takes the whole of a run's time.
+    const now = w.clock.now.bind(w.clock);
+    let counted = 0;
+    w.clock.now = () => {
+      if (settled() > counted) {
+        counted = settled();
+        w.clock.advance(MINUTE);
+      }
+      return now();
+    };
+    await w.pass(2 * HOUR);
+    assert.deepEqual([made.length, settled()], [3, 3]);
+  },
+
+  // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
+  "a body followed anew after its last day passed is read over the period now asked": async (state, env) => {
+    const w = await world(state, env, { appetite: 1 });
+    const body = await entity(w, "body", "The Council", "1");
+    const of = (from: string): FollowSubject => ({ of: "body", body, period: { from, until: null } });
+    for (const from of ["2026-12-01", "2025-01-01"]) {
+      w.pages.set(lists.meetings("1", from), rows());
+      w.pages.set(lists.matters("1", from), rows());
+    }
+    w.pages.set(lists.seats("1"), rows());
+    const { follow } = await following(w, "ann", of("2026-12-01"), { until: "2026-12-22" });
+    const [held] = (await w.done("ann", follows, { which: "all", of: null, project: null, about: null, ...paged }))
+      .items;
+    assert.equal(held?.until?.day, "2026-12-22");
+    // The first of its lists is asked as its last day ends, in the team's zone.
+    w.clock.advance(Date.UTC(2026, 11, 23, 8, 0) - w.clock.now() - 30_000);
+    await w.done("ann", readFollowNow, { followed: follow });
+    await w.pass(MINUTE);
+    const again = await following(w, "ann", of("2025-01-01"));
+    assert.equal(again.follow, follow);
+    await w.wake();
+    await w.pass(2 * HOUR);
+    const made = await readings(w, follow);
+    assert.deepEqual(
+      made.map(({ whole, settled }) => [whole, settled !== null]),
+      [
+        [false, true],
+        [true, true],
+      ],
+    );
+    assert.ok(
+      w.asked.includes(lists.meetings("1", "2025-01-01")) && w.asked.includes(lists.matters("1", "2025-01-01")),
+    );
+    assert.ok(!w.asked.includes(lists.matters("1", "2026-12-01")), "what the first had left is not asked");
   },
 
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant

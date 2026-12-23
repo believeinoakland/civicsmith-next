@@ -436,13 +436,13 @@ type MarkedChange = {
 
 /** The looks that told of a change or a removal of a document, by what is followed that tells the reader of it itself,
  *  or that no follow of theirs does. */
-const toldAlready = (state: FollowingState, ctx: CallContext, look: Row, row: Row | null): boolean => {
-  if (row === null || !seesFollowed(state, ctx, row)) return false;
+const toldAlready = (state: FollowingState, ctx: CallContext, look: Row, row: Row): boolean => {
+  if (!seesFollowed(state, ctx, row)) return false;
   return isPolicy(row) ? policyTold(look) !== null : isToldTo(row, ctx.caller) && changeTold(row, look) !== null;
 };
 
 /** What changed in a marked document since: a newer copy, or how its source stands. A change that a follow or a policy
- *  tells the same member is left out, and so is a difference between two versions of a dataset. */
+ *  tells the same member is left out, and so is a difference between two versions of a dataset they see followed. */
 // canon:k96jgc — Following watches and captures, and never says what a change means
 function ofDocument(state: FollowingState, ctx: CallContext, document: string, since: number): readonly MarkedChange[] {
   const followedBy = rowBy(state);
@@ -451,7 +451,8 @@ function ofDocument(state: FollowingState, ctx: CallContext, document: string, s
   );
   const isKept = (look: Row): boolean => {
     const row = followedBy(String(look.followed));
-    return toldAlready(state, ctx, look, row) || (row?.kind === "dataset" && look.word === "changed");
+    if (row === null || !seesFollowed(state, ctx, row)) return false;
+    return toldAlready(state, ctx, look, row) || (row.kind === "dataset" && look.word === "changed");
   };
   const changes: MarkedChange[] = [];
   const newer = newerDocuments(state.given.capturing)(document as Id<string>) ?? [];

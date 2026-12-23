@@ -18,12 +18,14 @@ export async function readRows(read: ReadPart, window: number, key: string): Pro
   const start = head.trimStart();
   if (start === "" || NO_TEXT.test(start)) return null;
   if (start.startsWith("{") || start.startsWith("[")) {
-    const rows = await jsonRows(text);
-    if (rows !== null || !/^\[[^\]"{[]*\]/.test(start)) return rows;
+    const rows = await jsonRows(text, key);
+    if (rows !== "broken") return rows;
+    // A line may begin with a bracket and be no JSON, as a log's does with its time.
+    if (!/^\[[^\]"{[]*\]/.test(start)) return null;
   }
   if (start.startsWith("<"))
     return /^(?:<\?xml[^>]*>\s*|<!--[\s\S]*?-->\s*)*(?:<!doctype\s+html|<html|<table|<body|<head)/i.test(start)
       ? await tableRows(text)
-      : await xmlRows(text);
+      : await xmlRows(text, key);
   return await plainRows(text, head, isWhole, key);
 }
