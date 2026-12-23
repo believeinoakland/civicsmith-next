@@ -213,8 +213,11 @@ function isSignInFor(ways: readonly C.ConnectWay[], signIn: C.PlanSignIn | null)
 
 const DOORS = keyDoors.map(({ id }) => id);
 
-/** Which words an answer rests on: some of the provider's, pages that have none, or nothing read. */
-const RESTS_ON = { allowed: "words", ruled_out: "words", two_meanings: "words", silent: "pages", not_read: "nothing" };
+/** Which words an answer rests on: some of the provider's, pages that have none, or nothing read; or it may have some. */
+const RESTS_ON = {
+  ...{ allowed: "words", ruled_out: "words" },
+  ...{ two_meanings: "words", silent: "pages", not_read: "nothing", not_judged: "any" },
+} as const;
 
 /** What a plan says of unattended work for some of its ways. */
 // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
@@ -222,7 +225,9 @@ const unattendedBy = (spot: Spot): C.UnattendedBy => {
   const ways = itemsAt(field(spot, "ways")).map((way) => wordAt(way, WAYS));
   const answer = wordAt(field(spot, "answer"), ["allowed", "ruled_out", "not_clear"]);
   const because =
-    answer === "not_clear" ? wordAt(field(spot, "because"), ["two_meanings", "silent", "not_read"]) : null;
+    answer === "not_clear"
+      ? wordAt(field(spot, "because"), ["two_meanings", "silent", "not_read", "not_judged"])
+      : null;
   const read = field(spot, "words");
   const words = itemsAt(read).map((one) => ({
     text: nullOr(field(one, "text"), textAt),
@@ -233,7 +238,7 @@ const unattendedBy = (spot: Spot): C.UnattendedBy => {
   const isSo =
     rest === "nothing"
       ? words.length === 0
-      : words.length > 0 && words.every(({ text }) => (text === null) === (rest === "pages"));
+      : (words.length > 0 || rest === "any") && words.every(({ text }) => (text === null) === (rest === "pages"));
   if (!isSo) throw new Fault(read.at);
   return because === null
     ? { ways, answer: answer as "allowed" | "ruled_out", words }

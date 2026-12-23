@@ -9,7 +9,7 @@
 // reads. A refusal is a returned code. Nothing here carries a sentence that a member reads; what an AI is told is
 // written here, in plain language, to the AI.
 
-import type { ConnectionName, ProviderId } from "@civicsmith/fleet-keyholder";
+import type { ConnectionName, KeyDoorId, ProviderId } from "@civicsmith/fleet-keyholder";
 import type { Ask, ProgramId, SignInRef } from "@civicsmith/fleet-provider-programs";
 import type { AiPart, JsonValue, Message } from "@civicsmith/found-ai-gate";
 
@@ -169,7 +169,8 @@ export type Trouble =
  *  take the request's form, which is a fault of the adapter or its settings, and is no trouble of the account's. */
 export type Unread = Trouble | { readonly what: "too_long" | "form_refused" };
 
-/** One form in which AIs are asked, and nothing of how a call is paid for, sent or tried again. `settings` says whether
+/** One form in which AIs are asked, and nothing of how a call is paid for, sent or tried again. `name` is the form's own
+ *  where it is a `CallForm` of `fleet/keyholder`, by which a door says what it takes. `settings` says whether
  *  it can be asked under those settings; one that cannot is a list this release does not read. `write` always asks that
  *  nothing be kept with the provider, and offers no tool of the provider's own: what one of those brings was not
  *  fetched by the system. To a program that takes no model by name (`modelTaken`) it names none. `read` never throws,
@@ -200,8 +201,8 @@ export declare const ADAPTERS: readonly Adapter[];
 /** What an account presents for one call, as `slice/ai-accounts` answers it, and never a key or a provider's token:
  *  each is a reference, by which whatever keeps the secret adds it.
  *
- *  - `gateway`: the place of a key in the gateway's store. The worker calls the provider's own endpoint there, naming
- *    the place, asks that no credit of the gateway's pay and that no content be logged.
+ *  - `gateway`: the place of a key in the gateway's store. The worker calls the provider's own endpoint there, by the
+ *    door the call goes by (`AiAsked.door`), naming the place, asks that no credit of the gateway's pay and that no content be logged.
  *  - `keyholder`: a connection. `fleet/keyholder` adds the token.
  *  - `program`: a sign-in in the provider's own program. `fleet/keyholder` runs that program and alone can reach it, so
  *    the call goes to the keyholder.
@@ -240,12 +241,17 @@ export type Leave = {
   readonly mostWritten: number;
 };
 
-/** The AI a call goes to: the model, the adapter and its settings, its address where the adapter does not know it, and
- *  the opaque name of the member. */
+/** The AI a call goes to: the model, the adapter and its settings, its address where the adapter does not know it, the
+ *  door by which a key in the gateway's store is used (a row of `fleet/keyholder`'s `keyDoors`), and the opaque name of
+ *  the member. The door gives the call's path under the gateway, and the field that bounds its answer, by the form of
+ *  the adapter's name; where it names a header for the conversation, the worker sends one steady name for each run,
+ *  drawn at random. It is `null` wherever the gateway adds no key, and for a team's own AI, which has an address. */
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
 export type AiAsked = {
   readonly model: string;
   readonly adapter: { readonly name: string; readonly settings: JsonValue };
   readonly address: string | null;
+  readonly door: KeyDoorId | null;
   readonly endUser: string | null;
 };
 

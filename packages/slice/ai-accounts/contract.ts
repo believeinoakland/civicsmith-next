@@ -246,8 +246,9 @@ export type TermsRead = { readonly text: string | null; readonly page: string; r
  *
  *  - `allowed`, in the words given;
  *  - `ruled_out`, unambiguously, in the words given;
- *  - `not_clear`, because of `two_meanings` in the words given, or because the pages read are `silent` on it, or because
- *    the terms were `not_read`.
+ *  - `not_clear`, because of `two_meanings` in the words given; because the pages read are `silent` on it; because the
+ *    terms were `not_read`; or because they were `not_judged` by the standard that every other answer rests on, with any
+ *    words that were found.
  *
  *  Only `ruled_out` refuses anything (`UnattendedRuledOut`). What is not clear is told to the account's owner, with
  *  the reason and any words, where they switch such work on, and is theirs to judge. */
@@ -256,7 +257,7 @@ export type Unattended =
   | { readonly answer: "allowed" | "ruled_out"; readonly words: readonly TermsRead[] }
   | {
       readonly answer: "not_clear";
-      readonly because: "two_meanings" | "silent" | "not_read";
+      readonly because: "two_meanings" | "silent" | "not_read" | "not_judged";
       readonly words: readonly TermsRead[];
     };
 /** The same, of a plan connected in any of these ways. */

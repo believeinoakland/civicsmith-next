@@ -172,6 +172,8 @@ test("every plan says once for each of its ways whether it may do unattended wor
     { answer: "not_clear", because: "two_meanings", words },
     { answer: "not_clear", because: "silent", words: pages },
     { answer: "not_clear", because: "not_read", words: [] },
+    { answer: "not_clear", because: "not_judged", words },
+    { answer: "not_clear", because: "not_judged", words: [] },
   ]) {
     const given = { ways, unattended: [{ ways, ...right }] };
     assert.deepEqual(all(right), { ...withPlan(KEYS, given as never), unread: [] }, JSON.stringify(right));
@@ -184,6 +186,7 @@ test("every plan says once for each of its ways whether it may do unattended wor
     [{ answer: "not_clear", because: "silent", words }, "words"],
     [{ answer: "not_clear", because: "silent", words: [] }, "words"],
     [{ answer: "not_clear", because: "not_read", words }, "words"],
+    [{ answer: "not_clear", because: "not_judged", words: pages }, "words"],
     [{ answer: "not_clear", words }, "because"],
     [{ answer: "allowed" }, "words"],
     [{ answer: "allowed", words: [{ text, page }] }, "words[0].read"],

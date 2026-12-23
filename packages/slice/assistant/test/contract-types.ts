@@ -2,6 +2,7 @@
 // below that starts to compile fails the type-check, and so does one that must compile and stops to.
 
 import type {
+  AiAsked,
   Bound,
   CallTold,
   Desk,
@@ -15,7 +16,14 @@ import type { registerRunReader } from "@civicsmith/intake-capture";
 import type { registerMandateReader } from "@civicsmith/intake-fetch";
 import type { Op, registerAssistantGate } from "@civicsmith/kernel-ops";
 import type { Route } from "@civicsmith/kernel-work";
-import type { CallCredential, CallMade, Metered, OpeningFor, ProviderTrouble } from "@civicsmith/slice-ai-accounts";
+import type {
+  CallCredential,
+  CallMade,
+  Chosen,
+  Metered,
+  OpeningFor,
+  ProviderTrouble,
+} from "@civicsmith/slice-ai-accounts";
 import type { registerWorkProducts } from "@civicsmith/slice-bias";
 import type { registerTranslator } from "@civicsmith/slice-content";
 import type { registerMeasured } from "@civicsmith/slice-contradiction";
@@ -87,6 +95,7 @@ export type Passed = [
   Yes<Same<CallTold["ended"], CallMade["ended"]>>,
   Yes<Same<CallTold["charged"], CallMade["charged"]>>,
   Yes<Takes<Presents, Presented>>,
+  Yes<Same<AiAsked["door"], Chosen["door"]>>,
 ];
 
 type Contract = typeof import("../contract.ts");

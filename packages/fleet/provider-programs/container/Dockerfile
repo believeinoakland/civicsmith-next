@@ -6,7 +6,8 @@
 #   docker build --platform linux/amd64 -f container/Dockerfile --target image .
 #   docker build --platform linux/amd64 -f container/Dockerfile --target supplied --build-arg PROGRAM=muse \
 #     --build-context program=<a folder with the provider's own file, under the command's name> .
-# A program whose row names a release line of Node is given that one, by `--build-arg NODE=node24`.
+# A program whose package asks for a later Node than 22 is given it by `--build-arg NODE=node24`: DeepSeek Harness and
+# Kimi Code are. Its lockfile says so (`engines`); on the other it states no version, and its container is not used.
 # Bases are pinned by digest (each its linux/amd64 manifest) and packages by the hashes in `locks/`. A package's install
 # scripts are not run.
 ARG NODE=node22

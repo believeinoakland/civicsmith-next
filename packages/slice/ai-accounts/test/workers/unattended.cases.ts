@@ -26,16 +26,12 @@ const OWN: OwnerGiven = { kind: "own" };
 const TEAM: OwnerGiven = { kind: "team" };
 const SEATS = from<ListedPlan["plan"]>("teams-seats");
 
-/** What Kimi's page said of its Kimi Code plans on 22 December 2026. */
-const PAGE = "https://www.kimi.com/code/docs/en/kimi-code/community-guidelines.html";
+/** Words that rule it out. They are made up: no plan was judged to, when this was written. */
+const PAGE = "https://north.example.com/terms";
 const READ = from<Day>("2026-12-22");
 const WORDS = [
-  { text: "Kimi Code subscriptions are for personal interactive use only.", page: PAGE, read: READ },
-  {
-    text: "Using it for non-interactive purposes — such as scripted batch execution or data annotation pipelines — goes beyond normal use.",
-    page: PAGE,
-    read: READ,
-  },
+  { text: "No request may be sent while the subscriber is not present.", page: PAGE, read: READ },
+  { text: "Scheduled and background use is not permitted on this plan.", page: PAGE, read: READ },
 ];
 const RULED_OUT: Unattended = { answer: "ruled_out", words: WORDS };
 /** What OpenCode's terms said that day of its Go Teams keys, which may be read in two ways. */
@@ -53,7 +49,7 @@ const TWO_MEANINGS: Unattended = {
 const SILENT: Unattended = {
   answer: "not_clear",
   because: "silent",
-  words: [{ text: null, page: "https://north.example.com/terms", read: READ }],
+  words: [{ text: null, page: PAGE, read: READ }],
 };
 const DOOR = "kimi-code" as KeyDoorId;
 

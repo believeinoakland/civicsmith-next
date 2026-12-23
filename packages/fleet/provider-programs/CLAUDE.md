@@ -38,6 +38,7 @@ Two TypeScript projects: `tsconfig.json` holds the contract and `src/`, compiled
 - The only way out of a container is the keyholder's door (`programDoor`), whose entrypoint is given to the platform as it is. Never put other code between them, not even to look at an address.
 - `keeping.mts` looks at where a kept file lies, its size and when it was written. `Run.read` reads the working folder alone. Where something must be known of what a file holds, a program that is not ours tells it (`Run.holds`).
 - A code from a provider's page may be the token itself (Devin's is). It goes from the member's browser to the keyholder's form, and from there by `curl` into the program's input. A program may repeat it, so `typedBy` gives what it prints from then on to `cat`, before the code is typed.
+- A key given in place of a sign-in is a kept file (`KEY_FILE`), written by the program's user and put in the program's environment by a shell that becomes it (`Command.key`). So the host never reads a program's environment, not even to find its processes: `grep` answers which have its mark (`markedWith`). A program that keeps its sign-in in a database, or sealed to its machine, has its own command take it out, from one command of its to the next, in a `shell` line.
 - Run a provider's command, never its library: a command of ours that calls one is given the token. That is why Cursor's program is its CLI.
 - What a program writes goes with its home folder, its temporary files included. What it leaves in the machine's shared folders all the same is deleted by its user (`clearShared`).
 - The host takes no request without the key its container was started with, since the program beside it can reach its port.
@@ -47,9 +48,10 @@ Two TypeScript projects: `tsconfig.json` holds the contract and `src/`, compiled
 
 1. A row in `src/programs.ts`; its hosts in `src/reach.ts`; an adapter in `container/programs/`, named in `container/adapters.mts`. A plan whose provider's own words plainly rule this use out gets none (`wrnn3d`); where they leave a doubt, `words` quotes them.
 2. Its lockfile in `container/locks/`, where it is a package. A program its provider gives as a file has no version in its row: the deployment states it.
-3. Name in its adapter the files its sign-in is in, never a folder it also writes conversations to. Where its provider's host serves more than models, name the paths it was seen to call: GitHub's serves its remote tools and agents beside them, and OpenAI's the member's conversations.
-4. Run the unmodified program against a stand-in for its provider and **look at what it offers the model, and at what it says of an answer the provider cut at a length** (`whole` is null where it says nothing), at every new version: Grok Build, Vibe and Kilo each kept tools on under a switch that reads as if it turned them all off. `known` in its row says how far it was looked at.
-5. Its stand-in in `test/programs/stand-in.mjs`, printing what it was seen to print.
+3. How it connects: `signInEnds` where a person can sign in from another machine, and `takesKey` with the adapter's `keyName` where it runs by a key **that no model's address takes**; a key that one does belongs at a door (`keyDoors` of `fleet/keyholder`). Every program has one of the two at least.
+4. Name in its adapter the files its sign-in is in, never a folder it also writes conversations to. Where its provider's host serves more than models, name the paths it was seen to call: GitHub's serves its remote tools and agents beside them, and OpenAI's the member's conversations.
+5. Run the unmodified program against a stand-in for its provider and **look at what it offers the model, and at what it says of an answer the provider cut at a length** (`whole` is null where it says nothing), at every new version: Grok Build, Vibe and Kilo each kept tools on under a switch that reads as if it turned them all off, DeepSeek Harness offered a workflow tool beside those its rows name as tools, and Droid heeds no switch over the Agent Client Protocol. `known` in its row says how far it was looked at.
+6. Its stand-in in `test/programs/stand-in.mjs`, printing what it was seen to print.
 
 ## Deployment
 

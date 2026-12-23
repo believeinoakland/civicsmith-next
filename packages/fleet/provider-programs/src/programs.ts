@@ -12,8 +12,6 @@ export type Source = "npm" | "pypi" | "image" | "supplied";
 export interface ProgramRow extends ProgramFacts {
   readonly memoryMib: number;
   readonly source: Source;
-  /** The release line of Node the program needs, where it is not the one the program host was built on. */
-  readonly node?: 24;
   /** How long the program itself waits for the member, where that is less than `programLimits.signInMs`. */
   readonly signInMs?: number;
 }
@@ -433,7 +431,6 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     toolsOff: "none-offered",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
     words: [],
-    node: 24,
     memoryMib: 2048,
     source: "npm",
   },
@@ -470,7 +467,6 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     toolsOff: "none-offered",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
     words: [],
-    node: 24,
     memoryMib: 1024,
     source: "npm",
   },
@@ -596,7 +592,7 @@ export const askBytes = (ask: { readonly prompt: string; readonly instructions: 
   new TextEncoder().encode(ask.prompt).length + new TextEncoder().encode(ask.instructions).length;
 
 export const programCatalog: readonly ProgramFacts[] = rows.map(
-  ({ memoryMib: _m, source: _s, signInMs: _t, node: _n, ...facts }) => facts,
+  ({ memoryMib: _m, source: _s, signInMs: _t, ...facts }) => facts,
 );
 
 export const programLimits: ProgramLimits = {

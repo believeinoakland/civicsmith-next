@@ -26,6 +26,14 @@ const AMP_PATHS = [
   "/api/user-actor-credentials",
 ] as const;
 
+/** What Droid was seen to need of its provider's hosts to sign in and to answer. */
+const DROID_PATHS = [
+  "/api/cli/whoami",
+  "/api/feature-flags",
+  "/api/llm/",
+  "/api/organization/managed-settings",
+] as const;
+
 /** Every use of a program, and what its sign-in renews by, passes these hosts; its telemetry and its updates go
  *  elsewhere, and are not let out. */
 export const programReach: Readonly<Record<string, readonly ProgramReach[]>> = Object.freeze({
@@ -128,13 +136,14 @@ export const programReach: Readonly<Record<string, readonly ProgramReach[]>> = O
     { host: "token-plan-ams.xiaomimimo.com" },
     { host: "token-plan-sgp.xiaomimimo.com" },
   ],
-  // The hosts its network page names as needed for a run, and the host of its sign-in, which serves others' too.
+  // Its sign-in's host serves others' sign-ins too. Its provider's are those its network page names, which also keep the
+  // member's sessions, automations and connectors.
   droid: [
     { host: "api.workos.com", paths: ["/user_management/authorize/device", "/user_management/authenticate"] },
-    { host: "api.factory.ai" },
-    { host: "api.eu.factory.ai" },
-    { host: "prem.factory.ai" },
-    { host: "prem.eu.factory.ai" },
+    { host: "api.factory.ai", paths: DROID_PATHS },
+    { host: "api.eu.factory.ai", paths: DROID_PATHS },
+    { host: "prem.factory.ai", paths: DROID_PATHS },
+    { host: "prem.eu.factory.ai", paths: DROID_PATHS },
   ],
   oz: [
     { host: "app.warp.dev" },
