@@ -1318,9 +1318,13 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **447** [Four broad rules: what a test, a check, a measurement, a deployment and a walk must be worth, and when they are run](rulings/447.md). 23 December, Bob
 - **448** [Open notices are cleared in batches; a type check goes on resting on the code beneath](rulings/448.md). 23 December, Bob
 - **449** [No kept pass expires by its age; one is deleted only when no live version of its package has its fingerprint](rulings/449.md). 23 December, Bob
+- **450** [A device's key or a security key is advised for signing a case, never required; a passphrase stays allowed](rulings/450.md). 23 December, Bob
+- **451** [Acts that give someone access or can't be undone ask for the password again, and all administrators are told of the first](rulings/451.md). 23 December, Bob
+- **452** [Members are told what a browser add-on can do, and see and end each place they are signed in](rulings/452.md). 23 December, Bob
 - **453** [A new Civicsmith comes with no AI provider's program; whoever installs it ticks those the team wants](rulings/453.md). 23 December, Bob
 - **454** [One trial installation may be made in the account that holds the canon, and is removed afterward](rulings/454.md). 23 December, Bob
 - **455** [A screen in the browser may ask for an act by its name, held by a test](rulings/455.md). 23 December, Bob
+- **456** [A contract is one file with an outline, and has no set length](rulings/456.md). 23 December, a session's reading of Bob's words
 
 ### Leaning, not yet firm
 
