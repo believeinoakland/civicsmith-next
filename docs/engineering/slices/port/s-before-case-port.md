@@ -1,0 +1,66 @@
+# What a first signed case still needed below it
+
+23 December 2026, branch `claude/s-before-case`. Three changes; the second was already in the code.
+
+**The format of a case does not change:** no field, code or fixed word. What a stranger must do to compare a workbook's cells is now stated in full in the checker's specification, and one function decides it for the team and for the stranger. No case has been published, so none reads otherwise.
+
+## What was done
+
+1. **`intake/sources`: which member knows a source, and what shows a document genuine** (`c9t9tb`, `qbvmsv`, `dd0nv6`).
+   - `sayKnowsSource`: a member's own word on whether they know who a source is; their latest governs. `attributionOf` gives everybody's (`SourceTold.said`), so whoever prepares a case sees who has not said. In the team it is shown to that member alone (`Source.known`).
+   - `recordShownGenuine`, `shownGenuineStated`: the issuer, a public copy or something else, which one, how, and why the member says so; `null` takes it back. `attributionOf` gives it (`Attribution.genuine`) in the shape `slice/case-document` states it in; `isShownGenuine` tells only whether, to a call of any class.
+   - `attributionsChanged` tells of both. What shows a document genuine goes when the document is expunged, and an address in it is cut with a paid result's. Neither is exported nor purged. Two new tables; no table's shape changed.
+2. **`slice/inquiry` reads it.** Read as published, a withheld source's document shown to be genuine keeps its letter, is marked, and needs no member's word, as `slice/case-document`'s `chainFacts` has it.
+3. **A clean copy that is the file itself: nothing to build.** It landed with commit `66a86577`: `nothingToClean`, on a document and on a workbook; `original_carried` and `original_listed`; `slice/publication` carries such a copy; the specification says so. Its cases stand in `checks.test.ts`, `case-file.test.ts`, `publish.cases.ts` and the checker's fixture. OWED.md was behind.
+4. **`found/calc`'s `sameCell`.** (a) A cell of a field that is not of numbers, and a field's name, agree only as text, so `007` is not `7`. (b) A number is read with the marks of its field's locale, and one that two locales would read differently, with none stated, agrees only as its own text (`xn3q5q`).
+
+## Contract changes
+
+| Package | Item | Reason | Who uses it |
+|---|---|---|---|
+| `intake/sources` | new: `sayKnowsSource`, `ShownGenuine`, `GenuineStated`, `recordShownGenuine`, `shownGenuineStated`, `isShownGenuine` | 1 | inquiry (`isShownGenuine`) |
+| `intake/sources` | gained a field: `Source.known`, `SourceTold.said`, `Attribution.genuine` | 1 | no code yet; `slice/case-preparation` will |
+| `intake/sources` | words: `startSources`, `attributionsChanged`, `markPaidResult` | 1 | none is affected |
+| `slice/inquiry` | words: `LegReadingShown.sourceWithheld` marks a letter whether or not it was lowered | it said "was lowered", which was never so of an account | the screens |
+| `found/calc` | words: `CellSource`, `sameCell`; the types stand | 4 | `substrate/analysis`, `tool/case-checker` |
+
+`slice/publication` was not changed.
+
+## Tests
+
+Each changed package run once, all passing: `intake/sources` 116, `found/calc` 69, `slice/inquiry` 103, `tool/case-checker` 120. The packages that use a changed item type-check, and Biome is clean. `substrate/analysis` was not changed, so its tests, which compare workbooks' cells, are left to `ci`; they were read against the new rule and none asserts otherwise.
+
+- *Added:* `intake/sources` 3 cases (each member's word; what shows a document genuine; a source held by such a word alone), and 6 widened (every op's callers, unseen things, blank words, the feed, a document expunged, an address cut); `found/calc` 2; `slice/inquiry` 1.
+- *Changed:* in `found/calc`, two assertions gave a table's cell with no field, which the contract keeps for a field's name; they now name the field, and assert the same or more.
+- *Old tests:* a search of the old code found neither of the two facts kept, so nothing to port there. Of its comparison of cells one test bears (`bind.test.mjs`, R4): its rule stands and is proved here already; not ported.
+
+## Notices taken, to be closed with the pull request
+
+Each was read against the code; none asked for more than is there.
+
+- `intake/sources`, all 14: `ndpxp3vx5` `ns2vpqckp` `n6pqy0wf9` `ns89sew0x` `n8048vgfj` `n6rhkx92z` `nvfg0x0hw` `n0emtdzcf` `nt2mez8rq` `n1sbn37qz` `n4zeb8sx5` `nnpbyn2bx` `nqja0w9cv` `nzmf9wshn`.
+- `slice/case-document`, all 7: `nbhqqmg5a` `ns0gp3gpw` `nk7p67p3e` `ny4j9x9hg` `nzkrn62xr` `n0gpx3dwv` `ntmxfr2gm`.
+- `tool/case-checker`, all 12: `n0tp4nzx5` `n21x56xwj` `n5j5xyv8p` `n9vfp4vkc` `nc3a8dz0z` `nhaz0a6y4` `npc6ahvxk` `nr7kwsamw` `nv2j3q7z8` `nvkvgmpjc` `nw3b3v4ke` `nz5773vbc`.
+- `slice/inquiry` and `found/calc` have none open.
+
+## Decided here, each with its tradeoff
+
+1. **Only a member's own word says that they know a source;** nothing they recorded is read as it, not even a name they alone know. *Against:* one more thing to ask.
+2. **Who has said so is shown to no other member.** Whoever knows a source could be made to name them. *Against:* an owner learns whom to ask only while a case is prepared.
+3. **It asks for no words and moves no rung.** *Against:* the record can't say how the member knows them.
+4. **What shows a document genuine is of that document alone,** not of another copy, a file cut from it or a redacted copy. *Against:* it is said again for each.
+5. **Any member who may contribute and sees the document records it,** and nobody checks that it is independent, which only a reader can judge. *Against:* a wrong statement raises a letter until somebody takes it back.
+6. **It is never exported,** as nothing here is, since it would point to the documents that came in confidence. *Against:* a team's copy put back reads them at the lower letter until it is said again.
+7. **A workbook's cell of digits with at most a point is the number the file holds, whatever the locale.** So a German `1.050` read by a spreadsheet as 1.05 differs, though both look alike. *Against:* a cell of text that copies `1.050` from such a column is shown as differing.
+8. **A number read two ways, with no locale stated, no longer agrees by a guess,** `$1,050` typed as text included. *Against:* more cells differ until the column states its locale; a recipe already refuses them.
+9. **`substrate/analysis` keeps a comma-decimal column in the point form,** so text pasted from the source as `1.050,00` differs there, and the number 1050 agrees. *Against:* as 7.
+
+## Questions
+
+None for Bob, and none raised. Technical, for a fold: no entry says that who knows a source is shown to that member and the case alone (decision 2). *Recommend:* a rule beside `zy2aav`, and links from `c9t9tb` and `qbvmsv` to `intake/sources`.
+
+## Owed by others
+
+- **`slice/case-preparation`:** `knowsSource` from `SourceTold.said` for each member who vouches; a want for one who hasn't said, met by `sayKnowsSource`; `genuine` from `Attribution.genuine`, still read by the owner (`OnlyAReader`, `shown_genuine`).
+- **`intake/sources`:** `attributionOf` for a member who is away stays refused (OWED.md).
+- **The screens:** both acts; that what shows a document genuine is published as written.
