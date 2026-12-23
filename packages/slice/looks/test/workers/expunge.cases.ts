@@ -14,6 +14,7 @@ import {
   shareLead,
   subjectsLooked,
   type WordsItem,
+  wordsExpungedUnderHold,
 } from "../../contract.ts";
 import {
   absent,
@@ -24,11 +25,14 @@ import {
   digest,
   expungings,
   id,
+  instant,
   logged,
+  OPENED,
   OTHER,
   present,
   purgeDocument,
   refusedWith,
+  searched,
   show,
   TIPS,
   value,
@@ -282,6 +286,63 @@ export const Cases = casesObject({
       ["look_words", { look: other }, true],
       ["look_words", { look }, true],
     ]);
+  },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "each act that goes on under a hold, or where none can be asked about, is told of once, without what it was of":
+    async (s) => {
+      let stands: boolean | null = false;
+      const w = await sweeping(s, async () => stands);
+      const [held, kept] = [capture(w, "minutes"), capture(w, "agenda")];
+      const [look, other] = [described(w, held), described(w, kept)];
+      const lead = await sharedLead(w);
+      value(await wipe(w, { look }));
+      stands = true;
+      refusedWith(await wipe(w, { look: other }, CONFIDENTIAL), "hold_in_place");
+      value(await wipe(w, { purged: held.document }));
+      assert.deepEqual(wordsExpungedUnderHold(w.looks, null, 10), { expunged: [], next: null }, "nothing went");
+      value(await wipe(w, { lead }));
+      stands = null;
+      value(await wipe(w, { look: other }, { ground: "court_order", order: "RG26-1" }, "bo"));
+      const at = instant(OPENED);
+      const { expunged, next } = wordsExpungedUnderHold(w.looks, null, 10);
+      assert.deepEqual(
+        expunged.map(({ position: _, ...told }) => told),
+        [
+          { ground: "unlawful_to_hold", by: "ann", at, hold: "in_place" },
+          { ground: "court_order", by: "bo", at, hold: "unknown" },
+        ],
+      );
+      const [one] = wordsExpungedUnderHold(w.looks, null, 1).expunged;
+      assert.equal(wordsExpungedUnderHold(w.looks, one?.position ?? null, 10).expunged.length, 1);
+      assert.deepEqual(wordsExpungedUnderHold(w.looks, next, 10), { expunged: [], next });
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "words expunged by naming something purged, whose answer says nothing, are told of once where a hold stands": async (
+    s,
+  ) => {
+    let stands = false;
+    const w = await sweeping(s, async () => stands);
+    const held = capture(w, "minutes");
+    const look = described(w, held);
+    await purgeDocument(w, held);
+    stands = true;
+    value(await wipe(w, { purged: held.document }, CONFIDENTIAL));
+    assert.deepEqual(wordsExpungedUnderHold(w.looks, null, 10).expunged, [], "the hold kept them");
+    for (const _again of [1, 2]) value(await wipe(w, { purged: held.document }));
+    assert.equal(wordsOf(w, look), null);
+    assert.deepEqual(
+      wordsExpungedUnderHold(w.looks, null, 10).expunged.map(({ position: _, ...told }) => told),
+      [{ ground: "unlawful_to_hold", by: "ann", at: instant(OPENED), hold: "in_place" }],
+    );
+  },
+
+  // canon:arfq6z — What each level's looks record
+  "a run's search of the open web keeps no words to expunge": async (s) => {
+    const w = await world(s);
+    show(w, "run RUN-1", "ann");
+    refusedWith(await wipe(w, { look: logged(w, searched(w), "run1") }), "nothing_to_expunge");
   },
 
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

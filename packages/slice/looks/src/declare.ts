@@ -66,7 +66,6 @@ export const ACT_AUTHORITY_KINDS: readonly C.ActAuthorityKind[] = Object.freeze(
   "follow",
   "request",
   "step",
-  "ratification",
   "objective",
 ]);
 

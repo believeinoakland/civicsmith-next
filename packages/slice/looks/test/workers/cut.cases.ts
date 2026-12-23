@@ -16,6 +16,7 @@ import {
   recordLeadLook,
   registerFrontierSource,
   registerRepairReader,
+  type SubjectSeen,
   shareLead,
   subjectsLooked,
 } from "../../contract.ts";
@@ -128,7 +129,13 @@ export const Cases = casesObject({
           },
         }),
       );
-    value(registerRepairReader(w.looks, "documents", (_ctx, subjects) => subjects.map(() => code("newer_reader"))));
+    const weighed: SubjectSeen[] = [];
+    value(
+      registerRepairReader(w.looks, "documents", (_ctx, subjects) => {
+        weighed.push(...subjects);
+        return subjects.map(() => code("newer_reader"));
+      }),
+    );
     const look = (text: string) => {
       w.clock.advance(MINUTE);
       return logged(w, absent(w, { subject: address(text) }));
@@ -154,6 +161,7 @@ export const Cases = casesObject({
     );
     assert.equal(page.tally?.looked_absent, 4);
     assert.equal(asked.length, 3 * 2, "no channel is asked of what names no page");
+    assert.deepEqual(weighed, [address(PAID), address(KEPT)], "nor is what could be read better");
     const [stands] = subjectsLooked(w.looks, w.ctx.ann, "documents", [
       { subject: address(KEPT), entered: null, trace: "none" },
     ]);

@@ -10,23 +10,21 @@ The kernel, the substrate, the foundations and intake are built, but for `fleet/
 
 ## Running
 
-None.
+- `claude/s-content`: the code of `slice/content`. A team reads no document until both content and `slice/find` register with acquisition.
+- `claude/s-looks-search`, then `claude/s-capture-rebuild`: `slice/looks` takes a run's look at the open web with no words (383), for which every search of the assistant waits; and `intake/capture` makes its own tables again, before which no team's copy can be put back.
+
+The arguments of both: `content-looks-capture.json` in `../engineering/slices/workflows/`.
 
 ## Queued, in this order (Bob may change it)
 
-At the start, one small thing: the §6 text of `intake/acquisition`, at the end of [`acquisition-port.md`](../engineering/slices/port/acquisition-port.md). Send its path to the discussion session, then record it with the number it gives (next free: 392).
-
-1. The code of `slice/content`: `acquisition-content.json` in `../engineering/slices/workflows/`, its **second unit alone** (the first has merged). The branch `claude/s-content` was never pushed. The package has 15 open notices. A team reads no document until both content and `slice/find` register with acquisition.
-2. `s-looks-search`: `slice/looks` takes a run's look at the open web with no words (383). Every search of the assistant waits for it.
-3. `s-capture-rebuild`: `intake/capture` makes its own tables again. No team's copy can be put back before.
-4. The code of `slice/inquiry`, `operations` and `find`, then `following` and `standing`.
-5. Before the code of filings and action: the starter templates in `found/jurisdictions`. Before the assistant's: `s-ai-accounts4`. Before the first case is signed: `s-sources2` and `s-before-first-case`. [`OWED.md`](../engineering/slices/port/OWED.md) says what each is, and what is still to decide or assign.
-6. Then `steps`, `contradiction`, `case-drafts`, `import`, `docket`, `understanding`, `registers`, `projects`, `case-preparation`, `case-signing`, `determinations`, `action`, `filings`, `escalation`, `plans`, and `assistant` with `fleet/agent`. Each one's notes in `contracts/` say what comes first.
-7. What nobody holds: the composition root, `edge`, the screens, the installer.
+1. The code of `slice/inquiry`, `operations` and `find`, then `following` and `standing`.
+2. Before the code of filings and action: the starter templates in `found/jurisdictions`, offered with a label until a lawyer has reviewed them (393). Before the assistant's: `s-ai-accounts4`. Before the first case is signed: `s-sources2` and `s-before-first-case`. [`OWED.md`](../engineering/slices/port/OWED.md) says what each is, and what is still to decide or assign.
+3. Then `steps`, `contradiction`, `case-drafts`, `import`, `docket`, `understanding`, `registers`, `projects`, `case-preparation`, `case-signing`, `determinations`, `action`, `filings`, `escalation`, `plans`, and `assistant` with `fleet/agent`. Each one's notes in `contracts/` say what comes first.
+4. What nobody holds: the composition root, `edge`, the screens, the installer.
 
 ## Blocked or held
 
-- **For Bob, in the viewer:** `qqfsqahk1` (who writes and reviews the starter letters), `qbw1qkf89` (offering "if this finding holds") and `q7sc8b04e` (web searches with words from confidential material). The porting session raised them, so it records the answers. Read `canon questions` for the current list. He is away for an extended time: a question holds up only what depends on it.
+- **For Bob, in the viewer:** none that holds up a unit. Read `canon questions` for the current list. He is away for an extended time: a question holds up only what depends on it.
 - **Before StepFun's, Xiaomi's and Warp's programs, or a key for Cursor, are offered:** they are run against the stand-in. The first three's download hosts are blocked in our environment (`OWED.md`).
 - **Fetch no search engine's results page** (382).
 - **Publishing at a set time** stays in signing's contract; its code waits until after the beta (82).
@@ -50,5 +48,5 @@ At the start, one small thing: the §6 text of `intake/acquisition`, at the end 
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How to run units, with lessons | [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
 | The old repository | the porting skill |
-| The discussion session's brief | [`DISCUSSION.md`](DISCUSSION.md). It is Arch #8 (`session_018Bhcedg8znZ2oG2B8DqMxN`), after Arch #7 (`session_018BhcedRPjCEk2cRNvpdqdT`); it gives out §6 numbers (next free: 392) |
+| The discussion session's brief | [`DISCUSSION.md`](DISCUSSION.md). It is Arch #8 (`session_018Bhcedg8znZ2oG2B8DqMxN`), after Arch #7 (`session_018BhcedRPjCEk2cRNvpdqdT`); it gives out §6 numbers (next free: 396) |
 | The prompt for your successor | [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md) |

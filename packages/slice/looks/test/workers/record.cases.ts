@@ -37,6 +37,7 @@ import {
   purged,
   refusedWith,
   SECOND,
+  searched,
   show,
   TIPS,
   value,
@@ -216,6 +217,87 @@ export const Cases = casesObject({
     const look = value(readLook(w.looks, w.ctx.scheduler, answer.look));
     assert.deepEqual([look.state, look.condition], ["looked_indeterminate", "nothing_named"]);
   },
+
+  // canon:arfq6z — What each level's looks record
+  "a run's search of the open web is kept with its engine and how it came out, and no words given beside them": async (
+    s,
+  ) => {
+    const w = await world(s);
+    show(w, "run RUN-1", "ann");
+    const withWords = { kind: "web_search", engine: null, words: "towing contract" } as unknown as LookGiven["subject"];
+    const refused = { state: "looked_indeterminate", condition: code("search_refused") } as const;
+    const came = [
+      logged(w, searched(w, { state: "partial" }), "run1"),
+      logged(w, searched(w), "run1"),
+      logged(w, searched(w, { subject: withWords, ...refused }), "run1"),
+    ];
+    const exa = { kind: "web_search", engine: "exa" };
+    assert.deepEqual(
+      came.map((look) => {
+        const { at, subject, state, condition, result } = value(readLook(w.looks, w.ctx.ann, look));
+        return [at, subject, state, condition, result];
+      }),
+      [
+        [instant(OPENED), exa, "partial", null, null],
+        [instant(OPENED), exa, "looked_absent", null, null],
+        [instant(OPENED), { kind: "web_search", engine: null }, "looked_indeterminate", "search_refused", null],
+      ],
+    );
+  },
+
+  // canon:arfq6z — What each level's looks record
+  // canon:q6he54 — An absence is never generalized without an authority for the generalization
+  "a run's searches of the open web are never one subject: each writes a row, and none answers another": async (s) => {
+    const w = await world(s);
+    const sought = [logged(w, searched(w), "run1"), logged(w, searched(w), "run1")];
+    w.clock.advance(MINUTE);
+    sought.push(logged(w, searched(w, { state: "partial" }), "run1"));
+    logged(w, searched(w, { at: instant(OPENED) }), "run1");
+    assert.equal(new Set(sought).size, 3);
+    assert.deepEqual(answered(w), []);
+  },
+
+  // canon:arfq6z — What each level's looks record
+  // canon:d7c9f2 — The observation log records where a search went, and is never a transcript
+  "what a run looked for in words is refused at every level, and so is a search of the open web that says too much":
+    async (s) => {
+      const w = await world(s);
+      const subject = { kind: "described", words: "the towing contract" } as const;
+      for (const level of ["internet", "documents", "content", "meaning"] as const)
+        for (const who of ["run1", "scheduler"] as const)
+          refusedWith(append(w, absent(w, { level, authority: RUN, subject }), who), "run_words", level);
+      const held = capture(w, "minutes");
+      const reference = { kind: "reference", reference: "the towing contract", document: held.document } as const;
+      for (const who of ["run1", "scheduler"] as const)
+        refusedWith(
+          append(w, absent(w, { level: "internet", authority: RUN, subject: reference }), who),
+          "run_words",
+          "a reference",
+        );
+      value(append(w, absent(w, { level: "meaning", authority: RUN, subject: reference }), "run1"));
+      const result = { kind: "capture", capture: held.capture } as const;
+      const table: readonly [string, Partial<LookGiven>, LookRefused][] = [
+        ["another level", { level: "documents" }, "look_malformed"],
+        ["a result", { state: "partial", result }, "look_malformed"],
+        ["a change", { state: "partial", change: "first" }, "look_malformed"],
+        ["an engine in words", { subject: { kind: "web_search", engine: code("the towing one") } }, "look_malformed"],
+        [
+          "an engine in words joined by dots",
+          { subject: { kind: "web_search", engine: code("a.b") } },
+          "look_malformed",
+        ],
+        ["a bound", { bound: { bound: code("results"), limit: 10 } }, "look_malformed"],
+        ["a detail", { detail: { code: code("searched"), values: {} } }, "look_malformed"],
+        ["no engine said", { subject: { kind: "web_search" } as LookGiven["subject"] }, "look_malformed"],
+        ["present", { state: "present" }, "present_unnamed"],
+        ["refused, as nothing found", { condition: code("search_refused") }, "condition_misread"],
+        ["refused, as found", { state: "partial", condition: code("search_refused") }, "condition_misread"],
+        ["failed, without why", { state: "looked_indeterminate" }, "condition_misread"],
+      ];
+      for (const [label, given, refused] of table) refusedWith(append(w, searched(w, given), "run1"), refused, label);
+      refusedWith(append(w, searched(w, { authority: { kind: "step", act: id("STP-1") } }), "ann"), "run_owed");
+      refusedWith(append(w, searched(w), "ann"), "run_not_theirs");
+    },
 
   // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
   // canon:4wqggq — A captured page that is only an application shell is "looked, indeterminate", never present

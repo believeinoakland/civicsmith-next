@@ -23,6 +23,7 @@ import {
   recordLeadLook,
   registerFrontierSource,
   registerRepairReader,
+  type SubjectSeen,
   shareLead,
   TALLY_MAX,
 } from "../../contract.ts";
@@ -42,6 +43,7 @@ import {
   OPENED,
   present,
   refusedWith,
+  searched,
   show,
   TIPS,
   value,
@@ -463,13 +465,8 @@ export const Cases = casesObject({
       value(await ask(w, "ann", recordLeadLook, say));
       w.clock.advance(MINUTE);
       const onLead = written(await ask(w, "ann", recordLeadLook, { ...say, state: "looked_indeterminate" })).look.id;
-      const search = { kind: "described", words: "towing contract 2024" } as const;
       const level = "internet" as const;
-      const run = logged(
-        w,
-        absent(w, { level, subject: search, authority: { kind: "run", act: id("RUN-1") } }),
-        "run1",
-      );
+      const run = logged(w, searched(w), "run1");
       w.clock.advance(MINUTE);
       const failed = { kind: "capture", document: null, project: TIPS } as const;
       const attempt = logged(w, absent(w, { level, subject: at(1), authority: failed }), "ann");
@@ -528,7 +525,61 @@ export const Cases = casesObject({
       assert.notEqual(await pages("ann"), ann);
     },
 
-  "a described subject whose words are gone stands alone, and no channel is asked about it": async (s) => {
+  // canon:arfq6z — What each level's looks record
+  // canon:dwbk5b — At the internet level the frontier reads looks on a lead, a run's searches and capture attempts, each only to a viewer who may see why it was made
+  "each of a run's searches of the open web stands alone, no reader is asked about it, and it is never one to make again":
+    async (s) => {
+      const w = await world(s);
+      show(w, "run RUN-1", "ann");
+      const asked: (readonly LookSubject[])[] = [];
+      value(
+        registerFrontierSource(w.looks, "internet", "proposal", {
+          ...source([]),
+          known: (_ctx, subjects) => {
+            asked.push(subjects);
+            return { ok: true, value: subjects.map(() => null) };
+          },
+        }),
+      );
+      const weighed: SubjectSeen[] = [];
+      value(
+        registerRepairReader(w.looks, "internet", (_ctx, subjects) => {
+          weighed.push(...subjects);
+          return subjects.map(() => code("newer_reader"));
+        }),
+      );
+      const first = logged(w, searched(w), "run1");
+      const second = logged(w, searched(w, { state: "partial" }), "run1");
+      const page = value(await read(w, "ann", { level: "internet" }));
+      assert.deepEqual(latest(page), [second, first]);
+      assert.deepEqual(
+        lookedOf(page).map((one) => [one.candidate, one.repair, one.known]),
+        [1, 2].map(() => [false, null, []]),
+      );
+      assert.ok(asked.every((subjects) => subjects.length === 0));
+      assert.deepEqual(weighed, []);
+      // Among them, what the reader answers of an address stays that address's.
+      const address = logged(
+        w,
+        absent(w, { level: "internet", subject: at(1), authority: { kind: "run", act: id("RUN-1") } }),
+        "run1",
+      );
+      const third = logged(w, searched(w), "run1");
+      const mixed = value(await read(w, "ann", { level: "internet" }));
+      assert.deepEqual(
+        lookedOf(mixed).map((one) => [one.latest.id, one.repair]),
+        [
+          [third, null],
+          [address, "newer_reader"],
+          [second, null],
+          [first, null],
+        ],
+      );
+      assert.deepEqual(weighed, [at(1)]);
+      assert.deepEqual(latest(value(await read(w, "ann", { level: "internet", part: "candidates" }))), [address]);
+    },
+
+  "a described subject whose words are gone stands alone, and no reader is asked about it": async (s) => {
     const w = await world(s);
     show(w, "sweep SWP-1", "ann");
     const asked: (readonly LookSubject[])[] = [];
@@ -541,13 +592,20 @@ export const Cases = casesObject({
         },
       }),
     );
+    const weighed: (readonly SubjectSeen[])[] = [];
+    value(
+      registerRepairReader(w.looks, "documents", (_ctx, subjects) => {
+        weighed.push(subjects);
+        return subjects.map(() => null);
+      }),
+    );
     const search: LookSubject = { kind: "described", words: "the towing contract" };
     const [first, second] = [logged(w, absent(w, { subject: search })), logged(w, absent(w, { subject: search }))];
     assert.deepEqual(latest(value(await read(w, "ann"))), [second]);
     value(await ask(w, "ann", expungeWords, { item: { look: second }, ground: { ground: "unlawful_to_hold" } }));
     const page = value(await read(w, "ann"));
     assert.deepEqual([latest(page), page.tally?.looked_absent], [[second, first], 2]);
-    assert.deepEqual(asked.at(-1), [search]);
+    assert.deepEqual([asked.at(-1), weighed.at(-1)], [[search], [search]]);
   },
 
   "a level, a part or a position that is none is refused": async (s) => {

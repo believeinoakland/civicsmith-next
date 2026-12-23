@@ -469,6 +469,15 @@ export const absent = (w: World, given: Partial<LookGiven> = {}): LookGiven => (
 export const present = (w: World, held: Captured, given: Partial<LookGiven> = {}): LookGiven =>
   absent(w, { state: "present", result: { kind: "capture", capture: held.capture }, ...given });
 
+/** A search of the open web made now by run 1, by an engine, that gave nothing. */
+export const searched = (w: World, given: Partial<LookGiven> = {}): LookGiven =>
+  absent(w, {
+    level: "internet",
+    authority: { kind: "run", act: id("RUN-1") },
+    subject: { kind: "web_search", engine: code("exa") },
+    ...given,
+  });
+
 /** Records a look in a transaction of intake's, by the scheduler unless said otherwise. */
 export const append = (
   w: World,

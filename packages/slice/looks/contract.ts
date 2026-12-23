@@ -59,6 +59,7 @@ import {
   shareLead as shareLeadImpl,
   TALLY_MAX as TALLY_MAXImpl,
 } from "./src/declare.ts";
+import { wordsExpungedUnderHold as wordsExpungedUnderHoldImpl } from "./src/expunge.ts";
 import {
   answeredAfter as answeredAfterImpl,
   appendLook as appendLookImpl,
@@ -90,7 +91,9 @@ import { startLooks as startLooksImpl } from "./src/start.ts";
  *  same rows stand a second time, from the moment it is first shared, in one table that is; so a private lead leaves
  *  with no export, and nothing exported tells that one is held. Neither the last position of the feed of answered looks
  *  is exported, nor when looks was first started here until a row that is exported is written: starting looks leaves
- *  every table that is exported empty, so that a team's copy can be put back. Everything else is exported. */
+ *  every table that is exported empty, so that a team's copy can be put back; nor what `wordsExpungedUnderHold` tells.
+ *  Everything else is exported. No table holds the words a run searched with: the log refuses a look that gives them as
+ *  words (`run_words`), and whoever gives one promises that nothing else of it carries them (`WebSearchSubject`). */
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 // canon:j617gs — The record and the observation log are separate, with different lifetimes
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
@@ -176,7 +179,8 @@ export const startLooks: (
 
 /** What a look found of its subject. `present`: it is there. `partial`: part of it was got. `looked_absent`: the look
  *  was made and it is not there, at the look's level and for its subject alone. `looked_indeterminate`: the look was
- *  made and could not tell. A subject nobody looked at has no state: that is read (`MissingLook`), never recorded. */
+ *  tried and could not tell, one that our own pacing held back, or that met what kept it from being made, included. A
+ *  subject nobody tried to look at has no state: that is read (`MissingLook`), never recorded. */
 // canon:rrzspw — "Never looked" is never stored; it is read
 // canon:q6he54 — An absence is never generalized without an authority for the generalization
 export type LookState = "present" | "partial" | "looked_absent" | "looked_indeterminate";
@@ -186,10 +190,9 @@ export const LOOK_STATES: readonly LookState[] = LOOK_STATESImpl;
 
 /** The kinds of authority whose id names an act another package keeps, so that who may see it is that package's to say
  *  (`registerAuthority`): an assistant's `run`; a `sweep` in force; a `watch` of an address; something `follow`ed; a
- *  member's named `request`; a `step`, on questions, in a project or for the team; a `ratification`; a project's
- *  `objective`. */
+ *  member's named `request`; a `step`, on questions, in a project or for the team; a project's `objective`. */
 // canon:7senfn — Authority, for a look
-export type ActAuthorityKind = "run" | "sweep" | "watch" | "follow" | "request" | "step" | "ratification" | "objective";
+export type ActAuthorityKind = "run" | "sweep" | "watch" | "follow" | "request" | "step" | "objective";
 
 /** The kinds, in the order above. */
 // canon:7senfn — Authority, for a look
@@ -245,8 +248,8 @@ export type ReferenceSubject = {
 };
 /** A registered entity. */
 export type EntitySubject = { readonly kind: "entity"; readonly entity: Id<string> };
-/** Something with no other name than the words it was looked for in, such as a run's search of the open internet: at
- *  most `LOOK_WORDS_MAX` characters. */
+/** Something with no other name than the words it was looked for in, such as what a member's step looked for: at most
+ *  `LOOK_WORDS_MAX` characters. Never what a run looked for (`run_words`). */
 export type DescribedSubject = { readonly kind: "described"; readonly words: string };
 
 /** What was looked for, one thing: never an area, a path or a site, so an absence says nothing of any other subject.
@@ -254,6 +257,27 @@ export type DescribedSubject = { readonly kind: "described"; readonly words: str
 // canon:q6he54 — An absence is never generalized without an authority for the generalization
 export type LookSubject =
   AddressSubject | CaptureSubject | PassageSubject | ReferenceSubject | EntitySubject | DescribedSubject;
+
+/** The open web, as one search of a run's went over it: by which engine, by the code its owner has for it, or `null`
+ *  where that is not known, as of an AI's own search whose provider does not say. The code is lower-case words of
+ *  `[a-z0-9]` joined by underscores. The look that has it says when the search was made and how it came out: `partial`
+ *  where it gave results, which the look does not name; `looked_absent` where it gave none; `looked_indeterminate`,
+ *  and only then with a condition, which says why, where it was refused or, though the run tried it, could not be made,
+ *  as where its engine was not set up.
+ *
+ *  It holds no words of the search. The log takes no result, change, bound or detail with it. That the engine and the
+ *  condition are codes from closed lists, and never words of the search put as one, is the promise of whoever gives
+ *  the look, since the log cannot tell; so is it that a run's search is always given as this subject, and never as a
+ *  look at an address or another thing whose name carries the search's words, such as the address of an engine's page
+ *  of results. A member who wants a search on the record with its words states it as a lead and records a look on it
+ *  (`recordLead`, `recordLeadLook`).
+ *
+ *  Nothing says what two such searches were for, so no two are ever at one subject, those of one run by one engine
+ *  included: each is a row of its own, is a revisit of none, and neither answers another look nor is answered by one;
+ *  nobody can ask how such a subject stands. */
+// canon:arfq6z — What each level's looks record
+// canon:q6he54 — An absence is never generalized without an authority for the generalization
+export type WebSearchSubject = { readonly kind: "web_search"; readonly engine: ForeignCode | null };
 
 /** An address that was cut back since the look (`cutLookAddress`): the shorter one, which says where the look was made
  *  and names no one page. `was` is an opaque mark that every look at the same longer address cut in one act carries, and
@@ -264,12 +288,13 @@ export type LookSubject =
 export type CutAddress = { readonly kind: "cut_address"; readonly address: string; readonly was: string };
 
 /** A subject as it is read: an address cut back since; a described one with its words, `null` once they are expunged; a reference, whose own text
- *  is its document's words, likewise; a lead, with its author's own words, likewise; and, for a row that sums up a run,
- *  the run. */
+ *  is its document's words, likewise; a run's search of the open web, which never had any; a lead, with its author's
+ *  own words, likewise expunged; and, for a row that sums up a run, the run. */
 // canon:arfq6z — What each level's looks record
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export type SubjectSeen =
   | Exclude<LookSubject, DescribedSubject | ReferenceSubject>
+  | WebSearchSubject
   | CutAddress
   | { readonly kind: "reference"; readonly reference: string | null; readonly document: Id<string> }
   | { readonly kind: "described"; readonly words: string | null }
@@ -350,7 +375,7 @@ export type LookGiven = {
   readonly at: Instant;
   readonly level: SearchLevel;
   readonly authority: Exclude<LookAuthority, UnderLead>;
-  readonly subject: LookSubject;
+  readonly subject: LookSubject | WebSearchSubject;
   readonly state: LookState;
   readonly governed: boolean;
   readonly condition: LookCondition | null;
@@ -441,20 +466,27 @@ export type LookRefused =
    *  no document, a bound that is
    *  not a positive number, an instant later than now; a condition's or a bound's code, or a detail's code, text or
    *  value's name, that is not 1 to 100 characters of `a-z`, `0-9`, `_`, `-`, `.` and `:` (a value's name may hold
-   *  capitals); or the condition is `nothing_named`, which only the log
-   *  sets. */
+   *  capitals); the condition is `nothing_named`, which only the log
+   *  sets; or a search of the open web is at another level than the internet's, names its engine by what is no code of
+   *  an engine's (`WebSearchSubject`), or gives a result, a change, a bound or a detail. */
   | "look_malformed"
   /** The look names no authority, or one with a blank id. */
   // canon:7mz2pk — An absence with no authority behind it is not recordable
   | "authority_unnamed"
   /** The assistant made the look and it is under another authority than a run, or under a run other than the one the
-   *  call is for. */
+   *  call is for; or the look is a search of the open web and is under another authority than a run, whoever made it. */
   // canon:xsbbax — A machine's look for a run is recorded under the run, and its "present" with nothing named is indeterminate
   | "run_owed"
   /** The look is under a run, and neither the assistant made it nor the scheduler, which makes what a run asked for
    *  once pacing allows. */
   // canon:x2ecqv — A member's own search, view or read is not an observation
   | "run_not_theirs"
+  /** The look is under a run, and its subject is described in words, or is a reference and the look is at the internet's
+   *  level: the words a run looked for something in are never kept. A search of the open web is given as
+   *  `WebSearchSubject`. */
+  // canon:arfq6z — What each level's looks record
+  // canon:d7c9f2 — The observation log records where a search went, and is never a transcript
+  | "run_words"
   /** Our own pacing held the look back, and it is given as present or absent. */
   // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
   | "governed_definite"
@@ -464,20 +496,23 @@ export type LookRefused =
   // canon:k02as2 — A shell's match never reads "unchanged"
   | "shell_misread"
   /** The condition says the look could not tell and the look claims that it could: `source_unreachable` or `no_reader`
-   *  on any state but indeterminate, or `text_undetermined` on present or absent. */
+   *  on any state but indeterminate, or `text_undetermined` on present or absent. Or the look is a search of the open
+   *  web, and has a condition on any state but indeterminate, or none on that one. */
   // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
   // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
   | "condition_misread"
   /** The state and the change disagree: `gone` on any state but absent, or another change on absent. */
   | "change_misread"
-  /** The look is given as present and names nothing it found, and it is not the assistant's. */
+  /** The look is given as present and names nothing it found, and it is not the assistant's, or is a search of the open
+   *  web, whoever made it. */
   // canon:m8ym60 — A look recorded as present names what it found, or is refused
   | "present_unnamed"
   /** The look is given as absent and names something found. */
   | "absent_named";
 
 /** The look was recorded as a row: its id and the state recorded, which is `looked_indeterminate`, with the condition
- *  `nothing_named`, where the assistant gave it as present and named nothing. */
+ *  `nothing_named`, where the assistant gave it as present and named nothing. A search of the open web given so is
+ *  refused instead (`present_unnamed`). */
 // canon:xsbbax — A machine's look for a run is recorded under the run, and its "present" with nothing named is indeterminate
 export type LookLogged = { readonly logged: "row"; readonly look: LookId; readonly state: LookState };
 /** The look was a routine revisit: no row was written; the count of revisits and the last-seen instant moved. */
@@ -492,9 +527,10 @@ export type LookCounted = { readonly logged: "counted"; readonly lastSeen: Insta
  *  always do. The last look is judged among those that name nothing the new one does not, and a capture is the same
  *  thing only while a document that was its home then is its home still: a revisit is then told of to everyone who sees
  *  the row it is counted on, and nobody is told, by a new row, that the bytes gained or lost a home they may not see.
- *  Someone who sees only a home gained since is not told of the revisit. A look never taken is not
- *  given. Whether what it names is held is not asked: a look naming a document the record does not hold is recorded and
- *  seen by no one. A look under a run is taken after the run was summed up too, since what a run asked for may be done
+ *  Someone who sees only a home gained since is not told of the revisit. A search of the open web always writes a row
+ *  of its own (`WebSearchSubject`). A look that was never tried is not given; one tried that could not be made is, as
+ *  `looked_indeterminate`. Whether what it names is held is not asked: a look naming a document the record does not
+ *  hold is recorded and seen by no one. A look under a run is taken after the run was summed up too, since what a run asked for may be done
  *  after it ends. It works only when the caller's transaction is open in the corpus scope: passing any other is a
  *  defect and throws, as is passing the context of a call made for a member who is away, which only reads. */
 // canon:cxrek2 — One log, one shape for every level, and one place where a row is appended
@@ -522,8 +558,9 @@ export type MessageMalformed = "message_malformed";
  *  look, and records it in a transaction of its own, by the rules of `appendLook`; or refuses. For work in another
  *  scope, which keeps the look beside its act and hands it over once that act is committed, again until it is
  *  answered: a message already taken records nothing more and is answered as it was the first time, the words of its
- *  subject no longer compared once they are expunged, nor any of the look once an address of it was cut back. Looks are read in the order they were made, whenever
- *  they were handed over. */
+ *  subject no longer compared once they are expunged, nor any of the look once an address of it was cut back. The
+ *  message id is kept and leaves with an export, so it never holds words of a search. Looks are read in the order they
+ *  were made, whenever they were handed over. */
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 // canon:cxrek2 — One log, one shape for every level, and one place where a row is appended
 export const carryLook: (
@@ -802,7 +839,8 @@ export type AnsweredLook = {
  *  that found its subject absent or could not tell is answered once, by a look made later than it that found the same
  *  subject present at the same level, or, for an address looked for on the internet, among the documents. Which of the
  *  two was recorded first does not matter: it is answered as soon as both are, by the one made earliest of those then
- *  recorded, a routine revisit being known by its row's `lastSeen` alone. Internal: it applies no sight, for a consumer
+ *  recorded, a routine revisit being known by its row's `lastSeen` alone. A search of the open web answers none and is
+ *  answered by none. Internal: it applies no sight, for a consumer
  *  that keeps its own position and shows a member only what `readLook` answers that member. */
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
 export const answeredAfter: (
@@ -1008,6 +1046,29 @@ export const expungeWords: Op<
   "authored"
 > = expungeWordsImpl;
 
+/** A position in the feed of words expunged under a litigation hold. Positions only increase, and are no count. */
+export type WordsExpungedPosition = Branded<number, "WordsExpungedPosition">;
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the acts that expunged
+ *  words here while a litigation hold stood, or could not be asked, in order, each once however many words it took, for
+ *  the package that keeps the holds, which alone can tell the hold's placer and the administrators: that it was made,
+ *  on what ground, by whom and when, and never of which lead or look. `next` is the position to read the next page
+ *  after (the one given, when none is returned). It leaves with no export. Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const wordsExpungedUnderHold: (
+  looks: Looks,
+  after: WordsExpungedPosition | null,
+  limit: number,
+) => {
+  readonly expunged: readonly {
+    readonly position: WordsExpungedPosition;
+    readonly ground: ExpungeGround["ground"];
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly hold: "in_place" | "unknown";
+  }[];
+  readonly next: WordsExpungedPosition | null;
+} = wordsExpungedUnderHoldImpl;
+
 // ---- the frontier ----
 
 /** How a subject nobody has looked at is known. Derived from what is held: `link`, a held document links to it;
@@ -1090,9 +1151,9 @@ export type FrontierPart = "looked" | "candidates" | "not_looked";
 
 /** A subject that was looked at. It is a `candidate` when its latest look did not find it present, or it could now be
  *  read better (`repair`). How it came to be looked at is its latest look's authority; `known` is each channel of the
- *  level that knows of it, in the channels' order, and how, empty when none does; a subject whose words are expunged is
- *  not asked about, and one whose address was cut back is neither asked about nor ever a `candidate`: what is left of
- *  it names no page to look at again. */
+ *  level that knows of it, in the channels' order, and how, empty when none does. Neither a channel nor the repair
+ *  reader is asked about a subject whose words are expunged. One whose address was cut back, or a run's search of the
+ *  open web, is neither asked about nor ever a `candidate`: what is held of it names nothing to look at again. */
 // canon:9bva5m — Frontier
 // canon:wcnrqy — The frontier is the list of the next repairs
 // canon:d8fea6 — A proposed area to explore is never indistinguishable from a member's lead
@@ -1152,8 +1213,8 @@ export type PartUnknown = "part_unknown";
 
 /** Takes a level, the part asked, a position (or `null`) and a limit, and answers a page of that level's frontier as
  *  the caller may see it: subjects looked at by their latest look, latest first; subjects not looked at channel by
- *  channel, in the channels' order. At the internet level a lead is a subject, beside addresses and searches looked
- *  for there. It proposes nothing, fetches nothing and records nothing of who asked. Admits the interface and the
+ *  channel, in the channels' order. At the internet level a lead is a subject, beside addresses looked for there and
+ *  each search of a run's. It proposes nothing, fetches nothing and records nothing of who asked. Admits the interface and the
  *  assistant. */
 // canon:dwgd18 — The frontier at a level is the latest row for each subject, a view of the log
 // canon:9bva5m — Frontier

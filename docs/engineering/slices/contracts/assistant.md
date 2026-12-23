@@ -63,9 +63,10 @@ So when a standing question's search finds something new, the assistant reads it
 33. **Recording a reply also starts a run for options on a plan,** where the owner of the account that pays switched that on (`72p2gr`, `gnxwr1`): `replyRuns`, which `slice/plans` calls within the member's own act. Such a run doesn't wait for the estimate to be accepted, since the owner did so by switching it on; it still asks its member before another owner pays. *Against:* the one run that begins before its member saw what it would take, which the screen shows them before they record the reply.
 
 34. **The log keeps that the assistant searched the web, never the words** (Bob, item 383, `arfq6z`: "As recommended."). The words are held with what the run was asked and go with it, to the member's device or after a day; nothing to expunge is left in the log. A member who wants a search on the record states it as a lead and records the look, with its words, in `slice/looks`; the assistant may offer that. *Against:* "we looked and found nothing" can be shown only for searches someone chose to record.
+35. **It searches freely, with words from anything it read, confidential material included, and the screen says so** (Bob, item 394, `e0k0v5`). An AI's own search too. No search is held back or put to the member for it. An address that only a confidential document holds is still not visited (20). *Against:* the name of a source or a person can reach the search company without anyone deciding that.
 
 ### Truly Bob's
-None open. Settled on 23 December: the usual engine, with a Gemini key using the team's (item 382); what is kept of a judged answer (item 380); and the words of a search (item 383).
+None open. Settled on 23 December: the usual engine, with a Gemini key using the team's (item 382); what is kept of a judged answer (item 380); the words of a search (item 383); and searching with words read in confidential material (item 394).
 
 ## Choices of structure, with tradeoffs
 
