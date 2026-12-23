@@ -204,6 +204,34 @@ export const Cases = casesObject({
     assert.equal(item?.summary.values.ground, "unlawful_to_hold");
   },
 
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+  "the copy of an entry its publisher deleted is told of, moves no edition and is never taken back": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs, at } = await brought(w);
+    await theirs.place(response);
+    await watch(w, at);
+    await w.settle();
+    const ground = { is: "unlawful_to_hold" };
+    await theirs.place({ kind: "copy_deletion", entry: 1, ground, reason: "It held a sealed file." });
+    await theirs.place({ kind: "take_back", entry: 2, reason: "We changed our mind." });
+    await read(w, at);
+    const { items } = await seen(w, at);
+    assert.deepEqual(
+      items.map((one) => [one.kind, one.takenBack, one.is === "refused" ? one.why : one.is]),
+      [
+        ["response", null, "verified"],
+        ["copy_deletion", null, "verified"],
+        ["take_back", null, "takes_back_nothing"],
+      ],
+    );
+    assert.ok((await w.said("bo")).some(([, code]) => code === "entry_copy_deletion"));
+    assert.equal((await w.shown(at)).publisher.deleted, null);
+  },
+
   // canon:t5sg25 — A citation names an edition, and is never silently redirected
   "a new edition with no entry yet is known by its own signed text": async (state, env: CasesEnv) => {
     const w = await world(state, env);

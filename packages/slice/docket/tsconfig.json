@@ -7,6 +7,15 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/jurisdictions"
+    },
+    {
+      "path": "../../found/signatures"
+    },
+    {
       "path": "../../intake/capture"
     },
     {
@@ -31,6 +40,9 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/record"
+    },
+    {
       "path": "../../kernel/scheduler"
     },
     {
@@ -38,6 +50,9 @@
     },
     {
       "path": "../../kernel/work"
+    },
+    {
+      "path": "../../slice/case-document"
     },
     {
       "path": "../../slice/content"
