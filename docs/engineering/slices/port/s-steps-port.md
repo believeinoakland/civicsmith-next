@@ -21,7 +21,7 @@
 
 **86 here:** 82 cases in workerd over the real packages, 3 in plain Node, 1 on the shapes a model is told. All pass; `biome check` is clean and no citation is stale.
 
-*Old tests:* 13 files, 43 tests, triaged by title, none copied, since they call the old door and fixtures. *Dropped (13):* declared tables and public export, fixtures, refusal numbers, counts of acceptance, what was learned as a text of its own, the page of find recipients, bounds with `truncated`, a store made before a column. *Changed (4),* as the contract rules: a waiting step starts (`981gac`); one set aside leaves a wait stuck; an outcome only for a question; a like step is weighed before one is planned. *The other 26* are proved anew.
+*Old tests:* 48, triaged by title, none copied, since they call the old door and fixtures. *Dropped (14):* the two of the fixtures, steps waiting on an arrival (nobody asks), bounds with `truncated` and reads of an older store, a look's date beside a find, counts of acceptance and of members, the project's bar, what was learned as a text of its own, and that no step holds another, which the types say. *Changed (4),* as the contract rules: the machine proposes a step and never plans one; a waiting step starts (`981gac`), and one set aside leaves a wait stuck; a member too weighs a like step first; whom to tell is asked for one reader. *The other 30* are proved anew.
 
 *Not tested:* `not_a_session` at an op, since the door refuses first; a purge of the whole store; a real copy put back (its never-exported tables are emptied by hand instead); more than some 50 steps.
 
