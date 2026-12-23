@@ -21,6 +21,7 @@ import {
   lensFingerprint,
   type Material,
   type MemberAttestation,
+  type NormJudged,
   type RecipeCalculation,
   type Sentence,
 } from "../contract.ts";
@@ -1198,7 +1199,18 @@ test("a determination rests on a finding, says all it must, and shows what was a
   clean(check, { determinations: [determination(), complied()], outcomes: [cure()] });
   const [elsewhere] = complied().rests;
   assert.ok(elsewhere?.from === "published");
-  clean(check, on({ rests: [{ ...elsewhere, case: caseOf().case }] }));
+  // Of this case only an edition before this one, which is published, can have been determined on.
+  const earlier = (edition: number, on: number) => ({
+    edition,
+    determinations: [determination({ rests: [{ ...elsewhere, case: caseOf().case, edition: on }] })],
+  });
+  clean(check, earlier(2, 1));
+  for (const [edition, rested] of [
+    [1, 1],
+    [1, 9],
+    [2, 2],
+  ] as const)
+    has(check, earlier(edition, rested), at);
   const accepted = everyForm().determinations[0]?.rests[1];
   assert.ok(accepted?.from === "accepted");
   const both = (work: Partial<AcceptedWork>) =>
@@ -1211,7 +1223,15 @@ test("a determination rests on a finding, says all it must, and shows what was a
 // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
 test("no act is found noncompliant with a norm that isn't shown to bind, and an unclear outcome alone names its questions", () => {
   const check = "determination_overstated";
-  const on = (over: Parameters<typeof judged>[0]) => ({ determinations: [determination({ norms: [judged(over)] })] });
+  const on = (over: Partial<NormJudged>) => ({
+    determinations: [
+      determination({
+        norms: [judged(over)],
+        // Only an act that fell short has a cause to give.
+        ...((over.outcome ?? "noncompliant") === "noncompliant" ? {} : { cause: "not_established" }),
+      }),
+    ],
+  });
   const at = { determination: 0 };
   clean(check, on({}));
   for (const answer of ["benchmark", "undetermined"] as const) {
@@ -1238,6 +1258,42 @@ test("no act is found noncompliant with a norm that isn't shown to bind, and an 
     sentence: 0,
   });
   clean("benchmark_called_violation", cited(on({})));
+});
+
+// canon:nh6ewp — The published form of an obligation-against-act finding
+test("a cause is given only where an act was found to fall short of a norm", () => {
+  const kept = judged({ outcome: "compliant" });
+  const open = judged({ portion: "section 4", outcome: "unclear", questions: ["Who adopted it?"] });
+  const on = (norms: readonly NormJudged[]) => ({ determinations: [determination({ norms })] });
+  for (const norms of [[kept], [open], [kept, open]]) has("determination_overstated", on(norms), { determination: 0 });
+  clean("determination_overstated", on([judged({ portion: "section 5" }), kept, open]));
+});
+
+// canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
+// canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
+test("what an act was, in words, and what came of it call nothing a violation of a benchmark alone", () => {
+  const check = "benchmark_called_violation";
+  const loose = { ...judged().binding, answer: "benchmark" } as const;
+  const act = { ...determination().act, what: "It violated the pier code" };
+  const against = (...norms: readonly NormJudged[]) => ({
+    determinations: [determination({ act, norms, cause: "not_established" })],
+  });
+  const benchmark = judged({ binding: loose, outcome: "compliant" });
+  has(check, against(benchmark), { determination: 0 });
+  clean(check, against(benchmark, judged({ portion: "section 4" })));
+
+  const measured = legs(minutesLeg, onStandard({ binding: { ...standard().binding, answer: "benchmark" } }));
+  const on = (over: Parameters<typeof success>[0]) => ({ ...measured, outcomes: [success(over)] });
+  has(check, on({ says: "The violation has ended" }), { outcome: 0 });
+  clean(check, on({ says: "Leases now go to a vote" }));
+  clean(check, on({ says: "The letter says that \u201cthe violation has ended\u201d" }));
+  // What the case doesn't carry may be of a norm that binds, which can't be told from the case.
+  clean(check, on({ says: "The violation has ended", shownBy: [{ notCarried: true }] }));
+  clean(check, {
+    ...measured,
+    determinations: [determination()],
+    outcomes: [harmAddressed({ says: "The violation has ended" })],
+  });
 });
 
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
@@ -1272,6 +1328,31 @@ test("an outcome is shown by something, a success by more than the team's own ac
   });
   has(check, later({ norms: [judged({ outcome: "compliant", portion: "another" })] }), at);
   has(check, later({ act: { ...complied().act, office: "The harbor court" } }), at);
+});
+
+// canon:gvzb94 — An action uses five kinds of link, from a closed list
+test("a cure is no act that came before the breach, by the dates of both", () => {
+  const on = (broke: string | null, cured: string | null) => {
+    const when = (value: string | null) =>
+      value === null ? null : ({ value, precision: "day", zone: "America/Los_Angeles" } as const);
+    return {
+      determinations: [
+        determination({ act: { ...determination().act, when: when(broke) } }),
+        complied({ act: { ...complied().act, when: when(cured) } }),
+      ],
+      outcomes: [cure()],
+    };
+  };
+  has("outcome_unsupported", on("2024-03-03", "2020-01-01"), { outcome: 0 });
+  has("outcome_unsupported", on("2024-03-03", "2024-03-02"), { outcome: 0 });
+  clean("outcome_unsupported", on("2024-03-03", "2024-03-04"));
+  // Which came first may be shown by what the case doesn't carry.
+  for (const [broke, cured] of [
+    ["2024-03-03", "2024-03-03"],
+    [null, "2020-01-01"],
+    ["2024-03-03", null],
+  ] as const)
+    clean("outcome_unsupported", on(broke, cured));
 });
 
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check

@@ -615,6 +615,44 @@ export function caseOf(
     ],
   };
 }
+/** What the team determined of the lease, by this case's own finding and by others'. */
+export const determined = {
+  determination: "DETR-2026-7h3k9m2x5q8d4w6r" as Id<"DETR">,
+  act: { what: "It approved the lease", office: "The Port Board", when: null, actedBy: [] },
+  rests: [
+    { from: "this_case", finding: "lease" },
+    {
+      from: "published",
+      case: "CASE-2026-0005-pier" as Id<"CASE">,
+      edition: 2,
+      finding: "INQ-2026-0009-pier" as Id<"INQ">,
+      claim: "The pier was let the same way",
+      published: {
+        manifest: digest("another manifest"),
+        address: "https://example.org/pier",
+        strength: caseOf().findings[0]?.strength ?? assert.fail(),
+      },
+    },
+  ],
+  norms: [
+    {
+      norm: "STD-2026-0001-port-rules" as Id<string>,
+      title: "Port rules",
+      citedAs: "Port rules, section 4",
+      portion: null,
+      inForce: { answer: "in_force", because: "it was adopted in 2019" },
+      binding: { answer: "binds", body: "The Port Board", because: "the council adopted it" },
+      outcome: "noncompliant",
+      asked: { says: "Every lease is put to a vote", shownBy: [{ notCarried: true }] },
+      done: { says: "The Board approved this one with none", shownBy: [{ notCarried: true }] },
+      questions: [],
+    },
+  ],
+  cause: "not_established",
+  by: { level: "team" },
+  at: instant(),
+} as const satisfies CaseDocument["determinations"][number];
+
 export const withLens = (...ids: readonly string[]): Pick<CaseDocument, "lens"> => {
   const statements = ids.map(statement);
   return {

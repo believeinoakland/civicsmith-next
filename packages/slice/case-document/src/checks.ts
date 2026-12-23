@@ -286,6 +286,16 @@ class Norms {
     );
   }
 
+  /** What an outcome's words rest on: the breach a harm or a cure is of, and of a success, what shows it. What the case
+   *  does not carry may be of a norm that binds, which the document cannot say. */
+  ofOutcome(place: number): Measured {
+    const outcome = this.#doc.outcomes[place];
+    if (outcome === undefined) return UNMEASURED;
+    if (outcome.is !== "success") return this.judgedBy(outcome.breach.determination, outcome.breach.norm);
+    const { cites, beyond } = carriedOf(outcome.shownBy);
+    return together([this.cited(cites), beyond ? BEYOND : UNMEASURED]);
+  }
+
   /** What a sentence rests on by what it cites. */
   cited(cites: readonly Cite[]): Measured {
     const all = cites.flatMap((cite): readonly Measured[] => {
@@ -308,12 +318,8 @@ class Norms {
           return [BEYOND];
         case "determination":
           return [this.judgedBy(cite.item)];
-        case "outcome": {
-          const outcome = this.#doc.outcomes[cite.item];
-          return outcome === undefined || outcome.is === "success"
-            ? []
-            : [this.judgedBy(outcome.breach.determination, outcome.breach.norm)];
-        }
+        case "outcome":
+          return [this.ofOutcome(cite.item)];
         default:
           return [];
       }
@@ -821,15 +827,19 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ...doc.chain
         .filter((one) => [one.claim, ...officeTexts(one.againstOffice)].some(saysViolation) && unfit(norms.of(one)))
         .map(({ key }) => ({ finding: key })),
-      ...doc.determinations.flatMap(({ norms: judged, cause }, determination) => {
+      ...doc.determinations.flatMap(({ act, norms: judged, cause }, determination) => {
         const isCalled = judged.some(
           ({ asked, done }, norm) =>
             [asked.says, done?.says ?? ""].some(saysViolation) && unfit(norms.judgedBy(determination, norm)),
         );
-        const isCause =
-          cause !== "not_established" && saysViolation(cause.says) && unfit(norms.judgedBy(determination));
-        return isCalled || isCause ? [{ determination }] : [];
+        // The act, in words, and why it fell short are of every norm it is judged by.
+        const ofAll = [act.what, ...(cause === "not_established" ? [] : [cause.says])];
+        const isWhole = ofAll.some(saysViolation) && unfit(norms.judgedBy(determination));
+        return isCalled || isWhole ? [{ determination }] : [];
       }),
+      ...doc.outcomes.flatMap(({ says }, outcome) =>
+        saysViolation(ownWords(says)) && unfit(norms.ofOutcome(outcome)) ? [{ outcome }] : [],
+      ),
       ...(["account", ...STATEMENTS] as const).flatMap((part) =>
         (part === "account" ? doc.account : doc.statements[part]).flatMap(({ text, cites }, sentence) =>
           saysViolation(ownWords(text)) && unfit(norms.cited(cites)) ? [{ part, sentence }] : [],

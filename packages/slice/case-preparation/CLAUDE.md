@@ -46,7 +46,7 @@ Twelve rules a change must keep.
 9. An original of a photo or of a member's document is never given by `readOwedFile`, nor its digest confirmed.
 10. Why a timestamp may not be shown is never told: it is lacking, or it waits.
 11. What was searched, and when the case was prepared, are written once and never judged against a later moment.
-12. Every edition asks each member how they are credited. Until they answer, the level the last published edition of the same case showed stands, for the very same observation or word for a document and for nothing else, a departed member's included (`CreditShown`). To somebody asked from outside the project it is never told that one is kept. By name is by handle, read from the roster: no name is typed, and a legal name is never asked for.
+12. Every edition asks each member how they are credited. Until they answer, the level the last published edition of the same case showed stands, for the very same observation or word for a document and for nothing else, a departed member's included (`CreditShown`); but the case waits until they have been asked (`credit_asked`). To somebody asked from outside the project neither a level kept nor the last one chosen is ever told. By name is by handle, read from the roster: no name is typed, and a legal name is never asked for.
 
 ## Dependencies
 

@@ -318,8 +318,12 @@ function* checkLines(say: Say, open: OpenCaseFile, check: CaseCheck, asked: Aske
   );
   for (const one of check.signatures) yield saySignature(say, one);
   for (const one of check.notJudged) yield say(`not_judged.${one}`);
-  for (const { finding, leg, edition } of check.restsOn)
-    yield say("rests_on", { finding, leg: nth(leg), manifest: edition.manifest, address: edition.address });
+  for (const one of check.restsOn) {
+    const { manifest, address } = one.edition;
+    yield "finding" in one
+      ? say("rests_on", { finding: one.finding, leg: nth(one.leg), manifest, address })
+      : say("rests_on.determined", { determination: nth(one.determination), on: nth(one.on), manifest, address });
+  }
 
   // canon:renb8p — Recreating is not endorsing
   yield words["check.what_it_shows"];

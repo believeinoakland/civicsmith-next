@@ -148,6 +148,10 @@ export const typedName: CreditChosen = { level: "name", name: "A. Member" };
 /** A level kept from the last published edition is told from one chosen for this one, by that edition's number. */
 // canon:9xr2xx — Choose how I am named for my observation in a case
 export const kept: NonNullable<CreditShown["chosen"]>["kept"] = 2;
+/** One whose member has not been asked again is wanted, and never of the publisher's own, which is never kept. */
+export const askedAgain: Extract<CaseWant, { want: "credit_asked" }>["for"] = { attested: prepared.project };
+// @ts-expect-error the publisher's own level is never kept
+export const askedOfPublisher: Extract<CaseWant, { want: "credit_asked" }>["for"] = "publishing";
 export const inForce: Same<keyof NonNullable<CreditShown["chosen"]>, "level" | "name" | "at" | "kept"> = true;
 
 /** What could not be told is never held, and gives no cause. */
@@ -164,3 +168,8 @@ export const blind: CaseWant = {
   lacking: [],
   askedAgain: null,
 };
+
+/** What waits for a held case to be published is told, by the determination or by the act that carried an outcome. */
+// canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
+declare const waiting: NonNullable<ReturnType<DeterminationsForCases["read"]>>["waiting"][number];
+export const waits: CaseNotice = { notice: "waits_for_publication", what: waiting };

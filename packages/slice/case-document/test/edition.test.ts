@@ -978,6 +978,10 @@ test("a reader who cannot know a source is told how they know, who vouches, what
     assert.ok(borne(one), one);
   for (const one of [vouched, words["source.supported_by_nothing"], words["source.genuine_not_shown"]])
     assert.ok(!borne(one), one);
+  // What shows it genuine is itself independent evidence, so it is never said that nothing independent supports it.
+  const alone = on({ source: { ...source, genuine } });
+  assert.ok(alone(words["source.supported_by_genuine"]));
+  assert.ok(!alone(words["source.supported_by_nothing"]));
 });
 
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
@@ -1117,6 +1121,18 @@ test("a determination and an outcome say what is not established, not shown or n
   const came = page(every, "outcomes");
   for (const said of ["The Port Board", "It approved the harbor lease", first.title])
     assert.ok(came.includes(said), said);
+  // Nothing in the dates given shows that the cure came after the breach, and the page doesn't leave that unsaid.
+  const unshown = words["outcome.order_not_shown"];
+  assert.ok(came.includes(unshown));
+  const when = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" }) as const;
+  const shown = caseOf({
+    determinations: [
+      { ...breach, act: { ...breach.act, when: when("2024-03-03") } },
+      { ...kept, act: { ...kept.act, when: when("2024-05-05") } },
+    ],
+    outcomes: every.outcomes,
+  });
+  assert.ok(!page(shown, "outcomes").includes(unshown));
 });
 
 // canon:vdjs5z — Bias debt marks the work and never blocks it

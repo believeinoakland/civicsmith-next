@@ -76,9 +76,9 @@ export function withheldDigests({ materials, calculations }: CaseDocument): Read
   return withheld;
 }
 
-/** Which of the things outside the team that would vouch for its copy of a document the case lacks: that the copy existed
- *  by a time; and that an archive holds one of its own, which nobody could take of what came from no address. With none
- *  lacking the document is co-attested. */
+/** Which of the things outside the team that would vouch for its copy of a document the case lacks: that the copy
+ *  existed by a time; and that an archive holds one of its own, which nobody could take of what came from no address.
+ *  With none lacking the document is co-attested. */
 // canon:jnt858 — A co-attested Grade B is sufficient to publish
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 export const lackingOf = ({ attestations, origin }: Material): readonly ("timestamp" | "archive")[] =>

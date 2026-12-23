@@ -42,7 +42,7 @@ All passing: basis 75, case-document 200, publication 87, public-read 80, case-c
 ## Decisions, each with its tradeoff
 - **An outcome says what was carried and nothing more of the record.** *Tradeoff:* a reader learns the size of a harm only if the member wrote it.
 - **Nothing new is carried for a determination or an outcome** (`vby91z`): what shows it and isn't a finding's evidence is "not carried". *Tradeoff:* a reader can't check it.
-- **A determination on a finding of the case, once published, always goes with the next edition, and so do outcomes that hold.** One on a case only checked and held waits, since preparing again voids that check. *Tradeoff:* an owner leaves one out only by having it superseded or withdrawn.
+- **A determination on a finding of the case, once published, always goes with the next edition, and so do outcomes that hold.** One on a case only checked and held waits, whichever case that is, and so does an outcome on it; the owner is told so. *Tradeoff:* an owner leaves one out only by having it superseded or withdrawn.
 - **A genuine document is exempted where the case's facts are read, not in the grading method,** which can't tell a leg on it alone from one that also rests on an anonymous account. *Tradeoff:* the method takes that fact as given.
 - **A fault in a determination or an outcome is the case's, and counts against every finding,** as other faults of the case do. *Tradeoff:* sound findings read as not recreated.
 - **A level is kept under the cover or handle it was published under.** *Tradeoff:* a member who has since changed theirs appears under the old one until they answer.
@@ -57,3 +57,36 @@ All passing: basis 75, case-document 200, publication 87, public-read 80, case-c
 
 ## Questions
 None for Bob. Technical, recommendation followed: `mxjzg3` and `0pr841` speak of "a Grade B whose co-attestation failed" and don't say that it is two things. *Recommend:* add "a timestamp, and an archive's copy where it came from an address; either one missing". `2s39kf` has a member's word at team level for an off-the-record capture count only beside independent evidence. *Recommend:* add "but where the document is shown independently to be genuine".
+
+## Fixes
+
+From the blind check (`s-case-form2-verify.md`). Thirteen fixed, none rejected.
+
+| Id | | Why, in one line |
+|---|---|---|
+| V1 | fixed | A new want, `credit_asked`: a kept level whose member hasn't been asked again for this edition holds the case back until `askForCredits`; no answer is waited for. It isn't done by `prepareCase`, since asking tells people outside the project that a case exists, which the owner is warned of first |
+| V2 | fixed | `outcome_unsupported` refuses a cure whose act came before the breach by both dates. Where the dates don't settle it the page says so (`outcome.order_not_shown`) and nothing is refused, since a member may have stated the order in the record |
+| V3 | fixed | `determination_overstated` refuses a cause where no norm was found noncompliant |
+| V4 | fixed | `benchmark_called_violation` judges `act.what` by all its norms, and an outcome's words by its breach, or a success's by what shows it. A success shown also by something not carried is not judged, since the document can't say what that binds |
+| V5 | fixed | `Evidence.determined` holds what a determination found; a sentence that says it found otherwise is `sentence_contradicted`. It is told of `compliant`, `complied` and their denials alone, and not where another cite may bear it out, or the sentence says it as open, as another's word or of later: the refusal is final, so it errs toward silence |
+| V6 | fixed | `determination_unsupported` refuses resting on this edition of the case or a later one |
+| V7 | fixed | The evidence of both holds all that the page states, by the same helpers a leg uses, and says nothing of a cause where nothing fell short |
+| V8 | fixed | A new unconfirmed thing, `determined_edition_not_checked`, said of the case as a whole, and `restsOn` lists the edition; the program says both |
+| V9 | fixed | What rests on any held and unpublished finding waits, is given in `waiting`, is told to the owner (`waits_for_publication`) and is no fault to leave out |
+| V10 | fixed | `last` and `kept` are `null` in everything told to a member who hasn't joined the project, the answer of `chooseCredit` included |
+| V11 | fixed | A document shown genuine has its own words (`source.supported_by_genuine`): what shows it genuine is itself independent evidence |
+| V12 | fixed | Tests of each of the four, and the checker checks a file with a determination, in its answer and in its program |
+| V13 | fixed | Comment paragraphs that this branch lengthened are wrapped at 120; lines that stood over it before are left |
+
+**Contract changes of these fixes**
+
+| Package | Items | Used in the contracts of |
+|---|---|---|
+| `case-document` | `Evidence.determined` (optional), two `FixedWordKey`s; promises of `DeterminedOn`, `CaseDetermination`, `CaseOutcome`, `SentenceContradicted`, five document checks, two record checks | case-drafts, case-preparation, determinations, action, import, publication, checker |
+| `case-checker` | `Unconfirmed` (one code), `RestsOnEdition` (a second form), `CheckerWordKey` (`rests_on.determined`, and the code's) | import, public-read |
+| `case-preparation` | `Wanted` (`credit_asked`), `CaseNotice` (`waits_for_publication`), `Waiting`, `DeterminationsForCases.read` (`waiting`); promises of `CreditShown`, `askForCredits`, `chooseCredit` | case-signing |
+| `case-signing` | words of `ToSign` | none |
+
+**Owed because of them.** `slice/determinations`: refuse a cause where no norm is found noncompliant, or a case that states one can't be prepared; give `waiting`. Whoever writes the checker's words: the two new keys. `slice/import`: decide whether accepting a finding must state `determined_edition_not_checked`; its `Caveat` takes only a leg's, which still holds, since no finding rests on a determination.
+
+**Tests of the fixes.** case-document 204, case-checker 120, all passing; every package that uses a changed contract type-checks; Biome clean. basis and publication changed in comments alone and were not run again.

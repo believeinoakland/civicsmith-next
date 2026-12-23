@@ -312,6 +312,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "outcome.carried_by": "Carried into this case by {credit} at {at}",
   "outcome.breach": "The breach: {judged}",
   "outcome.cured_by": "The later act that complied: {judged}",
+  "outcome.order_not_shown":
+    "The dates this case gives do not show that this act came after the breach. That it did is the team's word.",
   "outcome.judged": "determination {item}, {office}: {what}; against {title}",
   // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
   "outcome.how.remedied": "How it was addressed: remedied.",
@@ -355,6 +357,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "source.vouched_by_nobody": "Nobody on the team who knows who the source is vouches for them.",
   "source.supported": "Independent evidence in the findings that rest on it supports it: {legs}",
   "source.supported_by_nothing": "Nothing independent in the findings that rest on it supports it.",
+  "source.supported_by_genuine":
+    "What shows this document to be genuine is itself independent evidence. Nothing else independent in the findings that rest on it supports it.",
   // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
   "source.genuine_issuer": "Shown independently to be genuine by the office that issued it, {who}: {how}",
   "source.genuine_public_copy": "Shown independently to be genuine by a copy from a public source, {who}: {how}",

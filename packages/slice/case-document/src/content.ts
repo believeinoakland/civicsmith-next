@@ -58,6 +58,7 @@ import type {
   WithheldByOrder,
 } from "../contract.ts";
 import { figure as figureShape } from "./calculation-shape.ts";
+import { cureStands, fellShort } from "./determined.ts";
 import { rowQuoted, rowsOf } from "./extracts.ts";
 import { chainFacts, lackingOf, listsOf, materialsOf, withheldAs } from "./facts.ts";
 import { isDayAlone, isUnnamed, statesDay } from "./hour.ts";
@@ -983,7 +984,8 @@ const outcomeOf = (say: Say, { norm, title, citedAs, portion, outcome }: NormJud
   return portion === null ? say("determination.norm", said) : say("determination.norm_portion", { ...said, portion });
 };
 
-/** One finding a determination rests on, with its claim; and of another team's, whose it is and what is not shown of it. */
+/** One finding a determination rests on, with its claim; and of another team's, whose it is and what is not shown of
+ *  it. */
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 // canon:baeeyv — Accepted findings are read-only, marked as another team's, and never stronger than their edition
 function determinedOn({ doc, say }: Teller, on: DeterminedOn): Item {
@@ -1045,7 +1047,6 @@ function determinations(teller: Teller): readonly Block[] {
   return [
     paragraph(say("determination.no_strength")),
     ...doc.determinations.flatMap(({ determination, act, rests, norms, cause, by, at }, place) => {
-      const isBreach = norms.some(({ outcome }) => outcome === "noncompliant");
       const why = (stated: SaidAndShown): Item =>
         item(say("determination.cause", { says: stated.says }), [paragraph(teller.shown(stated.shownBy))]);
       return [
@@ -1059,7 +1060,7 @@ function determinations(teller: Teller): readonly Block[] {
           // With nothing found noncompliant there is no falling short to give a cause of.
           ...(cause !== "not_established"
             ? [why(cause)]
-            : isBreach
+            : fellShort(norms)
               ? [say("determination.cause_not_established")]
               : []),
           say("determination.made_by", { credit: creditWords(say, by), at: momentWords(say, at) }),
@@ -1093,6 +1094,7 @@ function outcomeLines(teller: Teller, one: CaseOutcome): readonly (string | Item
       return [
         say("outcome.breach", { judged: judgedWords(teller, one.breach) }),
         say("outcome.cured_by", { judged: judgedWords(teller, one.curedBy) }),
+        ...(cureStands(teller.doc, one) === "after" ? [] : [say("outcome.order_not_shown")]),
       ];
   }
 }
@@ -1197,7 +1199,8 @@ function unnamedLines(
       ? [say("source.vouched_by_nobody")]
       : vouching.map((credit) => say("source.vouched", { credit: creditWords(say, credit) }))),
     support.length === 0
-      ? say("source.supported_by_nothing")
+      ? // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+        say(withheldAs(material) === "shown_genuine" ? "source.supported_by_genuine" : "source.supported_by_nothing")
       : say("source.supported", {
           legs: support.map(({ finding, leg }) => say("label.leg_of", { leg: leg + 1, finding })).join("; "),
         }),
@@ -1234,8 +1237,8 @@ function captureGrade(say: Say, version: CaseDocument["method"]["grading"], mate
   ].join("; ");
 }
 
-/** What outside the team vouches for its copy of a document, and no more than that shows; which of it is lacking; and who
- *  relied on the document all the same. */
+/** What outside the team vouches for its copy of a document, and no more than that shows; which of it is lacking; and
+ *  who relied on the document all the same. */
 // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
 // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
 // canon:jnt858 — A co-attested Grade B is sufficient to publish

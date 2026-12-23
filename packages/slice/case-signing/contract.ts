@@ -235,9 +235,10 @@ export type NoZone = "no_zone";
  *    or one that has passed. Published before it, at once or at a set time, the case shows by its own publishing time
  *    that the material was in by then. Where the team is, that can be well into the next day. It refuses nothing;
  *  - `requests`: the requests for comment still open, `null` where they can't be read, which holds nothing back;
- *  - and either that the case stands, with what the key signs, or what fails and is wanted, and then nothing to sign.
- *    A contribution whose member has not answered for this edition is wanted only where no level is kept for it from the
- *    last edition published (`CreditShown` of `slice/case-preparation`): one that is kept is signed as it stands. */
+ *  - and either that the case stands, with what the key signs, or what fails and is wanted, and then nothing to sign. A
+ *    contribution whose member has not answered for this edition is wanted only where no level is kept for it from the
+ *    last edition published (`CreditShown` of `slice/case-preparation`): one that is kept is signed as it stands, once
+ *    its member has been asked again (`credit_asked`). */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 // canon:e4yyk8 — The ceremony's last step offers publishing now or at a set local date and time

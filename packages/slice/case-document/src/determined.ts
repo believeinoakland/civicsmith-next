@@ -1,6 +1,7 @@
 // What the document alone can tell of its determinations and outcomes: that each says what it must, rests on something,
 // is shown by something, and says no more than the norm, the breach or the evidence allows.
 
+import { compare } from "@civicsmith/found-civil-time";
 import type {
   AcceptedWork,
   CaseDetermination,
@@ -67,6 +68,12 @@ const wordsOf = ({ act, rests, norms }: CaseDetermination): readonly string[] =>
   ]),
 ];
 
+/** Whether an act was found to fall short of any norm, without which there is no cause to state, nor to say is not
+ *  established. */
+// canon:nh6ewp — The published form of an obligation-against-act finding
+export const fellShort = (norms: CaseDetermination["norms"]): boolean =>
+  norms.some(({ outcome }) => outcome === "noncompliant");
+
 // canon:zx7qjw — A determination rests on published, held or accepted findings
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
 // canon:nh6ewp — The published form of an obligation-against-act finding
@@ -83,6 +90,8 @@ export function unsupportedDeterminations(doc: CaseDocument, resolves: Resolves)
       !again.has(place) &&
       rests.length > 0 &&
       own.every((key) => members.has(key)) &&
+      // An edition of this case not yet published, this one included, is none a determination could rest on.
+      rests.every((on) => on.from !== "published" || on.case !== doc.case || on.edition < doc.edition) &&
       (own.length > 0 || rests.some((on) => on.from === "published" && on.case === doc.case) || named.has(place)) &&
       rests.every((on) => on.from !== "accepted" || isAcceptanceTold(on.accepted)) &&
       norms.length > 0 &&
@@ -96,8 +105,10 @@ export function unsupportedDeterminations(doc: CaseDocument, resolves: Resolves)
 
 // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
 // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
+// canon:nh6ewp — The published form of an obligation-against-act finding
 export const overstatedDeterminations = ({ determinations }: CaseDocument): readonly number[] =>
-  [...determinations.entries()].flatMap(([place, { norms }]) =>
+  [...determinations.entries()].flatMap(([place, { norms, cause }]) =>
+    (cause === "not_established" || fellShort(norms)) &&
     norms.every(({ outcome, binding, done, questions }) => {
       const isUnclear = outcome === "unclear";
       return (
@@ -118,6 +129,19 @@ export const overstatedDeterminations = ({ determinations }: CaseDocument): read
 const isOwnActsAlone = (by: readonly ShownBy[]): boolean =>
   by.every((one) => isCarried(one) && (one.to === "action" || (one.to === "timeline" && one.lane === "we_did")));
 
+/** How the act that cured a breach stands to the breach by their dates. `undetermined` where either has none, or they
+ *  may be of one time. */
+// canon:gvzb94 — An action uses five kinds of link, from a closed list
+export function cureStands(
+  { determinations }: CaseDocument,
+  { breach, curedBy }: Extract<CaseOutcome, { is: "cure" }>,
+): "before" | "after" | "undetermined" {
+  const [broke, cured] = [breach, curedBy].map(({ determination }) => determinations[determination]?.act.when ?? null);
+  if (!broke || !cured) return "undetermined";
+  const stands = compare(cured, broke);
+  return stands === "before" || stands === "after" ? stands : "undetermined";
+}
+
 function isOutcomeSound(doc: CaseDocument, one: CaseOutcome, resolves: Resolves): boolean {
   const judged = ({ determination, norm }: JudgedRef) => {
     const made = doc.determinations[determination];
@@ -137,7 +161,8 @@ function isOutcomeSound(doc: CaseDocument, one: CaseOutcome, resolves: Resolves)
     one.curedBy.determination !== one.breach.determination &&
     cure.norm === breach.norm &&
     cure.portion === breach.portion &&
-    same(cure.office, breach.office)
+    same(cure.office, breach.office) &&
+    cureStands(doc, one) !== "before"
   );
 }
 
