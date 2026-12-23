@@ -1,7 +1,14 @@
 // A candidate taken up as a question, explored, and concluded with what the conflict turned out to be; and the respects
 // recommended for one.
 import assert from "node:assert/strict";
-import { concludeQuestion, readQuestion, reopenQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
+import { recordObservation, withdrawObservation } from "@civicsmith/slice-content";
+import {
+  concludeQuestion,
+  divideQuestion,
+  readQuestion,
+  reopenQuestion,
+  setQuestionAside,
+} from "@civicsmith/slice-inquiry";
 import { resolutionsFor } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
@@ -161,8 +168,12 @@ export const Cases = casesObject({
       const differ = (shownBy: readonly string[]) =>
         ({ kind: "differ", respects: respects(shownBy), said: SAID, wrongSubject: [] }) as const;
       const { legs } = await w.done("ann", C.contradictionQuestion, { question });
+      // A leg that rests on the same as a side is that side again.
+      const { basis } = await w.done("ann", readQuestion, { question });
+      const side = basis.legs.find((each) => each.leg === legs.a)?.target;
+      const again = await w.cite(question, { target: side } as never, { role: "cuts_against" });
       const args = await w.conclude(question, differ([]));
-      for (const shownBy of [[legs.a], ["0".repeat(64)]])
+      for (const shownBy of [[legs.a], [again], ["0".repeat(64)]])
         assert.equal(
           await w.refused("ann", C.concludeCandidate, { ...args, turnedOut: differ(shownBy) }),
           "leg_shows_nothing",
@@ -225,6 +236,51 @@ export const Cases = casesObject({
     await w.done("ann", C.concludeCandidate, good);
     const { resolved } = await w.shown(candidate);
     assert.equal(resolved?.kind === "obligation_against_act" && resolved.obligation, ofRule);
+  },
+
+  // canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion
+  // canon:bs97ph — A conclusion requires a claim and at least one leg
+  "a conclusion that inquiry would refuse is refused by the same code, and resolves nothing": async (state, env) => {
+    const w = await world(state, env);
+    const { candidate, question } = await takenUp(w);
+    const args = await w.conclude(question, { kind: "irreconcilable" });
+    const refused = (given: object, who: "ann" | "bo" = "ann") =>
+      w.refused(who, C.concludeCandidate, { ...args, ...given });
+    assert.equal(await refused({}, "bo"), "version_not_accepted");
+    assert.equal(await refused({ falsifier: { stated: "One ledger\nor another." } }), "falsifier_malformed");
+    const seen = async () => (await w.done("ann", readQuestion, { question })).seen;
+    await w.version(question, "silent", null);
+    assert.equal(await refused({ version: "silent", seen: await seen() }), "claim_missing");
+    const { observation } = await w.done("ann", recordObservation, {
+      words: "I saw both ledgers.",
+      observedAt: "2026-05-01",
+      where: null,
+      basis: "I read both.",
+      relays: null,
+      project: null,
+      draft: null,
+    });
+    await w.cite(question, { document: observation, place: null });
+    await w.version(question, "seen", "Both were paid, as I saw.");
+    await w.done("ann", withdrawObservation, { observation, reason: "I am not sure." });
+    assert.equal(await refused({ version: "seen", seen: await seen() }), "observation_withdrawn");
+    await w.done("ann", setQuestionAside, { question, seen: await seen(), to: "deferred", reason: "Not now." });
+    assert.equal(await refused({ seen: await seen() }), "question_aside");
+    assert.equal((await w.shown(candidate)).state, "open");
+
+    const next = await w.takeUp(candidate);
+    const { basis, seen: now } = await w.done("ann", readQuestion, { question: next });
+    const parts = basis.legs.map(({ leg }, n) => ({
+      question: `What did it pay, by the ledger numbered ${n + 1}?`,
+      drafted: null,
+      about: [],
+      legs: [leg],
+    }));
+    const dividing = { question: next, seen: now, reason: "It is two.", parts, acknowledged: [] };
+    await w.done("ann", divideQuestion, dividing as never);
+    const moved = await w.done("ann", readQuestion, { question: next });
+    assert.equal(await refused({ question: next, seen: moved.seen }), "question_divided");
+    assert.equal((await w.shown(candidate)).state, "open");
   },
 
   // canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
@@ -292,6 +348,10 @@ export const Cases = casesObject({
     assert.equal(await refused({ about: [{ entity: "ENT-2026-aaaaaaaaaaaaaaaa" }] }), "subject_unknown");
     assert.equal(await refused({ project: DUES }, "bo"), "project_absent");
     assert.equal(await refused({ project: MINE }, "bo"), "project_absent");
+    w.here.positions.set(`${TIPS} bo`, "uninvited");
+    assert.equal(await refused({ project: TIPS }, "bo"), "not_a_participant");
+    w.here.positions.set(`${TIPS} bo`, "invited");
+    assert.equal(await refused({ project: TIPS }, "bo"), "not_joined");
     const report = await w.read("It paid 90,000 dollars.\n");
     const kept = await w.passage(report);
     const lead = await w.flag(one.side, kept);

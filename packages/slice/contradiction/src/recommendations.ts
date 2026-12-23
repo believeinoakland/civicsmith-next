@@ -22,14 +22,17 @@ import { isClosed, notHeld } from "./acting.ts";
 import {
   type Act,
   actRead,
+  actsSeen,
   type Candidate,
   candidateHeld,
   candidateRead,
   candidateSeen,
   isNoConflict,
-  seesRunOf,
+  joiningSeen,
+  seesRecommendation,
   seesWhole,
   standingOf,
+  takes,
 } from "./candidate.ts";
 import { RECOMMENDATION_WORK } from "./declare.ts";
 import { runOf } from "./judging.ts";
@@ -42,14 +45,13 @@ import { Eyes } from "./sight.ts";
 import { actRefused, type ContradictionState, runIn } from "./state.ts";
 import { ACT, CANDIDATE, REASONS, RECOMMENDATION, RUN } from "./tables.ts";
 import { asData, bit, json, limitOf, lineOf, plain, textOrNull } from "./values.ts";
-import { decideRecommendation, keepAct, openToAll } from "./write.ts";
+import { keepAct, openToAll } from "./write.ts";
 
 export type Recommended = C.RecommendationShown & {
   readonly n: number;
   readonly request: WorkRequestId | null;
   readonly by: Actor;
   readonly machine: boolean;
-  readonly decided: "taken" | "aside" | null;
 };
 const recommendedRead = (row: Row): Recommended => ({
   n: Number(row.n),
@@ -59,24 +61,26 @@ const recommendedRead = (row: Row): Recommended => ({
   request: textOrNull<WorkRequestId>(row.request),
   by: String(row.by_actor) as Actor,
   machine: bit(row.machine),
-  decided: textOrNull<"taken" | "aside">(row.decided),
 });
 
-/** Whether a recommendation is the call's to see: one of a run over a hidden project is, until a member takes it up,
- *  that project's alone. */
-// canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
-const seesRecommendation = (eyes: Eyes, row: Row): boolean =>
-  !bit(row.hides) || row.decided === "taken" || seesRunOf(eyes, String(row.proposal));
+/** Whether no member took a respect from a recommendation or set it aside, by any act the call may see. */
+// canon:m3nb22 — A count is a disclosure
+const isUndecided = (acts: readonly Act[], proposal: string): boolean =>
+  !acts.some(
+    (act) => takes(act, proposal) || (act.did === "recommendation_set_aside" && act.recommendation === proposal),
+  );
 
 /** The recommendations on a candidate that no member has decided on and the call may see, in the order made. One whose
  *  words were expunged is gone. */
-export const recommendedOn = (eyes: Eyes, one: Candidate): readonly Recommended[] =>
-  eyes.state
-    .rows(
-      sql`SELECT r.*, w.reasons FROM ${RECOMMENDATION} r JOIN ${REASONS} w ON w.proposal = r.proposal WHERE r.candidate = ${one.id} AND r.decided IS NULL ORDER BY r.n`,
-    )
-    .filter((row) => seesRecommendation(eyes, row))
+export function recommendedOn(eyes: Eyes, one: Candidate): readonly Recommended[] {
+  const rows = eyes.state.rows(
+    sql`SELECT r.*, w.reasons FROM ${RECOMMENDATION} r JOIN ${REASONS} w ON w.proposal = r.proposal WHERE r.candidate = ${one.id} ORDER BY r.n`,
+  );
+  const acts = rows.length === 0 ? [] : actsSeen(eyes, one.id);
+  return rows
+    .filter((row) => seesRecommendation(eyes, row) && isUndecided(acts, String(row.proposal)))
     .map(recommendedRead);
+}
 
 /** The respects a member named, each with the recommendation it is taken from, or why they cannot stand. */
 // canon:k5fkfs — Accepting a recommendation is an attributed act that names the proposal accepted
@@ -188,12 +192,14 @@ export async function openRun(
   const most = limitOf(args.limit, 200);
   const found: OpenProposal<C.RecommendationProposal>[] = [];
   const rows = state.rows(
-    sql`SELECT r.*, w.reasons FROM ${RECOMMENDATION} r JOIN ${REASONS} w ON w.proposal = r.proposal WHERE r.decided IS NULL AND r.n > ${Number(after?.n ?? 0)} AND (${args.request} IS NULL OR r.request = ${args.request}) ORDER BY r.n`,
+    sql`SELECT r.*, w.reasons FROM ${RECOMMENDATION} r JOIN ${REASONS} w ON w.proposal = r.proposal WHERE r.n > ${Number(after?.n ?? 0)} AND (${args.request} IS NULL OR r.request = ${args.request}) ORDER BY r.n`,
   );
   for (const row of rows) {
     if (found.length === most) break;
     const one = candidateSeen(eyes, row.candidate);
-    if (one === null || !seesRecommendation(eyes, row) || !isClosed(standingOf(eyes, one)).ok) continue;
+    if (one === null || !seesRecommendation(eyes, row)) continue;
+    const standing = standingOf(eyes, one);
+    if (!isClosed(standing).ok || !isUndecided(standing.acts, String(row.proposal))) continue;
     const { proposal: id, respects, request, by, machine, at } = recommendedRead(row);
     found.push({ id, request, proposal: asData({ candidate: one.id, respects }), by, machine, at });
   }
@@ -219,8 +225,8 @@ export async function asideRun(
         isClosed(standingOf(eyes, one)).ok &&
         recommendedOn(eyes, one).some((held) => held.proposal === proposal);
       if (one === null || !isOpen) return refuse("recommendation_unknown");
-      decideRecommendation(tx, proposal, "aside");
-      keepAct(state, tx, ctx, one.id, { did: "recommendation_set_aside", wrote: { words: reason } });
+      const aside = { did: "recommendation_set_aside", recommendation: proposal, wrote: { words: reason } } as const;
+      keepAct(state, tx, ctx, one.id, aside);
       openToAll(tx, one);
       return accept({ proposal, by: ctx.caller, at: state.instant(), reason });
     },
@@ -283,12 +289,13 @@ export async function faredRun(
   const leads = state
     .rows(sql`SELECT * FROM ${CANDIDATE} WHERE machine = 1 AND gave_way = 0 AND join_key IS NOT NULL ORDER BY n`)
     .map(candidateRead)
-    .filter((one) => isSince(one.at) && !isNoConflict(one) && seesWhole(eyes, one));
+    .filter((one) => isSince(one.at) && !isNoConflict(one) && seesWhole(eyes, one))
+    .map((one) => ({ one, joined: joiningSeen(eyes, one) }));
   const dismissals = PAIRING_KEYS.map((key) => {
     const dismissed = { same_fact: 0, not_same_matter: 0, real_not_pursued: 0 };
     let judged = 0;
-    for (const one of leads) {
-      if (one.joined?.key !== key) continue;
+    for (const { one, joined } of leads) {
+      if (joined?.key !== key) continue;
       const { weight, state: stands, decided } = standingOf(eyes, one);
       if (weight !== "lead") continue;
       judged += 1;

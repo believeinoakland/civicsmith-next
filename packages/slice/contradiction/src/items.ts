@@ -14,7 +14,15 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { reopenQuestion } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
-import { type Candidate, candidateRead, isNoConflict, type Standing, seesWhole, standingOf } from "./candidate.ts";
+import {
+  type Candidate,
+  candidateRead,
+  isNoConflict,
+  joiningSeen,
+  type Standing,
+  seesWhole,
+  standingOf,
+} from "./candidate.ts";
 import { isStoodOn } from "./deciding.ts";
 import * as D from "./declare.ts";
 import { holdersOfBoth } from "./holders.ts";
@@ -128,6 +136,15 @@ function doorsOf(eyes: Eyes, one: Candidate, { taken, state }: Standing): Doors 
   ];
 }
 
+/** The acts that would not be refused for a lead's sides: an amount read from no passage can be no leg of a question. */
+// canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
+function leadDoors(eyes: Eyes, { id, a, b }: Candidate): Doors {
+  const on = { kind: "contradiction", id };
+  const areCitable = [a, b].every((side) => !("amount" in side) || eyes.readFrom(side.amount) !== null);
+  const dismissing = onIt(D.dismissLead, on);
+  return areCitable ? [onIt(D.takeUpCandidate, on), dismissing] : [dismissing];
+}
+
 /** The item of a candidate the caller sees whole, `null` where it asks nothing of anybody. */
 // canon:m3g05t — A world candidate is a lead; an undetermined candidate is a lead, never a duty
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
@@ -138,7 +155,7 @@ function seenItem(eyes: Eyes, one: Candidate): Item<C.CandidateCode> | null {
   const isDuty = weight === "duty" && ["open", "explained", "taken_up"].includes(stands);
   if ((!isLead && !isDuty) || !isTold(eyes, one)) return null;
   const isMachines = one.machine && madeDuty === null;
-  const values = { a: quotedOf(eyes, one.a), b: quotedOf(eyes, one.b), joined: one.joined?.key ?? null };
+  const values = { a: quotedOf(eyes, one.a), b: quotedOf(eyes, one.b), joined: joiningSeen(eyes, one)?.key ?? null };
   const code: C.CandidateCode = isDuty
     ? madeDuty?.did === "no_difference_found"
       ? "no_difference_found"
@@ -148,7 +165,6 @@ function seenItem(eyes: Eyes, one: Candidate): Item<C.CandidateCode> | null {
       : "may_conflict";
   const isUntouched = isMachines && standing.acts.length === 0;
   const subject = { kind: "contradiction", id: one.id, title: null };
-  const on = { kind: "contradiction", id: one.id };
   return {
     kind: isDuty ? (isMachines ? MACHINE_DUTIES : MEMBER_DUTIES) : isMachines ? MACHINE_LEADS : MEMBER_LEADS,
     key: `${one.id}${madeDuty === null ? "" : `:${madeDuty.act}`}`,
@@ -158,7 +174,7 @@ function seenItem(eyes: Eyes, one: Candidate): Item<C.CandidateCode> | null {
     summary: { code, values },
     detail: { code: isUntouched ? "no_member_acted" : code, values },
     basis: { rests: [refTo(one.a), refTo(one.b)], derivation: null },
-    door: isDuty ? doorsOf(eyes, one, standing) : [onIt(D.takeUpCandidate, on), onIt(D.dismissLead, on)],
+    door: isDuty ? doorsOf(eyes, one, standing) : leadDoors(eyes, one),
     options: [],
     raised: { at: madeDuty?.at ?? one.at },
     deadline: null,

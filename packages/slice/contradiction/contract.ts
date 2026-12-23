@@ -271,8 +271,9 @@ export type RegistrationRefused = "registration_refused";
  *  **Consumer.** `contradiction-sides` keeps what pairs are formed from in step with what is held, in bounded
  *  batches, by the feeds of the packages the sides are of, keeping its own position in each and doing its work
  *  before it marks it done; and it puts in the feed here each candidate whose side came to be held no longer, or is
- *  held again, once a day for what a passage, a rule or an amount is of, whose owners tell of no such change. It wants
- *  no wake with nothing to do.
+ *  held again, or which stands otherwise than was told, as where what showed a difference was reopened or withdrawn;
+ *  once a day for what a passage, a rule or an amount is of, and for what was purged, whose owners tell of no such
+ *  change. It wants no wake with nothing to do.
  *
  *  **A document expunged** (`intake/capture`'s `documentsGone`): the consumer removes, on its ground and in the name of
  *  the member who expunged it, every candidate a side of which is a passage of it, an amount read from it or a rule whose
@@ -640,7 +641,7 @@ export const askForJudgments: Op<
  *
  *  What a run over a hidden project judged, a judgment of no conflict among it, is seen only by those who see that
  *  project as well as both sides, and marks, counts, is told of and is disclosed to nobody else, until a member does
- *  any act on it; the act says so first. From then on it is like any other. Until then everybody else is answered as if
+ *  any act on it, an expunging among them, which asking for respects is not; the act says so first. From then on it is like any other. Until then everybody else is answered as if
  *  nobody had judged the two: judged or flagged by them, it is held as new, that one is everybody's, and the earlier
  *  gives way to it. */
 // canon:2kffvd — Pairing and judging are separate
@@ -1029,7 +1030,8 @@ export type CandidateAct = {
   readonly words: string | null;
 };
 /** Takes a candidate, a position (or `null`) and a limit, and answers what was done on it, newest first. An act
- *  through a question the call may not see is left out. */
+ *  through a question the call may not see is left out, as is one on a recommendation it may not; an expunging of what
+ *  such an act wrote is itself such an act. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:m3nb22 — A count is a disclosure
 export const candidateHistory: Op<
@@ -1158,7 +1160,7 @@ export const recommendRespects: Op<
   "propose"
 > = recommendRespectsImpl;
 /** Answers the recommendations no member has decided on, on candidates the call may see. One leaves when a member
- *  takes a respect from it, sets it aside, or closes or takes up its candidate. */
+ *  takes a respect from it, sets it aside, or closes or takes up its candidate, by an act the call may see. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const openRecommendations: Op<
   OpenProposalsAsked,
@@ -1192,7 +1194,7 @@ export type RespectTaken = {
 };
 /** Takes an instant to count from, or `null`, and answers how often recommendations were taken, by respect, and how
  *  many of the machine's leads members dismissed, by key and by reason: counts, never a bare share, and of no member
- *  by name. */
+ *  by name. A lead whose joining the caller may not see (`CandidateShown`) is counted under no key. */
 // canon:zhqat8 — The rate at which recommendations are accepted is reported per kind, with counts
 // canon:74sanv — The acceptance test is over-strictness, with recall reported beside it
 // canon:m3nb22 — A count is a disclosure
@@ -1225,7 +1227,7 @@ export type OnlyALead = "only_a_lead";
 // canon:k5fkfs — Accepting a recommendation is an attributed act that names the proposal accepted
 export type WordsMissing = "words_missing";
 /** What was named to show a difference is not held, or the call may not see it; is a question with no conclusion of
- *  its own that stands; or is a fact the record does not state for both sides, or that is the same on both. */
+ *  its own that stands, or the question one of the two sides is of; or is a fact the record does not state for both sides, or that is the same on both. */
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 export type ShowsNothing = "shows_nothing";
 
@@ -1442,7 +1444,7 @@ export type TurnedOut =
       readonly reason: string;
       readonly error: "misquoted" | "misread" | "superseded";
     };
-/** A leg named to show a difference is not in the version, or is one of the two sides. */
+/** A leg named to show a difference is not in the version, or is one of the two sides, or rests on the same as one. */
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 export type LegShowsNothing = "leg_shows_nothing";
 /** The kind cannot be what these two sides are. `obligation_against_act`: the side named as the obligation is an
@@ -1577,7 +1579,8 @@ export type LiesAt = { readonly question: QuestionId; readonly leg: LegKey | nul
  *  otherwise, and how is not told. One that ended stays in the answer, so that what was said between the projects can
  *  still be read.
  *
- *  A duty or a plurality is told so, and a lead never. */
+ *  A duty or a plurality is told so, and a lead never, but to a project that asked to resolve it while it was a duty:
+ *  to that one it has `ended`. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
 // canon:8hjqyh — Two projects' different conclusions are plurality; ones that cannot both hold carry a tension mark
@@ -1605,7 +1608,8 @@ export const unseenConflicts: Op<
 > = unseenConflictsImpl;
 
 /** The conflict is not one that this project may ask the others about: the project holds no side the caller sees; or
- *  every member may see both sides, so that no project is kept from one; or it is a lead; or there is none. All answer
+ *  every member may see both sides, so that no project is kept from one; or it is a lead that the project never asked
+ *  about; or there is none. All answer
  *  alike. A caller who sees both sides is answered as one who sees their project's alone. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -1751,7 +1755,8 @@ export type NothingThere = "nothing_there";
 export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes a candidate, which words, the ground and why, and removes those words for good, with the same words wherever
  *  else an act on the candidate wrote them; what was done stays, by whom
- *  and when, and what it decided. What a side says is not here: it goes with the side. The words of a project's asking
+ *  and when, and what it decided. Whoever could see the words is told that they were expunged and by whom, and why
+ *  where it was those words the member named. What a side says is not here: it goes with the side. The words of a project's asking
  *  or response are removed only by a member taking part in it, who need see no more of the candidate than
  *  `conflictResponses` answers them, whether or not the conflict still stands. All other words need both sides seen;
  *  those of a judgment of no conflict are named by the id that judgment carries. Under a litigation hold the

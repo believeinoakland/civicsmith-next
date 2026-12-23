@@ -2,5 +2,15 @@
 // depends on.
 import { workersSuite } from "@civicsmith/workers-test";
 
-for (const cases of ["deciding", "judging", "leaving", "pairing", "projects", "questions", "starting", "telling"])
+for (const cases of [
+  "deciding",
+  "hidden",
+  "judging",
+  "leaving",
+  "pairing",
+  "projects",
+  "questions",
+  "starting",
+  "telling",
+])
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));

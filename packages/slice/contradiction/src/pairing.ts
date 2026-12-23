@@ -8,7 +8,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { type AccountingPeriod, reconcile } from "@civicsmith/substrate-money";
 import type * as C from "../contract.ts";
 import { type About, aboutRead, isOf } from "./about.ts";
-import { type Candidate, candidateRead, isNoConflict, type Joining, seesWhole } from "./candidate.ts";
+import { type Candidate, candidateRead, isNoConflict, type Joining, seesWhole, textsOf } from "./candidate.ts";
 import { concernsOf } from "./facts.ts";
 import { PAIRS_MAX } from "./limits.ts";
 import { type Answer, accept, refuse } from "./outcome.ts";
@@ -28,17 +28,8 @@ import {
 } from "./sides.ts";
 import { Eyes } from "./sight.ts";
 import type { ContradictionState } from "./state.ts";
-import {
-  CANDIDATE,
-  HELD_ABOUT,
-  HELD_AMOUNT,
-  HELD_CLAIM,
-  HELD_CONCERN,
-  HELD_CONCLUSION,
-  HELD_LEG,
-  WORDS,
-} from "./tables.ts";
-import { asData, idOf, plain, textOrNull } from "./values.ts";
+import { CANDIDATE, HELD_ABOUT, HELD_AMOUNT, HELD_CLAIM, HELD_CONCERN, HELD_CONCLUSION, HELD_LEG } from "./tables.ts";
+import { asData, idOf, plain } from "./values.ts";
 
 /** Two sides a rule joins, in their one order, and what it joined them by. */
 export type Formed = Joining & { readonly a: C.Side; readonly b: C.Side };
@@ -223,16 +214,12 @@ export function candidatesOver(
   return { conflict: all.find((one) => !isNoConflict(one)) ?? null, none: all.find(isNoConflict) ?? null };
 }
 
-/** Why a candidate was raised, in the words of whoever raised it; `null` once they were expunged. */
-export const reasonOf = (state: ContradictionState, id: string): string | null =>
-  textOrNull(state.row(sql`SELECT words FROM ${WORDS} WHERE act = ${id}`)?.words);
-
 function noConflictOf(state: ContradictionState, one: Candidate): C.JudgedNoConflict {
   return {
     judged: one.id,
     label: one.label === "precision" ? "precision" : "unrelated",
     by: one.machine ? "machine" : { member: one.by },
-    reason: reasonOf(state, one.id),
+    reason: textsOf(state, one.id).words,
     at: one.at,
   };
 }

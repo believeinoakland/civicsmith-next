@@ -9,7 +9,15 @@ import { restrictBundles } from "@civicsmith/kernel-record";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { purge, type Store, transact, type WholeStore } from "@civicsmith/kernel-store";
 import { markCitable } from "@civicsmith/slice-content";
-import { citeLeg, moveVersion, openQuestion, readQuestion, readVersion, writeVersion } from "@civicsmith/slice-inquiry";
+import {
+  citeLeg,
+  concludeQuestion,
+  moveVersion,
+  openQuestion,
+  readQuestion,
+  readVersion,
+  writeVersion,
+} from "@civicsmith/slice-inquiry";
 import { createEntity, resolve } from "@civicsmith/substrate-entities";
 import { recordFact } from "@civicsmith/substrate-money";
 import { declareNorm, holdPortion } from "@civicsmith/substrate-norms";
@@ -245,6 +253,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     await settle();
     return { question, digest, claim, side: { claim: { question, version: "first" } } as const };
   }
+  /** Has the team conclude a question of its own on the version it accepted first. */
+  async function settled(question: string, who: CallerName = "ann"): Promise<void> {
+    const { seen } = await done(who, readQuestion, { question });
+    const stated = { version: "first", falsifier: { none: true }, drafted: null } as const;
+    await done(who, concludeQuestion, { question, seen, ...stated });
+    await settle();
+  }
   type Claimed = Awaited<ReturnType<typeof claims>>;
   /** Two claims of the team's that cannot both be so, about one office. */
   async function apart(
@@ -359,6 +374,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     version,
     move,
     claims,
+    settled,
     apart,
     concludes,
     flag,

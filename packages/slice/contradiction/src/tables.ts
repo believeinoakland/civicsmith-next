@@ -30,15 +30,15 @@ const OF_CANDIDATE = { key: ["candidate"] } as const;
 
 /** Every candidate, in the order raised: its two sides, always in the one order; what joined them (`join_key`, `null`
  *  where a member put them side by side); the label given, `null` with no key; where in each side the words gone by
- *  stand; and whether each side was held when last looked at (`held_a`, `held_b`, `looked`). `pair` is a digest of the
- *  two sides, which no answer tells. `hides` says that a run over a hidden project judged it and no member has acted on
+ *  stand; and what was told of it last: whether each side was held (`held_a`, `held_b`) and where it stood (`told`),
+ *  `looked` being when that was looked at. `pair` is a digest of the two sides, which no answer tells. `hides` says that a run over a hidden project judged it and no member has acted on
  *  it since, that project being in `RUN` alone; `gave_way`, that one everybody sees took its place. */
 // canon:y69pab — A candidate is append-only
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 export const CANDIDATE = table(
   "candidate",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, candidate TEXT NOT NULL UNIQUE, pair TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, join_key TEXT, through TEXT, roles TEXT, label TEXT, raised_by TEXT NOT NULL, machine INTEGER NOT NULL, at TEXT NOT NULL, hides INTEGER NOT NULL, gave_way INTEGER NOT NULL, stands_on INTEGER NOT NULL, quoted TEXT, proposal TEXT, held_a INTEGER NOT NULL, held_b INTEGER NOT NULL, looked INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, candidate TEXT NOT NULL UNIQUE, pair TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, join_key TEXT, through TEXT, roles TEXT, label TEXT, raised_by TEXT NOT NULL, machine INTEGER NOT NULL, at TEXT NOT NULL, hides INTEGER NOT NULL, gave_way INTEGER NOT NULL, stands_on INTEGER NOT NULL, quoted TEXT, proposal TEXT, held_a INTEGER NOT NULL, held_b INTEGER NOT NULL, told TEXT NOT NULL, looked INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_by_pair ON ${t} (pair)`,
     sql`CREATE INDEX ${t}_by_look ON ${t} (looked)`,
   ],
@@ -78,29 +78,31 @@ export const RUN = table(
 );
 
 /** What was done on each candidate, in order. `said` is what it decided, and `undone` the act that took it back, or
- *  took its place. Nothing else changes a row. One done through a question goes with that question. */
+ *  took its place. Nothing else changes a row. One done through a question goes with that question. `recommendation` is
+ *  the one that was set aside, or whose words were expunged. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const ACT = table(
   "act",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, candidate TEXT NOT NULL, did TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, question TEXT, said TEXT, undone TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, candidate TEXT NOT NULL, did TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, question TEXT, recommendation TEXT, said TEXT, undone TEXT)`,
     sql`CREATE INDEX ${t}_by_candidate ON ${t} (candidate, n)`,
     sql`CREATE INDEX ${t}_by_did ON ${t} (did, at)`,
   ],
   { ...OF_CANDIDATE, bundle: "question" },
 );
-/** Every text written on a candidate, by the act that wrote it; why one was raised, by its own id. */
+/** Every text written on a candidate, by the act that wrote it, or, for why one was raised, by its own id; and what it
+ *  is: the member's `own` words, or what is said beside the side `a` or `b`. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const WORDS = table(
   "words",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, candidate TEXT NOT NULL, question TEXT, words TEXT, said_a TEXT, said_b TEXT)`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL, candidate TEXT NOT NULL, question TEXT, beside TEXT NOT NULL, words TEXT NOT NULL, PRIMARY KEY (act, beside))`,
     sql`CREATE INDEX ${t}_by_candidate ON ${t} (candidate)`,
   ],
-  { key: ["act", "candidate"], bundle: "question" },
+  { key: ["act", "candidate", "beside"], bundle: "question" },
 );
 /** What was given to show a difference, by the act that said it and the respect. `named` is the document or question it
- *  goes with, and `gone` what is left of one a purge or an expunging took. */
+ *  goes with, `null` for what is of neither. */
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 export const EVIDENCE = table(
   "evidence",
@@ -132,12 +134,12 @@ export const EXPLORED = table(
   { bundle: "child" },
 );
 
-/** The respects recommended for each candidate. `decided` says how a member did: `taken` or `aside`. */
+/** The respects recommended for each candidate. How a member decided on one is in `ACT`. */
 // canon:74bbh4 — The machine recommends only which coordinates may differ
 export const RECOMMENDATION = table(
   "recommendation",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, candidate TEXT NOT NULL, request TEXT, respects TEXT NOT NULL, by_actor TEXT NOT NULL, machine INTEGER NOT NULL, hides INTEGER NOT NULL, at TEXT NOT NULL, decided TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, candidate TEXT NOT NULL, request TEXT, respects TEXT NOT NULL, by_actor TEXT NOT NULL, machine INTEGER NOT NULL, hides INTEGER NOT NULL, at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_candidate ON ${t} (candidate)`,
   ],
   OF_CANDIDATE,

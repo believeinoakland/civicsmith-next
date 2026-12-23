@@ -1,8 +1,11 @@
 // What a member decides of a candidate where its two sides stand, and what that makes of the marks beside each side.
 import assert from "node:assert/strict";
+import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { recordObservation, withdrawObservation } from "@civicsmith/slice-content";
+import { readQuestion, reopenQuestion } from "@civicsmith/slice-inquiry";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { asked, DIFFERS, world } from "./support.ts";
+import { asked, DAY, DIFFERS, WEEK, world } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:034d87 — Duty, in a contradiction
@@ -104,6 +107,90 @@ export const Cases = casesObject({
       assert.equal(fact?.same, false);
       const done = await w.done("ann", C.sayHowTheyDiffer, say([{ fact: "entities" }]));
       assert.equal(done.state, "resolved");
+    },
+
+  // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
+  "what a side says never shows that the two differ, though the team concluded it": async (state, env) => {
+    const w = await world(state, env);
+    const { one, other } = await w.apart();
+    const candidate = await w.flag(one.side, other.side);
+    await w.settled(one.question);
+    for (const question of [one.question, other.question]) {
+      const respects = [{ respect: "scope", accepted: null, shownBy: [{ question }] }] as const;
+      const refused = await w.refused("ann", C.sayHowTheyDiffer, { ...DIFFERS, candidate, respects });
+      assert.equal(refused, "shows_nothing");
+    }
+    assert.equal((await w.shown(candidate)).state, "open");
+  },
+
+  // canon:gmrm05 — A difference stated with evidence resolves in one act; without it, the candidate is explained, not yet shown
+  // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+  // canon:1z5vwa — A stale mark moves nothing by itself; findings resting on that side get a re-evaluation notice
+  "a duty is only explained again once what showed the difference is reopened, withdrawn, out of use or purged, and the packages above hear of it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { one, other } = await w.apart();
+      const candidate = await w.flag(one.side, other.side);
+      const heard = async (since: C.ContradictionPosition | null, wait = 2 * DAY) => {
+        if (wait === 0) await w.settle();
+        else await w.pass(wait);
+        const { changes } = C.contradictionsChangedAfter(w.contradictions, since, 100);
+        return changes.map((change) => [change.candidate, change.state]);
+      };
+      const now = () => {
+        let last: C.ContradictionPosition | null = null;
+        for (;;) {
+          const { next } = C.contradictionsChangedAfter(w.contradictions, last, 100);
+          if (next === last) return last;
+          last = next;
+        }
+      };
+      const shows = async (evidence: C.EvidenceAsked) => {
+        const respects = [{ respect: "time_or_occasion", accepted: null, shownBy: [evidence] }] as const;
+        const done = await w.done("ann", C.sayHowTheyDiffer, { ...DIFFERS, candidate, respects });
+        assert.equal(done.state, "resolved");
+        const since = now();
+        // Nothing is told again of what stands as it was told.
+        assert.deepEqual(await heard(since), []);
+        return since;
+      };
+      const explained = [[candidate, "explained"]];
+      const years = async () => (await w.claims("Were they two years?", "They were two years.")).question;
+
+      const first = await years();
+      await w.settled(first);
+      let since = await shows({ question: first });
+      const { seen } = await w.done("ann", readQuestion, { question: first });
+      await w.done("ann", reopenQuestion, { question: first, seen, reason: "It is unsure.", acknowledged: [] });
+      assert.equal((await w.shown(candidate)).state, "explained");
+      assert.deepEqual(await heard(since, 0), explained);
+      // Concluded again, it shows it again, and that is told too.
+      since = now();
+      await w.settled(first);
+      assert.deepEqual(await heard(since, 0), [[candidate, "resolved"]]);
+      since = now();
+      await w.cleared({ form: "bundle", bundle: first } as never);
+      assert.deepEqual(await heard(since), explained);
+
+      const account = await w.done("ann", recordObservation, {
+        words: "The two ledgers are of two years.",
+        observedAt: "2026-05-01",
+        where: null,
+        basis: "I read both.",
+        relays: null,
+        project: null,
+        draft: null,
+      });
+      since = await shows({ passage: { document: account.observation, place: null } });
+      await w.done("ann", withdrawObservation, { observation: account.observation, reason: "I am not sure." });
+      assert.deepEqual(await heard(since), explained);
+
+      const words = "The ledger closes a year on 30 June.\n";
+      const ledger = await w.read(words);
+      since = await shows({ passage: { document: ledger, place: null } });
+      w.verdicts.set(sha256(new TextEncoder().encode(words)), ["Win.Test"]);
+      assert.deepEqual(await heard(since, WEEK), explained);
+      assert.equal((await w.shown(candidate)).state, "explained");
     },
 
   // canon:77cw21 — "One of them is wrong" names which side and a written reason
@@ -227,7 +314,7 @@ export const Cases = casesObject({
     const say = { ...DIFFERS, candidate };
     const refused = (who: Parameters<typeof w.refused>[0], given: object) =>
       w.refused(who, C.sayHowTheyDiffer, { ...say, ...given });
-    const respect = (name: string) => ({ respect: name, accepted: null, shownBy: [] });
+    const respect = (name: string) => ({ respect: name as C.Respect, accepted: null, shownBy: [] });
     assert.equal(await refused("ann", { respects: [] }), "respect_unknown");
     assert.equal(await refused("ann", { respects: [respect("weighing")] }), "respect_unknown");
     assert.equal(await refused("ann", { respects: [respect("scope"), respect("scope")] }), "respect_unknown");
@@ -237,15 +324,37 @@ export const Cases = casesObject({
     );
     assert.equal(await refused("ann", { words: null }), "words_missing");
     assert.equal(await refused("ann", { words: " " }), "text_malformed");
+    assert.equal(await refused("ann", { words: "Two\nlines." }), "text_malformed");
+    assert.equal(await refused("ann", { said: { a: null, b: "Two\nlines." } }), "text_malformed");
     assert.equal(await refused("ann", { said: { a: "x".repeat(201), b: null } }), "text_malformed");
     const place = { kind: "doc-para", ref: "¶9", para: 8 };
     const report = await w.read("One paragraph.\n");
     const cited = { ...respect("scope"), shownBy: [{ passage: { document: report, place } }] };
     assert.equal(await refused("ann", { respects: [cited] }), "place_outside");
+    const shown = (document: string, where: JsonValue) => ({
+      respects: [{ ...respect("scope"), shownBy: [{ passage: { document, place: where } }] }],
+    });
+    assert.equal(await refused("ann", shown(report, { kind: "nowhere" })), "place_malformed");
+    const threat = "A file with something in it.\n";
+    w.verdicts.set(sha256(new TextEncoder().encode(threat)), ["Win.Test"]);
+    assert.equal(await refused("ann", shown(await w.read(threat), null)), "document_not_in_use");
+    const { observation } = await w.done("ann", recordObservation, {
+      words: "I counted them.",
+      observedAt: "2026-05-01",
+      where: null,
+      basis: "I stood there.",
+      relays: null,
+      project: null,
+      draft: null,
+    });
+    await w.done("ann", withdrawObservation, { observation, reason: "I am not sure." });
+    const withdrawn = await w.ask("ann", C.sayHowTheyDiffer, { ...say, ...shown(observation, null) });
+    assert.deepEqual(withdrawn.ok ? null : [withdrawn.code, withdrawn.items], ["observation_withdrawn", [observation]]);
     assert.equal(await refused("ann", { candidate: "CTD-2026-aaaaaaaaaaaaaaaa" }), "candidate_unknown");
     assert.equal(await w.refused("ann", C.sayOneIsWrong, { candidate, wrong: "a", reason: "" }), "text_malformed");
     assert.equal(await w.refused("ann", C.reopenCandidate, { candidate, reason: "Why not." }), "nothing_to_reopen");
-    for (const who of ["run", "away", "scheduler"] as const) assert.notEqual(await refused(who, {}), "accepted");
+    for (const who of ["run", "scheduler"] as const) assert.notEqual(await refused(who, {}), "accepted");
+    assert.equal(await refused("unsigned", {}), "not_a_session");
     w.here.idle.add("bo");
     assert.equal(await refused("bo", {}), "capability_missing");
     assert.deepEqual(
@@ -281,6 +390,7 @@ export const Cases = casesObject({
     for (const read of [amount, rule])
       assert.deepEqual([await flag(read, first), await flag(read, second)], ["sides_one", "accepted"]);
     assert.equal(await flag(one.side, first, " "), "text_malformed");
+    assert.equal(await flag(one.side, first, "Two\nlines."), "text_malformed");
     assert.equal(await flag(first, second), "accepted");
   },
 });

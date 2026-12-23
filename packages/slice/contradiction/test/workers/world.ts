@@ -252,10 +252,12 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   /** The assistant in a run bo started, which sees no more than he does. */
   helper: run("RUN-5", { kind: "project", item: TIPS }, "bo"),
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
+  /** Ann by something other than a session she signed in to. */
+  unsigned: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 export type CallerName =
-  "ann" | "bo" | "cy" | "dee" | "asking" | "run" | "hidden" | "team" | "helper" | "away" | "scheduler";
+  "ann" | "bo" | "cy" | "dee" | "asking" | "run" | "hidden" | "team" | "helper" | "away" | "unsigned" | "scheduler";
 
 const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
   kind: k,
@@ -327,6 +329,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       [DUES, ["cy"]],
       [MINE, ["ann"]],
     ]),
+    /** Where a member stands in a project they see and have not joined, as `project member`. */
+    positions: new Map<string, "invited" | "uninvited">(),
     /** Members who left a project, as `project member`. */
     parted: new Set<string>(),
     /** The cover the administrators gave each member. */
@@ -449,7 +453,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const sight = (ctx: CallContext, project: Id<string>) =>
     ctx.sight.projects === "all" || ctx.sight.projects.includes(project);
   const position = (ctx: CallContext, project: Id<string>) =>
-    ctx.sight.projects === "all" || !ctx.sight.projects.includes(project) ? null : ("joined" as const);
+    ctx.sight.projects === "all" || !ctx.sight.projects.includes(project)
+      ? null
+      : (here.positions.get(`${project} ${ctx.caller}`) ?? ("joined" as const));
   const activeMember = (member: string) => CALLERS[member]?.class === "interface" && !here.left.has(member);
 
   const joined = (project: Id<string>, member: string) =>

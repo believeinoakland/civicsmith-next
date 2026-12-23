@@ -79,6 +79,28 @@ export const Cases = casesObject({
     assert.equal(await refused({}), "nothing_there");
   },
 
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "words expunged are gone where another act wrote them beside a side, and the rest of what that act wrote stays":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { one, other } = await w.apart();
+      const candidate = await w.flag(one.side, other.side);
+      await w.done("bo", C.sayHowTheyDiffer, { ...DIFFERS, candidate, words: LEAK, said: { a: LEAK, b: null } });
+      const [first] = await w.history(candidate);
+      await w.done("bo", C.sayHowTheyDiffer, { ...DIFFERS, candidate, said: { a: LEAK, b: "of 2025" } });
+      await w.done("ann", C.expungeFromCandidate, expunge(candidate, [{ act: String(first?.act) }]));
+      assert.deepEqual(w.keeps(LEAK), []);
+      const { difference } = await w.shown(candidate);
+      assert.deepEqual([difference?.words, difference?.said], [DIFFERS.words, { a: null, b: "of 2025" }]);
+      const { proposal } = await w.done("ann", C.recommendRespects, {
+        request: null,
+        proposal: { candidate, respects: [{ respect: "meaning", reason: `It turns on ${LEAK}.` }] },
+      });
+      await w.done("ann", C.reopenCandidate, { candidate, reason: `It turns on ${LEAK}.` });
+      await w.done("ann", C.expungeFromCandidate, expunge(candidate, [{ recommendation: String(proposal) }]));
+      assert.deepEqual(w.keeps(LEAK), []);
+    },
+
   // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   "a project's own exchange is its members' to expunge, who need see nothing of the other side": async (state, env) => {

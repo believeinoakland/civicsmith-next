@@ -22,7 +22,7 @@ import { candidateId } from "./ids.ts";
 import { isPlural, isTeams } from "./sides.ts";
 import type { Eyes } from "./sight.ts";
 import type { ContradictionState } from "./state.ts";
-import { ACT, CANDIDATE, EVIDENCE, RUN, STANDS_ON, TAKEN } from "./tables.ts";
+import { ACT, CANDIDATE, EVIDENCE, RECOMMENDATION, RUN, STANDS_ON, TAKEN, WORDS } from "./tables.ts";
 import { bit, idOf, json, textOrNull } from "./values.ts";
 
 export type Joining = {
@@ -51,8 +51,8 @@ export type Candidate = {
   readonly proposal: WorkProposalId | null;
   /** How many things it stands on. */
   readonly standsOn: number;
-  /** Whether each side was held when the consumer last looked. */
-  readonly was: { readonly a: boolean; readonly b: boolean };
+  /** What the feed told of it last: whether each side was held, and where it stood. */
+  readonly told: { readonly a: boolean; readonly b: boolean; readonly state: CandidateState };
 };
 
 export const candidateRead = (row: Row): Candidate => ({
@@ -76,7 +76,7 @@ export const candidateRead = (row: Row): Candidate => ({
   quoted: row.quoted === null ? null : json(row.quoted),
   proposal: textOrNull<WorkProposalId>(row.proposal),
   standsOn: Number(row.stands_on),
-  was: { a: bit(row.held_a), b: bit(row.held_b) },
+  told: { a: bit(row.held_a), b: bit(row.held_b), state: String(row.told) as CandidateState },
 });
 
 /** Whether a judgment says that the two are no conflict. */
@@ -114,6 +114,19 @@ export function candidateSeen(eyes: Eyes, given: unknown): Candidate | null {
   return one !== null && !isNoConflict(one) && seesWhole(eyes, one) ? one : null;
 }
 
+/** What joined two sides, `null` where a member did, or where the call may not see through what. */
+// canon:m3nb22 — A count is a disclosure
+// canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
+export function joiningSeen(eyes: Eyes, { joined }: Candidate): Joining | null {
+  if (joined === null) return null;
+  const { through } = joined;
+  const isSeen =
+    "question" in through
+      ? eyes.thing(through.question)
+      : "entity" in through || eyes.piece(through.passage.document, through.passage.address) !== null;
+  return isSeen ? joined : null;
+}
+
 // ---- what was done ----
 
 export type SaidRespect = { readonly respect: Respect; readonly accepted: WorkProposalId | null };
@@ -148,6 +161,8 @@ export type Act = {
   readonly by: Actor;
   readonly at: Instant;
   readonly question: QuestionId | null;
+  /** The recommendation it was done on. */
+  readonly recommendation: WorkProposalId | null;
   readonly said: Said;
   readonly undone: boolean;
 };
@@ -158,9 +173,49 @@ export const actRead = (row: Row): Act => ({
   by: String(row.by_actor) as Actor,
   at: String(row.at) as Instant,
   question: textOrNull<QuestionId>(row.question),
+  recommendation: textOrNull<WorkProposalId>(row.recommendation),
   said: row.said === null ? {} : json(row.said),
   undone: row.undone !== null,
 });
+
+const actsOn = (state: ContradictionState, candidate: string): readonly Act[] =>
+  state.rows(sql`SELECT * FROM ${ACT} WHERE candidate = ${candidate} ORDER BY n DESC`).map(actRead);
+const isThroughSeen = (eyes: Eyes, { question }: Act): boolean => question === null || eyes.thing(question);
+/** Whether an act took a respect from a recommendation. */
+export const takes = ({ said }: Act, proposal: string): boolean =>
+  said.respects?.some(({ accepted }) => accepted === proposal) === true;
+
+/** Whether a recommendation is the call's to see: one of a run over a hidden project is, until a member takes a respect
+ *  from it, that project's alone. */
+// canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+export function seesRecommendation(eyes: Eyes, held: Row): boolean {
+  const proposal = String(held.proposal);
+  if (!bit(held.hides) || seesRunOf(eyes, proposal)) return true;
+  return actsOn(eyes.state, String(held.candidate)).some((act) => isThroughSeen(eyes, act) && takes(act, proposal));
+}
+
+/** What was done on a candidate, the newest first. An act through a question the call may not see, or on a
+ *  recommendation it may not, is left out, so that everything worked out from these is as if it had not been done. */
+// canon:m3nb22 — A count is a disclosure
+export function actsSeen(eyes: Eyes, candidate: string): readonly Act[] {
+  const { state } = eyes;
+  return actsOn(state, candidate).filter((act) => {
+    if (!isThroughSeen(eyes, act)) return false;
+    if (act.recommendation === null) return true;
+    const held = state.row(sql`SELECT * FROM ${RECOMMENDATION} WHERE proposal = ${act.recommendation}`);
+    return held !== null && seesRecommendation(eyes, held);
+  });
+}
+
+type Texts = { readonly words: string | null; readonly a: string | null; readonly b: string | null };
+/** What an act wrote, or, by a candidate's own id, why it was raised: each text `null` where none was written or it
+ *  is gone. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export function textsOf(state: ContradictionState, act: string): Texts {
+  const rows = state.rows(sql`SELECT beside, words FROM ${WORDS} WHERE act = ${act}`);
+  const text = (beside: string) => textOrNull(rows.find((row) => row.beside === beside)?.words);
+  return { words: text("own"), a: text("a"), b: text("b") };
+}
 
 /** The acts that decide a candidate where its sides stand, the latest that stands being what it is. */
 const DECIDES: readonly Did[] = ["said_to_differ", "one_said_wrong", "dismissed"];
@@ -200,13 +255,10 @@ export const evidenceOf = (state: ContradictionState, act: string, respect: stri
     .rows(sql`SELECT * FROM ${EVIDENCE} WHERE act = ${act} AND respect = ${respect} ORDER BY n`)
     .map((row) => ({ named: textOrNull(row.named), evidence: json<Evidence>(row.shown) }));
 
-/** Whether something still shows what it was given to show: the passage held, the question's own conclusion standing. */
+/** Whether something still shows what it was given to show: the passage held, its document in use; the question's own
+ *  conclusion standing. */
 function shows(whole: Eyes, { evidence }: Shown): boolean {
-  if ("passage" in evidence) {
-    const { document, address } = evidence.passage;
-    const piece = whole.piece(document, address);
-    return piece !== null && !piece.withdrawn;
-  }
+  if ("passage" in evidence) return whole.isHeld({ passage: evidence.passage });
   return "question" in evidence ? whole.question(evidence.question)?.conclusion != null : true;
 }
 /** Whether something shows every respect in which the two were said to differ. Between two projects' conclusions
@@ -233,6 +285,7 @@ export type Standing = {
   readonly madeDuty: Act | null;
   /** Of a difference that decides, whether something shows it. */
   readonly shown: boolean;
+  /** What was done on it, the newest first, of what the call may see. */
   readonly acts: readonly Act[];
 };
 
@@ -248,8 +301,7 @@ function weightOf({ a, b, label }: Candidate, madeDuty: Act | null): Weight {
 }
 
 export function standingOf(eyes: Eyes, one: Candidate): Standing {
-  const { state } = eyes;
-  const acts = state.rows(sql`SELECT * FROM ${ACT} WHERE candidate = ${one.id} ORDER BY n DESC`).map(actRead);
+  const acts = actsSeen(eyes, one.id);
   const taken = takenUpAs(eyes, one.id);
   const madeDuty = acts.find(({ did, undone }) => !undone && MAKES_DUTY.includes(did)) ?? null;
   const weight = weightOf(one, madeDuty);

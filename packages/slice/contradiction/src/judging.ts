@@ -17,8 +17,8 @@ import { dateText, isUnstated, Stated } from "./shown.ts";
 import { askedOf, inOrder, isTeams, KEYS_AWAITING_TEST, passageSide } from "./sides.ts";
 import { Eyes } from "./sight.ts";
 import { actRefused, type ContradictionState } from "./state.ts";
-import { lineOf, textOf } from "./values.ts";
-import { keepAct, openToAll, raise, undo } from "./write.ts";
+import { lineOf } from "./values.ts";
+import { keepAct, openToAll, raise } from "./write.ts";
 
 /** The pair a rule forms for the call now of two sides as they were asked for, and whether they were given in the other
  *  order than the one they are kept in; `null` where it forms none. */
@@ -121,8 +121,7 @@ function sayTheyConflict(eyes: Eyes, tx: Transaction, one: Candidate, reason: st
   const { state, ctx } = eyes;
   const standing = standingOf(eyes, one);
   if (standing.state === "dismissed" && standing.decided !== null) {
-    const by = keepAct(state, tx, ctx, one.id, { did: "reopened", wrote: { words: reason } });
-    undo(tx, standing.decided.act, by);
+    keepAct(state, tx, ctx, one.id, { did: "reopened", wrote: { words: reason }, undoes: standing.decided.act });
     openToAll(tx, one);
   }
   const isUntold = isTeams(one.a) && isTeams(one.b) && standing.weight === "lead";
@@ -223,7 +222,7 @@ export async function flagRun(
       ];
       if (one === null || other === null || absent.length > 0) return refuseOf("side_unknown", absent);
       if (eyes.areOne(one, other)) return refuse("sides_one");
-      const reason = textOf(args.reason, TEXT_MAX.reason);
+      const reason = lineOf(args.reason, TEXT_MAX.reason);
       if (reason === null) return refuse("text_malformed");
       const { a, b } = inOrder(one, other);
       const { conflict } = candidatesOver(eyes, a, b);

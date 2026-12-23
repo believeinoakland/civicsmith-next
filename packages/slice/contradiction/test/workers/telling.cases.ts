@@ -1,9 +1,24 @@
 // What members are told and what a case must disclose; whether a document is contested; and the one connection walked.
 import assert from "node:assert/strict";
 import { dimensionsReader, neighbours, ownerOf, rederive } from "@civicsmith/kernel-dimension";
+import { registerBindingResolver } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { type CallerName, DUES, id, LISTING, MINE, TAKING, TIPS, value, type World, world } from "./support.ts";
+import {
+  actor,
+  type CallerName,
+  DUES,
+  id,
+  LISTING,
+  MINE,
+  START,
+  TAKING,
+  TIPS,
+  value,
+  type World,
+  world,
+} from "./support.ts";
+import { at } from "./world.ts";
 
 const disclosed = async (w: World, project: string, question: string, version: string, who: CallerName) => {
   const finding = { project: id(project), question: id(question), version };
@@ -48,6 +63,25 @@ export const Cases = casesObject({
     const args = await w.conclude(question, { kind: "irreconcilable" });
     await w.done("ann", C.concludeCandidate, args);
     assert.deepEqual(await w.items("dee"), []);
+  },
+
+  // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
+  // canon:sxt8qr — What a leg may rest on, and nothing else
+  "a lead on an amount read from no passage offers no taking up, which would be refused": async (state, env) => {
+    const [table, binding] = ["a".repeat(64), "b".repeat(64)] as const;
+    const adopted = { table: table as never, binding: binding as never, adoptedBy: actor("ann"), at: at(START) };
+    const w = await world(state, env, {
+      first: ({ money }) => void value(registerBindingResolver(money, () => ({ ok: true, value: adopted }))),
+    });
+    const { one } = await w.apart();
+    const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
+    const source = { tableRow: { table, row: "1", binding } };
+    const amount = await w.paid("", "$90,000", town, firm, { source, method: "table_binding" });
+    const candidate = await w.flag(one.side, { amount });
+    const item = (await w.items("ann")).find((each) => each.subject.id === candidate);
+    const doors = Array.isArray(item?.door) ? item.door.map((act) => String(act.op.name)) : [];
+    assert.deepEqual(doors, ["dismiss_lead"]);
+    assert.equal(await w.refused("ann", C.takeUpCandidate, { ...TAKING, candidate }), "side_uncitable");
   },
 
   // canon:m8v6tg — A refusal never names a project the caller cannot see

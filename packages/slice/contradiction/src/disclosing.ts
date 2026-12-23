@@ -18,7 +18,7 @@ import { claimSide, conclusionSide, otherName, passageSide, ruleSide } from "./s
 import { Eyes } from "./sight.ts";
 import { ContradictionState, isSession } from "./state.ts";
 import { SIDE } from "./tables.ts";
-import { isStanding, toldOf } from "./unseen.ts";
+import { isStanding, toldOf, unseenStanding } from "./unseen.ts";
 import { plain } from "./values.ts";
 
 type HeldSide = { readonly side: C.Side; readonly leg: LegKey | null };
@@ -156,4 +156,7 @@ function isContested(eyes: Eyes, one: Candidate): boolean {
 const isToldUnseen = (eyes: Eyes, one: Candidate): boolean =>
   isSession(eyes.ctx) &&
   eyes.ctx.sight.projects !== "all" &&
-  eyes.ctx.sight.projects.some((project) => eyes.takesPart(project) && toldOf(eyes, one, project) !== null);
+  eyes.ctx.sight.projects.some((project) => {
+    const told = eyes.takesPart(project) ? toldOf(eyes, one, project) : null;
+    return told !== null && unseenStanding(told) === "stands";
+  });

@@ -1,20 +1,25 @@
 // How a candidate is written, what is done on one kept, and both told in the feed the packages above read.
 
-import { canonicalJson, type Id, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { CandidateId, Evidence, JudgmentLabel, Side, SideName } from "../contract.ts";
-import { type Candidate, candidateHeld, type Did, type Joining, type Said, stoodOn } from "./candidate.ts";
+import type { CandidateId, Evidence, JudgmentLabel, Respect, Side, SideName } from "../contract.ts";
+import { type Candidate, candidateHeld, type Did, type Joining, type Said, standingOf, stoodOn } from "./candidate.ts";
 import { CANDIDATE_ID, drawn } from "./ids.ts";
 import { must } from "./outcome.ts";
 import { kindOf, pairKey, questionIn, sideKey } from "./sides.ts";
 import { Eyes } from "./sight.ts";
 import { type ContradictionState, nextPosition, runIn } from "./state.ts";
-import { ACT, CANDIDATE, CHANGED, EVIDENCE, OF_ONE, RECOMMENDATION, RUN, SIDE, STANDS_ON, WORDS } from "./tables.ts";
+import { ACT, CANDIDATE, CHANGED, EVIDENCE, OF_ONE, RUN, SIDE, STANDS_ON, WORDS } from "./tables.ts";
 import { plain } from "./values.ts";
 
-/** Tells the packages above that something changed on a candidate. */
+/** Tells the packages above that something changed on a candidate, and keeps where it stands as it is told. */
 export function tell(state: ContradictionState, tx: Transaction, candidate: string): void {
+  const one = candidateHeld(state, candidate);
+  if (one !== null) {
+    const { state: stands } = standingOf(Eyes.whole(state), one);
+    runIn(tx, sql`UPDATE ${CANDIDATE} SET told = ${stands} WHERE candidate = ${candidate}`);
+  }
   const position = nextPosition(state, tx, "changed");
   runIn(
     tx,
@@ -26,11 +31,16 @@ export type Wrote = { readonly words: string | null; readonly a?: string | null;
 type Kept = {
   readonly did: Did;
   readonly question?: Id<string> | null;
+  readonly recommendation?: string | null;
   readonly said?: Said;
   readonly wrote?: Wrote | null;
+  /** What was given to show each respect said to differ. */
+  readonly shownBy?: ReadonlyMap<Respect, readonly Evidence[]>;
+  /** The act it takes back, or takes the place of. */
+  readonly undoes?: string | null;
 };
 
-/** Keeps an act on a candidate, with the words it wrote, and returns its id. */
+/** Keeps an act on a candidate, with all that is kept beside it. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:qwvnyq — Resolving is a member's attributed act, never silent, and never deletes or edits either side
 export function keepAct(
@@ -38,32 +48,35 @@ export function keepAct(
   tx: Transaction,
   ctx: CallContext,
   candidate: CandidateId,
-  { did, question = null, said, wrote = null }: Kept,
-): Sha256Hex {
+  { did, question = null, recommendation = null, said, wrote = null, shownBy = new Map(), undoes = null }: Kept,
+): void {
   const act = drawn(state.given.randomness);
   const beside = said === undefined ? null : canonicalJson(plain(said));
   runIn(
     tx,
-    sql`INSERT INTO ${ACT} (act, candidate, did, by_actor, at, question, said) VALUES (${act}, ${candidate}, ${did}, ${ctx.caller}, ${state.instant()}, ${question}, ${beside})`,
+    sql`INSERT INTO ${ACT} (act, candidate, did, by_actor, at, question, recommendation, said) VALUES (${act}, ${candidate}, ${did}, ${ctx.caller}, ${state.instant()}, ${question}, ${recommendation}, ${beside})`,
   );
   if (wrote !== null) keepWords(tx, act, candidate, wrote, question);
+  for (const [respect, given] of shownBy)
+    for (const evidence of given) keepEvidence(tx, { act, candidate, respect }, evidence);
+  if (undoes !== null) runIn(tx, sql`UPDATE ${ACT} SET undone = ${act} WHERE act = ${undoes}`);
   tell(state, tx, candidate);
-  return act;
 }
-export function keepWords(
+function keepWords(
   tx: Transaction,
   act: string,
   candidate: string,
   { words, a = null, b = null }: Wrote,
   question: string | null = null,
 ): void {
-  if (words === null && a === null && b === null) return;
-  runIn(
-    tx,
-    sql`INSERT INTO ${WORDS} (act, candidate, question, words, said_a, said_b) VALUES (${act}, ${candidate}, ${question}, ${words}, ${a}, ${b})`,
-  );
+  for (const [beside, text] of Object.entries({ own: words, a, b }))
+    if (text !== null)
+      runIn(
+        tx,
+        sql`INSERT INTO ${WORDS} (act, candidate, question, beside, words) VALUES (${act}, ${candidate}, ${question}, ${beside}, ${text})`,
+      );
 }
-export function keepEvidence(
+function keepEvidence(
   tx: Transaction,
   { act, candidate, respect }: { readonly act: string; readonly candidate: string; readonly respect: string },
   evidence: Evidence,
@@ -104,7 +117,7 @@ export function raise(state: ContradictionState, tx: Transaction, ctx: CallConte
   const [through, roles] = [joined === null ? null : canonicalJson(plain(joined.through)), joined?.roles ?? null];
   runIn(
     tx,
-    sql`INSERT INTO ${CANDIDATE} (candidate, pair, a, b, join_key, through, roles, label, raised_by, machine, at, hides, gave_way, stands_on, quoted, proposal, held_a, held_b, looked) VALUES (${id}, ${pair}, ${canonicalJson(plain(a))}, ${canonicalJson(plain(b))}, ${joined?.key ?? null}, ${through}, ${roles === null ? null : canonicalJson(roles)}, ${label}, ${ctx.caller}, ${machine ? 1 : 0}, ${at}, ${hides ? 1 : 0}, 0, ${on.size}, ${quoted === null ? null : canonicalJson(plain(quoted))}, ${proposal}, 1, 1, ${state.now()})`,
+    sql`INSERT INTO ${CANDIDATE} (candidate, pair, a, b, join_key, through, roles, label, raised_by, machine, at, hides, gave_way, stands_on, quoted, proposal, held_a, held_b, told, looked) VALUES (${id}, ${pair}, ${canonicalJson(plain(a))}, ${canonicalJson(plain(b))}, ${joined?.key ?? null}, ${through}, ${roles === null ? null : canonicalJson(roles)}, ${label}, ${ctx.caller}, ${machine ? 1 : 0}, ${at}, ${hides ? 1 : 0}, 0, ${on.size}, ${quoted === null ? null : canonicalJson(plain(quoted))}, ${proposal}, 1, 1, 'open', ${state.now()})`,
   );
   for (const named of on) runIn(tx, sql`INSERT INTO ${STANDS_ON} (candidate, named) VALUES (${id}, ${named})`);
   for (const [name, side] of [
@@ -140,13 +153,6 @@ export function openToAll(tx: Transaction, one: Candidate): void {
     tx,
     sql`UPDATE ${CANDIDATE} SET gave_way = 1 WHERE pair = ${pairKey(one.a, one.b)} AND hides = 1 AND candidate <> ${one.id}`,
   );
-}
-/** Marks the act another takes back, or takes the place of. */
-export function undo(tx: Transaction, act: string, by: string): void {
-  runIn(tx, sql`UPDATE ${ACT} SET undone = ${by} WHERE act = ${act}`);
-}
-export function decideRecommendation(tx: Transaction, proposal: string, decided: "taken" | "aside"): void {
-  runIn(tx, sql`UPDATE ${RECOMMENDATION} SET decided = ${decided} WHERE proposal = ${proposal} AND decided IS NULL`);
 }
 
 /** The candidate as it stands after a write to it. */

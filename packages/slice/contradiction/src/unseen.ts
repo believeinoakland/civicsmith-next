@@ -32,16 +32,17 @@ import { Stated } from "./shown.ts";
 import { Eyes } from "./sight.ts";
 import { actRefused, type ContradictionState, isSession, positionRefused, runIn } from "./state.ts";
 import { ASKED_WORDS, ASKING, NAMED, RESPONSE, RESPONSE_WORDS } from "./tables.ts";
-import { idOf, limitOf, lineOf, textOf, textOrLeft, textOrNull } from "./values.ts";
+import { idOf, limitOf, lineOf, lineOrLeft, textOrNull } from "./values.ts";
 import { openToAll } from "./write.ts";
 
 // ---- what is asked between projects ----
 
-/** Whether a conflict is one that projects may ask each other about: a duty or a plurality, whoever judged it, that not
- *  every member may see whole. */
+/** Whether a conflict is one that a project may ask the others about, or did: a duty or a plurality, whoever judged it,
+ *  that not every member may see whole. A lead is one only to a project that asked while it was more, so that what was
+ *  said then can still be read. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
-const isBetweenProjects = (whole: Eyes, one: Candidate, { weight }: Standing): boolean =>
-  weight !== "lead" && isKeptFromSome(whole, one.a, one.b);
+const isBetweenProjects = (whole: Eyes, one: Candidate, { weight }: Standing, project: string): boolean =>
+  (weight !== "lead" || askers(whole.state, one.id).includes(project)) && isKeptFromSome(whole, one.a, one.b);
 /** Whether a conflict stands still, as the whole record has it. */
 export const isStanding = ({ state }: Standing): boolean =>
   state === "open" || state === "explained" || state === "taken_up";
@@ -55,8 +56,7 @@ const namedIn = (state: ContradictionState, candidate: string): readonly string[
     .rows(sql`SELECT project FROM ${NAMED} WHERE candidate = ${candidate} ORDER BY project`)
     .map((row) => String(row.project));
 
-/** What the projects have asked of each other, as one of them is told: `side` is the side it holds that the caller
- *  sees. */
+/** What the projects have asked of each other, as one of them is told. */
 // canon:1249ha — Questions and some notices name the discoverable projects that draw on them
 // canon:m3nb22 — A count is a disclosure
 export function askingOf(whole: Eyes, one: Candidate, project: string): C.ConflictAsking {
@@ -84,9 +84,10 @@ export function askingOf(whole: Eyes, one: Candidate, project: string): C.Confli
 /** How the asking stands for each of the caller's own projects that hold a side of a candidate they see whole. */
 export function askingsOf(eyes: Eyes, one: Candidate): readonly C.AskingOf[] {
   const { whole } = eyes;
-  if (!isSession(eyes.ctx) || one.hides || !isBetweenProjects(whole, one, standingOf(whole, one))) return [];
+  if (!isSession(eyes.ctx) || one.hides) return [];
+  const standing = standingOf(whole, one);
   return holdersOfBoth(whole, one.a, one.b)
-    .filter(({ project }) => eyes.takesPart(project))
+    .filter(({ project }) => eyes.takesPart(project) && isBetweenProjects(whole, one, standing, project))
     .map(({ project }) => ({ project, ...askingOf(whole, one, project) }));
 }
 
@@ -101,7 +102,8 @@ export function settleNaming(whole: Eyes, tx: Transaction, one: Candidate): bool
   const named = namedIn(state, one.id);
   const isWaitedFor = ({ project, restsOnly }: Holder): boolean =>
     !(restsOnly && state.given.ownMatter(project)) && !asked.includes(project);
-  if (asked.length < 2 || !isStanding(standingOf(whole, one))) return false;
+  const standing = standingOf(whole, one);
+  if (asked.length < 2 || standing.weight === "lead" || !isStanding(standing)) return false;
   if (named.length === 0 && holdersOfBoth(whole, one.a, one.b).some(isWaitedFor)) return false;
   const fresh = asked.filter((project) => !named.includes(project));
   for (const project of fresh)
@@ -132,14 +134,19 @@ export function toldOf(eyes: Eyes, one: Candidate, project: string): Told | null
   if (name === undefined) return null;
   const seesBoth = names.length === 2;
   const standing = standingOf(whole, one);
-  if (!isBetweenProjects(whole, one, standing)) return null;
+  if (!isBetweenProjects(whole, one, standing, project)) return null;
   return { one, standing, side: one[name], name, seesBoth };
 }
 
-/** How a conflict stands, as told to who may not see the other side: nothing of who ended it, how or why. */
+/** How a conflict stands, as told to who may not see the other side: nothing of who ended it, how or why. One that is a
+ *  lead again has ended. */
 // canon:1z5vwa — A stale mark moves nothing by itself; findings resting on that side get a re-evaluation notice
 export const unseenStanding = ({ standing, name }: Told): C.UnseenConflict["standing"] =>
-  isStanding(standing) ? "stands" : standing.decided?.said.wrong === name ? "side_found_wrong" : "ended";
+  standing.weight !== "lead" && isStanding(standing)
+    ? "stands"
+    : standing.decided?.said.wrong === name
+      ? "side_found_wrong"
+      : "ended";
 
 /** Why a call may not read or act in a project's conflicts, `null` where it may. */
 // canon:4f53bk — Sight is asked before position
@@ -219,12 +226,12 @@ export async function askRun(
   const done = state.transact(ctx, (tx): Awaited<ReturnType<typeof askRun>> => {
     const told = conflictFor(state, ctx, args);
     if (!told.ok) return told;
-    const { one, standing } = told.value;
+    const { one } = told.value;
     const { project } = args;
     if (askers(state, one.id).includes(project))
       return accept({ ...askingOf(told.value.eyes.whole, one, project), already: true });
-    if (!isStanding(standing)) return refuse("conflict_ended");
-    const words = textOrLeft(args.words, TEXT_MAX.asking);
+    if (unseenStanding(told.value) !== "stands") return refuse("conflict_ended");
+    const words = lineOrLeft(args.words, TEXT_MAX.asking);
     if (words === undefined) return refuse("text_malformed");
     runIn(
       tx,
@@ -261,11 +268,11 @@ export async function respondRun(
   return state.transact(ctx, (tx): Awaited<ReturnType<typeof respondRun>> => {
     const told = conflictFor(state, ctx, args);
     if (!told.ok) return told;
-    const { one, standing } = told.value;
+    const { one } = told.value;
     const { project } = args;
-    if (!isStanding(standing)) return refuse("conflict_ended");
+    if (unseenStanding(told.value) !== "stands") return refuse("conflict_ended");
     if (!askers(state, one.id).includes(project)) return refuse("not_asked");
-    const text = textOf(args.text, TEXT_MAX.response);
+    const text = lineOf(args.text, TEXT_MAX.response);
     if (text === null) return refuse("text_malformed");
     const reach = args.share.reach === null ? null : lineOf(args.share.reach, REACH_MOST);
     if (reach === null && args.share.reach !== null) return refuse("reach_malformed");

@@ -7,39 +7,33 @@ import type * as C from "../contract.ts";
 import { aboutRead, isOf } from "./about.ts";
 import {
   type Act,
-  actRead,
+  actsSeen,
   type Candidate,
   candidateHeld,
   candidateRead,
   candidateSeen,
   evidenceOf,
   isNoConflict,
+  joiningSeen,
   type Standing,
   seesWhole,
   standingOf,
+  textsOf,
 } from "./candidate.ts";
 import { factsOn } from "./facts.ts";
 import { holdersOfBoth } from "./holders.ts";
 import { CONTRADICTION_PAGE_MAX, DAY_MS } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse } from "./outcome.ts";
 import { batches } from "./pages.ts";
-import { joinedShown, reasonOf } from "./pairing.ts";
+import { joinedShown } from "./pairing.ts";
 import { orderAfter, positionAt } from "./positions.ts";
 import { recommendedOn } from "./recommendations.ts";
 import { isUnstated, Stated } from "./shown.ts";
 import { Eyes } from "./sight.ts";
 import type { ContradictionState } from "./state.ts";
-import { ACT, CANDIDATE, WORDS } from "./tables.ts";
+import { CANDIDATE } from "./tables.ts";
 import { askingsOf } from "./unseen.ts";
-import { asData, limitOf, textOrNull } from "./values.ts";
-
-type Texts = { readonly words: string | null; readonly a: string | null; readonly b: string | null };
-/** What an act wrote, each text `null` where it wrote none or once it is gone. */
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export function textsOf(state: ContradictionState, act: string): Texts {
-  const row = state.row(sql`SELECT * FROM ${WORDS} WHERE act = ${act}`);
-  return { words: textOrNull(row?.words), a: textOrNull(row?.said_a), b: textOrNull(row?.said_b) };
-}
+import { asData, limitOf } from "./values.ts";
 
 /** Whether the call may see what was given to show a difference. */
 function seesEvidence(eyes: Eyes, evidence: C.Evidence): boolean {
@@ -93,21 +87,10 @@ function raisedOf(eyes: Eyes, one: Candidate): C.Raised {
   const { quoted } = one;
   const words =
     quoted === null || a === null || b === null ? null : { a: a.slice(...quoted.a), b: b.slice(...quoted.b) };
-  const raised = { at: one.at, reason: reasonOf(eyes.state, one.id), quoted: words };
+  const raised = { at: one.at, reason: textsOf(eyes.state, one.id).words, quoted: words };
   if (!one.machine) return { ...raised, by: "member", member: one.by };
   const label = one.label === "world" || one.label === "record" ? one.label : "undetermined";
   return { ...raised, by: "machine", label };
-}
-
-/** What joined two sides, `null` where a member did, or where the call may not see through what. */
-function joinedOf(eyes: Eyes, { joined }: Candidate): C.JoinedBy | null {
-  if (joined === null) return null;
-  const { through } = joined;
-  const isSeen =
-    "question" in through
-      ? eyes.thing(through.question)
-      : "entity" in through || eyes.piece(through.passage.document, through.passage.address) !== null;
-  return isSeen ? joinedShown(joined) : null;
 }
 
 /** The projects a duty waits for that the caller may learn of. */
@@ -126,9 +109,10 @@ export async function shownOf(stated: Stated, one: Candidate, standing = standin
   const { state } = eyes;
   const { taken, decided, madeDuty } = standing;
   const said = madeDuty?.did === "said_to_conflict" ? madeDuty : null;
+  const joined = joiningSeen(eyes, one);
   const shown: C.CandidateShown = {
     candidate: one.id,
-    joined: joinedOf(eyes, one),
+    joined: joined === null ? null : joinedShown(joined),
     raised: raisedOf(eyes, one),
     saidToConflict: said === null ? null : { by: said.by, at: said.at, reason: textsOf(state, said.act).words },
     a: await stated.side(one.a),
@@ -294,14 +278,11 @@ export async function historyRun(
   if (!from.ok) return from;
   const most = limitOf(args.limit, CONTRADICTION_PAGE_MAX);
   // The raising is the oldest, below every act.
-  const acts = state
-    .rows(sql`SELECT * FROM ${ACT} WHERE candidate = ${one.id} AND n < ${from.value} ORDER BY n DESC`)
-    .map(actRead)
-    .filter(({ question }) => question === null || eyes.thing(question));
+  const acts = actsSeen(eyes, one.id).filter(({ n }) => n < from.value);
   const raised = { n: 0, act: rawAct(one), did: "raised", by: one.by, at: one.at } as const;
   const all = [
     ...acts.map(({ n, act, did, by, at }) => ({ n, act, did, by, at, words: textsOf(state, act).words })),
-    ...(from.value > 0 ? [{ ...raised, words: reasonOf(state, one.id) }] : []),
+    ...(from.value > 0 ? [{ ...raised, words: textsOf(state, one.id).words }] : []),
   ];
   const page = all.slice(0, most);
   const last = page.at(-1);

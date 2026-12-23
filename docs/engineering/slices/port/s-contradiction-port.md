@@ -22,11 +22,11 @@
 
 ## Tests
 
-**63 here:** 59 cases in workerd over the real packages, 3 on what is declared, 1 on the shapes a model is told. All pass; `biome check` is clean, no citation is stale, and the five packages that import this contract type-check.
+**75 here:** 71 cases in workerd over the real packages, 3 on what is declared, 1 on the shapes a model is told. All pass; `biome check` is clean, no citation is stale, and the five packages that import this contract type-check.
 
 *Old tests:* 154 in 15 files, triaged by title, none copied, since they call the old door and fixtures. *Dropped (38):* the routes, factory, words and fixtures (16), the gate's corpus and its recorded runs (12: `found/ai-gate`'s and the assistant's), the prompts' packaging, the registry's battery, purge declarations and the like (10). *Changed,* as the contract rules: one candidate for two sides whichever rule paired them; any two sides may be flagged; an unseen conflict says nothing of its kind; no review is called for at 95%. *The rest* are proved anew.
 
-*Not tested:* a pair formed by two different kinds of document (no plain text here is given a kind), only by dates; codes that `slice/inquiry` answers through `concludeCandidate`, but for four; `not_citable_now` as evidence; a side in a table's row; a team with thousands of candidates; a real copy put back (its tables are emptied by hand).
+*Not tested:* `version_legless` and `text_malformed` of a falsifier through `concludeCandidate`; a team with thousands of candidates; a real copy put back (its tables are emptied by hand).
 
 ## Notices taken
 
@@ -58,3 +58,32 @@ None is Bob's, and none was raised. On items 399 and 400: nothing here is taken 
 - **`slice/assistant`:** `registerMeasured`; sends `MACHINE_INSTRUCTIONS` word for word, which are new texts and so never measured. **`found/ai-gate`:** items for both, by key.
 - **The composition root:** `bindQuestionOpener` for this package; `whole`, `hidden`, `ownMatter`, `demandKinds`; `contestedReader`, `restingReader`; its name in `CaptureStart.resting`, **not** in `forgetters`; `contradictionsExpungedUnderHold` to `slice/action`; `CONTRADICTION_WORK`, `CONTRADICTION_ITEMS`, `CONTRADICTION_READINGS`, `CONTRADICTION_REBUILD`.
 - **The screens:** that asking a project's conflict to be resolved can't be undone and may name it, and that a member's first act on what a hidden project's run found opens it to all.
+
+## Fixes
+
+23 December 2026, after the blind verification (`s-contradiction-verify.md`). All 16 are fixed; half of V9 is rejected, and one code of V14 cannot be reached.
+
+- **V1, fixed.** The acts on a conflict are read in one place, `actsSeen`, which leaves out one through a question, or on a recommendation, that the call may not see; every answer is worked out from it.
+- **V2, fixed.** By the same: an item counts only the acts its reader may see.
+- **V3, fixed.** `joiningSeen` answers what joined two sides for `readCandidate`, the item and `howJudgmentsFared` alike; a lead whose joining is not the caller's to see is counted under no key.
+- **V4, fixed.** An expunging, or a setting aside, is kept with the question or recommendation it was through, and is seen by whom that is. Words that go because they are the same as those named are told gone to those who saw them, without the reason.
+- **V5, fixed.** How a recommendation was decided is read from the acts the call may see and kept nowhere else, so what is taken in a private matter leaves it open to everybody else.
+- **V6, fixed.** `WORDS` holds a row for each text, so the same words go wherever an act on the conflict wrote them, a recommendation's among them, and nothing else that act wrote goes.
+- **V7, fixed.** The consumer compares where a conflict stands with what the feed was told last: a question reopened is heard of at once, a passage withdrawn or a question purged within a day.
+- **V8, fixed.** A lead that was a duty when a project asked is told to that project as `ended`, so that the exchange can be read; to one that never asked it is a lead, and told not at all. No project is named on a lead.
+- **V9, fixed for expunging,** which opens the conflict to all. **Rejected for `askForRespects`:** it asks for work, writes nothing on the conflict, and is none of the acts `CandidateAct` lists. The contract and `CLAUDE.md` now say so.
+- **V10, fixed.** The question a side is of shows nothing, nor does a second leg that rests on the same as a side.
+- **V11, fixed in the code.** The contract holds every text to one line, as `slice/inquiry`'s does, whose words these stand beside.
+- **V12, fixed.** A lead on an amount read from no passage offers `dismissLead` alone.
+- **V13, fixed.** A passage shows a difference only while it would be held as a side: its document in use too.
+- **V14, fixed,** for every code named but `version_legless`: `slice/inquiry` writes no version without a leg, so none can be concluded on. `place_refused`, `not_citable_now` and `leg_uncitable` are unions; one code of each is shown.
+- **V15, fixed.** Two documents of different kinds are paired in a case; `hidden.cases.ts` holds every answer a member is given of a conflict to be the same before and after what is done in secret.
+- **V16, fixed.** Both comments say only what is there.
+
+**Contract changes:** one new promise in `ShowsNothing` and `LegShowsNothing` (V10), one in `UnseenConflict` and `ConflictUnknown` (V8); and, in the comments alone, what the reads already owed: `startContradiction` (V7), `proposeJudgment` (V9), `candidateHistory` and `expungeFromCandidate` (V4), `openRecommendations` (V5), `howJudgmentsFared` (V3). No type changed, and no other package's contract names any of them.
+
+**Decided here:** an expunging on a conflict that only a hidden project saw opens it, with its reason, to everybody who sees both sides, as any act does; *against:* a member may expunge without meaning to open it, so the screen says it first. A resolved, explained or taken up conflict is looked at once a day; *against:* one more reading of each, daily.
+
+**Questions for Bob:** none. **For `OWED.md`:** the screens say, before an expunging of what a hidden project's run found, that it opens the conflict to all.
+
+**Seen beside the findings, and left as the contract has it:** `restingReader` counts an act done in a private matter as a member's, so limiting a document may be refused for a conflict on which nobody else sees that anybody acted. It has no caller to ask the sight of, and the refusal keeps the private work whole.

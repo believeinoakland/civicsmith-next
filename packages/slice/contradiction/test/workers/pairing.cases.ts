@@ -150,6 +150,37 @@ export const Cases = casesObject({
     assert.deepEqual(several, [{ undetermined: "several" }]);
   },
 
+  // canon:8qveea — Six rules bring two assertions together to be compared
+  "two documents about one body that state different kinds are paired without a date, and two of one kind are not":
+    async (state, env) => {
+      const w = await world(state, env);
+      await w.entity("office", "HARBOR-7");
+      const paper = (matter: string) =>
+        text("Order Paper", "Harbour Commission", "Attendance Check", `Matter: ${matter}`, "Proposal: Agree the lease");
+      const staff = ["Ada Marsh", "Ben Ortiz", "Cora Lindqvist", "Dev Patel", "Eve Romano"].map(
+        (name, n) =>
+          `${name}, Deputy Clerk, ${name.toLowerCase().replace(" ", ".")}@portellery.example, (555) 010-000${n}`,
+      );
+      const first = await w.read(paper("The north pier"));
+      const later = await w.read(paper("The south pier"));
+      const directory = await w.read(text("City Clerk", "Staff Directory", ...staff));
+      await w.names(first, "Order Paper", "HARBOR-7");
+      await w.names(later, "Order Paper", "HARBOR-7");
+      await w.names(directory, "City Clerk", "HARBOR-7");
+      const question = await w.open("Who sits on it?");
+      for (const document of [first, later, directory]) await w.cite(question, { document, place: null });
+      await w.settle();
+      const { pairs, report } = await ask(w);
+      const kinds = pairs.map((pair) =>
+        [pair.a.kind, pair.b.kind].map((kind) => kind !== null && "value" in kind && kind.value).sort(),
+      );
+      assert.deepEqual(kinds, [
+        ["meeting_agenda", "staff_directory"],
+        ["meeting_agenda", "staff_directory"],
+      ]);
+      assert.deepEqual(report("same_entity").unstated, { date: 1, kind: 0, order: 0 });
+    },
+
   // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
   "two dates whose spans overlap are in no order that can be told, which is counted by itself": async (state, env) => {
     const w = await world(state, env);

@@ -2,7 +2,6 @@
 // difference lets both stand, that a lead is not pursued; and taking that back.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { Transaction } from "@civicsmith/kernel-store";
 import { cite, type NotCitableNow, type ObservationWithdrawn, type PlaceRefused } from "@civicsmith/slice-content";
 import type * as C from "../contract.ts";
 import { type ActRefused, act, actedOn, isClosed, notHeld } from "./acting.ts";
@@ -12,47 +11,44 @@ import { TEXT_MAX } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse, refuseOf } from "./outcome.ts";
 import { recommendedOn, respectsRead } from "./recommendations.ts";
 import { Stated } from "./shown.ts";
-import { isTeams, otherName } from "./sides.ts";
+import { isTeams, otherName, questionIn } from "./sides.ts";
 import type { Eyes } from "./sight.ts";
 import type { ContradictionState } from "./state.ts";
-import { plain, textOf, textOrLeft } from "./values.ts";
-import { decideRecommendation, keepAct, keepEvidence, undo } from "./write.ts";
+import { lineOf, lineOrLeft, plain } from "./values.ts";
+import { keepAct } from "./write.ts";
 
 /** What is to be said beside each side, or `undefined` where a text of it is malformed. */
 export function saidRead(said: {
   readonly a: string | null;
   readonly b: string | null;
 }): { readonly a: string | null; readonly b: string | null } | undefined {
-  const [a, b] = [textOrLeft(said.a, TEXT_MAX.said), textOrLeft(said.b, TEXT_MAX.said)];
+  const [a, b] = [lineOrLeft(said.a, TEXT_MAX.said), lineOrLeft(said.b, TEXT_MAX.said)];
   return a === undefined || b === undefined ? undefined : { a, b };
 }
 
-/** Marks what decided a candidate before as having been replaced by an act, so that taking that act back returns the
- *  candidate to open. */
-function replace(tx: Transaction, { decided }: Standing, by: string): void {
-  if (decided !== null && decided.question === null) undo(tx, decided.act, by);
-}
-
-/** Decides every recommendation a member took a respect from. */
-export function takeFrom(tx: Transaction, respects: readonly { readonly accepted: string | null }[]): void {
-  for (const { accepted } of respects) if (accepted !== null) decideRecommendation(tx, accepted, "taken");
-}
+/** What decided a candidate before, whose place an act takes, so that taking that act back returns the candidate to
+ *  open. */
+const replacedIn = ({ decided }: Standing): string | null =>
+  decided !== null && decided.question === null ? decided.act : null;
 
 type EvidenceRefused = C.ShowsNothing | NotCitableNow | PlaceRefused | ObservationWithdrawn;
 /** What a member gave to show one respect, each held and the call's to see. */
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 async function evidenceRead(
   eyes: Eyes,
+  one: Candidate,
   facts: readonly C.RespectFact[],
   respect: C.Respect,
   asked: C.EvidenceAsked,
 ): Promise<Judged<C.Evidence, EvidenceRefused>> {
   const { state, ctx } = eyes;
   if ("fact" in asked) {
-    const fact = facts.find((one) => one.what === asked.fact && one.respect === respect);
+    const fact = facts.find((each) => each.what === asked.fact && each.respect === respect);
     return fact === undefined || fact.same !== false ? refuse("shows_nothing") : accept({ fact });
   }
   if ("question" in asked) {
+    // What a side says is what the difference is to be shown of, and shows none.
+    if ([one.a, one.b].some((side) => questionIn(side) === asked.question)) return refuse("shows_nothing");
     const question = eyes.question(asked.question);
     return question === null || question.conclusion === null
       ? refuse("shows_nothing")
@@ -98,7 +94,7 @@ function differRead(eyes: Eyes, one: Candidate, standing: Standing, args: Differ
     if (!respects.ok) return respects;
     // canon:k5fkfs — Accepting a recommendation is an attributed act that names the proposal accepted
     if (args.words === null && respects.value.some(({ accepted }) => accepted === null)) return refuse("words_missing");
-    const words = textOrLeft(args.words, TEXT_MAX.explanation);
+    const words = lineOrLeft(args.words, TEXT_MAX.explanation);
     const said = saidRead(args.said);
     if (words === undefined || said === undefined) return refuse("text_malformed");
     return accept({ respects: respects.value, words, said });
@@ -124,7 +120,7 @@ export async function differRun(
   const shownBy = new Map<C.Respect, C.Evidence[]>();
   for (const { respect, shownBy: given } of args.respects)
     for (const asked of given) {
-      const evidence = await evidenceRead(eyes, facts, respect, asked);
+      const evidence = await evidenceRead(eyes, one, facts, respect, asked);
       if (!evidence.ok) return evidence;
       shownBy.set(respect, [...(shownBy.get(respect) ?? []), evidence.value]);
     }
@@ -133,15 +129,13 @@ export async function differRun(
     if (!again.ok) return again;
     const { respects, words, said } = again.value;
     const recommended = recommendedOn(on.eyes, on.one).map(({ proposal }) => proposal);
-    const made = keepAct(state, tx, ctx, on.one.id, {
+    keepAct(state, tx, ctx, on.one.id, {
       did: "said_to_differ",
       said: plain<never>({ respects, recommended }),
       wrote: { words, ...said },
+      shownBy,
+      undoes: replacedIn(on.standing),
     });
-    for (const [respect, given] of shownBy)
-      for (const evidence of given) keepEvidence(tx, { act: made, candidate: on.one.id, respect }, evidence);
-    replace(tx, on.standing, made);
-    takeFrom(tx, respects);
     return accept(true);
   });
 }
@@ -163,11 +157,11 @@ export function wrongRun(
     if (!closed.ok) return closed;
     if (standing.weight === "lead") return refuse("only_a_lead");
     if (isStoodOn(eyes.whole, one, args.wrong)) return refuse("no_wrong_side");
-    const reason = textOf(args.reason, TEXT_MAX.reason);
+    const reason = lineOf(args.reason, TEXT_MAX.reason);
     if (reason === null) return refuse("text_malformed");
     const said = { wrong: args.wrong };
-    const made = keepAct(state, tx, ctx, one.id, { did: "one_said_wrong", said, wrote: { words: reason } });
-    replace(tx, standing, made);
+    const undoes = replacedIn(standing);
+    keepAct(state, tx, ctx, one.id, { did: "one_said_wrong", said, wrote: { words: reason }, undoes });
     return accept(true);
   });
 }
@@ -185,7 +179,7 @@ export function noDifferenceRun(
     if (standing.weight !== "plurality") return refuse("not_plurality");
     const gone = notHeld(on);
     if (gone.length > 0) return refuseOf("side_not_held", gone);
-    const reason = textOf(args.reason, TEXT_MAX.reason);
+    const reason = lineOf(args.reason, TEXT_MAX.reason);
     if (reason === null) return refuse("text_malformed");
     keepAct(state, tx, ctx, one.id, { did: "no_difference_found", wrote: { words: reason } });
     return accept(true);
@@ -204,10 +198,10 @@ export function dismissRun(
     if (!closed.ok) return closed;
     if (standing.weight !== "lead") return refuse("not_a_lead");
     if (args.as === "real_not_pursued" && isTeams(one.a) && isTeams(one.b)) return refuse("real_in_the_record");
-    const words = textOrLeft(args.words, TEXT_MAX.reason);
+    const words = lineOrLeft(args.words, TEXT_MAX.reason);
     if (words === undefined) return refuse("text_malformed");
-    const made = keepAct(state, tx, ctx, one.id, { did: "dismissed", said: { as: args.as }, wrote: { words } });
-    replace(tx, standing, made);
+    const undoes = replacedIn(standing);
+    keepAct(state, tx, ctx, one.id, { did: "dismissed", said: { as: args.as }, wrote: { words }, undoes });
     return accept(true);
   });
 }
@@ -222,10 +216,9 @@ export function reopenRun(
   return act(state, ctx, args.candidate, (tx, { one, standing }) => {
     const latest = standing.acts.find((each) => isUndoable(each) && !each.undone);
     if (latest === undefined || standing.taken !== null) return refuse("nothing_to_reopen");
-    const reason = textOf(args.reason, TEXT_MAX.reason);
+    const reason = lineOf(args.reason, TEXT_MAX.reason);
     if (reason === null) return refuse("text_malformed");
-    const by = keepAct(state, tx, ctx, one.id, { did: "reopened", wrote: { words: reason } });
-    undo(tx, latest.act, by);
+    keepAct(state, tx, ctx, one.id, { did: "reopened", wrote: { words: reason }, undoes: latest.act });
     return accept(true);
   });
 }

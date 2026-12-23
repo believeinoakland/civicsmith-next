@@ -11,21 +11,15 @@ export const isText = (value: unknown): value is string => typeof value === "str
 /** Whether a text shows anything: more than white space, controls and invisible marks. */
 const shows = (value: string): boolean => /[^\s\p{Cc}\p{Cf}]/u.test(value);
 
-/** A text of any number of lines as a member wrote it, the space around it dropped; or `null` for one that is blank,
- *  longer than its bound in characters, or that a document cannot carry. It is never cut. */
-export function textOf(value: string, most: number): string | null {
-  const text = value.trim();
-  const fits = shows(text) && [...text].length <= most;
-  return fits && text.split(/\r?\n/).every((line) => frontMatterCarries(line)) ? text : null;
-}
-/** As `textOf`, for a text that may be left out: `undefined` for one that is given and malformed. */
-export const textOrLeft = (value: string | null, most: number): string | null | undefined =>
-  value === null ? null : (textOf(value, most) ?? undefined);
-/** As `textOf`, for a text that stands on one line, as a title does. */
+/** A text as it was written, the space around it dropped; or `null` for one that is blank, longer than its bound in
+ *  characters, on more than one line, or that a document cannot carry. It is never cut. */
 export function lineOf(value: string, most: number): string | null {
-  const text = textOf(value, most);
-  return text !== null && frontMatterCarries(text) ? text : null;
+  const text = value.trim();
+  return shows(text) && [...text].length <= most && frontMatterCarries(text) ? text : null;
 }
+/** As `lineOf`, for a text that may be left out: `undefined` for one that is given and malformed. */
+export const lineOrLeft = (value: string | null, most: number): string | null | undefined =>
+  value === null ? null : (lineOf(value, most) ?? undefined);
 
 /** A page's limit: a larger one is read as the most, and one that is no positive whole number as 1. */
 export const limitOf = (value: number, most: number): number =>

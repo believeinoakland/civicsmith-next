@@ -19,7 +19,7 @@ import {
   strongestByDocument,
 } from "@civicsmith/substrate-entities";
 import { factsListed, type MoneyFact } from "@civicsmith/substrate-money";
-import { candidateHeld } from "./candidate.ts";
+import { candidateHeld, standingOf } from "./candidate.ts";
 import { forgetOne, goneAfter, goneDue, hearGone } from "./expunge.ts";
 import { concernsOf } from "./facts.ts";
 import { DAY_MS } from "./limits.ts";
@@ -45,6 +45,7 @@ import {
   SIDE,
   STANDS_ON,
   TAKEN,
+  WORDS,
 } from "./tables.ts";
 import { settleNaming } from "./unseen.ts";
 import { textOrNull, wordsKey } from "./values.ts";
@@ -122,7 +123,9 @@ function takeConclusions(eyes: Eyes, tx: Transaction, question: string): void {
   }
 }
 
-/** Looks again at whether the sides of candidates are held, and tells of each that came to be or ceased to be. */
+/** Looks again at whether the sides of candidates are held and where each stands, and tells of what is otherwise than
+ *  was told last. */
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 // canon:y69pab — A candidate is append-only
 function lookAgain(eyes: Eyes, tx: Transaction, candidates: readonly string[]): void {
   const { state } = eyes;
@@ -134,7 +137,8 @@ function lookAgain(eyes: Eyes, tx: Transaction, candidates: readonly string[]): 
       tx,
       sql`UPDATE ${CANDIDATE} SET held_a = ${now.a ? 1 : 0}, held_b = ${now.b ? 1 : 0}, looked = ${state.now()} WHERE candidate = ${id}`,
     );
-    if (now.a !== one.was.a || now.b !== one.was.b) tell(state, tx, id);
+    const { told } = one;
+    if (now.a !== told.a || now.b !== told.b || standingOf(eyes, one).state !== told.state) tell(state, tx, id);
   }
 }
 const sidedOn = (state: ContradictionState, question: string): readonly string[] =>
@@ -142,7 +146,18 @@ const sidedOn = (state: ContradictionState, question: string): readonly string[]
     .rows(sql`SELECT DISTINCT candidate FROM ${SIDE} WHERE question = ${question}`)
     .map((row) => String(row.candidate));
 
-/** Reads on in inquiry's feed. A question a candidate was taken up as moves that candidate as it moves. */
+/** The candidates a question may move: those a side of which is of it, one taken up as it, and those a difference of
+ *  which it shows. */
+const movedBy = (state: ContradictionState, question: string): readonly string[] => [
+  ...sidedOn(state, question),
+  ...state
+    .rows(
+      sql`SELECT candidate FROM ${TAKEN} WHERE question = ${question} UNION SELECT candidate FROM ${EVIDENCE} WHERE named = ${question}`,
+    )
+    .map((row) => String(row.candidate)),
+];
+
+/** Reads on in inquiry's feed. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 function takeQuestions(state: ContradictionState, ctx: CallContext): boolean {
   const { inquiries } = state.given;
@@ -156,10 +171,7 @@ function takeQuestions(state: ContradictionState, ctx: CallContext): boolean {
     const eyes = new Eyes(state, ctx);
     for (const question of new Set(changes.map((one) => one.question))) {
       takeQuestion(eyes, tx, question);
-      lookAgain(eyes, tx, sidedOn(state, question));
-      const moved = changes.some((one) => one.question === question && ["state", "conclusion"].includes(one.what));
-      const row = moved ? state.row(sql`SELECT candidate FROM ${TAKEN} WHERE question = ${question}`) : null;
-      if (row !== null) tell(state, tx, String(row.candidate));
+      lookAgain(eyes, tx, movedBy(state, question));
     }
     setReached(tx, FEED.questions, next);
   });
@@ -249,11 +261,15 @@ function sweepAmounts(state: ContradictionState, ctx: CallContext): boolean {
   return true;
 }
 
-/** Looks once a day at whether a passage, a rule or an amount is still held, whose owners tell of no such change. */
-function sweepSides(state: ContradictionState, ctx: CallContext): boolean {
-  const rows = state.rows(
-    sql`SELECT candidate FROM ${CANDIDATE} WHERE gave_way = 0 AND looked <= ${state.now() - DAY_MS} AND candidate IN (SELECT candidate FROM ${SIDE} WHERE kind IN ('passage', 'rule', 'amount')) ORDER BY looked LIMIT 20`,
+/** The candidates looked at once a day, the longest unlooked at first: those with a passage, a rule or an amount for a
+ *  side, whose owners tell of no change; and those that something decides or a question holds, since what shows a
+ *  difference may be withdrawn, and either may be purged, with nothing said. */
+const lookedDaily = (state: ContradictionState) =>
+  state.rows(
+    sql`SELECT candidate, looked FROM ${CANDIDATE} WHERE gave_way = 0 AND (told <> 'open' OR candidate IN (SELECT candidate FROM ${SIDE} WHERE kind IN ('passage', 'rule', 'amount'))) ORDER BY looked LIMIT 20`,
   );
+function sweepSides(state: ContradictionState, ctx: CallContext): boolean {
+  const rows = lookedDaily(state).filter(({ looked }) => Number(looked) <= state.now() - DAY_MS);
   if (rows.length === 0) return false;
   state.write(ctx, (tx) =>
     lookAgain(
@@ -265,10 +281,8 @@ function sweepSides(state: ContradictionState, ctx: CallContext): boolean {
   return true;
 }
 function nextSweep(state: ContradictionState): number {
-  const row = state.row(
-    sql`SELECT min(looked) AS looked FROM ${CANDIDATE} WHERE gave_way = 0 AND candidate IN (SELECT candidate FROM ${SIDE} WHERE kind IN ('passage', 'rule', 'amount'))`,
-  );
-  const sides = row?.looked == null ? Number.POSITIVE_INFINITY : Number(row.looked) + DAY_MS;
+  const [row] = lookedDaily(state);
+  const sides = row === undefined ? Number.POSITIVE_INFINITY : Number(row.looked) + DAY_MS;
   return Math.min(sides, Number(markOf(state, SWEEP.due) ?? 0));
 }
 
@@ -285,7 +299,7 @@ const orphan = (state: ContradictionState): string | null =>
 const adrift = (state: ContradictionState): string | null =>
   textOrNull(
     state.row(
-      sql`SELECT m.proposal FROM ${RECOMMENDATION} m WHERE m.hides = 1 AND m.decided IS NOT 'taken' AND NOT EXISTS (SELECT 1 FROM ${RUN} r WHERE r.thing = m.proposal) ORDER BY m.n LIMIT 1`,
+      sql`SELECT m.proposal FROM ${RECOMMENDATION} m WHERE m.hides = 1 AND NOT EXISTS (SELECT 1 FROM ${ACT} a, json_each(a.said, '$.respects') s WHERE a.candidate = m.candidate AND json_extract(s.value, '$.accepted') = m.proposal) AND NOT EXISTS (SELECT 1 FROM ${RUN} r WHERE r.thing = m.proposal) ORDER BY m.n LIMIT 1`,
     )?.proposal,
   );
 /** What stands under a question or an act that is gone: what was explored for the one, and what the other was shown by. */
@@ -300,8 +314,12 @@ function tidy(state: ContradictionState, ctx: CallContext): boolean {
   const [candidate, proposal] = [orphan(state), adrift(state)];
   state.write(ctx, (tx) => {
     if (candidate !== null) removeCandidate(tx, candidate);
-    for (const table of proposal === null ? [] : [REASONS, RECOMMENDATION])
-      runIn(tx, sql`DELETE FROM ${table} WHERE proposal = ${proposal}`);
+    if (proposal !== null) {
+      for (const table of [REASONS, RECOMMENDATION]) runIn(tx, sql`DELETE FROM ${table} WHERE proposal = ${proposal}`);
+      // What was done on it was that project's to know of too.
+      runIn(tx, sql`DELETE FROM ${WORDS} WHERE act IN (SELECT act FROM ${ACT} WHERE recommendation = ${proposal})`);
+      runIn(tx, sql`DELETE FROM ${ACT} WHERE recommendation = ${proposal}`);
+    }
     runIn(tx, sql`DELETE FROM ${EXPLORED} WHERE question NOT IN (SELECT question FROM ${TAKEN})`);
     runIn(tx, sql`DELETE FROM ${EVIDENCE} WHERE act NOT IN (SELECT act FROM ${ACT})`);
   });

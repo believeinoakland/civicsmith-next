@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readQuestion } from "@civicsmith/slice-inquiry";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { type CallerName, DIFFERS, DUES, id, MINE, PAGE, TIPS, type World, world } from "./support.ts";
+import { asked, type CallerName, DIFFERS, DUES, id, MINE, PAGE, TIPS, type World, world } from "./support.ts";
 
 const LAWFUL = "The lease was lawful.";
 const UNLAWFUL = "The lease was unlawful.";
@@ -31,6 +31,8 @@ const respond = (w: World, project: string, candidate: string, who: CallerName, 
   w.done(who, C.respondToConflict, { project, candidate, text, share: { cover: false, reach: null } });
 const responses = async (w: World, project: string, candidate: string, who: CallerName) =>
   (await w.done(who, C.conflictResponses, { project, candidate, ...PAGE })).items as readonly C.ConflictResponse[];
+const inLines = (candidate: string) =>
+  ({ project: TIPS, candidate, text: "Two\nlines.", share: { cover: false, reach: null } }) as const;
 /** An answer with the candidate's own names taken out, so that two worlds' answers can be set side by side. */
 const plainly = (value: unknown): unknown =>
   JSON.parse(JSON.stringify(value).replace(/(CTD|INQ|INFO|STD)-2026-[a-z0-9]{16}/g, "$1"));
@@ -247,6 +249,62 @@ export const Cases = casesObject({
   },
 
   // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
+  // canon:m3g05t — A world candidate is a lead; an undetermined candidate is a lead, never a duty
+  "what projects said of a duty can be read still once it is a lead again, by those that asked alone": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const office = await w.entity("office", "the harbor office");
+    const open = await w.claims("What did it pay?", "It paid 40,000 dollars.", { about: [office] });
+    for (const project of [TIPS, DUES]) await w.draw(project, open.question);
+    const mine = await w.claims("What did they tell me?", "It paid me 90,000.", { about: [office], project: MINE });
+    const { pairs } = await w.done("ann", C.pairsToCompare, { keys: ["same_subject"], about: null });
+    const [pair] = pairs as readonly C.Pair[];
+    if (pair === undefined) assert.fail("no pair");
+    const proposal = {
+      pair: { key: pair.key, a: asked(pair.a), b: asked(pair.b) },
+      label: "undetermined",
+      quoted: { a: String(pair.a.words), b: String(pair.b.words) },
+      reason: "It cannot be told.",
+    } as const;
+    const { candidate } = await w.done("ann", C.proposeJudgment, { request: null, proposal });
+    assert.deepEqual(await told(w, TIPS, "bo"), []);
+    await w.flag(open.side, mine.side);
+    for (const [project, who] of [
+      [TIPS, "bo"],
+      [MINE, "ann"],
+    ] as const) {
+      await askFor(w, project, candidate, who);
+      await respond(w, project, candidate, who);
+    }
+    assert.equal(await w.refused("bo", C.respondToConflict, inLines(candidate)), "text_malformed");
+    const before = await responses(w, TIPS, candidate, "bo");
+    assert.equal((await told(w, DUES, "cy")).length, 1);
+
+    await w.done("ann", C.reopenCandidate, { candidate, reason: "It could still be either." });
+    await w.settle();
+    assert.deepEqual(
+      (await told(w, TIPS, "bo")).map((conflict) => [conflict.candidate, conflict.standing, conflict.asked?.by]),
+      [[candidate, "ended", "bo"]],
+    );
+    assert.deepEqual(await responses(w, TIPS, candidate, "bo"), before);
+    assert.equal((await responses(w, MINE, candidate, "ann")).length > 0, true);
+    assert.deepEqual(
+      (await w.shown(candidate)).asking.map((each) => each.project),
+      [TIPS, MINE],
+    );
+    // It is told as ended and as nothing more: no item, no mark, and nothing to a project that never asked.
+    assert.deepEqual([await w.items("bo"), await w.marks(open.side, "bo")], [[], []]);
+    assert.deepEqual(await told(w, DUES, "cy"), []);
+    assert.equal(await w.refused("cy", C.askToResolve, { project: DUES, candidate, words: null }), "conflict_unknown");
+    assert.equal(
+      await w.refused("bo", C.respondToConflict, { ...inLines(candidate), text: "Still?" }),
+      "conflict_ended",
+    );
+  },
+
+  // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
   // canon:m3nb22 — A count is a disclosure
   "one that asks alone learns nothing, whether or not another project holds a side": async (state, env) => {
     const w = await world(state, env);
@@ -295,11 +353,18 @@ export const Cases = casesObject({
     for (const candidate of [open, lead, "CTD-2026-aaaaaaaaaaaaaaaa", "nothing"])
       assert.equal(await refused(TIPS, candidate), "conflict_unknown");
     assert.equal(await refused(DUES, open), "project_absent");
+    // Sees the project, and takes no part in it.
+    w.here.positions.set(`${TIPS} bo`, "uninvited");
+    assert.equal(await refused(TIPS, open), "not_a_participant");
+    w.here.positions.set(`${TIPS} bo`, "invited");
+    assert.equal(await refused(TIPS, open), "not_joined");
+    w.here.positions.clear();
     assert.equal(await refused(id("PROJ-2026-zzzzzzzzzzzzzzzz"), open), "project_absent");
     assert.equal(
       await w.refused("bo", C.conflictResponses, { project: TIPS, candidate: open, ...PAGE }),
       "conflict_unknown",
     );
+    assert.equal(await w.refused("unsigned", C.unseenConflicts, { project: TIPS, ...PAGE }), "not_a_session");
     assert.equal(
       await w.refused("bo", C.unseenConflicts, { project: TIPS, after: "0", limit: 1 }),
       "position_malformed",

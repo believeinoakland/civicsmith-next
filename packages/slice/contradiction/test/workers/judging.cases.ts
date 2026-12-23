@@ -189,6 +189,33 @@ export const Cases = casesObject({
   },
 
   // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+  "expunging what a hidden project's run said opens the conflict to all, and asking what may differ does not": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    C.registerMeasured(w.contradictions, () => PERFECT);
+    await w.apart();
+    const { candidate } = await judge(w, "hidden");
+    await w.done("ann", C.askForRespects, { candidate });
+    assert.equal(await w.refused("bo", C.readCandidate, { candidate }), "candidate_unknown");
+    await w.done("ann", C.expungeFromCandidate, {
+      candidate,
+      words: [{ raised: true }],
+      ground: { ground: "unlawful_to_hold" },
+      reason: "It names a child.",
+    } as never);
+    assert.equal((await w.shown(candidate, "bo")).raised.reason, null);
+    assert.deepEqual(
+      (await w.history(candidate, "bo")).map((act) => [act.did, act.words]),
+      [
+        ["expunged", "It names a child."],
+        ["raised", null],
+      ],
+    );
+  },
+
+  // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
   "one judged or flagged by somebody who cannot see that is new, everybody's, and takes its place": async (
     state,
     env,

@@ -23,7 +23,7 @@ import { mentionsOf, reportWrongResolution } from "@civicsmith/substrate-entitie
 import type * as C from "../contract.ts";
 import { type ActRefused, actedOn } from "./acting.ts";
 import { type Candidate, candidateSeen, isShown, type Said, standingOf } from "./candidate.ts";
-import { isStoodOn, saidRead, takeFrom } from "./deciding.ts";
+import { isStoodOn, saidRead } from "./deciding.ts";
 import { TEXT_MAX } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse, refuseOf } from "./outcome.ts";
 import { shownOf } from "./reading.ts";
@@ -34,8 +34,8 @@ import { isPlural, kindOf, otherName } from "./sides.ts";
 import { Eyes } from "./sight.ts";
 import { actRefused, ContradictionState, positionRefused, runIn } from "./state.ts";
 import { EXPLORED, TAKEN } from "./tables.ts";
-import { lineOf, plain, textOf } from "./values.ts";
-import { keepAct, keepEvidence, openToAll } from "./write.ts";
+import { lineOf, plain } from "./values.ts";
+import { keepAct, openToAll } from "./write.ts";
 
 const NAMES = ["a", "b"] as const;
 
@@ -352,13 +352,17 @@ function turnedRead(
       const respects = respectsRead(eyes, one, turned.respects);
       if (!respects.ok) return respects;
       const shownBy = new Map<C.Respect, readonly C.Evidence[]>();
+      const own = [held.get(legs.a), held.get(legs.b)];
+      /** Whether a leg is one of the two sides, or rests on what one of them is. */
+      const isSide = (leg: string, target: LegTarget): boolean =>
+        leg === legs.a || leg === legs.b || own.some((side) => side !== undefined && sameTarget(side, target));
       const absent: string[] = [];
       for (const { respect, shownBy: named } of turned.respects)
         shownBy.set(
           respect,
           named.flatMap((leg) => {
             const target = held.get(leg);
-            if (target !== undefined && leg !== legs.a && leg !== legs.b) return [evidenceIn(leg as LegKey, target)];
+            if (target !== undefined && !isSide(leg, target)) return [evidenceIn(leg as LegKey, target)];
             absent.push(leg);
             return [];
           }),
@@ -380,7 +384,7 @@ function turnedRead(
     }
     case "corrected": {
       if (isStoodOn(eyes.whole, one, turned.wrong)) return refuse("no_wrong_side");
-      const reason = textOf(turned.reason, TEXT_MAX.reason);
+      const reason = lineOf(turned.reason, TEXT_MAX.reason);
       if (reason === null) return refuse("text_malformed");
       const said = { turnedOut, wrong: turned.wrong, error: turned.error };
       return accept({ ...none, said, wrote: { ...none.wrote, words: reason } });
@@ -440,15 +444,13 @@ export async function concludeRun(
     const { said, wrote, shownBy } = turned.value;
     // A difference that nothing shows is said, and resolves nothing.
     const isOpen = !isPlural(of.one.a, of.one.b) && [...shownBy.values()].some((given) => given.length === 0);
-    const act = keepAct(state, tx, ctx, of.one.id, {
+    keepAct(state, tx, ctx, of.one.id, {
       did: isOpen ? "said_to_differ" : "resolved_by_question",
       question: of.question,
       said,
       wrote,
+      shownBy,
     });
-    for (const [respect, given] of shownBy)
-      for (const evidence of given) keepEvidence(tx, { act, candidate: of.one.id, respect }, evidence);
-    takeFrom(tx, said.respects ?? []);
     openToAll(tx, of.one);
     return accept({ candidate: of.one.id, ...concluded.value });
   });
