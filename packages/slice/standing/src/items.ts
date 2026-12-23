@@ -61,7 +61,7 @@ export const STANDING_NEEDS = kind<StandingNeedsCode>({
 export const STANDING_ITEMS = Object.freeze([STANDING_FOUND, STANDING_READ, STANDING_NEEDS] as const);
 
 const questionRef = (q: Question): ItemRef => ({ kind: TARGET, id: q.id });
-const option = (op: unknown, on: ItemRef): ItemAct<AnyOp> => ({ op: op as AnyOp, on });
+const option = (op: AnyOp, on: ItemRef): ItemAct<AnyOp> => ({ op, on });
 
 /** The question or project an item is grouped under, `null` where the member sees it no longer: nothing then says that
  *  there is one. */

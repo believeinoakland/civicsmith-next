@@ -7,8 +7,21 @@
     "rules": {
       "preset": "none",
       "nursery": { "noFloatingPromises": "error" },
-      "suspicious": { "noDebugger": "error", "noDoubleEquals": "error", "noFallthroughSwitchClause": "error" },
+      "suspicious": {
+        "noDebugger": "error",
+        "noDoubleEquals": "error",
+        "noExplicitAny": "error",
+        "noFallthroughSwitchClause": "error",
+        "noTsIgnore": "error"
+      },
       "correctness": { "noUnusedImports": "error", "noUnreachable": "error" }
     }
-  }
+  },
+  "overrides": [
+    { "includes": ["**/src/**", "!**/packages/kernel/**"], "plugins": ["./tools/lint/handles.grit"] },
+    {
+      "includes": ["**/test/**", "**/tools/**"],
+      "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } }
+    }
+  ]
 }

@@ -87,7 +87,7 @@ function look<A, T extends JsonValue, Codes extends string>(
   );
 }
 
-function propose<A, T extends JsonValue, Codes extends string>(name: string, parse: Parser<A>) {
+function propose<A>(name: string, parse: Parser<A>) {
   return must(
     declareOp<A, "one", never, never, ProposeNature>({
       ...base(name),
@@ -97,7 +97,7 @@ function propose<A, T extends JsonValue, Codes extends string>(name: string, par
       model: modelUse(name),
     }),
     `the op ${name}`,
-  ) as unknown as Op<A, T, Codes, ProposeNature>;
+  );
 }
 
 const { text, flag, orNull, list, number, record } = S;

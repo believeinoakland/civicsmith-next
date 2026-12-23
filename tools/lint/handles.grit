@@ -1,0 +1,10 @@
+language js(typescript)
+
+`$value as $type` as $cast where {
+  $type <: r"^(?:readonly\s+)?(?:\w+\.)?(?:Op|AnyOp|Ops|PackageOps|Exposure|TableDeclaration|PackageStore|WorkKind)\b[\s\S]*",
+  register_diagnostic(
+    span = $cast,
+    message = "A cast to a handle type hides which package is used, and from whom. Import the owner's handle, or give the parameter the handle's own type. Where a cast can't be avoided, say why above it: // biome-ignore lint/plugin: <the reason>",
+    severity = "error"
+  )
+}

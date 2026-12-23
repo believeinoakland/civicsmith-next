@@ -152,7 +152,7 @@ export const OPERATIONS_ITEMS = Object.freeze([
 
 const actRef = (act: string): ItemRef => ({ kind: TARGET, id: act });
 const documentRef = (document: string): ItemRef => ({ kind: "document", id: document });
-const option = (op: unknown, on: ItemRef | null): ItemAct<AnyOp> => ({ op: op as AnyOp, on });
+const option = (op: AnyOp, on: ItemRef | null): ItemAct<AnyOp> => ({ op, on });
 
 /** What an act is called: a request's or a sweep's title, and the address of a watch. */
 const titleOf = (act: Row): string =>

@@ -28,8 +28,6 @@ import { type Step, servedBy, stepRead, written } from "./step.ts";
 import { FOUND, LOOK, MESSAGE, REMINDER, STEP } from "./tables.ts";
 import { json } from "./values.ts";
 
-const op = (one: unknown): AnyOp => one as AnyOp;
-
 // canon:2227vx — A step's date changes only how the step looks as it nears, and an overdue one is reported once
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
 const OVERDUE_ITEM: ItemKind<StepOverdueCode> = must(
@@ -54,7 +52,7 @@ const REMINDER_ITEM: ItemKind<StepReminderCode> = must(
     machineWork: false,
     says: ["reminder"],
     class: "to_do",
-    resolves: [op(D.remindMeOfStep)],
+    resolves: [D.remindMeOfStep],
   }),
   "the kind of item for a reminder",
 );
@@ -88,7 +86,7 @@ const SHARED_ITEM: ItemKind<SharedCostCode> = must(
 );
 export const STEPS_ITEMS = Object.freeze([OVERDUE_ITEM, REMINDER_ITEM, FOUND_ITEM, SHARED_ITEM] as const);
 
-const onStep = (one: unknown, id: string): ItemAct<AnyOp> => ({ op: op(one), on: { kind: "step", id } });
+const onStep = (op: AnyOp, id: string): ItemAct<AnyOp> => ({ op, on: { kind: "step", id } });
 const toMember = (member: Actor) => ({ to: "member", member }) as const;
 
 /** What every item about a step says of it: itself, by its words, and the question or project it is filed under. */
