@@ -1,0 +1,190 @@
+// A public body followed over a period: its records asked for one by one, what they state handed to the packages that
+// hold events and lines, those left out kept with why, and what is not asked for again.
+import assert from "node:assert/strict";
+import { linesOf } from "@civicsmith/substrate-organisations";
+import { eventsFor } from "@civicsmith/substrate-time";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  changeFollow,
+  compareVersions,
+  type FollowSubject,
+  follows,
+  readFollowNow,
+  rowsLeftOut,
+} from "../../contract.ts";
+import { item, lists, matter, meeting, rows, seat, vote } from "./pages.ts";
+import { DAY, entity, following, HOUR, looksAt, paged, readings, SETTINGS, type World, world } from "./support.ts";
+
+const FROM = "2026-12-01";
+const MET = 9451;
+const NEXT = 9500;
+const ITEM = 232594;
+const MATTER = 36813;
+
+/** The council, which met once and meets again, with one item that passed and two members who voted on it. */
+async function council(w: World) {
+  const body = await entity(w, "body", "The Council", "1");
+  const fife = await entity(w, "person", "Carroll Fife", "734");
+  const passed = {
+    EventItemMatterId: MATTER,
+    EventItemPassedFlag: 1,
+    EventItemMoverId: 734,
+    EventItemSeconderId: 1012,
+  };
+  w.pages.set(lists.meetings("1", FROM), rows(meeting(MET, 1, "2026-12-16"), meeting(NEXT, 1, "2027-01-06")));
+  w.pages.set(lists.items(MET), rows(item(ITEM, MET, passed), item(ITEM + 1, MET, { EventItemTitle: "Roll call" })));
+  w.pages.set(lists.items(NEXT), rows());
+  w.pages.set(lists.votes(ITEM), rows(vote(1, ITEM, 734), vote(2, ITEM, 1012)));
+  w.pages.set(lists.matters("1", FROM), rows(matter(MATTER, 1)));
+  w.pages.set(lists.matter(MATTER), { type: "application/json", body: JSON.stringify(matter(MATTER, 1)) });
+  w.pages.set(
+    lists.seats("1"),
+    rows(seat(1, 1, 734, "2023-01-03", "2027-01-04"), seat(2, 1, 1012, "2025-01-06", "2029-01-08")),
+  );
+  const subject: FollowSubject = { of: "body", body, period: { from: FROM, until: null } };
+  return { body, fife, subject };
+}
+const events = async (w: World, body: string) =>
+  (await w.done("ann", eventsFor, { entity: body, kinds: null, from: null, to: null, after: null, limit: 50 })).items;
+
+export const Cases = casesObject({
+  // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
+  // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
+  // canon:v4vvtc — What is followed, and how each is read
+  "a body's meetings, votes and seats are written from its own records, and nobody by name alone": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { body, fife, subject } = await council(w);
+    const { follow } = await following(w, "ann", subject);
+    await w.wake();
+    await w.pass(4 * HOUR);
+    const [first] = await readings(w, follow);
+    assert.deepEqual([first?.whole, first?.asked], [true, 7], JSON.stringify(await looksAt(w, follow)));
+    assert.deepEqual(first?.handed, { written: 3, moved: 0, lines: 1, leftOut: 3 });
+    const [met, vote, next] = [...(await events(w, body))].sort((a, b) =>
+      String(a.when?.value ?? "2026-12-17").localeCompare(String(b.when?.value ?? "2026-12-17")),
+    );
+    assert.deepEqual(
+      [met?.kind, met?.when?.value, next?.when?.value],
+      ["meeting", "2026-12-16T16:00", "2027-01-06T16:00"],
+    );
+    assert.deepEqual([vote?.kind, vote?.within], ["vote", met?.id]);
+    assert.deepEqual(
+      vote?.participants.map(({ entity: who, role, vote: how }) => [who, role, how]),
+      [
+        [fife, "mover", null],
+        [fife, "voted", "aye"],
+      ],
+    );
+    const lines = await w.done("ann", linesOf, {
+      entity: body,
+      kinds: null,
+      direction: "to",
+      withdrawn: false,
+      after: null,
+      limit: 9,
+    });
+    assert.deepEqual(
+      lines.items.map(({ from, kind }) => [JSON.stringify(from).includes(fife), kind]),
+      [[true, "holds"]],
+    );
+    const left = await w.done("ann", rowsLeftOut, { follow, ...paged });
+    assert.deepEqual(
+      left.items.map(({ names, why }) => [names, why]),
+      [
+        ["1012", "nobody_registered"],
+        ["1012", "nobody_registered"],
+        ["1012", "nobody_registered"],
+      ],
+    );
+    const [held] = (await w.done("ann", follows, { which: "all", of: "body", project: null, about: body, ...paged }))
+      .items;
+    assert.deepEqual(held?.progress, { at: "done", read: 2, listed: 2, more: false, whole: true });
+
+    // Once she is registered, the next whole reading hands on what named her.
+    const unger = await entity(w, "person", "Zac Unger", "1012");
+    await w.pass(DAY);
+    const later = (await readings(w, follow)).at(-1);
+    assert.deepEqual([later?.whole, later?.brought, later?.handed?.leftOut, later?.handed?.lines], [true, 0, 0, 1]);
+    assert.deepEqual((await w.done("ann", rowsLeftOut, { follow, ...paged })).items, []);
+    const [voted] = (await events(w, body)).filter(({ kind }) => kind === "vote");
+    assert.equal(voted?.participants.filter(({ entity: who }) => who === unger).length, 2);
+  },
+
+  // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+  // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
+  "a meeting put on another day moves its event, and what reads as before is not asked for again": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { body, subject } = await council(w);
+    const past = { ...subject, period: { from: "2026-06-01", until: null } } as FollowSubject;
+    const OLD = 9000;
+    const old = meeting(OLD, 1, "2026-06-02");
+    const now = [meeting(MET, 1, "2026-12-16"), meeting(NEXT, 1, "2027-01-06")] as const;
+    w.pages.set(lists.meetings("1", "2026-06-01"), rows(old, ...now));
+    w.pages.set(lists.items(OLD), rows());
+    w.pages.set(lists.matters("1", "2026-06-01"), rows());
+    const { follow } = await following(w, "ann", past);
+    await w.wake();
+    await w.pass(4 * HOUR);
+    const times = (address: string) => w.asked.filter((one) => one === address).length;
+    assert.deepEqual([times(lists.items(OLD)), times(lists.items(MET))], [1, 1]);
+    w.pages.set(
+      lists.meetings("1", "2026-06-01"),
+      rows(old, now[0], meeting(NEXT, 1, "2027-01-13", { EventLastModifiedUtc: "2026-12-22T10:00:00.000" })),
+    );
+    await w.pass(DAY);
+    const second = (await readings(w, follow)).at(-1);
+    assert.deepEqual([second?.whole, second?.handed?.moved], [true, 1], JSON.stringify(second));
+    assert.deepEqual(
+      [times(lists.items(OLD)), times(lists.items(MET))],
+      [1, 2],
+      "an old meeting is taken as last read",
+    );
+    const days = (await events(w, body)).map(({ when }) => String(when?.value).slice(0, 10));
+    assert.ok(days.includes("2027-01-13") && !days.includes("2027-01-06"), days.join());
+    const { version } = (await w.done("ann", follows, { which: "all", of: null, project: null, about: null, ...paged }))
+      .items[0] as never as { version: string };
+    const later = { ...subject, period: { from: "2026-12-01", until: "2026-12-31" } } as FollowSubject;
+    const changed = await w.done("ann", changeFollow, { follow, version, subject: later, settings: SETTINGS });
+    assert.deepEqual(changed.subject, later);
+    const [one] = await looksAt(w, follow);
+    const versions = { follow, before: one?.document ?? "", after: one?.document ?? "", position: null, limit: 1 };
+    assert.equal(await w.refused("ann", compareVersions, versions), "not_of_that_kind");
+  },
+
+  // canon:padczr — Fetches keep no faster than a person's own pace per host, as a courtesy, and learn another party's capacity only by being refused
+  "a member's own call reads a body's first records, and the rest go on at the follow's turns, as the member behind it":
+    async (state, env) => {
+      const w = await world(state, env, { appetite: 1 });
+      const { subject } = await council(w);
+      const { follow } = await following(w, "ann", subject);
+      const { reading } = await w.done("bo", readFollowNow, { followed: follow });
+      assert.deepEqual([reading.whole, reading.settled, reading.as], [false, null, "bo"]);
+      await w.wake();
+      await w.pass(HOUR);
+      const [whole, ...others] = await readings(w, follow);
+      assert.deepEqual([whole?.reading, whole?.whole, others.length], [reading.reading, true, 0]);
+      const members = new Set((await looksAt(w, follow)).map(({ as }) => as));
+      assert.deepEqual([...members], ["bo", "ann"]);
+    },
+
+  "where the profiles give no words for a vote, the votes are left out and say so": async (state, env) => {
+    const w = await world(state, env, { voteless: true });
+    const { body, subject } = await council(w);
+    const { follow } = await following(w, "ann", subject);
+    await w.wake();
+    await w.pass(4 * HOUR);
+    const left = (await w.done("ann", rowsLeftOut, { follow, ...paged })).items;
+    assert.equal(left.filter(({ why }) => why === "word_unread").length, 2);
+    const [vote] = (await events(w, body)).filter(({ kind }) => kind === "vote");
+    assert.deepEqual(
+      vote?.participants.map(({ role }) => role),
+      ["mover"],
+    );
+  },
+});

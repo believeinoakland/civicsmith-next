@@ -174,6 +174,8 @@ import {
   type FollowingStart,
   type FollowSettings,
   type FollowSubject,
+  followLooks,
+  followReadings,
   followSubject,
   followsResting,
   type MarkableReader,
@@ -296,6 +298,8 @@ export type Answers =
 export type Options = {
   /** Whether no slot is filled, as before the packages above are there. */
   readonly bare?: true;
+  /** Whether the profiles give no words for a vote. */
+  readonly voteless?: true;
   /** Whether no route takes a proposal's work to an assistant. */
   readonly routeless?: true;
   /** How many requests a minute the team sends one host. */
@@ -303,16 +307,22 @@ export type Options = {
 };
 export type World = Awaited<ReturnType<typeof world>>;
 
-export const viewOf = (): View => {
+/** The words for a vote, which the first profile does not give yet. */
+const VOTES = ["Aye", "No", "Abstain", "Excused"].map((label) => ({ value: label.toLowerCase(), label }));
+
+export const viewOf = (votes = true): View => {
   const profile = get("oakland-alameda" as never);
   const made: Combination = combine(profile === null ? [] : [profile]);
   if (!made.ok) throw new Error("the profile does not combine");
-  return made.view;
+  const { vocabulary } = made.view;
+  return (votes
+    ? { ...made.view, vocabulary: { ...(vocabulary as object), vote_values: VOTES } }
+    : made.view) as unknown as View;
 };
 
 export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {
   const clock = keepTime(START);
-  const view = viewOf();
+  const view = viewOf(options.voteless !== true);
   const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
@@ -1172,7 +1182,10 @@ const questionsOf = (held: Map<string, QuestionHeld>): StandingQuestions => {
   };
 };
 
-export type Thing = { readonly title: string | null; readonly changes: { at: Instant; what: "state_moved" | "words_changed" }[] };
+export type Thing = {
+  readonly title: string | null;
+  readonly changes: { at: Instant; what: "state_moved" | "words_changed" }[];
+};
 
 const thingsOf = (held: ReadonlyMap<string, Thing>): MarkableReader => ({
   titled: (_ctx, thing) => {
@@ -1212,7 +1225,11 @@ export const following = async (
   w: World,
   who: CallerName,
   subject: FollowSubject,
-  given: { readonly settings?: Partial<FollowSettings>; readonly project?: string | null; readonly until?: string } = {},
+  given: {
+    readonly settings?: Partial<FollowSettings>;
+    readonly project?: string | null;
+    readonly until?: string;
+  } = {},
 ) =>
   (
     await w.done(who, followSubject, {
@@ -1224,11 +1241,7 @@ export const following = async (
   ).follow;
 
 /** Has a member declare a policy whose text is a document. */
-export const policy = async (
-  w: World,
-  document: string,
-  over: Record<string, unknown> = {},
-): Promise<Norm> =>
+export const policy = async (w: World, document: string, over: Record<string, unknown> = {}): Promise<Norm> =>
   await w.done("ann", declareNorm, {
     citation: "AI 4101",
     kind: "policy",
@@ -1244,3 +1257,15 @@ export const policy = async (
     detail: null,
     ...over,
   } as never);
+
+/** The readings of something followed, oldest first. */
+export const readings = async (w: World, followed: string, who: CallerName = "ann") =>
+  [...(await w.done(who, followReadings, { followed, ...paged })).items].reverse();
+/** The looks made at something followed, oldest first. */
+export const looksAt = async (w: World, followed: string, who: CallerName = "ann") =>
+  [...(await w.done(who, followLooks, { followed, reading: null, ...paged })).items].reverse();
+/** What each look found, as one word, a change with how it was judged. */
+export const found = async (w: World, followed: string): Promise<readonly string[]> =>
+  (await looksAt(w, followed)).map(({ found: { found: word, ...more } }) =>
+    "judged" in more ? `${word} ${more.judged}` : word,
+  );

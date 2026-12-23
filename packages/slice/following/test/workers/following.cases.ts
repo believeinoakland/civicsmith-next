@@ -37,8 +37,11 @@ const every = { which: "all", of: null, project: null, about: null, ...paged } a
 const csv = (body: string) => ({ type: "text/csv", body });
 const did = async (w: World, follow: string) =>
   (await w.done("ann", followHistory, { followed: follow, ...paged })).items.map((one) => one.did).reverse();
-const listed = async (w: World, who: CallerName, which: "all" | "running" | "due" | "not_running" | "changed" = "all") =>
-  (await w.done(who, follows, { ...every, which })).items;
+const listed = async (
+  w: World,
+  who: CallerName,
+  which: "all" | "running" | "due" | "not_running" | "changed" = "all",
+) => (await w.done(who, follows, { ...every, which })).items;
 const asks = (w: World, subject: FollowSubject, who: CallerName = "ann", project: string | null = null) =>
   w.refused(who, followSubject, { subject, settings: SETTINGS, project, until: null });
 
@@ -120,7 +123,10 @@ export const Cases = casesObject({
     const board = await entity(w, "body", "The Council", "1");
     const reversed = { from: "2026-02-01", until: "2026-01-01" };
     assert.equal(await asks(w, { of: "body", body: board, period: reversed }), "period_malformed");
-    assert.equal(await asks(w, { of: "body", body: board, period: { from: "2026-02-31", until: null } }), "period_malformed");
+    assert.equal(
+      await asks(w, { of: "body", body: board, period: { from: "2026-02-31", until: null } }),
+      "period_malformed",
+    );
     assert.equal(await asks(w, { of: "body", body: board, period }), "accepted");
   },
 
@@ -134,7 +140,10 @@ export const Cases = casesObject({
     assert.equal(await asks(w, permits, "run"), "assistant_fenced");
     assert.equal(await asks(w, permits, "cy", TIPS), "project_unknown");
     assert.equal(await asks(w, permits, "ada", TIPS), "not_joined");
-    assert.equal(await w.refused("ann", followSubject, { subject, settings, project: null, until: "2026-12-01" }), "day_refused");
+    assert.equal(
+      await w.refused("ann", followSubject, { subject, settings, project: null, until: "2026-12-01" }),
+      "day_refused",
+    );
     w.here.idle.add("bo");
     assert.equal(await asks(w, permits, "bo"), "capability_missing");
     for (const op of [setFollowEnd] as const) {
@@ -157,8 +166,14 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", follows, { ...every, project: HUSH }), "project_unknown");
     assert.equal(await w.refused("ann", follows, { ...every, after: "nowhere" }), "position_malformed");
     assert.equal(await w.refused("cy", followHistory, { followed: follow, ...paged }), "follow_unknown");
-    assert.equal(await w.refused("ann", followHistory, { followed: follow, after: "x", limit: 5 }), "position_malformed");
-    assert.equal(await w.atDoor("ann", "follow_subject", { subject: {}, settings, project: null, until: null }), "arguments_malformed");
+    assert.equal(
+      await w.refused("ann", followHistory, { followed: follow, after: "x", limit: 5 }),
+      "position_malformed",
+    );
+    assert.equal(
+      await w.atDoor("ann", "follow_subject", { subject: {}, settings, project: null, until: null }),
+      "arguments_malformed",
+    );
   },
 
   // canon:v4vvtc — What is followed, and how each is read
@@ -212,7 +227,12 @@ export const Cases = casesObject({
     const readings = (await w.done("ann", followReadings, { followed: follow, ...paged })).items.length;
     assert.ok(readings >= 3 && readings <= 4, String(readings));
     assert.deepEqual(await did(w, follow), ["made", "end_set", "end_set", "ended"]);
-    const back = await w.done("cy", followSubject, { subject: permits, settings: SETTINGS, project: null, until: null });
+    const back = await w.done("cy", followSubject, {
+      subject: permits,
+      settings: SETTINGS,
+      project: null,
+      until: null,
+    });
     assert.deepEqual([back.stood, back.follow.follow, back.follow.until], [false, follow, null]);
     assert.equal(back.follow.running.runs, true);
     assert.deepEqual((await did(w, follow)).slice(-2), ["set_going", "end_set"]);
@@ -239,7 +259,10 @@ export const Cases = casesObject({
     assert.equal(read?.as, "ann");
     const history = (await w.done("ann", followHistory, { followed: follow, ...paged })).items;
     const missed = history.find((one) => one.did === "not_read");
-    assert.ok(missed?.did === "not_read" && missed.why.includes("member_gone") && missed.turns >= 2, JSON.stringify(history));
+    assert.ok(
+      missed?.did === "not_read" && missed.why.includes("member_gone") && missed.turns >= 2,
+      JSON.stringify(history),
+    );
     assert.equal(history.filter(({ did: what }) => what === "taken_over").length, 1);
   },
 
@@ -250,7 +273,8 @@ export const Cases = casesObject({
     const at = (name: string) => `${SITE}/${name}.csv`;
     for (const name of ["a", "b"]) w.pages.set(at(name), csv("number\n1\n"));
     const daily = (await following(w, "ann", dataset(at("a")))).follow;
-    const weekly = (await following(w, "ann", dataset(at("b")), { settings: { every: "weekly" }, project: DUES })).follow;
+    const weekly = (await following(w, "ann", dataset(at("b")), { settings: { every: "weekly" }, project: DUES }))
+      .follow;
     await w.wake();
     await w.pass(HOUR);
     const paid = (await following(w, "ann", dataset(at("c")), { settings: { access: "fee" } })).follow;
