@@ -21,7 +21,6 @@ import {
   newerDocuments,
   rawFiles,
   registerContested,
-  registerDocumentForgetter,
   registerRestingReader,
   startCapture,
   waitingFiles,
@@ -166,7 +165,6 @@ import {
   type ContradictionStart,
   contestedReader,
   restingReader as contradictionsResting,
-  forgetContradicted,
   startContradiction,
 } from "../../contract.ts";
 import { keepTime, START, timeless } from "./time.ts";
@@ -235,10 +233,10 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   cy: { projects: [DUES], skeleton: [TIPS], administers: false },
   dee: { projects: [], skeleton: [TIPS, DUES], administers: false },
 };
-const run = (named: string, context: CallerRun["context"]): ResolvedCaller => ({
+const run = (named: string, context: CallerRun["context"], member = "ann"): ResolvedCaller => ({
   caller: actor("ai-1"),
   class: "assistant",
-  actsFor: actor("ann"),
+  actsFor: actor(member),
   session: null,
   run: { id: named as RunId, context },
 });
@@ -251,10 +249,13 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   run: run("RUN-1", { kind: "project", item: TIPS }),
   hidden: run("RUN-2", { kind: "project", item: MINE }),
   team: run("RUN-3", { kind: "record" }),
+  /** The assistant in a run bo started, which sees no more than he does. */
+  helper: run("RUN-5", { kind: "project", item: TIPS }, "bo"),
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
-export type CallerName = "ann" | "bo" | "cy" | "dee" | "asking" | "run" | "hidden" | "team" | "away" | "scheduler";
+export type CallerName =
+  "ann" | "bo" | "cy" | "dee" | "asking" | "run" | "hidden" | "team" | "helper" | "away" | "scheduler";
 
 const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
   kind: k,
@@ -590,12 +591,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       systemKnown: () => true,
       demandKnown: () => true,
       redactor: null,
-      forgetters: [
-        FILE_SAFETY_PACKAGE.name,
-        ACQUISITION_PACKAGE.name,
-        CONTENT_PACKAGE.name,
-        CONTRADICTION_PACKAGE.name,
-      ],
+      forgetters: [FILE_SAFETY_PACKAGE.name, ACQUISITION_PACKAGE.name, CONTENT_PACKAGE.name],
       resting: [INQUIRY_PACKAGE.name, CONTRADICTION_PACKAGE.name],
       clock,
       randomness,
@@ -944,6 +940,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     opener: value(bindQuestionOpener(inquiries, CONTRADICTION_PACKAGE.name)),
     inquiries,
     contents,
+    capturing,
     acquiring,
     entities,
     money,
@@ -963,11 +960,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const contradictions = value(startContradiction(start));
   value(registerRestingReader(capturing, CONTRADICTION_PACKAGE.name, contradictionsResting(contradictions)));
   value(registerContested(capturing, contestedReader(contradictions)));
-  value(
-    registerDocumentForgetter(capturing, CONTRADICTION_PACKAGE.name, (tx, document, ground, by, hold) => {
-      value(forgetContradicted(contradictions, tx, document, ground, by, hold));
-    }),
-  );
   whole.ctx = value(await admitCaller(ops, "scheduler"));
   await startScheduler(scheduler);
 

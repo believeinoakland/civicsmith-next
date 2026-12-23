@@ -204,6 +204,15 @@ export const UNDER_HOLD = table("under_hold", (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, candidate TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
 ]);
 
+/** The documents expunged of which something may be left here, on what ground and by whom, until it is removed. */
+export const GONE = table(
+  "gone",
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, ground TEXT NOT NULL, by_actor TEXT NOT NULL, due INTEGER NOT NULL)`,
+  ],
+  { exportClass: "never" },
+);
+
 // ---- what pairs are formed from ----
 
 const INQUIRY = "@civicsmith/slice-inquiry";
@@ -263,6 +272,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ...OF_ONE,
   EXPLORED,
   UNDER_HOLD,
+  GONE,
   ...MADE,
   REACHED,
   SECRET,

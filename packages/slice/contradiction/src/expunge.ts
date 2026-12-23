@@ -1,7 +1,8 @@
 // Removing for good what may not be held: words written on a candidate, by a member's act, leaving what was done, by
-// whom and when; and all that a document expunged leaves here, in the act that expunges it.
+// whom and when; and all that a document expunged leaves here, once it is heard of.
+import { type CaptureFeedPosition, documentsGone } from "@civicsmith/intake-capture";
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
-import { type Id, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
@@ -20,14 +21,15 @@ import {
 import type * as C from "../contract.ts";
 import { type Candidate, candidateHeld, seesWhole } from "./candidate.ts";
 import { candidateId } from "./ids.ts";
-import { FEED_MOST, TEXT_MAX } from "./limits.ts";
+import { DAY_MS, FEED_MOST, TEXT_MAX } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse, refuseOf } from "./outcome.ts";
 import { recommendedOn } from "./recommendations.ts";
 import { Eyes } from "./sight.ts";
-import { actRefused, ContradictionState, nextPosition, runIn } from "./state.ts";
+import { actRefused, ContradictionState, nextPosition, runIn, setReached } from "./state.ts";
 import {
   ASKED_WORDS,
   EVIDENCE,
+  GONE,
   HELD_CONCERN,
   HELD_LEG,
   OF_ONE,
@@ -39,7 +41,7 @@ import {
   UNDER_HOLD,
   WORDS,
 } from "./tables.ts";
-import { limitOf, textOf } from "./values.ts";
+import { json, limitOf, textOf } from "./values.ts";
 import { keepAct, tell } from "./write.ts";
 
 type GroundRefused = GroundIncomplete | C.DemandKindUnlisted;
@@ -217,41 +219,72 @@ function nameOf(words: C.ExpungedWords | undefined): string {
 
 // ---- a document that goes ----
 
+/** Reads on in capture's feed of documents expunged. This package lives in another scope than the act that removed one,
+ *  so it hears of it here, and is asked meanwhile only what that document's absence already answers. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export function hearGone(state: ContradictionState, ctx: CallContext): boolean {
+  const { gone, next } = goneAfter(state, 50);
+  if (gone.length === 0 || next === null) return false;
+  state.write(ctx, (tx) => {
+    for (const { document, ground, by } of gone)
+      runIn(
+        tx,
+        sql`INSERT OR REPLACE INTO ${GONE} (document, ground, by_actor, due) VALUES (${document}, ${JSON.stringify(ground)}, ${by}, ${state.now()})`,
+      );
+    setReached(tx, "gone", next);
+  });
+  return true;
+}
+export const goneAfter = (state: ContradictionState, limit: number) =>
+  documentsGone(state.given.capturing, state.reached("gone") as CaptureFeedPosition | null, limit);
+
+/** When the next document's leavings are to be removed, in milliseconds since the epoch; `null` where none wait. */
+export function goneDue(state: ContradictionState): number | null {
+  const due = state.row(sql`SELECT min(due) AS due FROM ${GONE}`)?.due;
+  return due == null ? null : Number(due);
+}
+
+/** Removes what one expunged document leaves here, on its ground and in its member's name; or, where a litigation hold
+ *  placed since stops that, asks again a day later. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export function forgetContradicted(
-  contradictions: C.Contradictions,
-  open: Transaction,
-  document: Id<string>,
-  ground: ExpungeGround,
-  by: Actor,
-  hold: HoldAnswer,
-): Outcome<true, GroundIncomplete> {
-  const state = ContradictionState.of(contradictions);
-  const tx = state.join(open);
-  const clearing = { tx, by, ground, hold };
-  const remove = (table: TableDeclaration, key: Row): Outcome<true, GroundIncomplete> => {
-    const cleared = clear(clearing, table, key);
-    if (cleared.ok || cleared.code === "ground_incomplete") return cleared as Outcome<true, GroundIncomplete>;
-    throw new TypeError(`contradiction: a document's own expunging was let through and this was not (${cleared.code})`);
-  };
-  const gone = runIn(tx, sql`SELECT DISTINCT candidate FROM ${SIDE} WHERE document = ${document}`);
-  for (const { candidate = null } of gone) {
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export async function forgetOne(state: ContradictionState, ctx: CallContext): Promise<boolean> {
+  const row = state.row(sql`SELECT * FROM ${GONE} WHERE due <= ${state.now()} ORDER BY due LIMIT 1`);
+  if (row === null) return false;
+  const document = String(row.document);
+  const ground = json<ExpungeGround>(row.ground);
+  const removed = await askHold(state.given.store, { form: "whole" }, (hold) =>
+    state.transact(ctx, (tx) => forget(state, { tx, by: String(row.by_actor) as Actor, ground, hold }, document)),
+  );
+  if (removed.ok) return true;
+  const again = state.now() + DAY_MS;
+  state.write(ctx, (tx) => runIn(tx, sql`UPDATE ${GONE} SET due = ${again} WHERE document = ${document}`));
+  return true;
+}
+function forget(
+  state: ContradictionState,
+  clearing: Clearing,
+  document: string,
+): Judged<true, HoldInPlace | HoldUnknown | GroundIncomplete> {
+  const { tx } = clearing;
+  for (const { candidate = null } of runIn(
+    tx,
+    sql`SELECT DISTINCT candidate FROM ${SIDE} WHERE document = ${document}`,
+  )) {
     for (const table of OF_ONE) {
-      const removed = remove(table, { candidate });
-      if (!removed.ok) return removed;
+      const cleared = clear(clearing, table, { candidate });
+      if (!cleared.ok) return cleared;
     }
     keepHold(state, tx, clearing, String(candidate));
   }
   // What it showed of a difference elsewhere goes too, and that difference is only explained again.
   const showed = runIn(tx, sql`SELECT DISTINCT candidate FROM ${EVIDENCE} WHERE named = ${document}`);
-  if (showed.length > 0) {
-    const removed = remove(EVIDENCE, { named: document });
-    if (!removed.ok) return removed;
-    for (const { candidate } of showed) tell(state, tx, String(candidate));
-  }
+  const cleared = showed.length === 0 ? accept(true) : clear(clearing, EVIDENCE, { named: document });
+  if (!cleared.ok) return cleared;
+  for (const { candidate } of showed) tell(state, tx, String(candidate));
   runIn(tx, sql`DELETE FROM ${HELD_CONCERN} WHERE document = ${document}`);
   runIn(tx, sql`DELETE FROM ${HELD_LEG} WHERE kind = 'content' AND target = ${document}`);
+  runIn(tx, sql`DELETE FROM ${GONE} WHERE document = ${document}`);
   return accept(true);
 }
 

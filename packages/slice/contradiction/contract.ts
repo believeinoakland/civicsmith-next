@@ -23,7 +23,7 @@
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { Acquiring } from "@civicsmith/intake-acquisition";
-import type { ContestedReader, RestingReader } from "@civicsmith/intake-capture";
+import type { Capturing, ContestedReader, RestingReader } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type {
   ArgumentsMalformed,
@@ -56,7 +56,6 @@ import type {
   Clock,
   ExpungeGround,
   GroundIncomplete,
-  HoldAnswer,
   HoldInPlace,
   HoldUnknown,
   MeaningScope,
@@ -65,7 +64,6 @@ import type {
   PackageDeclaration,
   PackageStore,
   Randomness,
-  Transaction,
 } from "@civicsmith/kernel-store";
 import type {
   DraftMark,
@@ -153,10 +151,7 @@ import {
   conflictsToDisclose as conflictsToDiscloseImpl,
   contestedReader as contestedReaderImpl,
 } from "./src/disclosing.ts";
-import {
-  contradictionsExpungedUnderHold as contradictionsExpungedUnderHoldImpl,
-  forgetContradicted as forgetContradictedImpl,
-} from "./src/expunge.ts";
+import { contradictionsExpungedUnderHold as contradictionsExpungedUnderHoldImpl } from "./src/expunge.ts";
 import {
   contradictionsChangedAfter as contradictionsChangedAfterImpl,
   restingReader as restingReaderImpl,
@@ -242,6 +237,7 @@ export type ContradictionStart = {
   readonly opener: QuestionOpener;
   readonly inquiries: Inquiries;
   readonly contents: Contents;
+  readonly capturing: Capturing;
   readonly acquiring: Acquiring;
   readonly entities: Entities;
   readonly money: Money;
@@ -262,7 +258,7 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what this package is given; registers with the record the resolver of its ids; registers its dimension, its
  *  producer of items and its consumer; provides every op below; and returns the handle, or refuses. Called once by the
- *  composition root, at startup, which then gives `contestedReader`, `restingReader` and `forgetContradicted` to `intake/capture`. Every op that looks admits a
+ *  composition root, at startup, which then gives `contestedReader` and `restingReader` to `intake/capture`. Every op that looks admits a
  *  member's session and the assistant, but for `unseenConflicts` and `conflictResponses`, which a session alone may
  *  call; both that propose admit the two; every authored op admits a session of a member who holds contribute; and none
  *  admits a caller with no credential.
@@ -275,7 +271,15 @@ export type RegistrationRefused = "registration_refused";
  *  **Consumer.** `contradiction-sides` keeps what pairs are formed from in step with what is held, in bounded
  *  batches, by the feeds of the packages the sides are of, keeping its own position in each and doing its work
  *  before it marks it done; and it puts in the feed here each candidate whose side came to be held no longer, or is
- *  held again. It wants no wake with nothing to do. */
+ *  held again, once a day for what a passage, a rule or an amount is of, whose owners tell of no such change. It wants
+ *  no wake with nothing to do.
+ *
+ *  **A document expunged** (`intake/capture`'s `documentsGone`): the consumer removes, on its ground and in the name of
+ *  the member who expunged it, every candidate a side of which is a passage of it, an amount read from it or a rule whose
+ *  words are its, with every reason, quotation, recommendation, asking and response on it, since any may repeat it; and
+ *  it from what shows a difference, leaving a tombstone for each table. From the moment the document is gone nobody is
+ *  answered any of it. Where it was confidential and a litigation hold stands by then, the removal waits for the hold's
+ *  release. A document only withdrawn from use removes nothing: its candidates stay, the side held no longer. */
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
 // canon:f5jk3n — A connection the machine proposes carries only the grade the record earns from how the link is established
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
@@ -284,6 +288,9 @@ export type RegistrationRefused = "registration_refused";
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:r615w4 — An op declares which classes of caller may call it; the assistant's class reaches only ops that look or propose
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const startContradiction: (
   start: ContradictionStart,
 ) => Outcome<
@@ -1765,22 +1772,6 @@ export const expungeFromCandidate: Op<
   ActRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown | TextMalformed,
   "authored"
 > = expungeFromCandidateImpl;
-/** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
- *  ground, the member and what the litigation hold's check answered, and removes every candidate a side of which is a passage of it, an amount read from it or a
- *  rule whose words are its, with every reason, quotation, recommendation, asking and response on it, since any may
- *  repeat it; and it from what shows a difference, leaving a tombstone for each table. A document only withdrawn from
- *  use removes nothing: its candidates stay, the side held no longer. It is given to `intake/capture`'s
- *  `registerDocumentForgetter`, where a refusal is thrown. */
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-export const forgetContradicted: (
-  contradictions: Contradictions,
-  tx: Transaction,
-  document: Id<string>,
-  ground: ExpungeGround,
-  by: Actor,
-  hold: HoldAnswer,
-) => Outcome<true, GroundIncomplete> = forgetContradictedImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what was expunged here
  *  while a litigation hold stood or could not be asked, in order: from which candidate, on what ground, by whom and
  *  when, and which of the two it was. It is for the package that keeps the holds, which owes whoever placed one word of

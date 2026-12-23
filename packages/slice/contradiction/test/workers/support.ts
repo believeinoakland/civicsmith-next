@@ -203,7 +203,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         limited: false,
         ...given,
       })
-    ).leg;
+    ).leg.leg;
   /** Writes a version of the question's own legs that states a claim, by the caller, and answers its digest. */
   async function version(question: string, name: string, claim: string | null, who: CallerName = "ann") {
     const { basis, seen } = await done(who, readQuestion, { question });
@@ -306,10 +306,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     if (read?.answered !== true) assert.fail(`not answered: ${JSON.stringify(read)}`);
     return read.items;
   }
-  const itemsAfter = async (who: CallerName, after: string | null, limit: number) =>
-    value(
-      await readItemsAfter(itemReader(w.catalog), await as(who), "contradiction", after, limit, new Promise(() => {})),
+  /** A page of what contradiction puts before a member, on from a position. */
+  async function itemsAfter(who: CallerName, after: string | null, limit: number) {
+    const reader = itemReader(w.catalog);
+    const read = value(
+      await readItemsAfter(reader, await as(who), "contradiction", after, limit, new Promise(() => {})),
     );
+    if (!read.answered) assert.fail(`not answered: ${JSON.stringify(read)}`);
+    return read;
+  }
   /** Each item put before a member: its kind and what it says. */
   const told = async (who: CallerName = "ann") => (await items(who)).map((one) => [one.kind.name, one.summary.code]);
 
@@ -374,6 +379,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
 // ---- arguments ----
 
+export const PAGE = { after: null, limit: 50 } as const;
 export const LISTING = { about: null, weights: null, states: null, order: "newest", after: null, limit: 50 } as const;
 export const TAKING = {
   around: "a",

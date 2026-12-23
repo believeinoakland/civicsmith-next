@@ -20,6 +20,7 @@ import {
 } from "@civicsmith/substrate-entities";
 import { factsListed, type MoneyFact } from "@civicsmith/substrate-money";
 import { candidateHeld } from "./candidate.ts";
+import { forgetOne, goneAfter, goneDue, hearGone } from "./expunge.ts";
 import { concernsOf } from "./facts.ts";
 import { DAY_MS } from "./limits.ts";
 import { must } from "./outcome.ts";
@@ -45,8 +46,8 @@ import { removeCandidate, tell } from "./write.ts";
 
 /** After the packages whose records the sides are of. */
 const PHASE = must(parsePhase(6), "the phase of contradiction's consumer");
-/** The most pieces one run does before it leaves the rest to the next. No piece awaits anything, and the platform's
- *  clock stands still meanwhile, so it is their number that bounds a run. */
+/** The most pieces one run does before it leaves the rest to the next. Few await anything, and the platform's clock
+ *  stands still meanwhile, so it is their number that bounds a run. */
 const PIECES = 60;
 const FEED = { questions: "questions", drawings: "drawings", resolutions: "resolutions" } as const;
 /** Where the sweep of amounts stands: the fact it read last, the sweep's number, and when the next begins. */
@@ -291,8 +292,10 @@ function dueAt(state: ContradictionState): Instant | null {
     questionsChangedAfter(inquiries, reached(FEED.questions), 1).changes.length > 0 ||
     drawingsMovedAfter(inquiries, reached(FEED.drawings), 1).changes.length > 0 ||
     resolutionsChangedAfter(entities, reached(FEED.resolutions), 1).entities.length > 0 ||
+    goneAfter(state, 1).gone.length > 0 ||
     orphan(state) !== null;
-  return isWaiting ? state.instant() : instantAt(Math.max(nextSweep(state), 0), "millisecond");
+  const next = Math.min(nextSweep(state), goneDue(state) ?? Number.POSITIVE_INFINITY);
+  return isWaiting ? state.instant() : instantAt(Math.max(next, 0), "millisecond");
 }
 
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -304,11 +307,11 @@ export const consumerOf = (state: ContradictionState): ConsumerSpec => ({
   due: () => dueAt(state),
   run: async (ctx) => {
     let pieces = 0;
-    const work = [takeQuestions, takeDrawings, takeResolutions, tidy, sweepSides, sweepAmounts];
+    const work = [hearGone, forgetOne, takeQuestions, takeDrawings, takeResolutions, tidy, sweepSides, sweepAmounts];
     for (let isMore = true; isMore && pieces < PIECES; ) {
       isMore = false;
       for (const piece of work) {
-        if (!piece(state, ctx)) continue;
+        if (!(await piece(state, ctx))) continue;
         isMore = true;
         pieces += 1;
       }
