@@ -136,9 +136,8 @@ class Giver {
 
   /** Who may be named to get in first: the founder, or `null`, and the others. */
   async choices(): Promise<{ readonly founder: string | null; readonly others: readonly string[] }> {
-    const shape = { founder: "mark", others: "object" } as const;
-    const { founder, others } = this.must(await ask(this.#civicsmith, firstInChoices, {}, shape));
-    return { founder, others: Array.isArray(others) ? others.filter((one) => typeof one === "string") : [] };
+    const shape = { founder: "mark", others: "texts" } as const;
+    return this.must(await ask(this.#civicsmith, firstInChoices, {}, shape));
   }
 
   async complete(): Promise<void> {

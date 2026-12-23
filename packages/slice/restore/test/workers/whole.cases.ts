@@ -1,7 +1,7 @@
 // A team's whole record put back: every merged package's tables, what each package rebuilds, and the first
 // administrator let in.
 import assert from "node:assert/strict";
-import { joinRequests } from "@civicsmith/kernel-authority";
+import { endorseAdministrator, joinRequests } from "@civicsmith/kernel-authority";
 import { issueResetLink, resetPassword } from "@civicsmith/kernel-credentials";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
@@ -59,8 +59,8 @@ export const Cases = casesObject({
       assert.deepEqual(restoreUnready(old.restoring), [], "every table is read, and every derived one is rebuilt");
       assert.deepEqual(old.rebuilds.map(({ owner }) => owner.slice(owner.indexOf("/") + 1)).sort(), REBUILDING);
       const { project, lead } = await filled(old);
-      s.storage.sql.exec("UPDATE head__kernel_authority__members SET administrator = 1 WHERE member = 'ann'");
       const fay = await old.signedIn("fay");
+      await made(old, fay, endorseAdministrator, { candidate: { member: "ann" }, password: PASSWORD });
       const reads = async (w: typeof old, ctx: typeof fay) => ({
         requests: value(await call(w.caller, ctx, joinRequests, { project })),
         lead: value(await call(w.caller, ctx, readLead, { lead, after: null, limit: 9 })),

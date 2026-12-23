@@ -1,6 +1,6 @@
 // Who gets in first in a team's copy put back, where no password came.
 import assert from "node:assert/strict";
-import { custodyReader } from "@civicsmith/kernel-authority";
+import { custodyReader, endorseAdministrator, stepDown } from "@civicsmith/kernel-authority";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -27,12 +27,23 @@ async function letIn(w: World, member: string) {
     entryOf(w).letIn(tx, ctx, actor(member)),
   );
 }
-/** A team of the founder, a second administrator and a member, put back into a new copy. */
-async function team(state: DurableObjectState): Promise<{ w: World; choices: () => FirstEntryChoices }> {
+/** A team put back into a new copy: Fay, its founder, and Ann administer it, and Bea is a member; or Ann and Bea do,
+ *  where the founder has stepped down. */
+async function team(
+  state: DurableObjectState,
+  steppedDown = false,
+): Promise<{ w: World; choices: () => FirstEntryChoices }> {
   const old = world(state);
   const fay = await old.founded();
-  for (const handle of ["ann", "bea"]) await old.member(handle, fay);
-  state.storage.sql.exec("UPDATE head__kernel_authority__members SET administrator = 1 WHERE member = 'ann'");
+  const ann = await old.member("ann", fay);
+  await old.member("bea", fay);
+  const endorse = (by: string, member: string) =>
+    old.done(by, endorseAdministrator, { candidate: { member: actor(member) }, password: PASSWORD });
+  await endorse(fay, "ann");
+  if (steppedDown) {
+    for (const by of [fay, ann]) await endorse(by, "bea");
+    await old.done(fay, stepDown, { password: PASSWORD });
+  }
   const copy = takeCopy(kernelStore, state, old.store, BY);
   await state.storage.deleteAll();
   const w = world(state);
@@ -80,6 +91,7 @@ export const Cases = casesObject({
     await w.done(undefined, resetPassword, { link, password: OTHER_PASSWORD });
     assert.deepEqual(choices(), { founder: null, others: [] });
     refusedWith(await letIn(w, "fay"), "already_entered");
+    assert.equal(entryOf(w).entered(actor("fay")), null);
     const ann = await w.signedIn("ann", OTHER_PASSWORD);
     const made = await w.done(ann, issueResetLink, { member: actor("fay"), password: OTHER_PASSWORD });
     await w.done(undefined, resetPassword, { link: made.link, password: PASSWORD });
@@ -89,9 +101,8 @@ export const Cases = casesObject({
   // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
   "where the founder no longer administers, any other administrator may be named, and one lapsed is named again":
     async (state) => {
-      const { w, choices } = await team(state);
-      state.storage.sql.exec("UPDATE head__kernel_authority__members SET administrator = 0 WHERE member = 'fay'");
-      assert.deepEqual(choices(), { founder: null, others: ["ann"] });
+      const { w, choices } = await team(state, true);
+      assert.deepEqual(choices(), { founder: null, others: ["ann", "bea"] });
       refusedWith(await letIn(w, "fay"), "administrator_absent");
       const { link } = value(await letIn(w, "ann"));
       w.clock.advance(7 * DAY);
@@ -100,20 +111,4 @@ export const Cases = casesObject({
       await w.done(undefined, resetPassword, { link: again.link, password: PASSWORD });
       refusedWith(await letIn(w, "ann"), "already_entered");
     },
-
-  // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
-  "naming another administrator ends the link of the one named before, so that one at most holds a way in": async (
-    state,
-  ) => {
-    const { w, choices } = await team(state);
-    state.storage.sql.exec("UPDATE head__kernel_authority__members SET administrator = 0 WHERE member = 'fay'");
-    state.storage.sql.exec("UPDATE head__kernel_authority__members SET administrator = 1 WHERE member = 'bea'");
-    assert.deepEqual(choices(), { founder: null, others: ["ann", "bea"] });
-    const first = value(await letIn(w, "ann"));
-    const second = value(await letIn(w, "bea"));
-    assert.equal(await w.code(undefined, resetPassword, { link: first.link, password: PASSWORD }), "reset_withdrawn");
-    await w.done(undefined, resetPassword, { link: second.link, password: PASSWORD });
-    await w.signedIn("bea");
-    assert.equal(entryOf(w).entered(actor("ann")), null);
-  },
 });

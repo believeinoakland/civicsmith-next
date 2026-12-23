@@ -21,19 +21,25 @@ import {
 } from "./support.ts";
 
 const LAPSES = "2026-12-29T09:30:00Z" as Instant;
-const REASON = "The founder has left.";
+const REASON = "The founder can't be reached.";
 
-/** What lets an administrator in, answering as told and noting whom it was asked for. */
+/** What lets an administrator in, over who administers and who got in as told, noting whom it let in: Fay is the
+ *  founder. */
 function entry() {
   const told = {
-    code: null as null | "already_entered" | "administrator_absent",
+    administrators: ["ann", "bo", "fay"] as unknown as readonly Actor[],
     entered: {} as Record<string, Instant>,
   };
+  const isEntered = () => told.administrators.some((one) => told.entered[one] !== undefined);
   const asked: string[] = [];
   const firstEntry: FirstEntry = {
-    choices: () => ({ founder: "fay" as Actor, others: ["ann" as Actor] }),
+    choices: () => {
+      const may = isEntered() ? [] : told.administrators;
+      return { founder: may.find((one) => one === "fay") ?? null, others: may.filter((one) => one !== "fay") };
+    },
     letIn: (_tx, _ctx, member) => {
-      if (told.code !== null) return { ok: false, code: told.code };
+      if (isEntered()) return { ok: false, code: "already_entered" };
+      if (!told.administrators.includes(member)) return { ok: false, code: "administrator_absent" };
       asked.push(member);
       return { ok: true, value: { link: `link ${asked.length}` as ResetSecret, lapses: LAPSES } };
     },
@@ -64,7 +70,7 @@ export const Cases = casesObject({
       refusedWith(await act(w, firstInChoices), "step_other");
       await giver.pages(writePage);
       await giver.complete();
-      assert.deepEqual(await looked(w, firstInChoices), { founder: "fay", others: ["ann"] });
+      assert.deepEqual(await looked(w, firstInChoices), { founder: "fay", others: ["ann", "bo"] });
       for (const wrong of [
         { member: "ann" },
         { member: 7, reason: REASON },
@@ -72,12 +78,10 @@ export const Cases = casesObject({
       ])
         refusedWith(await act(w, letFirstIn, wrong), "arguments_malformed");
       for (const reason of [" ", "x".repeat(1001)]) refusedWith(await name(w, "ann", reason), "reason_malformed");
-      refusedWith(await name(w, ""), "administrator_absent");
-      for (const code of ["already_entered", "administrator_absent"] as const) {
-        told.code = code;
-        refusedWith(await name(w, "ann"), code);
-      }
-      told.code = null;
+      for (const nobody of ["", "mal"]) refusedWith(await name(w, nobody), "administrator_absent");
+      told.entered.fay = LAPSES;
+      refusedWith(await name(w, "ann"), "already_entered");
+      delete told.entered.fay;
       assert.deepEqual((await looked(w, letInNotices, {}, "admin")).notices, [], "nobody was named yet");
       assert.deepEqual(await wrote(w, letFirstIn, { member: "ann", reason: REASON }), {
         member: "ann",
@@ -101,7 +105,9 @@ export const Cases = casesObject({
         { ...each, member: "ann", at: "2026-12-22T09:30:00.000Z", reason: REASON, entered: null },
       ]);
       refusedWith(await act(w, letInNotices, {}, "member"), "not_an_administrator");
+      refusedWith(await name(w, "ann"), "already_entered");
       // Bo steps down before anyone else has a password, and Ann, who gets in, is named after.
+      told.administrators = told.administrators.filter((one) => one !== "bo");
       clock.advance(60_000);
       await wrote(w, letFirstIn, { member: "ann", reason: "Bo stepped down." });
       told.entered.ann = "2026-12-22T09:33:00Z" as Instant;

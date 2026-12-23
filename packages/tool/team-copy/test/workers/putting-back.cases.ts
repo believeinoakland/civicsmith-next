@@ -1,6 +1,7 @@
 // Giving a copy in a folder to a new Civicsmith: whole, broken off, and refused by either side.
 import assert from "node:assert/strict";
 import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import type { Actor } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type { Civicsmith } from "../../contract.ts";
 import {
@@ -12,6 +13,7 @@ import {
   program,
   rowsOf,
   SECRET,
+  TABLES,
   TAKE,
   VERSION,
   version,
@@ -19,6 +21,9 @@ import {
   world,
   write,
 } from "./support.ts";
+
+/** The ops a restoration asks that only look: they answer what they tell, with no receipt. */
+const LOOKS = new Set(["restoration_progress", "read_copy", "copy_files_wanted", "first_in_choices"]);
 
 async function takenIn(s: DurableObjectState, env: { readonly FILES: R2Bucket }, name: string) {
   const old = await world(s, env, name);
@@ -98,6 +103,18 @@ export const Cases = casesObject({
       ["program.founder_first fay", "program.may_enter ann"],
       "the founder is said first, and apart from the others",
     );
+    for (const [others, said] of [
+      [["ann" as Actor], ["program.may_enter ann"]],
+      [[], []],
+    ] as const) {
+      const again = await putBack(await world(s, env, "tool-entry-new", TABLES, { founder: null, others }), folder);
+      const entering = again.lines.findIndex((line) => line.startsWith("program.enter_again"));
+      assert.deepEqual(
+        again.lines.slice(entering + 1).map((line) => line.split("|")[0]),
+        said,
+        "a founder is said only where they may be named, and nobody once an administrator has got in",
+      );
+    }
     const refused = await letIn("mal");
     assert.deepEqual([refused.status, refused.keys], [2, ["refused.administrator_absent"]]);
     for (const member of ["fay", "ann"])
@@ -158,6 +175,8 @@ export const Cases = casesObject({
       ["give_copy_file", {}, 2, "refused.unreachable"],
       ["copy_files_wanted", { files: [{ ...wanted, next: null }] }, 2, "refused.unreachable"],
       ["complete_restoration", {}, 2, "refused.unreachable"],
+      ["first_in_choices", { founder: null, others: {} }, 2, "refused.unreachable"],
+      ["first_in_choices", { founder: "fay", others: [7, null] }, 2, "refused.unreachable"],
     ];
     for (const [op, told, status, last] of ways) {
       const label = `${op} ${JSON.stringify(told)}`;
@@ -168,8 +187,7 @@ export const Cases = casesObject({
         calls += 1;
         assert.ok(calls < 200, `${label}: it never ends`);
         if (asked !== op) return w.at("operator")(asked, args);
-        const isLook = op === "read_copy" || op === "copy_files_wanted";
-        return { ok: true, value: isLook ? told : { written: told, by: "operator", at: "" } };
+        return { ok: true, value: LOOKS.has(op) ? told : { written: told, by: "operator", at: "" } };
       };
       const ran = await putBack(w, folder, answering);
       assert.deepEqual([ran.status, ran.keys.at(-1)], [status, last], label);
@@ -185,9 +203,8 @@ export const Cases = casesObject({
       assert.ok(runs < 200, "it never ends");
       w = await world(s, env, "tool-back-broken-new");
       let left = 2;
-      const looks = new Set(["restoration_progress", "read_copy", "copy_files_wanted", "first_in_choices"]);
       const breaking: Civicsmith = async (op, args) =>
-        looks.has(op) || left-- > 0 ? w.at("operator")(op, args) : { ok: false, code: "unreachable" };
+        LOOKS.has(op) || left-- > 0 ? w.at("operator")(op, args) : { ok: false, code: "unreachable" };
       status = (await putBack(w, folder, breaking)).status;
     }
     assert.ok(runs > 5);

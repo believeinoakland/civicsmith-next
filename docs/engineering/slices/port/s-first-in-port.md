@@ -49,3 +49,14 @@ Nothing else in it falls to these three packages. Still owed:
 
 ## Questions
 None for Bob, and none technical left open.
+
+## Fixes
+After the blind verification (`s-first-in-verify.md`): five fixed, none rejected. The three packages type-check, and their tests pass (142, 44, 17).
+
+- **V1, fixed.** The program's cases can now say who may be named. One shows that no founder is printed where none may be named, and one that nobody is printed once an administrator has got in.
+- **V2, fixed.** `others` must be a list of texts (a new kind, `texts`, in the program's check of answers), or the program ends as `unreachable`. Both probes are now cases.
+- **V3, fixed.** `whole.cases.ts` and credentials' `first-entry.cases.ts` set up administrators through `endorseAdministrator` and `stepDown`, before the copy is taken. No raw SQL on authority's table is left.
+- **V4, fixed.** The stand-in works out all three answers from who administers and who got in: Fay, Ann and Bo administer, so Bo may be named, and Bo stepping down is really a change there. The reason is now "The founder can't be reached." The refusals `already_entered` and `administrator_absent` follow from that state, not from a code set by hand.
+- **V5, fixed.** The older case is dropped. `entered` being `null` for the one passed over is now in the case where Ann is named over Fay, and two others offered with no founder in the case where the founder has stepped down.
+
+No contract changed, and there is no question for Bob.
