@@ -1,7 +1,8 @@
 // A spreadsheet's cell against what it is tied to, or what is stated of it.
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
-import type { CellSource, Figure } from "../contract.ts";
+import type { CellSource, Figure, TableField } from "../contract.ts";
 import { compareDecimals, parseDecimal } from "./decimal.ts";
+import { type Marks, marksOf, numberText } from "./locale.ts";
 import { parseFigure } from "./parse.ts";
 
 const isFigure = (value: unknown): value is Figure =>
@@ -50,18 +51,53 @@ function textOf(value: JsonValue | Figure): string | null {
   return isFigure(value) ? null : String(value);
 }
 
-/** Whether a workbook's cell holds what its source does: numbers by exact decimal value, text exactly. A workbook
- *  keeps a number without its unit, so a bare one is its source's by its value; what a cell does state beside its
- *  number, another currency or that it is a percentage or approximate, must be its source's. */
+// A field's marks, kept for as long as its table is, since one field is asked of for each of its cells.
+const marksByField = new WeakMap<TableField, Marks | null>();
+function marksFor(field: TableField | null): Marks | null {
+  if (field?.locale === undefined) return null;
+  let marks = marksByField.get(field);
+  if (marks === undefined) {
+    marks = marksOf(field.locale);
+    marksByField.set(field, marks);
+  }
+  return marks;
+}
+
+/** A figure as its text is read with a locale's marks, or with none stated; `null` where it doesn't read, or two
+ *  locales would read it differently. */
+// canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
+function figureWritten(text: string, marks: Marks | null): Figure | null {
+  if (text.length > FIGURE_LENGTH) return null;
+  const read = numberText(text, marks);
+  return read === null || read === "locale_ambiguous" ? null : figureIn(read);
+}
+
+/** A number as a spreadsheet's file holds one, whatever locale its reader sees it in. */
+const HELD_NUMBER = /^-?\d+(?:\.\d+)?$/;
+
+/** Whether a workbook's cell holds what its source does. A workbook keeps a number without its unit, so a bare one is
+ *  its source's by its value; what a cell does state beside its number, another currency or that it is a percentage or
+ *  approximate, must be its source's. */
 // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
 // canon:xt1he5 — A percentage is never an amount, and a currency mark in a cell wins over its column's
 export function sameCell(held: string, { value, field }: CellSource): boolean {
   const text = textOf(value);
-  if (held === text) return true;
-  const cell = figureIn(held);
-  const read = isFigure(value) ? value : text === null ? null : figureIn(text);
+  const holdsNumbers = field?.type === "number" || field?.type === "integer";
+  if (!isFigure(value) && !holdsNumbers) return held === text;
+  const marks = marksFor(field);
+  // Where a point groups, a cell that holds the source's own characters may still hold another number.
+  if (held === text && marks?.group !== ".") return true;
+  const read = isFigure(value)
+    ? value
+    : typeof value === "number"
+      ? figureIn(String(value))
+      : text === null
+        ? null
+        : figureWritten(text, marks);
   // A text that could be a range, as `10-20` could, is compared as the text it is.
-  if (cell === null || read === null || (!isFigure(value) && isRange(read)) || !sameNumbers(cell, read)) return false;
+  if (read === null || (!isFigure(value) && isRange(read))) return held === text;
+  const cell = HELD_NUMBER.test(held.trim()) ? figureIn(held) : figureWritten(held, marks);
+  if (cell === null || !sameNumbers(cell, read)) return false;
   const { unit, currency } = read.unit === undefined && read.currency === undefined ? (field ?? {}) : read;
   return saysToo(cell, {
     ...read,
