@@ -1,36 +1,35 @@
 # Civicsmith re-architecture: handoff
 
-As of 23 December 2026, begun by Port #7 for Port #8. **This is one page of about 5 KB, replaced whole each time.** Never add a second "Now" section; git keeps the older ones. A rule of Bob's goes in its ruling, a lasting lesson in a skill or the workflows' README, and what one package owes another in [`OWED.md`](../engineering/slices/port/OWED.md).
+As of 23 December 2026, kept by Port #8. **This is one page of about 5 KB, replaced whole each time.** Never add a second "Now" section; git keeps the older ones. A rule of Bob's goes in its ruling, a lasting lesson in a skill or the workflows' README, and what one package owes another in [`OWED.md`](../engineering/slices/port/OWED.md).
 
 ## Where the work stands
 
 - **Built:** the kernel, the substrate, the foundations, the fleet (its worker for the assistant is called by nobody yet) and intake.
 - **Slices:** 25 have their code. Ten have a merged contract alone: `understanding`, `projects`, `case-preparation`, `case-signing`, `determinations`, `action`, `filings`, `escalation`, `plans`, `assistant`.
 - **Edges:** built are the composition root (`app/plane`), the words, the interface's shell and look, `dist/bundler`, the list of AIs and its scorer, and the walks over the whole program. `ui/feed` and `dist/installer` are contracts. None of the fourteen packages of screens exists, nor `app/browser-tool`.
-- **Seen working:** the parts with code start as one program, in which a document is read, found and cited, a question concluded, and a copy put back. No Civicsmith was ever deployed from here.
+- **Seen working:** the parts with code start as one program, in which a document is read, found and cited, a question concluded, and a copy put back. No Civicsmith was ever deployed from here; one trial installation may be (454, below).
 - **The process:** passed tests are kept in one cache, whatever their age, and not run again (416, 435, 449); a package's tests rest on its own files and on the items it uses of the contracts beneath it (447), and the walk of the whole program waits until everything is built, merged and settled (`pnpm walk`, 438); a tool, a small fix or notices take one worker, the blind check is for new packages and changed promises, and nobody writes build reports (440); the build refuses what was agreed (436); contracts are looked up by item (420, 437); each unit has a page of its own for what it owes.
 
 ## Running
 
-The open notices, in six batches: the arguments are `notices-all.json`, the branches `claude/notices-1`, `-2`, `-3a`, `-3b`, `-3c` and `-4`, the worktrees in `/home/user/wt/`. The process updates of item 421 are all in, and Bob's changes and rules of 23 December after them (440, 447 to 449).
+The open notices, in six batches: the arguments are `notices-all.json`. The first has merged (`claude/notices-1`, pull request 334); the branches of the rest are `claude/notices-2`, `-3a`, `-3b`, `-3c` and `-4`, the worktrees in `/home/user/wt/`. The process updates of item 421 are all in, and Bob's changes and rules of 23 December after them (440, 447 to 449).
 
 ## Queued, in this order (Bob, item 421)
 
 Arguments are in `docs/engineering/slices/workflows/`; each unit says there whether it has a blind check.
 
 1. **The open notices of every tier, lowest first,** all settled before a new package is built: 650 stood on 23 December, of which 174 told only of code written behind a contract and are closed (440). That leaves 476: the kernel 12, the foundations with the fleet 44, the substrate 34, intake, the slices and the tools 261, the edges 125, of which 104 on `edge/words`. One that needs no change is closed with the reason. They run in six batches, those that ask nothing closed first (448): `notices-all.json`, above. Meanwhile a unit is held only by those on its own packages and on the items it uses of others (`canon notices --below`, 440).
-2. `understanding`, then `projects`: `understanding-projects.json`.
-3. `case-preparation`, `case-signing`, `determinations`, `action`, `filings`, `escalation`, `plans`, `assistant`. `OWED.md` says what each must do.
-4. The screens in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md), beginning with `ui/signing`, `ui/entry` and `ui/interface`; Bob sees the first before the rest are made like them. Then the installer.
+2. **The browser repairs,** before any screen, with the code that items 451 and 452 ask for: (a) security headers on the interface's pages (`app/plane`, `src/program.ts`); (b) the server itself holds the sign-out after 15 minutes away on a shared computer (`cagrsg`; `kernel/credentials`); (c) the credential is judged before a large body is read, with a small bound for strangers, and repeated ones are slowed without locking anyone out (`app/plane`, `src/door.ts`).
+3. `understanding`, then `projects`: `understanding-projects.json`.
+4. `case-preparation`, `case-signing`, `determinations`, `action`, `filings`, `escalation`, `plans`, `assistant`. `OWED.md` says what each must do.
+5. The screens in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md), beginning with `ui/signing`, `ui/entry` and `ui/interface`; Bob sees the first before the rest are made like them. Then the installer.
+
+**Apart from the queue, the trial installation** (454): one, in the account of item 97, within the limits that ruling lists, and removed whole. It can't start yet: the direct deploy isn't written, no image was ever built, and Bob has to allow `registry.cloudflare.com` (`OWED.md`, "Nobody's yet" and "Only Bob can do").
 
 ## Blocked or held
 
-Open with Bob in the viewer; none holds up a unit:
+Open with Bob in the viewer; it holds up no unit:
 - `qev7wr4yc`: the 23 rules every AI is told. No AI is tested with the draft.
-- `qmrg61ske`: what "short" means for a contract.
-- `qftqhb5as`: which AI providers' programs a new Civicsmith comes with.
-- `qr6wf6m4y`: whether a trial installation may be made. None is, until he says so.
-- `qbv6rb4k3`: whether a screen may ask for an act by its name.
 
 Held: no secret scanning (422); no search engine's results page is fetched (382); publishing at a set time waits until after the beta (82); the browser tool goes to no store until he confirms it (377); StepFun's, Xiaomi's and Warp's programs, and a key for Cursor, aren't offered before they are tried (`OWED.md`).
 
@@ -48,7 +47,7 @@ Held: no secret scanning (422); no search engine's results page is fetched (382)
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 450 |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 457 |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md) and [`owed/`](../engineering/slices/port/owed/README.md) |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How to run units, with lessons | [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
