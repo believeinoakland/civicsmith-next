@@ -78,13 +78,26 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   }
   /** Runs one firing, whatever stops in it. */
   const fireAnyhow = () => fire(w.scheduler);
+  /** The name a package's table has in the case's object. */
+  function tableOf(owner: string, name: string): string {
+    const tables = state.storage.sql
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .toArray()
+      .map((row) => String(row.name));
+    return tables.find((one) => one.includes(owner) && one.endsWith(`__${name}`)) ?? assert.fail(`${owner} ${name}`);
+  }
+  /** Has a package hold nothing in one of its tables, though that table may only be added to. */
+  function empty(owner: string, name: string): void {
+    const table = tableOf(owner, name);
+    const guards = state.storage.sql
+      .exec("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ?", table)
+      .toArray();
+    for (const guard of guards) state.storage.sql.exec(`DROP TRIGGER "${String(guard.name)}"`);
+    state.storage.sql.exec(`DELETE FROM "${table}"`);
+  }
   /** Has import forget all that no export carries, as in a copy put back, and the check of one edition. */
   function forgets({ imported, edition }: C.ImportedRef): void {
-    const tables = state.storage.sql
-      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%slice_import%'")
-      .toArray()
-      .map(({ name }) => String(name));
-    const held = (name: string) => tables.find((table) => table.endsWith(`__${name}`)) ?? assert.fail(name);
+    const held = (name: string) => tableOf("slice_import", name);
     for (const { name, exportClass } of C.IMPORT_PACKAGE.tables)
       if (exportClass === "never") state.storage.sql.exec(`DELETE FROM "${held(name)}"`);
     const id = `(SELECT edition FROM "${held("edition")}" WHERE imported = ? AND number = ?)`;
@@ -289,6 +302,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     atDoor,
     fired,
     fireAnyhow,
+    tableOf,
+    empty,
     forgets,
     settle,
     pass,

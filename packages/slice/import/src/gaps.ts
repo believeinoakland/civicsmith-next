@@ -57,7 +57,12 @@ export function gapsOf(
   const found = new Found(causeOf);
   const ofCase = check.missing.map((one) => found.missing(one));
   // canon:bdshj6 — A package from another team proves integrity, not authorship
-  if (shown === "publisher_unread" || shown === "publisher_other_team" || shown === "address_of_the_case")
+  if (
+    shown === "publisher_unread" ||
+    shown === "publisher_other_team" ||
+    shown === "address_of_the_case" ||
+    shown === "signature_not_held"
+  )
     ofCase.push(found.keep({ code: "publisher_not_shown", why: shown }));
   const own = new Map(
     check.findings.map((one) => [one.finding, ownGaps(found, one, beneath.get(one.finding)?.ours ?? [])]),

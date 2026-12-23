@@ -1,7 +1,7 @@
 // The consumer that brings cases in: one step of one bringing in at a time, each done under a claim and written in one
 // commit that finds the bringing in where the step began, so that a run stopped at any instant is done again from there.
 import { CAPTURE_LIMITS } from "@civicsmith/intake-capture";
-import { type Instant, instantAt, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { type Instant, instantAt, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { parseFileUpload, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
@@ -33,9 +33,10 @@ import {
   Trouble,
   wholeFile,
 } from "./files.ts";
+import { isMarked } from "./gone.ts";
 import { addFiles, keepEdition, keepSaid, NOT_SENT, type PageSaid, queueCheck, REMOVED } from "./keeping.ts";
 import { betterKeys, keepKeys, keysOf, keysOn, signerOf } from "./keys.ts";
-import { DAY_MS, RETRY_MS, RUN_MS, RUN_PIECES, TRIES } from "./limits.ts";
+import { DAY_MS, IMPORT_LIMITS, RETRY_MS, RUN_MS, RUN_PIECES, TRIES } from "./limits.ts";
 import { givenFiles, manifestOf, openGiven } from "./opening.ts";
 import { type Coming, placeOf } from "./placing.ts";
 import { textOf, utf8 } from "./platform.ts";
@@ -167,7 +168,7 @@ async function takePage(at: At): Promise<void> {
       );
       runIn(
         tx,
-        sql`INSERT OR REPLACE INTO ${COMING} (bringing, n, path, sha, bytes, part, listed, held, held_bytes, crc, got) VALUES (${held.id}, 0, ${DOCUMENT_PATH}, ${edition.sha256}, ${text.length}, 1, 1, ${edition.sha256}, ${put.bytes}, ${put.crc}, ${copy.value})`,
+        sql`INSERT OR REPLACE INTO ${COMING} (bringing, n, path, sha, bytes, part, listed, held, held_bytes, crc, got, by_actor) VALUES (${held.id}, 0, ${DOCUMENT_PATH}, ${edition.sha256}, ${text.length}, 1, 1, ${edition.sha256}, ${put.bytes}, ${put.crc}, ${copy.value}, ${held.member})`,
       );
       goOn(state, tx, held.id, "keys");
     },
@@ -298,13 +299,17 @@ async function takeManifest(at: At): Promise<void> {
     (tx) => {
       listFiles(state, tx, held, manifest, (path) => withheldFrom(path, page.withheld, manifest.edition));
       const isWhole = page.archives.length > 0 && page.archives.length === manifest.parts.length;
-      if (isWhole)
-        for (const [part, archive] of page.archives.entries())
-          runIn(
-            tx,
-            sql`INSERT INTO ${GIVEN} (bringing, file, name, bytes, pieces, part, state, sha) VALUES (${held.id}, ${part + 1}, NULL, ${archive.bytes}, 0, ${part + 1}, 'coming', ${archive.sha256})`,
-          );
-      goOn(state, tx, held.id, isWhole ? "archives" : "files");
+      // An archive that carries what was expunged here is not fetched: the other files of its part are, one by one.
+      const barred = new Set(
+        manifest.files.filter((file) => isMarked(state, file.path, file.sha256)).map(({ part }) => part),
+      );
+      const wanted = isWhole ? [...page.archives.entries()].filter(([part]) => !barred.has(part + 1)) : [];
+      for (const [part, archive] of wanted)
+        runIn(
+          tx,
+          sql`INSERT INTO ${GIVEN} (bringing, file, name, bytes, pieces, part, state, sha) VALUES (${held.id}, ${part + 1}, NULL, ${archive.bytes}, 0, ${part + 1}, 'coming', ${archive.sha256})`,
+        );
+      goOn(state, tx, held.id, wanted.length > 0 ? "archives" : "files");
     },
     [sha],
   );
@@ -331,7 +336,10 @@ function addedTo(state: ImportState, held: Held, manifest: Manifest, sha: Sha256
 }
 /** Lists the files wanted: all the manifest names, or, for an edition held, those it lacks or has altered. One that an
  *  order withholds, or that is larger than is taken in, is asked for nowhere, and is said not to have come; and what was
- *  expunged from here is not fetched again, but taken only where a member gives it. */
+ *  expunged from here, from this edition or another, is not brought in again, but where a member gives the file itself
+ *  for an edition that lacks it. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 function listFiles(
   state: ImportState,
@@ -341,22 +349,27 @@ function listFiles(
   withheld: (path: string) => NotCome | null,
 ): void {
   const edition = addedTo(state, held, manifest, held.manifest ?? ("" as Sha256Hex));
+  const isGiven = held.forEdition !== null;
+  const causeOf = ({ path, sha256: digest, bytes: size }: Manifest["files"][number]): string | null => {
+    if (!isGiven && isMarked(state, path, digest)) return REMOVED;
+    const cause = size > CAPTURE_LIMITS.archive ? ({ why: "file_over_limit" } as const) : withheld(path);
+    return cause === null ? null : written(cause);
+  };
   const sound = new Set(
     edition === null
       ? []
       : runIn(
           tx,
-          sql`SELECT f.path FROM ${FILE} f LEFT JOIN ${HELD} h ON h.edition = f.edition AND h.path = f.path WHERE f.edition = ${edition.id} AND (h.sha = f.sha OR (f.cause = ${REMOVED} AND ${held.address} IS NOT NULL))`,
+          sql`SELECT f.path FROM ${FILE} f LEFT JOIN ${HELD} h ON h.edition = f.edition AND h.path = f.path WHERE f.edition = ${edition.id} AND (h.sha = f.sha OR (f.cause = ${REMOVED} AND ${isGiven ? 1 : 0} = 0))`,
         ).map((row) => String(row.path)),
   );
   let bytes = 0;
   for (const [n, file] of manifest.files.entries()) {
     if (sound.has(file.path)) continue;
     bytes += file.bytes;
-    const cause = file.bytes > CAPTURE_LIMITS.archive ? ({ why: "file_over_limit" } as const) : withheld(file.path);
     runIn(
       tx,
-      sql`INSERT INTO ${COMING} (bringing, n, path, sha, bytes, part, listed, cause) VALUES (${held.id}, ${n + 1}, ${file.path}, ${file.sha256}, ${file.bytes}, ${file.part}, 1, ${cause === null ? null : written(cause)}) ON CONFLICT (bringing, path) DO UPDATE SET n = excluded.n, sha = excluded.sha, bytes = excluded.bytes, part = excluded.part`,
+      sql`INSERT INTO ${COMING} (bringing, n, path, sha, bytes, part, listed, cause) VALUES (${held.id}, ${n + 1}, ${file.path}, ${file.sha256}, ${file.bytes}, ${file.part}, 1, ${causeOf(file)}) ON CONFLICT (bringing, path) DO UPDATE SET n = excluded.n, sha = excluded.sha, bytes = excluded.bytes, part = excluded.part`,
     );
   }
   if (edition !== null) {
@@ -395,7 +408,7 @@ async function takeArchives(at: At): Promise<void> {
       (tx) => {
         runIn(
           tx,
-          sql`UPDATE ${GIVEN} SET state = ${how}, got = ${got}, upload = NULL, etag = NULL WHERE bringing = ${held.id} AND file = ${file}`,
+          sql`UPDATE ${GIVEN} SET state = ${how}, got = ${got}, by_actor = ${held.member}, upload = NULL, etag = NULL WHERE bringing = ${held.id} AND file = ${file}`,
         );
         goOn(state, tx, held.id, "archives");
       },
@@ -533,7 +546,9 @@ async function unpack(at: At): Promise<void> {
           : await takeOut(state, opened, path, sha);
     trouble.check();
     if (took?.put.put === "files_unavailable") return wait(at, "files_unavailable", null, false);
-    const got = given?.got ?? files[0]?.got ?? null;
+    // A file of an archive came from where that archive did, for the member it was then fetched for.
+    const from = given ?? files.find((file) => file.part === Number(row.part));
+    const by = from?.by ?? held.member;
     // One that came altered in an archive that was fetched may be sound by itself.
     const isHeld = took?.put.put === "held" && (took.sha === sha || after !== "files");
     // What is nowhere in the archives of a case that is fetched is asked for by itself.
@@ -541,13 +556,14 @@ async function unpack(at: At): Promise<void> {
     settle(
       at,
       (tx) => {
-        if (isHeld && took.put.put === "held")
+        if (isHeld && took.put.put === "held") hold(at, tx, n, took.sha, took.put, from?.got ?? null, by);
+        else {
+          if (took?.put.put === "held") mayDrop(state, tx, [took.sha]);
           runIn(
             tx,
-            sql`UPDATE ${COMING} SET held = ${took.sha}, held_bytes = ${took.put.bytes}, crc = ${took.put.crc}, got = ${got} WHERE bringing = ${held.id} AND n = ${n}`,
+            sql`UPDATE ${COMING} SET cause = ${cause ?? ASK_ALONE} WHERE bringing = ${held.id} AND n = ${n} AND cause IS NULL`,
           );
-        else
-          runIn(tx, sql`UPDATE ${COMING} SET cause = ${cause ?? ASK_ALONE} WHERE bringing = ${held.id} AND n = ${n}`);
+        }
         runIn(tx, sql`UPDATE ${BRINGING} SET touched = ${state.now()} WHERE bringing = ${held.id}`);
       },
       took?.put.put === "held" ? [took.sha] : [],
@@ -558,6 +574,23 @@ async function unpack(at: At): Promise<void> {
 }
 /** The mark of a file that the archives fetched did not hold, until it is asked for by itself. */
 const ASK_ALONE = "alone";
+
+/** Says of a wanted file that it came. One that is wanted no longer, having been expunged meanwhile, is let go. */
+function hold(
+  { state, held }: At,
+  tx: Transaction,
+  n: number,
+  sha: Sha256Hex,
+  put: Extract<Put, { readonly put: "held" }>,
+  got: string | null,
+  by: string,
+): void {
+  const kept = runIn(
+    tx,
+    sql`UPDATE ${COMING} SET held = ${sha}, held_bytes = ${put.bytes}, crc = ${put.crc}, got = ${got}, by_actor = ${by}, cause = NULL WHERE bringing = ${held.id} AND n = ${n} AND (cause IS NULL OR cause = ${ASK_ALONE}) RETURNING n`,
+  );
+  if (kept.length === 0) mayDrop(state, tx, [sha]);
+}
 
 /** The case the files given hold, or `null` where they hold none of this edition. */
 async function caseIn(
@@ -584,8 +617,10 @@ async function takeOut(
 ): Promise<TookOut | null> {
   const first = opened.file(path);
   const put = await putStream(state, sha, first.chunks);
+  // Whether the file is sound is told once it is read, which it was not where the store takes none now.
+  if (put.put === "files_unavailable") return { put, sha };
   const done = await first.done;
-  if (put.put === "files_unavailable" || done.ok) return { put, sha };
+  if (done.ok) return { put, sha };
   if (done.code !== "file_altered") return null;
   return { put: await putStream(state, done.sha256, opened.file(path).chunks), sha: done.sha256 };
 }
@@ -617,28 +652,64 @@ async function takeFiles(at: At): Promise<void> {
     if (waits.counts && held.tries + 1 >= TRIES) return lacks(one.why, true);
     wait(at, waits.for, waits.until, waits.counts);
   };
-  const came = await ask(askingOf(at), fileAddress(held.publisher, sha), bytes);
+  // Bytes that are not the file's are kept as what they are, so more is taken than it should have.
+  const came = await ask(askingOf(at), fileAddress(held.publisher, sha), Math.max(bytes, IMPORT_LIMITS.pieceBytes));
   if ("nothing" in came) return nothing(came.nothing);
-  let put: Put;
+  const heard = new Heard(arriving(state, came.came));
+  let [put, is] = [null as Put | null, sha];
   try {
-    put = await putStream(state, sha, arriving(state, came.came));
+    put = await putStream(state, sha, heard.chunks());
+    if (put.put === "differs") {
+      is = heard.digest();
+      const again = heard.whole ?? (await servedAgain(at, held.publisher, sha, bytes));
+      put = again === null ? put : await putStream(state, is, again);
+    }
   } catch (error) {
     if (error instanceof BrokenOff) return nothing(error.nothing);
     throw error;
   }
+  // A host that gives other bytes each time it is asked gives no file.
   if (put.put !== "held") return notPut(at, put, () => lacks("source_failed", false));
-  const { bytes: length, crc } = put;
+  const its = put;
   settle(
     at,
     (tx) => {
-      runIn(
-        tx,
-        sql`UPDATE ${COMING} SET held = ${sha}, held_bytes = ${length}, crc = ${crc}, got = ${came.came.observed.servedFrom}, cause = NULL WHERE bringing = ${held.id} AND n = ${n}`,
-      );
+      hold(at, tx, n, is, its, came.came.observed.servedFrom, held.member);
       goOn(state, tx, held.id, "files");
     },
-    [sha],
+    [is],
   );
+}
+/** A file as it is read once: its digest, and its bytes whole where they are no more than one piece. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+class Heard {
+  readonly #from: AsyncIterable<Uint8Array>;
+  readonly #hash = startSha256();
+  #parts: Uint8Array[] | null = [];
+  #bytes = 0;
+  constructor(from: AsyncIterable<Uint8Array>) {
+    this.#from = from;
+  }
+  async *chunks(): AsyncGenerator<Uint8Array> {
+    for await (const chunk of this.#from) {
+      this.#hash.update(chunk);
+      this.#bytes += chunk.length;
+      if (this.#bytes > IMPORT_LIMITS.pieceBytes) this.#parts = null;
+      this.#parts?.push(chunk);
+      yield chunk;
+    }
+  }
+  digest(): Sha256Hex {
+    return this.#hash.digest();
+  }
+  get whole(): AsyncIterable<Uint8Array> | null {
+    return this.#parts === null ? null : one(joined(...this.#parts));
+  }
+}
+/** A file too large to be held while it is read, asked for once more now that the digest of what is served is known. */
+async function servedAgain(at: At, publisher: string, sha: Sha256Hex, bytes: number) {
+  const came = await ask(askingOf(at), fileAddress(publisher, sha), bytes);
+  return "nothing" in came ? null : arriving(at.state, came.came);
 }
 
 // ---- keeping what came ----
@@ -666,20 +737,16 @@ function notReadable(
 /** Keeps the edition with what came of it, in the project it belongs to now; or adds what came to the one held. */
 async function keep(at: At): Promise<void> {
   const { state, ctx, held } = at;
-  const hasBrought = state.has(
-    sql`SELECT 1 AS held FROM ${COMING} WHERE bringing = ${held.id} AND held IS NOT NULL LIMIT 1`,
-  );
   if (held.forEdition !== null) {
     const edition = editionOf(state, held.forEdition);
     if (edition === null) return failed(at, "edition_expunged");
-    if (!hasBrought) return failed(at, "nothing_missing");
     return settle(at, (tx) => add(at, tx, edition));
   }
   const sha = held.manifest;
   const manifest = sha === null ? null : await manifestOf(state, sha);
   if (sha === null || manifest === null) throw new FilesDown();
   const already = addedTo(state, held, manifest, sha);
-  if (already !== null) return settle(at, (tx) => (hasBrought ? add(at, tx, already) : endHeld(at, tx, already)));
+  if (already !== null) return settle(at, (tx) => add(at, tx, already));
   const text = await textAt(state, held, DOCUMENT_PATH);
   if (text === null) return failed(at, "document_missing");
   const read = readCaseDocument(text);
@@ -724,11 +791,16 @@ async function keep(at: At): Promise<void> {
     checkFrom(at, tx, edition, "new");
   });
 }
+/** Adds to an edition held what came of it, where it still lacks any of that: somebody else may have brought it in
+ *  meanwhile. */
+// canon:343836 — A write over a stale base is never silently applied
 function add(at: At, tx: Transaction, edition: Edition): void {
   const { state, held } = at;
+  const isGiven = held.forEdition !== null;
+  if (!addFiles(state, tx, edition, held.id, held.member, "files_added", isGiven))
+    return isGiven ? fail(state, tx, held.id, { why: "nothing_missing" }) : endHeld(at, tx, edition);
   const keys = betterKeys(keysOf(state, edition.imported), held.keys);
   if (keys !== null) keepKeys(tx, edition.imported, keys);
-  addFiles(state, tx, edition, held.id, held.member, "files_added");
   checkFrom(at, tx, edition, "added");
 }
 /** Hands a bringing in over to the check of its edition: what it had that the edition took is the edition's now. */

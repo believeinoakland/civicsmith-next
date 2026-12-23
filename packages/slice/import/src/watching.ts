@@ -54,6 +54,15 @@ function pauseNow(state: ImportState): PauseNow {
   const pause = fetchingPause(state.given.operating);
   return pause.ok ? pause.value : "pause_unread";
 }
+/** The last reading of a docket as it is told: when it is tried next is said only where it will be, with a member here
+ *  behind its watch and fetching not paused. */
+// canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
+function lastTold(state: ImportState, imported: string): C.DocketRead | null {
+  const last = lastRead(state, imported);
+  if (last?.outcome !== "unread") return last;
+  const isTried = behindOf(state, watchersOf(state, imported))?.active === true && pauseNow(state) === null;
+  return isTried ? last : { ...last, next: null };
+}
 // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
 export function watchShown(state: ImportState, imported: string): C.DocketWatch | null {
   const watch = watchOf(state, imported);
@@ -61,7 +70,7 @@ export function watchShown(state: ImportState, imported: string): C.DocketWatch 
   const behind = behindOf(state, setBy);
   if (watch === null || behind === null) return null;
   const paused = pauseNow(state);
-  const last = lastRead(state, imported);
+  const last = lastTold(state, imported);
   const isUnread = last?.outcome === "unread" && last.why === "browser_unread";
   const why =
     paused === "pause_unread"
@@ -200,7 +209,10 @@ export async function readNowRun(
   state.write(ctx, (tx) => keepWatch(state, tx, held.value.id, publisher));
   const watch = watchOf(state, held.value.id);
   if (watch === null) throw new TypeError("import: the act a docket is read under is not held");
-  return accept(await readDocket({ state, ctx, act: watch.id }, held.value, watch));
+  await readDocket({ state, ctx, act: watch.id }, held.value, watch);
+  const read = lastTold(state, held.value.id);
+  if (read === null) throw new TypeError("import: a reading just made is not held");
+  return accept(read);
 }
 export async function watchReadRun(
   state: ImportState,
@@ -230,7 +242,7 @@ export async function entriesRun(
       .map((row) => ({ ...row, n: row.place ?? null })),
   );
   const page = await pageOf(state, list, rows, limitOf(args.limit), (row) => entryRead(state, row));
-  return accept({ ...page, last: lastRead(state, id) });
+  return accept({ ...page, last: lastTold(state, id) });
 }
 
 // ---- the consumer ----

@@ -32,9 +32,10 @@ import {
 import { type Edition, editionAsked, editionsOf, importedOf, isChecking, refOf } from "./editions.ts";
 import { FilesDown, nowNamed, putPiece as putOne, putStream } from "./files.ts";
 import { doneOn } from "./flags.ts";
+import { keepFiled } from "./gone.ts";
 import { BRINGING_ID } from "./ids.ts";
 import { addFiles } from "./keeping.ts";
-import { keysOf } from "./keys.ts";
+import { type KeysRead, keysOf } from "./keys.ts";
 import { DAY_MS, ENDED_SHOWN_MS, IMPORT_LIMITS } from "./limits.ts";
 import { type Answer, accept, type Judged, must, refuse } from "./outcome.ts";
 import { batches, orderAfter, pageOf } from "./positions.ts";
@@ -358,14 +359,15 @@ export async function completeRun(
     for (const { path, listed, n } of wanted)
       runIn(
         tx,
-        sql`INSERT INTO ${COMING} (bringing, n, path, sha, bytes, part, listed, held, held_bytes, crc) VALUES (${id}, ${n}, ${path}, ${sha}, ${bytes}, 0, ${listed ? 1 : 0}, ${sha}, ${bytes}, ${crc})`,
+        sql`INSERT INTO ${COMING} (bringing, n, path, sha, bytes, part, listed, held, held_bytes, crc, by_actor) VALUES (${id}, ${n}, ${path}, ${sha}, ${bytes}, 0, ${listed ? 1 : 0}, ${sha}, ${bytes}, ${crc}, ${ctx.caller})`,
       );
-    addFiles(state, tx, edition, id, ctx.caller, "document_added");
+    addFiles(state, tx, edition, id, ctx.caller, "document_added", true);
     // It is the team's own capture already, so nothing more is filed of it.
-    runIn(
+    const filed = runIn(
       tx,
-      sql`UPDATE ${MATERIAL} SET document = ${document} WHERE edition = ${edition.id} AND sha = ${sha} AND document IS NULL AND (path IS NULL OR path IN (SELECT path FROM ${COMING} WHERE bringing = ${id}))`,
+      sql`UPDATE ${MATERIAL} SET document = ${document} WHERE edition = ${edition.id} AND sha = ${sha} AND document IS NULL AND (path IS NULL OR path IN (SELECT path FROM ${COMING} WHERE bringing = ${id})) RETURNING n`,
     );
+    for (const row of filed) keepFiled(tx, document, edition.id, Number(row.n));
     nowNamed(tx, [sha]);
     dropBrought(state, tx, id);
     runIn(tx, sql`UPDATE ${BRINGING} SET state = 'checking' WHERE bringing = ${id}`);
@@ -466,6 +468,16 @@ export async function stopRun(
 
 // ---- checking again ----
 
+/** The address an edition's publisher was asked at before, and who gave it: one a member gave, for the case or for this
+ *  edition, before the one the case gives itself, which stays the case's own word however the edition came. */
+// canon:bdshj6 — A package from another team proves integrity, not authorship
+function askedBefore(state: ImportState, edition: Edition): Pick<KeysRead, "address" | "givenBy"> {
+  const read = keysOf(state, edition.imported);
+  if (read?.givenBy === "member") return read;
+  if (edition.from !== null) return { address: edition.from, givenBy: "member" };
+  return read ?? { address: edition.address, givenBy: "case" };
+}
+
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
 export async function checkAgainRun(
@@ -485,17 +497,16 @@ export async function checkAgainRun(
     if (copy !== null && !copy.ok) return copy;
     const edition = asked.value;
     if (isChecking(state, edition.id)) return refuse("not_yet_checked");
-    const before = keysOf(state, edition.imported);
+    const { address, givenBy } = askedBefore(state, edition);
     const id = begin(state, tx, ctx, {
       what: "check",
       state: "coming",
       step: "keys",
       isListed: false,
       edition,
-      publisher: copy?.value ?? before?.address ?? edition.from ?? edition.address,
+      publisher: copy?.value ?? address,
     });
-    const givenBy = copy !== null || edition.from !== null ? "member" : (before?.givenBy ?? "case");
-    runIn(tx, sql`UPDATE ${BRINGING} SET given_by = ${givenBy} WHERE bringing = ${id}`);
+    runIn(tx, sql`UPDATE ${BRINGING} SET given_by = ${copy === null ? givenBy : "member"} WHERE bringing = ${id}`);
     keepDone(tx, doneOn(edition), { did: "asked_to_check_again", by: ctx.caller, at: state.instant() });
     return accept({ at: refOf(edition) });
   });

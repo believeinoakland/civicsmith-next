@@ -220,4 +220,44 @@ export const Cases = casesObject({
       true,
     );
   },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "words of a publisher's that were expunged stay out by whichever page gives them again, and beside others": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs, at } = await brought(w);
+    theirs.stake = { says: "One of us, Jo Park, rents there", since: "2026-09-03T10:00:00Z" };
+    theirs.refresh();
+    const readNow = () => w.done("ann", C.readDocketNow, { imported: at.imported });
+    await readNow();
+    const go = () =>
+      w.done(
+        "ann",
+        C.expungeImported,
+        expunging(at, { at: "publisher_says" }, { at: { imported: at.imported, edition: null } }),
+      );
+    await go();
+    // The team's own page gives its name and stake, and not its stake in the matter.
+    await w.done("ann", C.checkAgain, { at, publisher: null });
+    await w.settle();
+    assert.equal((await w.shown(at)).says, null);
+    theirs.stake = "stake_none";
+    theirs.refresh();
+    await readNow();
+    const says = (await w.shown(at)).says;
+    assert.ok(says !== null && typeof says.identity === "object" && "expungedBy" in says.identity);
+    assert.deepEqual(
+      [says.identity.expungedBy, says.identity.ground, says.matterStake],
+      ["ann", "unlawful_to_hold", "stake_none"],
+    );
+    // A page that says nothing of the matter's stake takes back nothing of what one that does said.
+    await w.done("ann", C.checkAgain, { at, publisher: null });
+    await w.settle();
+    assert.equal((await w.shown(at)).says?.matterStake, "stake_none");
+    await go();
+    await readNow();
+    assert.equal((await w.shown(at)).says, null);
+  },
 });

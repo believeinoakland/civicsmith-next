@@ -1,11 +1,19 @@
 // The consumer that files a case's documents with capture, one after another, as they came in that case; that removes
 // from here what was expunged there; and that removes the files nothing names any longer.
 import { admitImported, type CaptureFeedPosition, documentsGone } from "@civicsmith/intake-capture";
-import { type Instant, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { ImportedEdition } from "@civicsmith/kernel-provenance";
 import { arm } from "@civicsmith/kernel-scheduler";
-import { type Actor, askHold, type ExpungeGround, expunge, type Row, sql } from "@civicsmith/kernel-store";
+import {
+  type Actor,
+  askHold,
+  type ExpungeGround,
+  expunge,
+  type Row,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import {
   type Edition,
@@ -19,13 +27,14 @@ import {
 } from "./editions.ts";
 import { dropDue, dropOne, FilesDown, mayDrop, storedFile, streamed } from "./files.ts";
 import { doneOn } from "./flags.ts";
+import { bearing, digestsOf, keepFiled, markGone } from "./gone.ts";
 import { drawn } from "./ids.ts";
 import { queueCheck, REMOVED } from "./keeping.ts";
 import { DAY_MS, RETRY_MS, RUN_MS, RUN_PIECES } from "./limits.ts";
 import { type Answer, accept, refuse } from "./outcome.ts";
 import { actRefused, type ImportState, runIn, setReached } from "./state.ts";
-import { EDITION, FILE, FILING, GONE, HELD, MATERIAL } from "./tables.ts";
-import { keepDone, moved } from "./telling.ts";
+import { COMING, EDITION, FILE, FILED, FILING, GONE, GONE_FILE, HELD, MATERIAL } from "./tables.ts";
+import { keepDone, keepUnderHold, moved } from "./telling.ts";
 import { keepWords } from "./texts.ts";
 import { json, textOrNull, wordsOf, written } from "./values.ts";
 
@@ -33,6 +42,18 @@ import { json, textOrNull, wordsOf, written } from "./values.ts";
 
 /** A document of an edition that is to be filed: its file came whole, and none was filed of it. */
 type ToFile = { readonly edition: Edition; readonly row: Row; readonly due: number };
+/** The document of an edition to file next, `null` where none is left. One that was expunged is not filed again. */
+const toFile = (state: ImportState, edition: string): Row | null =>
+  state.row(
+    sql`SELECT m.*, h.sha AS held, h.bytes, h.got, h.bringing, h.by_actor, coalesce(t.due, 0) AS due, coalesce(t.tries, 0) AS tries
+      FROM ${MATERIAL} m
+      JOIN ${HELD} h ON h.edition = m.edition AND (h.path = m.path OR (m.path IS NULL AND h.listed = 0 AND h.sha = m.sha))
+      LEFT JOIN ${FILE} f ON f.edition = m.edition AND f.path = m.path
+      LEFT JOIN ${FILING} t ON t.edition = m.edition AND t.n = m.n
+      WHERE m.edition = ${edition} AND m.document IS NULL AND (f.sha IS NULL OR f.sha = h.sha) AND t.cause IS NULL
+        AND NOT EXISTS (SELECT 1 FROM ${GONE_FILE} g WHERE g.sha IN (m.sha, h.sha))
+      ORDER BY due, m.n LIMIT 1`,
+  );
 /** The next document to file, of the editions whose filing is under way and whose member is still here. */
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
 function nextToFile(state: ImportState): ToFile | null {
@@ -40,21 +61,24 @@ function nextToFile(state: ImportState): ToFile | null {
   let first: ToFile | null = null;
   for (const edition of editions) {
     if (!state.given.activeMember(edition.filedBy)) continue;
-    const row = state.row(
-      sql`SELECT m.*, h.sha AS held, h.bytes, h.got, coalesce(t.due, 0) AS due, coalesce(t.tries, 0) AS tries
-        FROM ${MATERIAL} m
-        JOIN ${HELD} h ON h.edition = m.edition AND (h.path = m.path OR (m.path IS NULL AND h.listed = 0 AND h.sha = m.sha))
-        LEFT JOIN ${FILE} f ON f.edition = m.edition AND f.path = m.path
-        LEFT JOIN ${FILING} t ON t.edition = m.edition AND t.n = m.n
-        WHERE m.edition = ${edition.id} AND m.document IS NULL AND (f.sha IS NULL OR f.sha = h.sha) AND t.cause IS NULL
-        ORDER BY due, m.n LIMIT 1`,
-    );
+    const row = toFile(state, edition.id);
     if (row === null) return { edition, row: {}, due: 0 };
     const due = Number(row.due);
     if (first === null || due < first.due) first = { edition, row, due };
     if (due <= state.now()) break;
   }
   return first;
+}
+/** Says, once an edition is checked, whether what is left of its documents is filed by itself: only while it is shown
+ *  to be its team's, or where a member's own act has them filed. */
+// canon:bdshj6 — A package from another team proves integrity, not authorship
+export function settleFiling(state: ImportState, tx: Transaction, id: string, isShown: boolean): void {
+  const edition = editionOf(state, id);
+  if (edition === null) return;
+  const isFiled = isShown || edition.isFiledByAct;
+  if (!isFiled && toFile(state, id) === null) return;
+  const filing = isFiled ? "waits" : "held_back";
+  runIn(tx, sql`UPDATE ${EDITION} SET filing = ${filing} WHERE edition = ${id}`);
 }
 
 /** Files one document, or marks the edition as filed where none is left. */
@@ -91,6 +115,7 @@ async function fileOne(state: ImportState, ctx: CallContext, edition: Edition, r
   const got = textOrNull(row.got);
   // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
   // canon:bdshj6 — A package from another team proves integrity, not authorship
+  // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
   const observed: ImportedEdition = {
     route: "imported",
     locator: { locator: "address", address: got ?? edition.address },
@@ -99,8 +124,8 @@ async function fileOne(state: ImportState, ctx: CallContext, edition: Edition, r
         ? null
         : {
             retrievedFrom: got,
-            onBehalfOf: edition.by,
-            directedBy: { directed: "act", kind: "import", act: edition.bringing },
+            onBehalfOf: String(row.by_actor) as Actor,
+            directedBy: { directed: "act", kind: "import", act: String(row.bringing) as Id<string> },
             signedInAs: null,
           },
     publisher: imported?.team ?? "",
@@ -130,6 +155,7 @@ async function fileOne(state: ImportState, ctx: CallContext, edition: Edition, r
     state.write(ctx, (tx) => {
       // Gone from here meanwhile, the document stays capture's own, and is told of by the expunging that removed it.
       runIn(tx, sql`UPDATE ${MATERIAL} SET document = ${document} WHERE edition = ${edition.id} AND n = ${n}`);
+      keepFiled(tx, document, edition.id, n);
       runIn(tx, sql`DELETE FROM ${FILING} WHERE edition = ${edition.id} AND n = ${n}`);
     });
     return;
@@ -162,7 +188,10 @@ export async function fileRun(
     const hasStopped = edition.filing === "waits" && !state.given.activeMember(edition.filedBy);
     if (edition.filing !== "held_back" && !hasStopped) return refuse("filed_already");
     const act = drawn(state.given.randomness);
-    runIn(tx, sql`UPDATE ${EDITION} SET filing = 'waits', filed_by = ${ctx.caller} WHERE edition = ${edition.id}`);
+    runIn(
+      tx,
+      sql`UPDATE ${EDITION} SET filing = 'waits', filed_by = ${ctx.caller}, filed_act = 1 WHERE edition = ${edition.id}`,
+    );
     keepWords(tx, edition.id, act, "reason", reason);
     keepDone(tx, doneOn(edition), { did: "documents_filed", by: ctx.caller, at: state.instant(), act });
     return accept({ at: refOf(edition) });
@@ -182,18 +211,22 @@ function hearGone(state: ImportState, ctx: CallContext): boolean {
   const { gone, next } = goneAfter(state, 50);
   if (gone.length === 0 || next === null) return false;
   state.write(ctx, (tx) => {
-    for (const { document, ground, by } of gone)
-      if (state.has(sql`SELECT 1 AS here FROM ${MATERIAL} WHERE document = ${document} LIMIT 1`))
-        runIn(
-          tx,
-          sql`INSERT OR REPLACE INTO ${GONE} (document, ground, by_actor, due) VALUES (${document}, ${written(ground)}, ${by}, ${state.now()})`,
-        );
+    for (const { document, ground, by, at } of gone) {
+      const digests = digestsOf(state, document);
+      if (digests.size === 0) continue;
+      markGone(tx, digests, { by, at, ground });
+      runIn(
+        tx,
+        sql`INSERT OR REPLACE INTO ${GONE} (document, ground, by_actor, due) VALUES (${document}, ${written(ground)}, ${by}, ${state.now()})`,
+      );
+    }
     setReached(tx, "gone", next);
   });
   return true;
 }
-/** Removes the file and the text of one expunged document from every edition that holds them, on its ground and in its
- *  member's name; or, where a litigation hold placed since stops that, asks again a day later. */
+/** Removes the file and the text of one expunged document from every edition that holds them, whether or not it had
+ *  filed them, and from whatever is being brought in, on its ground and in its member's name; or, where a litigation
+ *  hold placed since stops that, asks again a day later. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 async function forgetOne(state: ImportState, ctx: CallContext): Promise<boolean> {
@@ -204,27 +237,42 @@ async function forgetOne(state: ImportState, ctx: CallContext): Promise<boolean>
   const by = String(row.by_actor) as Actor;
   const removed = await askHold(state.given.store, { form: "whole" }, (hold) =>
     state.transact(ctx, (tx) => {
-      for (const material of state.rows(sql`SELECT * FROM ${MATERIAL} WHERE document = ${document}`)) {
-        const edition = editionOf(state, String(material.edition));
+      const digests = digestsOf(state, document);
+      for (const id of holding(state, document, digests)) {
+        const edition = editionOf(state, id);
         if (edition === null) continue;
-        const paths = [material.path ?? material.sha, material.text_path].flatMap((path) =>
-          path == null ? [] : [String(path)],
-        );
-        for (const path of paths) {
-          const held = state.row(sql`SELECT sha FROM ${HELD} WHERE edition = ${edition.id} AND path = ${path}`);
-          if (held === null) continue;
-          const gone = expunge(tx, HELD, { edition: edition.id, path }, ground, by, hold);
+        const files = filesOf(state, id, document, digests);
+        for (const { path, sha } of files) {
+          const gone = expunge(tx, HELD, { edition: id, path }, ground, by, hold);
           if (!gone.ok && gone.code !== "nothing_to_expunge") return gone;
-          mayDrop(state, tx, [String(held.sha)]);
-          runIn(tx, sql`UPDATE ${FILE} SET cause = ${REMOVED} WHERE edition = ${edition.id} AND path = ${path}`);
+          mayDrop(state, tx, [sha]);
+          runIn(tx, sql`UPDATE ${FILE} SET cause = ${REMOVED} WHERE edition = ${id} AND path = ${path}`);
+          runIn(tx, sql`UPDATE ${MATERIAL} SET removed = 1 WHERE edition = ${id} AND path IS NULL AND sha = ${path}`);
         }
+        const unfiled = runIn(
+          tx,
+          sql`UPDATE ${MATERIAL} SET document = NULL WHERE edition = ${id} AND document = ${document} RETURNING n`,
+        );
+        if (files.length > 0)
+          keepUnderHold(state, tx, hold, {
+            imported: edition.imported,
+            number: edition.number,
+            ground: ground.ground,
+            by,
+          });
+        if (files.length + unfiled.length === 0) continue;
+        moved(tx, id);
+        queueCheck(state, tx, id, null);
+      }
+      for (const coming of state.rows(sql`SELECT bringing, n, path, sha, held FROM ${COMING}`)) {
+        if (!bearing(String(coming.path), String(coming.sha)).some((sha) => digests.has(sha))) continue;
+        if (coming.held !== null) mayDrop(state, tx, [String(coming.held)]);
         runIn(
           tx,
-          sql`UPDATE ${MATERIAL} SET document = NULL WHERE edition = ${edition.id} AND n = ${material.n ?? null}`,
+          sql`UPDATE ${COMING} SET held = NULL, cause = ${REMOVED} WHERE bringing = ${coming.bringing ?? null} AND n = ${coming.n ?? null}`,
         );
-        moved(tx, edition.id);
-        queueCheck(state, tx, edition.id, null);
       }
+      runIn(tx, sql`DELETE FROM ${FILED} WHERE document = ${document}`);
       runIn(tx, sql`DELETE FROM ${GONE} WHERE document = ${document}`);
       return accept(true);
     }),
@@ -233,6 +281,30 @@ async function forgetOne(state: ImportState, ctx: CallContext): Promise<boolean>
   const later = state.now() + DAY_MS;
   state.write(ctx, (tx) => runIn(tx, sql`UPDATE ${GONE} SET due = ${later} WHERE document = ${document}`));
   return true;
+}
+/** The editions that filed a document, or hold a file by one of its digests. */
+function holding(state: ImportState, document: string, digests: ReadonlySet<string>): ReadonlySet<string> {
+  const named = [sql`SELECT edition FROM ${MATERIAL} WHERE document = ${document}`];
+  for (const sha of digests)
+    named.push(
+      sql`SELECT edition FROM ${HELD} WHERE sha = ${sha} UNION SELECT edition FROM ${MATERIAL} WHERE sha = ${sha}`,
+    );
+  return new Set(named.flatMap((one) => state.rows(one)).map((row) => String(row.edition)));
+}
+/** The files an edition holds of a document or its text, but for those it keeps as another document that stands. */
+function filesOf(state: ImportState, edition: string, document: string, digests: ReadonlySet<string>) {
+  const others = new Set(
+    state
+      .rows(sql`SELECT sha FROM ${MATERIAL} WHERE edition = ${edition} AND document <> ${document}`)
+      .map((row) => String(row.sha)),
+  );
+  return state
+    .rows(sql`SELECT path, sha FROM ${HELD} WHERE edition = ${edition}`)
+    .map((row) => ({ path: String(row.path), sha: String(row.sha) }))
+    .filter(({ path, sha }) => {
+      const known = bearing(path, sha);
+      return known.some((one) => digests.has(one)) && !known.some((one) => others.has(one));
+    });
 }
 
 // ---- the consumer ----

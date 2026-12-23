@@ -14,7 +14,8 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { TeamKey, TeamPage } from "@civicsmith/slice-public-read";
 import type { EntryKey, KeysUncompared, PublisherShown } from "../contract.ts";
 import { type ImportState, runIn } from "./state.ts";
-import { CHECKED, EDITION, KEYS } from "./tables.ts";
+import { CHECKED, EDITION, ENTRY, KEYS, MOVE } from "./tables.ts";
+import { moved } from "./telling.ts";
 import { json, textOrNull, written } from "./values.ts";
 
 /** The keys a team's page listed: at what address, whether a member gave that or the case itself, when, and whose page
@@ -118,4 +119,37 @@ export function keyStanding(state: ImportState, imported: string, team: string, 
   if (listed === undefined) return "not_listed";
   if (listed.revoked === true) return "revoked";
   return read.givenBy === "member" ? "listed" : "address_of_the_case";
+}
+/** Whether anything read of a case's docket is signed by a key that no page read here listed. */
+export const hasUnknownKey = (state: ImportState, imported: string): boolean =>
+  [ENTRY, MOVE].some((table) =>
+    state.has(
+      sql`SELECT 1 AS unknown FROM ${table} WHERE imported = ${imported} AND key IN ('not_listed', 'not_told') LIMIT 1`,
+    ),
+  );
+/** Says of every entry and move of a case how its key stands now, once its publisher's keys were read or an edition of
+ *  it was checked. What was told of a key stays where nothing can be told any longer. */
+// canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
+export function rekey(state: ImportState, tx: Transaction, imported: string, team: string): void {
+  const signers = state.rows(
+    sql`SELECT signed_by FROM ${ENTRY} WHERE imported = ${imported} UNION SELECT signed_by FROM ${MOVE} WHERE imported = ${imported}`,
+  );
+  let isMoved = false;
+  for (const { signed_by = null } of signers) {
+    const key = keyStanding(state, imported, team, String(signed_by) as SshPublicKey);
+    if (key === "not_told") continue;
+    runIn(
+      tx,
+      sql`UPDATE ${ENTRY} SET key = ${key} WHERE imported = ${imported} AND signed_by = ${signed_by} AND key <> ${key}`,
+    );
+    const told = runIn(
+      tx,
+      sql`UPDATE ${MOVE} SET key = ${key} WHERE imported = ${imported} AND signed_by = ${signed_by} AND key <> ${key} RETURNING n`,
+    );
+    if (told.length > 0) isMoved = true;
+  }
+  if (!isMoved) return;
+  // An acceptance is judged by what its publisher did, and by whose key that was signed.
+  for (const row of state.rows(sql`SELECT edition FROM ${EDITION} WHERE imported = ${imported}`))
+    moved(tx, String(row.edition));
 }

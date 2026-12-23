@@ -23,7 +23,7 @@ import { type Edition, editionAsked, type Imported, importAsked } from "./editio
 import { mayDrop } from "./files.ts";
 import { doneOn, Eyes, flagRow } from "./flags.ts";
 import { drawn } from "./ids.ts";
-import { saidKey } from "./keeping.ts";
+import { saidKeys } from "./keeping.ts";
 import { movesOfEntry, movesOfText, tellingOf } from "./moves.ts";
 import { type Answer, accept, type Judged, refuse } from "./outcome.ts";
 import { actRefused, type ImportState, isSession, runIn } from "./state.ts";
@@ -42,11 +42,10 @@ import {
   OF_ONE,
   PROGRESS,
   SAYS,
-  UNDER_HOLD,
   UNSAID,
   WORDS,
 } from "./tables.ts";
-import { keepDone, moved, nextPosition, tell } from "./telling.ts";
+import { keepDone, keepUnderHold, moved, tell } from "./telling.ts";
 import { clearOf, keepWords } from "./texts.ts";
 import { json, wordsOf, written } from "./values.ts";
 import { applicationSeen } from "./weighing.ts";
@@ -108,12 +107,7 @@ class Clearing {
   }
   /** Keeps, for the package that keeps the holds, that something went while one stood or could not be asked. */
   underHold(imported: string, number: number | null): void {
-    if (this.#hold.stands === false) return;
-    const hold = this.#hold.stands === null ? "unknown" : "in_place";
-    runIn(
-      this.tx,
-      sql`INSERT INTO ${UNDER_HOLD} (position, imported, number, ground, by_actor, at, hold) VALUES (${nextPosition(this.state, this.tx, "under_hold")}, ${imported}, ${number}, ${this.ground}, ${this.by}, ${this.at}, ${hold})`,
-    );
+    keepUnderHold(this.state, this.tx, this.#hold, { imported, number, ground: this.ground, by: this.by });
   }
 }
 
@@ -207,11 +201,12 @@ function besideEditions(
     if (row === null) return null;
     return (clearing) => {
       clearing.rows(SAYS, { imported: id });
-      const words = saidKey(String(row.identity), String(row.stake));
-      runIn(
-        clearing.tx,
-        sql`INSERT OR IGNORE INTO ${UNSAID} (imported, words, at) VALUES (${id}, ${words}, ${clearing.at})`,
-      );
+      const { tx, by, at, ground } = clearing;
+      for (const words of saidKeys(json(row.identity), json(row.stake)))
+        runIn(
+          tx,
+          sql`INSERT OR IGNORE INTO ${UNSAID} (imported, words, by_actor, at, ground) VALUES (${id}, ${words}, ${by}, ${at}, ${ground})`,
+        );
     };
   }
   const { entry } = what;

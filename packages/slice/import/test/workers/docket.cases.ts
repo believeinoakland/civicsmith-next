@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { pauseFetching } from "@civicsmith/slice-operations";
+import { publicDataPath } from "@civicsmith/slice-public-read";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import {
@@ -358,5 +359,212 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", C.readDocketNow, { imported }), "capability_missing");
     // Whoever may do nothing else may still end what is done in their name.
     assert.equal(await w.refused("ann", C.stopWatching, { imported }), "accepted");
+  },
+
+  // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
+  // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
+  "an entry refused because one before it was left out is judged again, and moves what it moves": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs, at } = await brought(w);
+    await w.accepts(at);
+    await theirs.place(newEdition(2));
+    await theirs.place(WITHDRAWAL);
+    await theirs.place({ kind: "take_back", entry: 1, reason: "It was a mistake." });
+    // A page that is not the latest, and lacks the first entry.
+    const [left] = theirs.entries.splice(0, 1);
+    theirs.refresh();
+    await read(w, at);
+    const judged = async () =>
+      (await seen(w, at)).items.map((one) => [one.entry, one.takenBack, one.is === "refused" ? one.why : one.is]);
+    assert.deepEqual(await judged(), [
+      [2, null, "chain_breaks"],
+      [3, null, "takes_back_nothing"],
+    ]);
+    assert.equal((await w.shown(at)).publisher.withdrawn, null);
+    theirs.entries.unshift(left ?? assert.fail());
+    theirs.refresh();
+    const whole = await read(w, at);
+    // Only the one never read before is new.
+    assert.ok(whole.outcome === "read" && whole.newEntries === 1);
+    assert.deepEqual(await judged(), [
+      [1, 3, "verified"],
+      [2, null, "verified"],
+      [3, null, "verified"],
+    ]);
+    assert.equal((await w.shown(at)).publisher.withdrawn?.editions, 1);
+    assert.deepEqual(
+      (await w.findings(at))[0]?.acceptance?.raised.map(({ happened }) => happened),
+      ["withdrawn"],
+    );
+  },
+
+  // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
+  "a newer edition listed whose entry is refused is known by its text, and one that can't be had is said": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs, first, at } = await brought(w);
+    theirs.publish(await pack(caseOf({}, first.document), theirs.key));
+    const forged = await theirs.place(newEdition(2), { key: await newKey() });
+    Object.assign(forged, { key: theirs.key.key });
+    theirs.refresh();
+    for (const address of w.pages.keys()) if (address.startsWith(theirs.casePage(2))) w.pages.delete(address);
+    const unread = await read(w, at);
+    assert.ok(unread.outcome === "read" && unread.unverified === 2);
+    const listed = (await w.shown(at)).publisher;
+    assert.deepEqual([listed.newer, listed.unverified, listed.readAt !== null], [null, 2, true]);
+    theirs.refresh();
+    const now = await read(w, at);
+    assert.ok(now.outcome === "read" && now.unverified === null);
+    const { newer, unverified } = (await w.shown(at)).publisher;
+    assert.deepEqual([newer?.edition, newer?.verifiedBy, newer?.entry, unverified], [2, "signed_text", null, null]);
+    // A docket that nobody watches is tried again by nobody, and says so.
+    w.pages.clear();
+    w.hosts.clear();
+    const alone = await read(w, at);
+    assert.ok(alone.outcome === "unread" && alone.next === null);
+    await watch(w, at);
+    const watched = await read(w, at);
+    assert.ok(watched.outcome === "unread" && watched.next !== null);
+    await w.done("bo", C.stopWatching, { imported: at.imported });
+    const { last } = await seen(w, at);
+    assert.ok(last?.outcome === "unread" && last.next === null);
+  },
+
+  // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
+  // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+  "taking back the entry of a new edition undoes nothing of one its signed text shows here": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs, first, at } = await brought(w);
+    await w.accepts(at);
+    await theirs.place(newEdition(2));
+    await read(w, at);
+    theirs.publish(await pack(caseOf({}, first.document), theirs.key));
+    w.editionIn(await w.bring(theirs.casePage(2)));
+    await theirs.place({ kind: "take_back", entry: 1, reason: "It was a mistake." });
+    await read(w, at);
+    const { newer } = (await w.shown(at)).publisher;
+    assert.deepEqual(
+      [newer?.edition, newer?.held, newer?.verifiedBy, newer?.entry, newer?.takenBack],
+      [2, true, "signed_text", 1, 2],
+    );
+    assert.deepEqual(
+      (await w.findings(at))[0]?.acceptance?.raised.map(({ happened }) => happened),
+      ["new_edition"],
+    );
+  },
+
+  // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+  "a new edition taken back while an order withheld its entry is not raised once the order ends": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs, at } = await brought(w);
+    await w.accepts(at);
+    const placed = await theirs.place(newEdition(2));
+    const { says } = placed;
+    Object.assign(placed, { says: { withheld: { case: "CASE-2026-4k7m2p9qa3xtn6bw", entry: 2 } } });
+    await theirs.place({ kind: "take_back", entry: 1, reason: "It was a mistake." });
+    await read(w, at);
+    const [held] = (await seen(w, at)).items;
+    assert.deepEqual([held?.is, held?.takenBack], ["withheld", 2]);
+    Object.assign(placed, { says });
+    theirs.refresh();
+    await read(w, at);
+    const [opened] = (await seen(w, at)).items;
+    assert.deepEqual([opened?.is, opened?.takenBack], ["verified", 2]);
+    assert.deepEqual((await w.findings(at))[0]?.acceptance?.raised, []);
+    assert.equal((await w.shown(at)).publisher.newer, null);
+    assert.ok(!w.changes().some(({ happened }) => happened === "publisher_moved"));
+  },
+
+  // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
+  "how an entry's key stands is told anew once the team's page answers, or lists it": async (state, env: CasesEnv) => {
+    const w = await world(state, env);
+    const theirs = await Publisher.at(w);
+    theirs.publish(await pack(caseOf(), theirs.key));
+    const team = theirs.address(publicDataPath({ at: "team" }));
+    const page = w.pages.get(team) ?? assert.fail();
+    w.pages.set(team, { status: 404 });
+    const at = w.editionIn(await w.bring(theirs.casePage()));
+    await w.accepts(at);
+    const place = async (...given: Parameters<Publisher["place"]>) => {
+      await theirs.place(...given);
+      w.pages.set(team, { status: 404 });
+    };
+    const second = await newKey();
+    await place(response);
+    await place(WITHDRAWAL, { key: second });
+    await read(w, at);
+    const keys = async () => (await seen(w, at)).items.map(({ key }) => key);
+    assert.deepEqual(await keys(), ["not_told", "not_told"]);
+    // A member's check reads the page, and shows the edition; the docket is not read for it.
+    w.pages.set(team, page);
+    await w.done("ann", C.checkAgain, { at, publisher: null });
+    await w.settle();
+    assert.deepEqual(await keys(), ["of_an_edition", "not_listed"]);
+    const raised = async () => (await w.findings(at))[0]?.acceptance?.raised.map(({ key }) => key);
+    assert.deepEqual(await raised(), ["not_listed"]);
+    assert.ok((await w.said()).some(([, code]) => code === "key_not_listed"));
+    const { seen: before } = await w.shown(at);
+    theirs.keys.push({ key: second.key, revoked: false });
+    theirs.refresh();
+    await read(w, at);
+    assert.deepEqual([await keys(), await raised()], [["of_an_edition", "listed"], ["listed"]]);
+    assert.notEqual((await w.shown(at)).seen, before);
+    assert.ok((await w.said()).some(([, code]) => code === "withdrawn_by_publisher"));
+  },
+
+  // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
+  // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+  "each way a docket goes unread is told by its own word": async (state, env: CasesEnv) => {
+    const w = await world(state, env);
+    const { theirs, at } = await brought(w);
+    await theirs.place(response);
+    await theirs.place(response);
+    await watch(w, at);
+    await w.settle();
+    const docket = theirs.address("/public/cases/CASE-2026-4k7m2p9qa3xtn6bw/docket?as=data");
+    const told = async (page: object | string) => {
+      const body = new TextEncoder().encode(typeof page === "string" ? page : JSON.stringify(page));
+      w.pages.set(docket, { type: "application/json", body });
+      const done = await read(w, at);
+      await w.pass(3 * DAY);
+      const [status] = (await w.said("bo")).filter(([kind]) => kind === "docket_unread");
+      return [done.outcome === "unread" ? done.why : done.outcome, status?.[1]];
+    };
+    const sound = JSON.parse(new TextDecoder().decode((w.pages.get(docket) ?? assert.fail()).body));
+    assert.deepEqual(await told({ ...sound, format: "civicsmith-public/99" }), [
+      "public_format_unknown",
+      "page_not_read",
+    ]);
+    assert.deepEqual(await told({ ...sound, entries: 4 }), ["public_page_malformed", "page_not_read"]);
+    assert.deepEqual(await told({ ...sound, at: "team" }), ["public_page_other", "page_not_read"]);
+    const large = `${JSON.stringify(sound).slice(0, -1)},"more":"${"x".repeat(8_400_000)}"}`;
+    assert.deepEqual(await told(large), ["public_page_too_large", "page_not_read"]);
+    assert.deepEqual(await told({ ...sound, entries: sound.entries.slice(0, 1) }), ["entries_gone", "docket_shorter"]);
+    assert.deepEqual(await told(sound), ["read", undefined]);
+    w.pages.delete(docket);
+    assert.equal((await read(w, at)).outcome, "unread");
+    await w.pass(3 * DAY);
+    const status = async () => (await w.said("bo")).find(([kind]) => kind === "docket_unread")?.[1];
+    assert.equal(await status(), "address_gone");
+    // A browser never read, as in a copy put back, is no fault of the publisher's.
+    theirs.refresh();
+    w.empty("intake_fetch", "browser");
+    await w.pass(3 * DAY);
+    const stopped = (await w.done("ann", C.docketWatch, { imported: at.imported })).watch;
+    assert.deepEqual([stopped?.why, stopped?.runs, await status()], ["browser_unread", false, "browser_unread"]);
+    state.storage.sql.exec(`ALTER TABLE "${w.tableOf("slice_operations", "pause")}" RENAME TO elsewhere`);
+    const unread = (await w.done("ann", C.docketWatch, { imported: at.imported })).watch;
+    assert.deepEqual([unread?.why, unread?.runs, unread?.paused], ["pause_unread", false, "pause_unread"]);
   },
 });

@@ -9,6 +9,7 @@ import {
   type CasesEnv,
   caseOf,
   citing,
+  DAY,
   DREDGED,
   LEASE,
   LEASED,
@@ -258,5 +259,27 @@ export const Cases = casesObject({
       did.filter((one) => one !== "result_moved"),
       ["accepted", "acceptance_suspended", "acceptance_resumed", "acceptance_kept"],
     );
+  },
+
+  // canon:mx7hf5 — Every item carries a kind, class, subject, case, summary, detail, basis, options, when raised and any deadline
+  "a gap found by a later check is raised as of the first check that found it": async (state, env: CasesEnv) => {
+    const w = await world(state, env);
+    const { theirs, at } = await brought(w);
+    await w.pass(5 * DAY);
+    await w.accepts(at);
+    await w.pass(DAY);
+    const check = async () => {
+      await w.done("ann", C.checkAgain, { at, publisher: null });
+      await w.settle();
+      return (await w.shown(at)).check?.at;
+    };
+    theirs.keys = [{ key: theirs.key.key, revoked: true }];
+    theirs.refresh();
+    const found = await check();
+    const raised = async () => (await w.items()).find(({ summary }) => summary.code === "gap_not_stated")?.raised.at;
+    assert.equal(await raised(), found);
+    await w.pass(DAY);
+    assert.notEqual(await check(), found);
+    assert.equal(await raised(), found);
   },
 });

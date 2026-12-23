@@ -14,7 +14,7 @@ import { gapsHeld, isCaveat } from "./gaps.ts";
 import { raisedSince, tellingOf } from "./moves.ts";
 import { accept, refuse } from "./outcome.ts";
 import { ImportState, runIn } from "./state.ts";
-import { ACCEPTED, KEPT, SAYS, STATED } from "./tables.ts";
+import { ACCEPTED, FINDING_GAP, GAP, KEPT, SAYS, STATED } from "./tables.ts";
 import { tell } from "./telling.ts";
 import { wordsOfAct } from "./texts.ts";
 import { json, textOrNull } from "./values.ts";
@@ -32,6 +32,16 @@ export const isAccepted = (row: Row | null): boolean => row !== null && row.with
 export function unstatedOf(state: ImportState, row: Row): readonly C.Gap[] {
   const stated = new Set(json<readonly string[]>(row.gaps));
   return gapsHeld(state, String(row.edition), String(row.finding)).filter(({ gap }) => !stated.has(gap));
+}
+/** Since when a row that lacks a statement of a gap has one: the first check that found it. */
+export function unstatedSince(state: ImportState, row: Row): string {
+  const unstated = new Set(unstatedOf(state, row).map(({ gap }) => String(gap)));
+  const [first] = state
+    .rows(
+      sql`SELECT g.gap, f.since FROM ${FINDING_GAP} f JOIN ${GAP} g ON g.edition = f.edition AND g.n = f.n WHERE f.edition = ${row.edition ?? null} AND f.finding = ${row.finding ?? null} ORDER BY f.since`,
+    )
+    .filter(({ gap }) => unstated.has(String(gap)));
+  return String(first?.since ?? row.at);
 }
 /** What the acts on an acceptance stated, each statement with what of this finding's it answers for. */
 type Statement = {

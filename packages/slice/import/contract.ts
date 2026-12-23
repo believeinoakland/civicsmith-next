@@ -24,7 +24,6 @@ import type {
   ArgumentsMalformed,
   CapabilityMissing,
   ContributeReader,
-  JoinedReader,
   NotASession,
   PauseReader,
   PositionCode,
@@ -238,9 +237,9 @@ export type Importing = Branded<object, "Importing">;
 /** What import is given at startup: its store handle; the files of imported cases, which no other package is given; its
  *  holds on ops, the record, the scheduler and the catalog of items, bound with `IMPORT_ITEMS`; the handles of fetch,
  *  capture, file safety, provenance, operations, inquiry, bias and the published record; the readers of the contribute
- *  capability, of active members, and of a caller's and a member's place in a project; the reader of this team's own
- *  slug, by which a case in its name is known; of the lawful demands its jurisdiction profiles list; and of the name of
- *  a bias statement's subject; the clock and the randomness. */
+ *  capability, of active members, and of a caller's place in a project; the reader of this team's own slug, by which a
+ *  case in its name is known; of the lawful demands its jurisdiction profiles list; and of the name of a bias
+ *  statement's subject; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ImportStart = {
   readonly store: PackageStore;
@@ -260,7 +259,6 @@ export type ImportStart = {
   readonly contribute: ContributeReader;
   readonly activeMember: ActiveMemberReader;
   readonly position: PositionReader;
-  readonly joined: JoinedReader;
   readonly team: TeamReader;
   readonly demandKnown: KnownDemand;
   readonly subjectNamed: SubjectNamer;
@@ -730,13 +728,14 @@ export const checkAgain: Op<
 // ---- what is held ----
 
 /** What the publisher says of itself and of its stake in the case's matter, as its public page gave it, and when it was
- *  read. It is that team's word, signed by nothing, and is current only as of then. */
+ *  read. It is that team's word, signed by nothing, and is current only as of then. Either stands as expunged while the
+ *  page still gives any words of it that were expunged here. */
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 // canon:pqs6pj — Any team may use Civicsmith, and a team with a stake in a matter discloses it
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 export type PublisherSays = {
-  readonly identity: TeamIdentity;
-  readonly matterStake: MatterStake;
+  readonly identity: TeamIdentity | WordsExpunged;
+  readonly matterStake: MatterStake | WordsExpunged;
   readonly address: string;
   readonly readAt: Instant;
 };
@@ -751,6 +750,10 @@ export type KeysUncompared =
  *  this shows nothing of who they are. */
 // canon:bdshj6 — A package from another team proves integrity, not authorship
 export type AddressOfTheCase = "address_of_the_case";
+
+/** Its signature does not hold, did not come, or could not be checked. */
+// canon:bdshj6 — A package from another team proves integrity, not authorship
+export type SignatureNotHeld = "signature_not_held";
 
 /** Whether an edition is shown to be the work of the team it names. It says nothing of whether the work is sound, and
  *  is said wherever the edition or a finding of it is listed. */
@@ -767,8 +770,7 @@ export type PublisherShown =
   | KeysUncompared
   /** The team's page was read and does not list the key. */
   | "key_not_listed"
-  /** Its signature does not hold, or could not be checked. */
-  | "signature_not_held";
+  | SignatureNotHeld;
 
 /** What came of a finding, or that nothing has yet. */
 // canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
@@ -782,15 +784,17 @@ export type MarkCounts = Readonly<Record<FindingResult, number | null>> & { read
 
 /** How an edition stands with its publisher, as far as its pages were read here: whether they list this very signed
  *  text for this number, another one, or no such edition, `null` where that was never read; the newest edition known
- *  and whether this team holds it; the withdrawal that covers this one; the publisher's deletion of it, which takes
- *  nothing from the copy held here; and when the docket was last read whole, `null` where it never was, when nothing
- *  seen says only that nobody looked. */
+ *  and whether this team holds it; the number of a newer one that they list and that neither its docket entry nor its
+ *  signed text has shown here (`unverified`), or `null`, which moves nothing and is never left unsaid; the withdrawal
+ *  that covers this one; the publisher's deletion of it, which takes nothing from the copy held here; and when the
+ *  docket was last read whole, `null` where it never was, when nothing seen says only that nobody looked. */
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 export type PublisherStanding = {
   readonly lists: "this_text" | "another_text" | "no_such_edition" | null;
   readonly newer: (PublisherMove & { readonly happened: "new_edition"; readonly held: boolean }) | null;
+  readonly unverified: number | null;
   readonly withdrawn: (PublisherMove & { readonly happened: "withdrawn" }) | null;
   readonly deleted: (PublisherMove & { readonly happened: "deleted" }) | null;
   readonly readAt: Instant | null;
@@ -950,8 +954,9 @@ export const importedCheck: Op<
 // canon:ba6par — The partner team
 // canon:bdshj6 — A package from another team proves integrity, not authorship
 export type Caveat =
-  /** That the case is the team's whose name it bears. */
-  | { readonly code: "publisher_not_shown"; readonly why: KeysUncompared | AddressOfTheCase }
+  /** That the case is the team's whose name it bears: no key was compared, or only one that shows nothing; or it has no
+   *  signature that holds. */
+  | { readonly code: "publisher_not_shown"; readonly why: KeysUncompared | AddressOfTheCase | SignatureNotHeld }
   /** That a revoked key signed before it was revoked; or anything of a further team's edition that a leg takes its
    *  strength from. */
   | Extract<Unconfirmed, { readonly code: "key_revoked" | "edition_not_checked" }>
@@ -1074,7 +1079,8 @@ export type ImportedMaterial = {
 /** Takes an edition, a position (or `null`) and a limit, and answers what the case rests on. Each file that came whole
  *  is filed with capture once the edition is checked and `shown` to be that team's, as a document that arrived in an
  *  imported case, open to the whole team, with the letter its publishers gave it, B at most, and C where they gave
- *  none. Those of any other edition are filed by a member's act alone (`fileMaterials`). */
+ *  none. Those of any other edition are filed by a member's act alone (`fileMaterials`), and so is what is left of one
+ *  that a later check no longer shows to be that team's. */
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
 export const importedMaterials: Op<
   { readonly at: ImportedAsked; readonly after: string | null; readonly limit: number },
@@ -1535,8 +1541,9 @@ export type EntryFault =
 /** One entry of a watched docket as it was read: its number, day and kind as listed; when it was first read here; the
  *  key it says it is signed by, and that key's standing; and whether it is verified, with what it says; refused, with
  *  why; withheld at the publisher's by a court order, when it can be neither read nor verified, and says only that; or
- *  expunged here. `takenBack` is a later entry that took it back, and is never set on one that can't be. What it says
- *  is that team's statement, never evidence. */
+ *  expunged here. One refused or withheld is judged again at each reading, and how a key stands is told by the last
+ *  page of keys read and the last check. `takenBack` is a later entry that took it back, and is never set on one that
+ *  can't be. What it says is that team's statement, never evidence. */
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 // canon:3f6drk — A docket entry never makes anything evidence
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
@@ -1614,11 +1621,13 @@ export type DocketUnread =
   // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
   | "entries_gone";
 
-/** One reading of a docket: when, and whether it was read to its end, with how many entries were new; or not, with why,
- *  the entries before that being kept, and when it is tried next. */
+/** One reading of a docket: when, and whether it was read to its end, with how many entries were new, and the number of
+ *  an edition it lists, newer than any held or announced, whose own page could not be had or does not show it, or
+ *  `null`; or not, with why, the entries before that being kept, and when it is tried next, `null` where nothing tries
+ *  it again by itself. */
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 export type DocketRead = { readonly at: Instant } & (
-  | { readonly outcome: "read"; readonly newEntries: number }
+  | { readonly outcome: "read"; readonly newEntries: number; readonly unverified: number | null }
   | { readonly outcome: "unread"; readonly why: DocketUnread; readonly next: Instant | null }
 );
 
@@ -1853,10 +1862,12 @@ export const reruns: Op<
  *  that kept or withdrew it), or the reason of an applied statement, by its id; or what its publisher said beside its
  *  editions: an entry of its docket, by number, with every move drawn from it, or what its page says of itself. One
  *  document of the case is expunged where it is filed (`intake/capture`): from then on it is answered here as removed,
- *  and its file and its text are gone from here a moment after, by a consumer, since no commit spans that package's
- *  scope and this one's; where it was confidential and a litigation hold was placed in between, they wait for its
- *  release. The edition then lacks it and is checked again, which says so, and an acceptance given before stands, that
- *  gap being raised on it. One not filed goes with its edition. */
+ *  and its file and its text are gone from here a moment after, from every edition of every case that holds them, by a
+ *  consumer, since no commit spans that package's scope and this one's. No edition brings them in again, and one that
+ *  comes later says that it lacks them for that (`NotCome`), but where a member gives the file itself, for that edition
+ *  (`BringingFor`, `completeWith`). Where it was confidential and a litigation hold was placed in between, they wait
+ *  for its release. The edition then lacks it and is checked again, which says so, and an acceptance given before
+ *  stands, that gap being raised on it. One not filed goes with its edition. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export type ExpungedPlace =
@@ -1911,8 +1922,9 @@ export const expungeImported: Op<
 /** A position in one of the feeds below. Positions only increase. */
 export type ImportFeedPosition = Branded<number, "ImportFeedPosition">;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings made here
- *  while a litigation hold covered the case, or could not be asked, in order, for the package that keeps the holds.
- *  Internal: it applies no sight. */
+ *  while a litigation hold covered the case, or could not be asked, in order, for the package that keeps the holds: a
+ *  document gone from an edition here since it was expunged where it is filed is among them. Internal: it applies no
+ *  sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const importsExpungedUnderHold: (
   importing: Importing,

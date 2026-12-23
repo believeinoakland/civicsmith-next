@@ -1,6 +1,7 @@
 // Bringing a case in from its publisher's own page: what comes, what does not and why, and where it goes.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { publishOurs } from "./ours.ts";
@@ -9,6 +10,9 @@ import {
   caseOf,
   DAY,
   DREDGED,
+  dredging,
+  finding,
+  gate,
   HOUR,
   LEASE,
   LEASED,
@@ -18,6 +22,8 @@ import {
   type Packed,
   Publisher,
   pack,
+  pathOf,
+  survey,
   type World,
   world,
 } from "./support.ts";
@@ -384,5 +390,184 @@ export const Cases = casesObject({
     w.editionIn(await w.bringing(bringing));
     await w.pass(31 * DAY + MINUTE);
     assert.deepEqual((await w.done("ann", C.bringings, { after: null, limit: 10 })).items, []);
+  },
+
+  // canon:343836 — A write over a stale base is never silently applied
+  "one case asked for by two members at once is new to the first and held already for the second": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs } = await published(w);
+    const asked = { address: theirs.casePage(), edition: null, into: "beside", again: false } as const;
+    const first = await w.done("ann", C.importFromAddress, asked);
+    const second = await w.done("bo", C.importFromAddress, asked);
+    await w.pass(HOUR);
+    const [one, two] = [await w.bringing(first.bringing), await w.bringing(second.bringing)];
+    assert.deepEqual([one.state === "done" && one.held, two.state === "done" && two.held], ["new", "already"]);
+    const at = w.editionIn(two);
+    assert.deepEqual(at, w.editionIn(one));
+    assert.deepEqual(
+      (await w.history(at)).map(({ did }) => did),
+      ["checked", "brought_in"],
+    );
+    assert.ok(!(await w.said("bo")).some(([, code]) => code === "files_added"));
+  },
+
+  // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+  "each file is recorded as fetched by the act, and for the member, that brought it, from where it was": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const theirs = await Publisher.at(w);
+    const lease = pathOf({ is: "original", material: LEASE });
+    const packed = await pack(caseOf(), theirs.key, { partOf: (path) => (path === lease ? 2 : 1) });
+    theirs.publish(packed);
+    const [first, archive] = packed.parts;
+    assert.ok(first !== undefined && archive !== undefined);
+    const at = w.editionIn(await w.send([first]));
+    const added = await w.bring(theirs.casePage(), {}, "bo");
+    assert.ok(added.state === "done" && added.held === "added");
+    const receipts = receiptsOf(w.provenance, await w.as("ann"), LEASE);
+    assert.deepEqual(
+      receipts.map(({ fetch }) => [fetch?.onBehalfOf, fetch?.retrievedFrom, fetch?.directedBy]),
+      [["bo", theirs.fileAt(sha256(archive)), { directed: "act", kind: "import", act: added.bringing }]],
+    );
+    const minutes = packed.document.materials[0]?.sha256 ?? assert.fail();
+    const [sent] = receiptsOf(w.provenance, await w.as("ann"), minutes);
+    assert.deepEqual([sent?.fetch, (await w.shown(at)).broughtBy], [null, "ann"]);
+  },
+
+  // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
+  "a file the publisher serves with other bytes is held as what it is, until the sound one comes": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const theirs = await Publisher.at(w);
+    // One small enough to be held as it is read, and one that is not.
+    const { material, leg } = survey();
+    const large = material.sha256;
+    const document = caseOf({
+      chain: [finding(), dredging({ legs: [...dredging().legs, leg] }), gate()],
+      materials: [...caseOf().materials, material],
+    });
+    const packed = await pack(document, theirs.key);
+    theirs.publish(packed, { archives: "being_written" });
+    // The page is longer than the file it is served for.
+    w.pages.set(theirs.fileAt(LEASE), { body: new TextEncoder().encode("<!doctype html>We are moving. ".repeat(9)) });
+    w.pages.set(theirs.fileAt(large), { body: new Uint8Array(9 * 1024 * 1024).fill(66) });
+    const at = w.editionIn(await w.bring(theirs.casePage()));
+    const states = async () => (await w.materials(at)).map(({ held }) => held.state);
+    assert.deepEqual(await states(), ["filed", "differs", "differs"]);
+    const marks = async () => (await w.findings(at)).map(({ mark }) => mark);
+    assert.deepEqual(await marks(), ["recreated", "did_not_recreate", "recreated"]);
+    theirs.refresh();
+    const again = await w.bring(theirs.casePage());
+    assert.ok(again.state === "done" && again.held === "added");
+    assert.deepEqual([await states(), (await marks())[1]], [["filed", "filed", "filed"], "recreated"]);
+  },
+
+  // canon:ndm7nh — The case file's format is published and versioned, under an open specification
+  "a case's page that is of another format, too large, malformed or another case's is refused as that": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs } = await published(w);
+    const page = "/public/cases/CASE-2026-4k7m2p9qa3xtn6bw?as=data";
+    const sound = JSON.parse(new TextDecoder().decode((w.pages.get(theirs.address(page)) ?? assert.fail()).body));
+    const served = async (given: object | string) => {
+      const body = new TextEncoder().encode(typeof given === "string" ? given : JSON.stringify(given));
+      theirs.serve(page, { type: "application/json", body });
+      return why(await w.bring(theirs.casePage()));
+    };
+    assert.equal(await served({ ...sound, format: "civicsmith-public/99" }), "public_format_unknown");
+    assert.equal(await served({ ...sound, editions: "two" }), "public_page_malformed");
+    const other = { ...sound, edition: { ...sound.edition, case: "CASE-2026-aaaaaaaaaaaaaaaa" } };
+    assert.equal(await served(other), "public_page_other");
+    const large = `${JSON.stringify(sound).slice(0, -1)},"more":"${"x".repeat(33_600_000)}"}`;
+    assert.equal(await served(large), "public_page_too_large");
+  },
+
+  // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  "a bringing in waits for its member's browser to be read, or for the team's to have requests again": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs } = await published(w);
+    const asked = { address: theirs.casePage(), edition: null, into: "beside", again: false } as const;
+    const { bringing } = await w.done("ann", C.importFromAddress, asked);
+    w.here.browser = { code: "browser-full", until: new Date(w.clock.now() + HOUR).toISOString() };
+    await w.settle();
+    const full = await w.bringing(bringing);
+    assert.ok(full.state === "coming" && full.waits?.why === "requests_spent" && full.waits.until !== null);
+    w.here.browser = null;
+    // As in a copy put back, in which no member's browser has been read.
+    w.empty("intake_fetch", "browser");
+    await w.pass(2 * HOUR);
+    const unread = await w.bringing(bringing);
+    assert.ok(unread.state === "coming" && unread.waits?.why === "browser_unread" && unread.waits.until === null);
+    assert.deepEqual(await w.said(), [["bringing_ended", "waits_for_member"]]);
+    await w.done("ann", C.takeUpBringing, { bringing });
+    await w.settle();
+    w.editionIn(await w.bringing(bringing));
+  },
+
+  // canon:97q32s — A member authors every transition that binds
+  "no act is taken without its member's own signed-in session": async (state, env: CasesEnv) => {
+    const w = await world(state, env);
+    const { theirs } = await published(w);
+    const at = w.editionIn(await w.bring(theirs.casePage()));
+    const { imported } = at;
+    const [bringing, reason] = ["BRING-2026-0", "x"];
+    const acts: readonly (readonly [unknown, object])[] = [
+      [C.importFromAddress, { address: theirs.casePage(), edition: null, into: "beside", again: false }],
+      [C.openBringing, { what: { for: "missing", at }, publisher: null }],
+      [C.addFile, { bringing, name: null, bytes: 1 }],
+      [C.putPiece, { bringing, file: 1, index: 0, bytes: new Uint8Array(1) }],
+      [C.finishFiles, { bringing }],
+      [C.completeWith, { at, document: "INFO-2026-0" }],
+      [C.takeUpBringing, { bringing }],
+      [C.stopBringing, { bringing }],
+      [C.checkAgain, { at, publisher: null }],
+      [C.fileMaterials, { at, reason }],
+      [
+        C.applyOwnStatement,
+        {
+          at,
+          under: null,
+          finding: LEASED,
+          leg: 0,
+          by: { of: "case", statement: "S" },
+          effect: { did: "excluded" },
+          reason,
+        },
+      ],
+      [C.takeOffStatement, { application: "x", reason }],
+      [C.acceptImported, { at, seen: "x", findings: "all", gaps: [], checked: "x", reason, credit: "team" }],
+      [C.withdrawAcceptance, { at, findings: "all", reason }],
+      [C.keepAcceptance, { at, seen: "x", gaps: [], reason }],
+      [C.flagImported, { at, finding: null, issue: "x" }],
+      [C.clearFlag, { flag: "x", reason }],
+      [C.watchDocket, { imported, publisher: null }],
+      [C.stopWatching, { imported }],
+      [C.readDocketNow, { imported }],
+      [C.startRerun, { project: "x", at }],
+      [C.endRerun, { rerun: "x" }],
+      [C.pairFinding, { rerun: "x", finding: LEASED, question: "x", paired: true }],
+      [C.expungeImported, { at, what: { at: "edition" }, ground: { ground: "unlawful_to_hold" }, reason }],
+    ];
+    const before = await w.shown(at);
+    for (const [op, args] of acts)
+      assert.equal(
+        await w.refused("unsigned", op as typeof C.finishFiles, args as never),
+        "not_a_session",
+        (op as typeof C.finishFiles).description.name,
+      );
+    assert.deepEqual(await w.shown(at), before);
   },
 });

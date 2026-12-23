@@ -41,7 +41,7 @@ Eight rules a change must keep.
 3. A strength of the source's is never changed, and its bar and lens are never this team's. A case has no figure of its own, and neither has an edition.
 4. An acceptance names one edition. What its publisher does later raises it and ends nothing.
 5. "Nothing seen" is said only beside when the docket was last read whole.
-6. Only a verified entry or signed text moves anything. A key that is not listed is said, and hides nothing. Only an edition `shown` to be the team's gives a key standing or files its documents by itself.
+6. Only a verified entry or signed text moves anything. A key that is not listed is said, and hides nothing. Only an edition `shown` to be the team's gives a key standing or files its documents by itself, and only while it is.
 7. A project's rerun, its pairings and what it applied are read only by who sees the project in full; no other answer, count or feed hints at them. A flag is read only by the member who raised it and by who sees work of the team's that cites the edition.
 8. Whose a case is shows only by a key listed at an address a member gave (`PublisherShown`). Anything less is a gap: whoever accepts states it, and what rests on it discloses it.
 
@@ -51,9 +51,10 @@ Export classes: exported, a project's rows marked with it; what is being brought
 
 - **Rows** (`tables.ts`). What is of one edition has its id in `edition` and goes with it (`OF_ONE`); every text somebody wrote stands in a table of texts by the act that wrote it (`texts.ts`), so that it goes alone and what was done stays. `telling.ts` writes the history, the feed and an edition's `rev`, in the commit of what happened.
 - **Bringing in** (`bringing.ts`): one row for each, one step at a time, each step under a claim and written in one commit that finds the row where the step began. `acting.ts` holds the members' acts, `placing.ts` which project an edition goes into, `keeping.ts` the commit that keeps it. `asking.ts` alone asks a publisher anything, and `mandates.ts` says what may be asked: one copy's own public pages.
+- **Expunged documents** (`gone.ts`, `filing.ts`): each document filed is known by its digests, past its edition. Once capture tells that it was expunged, every edition loses it, filed or not, and none brings it in again but where a member gives the file for that edition.
 - **Files** (`files.ts`): each file of a case is held by itself under its digest, never the archive it came in, so that one can be removed. A file is marked as being put until a row names it; one that nothing names is dropped by `import-file`. `opening.ts` lays the files held out as ZIP archives (`zip.ts`), made as they are read, so that the checker opens an edition without reading all of it.
 - **Checking** (`checking.ts`, `gaps.ts`, `keys.ts`): the checker pauses between steps and its progress is a row; what it answers is written whole in one commit. A bucket that failed while it read (`Trouble`) throws its answer away, since it would read as a fault of the case.
-- **Dockets** (`docket.ts`, `watching.ts`, `moves.ts`): each reading starts from the first entry. A move is kept once, and reaches the editions its span covers.
+- **Dockets** (`docket.ts`, `watching.ts`, `moves.ts`): each reading starts from the first entry, and judges again what was refused or withheld. How a key stands is told anew by each reading and check (`rekey`). A move is kept once, and reaches the editions its span covers.
 - **Flags** (`flags.ts`): `Eyes` asks inquiry whether the call sees work that cites an edition. Whatever tells of flags goes through it, and an act asks before its transaction, which can't wait.
 - Acceptances are read in `acceptances.ts` and changed in `accepting.ts`; weighing and reruns are worked out at each read (`weighing.ts`, `rerunning.ts`); `reads.ts`, `items.ts`, `expunge.ts` and `filing.ts` are what they say.
 

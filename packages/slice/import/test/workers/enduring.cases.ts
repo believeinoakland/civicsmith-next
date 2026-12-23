@@ -1,5 +1,6 @@
 // What stops and starts again: a run stopped at any instant, a bucket that fails for a while, and a copy put back.
 import assert from "node:assert/strict";
+import { registerMandateReader } from "@civicsmith/intake-fetch";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import {
@@ -149,5 +150,14 @@ export const Cases = casesObject({
     assert.deepEqual(await w.findings(at), before.findings);
     const [first] = await w.findings(at);
     assert.ok(first !== undefined && String(first.ref.finding) === LEASED && w.accepted(first.ref)?.inForce === true);
+  },
+
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  "a start is refused where another package refuses it, which is named": async (state, env: CasesEnv) => {
+    // The mandates of an import are read by somebody else already.
+    const before = ({ fetching }: C.ImportStart) => {
+      assert.ok(registerMandateReader(fetching, "import", () => null).ok);
+    };
+    await assert.rejects(world(state, env, { before }), /registration_refused.*"package":"intake\/fetch"/);
   },
 });

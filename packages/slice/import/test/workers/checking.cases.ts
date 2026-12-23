@@ -1,10 +1,12 @@
 // What the check of an edition comes to: what differs, whose it is shown to be, what each finding lacks, and that a run
 // stopped at any point is gone on with.
 import assert from "node:assert/strict";
+import { publicDataPath } from "@civicsmith/slice-public-read";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { publishOurs } from "./ours.ts";
 import {
+  accepting,
   CASE,
   type CasesEnv,
   caseOf,
@@ -233,5 +235,78 @@ export const Cases = casesObject({
     // The assistant reads what is imported, and does nothing to it.
     assert.equal((await w.shown(at, "run")).edition, 1);
     assert.notEqual(await w.refused("run", C.checkAgain, { at, publisher: null }), "accepted");
+  },
+
+  // canon:bdshj6 — A package from another team proves integrity, not authorship
+  "the address a case gives itself shows nothing, though a later edition came from an address": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const theirs = await Publisher.at(w);
+    const first = await pack(caseOf(), theirs.key);
+    theirs.refresh();
+    const one = w.editionIn(await w.send(first.parts));
+    // Another address serves the later edition, and no page of the team's.
+    const other = new Publisher(w, "mirror.example.org", theirs.key);
+    other.publish(await pack(caseOf({}, first.document), theirs.key));
+    const teamless = () => w.pages.set(other.address(publicDataPath({ at: "team" })), { status: 404 });
+    teamless();
+    const two = w.editionIn(await w.bring(other.casePage(2)));
+    assert.equal(two.imported, one.imported);
+    const shown = async () => [(await w.shown(one)).shown, (await w.shown(two)).shown];
+    assert.deepEqual(await shown(), ["address_of_the_case", "address_of_the_case"]);
+    await w.done("ann", C.checkAgain, { at: two, publisher: null });
+    await w.settle();
+    await w.done("ann", C.checkAgain, { at: one, publisher: null });
+    await w.settle();
+    assert.deepEqual(await shown(), ["address_of_the_case", "address_of_the_case"]);
+    assert.deepEqual(
+      (await w.materials(two)).map(({ held }) => held.state),
+      ["held_back", "held_back"],
+    );
+    // The address that gave the later edition is a member's, so what it lists shows whose the case is.
+    other.refresh();
+    await w.done("ann", C.checkAgain, { at: two, publisher: null });
+    await w.settle();
+    assert.equal((await w.shown(two)).shown, "shown");
+  },
+
+  // canon:bdshj6 — A package from another team proves integrity, not authorship
+  // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
+  "a case whose signature did not come is accepted only by a member who states that whose it is isn't shown": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const packed = await tampered(await pack(caseOf(), await newKey()), { [pathOf({ is: "case_signature" })]: null });
+    const at = w.editionIn(await w.send(packed.parts));
+    const { shown, marks, seen } = await w.shown(at);
+    assert.deepEqual([shown, marks.recreated_in_part], ["signature_not_held", 3]);
+    const gaps = await gapsOf(w, at);
+    assert.deepEqual(gaps.map(({ is }) => is.code).sort(), ["file_missing", "publisher_not_shown"]);
+    const file = gaps.filter(({ is }) => is.code === "file_missing").map(({ gap }) => gap);
+    const accept = (named: readonly string[]) =>
+      w.refused("ann", C.acceptImported, {
+        ...accepting(at, seen),
+        findings: [LEASED],
+        gaps: [{ gaps: named, says: "We asked the team, who said that it is theirs." }],
+      });
+    assert.equal(await accept(file), "gaps_unstated");
+    assert.equal(await accept(gaps.map(({ gap }) => gap)), "accepted");
+  },
+
+  // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
+  "of two copies of a file that differ the sound one is taken, and the check is told of no other": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const packed = await pack(caseOf(), await newKey());
+    const altered = await tampered(packed, { [lease]: "another lease" });
+    const at = w.editionIn(await w.send([...altered.parts, ...packed.parts]));
+    assert.equal((await w.shown(at)).marks.recreated, 3);
+    const page = { at, list: "otherCopies", after: null, limit: 5 } as const;
+    assert.deepEqual(await w.done("ann", C.importedCheck, page), { items: [], next: null });
   },
 });

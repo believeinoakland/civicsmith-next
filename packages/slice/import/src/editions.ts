@@ -16,7 +16,7 @@ import type {
 import { accept, type Judged, refuse } from "./outcome.ts";
 import type { ImportState } from "./state.ts";
 import { BRINGING, CHECKED, CHECKING, EDITION, GONE_EDITION, IMPORTED } from "./tables.ts";
-import { jsonOrNull, textOrNull } from "./values.ts";
+import { bit, jsonOrNull, textOrNull } from "./values.ts";
 
 export type Imported = {
   readonly id: ImportId;
@@ -24,7 +24,7 @@ export type Imported = {
   readonly case: Id<"CASE">;
   readonly latest: number;
 };
-export type Filing = "held_back" | "waits" | "stopped" | "done";
+export type Filing = "held_back" | "waits" | "done";
 export type Edition = {
   readonly id: ImportedEditionId;
   readonly imported: ImportId;
@@ -47,6 +47,8 @@ export type Edition = {
   readonly rev: number;
   readonly filing: Filing;
   readonly filedBy: Actor;
+  /** Whether a member's own act has its documents filed. */
+  readonly isFiledByAct: boolean;
 };
 
 const importedRead = (row: Row): Imported => ({
@@ -75,6 +77,7 @@ export const editionRead = (row: Row): Edition => ({
   rev: Number(row.rev),
   filing: String(row.filing) as Filing,
   filedBy: String(row.filed_by) as Actor,
+  isFiledByAct: bit(row.filed_act),
 });
 
 export function importedOf(state: ImportState, id: string): Imported | null {

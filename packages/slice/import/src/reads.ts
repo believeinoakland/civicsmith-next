@@ -26,6 +26,7 @@ import { FilesDown } from "./files.ts";
 import { findingHeld, findingRead, markOf, marksOf } from "./findings.ts";
 import { Eyes, flagsNow } from "./flags.ts";
 import { gapRead, gapsShown } from "./gaps.ts";
+import { isMarked } from "./gone.ts";
 import { moveAt, publisherStanding } from "./moves.ts";
 import { documentOf, manifestOf } from "./opening.ts";
 import { type Answer, accept, type Judged, refuse, refuseOf } from "./outcome.ts";
@@ -49,7 +50,7 @@ import {
   WATCHER,
 } from "./tables.ts";
 import { goneAs, piecesOf, wordsOfAct } from "./texts.ts";
-import { json, jsonOrNull, limitOf, numberOrNull, textOrNull } from "./values.ts";
+import { bit, json, jsonOrNull, limitOf, numberOrNull, textOrNull } from "./values.ts";
 
 type Paged = { readonly after: string | null; readonly limit: number };
 type OfEdition = Paged & { readonly at: C.ImportedAsked };
@@ -333,12 +334,14 @@ function heldAs(state: ImportState, edition: Edition, row: Row): C.ImportedMater
     return facts === null ? { state: "removed" } : { state: "filed", document: facts.document };
   }
   const path = textOrNull(row.path);
-  if (path === null)
-    return state.has(
-      sql`SELECT 1 AS held FROM ${HELD} WHERE edition = ${edition.id} AND listed = 0 AND sha = ${row.sha ?? null}`,
-    )
-      ? { state: waitingAs(edition) }
-      : { state: "not_carried" };
+  const sha = String(row.sha);
+  if (path === null) {
+    const isHeld = state.has(
+      sql`SELECT 1 AS held FROM ${HELD} WHERE edition = ${edition.id} AND listed = 0 AND sha = ${sha}`,
+    );
+    if (bit(row.removed) || (isHeld && isMarked(state, sha, sha))) return { state: "removed" };
+    return { state: isHeld ? waitingAs(edition) : "not_carried" };
+  }
   const file = state.row(
     sql`SELECT f.sha AS wanted, f.cause, h.sha AS held FROM ${FILE} f LEFT JOIN ${HELD} h ON h.edition = f.edition AND h.path = f.path WHERE f.edition = ${edition.id} AND f.path = ${path}`,
   );
@@ -348,6 +351,7 @@ function heldAs(state: ImportState, edition: Edition, row: Row): C.ImportedMater
       ? { state: "removed" }
       : { state: "not_come", cause: cause ?? { why: "not_sent" } };
   if (file.held !== file.wanted) return { state: "differs" };
+  if (isMarked(state, path, String(file.held))) return { state: "removed" };
   const refused = jsonOrNull<C.NotCome>(
     state.row(sql`SELECT cause FROM ${FILING} WHERE edition = ${edition.id} AND n = ${row.n ?? null}`)?.cause,
   );

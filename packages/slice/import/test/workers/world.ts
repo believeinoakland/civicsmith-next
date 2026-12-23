@@ -251,10 +251,12 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   run: run("RUN-1", { kind: "project", item: TIPS }),
   hidden: run("RUN-2", { kind: "project", item: MINE }),
   team: run("RUN-3", { kind: "record" }),
+  /** Ann, with no signed-in session of hers behind the call. */
+  unsigned: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null },
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
-export type CallerName = "ann" | "bo" | "cy" | "run" | "hidden" | "team" | "away" | "scheduler";
+export type CallerName = "ann" | "bo" | "cy" | "run" | "hidden" | "team" | "away" | "unsigned" | "scheduler";
 
 const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
   kind: k,
@@ -302,7 +304,11 @@ const viewOf = () => {
 };
 
 /** What a case may change of what import is given. */
-export type Options = { readonly start?: Partial<ImportStart> };
+export type Options = {
+  readonly start?: Partial<ImportStart>;
+  /** What is done with what import is given before it starts. */
+  readonly before?: (start: ImportStart) => void;
+};
 
 export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {
   const clock = keepTime(START);
@@ -325,6 +331,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ownMatters: new Set<string>([MINE]),
     /** Whether a request of import's to the bucket fails now. */
     bucketDown: () => false,
+    /** What the team's browser answers in place of a source, where it carries nothing. */
+    browser: null as null | { readonly code: string; readonly until?: string },
     /** How a member stands in the projects they see, where that is not as one who joined. */
     positions: new Map<string, "uninvited" | "invited">(),
   };
@@ -509,6 +517,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const asked: string[] = [];
   const browser = {
     send: async ({ address, headers: sent }: { readonly address: string; readonly headers?: readonly Header[] }) => {
+      if (here.browser !== null) return { ok: false, ...here.browser };
       asked.push(address);
       const page = pages.get(address);
       const { host } = new URL(address);
@@ -962,8 +971,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       const at = position(ctx, project);
       return at === null ? null : ctx.caller === actor("ann") ? "owner" : (here.positions.get(ctx.caller) ?? at);
     },
-    joined: (project, member) =>
-      (SIGHTS[member]?.projects as readonly string[] | undefined)?.includes(project) ?? false,
     team: () => "oakland-team" as TeamSlug,
     demandKnown: (kind) => kind === "records_act_order",
     subjectNamed: (ctx, subject) => {
@@ -974,6 +981,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     randomness,
     ...options.start,
   };
+  options.before?.(start);
   const importing = value(startImport(start));
   value(registerRestingReader(capturing, IMPORT_PACKAGE.name, importsResting(importing)));
   whole.ctx = value(await admitCaller(ops, "scheduler"));

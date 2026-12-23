@@ -250,4 +250,26 @@ export const Cases = casesObject({
     const other = { imported: "IMPT-2026-4k7m2p9qa3xtn6bw" as C.ImportId, edition: 1 };
     assert.deepEqual((await w.done("ann", C.reruns, { project: null, of: other, ...page })).items, []);
   },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a lens of this side's whose words are lost is never read as one with no statement": async (state, env: CasesEnv) => {
+    const w = await world(state, env);
+    const at = await brought(w);
+    await w.declares(WORDS, PORT);
+    const { rerun } = await w.done("ann", C.startRerun, { project: TIPS, at });
+    w.empty("slice_bias", "statement");
+    assert.equal(await w.refused("ann", C.weighImported, { at, lens: "own", under: null }), "own_lens_unreadable");
+    const apply = {
+      at,
+      under: null,
+      finding: DREDGED,
+      leg: 0,
+      by: { of: "case", statement: "S1" },
+      effect: { did: "excluded" },
+      reason: "We read it closely.",
+    } as const;
+    assert.equal(await w.refused("ann", C.applyOwnStatement, apply), "own_lens_unreadable");
+    const read = await w.done("ann", C.readRerun, { rerun, after: null, limit: 1 });
+    assert.deepEqual([read.lenses, read.items[0]?.underOwnLens], ["own_lens_unreadable", "undetermined"]);
+  },
 });

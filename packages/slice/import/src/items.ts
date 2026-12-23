@@ -14,7 +14,7 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { EntryBody } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { standingAccepted, unstatedOf } from "./acceptances.ts";
+import { standingAccepted, unstatedOf, unstatedSince } from "./acceptances.ts";
 import { bringingShown, type Held, heldRead } from "./bringings.ts";
 import * as D from "./declare.ts";
 import { entryRead, lastRead } from "./docket.ts";
@@ -383,7 +383,7 @@ async function raisedItem(state: ImportState, ctx: CallContext, row: Row): Promi
   const at = [
     ...suspended.map((one) => String(one.suspended)),
     ...all.map(({ seenAt }) => seenAt),
-    ...(unstated.length > 0 ? [edition.at] : []),
+    ...unstated.map((one) => unstatedSince(state, one)),
   ].sort()[0] as Instant;
   const newer = last("new_edition");
   return made({

@@ -15,9 +15,10 @@ import type { CheckItem, CheckList, EditionShown, NotCome, PublisherShown } from
 import { settleAcceptances } from "./acceptances.ts";
 import { checkedOf, type Edition, editionOf, importedOf } from "./editions.ts";
 import { FilesDown, Trouble } from "./files.ts";
+import { settleFiling } from "./filing.ts";
 import { findingsHeld, markOf, marksOf } from "./findings.ts";
 import { type Beneath, gapsHeld, gapsOf } from "./gaps.ts";
-import { type KeysRead, keysOf, shownBy, uncompared } from "./keys.ts";
+import { type KeysRead, keysOf, rekey, shownBy, uncompared } from "./keys.ts";
 import { DAY_MS, IMPORT_LIMITS, MINUTE_MS, RETRY_MS, RUN_MS } from "./limits.ts";
 import { tellingOf } from "./moves.ts";
 import { originalsOf, partsOf } from "./opening.ts";
@@ -169,6 +170,14 @@ function keepCheck(
   const causeOf = (path: string): NotCome => causes.get(path) ?? { why: "not_sent" };
   const facts = new Map<string, Beneath>(findings.map((one) => [one.key, one]));
   const { gaps, of } = gapsOf(check, shown, facts, causeOf);
+  const at = state.instant();
+  const sinceOf = new Map(
+    state
+      .rows(
+        sql`SELECT f.finding, g.gap, f.since FROM ${FINDING_GAP} f JOIN ${GAP} g ON g.edition = f.edition AND g.n = f.n WHERE f.edition = ${id}`,
+      )
+      .map((row) => [`${row.finding} ${row.gap}`, String(row.since)]),
+  );
 
   for (const table of [CHECK_ITEM, FINDING_CHECKED, GAP, FINDING_GAP]) clearOf(tx, table, id);
   for (const list of CHECK_LISTS)
@@ -196,12 +205,11 @@ function keepCheck(
     for (const gap of of.get(one.finding) ?? [])
       runIn(
         tx,
-        sql`INSERT INTO ${FINDING_GAP} (edition, finding, n) VALUES (${id}, ${finding}, ${places.get(gap) ?? 0})`,
+        sql`INSERT INTO ${FINDING_GAP} (edition, finding, n, since) VALUES (${id}, ${finding}, ${places.get(gap) ?? 0}, ${sinceOf.get(`${finding} ${gap}`) ?? at})`,
       );
   }
   for (const [n, one] of check.calculations.entries()) keepPieces(tx, id, `check:${n + 1}`, written(one));
   const keys: NonNullable<EditionShown["check"]>["keys"] = keysSaid(read, team);
-  const at = state.instant();
   runIn(
     tx,
     sql`INSERT OR REPLACE INTO ${CHECKED} (edition, run, at, checker, not_judged, keys, shown) VALUES (${id}, ${(before?.run ?? 0) + 1}, ${at}, ${written(check.checker)}, ${written(check.notJudged)}, ${written(keys)}, ${shown})`,
@@ -216,11 +224,8 @@ function keepCheck(
     else if (others.length > 0) tell(state, tx, tellingOf(edition), "result_moved", others);
   }
   settleAcceptances(state, tx, edition);
-  // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
-  if (shown === "shown")
-    runIn(tx, sql`UPDATE ${EDITION} SET filing = 'waits' WHERE edition = ${id} AND filing = 'held_back'`);
-  // What was added to an edition filed already is filed too.
-  runIn(tx, sql`UPDATE ${EDITION} SET filing = 'waits' WHERE edition = ${id} AND filing = 'done'`);
+  settleFiling(state, tx, id, shown === "shown");
+  rekey(state, tx, edition.imported, team);
   runIn(
     tx,
     sql`UPDATE ${BRINGING} SET state = 'done', touched = ${state.now()} WHERE edition = ${id} AND state = 'checking'`,

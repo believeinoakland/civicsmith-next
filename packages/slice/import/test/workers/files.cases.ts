@@ -13,6 +13,7 @@ import {
   encoded,
   finding,
   gate,
+  HOUR,
   LEASE,
   LEASED,
   LETTER,
@@ -236,5 +237,54 @@ export const Cases = casesObject({
       }),
       "address_malformed",
     );
+  },
+
+  // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
+  "an altered copy that comes late takes no sound file's place, and one sent for nothing lacking ends so": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const packed = await pack(caseOf(), await newKey());
+    const at = w.editionIn(await w.send((await tampered(packed, { [lease]: null })).parts));
+    // The first waits for a publisher that never answers, while the second brings the sound file.
+    const { bringing } = await w.done("ann", C.openBringing, {
+      what: missing(at),
+      publisher: "https://gone.example.org/",
+    });
+    const [altered] = (await tampered(packed, { [lease]: "something else" })).parts;
+    assert.ok(altered !== undefined);
+    const { file } = await w.done("ann", C.addFile, { bringing, name: null, bytes: altered.length });
+    await w.done("ann", C.putPiece, { bringing, file, index: 0, bytes: altered });
+    await w.done("ann", C.finishFiles, { bringing });
+    await w.settle();
+    const waits = await w.bringing(bringing);
+    assert.ok(waits.state === "coming" && waits.waits?.why === "source_failed");
+    await w.send([packed.files.get(lease) ?? assert.fail()], missing(at));
+    await w.accepts(at);
+    await w.pass(DAY);
+    assert.equal(why(await w.bringing(bringing)), "nothing_missing");
+    assert.equal((await marks(w, at))[DREDGED], "recreated");
+    assert.equal((await w.materials(at))[1]?.held.state, "held_back");
+    assert.equal((await w.findings(at))[1]?.acceptance?.stands.is, "in_force");
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a file of whose bytes another is being removed is waited for, and the run ends": async (state, env: CasesEnv) => {
+    const w = await world(state, env);
+    const packed = await pack(caseOf(), await newKey());
+    // A removal of the same bytes was stopped part way.
+    const now = w.clock.now();
+    state.storage.sql.exec(
+      `INSERT INTO "${w.tableOf("slice_import", "drop_file")}" (sha, going, due) VALUES (?, ?, ?)`,
+      LEASE,
+      now,
+      now + DAY,
+    );
+    const begun = await w.send(packed.parts);
+    assert.ok(begun.state === "coming" && begun.waits?.why === "files_unavailable");
+    await w.pass(HOUR);
+    const at = w.editionIn(await w.bringing(begun.bringing));
+    assert.equal((await w.shown(at)).marks.recreated, 3);
   },
 });

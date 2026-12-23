@@ -1,5 +1,6 @@
 // What a publisher did that reaches editions held here: a new edition, a withdrawal, a deletion. Each is kept once,
 // with what it said, and told in the commit that keeps it to everything that rests on an edition it reaches.
+import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { cascade } from "@civicsmith/kernel-record";
@@ -12,7 +13,7 @@ import { type ImportState, runIn } from "./state.ts";
 import { DOCKET, EDITION, GONE_WORDS, MOVE, WORDS } from "./tables.ts";
 import { keepDone, moved, tell } from "./telling.ts";
 import { keepWords, wordsOfAct } from "./texts.ts";
-import { json, numberOrNull, textOrNull, written } from "./values.ts";
+import { json, jsonOrNull, numberOrNull, textOrNull, written } from "./values.ts";
 
 /** The editions a move reaches: a new edition, every one before it; a withdrawal, the one it names or every one through
  *  it; a deletion, the one it names. */
@@ -23,6 +24,7 @@ const actOf = (n: number): string => `move:${n}`;
 
 export type Moving = {
   readonly entry: number | null;
+  readonly signedBy: SshPublicKey;
   readonly key: EntryKey;
 } & (
   | {
@@ -59,7 +61,8 @@ const reached = (state: ImportState, imported: string, { first, through }: Reach
     .map(editionRead);
 
 /** Keeps a move and tells of it: in the case's history, in the feed, and by a cascade from each edition it reaches. A
- *  new edition that its signed text showed already gains the entry that announces it, and is no second one. */
+ *  new edition known already is no second one: it gains the entry that announces it, or that its signed text shows it,
+ *  which no taking back of the entry undoes. */
 // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
 // canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
 // canon:aef3q8 — What sets off a cascade
@@ -71,6 +74,8 @@ export function keepMove(state: ImportState, tx: Transaction, ctx: CallContext, 
     if (known !== null) {
       if (known.entry === null && move.entry !== null)
         runIn(tx, sql`UPDATE ${MOVE} SET entry = ${move.entry} WHERE n = ${known.n ?? null}`);
+      if (move.verifiedBy === "signed_text")
+        runIn(tx, sql`UPDATE ${MOVE} SET verified_by = 'signed_text' WHERE n = ${known.n ?? null}`);
       return;
     }
   }
@@ -81,7 +86,7 @@ export function keepMove(state: ImportState, tx: Transaction, ctx: CallContext, 
   const ground = move.happened === "deleted" ? move.ground : null;
   const [row] = runIn(
     tx,
-    sql`INSERT INTO ${MOVE} (imported, happened, first, number, through, entry, key, seen_at, verified_by, ground) VALUES (${imported}, ${move.happened}, ${first}, ${number}, ${through}, ${move.entry}, ${move.key}, ${at}, ${verifiedBy}, ${ground}) RETURNING n`,
+    sql`INSERT INTO ${MOVE} (imported, happened, first, number, through, entry, signed_by, key, seen_at, verified_by, ground) VALUES (${imported}, ${move.happened}, ${first}, ${number}, ${through}, ${move.entry}, ${move.signedBy}, ${move.key}, ${at}, ${verifiedBy}, ${ground}) RETURNING n`,
   );
   const n = Number(row?.n);
   const words = move.happened === "new_edition" ? move.whatChanged : move.reason;
@@ -189,12 +194,31 @@ export const raisedSince = (
 export const lastMove = (state: ImportState, imported: string): number =>
   Number(state.row(sql`SELECT max(n) AS last FROM ${MOVE} WHERE imported = ${imported}`)?.last ?? 0);
 
+/** Whether an edition is known to be published by its own signed text, which stands whatever becomes of its entry. */
+export const isShownByText = (state: ImportState, imported: string, number: number): boolean =>
+  state.has(
+    sql`SELECT 1 AS shown FROM ${MOVE} WHERE imported = ${imported} AND happened = 'new_edition' AND number = ${number} AND verified_by = 'signed_text'`,
+  );
+/** Whether an edition is known to be published, by its entry or its text, and was not taken back. */
+export const isAnnounced = (state: ImportState, imported: string, number: number): boolean =>
+  state.has(
+    sql`SELECT 1 AS told FROM ${MOVE} WHERE imported = ${imported} AND happened = 'new_edition' AND number = ${number} AND (taken_back IS NULL OR verified_by = 'signed_text')`,
+  );
+const listsOf = (state: ImportState, imported: string): Readonly<Record<string, string>> | null =>
+  jsonOrNull(state.row(sql`SELECT lists FROM ${DOCKET} WHERE imported = ${imported}`)?.lists);
+/** The newest edition a publisher's pages list past one, where neither an entry nor its own text showed it here. */
+// canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
+export function unverifiedPast(state: ImportState, imported: string, number: number): number | null {
+  const newest = Math.max(0, ...Object.keys(listsOf(state, imported) ?? {}).map(Number));
+  return newest > number && !isAnnounced(state, imported, newest) ? newest : null;
+}
+
 /** How an edition stands with its publisher, as far as its pages were read here. */
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 export function publisherStanding(state: ImportState, edition: Edition): PublisherStanding {
-  const docket = state.row(sql`SELECT lists, last_whole FROM ${DOCKET} WHERE imported = ${edition.imported}`);
-  const lists = docket?.lists == null ? null : json<Readonly<Record<string, string>>>(docket.lists);
+  const docket = state.row(sql`SELECT last_whole FROM ${DOCKET} WHERE imported = ${edition.imported}`);
+  const lists = listsOf(state, edition.imported);
   const listed = lists?.[String(edition.number)];
   const rows = standing(state, edition);
   const last = (happened: PublisherMove["happened"]) => rows.filter((row) => row.happened === happened);
@@ -217,6 +241,7 @@ export function publisherStanding(state: ImportState, edition: Edition): Publish
             ? "this_text"
             : "another_text",
     newer: newest === null ? null : { ...(moveRead(state, newest) as Of<"new_edition">), held },
+    unverified: unverifiedPast(state, edition.imported, edition.number),
     withdrawn: withdrawn === undefined ? null : (moveRead(state, withdrawn) as Of<"withdrawn">),
     deleted: deleted === undefined ? null : (moveRead(state, deleted) as Of<"deleted">),
     readAt: textOrNull<Instant>(docket?.last_whole),

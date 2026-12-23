@@ -443,6 +443,16 @@ export function caseOf(over: Changes = {}, previous: CaseDocument | null = null)
 /** The material of the letter, named by its digest alone. */
 export const letter = (): Material =>
   ({ ...material(LETTER, LETTER_ID, "A letter of the clerk's", null), selfAttested: null }) as Material;
+/** A document larger than one piece of a file, and a leg on it. */
+export function survey(): { readonly material: Material; readonly leg: CaseLeg } {
+  const [id, says] = ["INFO-2026-0004-port-survey", "The survey found nine berths."];
+  const digest = keep(new Uint8Array(9 * 1024 * 1024).fill(65));
+  const text = keep(writeExtractedText([{ extent: PAGE, text: says }]));
+  return {
+    material: { ...material(digest, id, "The survey of the berths", text), selfAttested: null } as Material,
+    leg: leg(digest, id, says),
+  };
+}
 
 // ---- the case file ----
 

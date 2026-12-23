@@ -16,7 +16,7 @@ import { piecedFile, storedFile, type Trouble, wholeFile } from "./files.ts";
 import { textOf } from "./platform.ts";
 import type { ImportState } from "./state.ts";
 import { FILE, GIVEN, HELD } from "./tables.ts";
-import { textOrNull } from "./values.ts";
+import { numberOrNull, textOrNull } from "./values.ts";
 import { archiveOf, crc32, type ReadRange, type Zipped } from "./zip.ts";
 
 export type Source = Parameters<typeof openCaseFile>[0][number];
@@ -28,6 +28,9 @@ export type GivenFile = {
   readonly bytes: number;
   readonly sha: Sha256Hex;
   readonly got: string | null;
+  /** Of an archive fetched, which part of the case it is, and the member it was fetched for. */
+  readonly part: number | null;
+  readonly by: string | null;
   readonly read: ReadRange;
 };
 export const givenFiles = (state: ImportState, bringing: string, trouble: Trouble): readonly GivenFile[] =>
@@ -43,6 +46,8 @@ export const givenFiles = (state: ImportState, bringing: string, trouble: Troubl
         bytes: Number(row.bytes),
         sha,
         got: textOrNull(row.got),
+        part: numberOrNull(row.part),
+        by: textOrNull(row.by_actor),
         read: row.part === null ? piecedFile(state, bringing, file, trouble) : storedFile(state, sha, trouble),
       };
     });

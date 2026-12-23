@@ -58,3 +58,58 @@ None is Bob's, and none was raised. On items 399 and 400: nothing here is taken 
 - **`slice/export`, `slice/restore`:** carry and put back files of the kind `imported`.
 - **`kernel/record`:** `dependentsOf` for a registered row's id would let `acceptedWork` answer at once.
 - **`edge/words`:** every code of the contract. **The screens:** that a case's documents, once filed, are shown to all and can't be limited while an edition rests on them.
+
+## Fixes
+
+After the blind check (`s-import-verify.md`), 23 December 2026. Each finding was held against the canon, the contract and the code: **23 real and fixed, none rejected.** Each has a case that states what it should do, but V23, which the compiler holds; the cases were not run against the code before the fixes.
+
+| Id | | What was done |
+|---|---|---|
+| V1 | fixed | an entry refused or withheld is judged again at each reading, and moves what it moves once it is sound |
+| V2 | fixed | `addFiles` looks at what is held as it keeps: a file comes only where none is, or sound in an altered one's place |
+| V3 | fixed | a document expunged is known by its digests, past its edition; no other edition fetches, keeps or files it, nor fetches the archive that carries it, and it reads `removed` |
+| V4 | fixed | `forgetOne` goes by digest: every edition that holds the bytes or the text loses them, filed or not, and so does what is being brought in |
+| V5 | fixed | each text a publisher gives in its identity or its stake has a mark of its own, so no page brings one back beside others |
+| V6 | fixed | `checkAgain` says who gave the very address it asks: a member's for the case, a member's for that edition, else the case's own |
+| V7 | fixed | each check settles what is left to file: by itself only while the edition is `shown`, or where a member's own act had it filed |
+| V8 | fixed | each file keeps the act and the member it came by, and the archive it came from |
+| V9 | fixed | `takeOut` no longer waits for the end of a file that the store did not read |
+| V10 | fixed | only a sound entry that was not taken back announces an edition |
+| V11 | fixed | an edition held here marks its move as shown by its signed text, whichever came first |
+| V12 | fixed | an entry already taken back moves nothing when the order over it ends |
+| V13 | fixed | a bringing in with nothing its edition still lacks ends `already`, or `nothing_missing` for files sent to complete one |
+| V14 | fixed | `publisher_not_shown` with `signature_not_held` is a gap that must be stated |
+| V15 | fixed | an original given for what the case only names, and expunged, stays `removed` |
+| V16 | fixed | a file that goes under a hold by capture's expunging is in `importsExpungedUnderHold`, once for each edition |
+| V17 | fixed | how each entry's and move's key stands is told anew after a reading or a check, and an unknown key is asked for at each reading |
+| V18 | fixed | an edition listed and not shown here is said: `unverified`, on the reading and on the edition |
+| V19 | fixed | `next` is `null` where nothing will try the docket again |
+| V20 | fixed | a gap keeps when the first check in a row found it, and the To-do is dated by that |
+| V21 | fixed | bytes that aren't the file's are held as what they are; a file over 8 MiB is asked for once more, since only then is the digest of what is served known |
+| V22 | fixed | cases for each: every act without a session, the refusals and codes named, `otherCopies`, and the overlaps |
+| V23 | fixed | `ImportStart.joined` removed: nothing here asks a member's place, only the caller's |
+
+Also mended: a file that came altered in an archive, and was then asked for by itself, was left in the store with nothing naming it.
+
+**Contract changes,** each the least that says what was missing:
+
+| Item | Change | Finding |
+|---|---|---|
+| `Caveat`, `SignatureNotHeld` | `publisher_not_shown` takes `signature_not_held`; the code has a name | V14 |
+| `PublisherStanding`, `DocketRead` | `unverified` new | V18 |
+| `PublisherSays` | `identity` and `matterStake` may stand as `WordsExpunged` | V5 |
+| `ImportStart` | `joined` gone | V23 |
+| `ExpungedPlace`, `importedMaterials`, `EntrySeen`, `importsExpungedUnderHold` | words | V1, V3, V4, V7, V16, V17 |
+
+*Users:* the same five contracts import this one. `slice/determinations` names `AcceptedWorkFacts`, which holds the changed `Caveat` and `PublisherSays`; `case-preparation`, `filings`, `projects` and `understanding` name no changed item. All five type-check.
+
+**Decided here, each with its tradeoff**
+
+- **What was expunged comes back only by the file itself, given for the edition that lacks it** (`openBringing` for `missing`, or `completeWith`); that lifts the mark for later editions too. In place of decision 6 above: a whole case sent again no longer does it, since whoever sends an archive isn't told what is in it. *Against:* one more step for an expunging made by mistake.
+- **An archive that carries an expunged document is not fetched; the other files of its part are, one by one.** *Against:* many requests for a large part.
+- **A publisher's identity stands as expunged while its page still gives any text of it that was expunged,** its name among them. *Against:* a new statement beside an old name isn't shown until the name changes.
+- **An unknown key, or an edition not shown, costs a request more at each day's reading** while it stays so, as `ImportConsumer` states.
+
+**Questions:** none for Bob.
+
+**Owed by others, beside the list above:** the composition root gives no `joined`; `slice/case-preparation` discloses the new caveat, and that a publisher's identity or stake was expunged; `edge/words` has `unverified` and the caveat's code.

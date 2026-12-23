@@ -5,18 +5,20 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CaseDocument, Manifest } from "@civicsmith/slice-case-document";
 import type { MatterStake, TeamIdentity } from "@civicsmith/slice-public-read";
-import type { ImportedEditionId, ImportId } from "../contract.ts";
+import type { ImportedEditionId, ImportId, WordsExpunged } from "../contract.ts";
 import { type Edition, editionOf, editionsOf } from "./editions.ts";
 import { mayDrop } from "./files.ts";
 import { keepFacts, whatChanged } from "./findings.ts";
+import { isMarked, unmark } from "./gone.ts";
 import { IMPORT_ID, IMPORTED_EDITION_ID } from "./ids.ts";
 import { betterKeys, type KeysRead, keepKeys, keyStanding, keysOf } from "./keys.ts";
-import { keepMove } from "./moves.ts";
+import { isShownByText, keepMove } from "./moves.ts";
 import { must } from "./outcome.ts";
 import { type ImportState, runIn } from "./state.ts";
-import { CHECKING, COMING, DOCKET, EDITION, FILE, HELD, IMPORTED, MOVE, PROGRESS, SAYS, UNSAID } from "./tables.ts";
+import { CHECKING, COMING, DOCKET, EDITION, FILE, HELD, IMPORTED, MATERIAL, PROGRESS, SAYS, UNSAID } from "./tables.ts";
 import { keepDone, moved } from "./telling.ts";
-import { textOrNull, written } from "./values.ts";
+import { goneAs } from "./texts.ts";
+import { json, written } from "./values.ts";
 
 /** What a page of the publisher's says beside the signed text: itself, its stake, and the editions it lists. */
 export type PageSaid = {
@@ -79,7 +81,7 @@ export function keepEdition(
   );
   runIn(
     tx,
-    sql`INSERT INTO ${HELD} (edition, path, sha, bytes, crc, got, listed) SELECT ${id}, path, held, held_bytes, crc, got, listed FROM ${COMING} WHERE bringing = ${of.bringing} AND held IS NOT NULL`,
+    sql`INSERT INTO ${HELD} (edition, path, sha, bytes, crc, got, listed, bringing, by_actor) SELECT ${id}, path, held, held_bytes, crc, got, listed, bringing, by_actor FROM ${COMING} WHERE bringing = ${of.bringing} AND held IS NOT NULL`,
   );
   keepFacts(state, tx, id, document, manifest);
   const keys = betterKeys(keysOf(state, imported), of.keys);
@@ -96,20 +98,19 @@ export function keepEdition(
 export const NOT_SENT = written({ why: "not_sent" });
 export const REMOVED = written({ why: "removed_here" });
 
-/** Keeps that a newer edition is held here, by its signed text, where an older one is and nothing told of it yet. */
+/** Keeps that a newer edition is held here, by its signed text, where an older one is, whether or not an entry told of it
+ *  already. */
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
 function showNewer(state: ImportState, tx: Transaction, ctx: CallContext, imported: ImportId, of: Keeping): void {
   const editions = editionsOf(state, imported);
   const least = Math.min(...editions.map(({ number }) => number));
   for (const { number, signer } of [...editions].reverse()) {
     if (number === least) continue;
-    const isTold = state.has(
-      sql`SELECT 1 AS told FROM ${MOVE} WHERE imported = ${imported} AND happened = 'new_edition' AND number = ${number} AND (taken_back IS NULL OR verified_by = 'signed_text')`,
-    );
-    if (isTold || signer === null) continue;
+    if (signer === null || isShownByText(state, imported, number)) continue;
     keepMove(state, tx, ctx, imported, {
       happened: "new_edition",
       entry: null,
+      signedBy: signer,
       key: keyStanding(state, imported, of.document.team.slug, signer),
       edition: number,
       whatChanged: number === of.document.edition ? whatChanged(of.document) : null,
@@ -118,8 +119,8 @@ function showNewer(state: ImportState, tx: Transaction, ctx: CallContext, import
   }
 }
 
-/** Keeps what the publisher says of itself, in place of what it said before; words of it that were expunged here are
- *  not kept again. */
+/** Keeps what the publisher says of itself, in place of what it said before. Of an identity or a stake that still gives
+ *  words expunged here, only that they were is kept; and where that leaves nothing, nothing is. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export function keepSaid(
   state: ImportState,
@@ -127,19 +128,48 @@ export function keepSaid(
   imported: string,
   { identity, stake, address, at, lists }: PageSaid,
 ): void {
+  if (lists !== null) keepLists(tx, imported, lists);
   // A page that does not give the case's own stake says nothing against what one that does gave before.
-  const before = stake === "stake_untold" ? saidStake(state, imported) : null;
-  const [who, what] = [written(identity), before ?? written(stake)];
-  if (!state.has(sql`SELECT 1 AS gone FROM ${UNSAID} WHERE imported = ${imported} AND words = ${saidKey(who, what)}`))
+  const before = state.row(sql`SELECT stake FROM ${SAYS} WHERE imported = ${imported}`)?.stake;
+  const who = saidOr(state, imported, identity);
+  const what = stake === "stake_untold" && before != null ? json<Said>(before) : saidOr(state, imported, stake);
+  if (isUnsaid(who) && (what === "stake_untold" || isUnsaid(what)))
+    runIn(tx, sql`DELETE FROM ${SAYS} WHERE imported = ${imported}`);
+  else
     runIn(
       tx,
-      sql`INSERT OR REPLACE INTO ${SAYS} (imported, identity, stake, address, read_at) VALUES (${imported}, ${who}, ${what}, ${address}, ${at})`,
+      sql`INSERT OR REPLACE INTO ${SAYS} (imported, identity, stake, address, read_at) VALUES (${imported}, ${written(who)}, ${written(what)}, ${address}, ${at})`,
     );
-  if (lists !== null) keepLists(tx, imported, lists);
 }
-const saidStake = (state: ImportState, imported: string): string | null =>
-  textOrNull(state.row(sql`SELECT stake FROM ${SAYS} WHERE imported = ${imported}`)?.stake);
-export const saidKey = (identity: string, stake: string): string => sha256(`${identity}\n${stake}`);
+type Said = TeamIdentity | MatterStake | WordsExpunged;
+const isUnsaid = (said: Said): said is WordsExpunged => typeof said === "object" && "expungedBy" in said;
+/** What a page says, or, where any word of it was expunged here, who did that and when. */
+function saidOr(state: ImportState, imported: string, said: TeamIdentity | MatterStake): Said {
+  for (const words of keysIn(said)) {
+    const gone = state.row(sql`SELECT * FROM ${UNSAID} WHERE imported = ${imported} AND words = ${words}`);
+    if (gone !== null) return goneAs(gone);
+  }
+  return said;
+}
+/** What an identity or a stake says, a digest for each text of the team's own in it; or one for it whole, where it has
+ *  none. */
+function keysIn(said: TeamIdentity | MatterStake): readonly string[] {
+  const texts =
+    typeof said === "string"
+      ? []
+      : "says" in said
+        ? [said.says]
+        : [
+            typeof said.team === "object" ? said.team.displayName : null,
+            said.domain?.host,
+            said.logo?.sha256,
+            said.stake?.says,
+          ].filter((one) => one != null);
+  return texts.length === 0 ? [sha256(`whole\n${written(said)}`)] : texts.map((one) => sha256(`words\n${one}`));
+}
+/** The digests by which what is held of a publisher's word is known again once it is expunged. */
+export const saidKeys = (identity: Said, stake: Said): readonly string[] =>
+  [identity, stake].flatMap((one) => (isUnsaid(one) || one === "stake_untold" ? [] : keysIn(one)));
 export function keepLists(tx: Transaction, imported: string, lists: Readonly<Record<string, string>>): void {
   runIn(
     tx,
@@ -157,7 +187,8 @@ export function queueCheck(state: ImportState, tx: Transaction, edition: string,
   );
 }
 
-/** Takes into an edition held the files a bringing in has for it, each in the place of what came altered. */
+/** Takes into an edition held what a bringing in has for it and it lacks as it stands now, answering whether there was
+ *  anything: a file that is not here, or a sound one in the place of one that came altered. What is held sound stays. */
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
 export function addFiles(
   state: ImportState,
@@ -166,26 +197,29 @@ export function addFiles(
   bringing: string,
   by: Actor,
   did: "files_added" | "document_added",
-): void {
-  const replaced = runIn(
+  /** Whether a member gave the very files for this edition, which alone brings back what was expunged. */
+  isGiven: boolean,
+): boolean {
+  const { imported, id, number } = edition;
+  const brought = runIn(
     tx,
-    sql`SELECT sha FROM ${HELD} WHERE edition = ${edition.id} AND path IN (SELECT path FROM ${COMING} WHERE bringing = ${bringing} AND held IS NOT NULL)`,
-  );
-  mayDrop(
-    state,
-    tx,
-    replaced.map((row) => String(row.sha)),
-  );
-  const brought = runIn(tx, sql`SELECT * FROM ${COMING} WHERE bringing = ${bringing} AND held IS NOT NULL`);
-  for (const { path = null, held = null, held_bytes = null, crc = null, got = null, listed = null } of brought) {
+    sql`SELECT c.*, h.sha AS now FROM ${COMING} c LEFT JOIN ${HELD} h ON h.edition = ${id} AND h.path = c.path
+      WHERE c.bringing = ${bringing} AND c.held IS NOT NULL AND (h.sha IS NULL OR (h.sha <> c.sha AND c.held = c.sha))`,
+  ).filter((row) => isGiven || !isMarked(state, String(row.path), String(row.held)));
+  if (brought.length === 0) return false;
+  for (const row of brought) {
+    const { path = null, held = null, held_bytes = null, crc = null, got = null, listed = null, by_actor = null } = row;
+    if (row.now !== null) mayDrop(state, tx, [String(row.now)]);
     runIn(
       tx,
-      sql`INSERT OR REPLACE INTO ${HELD} (edition, path, sha, bytes, crc, got, listed) VALUES (${edition.id}, ${path}, ${held}, ${held_bytes}, ${crc}, ${got}, ${listed})`,
+      sql`INSERT OR REPLACE INTO ${HELD} (edition, path, sha, bytes, crc, got, listed, bringing, by_actor) VALUES (${id}, ${path}, ${held}, ${held_bytes}, ${crc}, ${got}, ${listed}, ${bringing}, ${by_actor})`,
     );
-    runIn(tx, sql`UPDATE ${FILE} SET cause = NULL WHERE edition = ${edition.id} AND path = ${path}`);
+    runIn(tx, sql`UPDATE ${FILE} SET cause = NULL WHERE edition = ${id} AND path = ${path}`);
+    runIn(tx, sql`UPDATE ${MATERIAL} SET removed = 0 WHERE edition = ${id} AND path IS NULL AND sha = ${path}`);
+    unmark(tx, String(path), String(held));
   }
-  const { imported, id, number } = edition;
   keepDone(tx, { imported, edition: id, number }, { did, by, at: state.instant() });
   moved(tx, id);
   queueCheck(state, tx, id, bringing);
+  return true;
 }
