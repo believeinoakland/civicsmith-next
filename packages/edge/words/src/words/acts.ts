@@ -392,6 +392,28 @@ export const ACTS = {
   ],
   ask_for_judgments: ["Ask to have these compared", "Members see your request among the work to be done."],
   ask_for_respects: ["Ask how these may differ", "Members see your request among the work to be done."],
+  ask_for_responses: [
+    "Ask for responses to be looked for",
+    "Members see your request among the work to be done. The assistant may do it if a member hands it over.",
+  ],
+  decline_filing: ["Decline to list this", "It stays in your team's record, with your reason, and is not published."],
+  file_to_docket: [
+    "File on this case's docket",
+    "Every member who may see the document sees it. It is public only once an owner of the project lists it.",
+  ],
+  mark_pressure: ["Mark as pressure on your team", "The mark is seen by members and never published."],
+  restate_filing: ["Change what is said of this", "What was said before stays in the record."],
+  send_to_docket: [
+    "Send your response",
+    "It goes to this team's inbox, where its members read it. It is on the docket only once the team lists it.",
+  ],
+  set_claim_aside: [
+    "Say that this is no response of theirs",
+    "It leaves the inbox without being filed, and your reason is kept.",
+  ],
+  suggest_response: ["Suggest this response", "It waits until a member decides."],
+  take_back_filing: ["Take back", "It stays in the record, marked as taken back, and is no longer to be listed."],
+  take_up_response: ["File this response", "It is filed on the case's docket as your own act."],
   conclude_candidate: ["Settle this", "The question is concluded with what the contradiction turned out to be."],
   dismiss_lead: ["Dismiss", "These two are not raised again unless a member reopens it."],
   explore_respect: ["Look into whether they differ in this", "A question is opened for it."],
@@ -578,6 +600,62 @@ export const ACTS = {
     "It is destroyed here. Withdraw it at the search engine too, or it may still work there.",
   ],
   set_team_web_search: ["Choose the team's search engine", "It is used for every member who has not chosen one."],
+  accept_imported: [
+    "Accept for our team",
+    "These findings can be rested on from now on, marked as the other team's. Your reason is kept with them.",
+  ],
+  add_file: ["Add a file", "It joins the files of the case you are bringing in."],
+  apply_own_statement: [
+    "Apply this statement here",
+    "It can only weaken this reason, and only in your own weighing. The imported case stays as it is.",
+  ],
+  check_again: ["Check again", "Each finding is recreated anew, and the publisher's page is asked for its keys."],
+  clear_flag: ["Clear this flag", "It stays in the history, with your reason."],
+  complete_with: [
+    "Give this document to the edition",
+    "It is added where the edition lacks it, and the edition is checked again.",
+  ],
+  end_rerun: ["End this redoing", "It can still be read. No more findings are paired."],
+  file_materials: [
+    "Add its documents to ours",
+    "They join your team's documents. Where it was not shown whose the case is, each says so.",
+  ],
+  finish_files: [
+    "These are all the files",
+    "The case is opened and checked with what you gave. What is missing is said.",
+  ],
+  flag_imported: [
+    "Flag an issue",
+    "It stops nothing. Members who can see work that cites this see your flag, and a case your team publishes on it names the issue while the flag is open. The other team is not told.",
+  ],
+  import_from_address: [
+    "Bring this case in",
+    "The publisher's site is asked for it, under your name in the record. Then each finding is recreated here.",
+  ],
+  keep_acceptance: ["Keep it accepted", "What your team accepted stands, with your reason, after what has changed."],
+  open_bringing: [
+    "Bring a case in from files",
+    "You give the files next. The publisher's public page is asked for the team's keys.",
+  ],
+  pair_finding: ["Say whether these two answer the same claim", "It is recorded as said by you. No strength changes."],
+  put_piece: ["Send this piece of the file", "The rest follows."],
+  read_docket_now: ["Read the docket now", "The publisher's site is asked, under your name in the record."],
+  start_rerun: [
+    "Redo this work in our project",
+    "The project is shown beside this edition. Nothing of the imported case is copied into it, and nothing of it is accepted.",
+  ],
+  stop_bringing: ["Stop bringing this in", "What has arrived is dropped. An edition your team holds already stays."],
+  stop_watching: ["Stop watching this docket", "You are no longer told of its entries. What was read stays."],
+  take_off_statement: ["Take this statement off", "It no longer weakens this reason in your own weighing."],
+  take_up_bringing: ["Bring it in myself", "It is tried again now, under your name in the record from now on."],
+  watch_docket: [
+    "Watch this docket",
+    "The publisher's site is asked once a day, under the name of a member who watches. You are told of each new entry.",
+  ],
+  withdraw_acceptance: [
+    "Withdraw the acceptance",
+    "What rests on these findings becomes undetermined. The acceptance stays in the history.",
+  ],
   accept_analysis_proposal: ["Accept", "What was proposed is done as your own act."],
   accept_calculation: [
     "Accept this calculation",
@@ -882,6 +960,27 @@ export const WARNED_ACTS = {
     "Take a copy of the record",
     "Everything your team holds leaves its Civicsmith with whoever takes the copy. Every administrator is told.",
   ],
+  delete_for_cause: [
+    "Delete for cause",
+    "Nobody can read it any more, and its files are destroyed. Its number and a public entry with your reason stay. Copies that others have made are not reached. This can never be undone.",
+  ],
+  enter_court_order: [
+    "Enter this court order",
+    "What the order names is withheld from every reader at once, in each case that carries it, and each says which order did it. Only a later order ends it. This can never be undone.",
+  ],
+  expunge_from_docket: [
+    "Remove these words for good",
+    "They are destroyed in your team's record. What is published stays as it is. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
+  place_entry: [
+    "Publish on the docket",
+    "Everyone can read it from now on, signed with your key. If it carries a document, look in it first for somebody's home address: it is published as it stands. A later entry can take this one back, and what was read can't be called back.",
+  ],
+  set_response_aside: ["Set aside", "The suggestion ends for good. This can never be undone."],
+  withdraw_editions: [
+    "Withdraw",
+    "Your team no longer stands behind these editions, for the reason you publish. They stay readable, marked as withdrawn. This can never be undone.",
+  ],
   expunge_follow_words: [
     "Remove these words for good",
     "They are destroyed. That something was done, and when, stays. This can never be undone.",
@@ -894,6 +993,10 @@ export const WARNED_ACTS = {
   retire_guide: ["Retire this guide", "Nobody can use it any more. It stays readable."],
   share_guide: ["Share this guide", "You are given a file to pass on. Whoever has it can read the guide."],
   divide_question: ["Divide this question", "It is closed for good, and the new questions carry on what it rests on."],
+  expunge_imported: [
+    "Remove this from the imported case for good",
+    "What you chose is destroyed. A mark stays that something was removed, by whom and on what ground. If you chose the whole edition, what your team accepted of it ends too. This can never be undone.",
+  ],
   expunge_from_question: [
     "Remove these words for good",
     "They are destroyed, with everything the question no longer shows. This can never be undone.",

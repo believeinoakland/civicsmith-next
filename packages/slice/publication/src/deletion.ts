@@ -1,7 +1,8 @@
-// An edition deleted for cause: whether one is, what of it another edition or entry still carries, and the consumer
-// `deleted-editions`, which destroys the rest. The commit that deletes an edition already hides all it said, since every
+// An edition, or the copy a docket entry carried, deleted for cause: whether one is, what of it another edition or entry
+// still carries, and the consumer `deleted-editions`, which destroys the rest. The commit that deletes an edition already hides all it said, since every
 // read asks here first; the bytes go after, since a bucket has to be waited for.
 import {
+  compareInstants,
   type Id,
   type Instant,
   instantAt,
@@ -29,8 +30,10 @@ import { accept, must } from "./outcome.ts";
 import {
   ARCHIVES,
   ARCHIVING,
+  COPIES_DESTROYED,
   DESTROYED,
   DESTROYING,
+  DESTROYING_COPIES,
   EDITIONS,
   ENTRIES,
   FILES,
@@ -55,36 +58,60 @@ export function deletedBy(kernel: Kernel, { case: of, edition }: EditionRef): En
   return row === null ? null : { case: text(row, "by_case") as Id<"CASE">, entry: whole(row, "by_entry") };
 }
 
+/** The docket entry that deleted the copy an entry carried, or `null` where none did. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export function copyDeletedBy(
+  kernel: Kernel,
+  of: Id<"CASE">,
+  entry: number,
+): (EntryRef & { readonly date: string }) | null {
+  const row = kernel.one(
+    sql`SELECT entry, date FROM ${ENTRIES} WHERE case_id = ${of} AND kind = 'copy_deletion' AND target = ${entry} LIMIT 1`,
+  );
+  return row === null ? null : { case: of, entry: whole(row, "entry"), date: text(row, "date") };
+}
+
 export const anyDeleted = (kernel: Kernel): boolean =>
   kernel.one(sql`SELECT 1 AS held FROM ${STAMPS} WHERE stamp = 'deleted' LIMIT 1`) !== null;
 
-/** What the entry that deleted an edition says, and the day it is dated. It is read whatever an order withholds of it. */
+/** What the entry that deleted an edition, or a copy, says, and the day it is dated. It is read whatever an order withholds of it. */
 export function deletionAt(
   kernel: Kernel,
   { case: of, entry }: EntryRef,
-): Extract<EntryBody, { kind: "deletion" }> & Pick<DocketEntry, "date"> {
+): Extract<EntryBody, { kind: "deletion" | "copy_deletion" }> & Pick<DocketEntry, "date"> {
   const row = kernel.one(sql`SELECT text_sha256 FROM ${ENTRIES} WHERE case_id = ${of} AND entry = ${entry}`);
-  if (row === null) throw new Error("publication: the entry that deleted an edition is not held");
+  if (row === null) throw new Error("publication: the entry that deleted something is not held");
   const { body, date } = JSON.parse(textOf(kernel, text(row, "text_sha256"))) as DocketEntry;
-  if (body.kind !== "deletion") throw new Error("publication: an edition is deleted by an entry of another kind");
+  if (body.kind !== "deletion" && body.kind !== "copy_deletion")
+    throw new Error("publication: something is deleted by an entry of another kind");
   return { ...body, date };
 }
 
-/** The first of some files that an edition deleted and not yet destroyed carried, or `null`. While one is, no act that
+/** The first of some files that an edition, or an entry as its copy, deleted and not yet destroyed carried, or `null`. While one is, no act that
  *  carries it is committed, so nothing standing comes to need a file that is about to go. */
 export function beingDestroyed(kernel: Kernel, files: readonly Sha256Hex[]): Sha256Hex | null {
   for (const json of inJson([...new Set(files)])) {
     const row = kernel.one(
       sql`SELECT f.sha256 FROM ${STAMPS} s JOIN ${FILES} f ON f.case_id = s.case_id AND f.edition = s.edition WHERE s.stamp = 'deleted' AND NOT EXISTS (SELECT 1 FROM ${DESTROYED} d WHERE d.case_id = s.case_id AND d.edition = s.edition) AND f.sha256 IN (SELECT value FROM json_each(${json})) LIMIT 1`,
     );
-    if (row !== null) return text(row, "sha256") as Sha256Hex;
+    const copy = kernel.one(
+      sql`SELECT n.captured_sha256 FROM ${ENTRIES} d JOIN ${ENTRIES} n ON n.case_id = d.case_id AND n.entry = d.target WHERE d.kind = 'copy_deletion' AND NOT EXISTS (SELECT 1 FROM ${COPIES_DESTROYED} x WHERE x.case_id = d.case_id AND x.entry = d.entry) AND n.captured_sha256 IN (SELECT value FROM json_each(${json})) LIMIT 1`,
+    );
+    const going = row === null ? copy && text(copy, "captured_sha256") : text(row, "sha256");
+    if (going !== null) return going as Sha256Hex;
   }
   return null;
 }
 
-/** How many editions were destroyed so far. An act made ready before the last of them may count on a file gone since. */
+/** How many editions and copies were destroyed so far. An act made ready before the last of them may count on a file gone
+ *  since. */
 export const destroyedSoFar = (kernel: Kernel): number =>
-  whole(kernel.one(sql`SELECT count(*) AS n FROM ${DESTROYED}`) ?? { n: 0 }, "n");
+  whole(
+    kernel.one(sql`SELECT (SELECT count(*) FROM ${DESTROYED}) + (SELECT count(*) FROM ${COPIES_DESTROYED}) AS n`) ?? {
+      n: 0,
+    },
+    "n",
+  );
 
 /** Forgets what an edition's text gives again, in the commit that deletes it. */
 export function forgetText(tx: Transaction, { case: of, edition }: EditionRef): void {
@@ -97,6 +124,7 @@ export function forgetText(tx: Transaction, { case: of, edition }: EditionRef): 
 const TEXTS_AT_ONCE = 200;
 /** What one run does before it leaves the rest to the next. */
 const FILES_A_RUN = 400;
+const COPIES_A_RUN = 100;
 const RUN_MILLISECONDS = 20_000;
 const CLAIM_MILLISECONDS = 15 * 60_000;
 const FIRST_RETRY_MILLISECONDS = 15_000;
@@ -179,7 +207,7 @@ const filesLeft = (
 ): readonly Sha256Hex[] =>
   kernel
     .rows(
-      sql`SELECT DISTINCT o.sha256 FROM (SELECT sha256 FROM ${FILES} WHERE case_id = ${of} AND edition = ${edition} AND held = 'file' UNION SELECT sha256 FROM ${ARCHIVES} WHERE case_id = ${of} AND edition = ${edition} UNION SELECT json_extract(step, '$.sha256') FROM ${ARCHIVING} WHERE case_id = ${of} AND edition = ${edition} AND json_extract(step, '$.sha256') IS NOT NULL) o WHERE o.sha256 > ${after} AND NOT EXISTS (SELECT 1 FROM ${FILES} f WHERE f.sha256 = o.sha256 AND NOT EXISTS (SELECT 1 FROM ${STAMPS} s WHERE s.case_id = f.case_id AND s.edition = f.edition AND s.stamp = 'deleted')) AND NOT EXISTS (SELECT 1 FROM ${ARCHIVES} a WHERE a.sha256 = o.sha256 AND NOT EXISTS (SELECT 1 FROM ${STAMPS} s WHERE s.case_id = a.case_id AND s.edition = a.edition AND s.stamp = 'deleted')) AND NOT EXISTS (SELECT 1 FROM ${ENTRIES} n WHERE n.captured_sha256 = o.sha256 AND n.captured_bytes IS NOT NULL) ORDER BY o.sha256 LIMIT ${most}`,
+      sql`SELECT DISTINCT o.sha256 FROM (SELECT sha256 FROM ${FILES} WHERE case_id = ${of} AND edition = ${edition} AND held = 'file' UNION SELECT sha256 FROM ${ARCHIVES} WHERE case_id = ${of} AND edition = ${edition} UNION SELECT json_extract(step, '$.sha256') FROM ${ARCHIVING} WHERE case_id = ${of} AND edition = ${edition} AND json_extract(step, '$.sha256') IS NOT NULL) o WHERE o.sha256 > ${after} AND NOT EXISTS (SELECT 1 FROM ${FILES} f WHERE f.sha256 = o.sha256 AND NOT EXISTS (SELECT 1 FROM ${STAMPS} s WHERE s.case_id = f.case_id AND s.edition = f.edition AND s.stamp = 'deleted')) AND NOT EXISTS (SELECT 1 FROM ${ARCHIVES} a WHERE a.sha256 = o.sha256 AND NOT EXISTS (SELECT 1 FROM ${STAMPS} s WHERE s.case_id = a.case_id AND s.edition = a.edition AND s.stamp = 'deleted')) AND NOT EXISTS (SELECT 1 FROM ${ENTRIES} n WHERE n.captured_sha256 = o.sha256 AND n.captured_bytes IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${ENTRIES} d WHERE d.case_id = n.case_id AND d.target = n.entry AND d.kind = 'copy_deletion')) ORDER BY o.sha256 LIMIT ${most}`,
     )
     .map((row) => text(row, "sha256") as Sha256Hex);
 
@@ -288,13 +316,84 @@ function end(kernel: Kernel, { case: of, edition }: EditionRef): void {
   );
 }
 
+// ---- destroying the copy an entry carried ----
+
+type CopyOwed = { readonly by: EntryRef; readonly sha256: Sha256Hex; readonly failures: number };
+
+const copiesOwed = (kernel: Kernel, by: Instant): readonly CopyOwed[] =>
+  kernel
+    .rows(
+      sql`SELECT d.case_id, d.entry, n.captured_sha256, coalesce(w.failures, 0) AS failures FROM ${ENTRIES} d JOIN ${ENTRIES} n ON n.case_id = d.case_id AND n.entry = d.target LEFT JOIN ${DESTROYING_COPIES} w ON w.case_id = d.case_id AND w.entry = d.entry WHERE d.kind = 'copy_deletion' AND NOT EXISTS (SELECT 1 FROM ${COPIES_DESTROYED} x WHERE x.case_id = d.case_id AND x.entry = d.entry) AND coalesce(w.due, d.published_at) <= ${by} ORDER BY d.write_order LIMIT ${COPIES_A_RUN}`,
+    )
+    .map((row) => ({
+      by: { case: text(row, "case_id") as Id<"CASE">, entry: whole(row, "entry") },
+      sha256: text(row, "captured_sha256") as Sha256Hex,
+      failures: whole(row, "failures"),
+    }));
+
+function nextCopyDue(kernel: Kernel): Instant | null {
+  const row = kernel.one(
+    sql`SELECT min(coalesce(w.due, d.published_at)) AS due FROM ${ENTRIES} d LEFT JOIN ${DESTROYING_COPIES} w ON w.case_id = d.case_id AND w.entry = d.entry WHERE d.kind = 'copy_deletion' AND NOT EXISTS (SELECT 1 FROM ${COPIES_DESTROYED} x WHERE x.case_id = d.case_id AND x.entry = d.entry)`,
+  );
+  return row === null ? null : (textOrNull(row, "due") as Instant | null);
+}
+
+/** Whether a standing edition, an archive of one, or an entry whose copy stands carries a file. */
+const isCarried = (kernel: Kernel, sha256: Sha256Hex): boolean =>
+  kernel.one(
+    sql`SELECT 1 AS held FROM ${FILES} f WHERE f.sha256 = ${sha256} AND f.held = 'file' AND NOT EXISTS (SELECT 1 FROM ${STAMPS} s WHERE s.case_id = f.case_id AND s.edition = f.edition AND s.stamp = 'deleted') UNION SELECT 1 FROM ${ARCHIVES} a WHERE a.sha256 = ${sha256} AND NOT EXISTS (SELECT 1 FROM ${STAMPS} s WHERE s.case_id = a.case_id AND s.edition = a.edition AND s.stamp = 'deleted') UNION SELECT 1 FROM ${ENTRIES} n WHERE n.captured_sha256 = ${sha256} AND n.captured_bytes IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${ENTRIES} d WHERE d.case_id = n.case_id AND d.target = n.entry AND d.kind = 'copy_deletion') LIMIT 1`,
+  ) !== null;
+
+/** Destroys the copies due that nothing standing carries, each marked once it is gone. Whether a litigation hold stood is
+ *  recorded with the act by the package that keeps who made it. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:18rb1g — The marker that says a piece of work is complete is written last
+async function destroyCopies(kernel: Kernel): Promise<boolean> {
+  let ended = false;
+  for (const { by, sha256, failures } of copiesOwed(kernel, kernel.now())) {
+    const isGone =
+      isCarried(kernel, sha256) || (await deletePublishedFile(kernel.start.files, sha256, groundOf(kernel, by))).ok;
+    ended ||= isGone;
+    must(
+      kernel.write(SYSTEM, (tx): Outcome<true, never> => {
+        const { case: of, entry } = by;
+        if (!isGone) {
+          const due = later(kernel, Math.min(FIRST_RETRY_MILLISECONDS * 2 ** failures, LAST_RETRY_MILLISECONDS));
+          change(
+            tx,
+            sql`INSERT INTO ${DESTROYING_COPIES} (case_id, entry, due, failures) VALUES (${of}, ${entry}, ${due}, ${failures + 1}) ON CONFLICT (case_id, entry) DO UPDATE SET due = excluded.due, failures = excluded.failures`,
+          );
+          return accept(true);
+        }
+        change(tx, sql`DELETE FROM ${DESTROYING_COPIES} WHERE case_id = ${of} AND entry = ${entry}`);
+        // Another run may have ended it meanwhile.
+        const done = kernel.one(
+          sql`SELECT 1 AS held FROM ${COPIES_DESTROYED} WHERE case_id = ${of} AND entry = ${entry}`,
+        );
+        if (done === null) add(tx, COPIES_DESTROYED, { case_id: of, entry, at: kernel.now() });
+        return accept(true);
+      }),
+      "how far a deleted copy is destroyed",
+    );
+  }
+  return ended;
+}
+
+/** When the last of what an entry deleted was destroyed, or `null`. */
+export function destroyedBy(kernel: Kernel, { case: of, entry }: EntryRef): Instant | null {
+  const row = kernel.one(
+    sql`SELECT x.at FROM ${COPIES_DESTROYED} x WHERE x.case_id = ${of} AND x.entry = ${entry} UNION SELECT d.at FROM ${DESTROYED} d JOIN ${STAMPS} s ON s.case_id = d.case_id AND s.edition = d.edition AND s.stamp = 'deleted' WHERE s.by_case = ${of} AND s.by_entry = ${entry}`,
+  );
+  return row === null ? null : (text(row, "at") as Instant);
+}
+
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 async function runOnce(kernel: Kernel): Promise<ConsumerRun> {
   const began = kernel.start.clock.now();
   const spent = (): boolean => kernel.start.clock.now() - began >= RUN_MILLISECONDS;
   const passed = new Set<string>();
-  let endedRows = false;
+  let endedRows = await destroyCopies(kernel);
   while (!spent()) {
     const owed = firstOwed(kernel, kernel.now(), passed);
     if (owed === null) break;
@@ -323,12 +422,15 @@ async function runOnce(kernel: Kernel): Promise<ConsumerRun> {
   return { endedRows };
 }
 
+const firstOf = (one: Instant | null, other: Instant | null): Instant | null =>
+  one === null || (other !== null && compareInstants(other, one) < 0) ? other : one;
+
 export function deletedEditions(kernel: Kernel): ConsumerSpec {
   return {
     name: "deleted-editions",
     phase: must(parsePhase(PHASE), "the consumer's phase"),
-    wake: () => nextDue(kernel),
-    due: () => nextDue(kernel),
+    wake: () => firstOf(nextDue(kernel), nextCopyDue(kernel)),
+    due: () => firstOf(nextDue(kernel), nextCopyDue(kernel)),
     run: () => runOnce(kernel),
     holdsItself: false,
   };

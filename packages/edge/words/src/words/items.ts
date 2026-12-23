@@ -354,6 +354,63 @@ export const ITEMS = {
       not_checked: "It has not been checked yet.",
     },
   },
+  docket_submission_waits: {
+    name: "Somebody sent something about a published case",
+    says: {
+      claimed_response_waits:
+        "Somebody who says the case is about them, or that they were given the same right, sent a response. It waits to be filed.",
+      submission_waits: "Somebody sent something about this case. It waits for a member to file it or discard it.",
+    },
+  },
+  docket_owes: {
+    name: "Something waits to be put on a case's docket",
+    says: {
+      response_owed: "A response waits to be listed.",
+      statement_owed: "Something the subject said in public elsewhere waits to be listed.",
+      edition_owed: "A newer edition was published, and the docket doesn't say yet what changed.",
+      disclosure_owed: "Something the case would have had to disclose waits to be listed.",
+      order_to_enter: "A court order waits to be entered.",
+      contradiction_found: "A contradiction was found since this case was signed, and has to be disclosed.",
+      late_disclosure: "Something else has come up since this case was signed, and has to be disclosed.",
+      listing_chosen: "A member chose this for the public docket. An owner lists it or declines.",
+    },
+  },
+  docket_placing_stopped: {
+    name: "An entry that was signed was not published",
+    says: {
+      sign_again: "This entry was not published. Prepare it again and sign it.",
+    },
+  },
+  docket_cited_passage: {
+    name: "A passage a published case quotes may have changed at its source",
+    says: {
+      changed: "A newer copy of the document holds this passage with other words.",
+      not_found: "A newer copy of the document no longer holds this passage.",
+      undetermined: "It can't be told whether a newer copy of the document still holds this passage.",
+      newer_copy: "Your team holds a newer copy of a document this case quotes. The published case stays as it is.",
+      by_comparison: "The two texts were compared.",
+    },
+  },
+  docket_still_published: {
+    name: "Something removed elsewhere is still published",
+    says: {
+      unlawful_still_published:
+        "Something this case or its docket carries was removed elsewhere because it is unlawful to hold.",
+      ordered_still_published:
+        "Something this case or its docket carries was removed elsewhere because a court ordered it.",
+      demanded_still_published:
+        "Something this case or its docket carries was removed from your team's record on a lawful demand. It may stay published.",
+    },
+  },
+  docket_still_held: {
+    name: "Something deleted from what is published is still held here",
+    says: {
+      unlawful_still_held:
+        "A file of this document was deleted from what your team has published because it is unlawful to hold. The document is still in your team's record.",
+      ordered_still_held:
+        "A file of this document was deleted from what your team has published because a court ordered it. The document is still in your team's record.",
+    },
+  },
   standing_found: {
     name: "Your question turned something up",
     says: {
@@ -411,6 +468,76 @@ export const ITEMS = {
       not_appeared: "Nothing in the record shows that it came.",
       counted_after: "The days were counted from what came before it.",
       counted_to_the_day: "It was due on a set day.",
+    },
+  },
+  bringing_ended: {
+    name: "A case you asked for",
+    says: {
+      all_recreated: "The case is in, and every finding recreated.",
+      some_in_part: "The case is in. Some findings recreated only in part.",
+      some_did_not: "The case is in. Some findings did not recreate.",
+      files_added: "What this edition lacked was added, and it was checked again.",
+      waits_for_member: "This case waits for you: Civicsmith hasn't yet seen which browser you use.",
+      nothing_brought: "The case could not be brought in. It says why.",
+      in_our_name: "This case bears your team's name, and your team's Civicsmith published no such case.",
+    },
+  },
+  bringing_paused: {
+    name: "A case being brought in waits for somebody",
+    says: {
+      bringing_paused: "The member it was being brought in for has left. It goes on once another member takes it over.",
+    },
+  },
+  docket_entry: {
+    name: "New on a docket you watch",
+    says: {
+      entry_response: "A response is on the docket.",
+      entry_statement: "Something the subject said elsewhere is on the docket.",
+      entry_reaction: "A reaction is on the docket.",
+      entry_receipt: "A receipt is on the docket.",
+      entry_new_edition: "The publisher says that there is a new edition.",
+      entry_disclosure: "The publisher put a disclosure on the docket.",
+      entry_outcome: "The publisher put an outcome on the docket.",
+      entry_withdrawal: "The publisher says that the case is withdrawn, or some of its editions.",
+      entry_deletion: "The publisher says that it deleted an edition.",
+      entry_copy_deletion: "The publisher says that it deleted the copy an entry of the docket carried.",
+      entry_standing_granted: "The publisher gave somebody the right to have their responses listed.",
+      entry_standing_withdrawn: "The publisher ended somebody's right to have their responses listed.",
+      entry_take_back: "The publisher took back an entry of the docket.",
+      entry_court_order: "The publisher put a court order on the docket.",
+      entry_refused: "An entry is on the docket that can't be taken for the publisher's. It says why.",
+      entry_withheld: "An entry is on the docket that a court order withholds.",
+      entries_there_already: "These entries were on the docket when you began to watch it.",
+    },
+  },
+  acceptance_raised: {
+    name: "Something your team accepted has changed",
+    says: {
+      newer_edition: "Its publisher has a newer edition. Keep the acceptance, or withdraw it.",
+      withdrawn_by_publisher: "Its publisher withdrew it. Keep the acceptance, or withdraw it.",
+      deleted_by_publisher:
+        "Its publisher deleted it, because a court ordered that or its material is unlawful to hold. Keep the acceptance, or withdraw it.",
+      key_not_listed: "Its docket says that it has changed, signed with a key the publisher's page does not list.",
+      no_longer_recreates:
+        "A finding your team accepted did not recreate in a later check, so the acceptance is suspended.",
+      gap_not_stated:
+        "A later check found a gap in it that nobody has spoken to. Say what follows from it, or withdraw the acceptance.",
+    },
+  },
+  docket_watch_paused: {
+    name: "The watch of a docket waits for somebody",
+    says: {
+      watch_paused: "Every member who watched this docket has left. It is read again once another member watches it.",
+    },
+  },
+  docket_unread: {
+    name: "A docket you watch can't be read",
+    says: {
+      docket_unread: "The publisher's site can't be reached, so it can't be told whether anything has changed there.",
+      address_gone: "The publisher's site has no such case at this address. It may have moved.",
+      page_not_read: "What came from this address is not this docket, or can't be read here.",
+      docket_shorter: "The docket lacks entries that were read there before.",
+      browser_unread: "Civicsmith hasn't yet seen which browser the member behind this watch uses.",
     },
   },
 } satisfies Readonly<Record<string, ItemKindWords>>;
