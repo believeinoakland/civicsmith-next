@@ -47,10 +47,18 @@ All 6, to close with this pull request: `n1j89jk48` `n3htz1f9s` `n9161tg9k` `nj0
 14. **A watch of a source cited and never captured has nothing to compare with,** so its first look gives the first version.
 15. **Rungs:** ratifying, pausing, resuming, setting a frequency and declining are reasoned; the rest reversible; looking now is an observation.
 
-## Questions
+## Questions, as settled
 
-- **`y830vm`, `fbs21p`** (for Bob only if the row below stands). `OWED.md` says, from an old handoff, that an administrator sets how often the team's own watch runs. The canon gives a frequency to a project's owner alone and an administrator nothing not listed; the contract refuses `no_project`, and that is what is built. *Recommend* striking the row.
-- **`9vk4q9`** (technical). The words a member writes here (titles, descriptions, reasons) can't be expunged: neither the contract nor the canon's entries for this package give an act for it, as `slice/guides` has. *Recommend* an item of the contract, with the ground and the hold as elsewhere.
+Neither is Bob's, so none was raised.
+
+- **An administrator setting how often the team's own watch runs: no.** `OWED.md` asked for it from an old handoff, "if its code can". The canon and his own words settle it: a frequency is set only by an owner of a project (`fbs21p`; his K1019), an administrator's powers are a closed list without it (`y830vm`), and item 340 (a) took "nobody can pace the team's own watch" as its tradeoff. The code refuses `no_project`, and the row is struck.
+- **Expunging the words a member writes here: owed, by this package.** The canon already asks it (`9vk4q9`, `00hq97`), so only the means was open. Decided: one act, for any member who contributes and may see the act, on the four grounds and under a litigation hold as `slice/guides`' `expungeGuideWords` has it, by `kernel/record`'s `expungeHistory` for the bundles. It changes the contract, which comes before code, so it is a row of `OWED.md` and not part of this pull request. *Tradeoff:* until it is built, such words can be replaced and never removed from the history.
+
+## What can now be relied on
+
+**`slice/following`:** `addressClosed`, asked before each fetch; the types `Found` (with `browser_stopped`), `Behind`, `WatchEnd`, `Frequency`, `PauseNow` and `NotRunning`, whose codes the code gives; `fetchingPause`. It offers what fills `registerAlsoWatched`, and the readers that the root joins with `watchedReader` and `standingBehind("watch")`. No two acts share a fetch, so a follow and a watch of one address each ask.
+
+**`slice/projects`:** `watchInvestigation`, given `null`, which may be repeated after a write cut short and never stops a watch a member asked for; `newsAfter`, once for each look that found something new, by a position the reader keeps, with no sight applied; `registerRestingSources` for what objectives rest on; `registerProjectStanding`, without whose answer no sweep and no watch for an investigation's sake runs.
 
 ## Left for others
 
@@ -88,3 +96,7 @@ After the blind verification (`s-operations-verify.md`), 23 December 2026. All 1
 *Left for `intake/capture`, with what is above:* `captureUnder` doesn't say when an archive took the copy it brought. So where one brings bytes already held by an earlier copy, the earlier copy's date is used, and a source that went back to that text since may go untold by the archive.
 
 *Questions for Bob:* none new.
+
+## Text for harvest map §6
+
+> **Standing intake, monitoring and sweeps, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-operations-port.md`, which holds every other point with its tradeoff). (a) *Nobody sets how often the team's own watch runs, an administrator included* (`fbs21p`, `y830vm`; Bob's K1019; item 340 (a)): daily for a list, weekly for the rest. *Tradeoff:* a busy page can't be watched closer without a project. (b) *A named request that asks once is asked for daily until its document is held.* *Tradeoff:* the site is asked more often than the member may expect. (c) *A failed look is tried after an hour, then a day, and each try counts,* so an archive is asked after about a day. *Tradeoff:* a short outage can bring an archive's copy. (d) *An archive's copy no newer than the version judged against tells nothing;* one whose date can't be told is flagged. *Tradeoff:* a needless flag at times. (e) *A sweep's run stops at its ceiling, and the rest waits for the next.* *Tradeoff:* a run may end after a few documents. (f) *A listing page that changed reads `undetermined`;* its links say what is new. (g) *With no zone stated, days are read in UTC.* (h) *Read by the session:* `9vk4q9` reaches the words members write on these acts; the act that expunges them is owed.
