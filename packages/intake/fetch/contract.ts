@@ -49,6 +49,7 @@ import {
   armAttestations as armAttestationsImpl,
   attestationsOf as attestationsOfImpl,
   forgetDocument as forgetDocumentImpl,
+  keepDocumentPlace as keepDocumentPlaceImpl,
   oweAttestations as oweAttestationsImpl,
   oweDayEndTimestamp as oweDayEndTimestampImpl,
   retryAttestations as retryAttestationsImpl,
@@ -249,8 +250,8 @@ export const startFetch: (
 
 // ---- addresses ----
 
-/** An address that may be fetched, judged by its text: https, or http, which is asked only where its site offers no
- *  https (`fetchAddress`), with no user name or password, and a host's name of two labels or more that is no number and
+/** An address that may be fetched, judged by its text: https or http, whichever it was given in saying nothing of how it
+ *  is asked (`fetchAddress`), with no user name or password, and a host's name of two labels or more that is no number and
  *  does not end in a name kept for private or special use: `localhost`, `local`, `internal`, `intranet`, `private`,
  *  `lan`, `home`, `home.arpa`, `corp`, `test`, `invalid` or `onion`. Its scheme and host are lower case, a dot that
  *  ends the host is dropped, so that one host has one name everywhere here, the `.` and `..` segments of its path are
@@ -309,7 +310,8 @@ export const readDriveAddress: (address: PublicAddress) => DriveAddress | null =
  *  whether it names that address, asked of the address itself and again of each address a redirect leads to; whether it
  *  only finishes what a member asked for in their own session, which a pause of unattended fetching does not stop; and
  *  whether that member directed the run to use their sign-in at that place. An address an assistant's run asks for is
- *  covered only where the run's owner found it word for word in what the system fetched during the run.
+ *  covered only where the run's owner found it word for word in what the system fetched during the run, or in a document
+ *  of the record that the run read and that is not confidential.
  *
  *  `covers` is asked of an address in both its schemes, and either answer will do, since which of the two a site offers
  *  says nothing of what the act named. Where the fetch is signed in, an address a redirect leads to is given without its
@@ -796,6 +798,9 @@ export type FetchRefusal =
          *  it tells it (`asksPassword` of `found/html-capture`, or `Rendered`), and signing in answers it alike. */
         readonly takesLogin: boolean;
         readonly until: Instant | null;
+        /** Whether the refusal came over an unprotected connection, as `Observed` has it, so that anyone on the way
+         *  could have made it in the source's name. */
+        readonly unprotected: boolean;
       }
     >
   | Refused<SourceFailed, { readonly reason: FailureReason; readonly status: number | null }>
@@ -874,9 +879,10 @@ export type FetchBounds = {
  *  the source set only where a browser would. A sign-in is used for the address the order names and on no other route,
  *  and where the source asks for one again no other sign-in is tried.
  *
- *  An http address is asked over https first, and over http only where its site offers no https: no connection could be
- *  made, or its certificate did not hold, or it leads back to http. Both are asked on one admission. So is one a redirect
- *  leads to. An https address is never asked over http. `Observed.unprotected` tells how it was reached.
+ *  An address, in whichever scheme it was given, is asked over https first, and over http only where its site offers no
+ *  https: no connection could be made, or its certificate did not hold, or it leads back to http. Both are asked on one
+ *  admission. So is one a redirect leads to. Drive's file and an archive's copy are asked over https alone, which their
+ *  hosts offer, and so is whatever is signed in to. `Observed.unprotected` tells how it was reached.
  *
  *  The act that directs a fetch is asked of the document's address, of each address its redirects lead to and of each
  *  other public route, and a route it does not cover is not tried. Of an archive's copy it is asked of the address the
@@ -977,8 +983,9 @@ export type PartServed = {
  *  as the page would ask, and is that signed-in act's. No other route is tried for a part.
  *
  *  A part that a page names over http is asked for over https alone where the page itself came over a protected
- *  connection, as a browser asks for it, or is signed in to; and where it did not, as `fetchAddress` asks for an http
- *  address, but that the page's own host, which offers no https, is not asked for it again.
+ *  connection, as a browser asks for it, or is signed in to; and where it did not, each part, in whichever scheme it is
+ *  named, is asked for as `fetchAddress` asks, but that one named over http at the page's own host and port, or at one
+ *  that led to it over http, is not asked for over https again.
  *
  *  The parts of a page an archive served are asked of that archive alone, as it held them nearest the page's own
  *  instant, and never of the publisher, whose parts of today are not that page's; a part it copied over `http` is
@@ -1052,10 +1059,12 @@ export type RenderEmpty = "render_empty";
  *  team's own, and is blocked otherwise, and what a page could send without being held so (a socket, a call to another
  *  browser, a page fetched ahead) it is kept from. The visit's admission covers the page and what it loads, and a host
  *  that is held is asked nothing. A page served over a protected connection is shown over one, with every part it names
- *  over http asked for over https, as a browser asks. Of any other page, each http address goes over https too unless
- *  its site offers none: the page's own host, and those that led to it over http, are known not to, and each other host
- *  is asked once, by a request with no browser, before the first of its parts. Loads are handed over one at a time, none after the answer, and
- *  never kept here. The document's bound is `found/runtime-limits`' for a rendered page.
+ *  over http asked for over https, as a browser asks. Of any other page, each address goes over https too unless its
+ *  site offers none: the page's own host and port, and those that led to it over http, are known not to for what is
+ *  named over http; and each other that the page names over http or moves itself to, and those same ones for what is
+ *  named over https, is asked once, by a request with no browser, before the first of its parts. A part named over https
+ *  at any other host is asked for so, as a browser asks. Loads are handed over one at a time, none after the answer,
+ *  and never kept here. The document's bound is `found/runtime-limits`' for a rendered page.
  *
  *  A page that moves itself to another address, by its code or its markup, is held to all that a redirect is: the act
  *  is asked of the address first, and one it does not cover is not followed and refuses the render, as
@@ -1757,10 +1766,27 @@ export const oweDayEndTimestamp: (
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
 export const armAttestations: (fetching: Fetching) => Promise<Instant | null> = armAttestationsImpl;
 
+/** A sign-in a document came through: a member's, at a place; or every one another document came through, such as the
+ *  page it is a part of. */
+export type SignedInThrough =
+  { readonly member: Actor; readonly place: SourcePlace } | { readonly document: Id<string> };
+
+/** Takes fetch's handle, the open transaction, which it joins, a document and a sign-in it came through beside the one
+ *  its arrival stated to `oweAttestations`, as where a page's parts are finished at another place than the page was
+ *  fetched at; and keeps it with the document, so that its expunging forgets that place too (`forgetDocument`). One
+ *  kept already is kept once. To name a site that is no host is a defect and throws. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+export const keepDocumentPlace: (
+  fetching: Fetching,
+  tx: Transaction,
+  document: Id<string>,
+  through: SignedInThrough,
+) => void = keepDocumentPlaceImpl;
+
 /** Takes fetch's handle, the open transaction of the package that expunges a document, which it joins, and the
  *  document, and removes everything held here of its captures: what is owed, every asking and token, the team's
- *  receipts, and the archives' index rows that would leave with it. A key the team signed with stays. Where it was
- *  captured signed in, what is remembered for that member at that place goes too, since the source may keep the
+ *  receipts, and the archives' index rows that would leave with it. A key the team signed with stays. Where it came
+ *  signed in, what is remembered for the member at each place it came through goes too, since the source may keep the
  *  document's words there and nobody else could open it to look: it is used no more from the commit on, and the
  *  consumer destroys it (`armAttestations`). The member signs in there again. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
