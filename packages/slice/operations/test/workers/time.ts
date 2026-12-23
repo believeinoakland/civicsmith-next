@@ -57,9 +57,10 @@ counted(ReadableStreamDefaultReader.prototype, "read");
 counted(WritableStreamDefaultWriter.prototype, "write", "close");
 counted(Object.getPrototypeOf(crypto.subtle) as object, "digest", "encrypt", "decrypt", "deriveKey", "importKey");
 
-/** A bucket whose answers take none of the cases' time. */
-export const timeless = <T extends object>(bucket: T): T =>
-  new Proxy(bucket, {
+/** An object of the platform's whose answers take none of the cases' time: a bucket, and each file it gives, whose bytes
+ *  are read by an answer of their own. */
+export const timeless = <T extends object>(from: T): T =>
+  new Proxy(from, {
     get: (target, name) => {
       const held = Reflect.get(target, name) as unknown;
       if (typeof held !== "function") return held;
@@ -68,9 +69,13 @@ export const timeless = <T extends object>(bucket: T): T =>
         if (!(answer instanceof Promise)) return answer;
         waiting += 1;
         waits += 1;
-        return answer.finally(() => {
-          waiting -= 1;
-        });
+        return answer
+          .then((got: unknown) =>
+            typeof got === "object" && got !== null && "arrayBuffer" in got ? timeless(got) : got,
+          )
+          .finally(() => {
+            waiting -= 1;
+          });
       };
     },
   });
