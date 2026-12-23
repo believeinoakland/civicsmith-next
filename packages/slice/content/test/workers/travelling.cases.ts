@@ -61,7 +61,7 @@ export const Cases = casesObject({
     const document = await w.read(taken);
     const before = await w.done("ann", photoMarks, { document });
     assert.deepEqual([before.checked, before.marks, before.copy], ["unchecked", [], { is: "unmarked" }]);
-    assert.deepEqual(await travels(w, document), { as: "unchecked" });
+    assert.deepEqual(await travels(w, document), { as: "unchecked", is: "photo" });
     await mark(w, "ann", document, [face([0, 0, 10, 20])]);
     const both = await mark(w, "bo", document, [
       face([30, 0, 99, 20], { shows: "staff", reason: "an undercover job" }),
@@ -180,7 +180,7 @@ export const Cases = casesObject({
     });
     assert.equal(!range.ok && range.code, "range_malformed");
     const photoed = await w.fetched("ann", "chart.png", await photo(9, 9), "image/png");
-    assert.deepEqual(await travels(w, photoed), { as: "unchecked" });
+    assert.deepEqual(await travels(w, photoed), { as: "unchecked", is: "photo" });
     const waiting = await w.bring("ann", "Not scanned.");
     assert.deepEqual(await travels(w, waiting), { as: "held", heldFrom: "awaiting_scan" });
     const seen = await w.done("ann", recordObservation, {
@@ -193,7 +193,7 @@ export const Cases = casesObject({
       draft: null,
     });
     assert.deepEqual(await travels(w, seen.observation), { as: "whole", is: "observation" });
-    assert.deepEqual(await carry(w.contents, ctx, [id("INFO-none"), id(fetched)]), [
+    assert.deepEqual(await carry(w.contents, ctx, [id("INFO-none"), id(fetched)], () => []), [
       null,
       { as: "whole", is: "document", container: null },
     ]);
@@ -202,6 +202,7 @@ export const Cases = casesObject({
         w.contents,
         ctx,
         Array.from({ length: 201 }, () => id(plain)),
+        () => [],
       ),
     );
   },
@@ -428,7 +429,7 @@ export const Cases = casesObject({
       await pictureOf(w.contents, ctx, document, place),
     ])
       assert.equal(!answer.ok && answer.code, "nothing_captured");
-    assert.deepEqual(await carry(w.contents, ctx, [document]), [null]);
+    assert.deepEqual(await carry(w.contents, ctx, [document], () => []), [null]);
   },
   "a copy and a picture are said to be out of reach while the files are": async (state, env) => {
     const w = await world(state, env);

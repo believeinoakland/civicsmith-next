@@ -311,4 +311,5 @@ export const withdrawMark: typeof C.withdrawMark = authoredOp({
   on: MARK_KIND,
   args: { mark: text, reason: text },
 });
+export const originalShown: typeof C.originalShown = lookOp({ name: "original_shown", args: { document: text } });
 export const howItTravels: typeof C.howItTravels = lookOp({ name: "how_it_travels", args: { document: text } });

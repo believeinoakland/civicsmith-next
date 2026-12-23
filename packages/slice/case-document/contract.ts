@@ -67,6 +67,7 @@ import {
 import { CHECKS as CHECKSImpl, checkCaseDocument as checkCaseDocumentImpl } from "./src/checks.ts";
 import { EDITION_SECTIONS as EDITION_SECTIONSImpl } from "./src/content.ts";
 import {
+  COVERED_MARK as COVERED_MARKImpl,
   lensFingerprint as lensFingerprintImpl,
   pixelsDigest as pixelsDigestImpl,
   sealedFingerprint as sealedFingerprintImpl,
@@ -770,6 +771,10 @@ export type Travels =
       readonly howToRead: string;
     }
   | { readonly as: "register_extract"; readonly rows: readonly RegisterExtract[] };
+
+/** What stands in a covered copy, and in its text, where something is covered: of one length, whatever stood there. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+export const COVERED_MARK: "█████" = COVERED_MARKImpl;
 
 /** The secret a team keeps for one document, 64 lower-case hexadecimal characters drawn at random, by which its original's
  *  fingerprint is sealed. No case holds one. */

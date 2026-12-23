@@ -15,6 +15,8 @@ export function lensFingerprint(
   return sha256(canonicalJson(effective));
 }
 
+export const COVERED_MARK = "█████";
+
 const ORIGINAL = "civicsmith-original/1";
 
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
