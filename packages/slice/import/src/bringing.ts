@@ -23,6 +23,8 @@ import { type Edition, editionOf } from "./editions.ts";
 import {
   digestOf,
   FilesDown,
+  mayDrop,
+  nowNamed,
   type Put,
   piecedFile,
   putStream,
@@ -31,7 +33,7 @@ import {
   Trouble,
   wholeFile,
 } from "./files.ts";
-import { addFiles, keepEdition, keepSaid, NOT_SENT, type PageSaid, queueCheck } from "./keeping.ts";
+import { addFiles, keepEdition, keepSaid, NOT_SENT, type PageSaid, queueCheck, REMOVED } from "./keeping.ts";
 import { betterKeys, keepKeys, keysOf, keysOn, signerOf } from "./keys.ts";
 import { DAY_MS, RETRY_MS, RUN_MS, RUN_PIECES, TRIES } from "./limits.ts";
 import { givenFiles, manifestOf, openGiven } from "./opening.ts";
@@ -58,13 +60,15 @@ const askingOf = ({ state, ctx, held }: At): Asking => ({ state, ctx, act: held.
 const hasTime = ({ state, until }: At): boolean => state.now() < until;
 
 /** Writes what a step came to, where the bringing in still stands at that step; nothing where a member stopped it or
- *  took it up meanwhile. */
+ *  took it up meanwhile. `put` are the files that what is written names. */
 // canon:rmtktn — The consequences of a change are written before the record of the change
-function settle({ state, ctx, held }: At, work: (tx: Transaction) => void): void {
+function settle({ state, ctx, held }: At, work: (tx: Transaction) => void, put: readonly string[] = []): void {
   state.write(ctx, (tx) => {
     const now = bringingHeld(state, held.id);
-    if (now === null || now.state !== "coming" || now.step !== held.step || now.member !== held.member) return;
-    work(tx);
+    const isStanding = now?.state === "coming" && now.step === held.step && now.member === held.member;
+    if (isStanding) work(tx);
+    else mayDrop(state, tx, put);
+    nowNamed(tx, put);
   });
 }
 const failed = (at: At, why: BringingFailure): void => settle(at, (tx) => fail(at.state, tx, at.held.id, { why }));
@@ -136,31 +140,39 @@ async function takePage(at: At): Promise<void> {
     withheld: edition.standing.withheld.map(({ part, by }) => ({ part, by })),
     archives: caseFile.archives.state === "written" ? caseFile.archives.parts : [],
   };
+  // A text this copy can't read is refused before any more of the case is fetched.
   const document = readCaseDocument(edition.document.text);
-  if (document.ok) {
-    const misplaced = await placedEarly(at, {
-      team: document.value.team.slug,
-      case: askedCase,
-      number: edition.edition,
-      document: edition.sha256,
-      manifest: caseFile.manifest,
-      read: null,
-    });
-    if (misplaced) return;
+  if (!document.ok) {
+    const opening = notReadable(document);
+    return settle(at, (tx) => fail(state, tx, held.id, { why: opening.code }, opening));
   }
+  const { slug } = document.value.team;
+  const coming: Coming = {
+    team: slug,
+    case: askedCase,
+    number: edition.edition,
+    document: edition.sha256,
+    manifest: caseFile.manifest,
+    read: null,
+  };
+  if (placedEarly(at, coming)) return;
   const put = await putStream(state, edition.sha256, one(text));
   if (put.put !== "held") return notPut(at, put, () => failed(at, "public_page_malformed"));
-  settle(at, (tx) => {
-    runIn(
-      tx,
-      sql`UPDATE ${BRINGING} SET page = ${written(facts)}, manifest = ${caseFile.manifest}, team = ${document.ok ? document.value.team.slug : null}, case_id = ${askedCase}, number = ${edition.edition} WHERE bringing = ${held.id}`,
-    );
-    runIn(
-      tx,
-      sql`INSERT OR REPLACE INTO ${COMING} (bringing, n, path, sha, bytes, part, listed, held, held_bytes, crc, got) VALUES (${held.id}, 0, ${DOCUMENT_PATH}, ${edition.sha256}, ${text.length}, 1, 1, ${edition.sha256}, ${put.bytes}, ${put.crc}, ${copy.value})`,
-    );
-    goOn(state, tx, held.id, "keys");
-  });
+  settle(
+    at,
+    (tx) => {
+      runIn(
+        tx,
+        sql`UPDATE ${BRINGING} SET page = ${written(facts)}, manifest = ${caseFile.manifest}, team = ${slug}, case_id = ${askedCase}, number = ${edition.edition} WHERE bringing = ${held.id}`,
+      );
+      runIn(
+        tx,
+        sql`INSERT OR REPLACE INTO ${COMING} (bringing, n, path, sha, bytes, part, listed, held, held_bytes, crc, got) VALUES (${held.id}, 0, ${DOCUMENT_PATH}, ${edition.sha256}, ${text.length}, 1, 1, ${edition.sha256}, ${put.bytes}, ${put.crc}, ${copy.value})`,
+      );
+      goOn(state, tx, held.id, "keys");
+    },
+    [edition.sha256],
+  );
 }
 const saidOn = ({ identity, matterStake, editions }: CasePage, address: string, at: string): PageSaid => ({
   identity,
@@ -180,7 +192,7 @@ function notPut(at: At, put: Exclude<Put, { readonly put: "held" }>, differs: ()
 
 /** Ends a bringing in as soon as it is known that its edition can be kept nowhere, or is held whole. */
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
-async function placedEarly(at: At, coming: Coming): Promise<boolean> {
+function placedEarly(at: At, coming: Coming): boolean {
   const { state, held } = at;
   const placed = placeOf(state, coming, held.into, held.again);
   const { team, number } = coming;
@@ -210,10 +222,10 @@ function endHeld({ state, held }: At, tx: Transaction, edition: Edition): void {
     sql`UPDATE ${BRINGING} SET state = 'done', held = 'already', edition = ${edition.id}, waits = NULL, due = NULL, touched = ${state.now()} WHERE bringing = ${held.id}`,
   );
 }
-/** Whether any file an edition lists is not here, or came altered. */
+/** Whether any file an edition lists is not here, or came altered, but for what was expunged from here. */
 export const lacksAny = (state: ImportState, edition: Edition): boolean =>
   state.has(
-    sql`SELECT 1 AS lacks FROM ${FILE} f LEFT JOIN ${HELD} h ON h.edition = f.edition AND h.path = f.path WHERE f.edition = ${edition.id} AND (h.sha IS NULL OR h.sha <> f.sha) LIMIT 1`,
+    sql`SELECT 1 AS lacks FROM ${FILE} f LEFT JOIN ${HELD} h ON h.edition = f.edition AND h.path = f.path WHERE f.edition = ${edition.id} AND (h.sha IS NULL OR h.sha <> f.sha) AND coalesce(f.cause, '') <> ${REMOVED} LIMIT 1`,
   );
 
 // ---- the publisher's keys ----
@@ -228,6 +240,9 @@ async function takeKeys(at: At): Promise<void> {
   const copy = copyOf(held.publisher);
   if (!copy.ok) return next(at, then);
   const came = await askPage(askingOf(at), copy.value, { at: "team" });
+  // A new check is not held up by its member: it goes by the keys read before.
+  const isMembers = "nothing" in came && ["member_gone", "browser_unread"].includes(came.nothing.waits?.for ?? "");
+  if (isMembers && held.what === "check") return next(at, then);
   if ("nothing" in came) return without(at, came.nothing, () => next(at, then));
   if ("unread" in came) return next(at, then);
   const read = keysOn(came.page, copy.value, held.givenBy ?? "case", came.at);
@@ -278,17 +293,21 @@ async function takeManifest(at: At): Promise<void> {
   if (manifest.document !== page.document) return failed(at, "document_altered");
   const put = await putStream(state, sha, one(bytes));
   if (put.put !== "held") return notPut(at, put, () => failed(at, "public_page_other"));
-  settle(at, (tx) => {
-    listFiles(state, tx, held, manifest, (path) => withheldFrom(path, page.withheld, manifest.edition));
-    const isWhole = page.archives.length > 0 && page.archives.length === manifest.parts.length;
-    if (isWhole)
-      for (const [part, archive] of page.archives.entries())
-        runIn(
-          tx,
-          sql`INSERT INTO ${GIVEN} (bringing, file, name, bytes, pieces, part, state, sha) VALUES (${held.id}, ${part + 1}, NULL, ${archive.bytes}, 0, ${part + 1}, 'coming', ${archive.sha256})`,
-        );
-    goOn(state, tx, held.id, isWhole ? "archives" : "files");
-  });
+  settle(
+    at,
+    (tx) => {
+      listFiles(state, tx, held, manifest, (path) => withheldFrom(path, page.withheld, manifest.edition));
+      const isWhole = page.archives.length > 0 && page.archives.length === manifest.parts.length;
+      if (isWhole)
+        for (const [part, archive] of page.archives.entries())
+          runIn(
+            tx,
+            sql`INSERT INTO ${GIVEN} (bringing, file, name, bytes, pieces, part, state, sha) VALUES (${held.id}, ${part + 1}, NULL, ${archive.bytes}, 0, ${part + 1}, 'coming', ${archive.sha256})`,
+          );
+      goOn(state, tx, held.id, isWhole ? "archives" : "files");
+    },
+    [sha],
+  );
 }
 async function gathered(chunks: AsyncIterable<Uint8Array>): Promise<Uint8Array> {
   const parts: Uint8Array[] = [];
@@ -311,7 +330,8 @@ function addedTo(state: ImportState, held: Held, manifest: Manifest, sha: Sha256
   return placed.place === "held" ? placed.edition : null;
 }
 /** Lists the files wanted: all the manifest names, or, for an edition held, those it lacks or has altered. One that an
- *  order withholds, or that is larger than is taken in, is asked for nowhere, and is said not to have come. */
+ *  order withholds, or that is larger than is taken in, is asked for nowhere, and is said not to have come; and what was
+ *  expunged from here is not fetched again, but taken only where a member gives it. */
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 function listFiles(
   state: ImportState,
@@ -326,7 +346,7 @@ function listFiles(
       ? []
       : runIn(
           tx,
-          sql`SELECT f.path FROM ${FILE} f JOIN ${HELD} h ON h.edition = f.edition AND h.path = f.path WHERE f.edition = ${edition.id} AND h.sha = f.sha`,
+          sql`SELECT f.path FROM ${FILE} f LEFT JOIN ${HELD} h ON h.edition = f.edition AND h.path = f.path WHERE f.edition = ${edition.id} AND (h.sha = f.sha OR (f.cause = ${REMOVED} AND ${held.address} IS NOT NULL))`,
         ).map((row) => String(row.path)),
   );
   let bytes = 0;
@@ -370,13 +390,17 @@ async function takeArchives(at: At): Promise<void> {
   const [file, bytes, sha] = [Number(row.file), Number(row.bytes), String(row.sha) as Sha256Hex];
   const never = () => ended("never", null);
   const ended = (how: "whole" | "never", got: string | null) =>
-    settle(at, (tx) => {
-      runIn(
-        tx,
-        sql`UPDATE ${GIVEN} SET state = ${how}, got = ${got}, upload = NULL, etag = NULL WHERE bringing = ${held.id} AND file = ${file}`,
-      );
-      goOn(state, tx, held.id, "archives");
-    });
+    settle(
+      at,
+      (tx) => {
+        runIn(
+          tx,
+          sql`UPDATE ${GIVEN} SET state = ${how}, got = ${got}, upload = NULL, etag = NULL WHERE bringing = ${held.id} AND file = ${file}`,
+        );
+        goOn(state, tx, held.id, "archives");
+      },
+      how === "whole" ? [sha] : [],
+    );
   if (bytes > CAPTURE_LIMITS.archive) return never();
   const kept = row.upload === null ? null : parseFileUpload(json(row.upload));
   const upload = kept?.ok === true ? kept.value : null;
@@ -465,17 +489,21 @@ async function openSent(at: At): Promise<void> {
     manifest: manifestSha256,
     read: null,
   };
-  if (await placedEarly(at, coming)) return;
+  if (placedEarly(at, coming)) return;
   const put = await putStream(state, manifestSha256, one(utf8(writeManifest(manifest))));
   if (put.put !== "held") return notPut(at, put, () => failed(at, "manifest_malformed"));
-  settle(at, (tx) => {
-    runIn(
-      tx,
-      sql`UPDATE ${BRINGING} SET manifest = ${manifestSha256}, team = ${document.team.slug}, case_id = ${document.case}, number = ${document.edition}, publisher = coalesce(publisher, ${document.team.address}), given_by = coalesce(given_by, 'case') WHERE bringing = ${held.id}`,
-    );
-    listFiles(state, tx, { ...held, manifest: manifestSha256 }, manifest, () => null);
-    goOn(state, tx, held.id, "keys");
-  });
+  settle(
+    at,
+    (tx) => {
+      runIn(
+        tx,
+        sql`UPDATE ${BRINGING} SET manifest = ${manifestSha256}, team = ${document.team.slug}, case_id = ${document.case}, number = ${document.edition}, publisher = coalesce(publisher, ${document.team.address}), given_by = coalesce(given_by, 'case') WHERE bringing = ${held.id}`,
+      );
+      listFiles(state, tx, { ...held, manifest: manifestSha256 }, manifest, () => null);
+      goOn(state, tx, held.id, "keys");
+    },
+    [manifestSha256],
+  );
 }
 
 // ---- taking the case's files out of what came ----
@@ -510,15 +538,20 @@ async function unpack(at: At): Promise<void> {
     const isHeld = took?.put.put === "held" && (took.sha === sha || after !== "files");
     // What is nowhere in the archives of a case that is fetched is asked for by itself.
     const cause = isHeld || after === "files" ? null : NOT_SENT;
-    settle(at, (tx) => {
-      if (isHeld && took.put.put === "held")
-        runIn(
-          tx,
-          sql`UPDATE ${COMING} SET held = ${took.sha}, held_bytes = ${took.put.bytes}, crc = ${took.put.crc}, got = ${got} WHERE bringing = ${held.id} AND n = ${n}`,
-        );
-      else runIn(tx, sql`UPDATE ${COMING} SET cause = ${cause ?? ASK_ALONE} WHERE bringing = ${held.id} AND n = ${n}`);
-      runIn(tx, sql`UPDATE ${BRINGING} SET touched = ${state.now()} WHERE bringing = ${held.id}`);
-    });
+    settle(
+      at,
+      (tx) => {
+        if (isHeld && took.put.put === "held")
+          runIn(
+            tx,
+            sql`UPDATE ${COMING} SET held = ${took.sha}, held_bytes = ${took.put.bytes}, crc = ${took.put.crc}, got = ${got} WHERE bringing = ${held.id} AND n = ${n}`,
+          );
+        else
+          runIn(tx, sql`UPDATE ${COMING} SET cause = ${cause ?? ASK_ALONE} WHERE bringing = ${held.id} AND n = ${n}`);
+        runIn(tx, sql`UPDATE ${BRINGING} SET touched = ${state.now()} WHERE bringing = ${held.id}`);
+      },
+      took?.put.put === "held" ? [took.sha] : [],
+    );
     if (bringingHeld(state, held.id)?.state !== "coming") return;
     if (!hasTime(at)) return;
   }
@@ -595,13 +628,17 @@ async function takeFiles(at: At): Promise<void> {
   }
   if (put.put !== "held") return notPut(at, put, () => lacks("source_failed", false));
   const { bytes: length, crc } = put;
-  settle(at, (tx) => {
-    runIn(
-      tx,
-      sql`UPDATE ${COMING} SET held = ${sha}, held_bytes = ${length}, crc = ${crc}, got = ${came.came.observed.servedFrom}, cause = NULL WHERE bringing = ${held.id} AND n = ${n}`,
-    );
-    goOn(state, tx, held.id, "files");
-  });
+  settle(
+    at,
+    (tx) => {
+      runIn(
+        tx,
+        sql`UPDATE ${COMING} SET held = ${sha}, held_bytes = ${length}, crc = ${crc}, got = ${came.came.observed.servedFrom}, cause = NULL WHERE bringing = ${held.id} AND n = ${n}`,
+      );
+      goOn(state, tx, held.id, "files");
+    },
+    [sha],
+  );
 }
 
 // ---- keeping what came ----
@@ -765,9 +802,9 @@ export async function bringOn(state: ImportState, ctx: CallContext): Promise<{ r
   for (let i = 0; i < RUN_PIECES && state.now() < until; i += 1) {
     const due = dueNext(state);
     if (due === null) break;
-    const done = await state.claimed(`bring:${due.id}`, async () => {
+    const taken = await state.claimed(`bring:${due.id}`, async () => {
       const held = bringingHeld(state, due.id);
-      if (held === null || held.state !== "coming") return true;
+      if (held === null || held.state !== "coming") return;
       const at = { state, ctx, held, until };
       try {
         await STEPS[held.step](at);
@@ -775,9 +812,11 @@ export async function bringOn(state: ImportState, ctx: CallContext): Promise<{ r
         if (!(error instanceof FilesDown)) throw error;
         wait(at, "files_unavailable", null, false);
       }
-      return true;
     });
-    if (done === null) break;
+    if (taken !== null)
+      state.write(ctx, (tx) =>
+        runIn(tx, sql`UPDATE ${BRINGING} SET due = ${taken.heldUntil} WHERE bringing = ${due.id} AND state = 'coming'`),
+      );
     pieces += 1;
   }
   return { endedRows: pieces > 0 };

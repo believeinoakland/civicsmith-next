@@ -67,13 +67,16 @@ async function openOf(
   held: { readonly sha: Sha256Hex; readonly read: ReadRange; readonly bytes: number } | null,
 ): Promise<Opened> {
   const archives: GivenFile[] = [];
+  let only: Awaited<ReturnType<typeof openCaseFile>> | null = null;
   for (const one of files) {
     const alone = await openCaseFile([source(one.read, one.bytes)], []);
-    if (alone.ok || alone.code !== "not_a_case_file") archives.push(one);
+    if (!alone.ok && alone.code === "not_a_case_file") continue;
+    archives.push(one);
+    only = archives.length === 1 ? alone : null;
   }
   // Where none is an archive of a case, what each was found to be is told of them all.
   const parts = (archives.length === 0 ? files : archives).map(({ read, bytes }) => source(read, bytes));
-  const opened = await openCaseFile(parts, []);
+  const opened = only ?? (await openCaseFile(parts, []));
   if (opened.ok) return { ...opened, archives };
   if (opened.code !== "document_missing") return opened;
   const document = [...files, ...(held === null ? [] : [held])].find(({ sha }) => sha === opened.wanted);

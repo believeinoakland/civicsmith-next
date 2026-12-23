@@ -30,7 +30,7 @@ import {
   type What,
 } from "./bringings.ts";
 import { type Edition, editionAsked, editionsOf, importedOf, isChecking, refOf } from "./editions.ts";
-import { FilesDown, mayDrop, putPiece as putOne, putStream } from "./files.ts";
+import { FilesDown, nowNamed, putPiece as putOne, putStream } from "./files.ts";
 import { doneOn } from "./flags.ts";
 import { BRINGING_ID } from "./ids.ts";
 import { addFiles } from "./keeping.ts";
@@ -260,10 +260,7 @@ export async function putPieceRun(
     const key = sql`SELECT sha FROM ${GIVEN_PIECE} WHERE bringing = ${held.id} AND file = ${given.file} AND place = ${index}`;
     const before = state.row(key)?.sha;
     // The piece last kept may be given again: the same bytes change nothing, and others are not that piece.
-    if (before !== undefined && before !== sha) {
-      mayDrop(state, tx, [sha]);
-      return refuse("piece_malformed");
-    }
+    if (before !== undefined && before !== sha) return refuse("piece_malformed");
     if (before === undefined) {
       runIn(
         tx,
@@ -272,6 +269,7 @@ export async function putPieceRun(
       runIn(tx, sql`UPDATE ${GIVEN} SET pieces = ${index + 1} WHERE bringing = ${held.id} AND file = ${given.file}`);
       touch(state, tx, held.id);
     }
+    nowNamed(tx, [sha]);
     return accept({ ...given, piecesHeld: Math.max(given.piecesHeld, index + 1) });
   });
 }
@@ -368,6 +366,7 @@ export async function completeRun(
       tx,
       sql`UPDATE ${MATERIAL} SET document = ${document} WHERE edition = ${edition.id} AND sha = ${sha} AND document IS NULL AND (path IS NULL OR path IN (SELECT path FROM ${COMING} WHERE bringing = ${id}))`,
     );
+    nowNamed(tx, [sha]);
     dropBrought(state, tx, id);
     runIn(tx, sql`UPDATE ${BRINGING} SET state = 'checking' WHERE bringing = ${id}`);
     return accept(id);

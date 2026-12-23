@@ -239,8 +239,8 @@ export type Importing = Branded<object, "Importing">;
  *  holds on ops, the record, the scheduler and the catalog of items, bound with `IMPORT_ITEMS`; the handles of fetch,
  *  capture, file safety, provenance, operations, inquiry, bias and the published record; the readers of the contribute
  *  capability, of active members, and of a caller's and a member's place in a project; the reader of this team's own
- *  slug, by which a case in its name is known; and of the lawful demands its jurisdiction profiles list; the clock and
- *  the randomness. */
+ *  slug, by which a case in its name is known; of the lawful demands its jurisdiction profiles list; and of the name of
+ *  a bias statement's subject; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ImportStart = {
   readonly store: PackageStore;
@@ -263,9 +263,16 @@ export type ImportStart = {
   readonly joined: JoinedReader;
   readonly team: TeamReader;
   readonly demandKnown: KnownDemand;
+  readonly subjectNamed: SubjectNamer;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
+
+/** Answers the name of the subject of one of this team's bias statements, as a case prints the subjects of its own, or
+ *  `null` where the registry holds none that the call may see. Given by the composition root, from
+ *  `substrate/entities`: an id names an entity in one team's copy alone, so two teams' statements are matched by it. */
+// canon:y1wem8 — An importing team applies its own lens to an imported case
+export type SubjectNamer = (ctx: CallContext, subject: string) => string | null;
 
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
@@ -425,11 +432,12 @@ export type EditionSeen = Branded<string, "EditionSeen">;
 // ---- bringing a case in ----
 
 /** Where an edition goes that is not held yet: `beside`, the project that holds the case already, or a new one where
- *  none does; `apart`, a new one whatever is held; or into the one named. It goes beside only where it agrees with what
- *  is there: it is of the same team and case; no edition of its number is held there; and where the edition before it
- *  or after it is held, the later of the two states the earlier one's signed text; and both are shown to be of one
- *  publisher: the signature of each holds, and either one key signed both or each is `shown` (`PublisherShown`). So no
- *  copy of unknown making stands among a team's editions or bars one of them. */
+ *  none does; `apart`, a new one whatever is held, but for that very edition, which is then held already; or into the
+ *  one named. It goes beside only where it agrees with what is there: it is of the same team and case; no edition of
+ *  its number is held there; and where the edition before it or after it is held, the later of the two states the
+ *  earlier one's signed text; and both are shown to be of one publisher: the signature of each holds, and either one
+ *  key signed both or each is `shown` (`PublisherShown`). So no copy of unknown making stands among a team's editions
+ *  or bars one of them. */
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
 // canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
@@ -1077,8 +1085,9 @@ export const importedMaterials: Op<
 
 /** The edition's documents are filed, or being filed, already. */
 export type FiledAlready = "filed_already";
-/** Takes an edition not `shown` to be the named team's and a reason, and has its documents filed with capture all the
- *  same. Each says in its provenance that whose the edition is was not shown. Rung: reasoned. */
+/** Takes an edition not `shown` to be the named team's, or whose filing stopped as the member it was done for left, and
+ *  a reason, and has its documents filed with capture all the same, in the caller's name. Each says in its provenance
+ *  that whose the edition is was not shown. Rung: reasoned. */
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
 // canon:bdshj6 — A package from another team proves integrity, not authorship
 export const fileMaterials: Op<
@@ -1238,7 +1247,7 @@ export const takeOffStatement: Op<
 
 // ---- accepting ----
 
-/** An acceptance's id. */
+/** An acceptance's id: one for each act, shared by the findings it accepted. */
 export type AcceptanceId = Branded<string, "AcceptanceId">;
 /** What a member states of the gaps in what they accept, unchecked: which, by name, and in their words what follows
  *  from it. */
@@ -1840,13 +1849,14 @@ export const reruns: Op<
 // ---- removing what may not be held ----
 
 /** What of an imported case is expunged: an edition, whole; what a member wrote here: an acceptance's words, a flag's
- *  issue and the reason it was cleared with, or the reason of an applied statement, by its id; or what its publisher
- *  said beside its editions: an entry of its docket, by number, with every move drawn from it, or what its page says of
- *  itself. One document of the case is expunged where it is filed (`intake/capture`): from then on it is answered here as
- *  removed, and its file and its text are gone from here a moment after, by a consumer, since no commit spans that
- *  package's scope and this one's; where it was confidential and a litigation hold was placed in between, they wait for
- *  its release. The edition then lacks it and is checked again, which says so, and an acceptance given before stands,
- *  that gap being raised on it. One not filed goes with its edition. */
+ *  issue and the reason it was cleared with (the words of an acceptance are those of the act that gave it, and of those
+ *  that kept or withdrew it), or the reason of an applied statement, by its id; or what its publisher said beside its
+ *  editions: an entry of its docket, by number, with every move drawn from it, or what its page says of itself. One
+ *  document of the case is expunged where it is filed (`intake/capture`): from then on it is answered here as removed,
+ *  and its file and its text are gone from here a moment after, by a consumer, since no commit spans that package's
+ *  scope and this one's; where it was confidential and a litigation hold was placed in between, they wait for its
+ *  release. The edition then lacks it and is checked again, which says so, and an acceptance given before stands, that
+ *  gap being raised on it. One not filed goes with its edition. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export type ExpungedPlace =

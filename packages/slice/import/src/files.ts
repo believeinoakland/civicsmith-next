@@ -192,6 +192,10 @@ export async function digestOf(read: ReadRange, bytes: number): Promise<Sha256He
 
 // ---- removing ----
 
+/** Says that rows written in this transaction name files that were being put. */
+export function nowNamed(tx: Transaction, digests: Iterable<string>): void {
+  for (const sha of new Set(digests)) runIn(tx, sql`DELETE FROM ${PUTTING} WHERE sha = ${sha}`);
+}
 /** Asks for files to be removed if nothing names them. */
 export function mayDrop(state: ImportState, tx: Transaction, digests: Iterable<string>): void {
   for (const sha of new Set(digests))
@@ -209,26 +213,30 @@ const isNamed = (state: ImportState, sha: string): boolean =>
     sql`SELECT 1 AS named FROM ${PUTTING} WHERE sha = ${sha} AND until > ${state.now()}`,
   ].some((named) => state.has(named));
 
+/** Files that were put and never named, as where a run was stopped in between, are looked at once their mark is over. */
+function takeUnnamed(state: ImportState): boolean {
+  const rows = state.rows(sql`SELECT sha FROM ${PUTTING} WHERE until <= ${state.now()} LIMIT 100`);
+  if (rows.length === 0) return false;
+  const digests = rows.map((row) => String(row.sha));
+  state.write(null, (tx) => {
+    nowNamed(tx, digests);
+    mayDrop(state, tx, digests);
+  });
+  return true;
+}
 /** Removes one file that nothing names, answering whether there was one to look at. One the store can't remove now is
  *  tried again later. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 export async function dropOne(state: ImportState): Promise<boolean> {
+  if (takeUnnamed(state)) return true;
   const row = state.row(sql`SELECT sha FROM ${DROP} WHERE due <= ${state.now()} ORDER BY due LIMIT 1`);
   if (row === null) return false;
   const sha = String(row.sha) as Sha256Hex;
   const forget = () => state.write(null, (tx) => runIn(tx, sql`DELETE FROM ${DROP} WHERE sha = ${sha}`));
   if (isNamed(state, sha)) {
-    const until = state.row(sql`SELECT until FROM ${PUTTING} WHERE sha = ${sha}`)?.until;
-    if (until == null) {
-      forget();
-      return true;
-    }
-    // It may be named by nothing once what puts it ends.
-    state.write(null, (tx) => {
-      runIn(tx, sql`UPDATE ${DROP} SET due = ${Math.max(Number(until), state.now() + 1)} WHERE sha = ${sha}`);
-      runIn(tx, sql`DELETE FROM ${PUTTING} WHERE until <= ${state.now()}`);
-    });
+    // One that is being put is looked at again once that is over.
+    forget();
     return true;
   }
   state.write(null, (tx) => runIn(tx, sql`UPDATE ${DROP} SET going = ${state.now()} WHERE sha = ${sha}`));
@@ -241,7 +249,10 @@ export async function dropOne(state: ImportState): Promise<boolean> {
   return true;
 }
 /** When the next file is looked at, in milliseconds since the epoch. */
-export const dropDue = (state: ImportState): number | null => {
-  const due = state.row(sql`SELECT min(due) AS due FROM ${DROP}`)?.due;
-  return due == null ? null : Number(due);
-};
+export function dropDue(state: ImportState): number | null {
+  const dues = [
+    state.row(sql`SELECT min(due) AS due FROM ${DROP}`)?.due,
+    state.row(sql`SELECT min(until) AS due FROM ${PUTTING}`)?.due,
+  ].flatMap((due) => (due == null ? [] : [Number(due)]));
+  return dues.length === 0 ? null : Math.min(...dues);
+}

@@ -46,7 +46,7 @@ const none = (why: BringingFailure, more: Partial<Misplaced> = {}): Placed => ({
   ...more,
 });
 
-/** Where an edition goes, or why it goes nowhere. */
+/** Where an edition goes, or why it goes nowhere. Of one not read yet it says `new` where that can't be told. */
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
 export function placeOf(state: ImportState, coming: Coming, into: BringInto, isAgain: boolean): Placed {
   const { publication, team } = state.given;
@@ -70,6 +70,8 @@ export function placeOf(state: ImportState, coming: Coming, into: BringInto, isA
   const judged = among.map((one) => ({ one, against: disagreement(state, one, coming) }));
   const fits = judged.filter(({ against }) => against === null).map(({ one }) => one.id);
   const [first] = fits;
+  // What is not read yet may fit any project that it does not differ in already.
+  if (coming.read === null && first !== undefined) return { place: "new" };
   if (first !== undefined)
     return fits.length === 1 ? { place: "into", imported: first } : none("project_unsaid", { fits });
   const reasons = judged.flatMap(({ against }) => (against === null ? [] : [against]));

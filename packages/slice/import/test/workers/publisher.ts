@@ -26,6 +26,8 @@ type Edition = {
   archives: "being_written" | "written";
   withheld: Withholding[];
   deletedBy: EntryRef | null;
+  /** Whether an order withholds its text whole. */
+  isWithheld: boolean;
 };
 
 export class Publisher {
@@ -88,6 +90,7 @@ export class Publisher {
       archives: "written",
       withheld: [],
       deletedBy: null,
+      isWithheld: false,
       ...more,
     });
     return this.refresh();
@@ -109,7 +112,7 @@ export class Publisher {
       standing: this.#standing(one),
     }));
     for (const one of this.editions) {
-      const { pack, key, archives, deletedBy } = one;
+      const { pack, key, archives, deletedBy, isWithheld } = one;
       const { edition } = pack.document;
       const page = {
         at: "case",
@@ -123,7 +126,12 @@ export class Publisher {
           publishedAt: PUBLISHED,
           delivered: "by_signer",
           displayName: "Harbor Watch",
-          document: deletedBy === null ? { shown: "whole", text: pack.text } : { shown: "deleted", by: deletedBy },
+          document:
+            deletedBy !== null
+              ? { shown: "deleted", by: deletedBy }
+              : isWithheld
+                ? { shown: "withheld" }
+                : { shown: "whole", text: pack.text },
           links: [],
           standing: this.#standing(one),
         },

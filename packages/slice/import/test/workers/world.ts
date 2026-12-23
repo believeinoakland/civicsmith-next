@@ -40,7 +40,7 @@ import {
   startCredentials,
 } from "@civicsmith/kernel-credentials";
 import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
-import { type Id, type Instant, type Outcome, type TeamSlug } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type Outcome, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
 import {
   admitCaller,
@@ -121,7 +121,7 @@ import {
   startAnalysis,
 } from "@civicsmith/substrate-analysis";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
-import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
+import { ENTITIES_PACKAGE, entityOf, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import {
   MONEY_PACKAGE,
   MONEY_WORK_KINDS,
@@ -323,6 +323,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     hold: false as boolean | null,
     /** The projects nobody but their creator ever joined. */
     ownMatters: new Set<string>([MINE]),
+    /** Whether a request of import's to the bucket fails now. */
+    bucketDown: () => false,
     /** How a member stands in the projects they see, where that is not as one who joined. */
     positions: new Map<string, "uninvited" | "invited">(),
   };
@@ -927,7 +929,18 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   value(registerQuestionCheck(credentials.root, questionCheck(held)));
   value(registerPurposeWords(acquiring, purposeWordsReader(held)));
   value(registerCited(contents, citedReader(held)));
-  const importedFiles = value(openFiles(bucket, filesOf, "imported"));
+  // The bucket as import reaches it, which a case may have fail for a while.
+  const failing = new Proxy(bucket as object, {
+    get: (target, name) => {
+      const held: unknown = Reflect.get(target, name);
+      if (typeof held !== "function") return held;
+      return (...given: readonly unknown[]) => {
+        if (here.bucketDown()) throw new Error("the bucket is down");
+        return Reflect.apply(held, target, given);
+      };
+    },
+  });
+  const importedFiles = value(openFiles(failing, filesOf, "imported"));
   const start: ImportStart = {
     store: bound(IMPORT_PACKAGE),
     files: importedFiles,
@@ -953,6 +966,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       (SIGHTS[member]?.projects as readonly string[] | undefined)?.includes(project) ?? false,
     team: () => "oakland-team" as TeamSlug,
     demandKnown: (kind) => kind === "records_act_order",
+    subjectNamed: (ctx, subject) => {
+      const named = entityOf(entities, ctx, subject);
+      return named.ok ? named.value.label : null;
+    },
     clock,
     randomness,
     ...options.start,
@@ -975,7 +992,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     start,
     inquiries: held,
     importing,
-    importedFiles,
+    /** What the key of every imported file begins with. */
+    importedPrefix: fileKey(filesOf, "imported", sha256("")).slice(0, -64),
     accepted: acceptedFindings(importing),
     hosts,
     /** Every address asked for, in order. */

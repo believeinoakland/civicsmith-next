@@ -52,11 +52,11 @@ export async function checkOn(state: ImportState, ctx: CallContext): Promise<{ r
   while (state.now() < until) {
     const next = dueNext(state);
     if (next === null || next.due > state.now()) break;
-    const done = await state.claimed(`check:${next.edition}`, async () => {
-      await checkOne(state, ctx, next.edition, until);
-      return true;
-    });
-    if (done === null) break;
+    const taken = await state.claimed(`check:${next.edition}`, () => checkOne(state, ctx, next.edition, until));
+    if (taken !== null)
+      state.write(ctx, (tx) =>
+        runIn(tx, sql`UPDATE ${CHECKING} SET due = ${taken.heldUntil} WHERE edition = ${next.edition}`),
+      );
     isAny = true;
   }
   return { endedRows: isAny };

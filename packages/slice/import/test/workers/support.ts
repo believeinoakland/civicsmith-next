@@ -11,11 +11,14 @@ import {
 import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
 import { type Answer, type CallContext, call, type Nature, type Op, serve } from "@civicsmith/kernel-ops";
+import { auditPage } from "@civicsmith/kernel-record";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { adoptBiasSet, createBiasSet, moveBiasSet } from "@civicsmith/slice-bias";
 import { citeLeg, openQuestion, withdrawLeg } from "@civicsmith/slice-inquiry";
+import { createEntity } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
+import { MINUTE } from "./time.ts";
 import { type CallerName, id, type Options, value, world as wire } from "./world.ts";
 
 export * from "./case.ts";
@@ -73,6 +76,21 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     const report = await fire(w.scheduler);
     assert.deepEqual(report.threw, [], "a consumer threw");
   }
+  /** Runs one firing, whatever stops in it. */
+  const fireAnyhow = () => fire(w.scheduler);
+  /** Has import forget all that no export carries, as in a copy put back, and the check of one edition. */
+  function forgets({ imported, edition }: C.ImportedRef): void {
+    const tables = state.storage.sql
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%slice_import%'")
+      .toArray()
+      .map(({ name }) => String(name));
+    const held = (name: string) => tables.find((table) => table.endsWith(`__${name}`)) ?? assert.fail(name);
+    for (const { name, exportClass } of C.IMPORT_PACKAGE.tables)
+      if (exportClass === "never") state.storage.sql.exec(`DELETE FROM "${held(name)}"`);
+    const id = `(SELECT edition FROM "${held("edition")}" WHERE imported = ? AND number = ?)`;
+    for (const name of ["checked", "finding_checked"])
+      state.storage.sql.exec(`DELETE FROM "${held(name)}" WHERE edition = ${id}`, imported, edition);
+  }
   /** Runs what is due, firing after firing, until nothing is due any more or the clock would have to move. */
   async function settle(firings = 200): Promise<void> {
     for (let i = 0; i < firings; i += 1) {
@@ -125,7 +143,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       ...given,
     });
     await settle();
-    return bringing(asked.bringing);
+    // A host is asked no faster than its pace, which lets a case of many files come in over some minutes.
+    for (let i = 0; i < 20; i += 1) {
+      const now = await bringing(asked.bringing);
+      if (now.state !== "coming" || now.waits?.why !== "host_pace") return now;
+      await pass(MINUTE);
+    }
+    assert.fail("the host's pace never lets it end");
   }
   async function bringing(named: string): Promise<C.Bringing> {
     const { items } = await done("ann", C.bringings, { after: null, limit: 200 });
@@ -138,6 +162,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     publisher: string | null = null,
     who: CallerName = "ann",
   ): Promise<C.Bringing> {
+    // The host the case gives answers, though it may serve no team's page.
+    w.hosts.add("harbor.example.org");
     const { bringing: named } = await done(who, C.openBringing, { what, publisher });
     for (const [i, bytes] of files.entries()) {
       const { file } = await done(who, C.addFile, { bringing: named, name: `file ${i}`, bytes: bytes.length });
@@ -170,6 +196,19 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const history = async (at: C.ImportedRef, who: CallerName = "ann") =>
     (await done(who, C.importHistory, { imported: at.imported, after: null, limit: 200 })).items;
   const changes = () => C.importChangesAfter(w.importing, null, 500).items;
+  /** The digests of the imported files the store holds. */
+  async function filesHeld(): Promise<readonly string[]> {
+    const { objects } = await env.FILES.list({ prefix: w.importedPrefix });
+    return objects.map(({ key }) => key.slice(w.importedPrefix.length));
+  }
+  /** Has the record's audit go over every question, and asserts that it finds nothing wrong with one. */
+  async function audit(): Promise<void> {
+    const page = await auditPage(w.recordKernel, await as("scheduler"), async () => true, [], 0, 100);
+    assert.deepEqual(
+      page.findings.filter((one) => String(one.bundle).startsWith("INQ-")),
+      [],
+    );
+  }
   /** What import puts before a member now. */
   async function items(who: CallerName = "ann"): Promise<readonly ReadItem[]> {
     const { producers } = value(await readItems(itemReader(w.catalog), await as(who), 200, new Promise(() => {})));
@@ -209,23 +248,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     return made.question;
   }
   /** Rests a question on an imported finding. */
-  const rest = (on: string, ref: C.ImportedFindingRef, who: CallerName = "ann") =>
-    done(who, citeLeg, {
-      question: on,
-      rests: ref,
-      role: "supports",
-      stated: null,
-      hunch: false,
-      ground: null,
-      note: null,
-      drafted: null,
-      limited: false,
-    } as never);
+  const rest = (on: string, ref: C.ImportedFindingRef, who: CallerName = "ann") => done(who, citeLeg, citing(on, ref));
   const unrest = (on: string, leg: string) =>
     done("ann", withdrawLeg, { question: on, leg, reason: "No longer." } as never);
 
   /** A statement of the team's own lens, or a project's, in force. */
-  async function declares(text: string, subject: string, project: string | null = null): Promise<void> {
+  async function declares(text: string, named: string, project: string | null = null): Promise<void> {
+    const { entity: subject } = await done("ann", createEntity, { kind: "office", label: named, aliases: [] });
     const statement = {
       id: null,
       kind: "scrutiny",
@@ -259,6 +288,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     refused,
     atDoor,
     fired,
+    fireAnyhow,
+    forgets,
     settle,
     pass,
     upload,
@@ -271,6 +302,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     materials,
     history,
     changes,
+    filesHeld,
+    audit,
     items,
     said,
     accepts,
@@ -282,6 +315,17 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 }
 
 // ---- arguments ----
+
+export const citing = (question: string, rests: C.ImportedFindingRef): ArgsOf<typeof citeLeg> => ({
+  question,
+  rests: { target: rests as unknown as JsonValue },
+  role: "supports",
+  stated: { capture: null, connection: null },
+  hunch: false,
+  note: null,
+  drafted: null,
+  limited: false,
+});
 
 export const stated = (bytes: Uint8Array, given: Partial<FileStated> = {}): FileStated => ({
   sha256: sha256(bytes),

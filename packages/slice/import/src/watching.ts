@@ -273,10 +273,7 @@ export async function readDockets(state: ImportState, ctx: CallContext): Promise
         sql`INSERT INTO ${DOCKET} (imported, due) VALUES (${imported.id}, ${state.now() + RETRY_MS}) ON CONFLICT (imported) DO UPDATE SET due = excluded.due`,
       ),
     );
-    const done = await state.claimed(`docket:${imported.id}`, () =>
-      readDocket({ state, ctx, act: watch.id }, imported, watch),
-    );
-    if (done === null) break;
+    await state.claimed(`docket:${imported.id}`, () => readDocket({ state, ctx, act: watch.id }, imported, watch));
     isAny = true;
   }
   return { endedRows: isAny };

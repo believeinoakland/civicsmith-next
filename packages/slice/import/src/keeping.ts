@@ -92,7 +92,9 @@ export function keepEdition(
   if (held === null) throw new TypeError("import: an edition just kept is not held");
   return held;
 }
+/** Why a file is not here, as it is written: it was in nothing sent, or it was expunged from here. */
 export const NOT_SENT = written({ why: "not_sent" });
+export const REMOVED = written({ why: "removed_here" });
 
 /** Keeps that a newer edition is held here, by its signed text, where an older one is and nothing told of it yet. */
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation

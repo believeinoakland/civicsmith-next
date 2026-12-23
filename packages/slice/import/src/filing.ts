@@ -20,7 +20,7 @@ import {
 import { dropDue, dropOne, FilesDown, mayDrop, storedFile, streamed } from "./files.ts";
 import { doneOn } from "./flags.ts";
 import { drawn } from "./ids.ts";
-import { queueCheck } from "./keeping.ts";
+import { queueCheck, REMOVED } from "./keeping.ts";
 import { DAY_MS, RETRY_MS, RUN_MS, RUN_PIECES } from "./limits.ts";
 import { type Answer, accept, refuse } from "./outcome.ts";
 import { actRefused, type ImportState, runIn, setReached } from "./state.ts";
@@ -68,19 +68,26 @@ async function fileNext(state: ImportState, ctx: CallContext): Promise<boolean> 
     );
     return true;
   }
-  const done = await state.claimed(`file:${edition.id}:${row.n}`, () => fileOne(state, ctx, edition, row));
-  return done !== null;
-}
-async function fileOne(state: ImportState, ctx: CallContext, edition: Edition, row: Row): Promise<true> {
-  const imported = importedOf(state, edition.imported);
-  const [n, bytes] = [Number(row.n), Number(row.bytes)];
-  const again = (cause: C.NotCome | null, wait: number) =>
+  const taken = await state.claimed(`file:${edition.id}:${row.n}`, () => fileOne(state, ctx, edition, row));
+  if (taken !== null)
     state.write(ctx, (tx) =>
       runIn(
         tx,
-        sql`INSERT INTO ${FILING} (edition, n, tries, due, cause) VALUES (${edition.id}, ${n}, 1, ${state.now() + wait}, ${cause === null ? null : written(cause)}) ON CONFLICT (edition, n) DO UPDATE SET tries = tries + 1, due = excluded.due, cause = excluded.cause`,
+        sql`INSERT INTO ${FILING} (edition, n, tries, due) VALUES (${edition.id}, ${row.n ?? null}, 0, ${taken.heldUntil}) ON CONFLICT (edition, n) DO UPDATE SET due = excluded.due`,
       ),
     );
+  return true;
+}
+async function fileOne(state: ImportState, ctx: CallContext, edition: Edition, row: Row): Promise<void> {
+  const imported = importedOf(state, edition.imported);
+  const [n, bytes] = [Number(row.n), Number(row.bytes)];
+  const again = (cause: C.NotCome | null, wait: number): void =>
+    state.write(ctx, (tx) => {
+      runIn(
+        tx,
+        sql`INSERT INTO ${FILING} (edition, n, tries, due, cause) VALUES (${edition.id}, ${n}, 1, ${state.now() + wait}, ${cause === null ? null : written(cause)}) ON CONFLICT (edition, n) DO UPDATE SET tries = tries + 1, due = excluded.due, cause = excluded.cause`,
+      );
+    });
   const got = textOrNull(row.got);
   // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
   // canon:bdshj6 — A package from another team proves integrity, not authorship
@@ -116,8 +123,7 @@ async function fileOne(state: ImportState, ctx: CallContext, edition: Edition, r
     );
   } catch (error) {
     if (!(error instanceof FilesDown)) throw error;
-    again(null, RETRY_MS);
-    return true;
+    return again(null, RETRY_MS);
   }
   if (filed.ok) {
     const { document } = filed.value;
@@ -126,12 +132,11 @@ async function fileOne(state: ImportState, ctx: CallContext, edition: Edition, r
       runIn(tx, sql`UPDATE ${MATERIAL} SET document = ${document} WHERE edition = ${edition.id} AND n = ${n}`);
       runIn(tx, sql`DELETE FROM ${FILING} WHERE edition = ${edition.id} AND n = ${n}`);
     });
-    return true;
+    return;
   }
   // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
   if (filed.code.startsWith("over_limit_")) again({ why: "file_over_limit" }, DAY_MS);
   else again(null, filed.code === "files_unavailable" ? RETRY_MS : DAY_MS);
-  return true;
 }
 
 /** Has the documents of an edition filed that is not shown to be its named team's, or whose filing stopped with the
@@ -211,10 +216,7 @@ async function forgetOne(state: ImportState, ctx: CallContext): Promise<boolean>
           const gone = expunge(tx, HELD, { edition: edition.id, path }, ground, by, hold);
           if (!gone.ok && gone.code !== "nothing_to_expunge") return gone;
           mayDrop(state, tx, [String(held.sha)]);
-          runIn(
-            tx,
-            sql`UPDATE ${FILE} SET cause = ${written({ why: "removed_here" })} WHERE edition = ${edition.id} AND path = ${path}`,
-          );
+          runIn(tx, sql`UPDATE ${FILE} SET cause = ${REMOVED} WHERE edition = ${edition.id} AND path = ${path}`);
         }
         runIn(
           tx,

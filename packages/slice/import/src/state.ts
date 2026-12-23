@@ -89,14 +89,16 @@ export class ImportState {
     return row === null ? null : Number(row.value);
   }
 
-  /** Does a piece of work under a claim on it, or answers `null` where another run holds it. */
+  /** Does a piece of work under a claim on it; or, where another run holds it, or was stopped with it, answers until
+   *  when, for the work to be looked at again then. */
   // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
   // canon:amzw46 — A claim carries its time and expires by itself
-  async claimed<T>(key: string, work: () => Promise<T>): Promise<T | null> {
+  async claimed(key: string, work: () => Promise<unknown>): Promise<{ readonly heldUntil: number } | null> {
     const claim = acquireClaim(this.given.store, key, ITSELF, CLAIM_MS);
-    if (!claim.ok) return null;
+    if (!claim.ok) return { heldUntil: Date.parse(claim.until ?? this.instant()) + 1 };
     try {
-      return await work();
+      await work();
+      return null;
     } finally {
       releaseClaim(this.given.store, claim.value);
     }

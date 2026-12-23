@@ -36,7 +36,7 @@ export function ownLens(
   const statements = lens.statements.map(({ set, id, kind, subject, text }) => ({
     id: `${set}/${id}`,
     kind,
-    subject: String(subject),
+    subject: state.given.subjectNamed(ctx, subject) ?? subject,
     text,
   }));
   return accept({ fingerprint: lens.fingerprint, statements });
