@@ -1,6 +1,6 @@
 # What the units have left for other packages
 
-Brought up to date on 23 December 2026 and checked against `main` at pull request 282. What `main` has met is taken out; git keeps it (`git log -p` on this page). "Main" says what `main` lacks. A package with a contract and no code is said so.
+Brought up to date on 23 December 2026 and checked against `main` at pull requests 282 and 283. What `main` has met is taken out; git keeps it (`git log -p` on this page). "Main" says what `main` lacks. A package with a contract and no code is said so.
 
 Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), the others here: `capture2`, `sources`, `fetch-browser`, `browser-tool` (c), `provider-programs`, `keyholder` (`s-keyholder-programs`), `ai-accounts2` and `ai-accounts3` (`s-ai-accounts2`, `s-ai-accounts3`), `assistant` (c), `runs` (`s-runs-standing`), `assistant-search` and `search` (`s-assistant-search`, `s-search`), `inquiry` (`contract-inquiry-operations`, c), `preparation` (`case-preparation`, c), `projects` (c), `signing` (`contract-case-signing`, c), `action` (`contract-action`, c), `plans-fix` (`s-plans-fix`, c), `contradiction` (`disclosed-contradiction`), `leaks2` (`s-leaks2`), `case-form` (`s-case-form`), `restore` and `first-in` (`s-restore-owners`, `s-first-in`), `file-safety2` (`s-file-safety2`), `acquisition`.
 
@@ -8,7 +8,7 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 
 What is built when is Bob's to say; this is the order the dependencies give. The names are suggestions.
 
-1. **The code of `slice/content`,** once `intake/acquisition` (`claude/s-acquisition`) has merged. Inquiry, find and operations wait on it, and on inquiry wait steps, contradiction, understanding, projects, case preparation, signing, determinations and all of action. *Unit:* `s-content`, then `s-inquiry`, `s-operations`, `s-find`.
+1. **The code of `slice/content`,** which waits for nothing below it now. No document is read in a running team until it registers its listener with `intake/acquisition` and `slice/find` its text index. Inquiry, find and operations wait on it, and on inquiry wait steps, contradiction, understanding, projects, case preparation, signing, determinations and all of action. *Unit:* `s-content`, then `s-inquiry`, `s-operations`, `s-find`.
 2. **`intake/capture`'s rebuild.** No team's copy can be put back until it is there. It must give each `held_file` its rows in `file` and `file_given` again, or no document is ever scanned and put in use; make `page_plan` from `part`; then mark each document due for the four tables made from others (`s-restore-owners-port.md`, "Landing" and "Owed by others"). *Unit:* `s-capture-rebuild`.
 3. **`slice/looks` takes a run's look at the open web with no words** (item 383, `arfq6z`): when, with which engine and whether it found anything; no two such looks at one subject; `LOOK_WORDS` of a run's searches out of the log and of exports. Every search of `slice/assistant` waits for it. *Unit:* `s-looks-search`.
 4. **`slice/ai-accounts` and `dist/ai-list`, before the code of the assistant:** the adapter belongs to a plan and not to an AI, which every plan through a program or the keyholder needs; whether an AI searches by itself and hands its results over; a use for runs that a reply starts, off until the owner switches it on; a run's AI's measured false alarms; and `nfq5styyf`. *Unit:* `s-ai-accounts4`.
@@ -34,6 +34,7 @@ Technical, so a session's to settle (item 208).
 |---|---|---|---|---|
 | `kernel/authority` | Whoever deactivates a member calls `forgetMemberSignIns` | fetch-browser | sign-ins gone at once, not at the next wake | no; the caller is the composition root's |
 | `kernel/authority` | Say where a cloned project came from; expunge the reason of `deactivateProject` | projects | nothing | no |
+| `kernel/ops` | A refusal passes on the bound or the cell it concerns | acquisition | telling a member which cell or place was wrong | no |
 | `kernel/store` | Remove a published file that nothing names | signing | nothing | no; `deleteFile` takes captured and derived files alone |
 | `kernel/provenance` | Receipts carry the kind of copy (`as_sent`, `as_shown`), when the member's device says it was taken, and what was left out | browser-tool | a reader knowing how a copy was made; best before the tool's code | no |
 
@@ -41,7 +42,7 @@ Technical, so a session's to settle (item 208).
 
 | Package | Owed | By | Blocks | Main |
 |---|---|---|---|---|
-| `intake/acquisition` | Its code | inquiry, capture2 | content, and all above it | no: `claude/s-acquisition`, near its landing |
+| `found/formats` | An unread picture's place names its member; a workbook's cells read by ranges, for one over 20 MB | acquisition | nothing | no |
 | `intake/fetch` | `Mandate.covers` is told whether a page is to be read or captured | assistant | reading an address named by the record or a member | no |
 | `intake/fetch` | A mandate that refuses an address may say why (only in a confidential document; the member's own) | assistant-search | nothing: the assistant judges first | no |
 | `intake/fetch` | Ask whether an address would be taken from a member's browser, without beginning | browser-tool | `ReceivingHost.takesAddress` | no |
@@ -51,7 +52,7 @@ Technical, so a session's to settle (item 208).
 | `intake/sources` | `attributionOf` for a member who is away | preparation, signing | only publishing at a set time, which waits until after the beta (item 82), and a large case carried on while its signer is away | no: refused on purpose, with a test |
 | `intake/sources` | Keep and give which member knows a withheld source, and what shows a document genuine | case-form | filling those fields of a case | no |
 
-**Rebuilds:** `intake/capture`'s is the only one missing. File safety, sources and fetch keep no table made from others; acquisition brings its own with its code.
+**Rebuilds:** `intake/capture`'s is the only one missing. File safety, sources and fetch keep no table made from others; acquisition's is `acquisitionRebuild`.
 
 ## Foundations and the fleet
 
@@ -75,7 +76,7 @@ Technical, so a session's to settle (item 208).
 
 | Package | Owed | By | Blocks | Main |
 |---|---|---|---|---|
-| `slice/content` | Its code; the law's notice beside a register's row; feeds with no row number | inquiry, leaks2 | inquiry, find, operations | no: contract alone |
+| `slice/content` | Its code; the law's notice beside a register's row; feeds with no row number; acquisition's reading listener, and the record's passages answered through `citedFacts` | inquiry, leaks2, acquisition | inquiry, find, operations; **reading any document** | no: contract alone |
 | `slice/inquiry`, `slice/operations` | Their code; positions by `positionShown` or the clock | leaks2 | steps, contradiction, projects, following | no: contracts alone |
 | `slice/inquiry` | The question one was divided from, for no caller | signing | nothing: `chainOf` serves | no |
 | `slice/case-preparation` | A want for a member who hasn't said whether they know the source; fill the new fields; warn where a publisher's words name a hidden record; give `thinkingOf` the withheld materials | case-form, contradiction, signing | signing a case | no: contract alone |
@@ -88,7 +89,7 @@ Technical, so a session's to settle (item 208).
 | `slice/plans`, `slice/action` | In their code: `registerReplyFollower`, `takeReminder`, and `registerReplyRuns`, which `slice/assistant`'s `replyRuns` fills | plans-fix | any run for options as a reply is recorded | no: contracts alone |
 | The composition root | Bind `AI_PROGRAM_LOAN_PURPOSE` beside `AI_PROGRAM_SIGN_IN_PURPOSE` | s-ai-accounts3 | lending an account whose key is in a provider's program | no |
 | The installation | A gateway of its own for searches, set as `slice/web-search`'s `SEARCH_GATEWAY`; its name given to `startWebSearch` with the AI binding | search | a search by Exa that leaves no words in Cloudflare's log | no |
-| `slice/find` | A read of which things a call may still see | `s-runs-standing` | standing questions' news | no: contract alone |
+| `slice/find` | Its code, with acquisition's text index; a read of which things a call may still see | acquisition, `s-runs-standing` | **reading any document**; standing questions' news | no: contract alone |
 | `slice/case-drafts`, `slice/docket` | Use `receiveItem`'s `counted`, `boundOfKind` and `fileItem` | sources | nothing | no: no code |
 | `slice/import` | Fill `registerAcceptedFindings`, now with `since` | inquiry | accepted findings under a question | no: contract alone |
 | `slice/export` | The day a canceled event shows; `listExported` with registers | leaks2, notes | nothing | no |
@@ -97,7 +98,7 @@ Technical, so a session's to settle (item 208).
 
 | What | Owed | By |
 |---|---|---|
-| The composition root | Every slot and reader the reports name: `CaptureStart.resting`, `joined` and `everyProject`; `registerConfidentialReader`; `FetchStart.browser`; `startInstance`'s clock; `teamDefaultBarReader`, `stakeReader` and `registerStakeWatcher`; the knockers' key; `AwayCredentials`; the rebuilds, the two inputs of export and restore, `firstEntry` to `slice/restore` alone, and no other call while `restorationUnderway`; and those of acquisition's report | all |
+| The composition root | Every slot and reader the reports name: `CaptureStart.resting`, `joined` and `everyProject`; `registerConfidentialReader`; `FetchStart.browser`; `startInstance`'s clock; `teamDefaultBarReader`, `stakeReader` and `registerStakeWatcher`; the knockers' key; `AwayCredentials`; the rebuilds, the two inputs of export and restore, `firstEntry` to `slice/restore` alone, and no other call while `restorationUnderway`; and for acquisition: capture's `forgetters`, `ACQUISITION_READINGS`, `acquisitionRebuild`, `textReader` to `substrate/ties`, `READING_WORK`, `ACQUISITION_ITEMS`, a proposal's work routed, and `packageCode` read | all |
 | `edge`, `edge/words`, `ui/shell`, `ui/screens` | Words for every code; the `/give` page; `doubtfulWords` before a member connects; `finishSignIn` with `{ inProgram }` on the return page; the keyholder's two limits; what each search engine keeps; that a file tool's budget doesn't count its tests, lists and hourly figures; who may be named first after a copy is put back, and `letInNotices` in every administrator's queue | browser-tool, provider-programs, sources, search, file-safety2, first-in |
 | The installer and `dist/bundler` | The keyholder built by `releaseOf` and nothing else; the images made in the team's account, with the shell off, and with `--build-arg NODE=node24` for DeepSeek Harness and Kimi Code; hashes for programs given only as a file; 16 providers told to Cloudflare's gateway; the gateway for searches, its logging off; a copy meant to be put back may have its claim installed | keyholder, ai-accounts2, ai-accounts3, search, first-in |
 | `app/browser-tool` | The tool's entry, pages and store packages. In no store until Bob says so (item 377) | browser-tool |
@@ -122,7 +123,6 @@ Not checked against `main` unless said so; whoever builds the package checks fir
 |---|---|
 | `found/calc`, **before a first case is published** | `sameCell`'s two cases: a text field that reads as a number (`007` and `7`), and a number written for another locale (`integration-case-tools.md`). Its third point, the project id's form, is done |
 | Before a first case is published | A clean copy that is the file itself (`../contracts/integration-contracts-l45.md`) |
-| `found/reading`, then `intake/acquisition` | Reading a picture beside a page's text (`../below/integration-below6.md`, "In no unit yet", 4) |
 | `slice/ai-accounts`, `fleet/provider-programs` | A member's sign-in that must end without its holder (`ai-routes-verify.md`) |
 | `dist/ai-scorer` | Publishing the gate's retired sets, and each result with its interval (`17dm6j`; `ai-scorer-port.md`) |
 | `slice/assistant`, `fleet/agent` | For OpenAI: no scoring or classifying of people, and an opaque id for each member (`../survey/i-openai.md`) |

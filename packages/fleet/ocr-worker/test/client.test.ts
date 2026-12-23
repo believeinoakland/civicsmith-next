@@ -96,6 +96,7 @@ test("an answer of another build and engine is taken as it is", async () => {
     "capture-too-large": { size: 2, bound: 1, key: "limit.pdf.worker_bytes" },
     "neither-pdf-nor-picture": {},
     "no-such-page": { pages: 0 },
+    "picture-not-taken": { why: "several-there" },
     "page-not-renderable": {
       why: "unsupported-filter",
       feature: "palette",

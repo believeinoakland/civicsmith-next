@@ -87,6 +87,7 @@ import type {
   FileStore,
   FilesUnavailable,
   GroundIncomplete,
+  HoldAnswer,
   HoldInPlace,
   HoldUnknown,
   PackageDeclaration,
@@ -1532,7 +1533,7 @@ export declare const observationText: (contents: Contents) => ObservationText;
 export declare const passageReader: (contents: Contents) => PassageReader;
 
 /** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
- *  ground and the member, and removes all that is held here of it, leaving a tombstone for each table: its pieces with
+ *  ground, the member and what the litigation hold's check answered, and removes all that is held here of it, leaving a tombstone for each table: its pieces with
  *  their words, typings, attestations with what was compared, marks, and the record of its copies, whose files the
  *  consumer then removes. It is given to capture's `registerDocumentForgetter`, where a refusal is thrown, so that
  *  nothing is removed. */
@@ -1544,4 +1545,5 @@ export declare const forgetContent: (
   document: Id<string>,
   ground: ExpungeGround,
   by: Actor,
+  hold: HoldAnswer,
 ) => Outcome<true, GroundIncomplete>;

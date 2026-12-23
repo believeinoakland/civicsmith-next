@@ -12,6 +12,9 @@
       "path": ".."
     },
     {
+      "path": "../../../found/formats-container"
+    },
+    {
       "path": "../../../found/formats-pdf"
     },
     {

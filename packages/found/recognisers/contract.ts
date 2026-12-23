@@ -727,7 +727,14 @@ export type AssessmentWhy =
   /** Entries were added, removed or changed. */
   | "directory_changes"
   /** Every entry is unchanged. */
-  | "directory_unchanged";
+  | "directory_unchanged"
+  /** The rows of a list, a register or a table could not be compared: one side holds none, or they are of different
+   *  lists. */
+  | "rows_unread"
+  /** Rows were added, removed or changed. */
+  | "rows_changes"
+  /** Every row is unchanged. */
+  | "rows_unchanged";
 
 /** Two documents about each other. */
 export interface Referential {

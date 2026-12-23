@@ -1,6 +1,7 @@
 // The contract of `fleet/ocr-worker`: the program beside the main program that reads one page of a captured document
-// which is only a picture (a scanned PDF page, a photographed page) and answers its lines, each with its rectangle on
-// the page image and the engine's own confidence, or a coded refusal that leaves the page unread. Here are the client
+// which is only a picture (a scanned PDF page, a photographed page), or one picture a member asked for that stands
+// beside a document's text, and answers its lines, each with its rectangle on
+// the image read and the engine's own confidence, or a coded refusal that leaves the page unread. Here are the client
 // the main program calls it through, over the service binding it holds, and every answer it can be given. The Worker
 // itself is `src/worker.ts`, which only the bundler reads: nothing imported here reaches the engine, its language
 // data, or a decoder.
@@ -21,12 +22,20 @@ import { ocrClient as ocrClientImpl } from "./src/client.ts";
  *  store keeps no digest of, as it keeps none of a file put in parts. Checking it would cost a full read of the file for
  *  each page; the answer says so (`digestChecked` false), and the PDF worker holds the whole of a PDF it reads to its
  *  digest, once a request. */
-// canon:xn4v9a — The OCR worker reads one page per call and answers in lines, each with its rectangle on the page image
+// canon:xn4v9a — The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
 export interface PageRequest {
   readonly key: string;
   readonly digest: Sha256Hex;
   readonly page: number;
+  readonly picture?: PictureNamed;
 }
+
+/** One picture that stands beside a document's text, read in place of the page: the image a PDF's page paints at
+ *  exactly this rectangle (`rect`, in the page's user space, to a thousandth of a point); or the image member of an
+ *  office file's container whose bytes have this SHA-256 (`part`), for which `page` is 0. The picture is read as its
+ *  file holds it: nothing the page paints over it is seen. */
+// canon:xn4v9a — The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
+export type PictureNamed = { readonly rect: readonly [number, number, number, number] } | { readonly part: Sha256Hex };
 
 // ---- who answered ----
 
@@ -71,7 +80,7 @@ export interface OcrVersion extends Answerer {
 /** One line the engine read: its text exactly as decoded, with nothing corrected, joined or trimmed; the engine's own
  *  confidence, or the stated `none` where it gave no usable number; and `source`, its rectangle in pixels of the page
  *  image that was read (`space` is `image-px`). */
-// canon:xn4v9a — The OCR worker reads one page per call and answers in lines, each with its rectangle on the page image
+// canon:xn4v9a — The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
 // canon:yjehwf — Confidence is recorded where the engine supplies it, and a confidence the engine did not compute is refused
 // canon:jp2ka4 — A machine reading of a page image carries the rectangle of the image it read
 export interface OcrLine {
@@ -113,7 +122,7 @@ export type ReadingNote =
    *  page was read. */
   | "orientation-undetermined";
 
-/** What the page came from: a page of a PDF, or a picture file. */
+/** What was read: a page of a PDF; or a picture, a file of its own or one named beside a document's text. */
 export type PageKind = "page" | "picture";
 
 /** The boxes the engine drew that are not among the lines: those with no text, and those with text and no usable
@@ -125,7 +134,8 @@ export interface DroppedBoxes {
 
 /** A page read: which program answered; the page; its lines in reading order, at least one; what was dropped; the
  *  image they were read from; its legibility (null where the engine rated no words); its notes; and `cap`, the
- *  strongest letter this engine's reading supports, with `measuredBy`, the measurement that letter rests on. No
+ *  strongest letter this engine's reading supports, with `measuredBy`, the measurement that letter rests on, both null
+ *  for a picture named beside a document's text, on which the engine was never measured. No
  *  confidence floor is applied: that is the caller's (`applyConfidenceFloor` of `found/text-chain`). The capture is not
  *  named: the answer is about the one its call asked for. */
 // canon:qdr5q5 — OCR never raises a capture grade
@@ -142,8 +152,9 @@ export interface PageReading extends Answerer {
   readonly image: PageImage;
   readonly legibility: Legibility | null;
   readonly notes: readonly ReadingNote[];
-  readonly cap: CapLetter;
-  readonly measuredBy: string;
+  // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
+  readonly cap: CapLetter | null;
+  readonly measuredBy: string | null;
 }
 
 // ---- a page not read ----
@@ -153,7 +164,7 @@ export interface PageReading extends Answerer {
 export interface RequestMalformed extends Answerer {
   readonly ok: false;
   readonly code: "request-malformed";
-  readonly field: "body" | "key" | "digest" | "page";
+  readonly field: "body" | "key" | "digest" | "page" | "picture";
 }
 
 /** The Worker answers no such method and path: it and the main program are of builds whose requests differ. */
@@ -212,6 +223,30 @@ export interface NoSuchPage extends Answerer {
   readonly ok: false;
   readonly code: "no-such-page";
   readonly pages: number;
+}
+
+/** Why the picture named beside a document's text could not be taken out of the file. */
+export type PictureAbsentWhy =
+  /** The page paints no image there, or the container holds no such member. */
+  | "no-picture-there"
+  /** Several images stand at that rectangle, and nothing tells them apart. */
+  | "several-there"
+  /** The image is written into the page's own marks, and has no file. */
+  | "inline-picture"
+  /** The document is encrypted, so its pictures are not read. */
+  | "encrypted"
+  /** What the page paints could not be listed, or a member of the container that may be the picture could not be
+   *  read. */
+  | "pictures-unlisted"
+  /** The capture is neither a PDF nor an office file's container. */
+  | "holds-no-pictures";
+
+/** The picture named could not be taken out of the file: why. Asked again, it would be the same. */
+// canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
+export interface PictureNotTaken extends Answerer {
+  readonly ok: false;
+  readonly code: "picture-not-taken";
+  readonly why: PictureAbsentWhy;
 }
 
 /** The page could not be turned into pixels: `why`, the refusal `found/images` gave, with the codec feature, the
@@ -303,6 +338,7 @@ export type PageRefusal =
   | CaptureTooLarge
   | NotAPageImage
   | NoSuchPage
+  | PictureNotTaken
   | PageNotRenderable
   | FrameTooLarge
   | FrameTooLong
@@ -333,8 +369,8 @@ export interface OcrBinding {
 
 /** The OCR worker as the main program calls it. */
 export interface OcrClient {
-  /** Reads one page: one call of the Worker. What a page not read means for the record is the caller's. */
-  // canon:xn4v9a — The OCR worker reads one page per call and answers in lines, each with its rectangle on the page image
+  /** Reads one page, or the one picture named: one call of the Worker. What a page not read means for the record is the caller's. */
+  // canon:xn4v9a — The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
   readPage(request: PageRequest): Promise<PageReading | PageRefusal | Unanswered>;
   /** Asks the Worker which build it is and whether its engine is there. */
   // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered

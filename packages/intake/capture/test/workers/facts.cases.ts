@@ -15,6 +15,7 @@ import {
   cutPaidAddress,
   type DocumentFacts,
   documentFacts,
+  documentsAt,
   expungeDocument,
   factsChanged,
   heldDocuments,
@@ -145,6 +146,7 @@ export const Cases = casesObject({
     const result = await w.captured("ann", paid);
     const ctx = await w.as("ann");
     const arrived = arrivalsOf(w.capturing, result.document)[0]?.at as Instant;
+    assert.deepEqual(documentsAt(w.capturing, `${paid}#part`), [result.document]);
     value(
       await askHold(w.start.store, { form: "whole" }, (hold) =>
         w.inTx("ann", (tx) => cutPaidAddress(w.capturing, tx, hold, ctx, result.document, arrived, null)),
@@ -153,6 +155,8 @@ export const Cases = casesObject({
     assert.deepEqual(changed(w, last).documents, [result.document]);
     const [cut] = facts(w, result.document);
     assert.deepEqual([cut?.address, cut?.addressCut], ["https://service.example.com/found/9", true]);
+    // It is at neither: what is left of its address names another page.
+    for (const at of [paid, "https://service.example.com/found/9"]) assert.deepEqual(documentsAt(w.capturing, at), []);
   },
 
   // canon:53wxrc — A sweep's breadth budget is part of its ratified definition and has three parts
