@@ -49,6 +49,7 @@ import {
   type PartReport,
   type PartsProbe,
   profiles,
+  profilesReader,
   recordTeam,
   setTeamDefaultBar,
   setTeamDescription,
@@ -63,6 +64,7 @@ import {
   teamDescriptionReader,
   teamFiscalYearReader,
   teamReader,
+  teamZoneReader,
 } from "../../contract.ts";
 
 function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
@@ -554,6 +556,19 @@ export const Cases = casesObject({
       assert.deepEqual(teamFiscalYearReader(world(state).root)(), { start: "04-01", namedBy: "start" });
       assert.equal((await ask(w, "set_team_fiscal_year", "session-ann", { fiscalYear: null })).ok, true);
       assert.equal(reader(), null);
+    },
+
+  // canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
+  // canon:a1yezp — Name the team and choose its jurisdiction profiles
+  "the readers of the profiles and of the zone answer what stands at every call, and none before anything is chosen":
+    async (state) => {
+      const w = world(state);
+      const [chosen, zone] = [profilesReader(w.root), teamZoneReader(w.root)];
+      assert.deepEqual([chosen(), zone()], [[], null]);
+      const profiles = ["oakland-alameda"];
+      assert.equal((await ask(w, "choose_profiles", "session-ann", { profiles })).ok, true);
+      assert.equal((await ask(w, "set_team_zone", "session-ann", { zone: "America/Denver" })).ok, true);
+      assert.deepEqual([chosen(), zone()], [profiles, "America/Denver"]);
     },
 
   // canon:y830vm — An administrator's powers beyond membership, and nothing else

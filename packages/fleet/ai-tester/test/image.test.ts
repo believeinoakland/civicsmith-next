@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { setTimeout as pause } from "node:timers/promises";
 import { aiTester, type TestAsked } from "../contract.ts";
@@ -54,6 +55,13 @@ async function finished(tester: ReturnType<typeof testerOver>) {
   }
 }
 const given: TestAsked = { ...asked("openai-responses"), own: small() };
+
+test("the image is sent every file its Dockerfile copies", () => {
+  const read = (name: string) => readFileSync(new URL(`../container/${name}`, import.meta.url), "utf8").split("\n");
+  const copied = read("Dockerfile").flatMap((line) => (line.startsWith("COPY ") ? line.split(" ").slice(1, -1) : []));
+  const sent = read("Dockerfile.dockerignore").flatMap((line) => (line.startsWith("!") ? [line.slice(1)] : []));
+  assert.deepEqual(sent, copied);
+});
 
 // canon:sppjdb — The nine fleet members: what each does, what it reads, and how it runs
 test("the image runs a test from its start to what it found, and its log holds nothing of it", async (t) => {

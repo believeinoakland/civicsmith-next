@@ -24,6 +24,8 @@ export function textStands({ state }: Pick<TextShown, "state">, isShort: () => b
       return { stands: "underway" };
     case "no_capture":
       return { stands: "uncaptured" };
+    case "register_rows":
+      return { stands: "none", why: "register_rows" };
     case "not_read":
       return { stands: "none", why: whyNone(state.why) };
     case "read":

@@ -1,14 +1,17 @@
 # The one required check (harvest map §6 items 192-193). It always runs and always reports, so a pull
 # request that changes only documents passes in seconds. A suite runs only when its inputs changed
-# (item 128): until Turborepo arrives with the first packages, "inputs" means the suite's folder or
-# this workflow. Turborepo then replaces the change test below.
+# (item 128): Turborepo decides that for the packages, with the cache of passes in tools/build-cache.
 name: ci
 on:
   pull_request:
   push:
     branches: [main]
+# id-token lets a run ask GitHub for the short-lived token it shows the build cache (tools/build-cache). GitHub gives
+# none to a pull request from a fork, whose tests then run without the shared cache.
 permissions:
   contents: read
+  id-token: write
+# A new push ends the run before it. What had passed by then is in the cache, so only what was running is lost.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -23,8 +26,11 @@ jobs:
       - name: What changed
         id: changed
         env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          BEFORE: ${{ github.event.before }}
         run: |
+          # A pull request is checked out merged into main: its first parent is main as merged, so that what main brought
+          # since the branch left it, which passed there, isn't taken for the pull request's own.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then BASE=$(git rev-parse HEAD^1); else BASE=$BEFORE; fi
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "No base to compare with: run every suite."; echo "canon=true" >> "$GITHUB_OUTPUT"; echo "packages=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
@@ -35,7 +41,7 @@ jobs:
           else
             echo "canon=false" >> "$GITHUB_OUTPUT"
           fi
-          if printf '%s\n' "$files" | grep -qE '^(packages/|tools/workers-test/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig[^/]*\.json$|turbo\.json$|biome\.json$|\.github/workflows/ci\.yml$)'; then
+          if printf '%s\n' "$files" | grep -qE '^(packages/|tools/(workers-test|build-cache)/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig[^/]*\.json$|turbo\.json$|biome\.json$|\.node-version$|\.github/workflows/ci\.yml$)'; then
             echo "packages=true" >> "$GITHUB_OUTPUT"
           else
             echo "packages=false" >> "$GITHUB_OUTPUT"
@@ -46,30 +52,30 @@ jobs:
       - uses: actions/setup-node@v4
         if: steps.changed.outputs.canon == 'true' || steps.changed.outputs.packages == 'true'
         with:
-          node-version: "22"
+          node-version-file: .node-version
       - name: The canon tool's tests
         if: github.event_name == 'pull_request' && steps.changed.outputs.canon == 'true'
         working-directory: tools/canon
         run: |
           npm ci --no-audit --no-fund
           npm test
-      # The packages: only those the pull request changed, and those that depend on them (canon 6arkxn). There is no
-      # shared cache, so without the filter every package would run each time. Nothing runs again after a merge: what
-      # is on main passed before it merged (Bob, 22 December 2026).
+      # The packages: only the tasks whose inputs the pull request changed, and those that rest on them, and of these
+      # only what hasn't passed before, here or on a worker's machine (canon 6arkxn; tools/build-cache). Each pass is kept
+      # as it is made, and a failure stops only what rests on it. Nothing runs again after a merge: what is on main
+      # passed before it merged (Bob, 22 December 2026).
       # One task for each of the runner's processors: Turborepo's own 10 at once, each running several files, slowed a
       # single step of a test past the 30 seconds the platform allows one storage operation.
       - name: The packages
         if: github.event_name == 'pull_request' && steps.changed.outputs.packages == 'true'
-        env:
-          TURBO_TELEMETRY_DISABLED: "1"
         run: |
           pnpm install --frozen-lockfile
+          check="node --no-warnings tools/build-cache/src/cli.ts run typecheck test --concurrency=100% --continue=dependencies-successful"
           base="${{ steps.changed.outputs.base }}"
           if git cat-file -e "$base^{commit}" 2>/dev/null; then
-            pnpm turbo run typecheck test --concurrency=100% --filter="...[$base]"
+            $check --filter="...[$base]"
             pnpm exec biome ci --changed --since="$base" --no-errors-on-unmatched
           else
-            pnpm turbo run typecheck test --concurrency=100%
+            $check
             pnpm exec biome ci --no-errors-on-unmatched
           fi
       # On a push to main only: publish the merged packages' citations and uses to the canon, incrementally by

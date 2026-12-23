@@ -305,7 +305,28 @@
       "path": "packages/slice/plans/test"
     },
     {
+      "path": "packages/app/plane/test"
+    },
+    {
+      "path": "packages/e2e/journeys/test"
+    },
+    {
       "path": "packages/edge/words/test"
+    },
+    {
+      "path": "packages/dist/bundler/test"
+    },
+    {
+      "path": "packages/dist/installer/test"
+    },
+    {
+      "path": "packages/ui/assets/test"
+    },
+    {
+      "path": "packages/ui/feed/test"
+    },
+    {
+      "path": "packages/ui/shell/test"
     }
   ]
 }
