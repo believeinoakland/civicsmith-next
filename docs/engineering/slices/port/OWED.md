@@ -82,6 +82,7 @@ Technical, so a session's to settle (item 208).
 | `slice/inquiry`, `slice/operations` | Their code; positions by `positionShown` or the clock | leaks2 | steps, contradiction, projects, following | no: contracts alone |
 | `slice/inquiry` | The question one was divided from, for no caller | signing | nothing: `chainOf` serves | no |
 | `slice/case-preparation` | A want for a member who hasn't said whether they know the source; fill the new fields; warn where a publisher's words name a hidden record; give `thinkingOf` the withheld materials; `carry` is waited for, and answers `register_extract` and `list_withheld` too | case-form, contradiction, signing, s-content | signing a case | no: contract alone |
+| `slice/case-preparation` or `slice/case-signing`, with `slice/looks` and `intake/capture` | Before a case is signed, fetch again each part of its pages that an earlier copy stood in for (`PagePart.reused`), and record what came: the same, changed, not to be had, or not tried, with why. A different answer stops nothing. `slice/looks` gives the look its `ratification` authority again (`y120j7`, `arfq6z`, `7senfn`; `s-looks-search-port.md`, "Questions") | records-5 | a signed case that says whether such a part was checked | no: no contract has it |
 | `slice/projects` | Its code; whether a stake can be read, asked before the commit; the ops `keepOwnWords` and `ownWords` (`rdj7v6`), in the first build, worded in `contracts/s-plans-fix-port.md` | signing, plans-fix | preparing a case; any sweep | no: contract alone, without the two ops |
 | `slice/steps` | Start a step inside another package's commit | action | nothing: the screen's two acts serve | no |
 | `slice/network` | Count work kept as rows (steps, actions, preparing a case) | action, preparation | weeks of work shown whole | no |
@@ -144,5 +145,6 @@ Not checked against `main` unless said so; whoever builds the package checks fir
 ## The canon, still to fold
 
 - Whatever `vh3ss6` is decided to be, above. `h4q6j7` doesn't say what holds for a search an AI makes by itself (item 372 (10) (d)): a word there once it has been tried.
-- `7senfn` and `arfq6z` still name a ratification as a reason to look, and `y120j7` is about a re-fetch at ratification, which no entry asks for. Recommended: take it out of the first two and retire the third; then `slice/looks`' `appendLook` drops its citation of `y120j7` (`s-looks-search-port.md`).
+- `rjqgja` doesn't name a register's kept file, which never travels in a case (`razm7v`; item 396 (a)). Fold it with Bob's answer to `qpye4ntbr`, on a document such rows were taken from.
+- What capture reuses of a page's parts, and for how long, has no entry (item 308; `../../foundations/port/html-capture-port.md`, technical 2). Fold it with the check at signing ("Slices", `slice/case-preparation`).
 - Citations to add in each package's next change: `slice/inquiry` `q990ap`, `tool/browser-capture` `r3y9ev`; `slice/projects` lists `rdj7v6`.
