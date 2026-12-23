@@ -27,7 +27,9 @@ Time answers a search (`src/searched.ts`; `TimeRecordType`, `TimeField` and `Tim
 
 An event's status and where are statements (`event_stated`), each kept with the attestation that states it: a call reads the latest one it may see.
 
-**Limiting a document afterward:** `eventsResting` tells `intake/capture` which events, attestations and other rows rest on what is to be limited, by no edge, and what would be left behind; `eventsOutside` answers the same of events for the packages above, whose facts are dated by them. A table added that holds a passage or an event is judged in `src/resting.ts`.
+**A source's later row** (`src/import.ts`) moves its event's date and status in place, and corrects forward a vote, a mover or a seconder it stated before. `participant.by_source` tells such a correction from a member's, which a row that says as before never undoes.
+
+**Limiting a document afterward:** `eventsResting` tells `intake/capture` which events, attestations and other rows rest on what is to be limited, by no edge, and what would be left behind; `eventsOutside` answers the same of events and participants for the packages above, whose facts are dated by them. A table added that holds a passage or an event is judged in `src/resting.ts`.
 
 Export classes: every table is exported; `event_when` is derivable from the attestations, choices and dated facts and `settled_stage` from the progressions, and each travels as that rule: `timeRebuild` (`src/put-back.ts`) derives the whens again once a copy is put back, and the next scan the stages. `TIME_READINGS` (`src/readings.ts`) states what the other rows name: each progression's versions, as its history. A table added is stated there.
 

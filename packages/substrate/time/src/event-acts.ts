@@ -4,8 +4,8 @@
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { allocateId, sql, type Transaction, transact } from "@civicsmith/kernel-store";
-import type { CitationRefused, UncheckedBound } from "@civicsmith/substrate-entities";
+import { allocateId, type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
+import type { CitationRefused, EntityId, UncheckedBound } from "@civicsmith/substrate-entities";
 import type {
   AttestationId,
   CascadeReach,
@@ -66,7 +66,7 @@ import {
 } from "./events.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { relationOf } from "./relations.ts";
-import { idText, isObject, LIST_MAX, memberText, text } from "./shapes.ts";
+import { idText, isObject, LIST_MAX, memberText, text, textOrNull } from "./shapes.ts";
 import { rowsIn, runIn, type TimeState } from "./state.ts";
 import { ALIAS, ATTESTATION, CHANGE, CHOICE, CONCERN, EVENT, PARTICIPANT, RELATION, STATED, WHEN } from "./tables.ts";
 import { type Taking, takeUp } from "./uptake.ts";
@@ -491,6 +491,35 @@ export function attestParticipant(
   return must(held, "a participant taken up");
 }
 
+/** Puts a participant in place of the one given, with the entity or the vote it is corrected to and all else as it
+ *  stood; the one given stays, replaced, with who corrected it, when and why. Answers the new one, and what a cascade is
+ *  set off over. */
+// canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
+export function replaceParticipant(
+  state: TimeState,
+  tx: Transaction,
+  ctx: CallContext,
+  old: Row,
+  to: { readonly entity?: EntityId; readonly vote?: string | null },
+  reason: string,
+  by: "member" | "source",
+): { readonly participant: Participant; readonly moved: Moved } {
+  const id = holdParticipant(state, tx, ctx, {
+    event: text(old.event),
+    entity: to.entity ?? text(old.entity),
+    role: text(old.role),
+    attestation: text(old.attestation),
+    vote: to.vote !== undefined ? to.vote : textOrNull(old.vote),
+  });
+  runIn(
+    tx,
+    sql`UPDATE ${PARTICIPANT} SET replaced_by = ${id}, replaced_author = ${ctx.caller}, replaced_at = ${state.now()}, replaced_reason = ${reason}, by_source = ${by === "source" ? 1 : 0} WHERE id = ${text(old.id)}`,
+  );
+  const [row] = runIn(tx, sql`SELECT * FROM ${PARTICIPANT} WHERE id = ${id}`);
+  const moved = { fact: text(old.id) as ParticipantId, event: text(old.event) as EventId } as const;
+  return { participant: participantOf(row ?? {}), moved: { ...moved, cause: "participant_corrected" } };
+}
+
 /** Corrects a participant forward to the entity it now resolves to: the corrected participant stays, replaced, with
  *  who, when and why; the cascade is set off over the participant and over its event, whose dependents may rest on
  *  who took part without citing the participant. A correction to the entity the participant already names changes
@@ -519,23 +548,8 @@ export async function correctParticipantRun(
   if (reason === null) return refuse("text_malformed");
   if (entity === old.entity) return accept({ participant: participantOf(old), cascade: NOTHING_MOVED });
   return inTransaction(state, ctx, (tx) => {
-    const now = state.now();
-    const id = holdParticipant(state, tx, ctx, {
-      event: text(old.event),
-      entity,
-      role: text(old.role),
-      attestation: text(old.attestation),
-      vote: old.vote === null || old.vote === undefined ? null : text(old.vote),
-    });
-    runIn(
-      tx,
-      sql`UPDATE ${PARTICIPANT} SET replaced_by = ${id}, replaced_author = ${ctx.caller}, replaced_at = ${now}, replaced_reason = ${reason} WHERE id = ${text(old.id)}`,
-    );
-    const [row] = runIn(tx, sql`SELECT * FROM ${PARTICIPANT} WHERE id = ${id}`);
-    const cascade = setOff(state, tx, ctx, [
-      { fact: text(old.id) as ParticipantId, event: text(old.event) as EventId, cause: "participant_corrected" },
-    ]);
-    return accept({ participant: participantOf(row ?? {}), cascade });
+    const { participant, moved } = replaceParticipant(state, tx, ctx, old, { entity }, reason, "member");
+    return accept({ participant, cascade: setOff(state, tx, ctx, [moved]) });
   });
 }
 

@@ -1,8 +1,8 @@
 // The acts on lines (a member's record and withdrawal; the rows a source system holds, the one way the machine writes
 // lines) and the two plain reads, one line and an entity's page of them.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type Actor, sql } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { Page } from "@civicsmith/substrate-entities";
 import type { Line, LineId, LineKind, SourceRowRefusal } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
@@ -19,6 +19,7 @@ import {
   bare,
   basisInUse,
   citedBy,
+  correctLine,
   entityAt,
   holdLine,
   holdWithdrawal,
@@ -33,9 +34,10 @@ import {
   withdrawalOf,
 } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isObject, memberText, pageLimit, text } from "./shapes.ts";
+import { isObject, json, memberText, pageLimit, text } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
 import { LINE } from "./tables.ts";
+import { type HeldValidity, judgeValidity } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -107,10 +109,27 @@ const ROWS_MAX = 500;
 type RowAnswer =
   | { readonly key: string; readonly written: LineId }
   | { readonly key: string; readonly held: LineId }
+  | { readonly key: string; readonly corrected: LineId; readonly before: LineId }
   | { readonly key: string; readonly refused: SourceRowRefusal; readonly detail: string | null };
 
+/** Whether a row states what the line held from it states: its kind, ends, role, capacity and validity. */
+function isAsHeld(state: OrgState, ctx: CallContext, held: Row, row: Readonly<Record<string, unknown>>): boolean {
+  const valid = judgeValidity(state, ctx, row.valid);
+  return (
+    typeof valid !== "string" &&
+    canonicalJson(valid.held) === canonicalJson(json<HeldValidity>(held.valid)) &&
+    row.kind === held.kind &&
+    row.from === held.from_entity &&
+    row.to === held.to_entity &&
+    (row.role ?? null) === held.role &&
+    (row.capacity ?? null) === held.capacity
+  );
+}
+
 /** Records a line from each row a source system holds that an identifier backs, asserted by the system's own row and
- *  marked machine-written; a row whose system and key a standing line already holds is listed, not written twice. */
+ *  marked machine-written; a row whose system and key a standing line already holds is listed where it states the same,
+ *  and where it states otherwise the line is corrected: another takes its place and the one before is kept, withdrawn.
+ *  A row refused leaves the line held from it as it stands. */
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
 export async function importSourceLinesRun(
   state: OrgState,
@@ -135,14 +154,14 @@ export async function importSourceLinesRun(
     const held = state
       .rows(sql`SELECT * FROM ${LINE} WHERE source_key = ${sourceKey} ORDER BY seq`)
       .find((one) => withdrawalOf(state, one) === null);
-    if (held !== undefined) {
-      // A held line the call may not see (an event bounding it is out of its sight) is not named to it.
-      // canon:p80hn5 — A fact from a public document follows that document's visibility
-      out.push(
-        lineView(state, ctx, held, "no ties") !== null
-          ? { key, held: text(held.id) as LineId }
-          : { key, refused: "event_unknown", detail: null },
-      );
+    // A held line the call may not see (an event bounding it is out of its sight) is not named to it.
+    // canon:p80hn5 — A fact from a public document follows that document's visibility
+    if (held !== undefined && lineView(state, ctx, held, "no ties") === null) {
+      out.push({ key, refused: "event_unknown", detail: null });
+      continue;
+    }
+    if (held !== undefined && isAsHeld(state, ctx, held, row)) {
+      out.push({ key, held: text(held.id) as LineId });
       continue;
     }
     const basis = { sourceRow: { system: String(row.system), key, identifier: String(row.identifier) } };
@@ -170,10 +189,16 @@ export async function importSourceLinesRun(
       out.push({ key, refused: hypothesis.code, detail: hypothesis.hypothesis ?? null });
       continue;
     }
+    const line = { ...judged, from: { entity: judged.from }, attribution: null, machine: true } as const;
     const written = inTransaction(state, ctx, (tx) =>
-      accept(holdLine(state, tx, { ...judged, from: { entity: judged.from }, attribution: null, machine: true }, by)),
+      accept(held === undefined ? holdLine(state, tx, line, by) : correctLine(state, tx, ctx, held, line, by)),
     );
-    if (written.ok) out.push({ key, written: written.value });
+    if (!written.ok) continue;
+    out.push(
+      held === undefined
+        ? { key, written: written.value }
+        : { key, corrected: written.value, before: text(held.id) as LineId },
+    );
   }
   return accept(out);
 }

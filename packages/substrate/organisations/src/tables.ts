@@ -46,15 +46,19 @@ export const LINE = table(
   ),
 );
 
-/** Each line's withdrawal: who, when and why. The line itself stays. */
+/** Each line's withdrawal: who, when and why, and, for one that its source's later row corrected, the line that took its
+ *  place. The line itself stays. */
 export const LINE_WITHDRAWAL = table(
   "line_withdrawal",
   "exported",
   "append-only",
   ["line"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (line TEXT NOT NULL, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (line TEXT NOT NULL, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN replaced_by TEXT`],
+  ),
 );
 
 /** Every tie a member declared, in the order recorded: a line whose `from` is the member's handle, sourced to their own

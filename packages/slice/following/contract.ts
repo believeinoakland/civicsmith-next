@@ -901,7 +901,8 @@ export type RowsUnread =
   /** One of the two holds part of the register alone, or the two are of different lists. */
   | "not_the_same_list";
 
-/** What a settled reading handed on: the events it wrote or whose date it moved, the lines of seats it wrote, and the
+/** What a settled reading handed on: the events it wrote; those it moved, whose date, or a vote, a mover or a seconder,
+ *  the source now states otherwise; the lines of seats it wrote, one that corrects an earlier line among them; and the
  *  rows it left out (`rowsLeftOut`), which are handed on again at the next whole reading. */
 // canon:e7asd4 — How a follow's reads are taken and handed on
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows

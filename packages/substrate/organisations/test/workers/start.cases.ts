@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { dimensions } from "@civicsmith/kernel-dimension";
 import { registry } from "@civicsmith/kernel-scheduler";
 import {
+  append,
   bindPackage,
   declareTable,
   openStore,
@@ -36,7 +37,7 @@ import {
   registerSourceReader,
   startOrganisations,
 } from "../../contract.ts";
-import { CHECK_COUNT, TIE_NOTICED } from "../../src/tables.ts";
+import { CHECK_COUNT, LINE_WITHDRAWAL, TIE_NOTICED } from "../../src/tables.ts";
 import {
   act,
   actor,
@@ -411,5 +412,26 @@ export const Cases = casesObject({
       { seq: 1, match_key: "k", pass: 1 },
     ]);
     assert.deepEqual(value(read(after, sql`SELECT person FROM ${CHECK_COUNT}`)), []);
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "a line withdrawn before a withdrawal could name what took the line's place names nothing": async (s) => {
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    const opened = () =>
+      value(
+        openStore(s.storage, value(parseStoreName("harbor-team")), { now: () => Date.UTC(2026, 11, 1) }, randomness),
+      );
+    const first = value(
+      declareTable({ ...LINE_WITHDRAWAL, migrations: LINE_WITHDRAWAL.migrations.slice(0, 1) } as never),
+    );
+    const tables = ORGANISATIONS_PACKAGE.tables.map((one) => (one === LINE_WITHDRAWAL ? first : one));
+    const before = value(bindPackage(opened(), { ...ORGANISATIONS_PACKAGE, tables }));
+    const writing = { producedBy: { component: ORGANISATIONS_PACKAGE.name, version: "test" }, actor: actor("ann") };
+    const row = { line: "LIN-2026-1", reason: "Misread.", author: "ann", made_at: "2026-12-01T00:00:00Z" };
+    value(transact(before, writing, (tx) => append(tx, first, row)));
+    const after = value(bindPackage(opened(), ORGANISATIONS_PACKAGE));
+    assert.deepEqual(value(read(after, sql`SELECT line, replaced_by FROM ${LINE_WITHDRAWAL}`)), [
+      { line: row.line, replaced_by: null },
+    ]);
   },
 });

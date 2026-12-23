@@ -932,13 +932,24 @@ export type FollowsUnreadable = "follows_unreadable";
  *  participants }`: the identifier, the event's kind, the date the row states or `null`, its status, the words of
  *  where, the key of the row of the larger event, and each participant's entity, role and vote), and writes the events they state, attested by those rows, each concerning the
  *  body; a row dated outside the period is refused as not followed; a row already imported is matched by its
- *  identifier, and where its date moved, the cascade is set off over the event's direct dependents, and what it could
- *  not reach is answered. The only way the machine writes an event by itself. */
+ *  identifier, and where its date moved, the cascade is set off over the event's direct dependents. Where it now states
+ *  another vote of somebody whose vote it stated before, or another mover or seconder than the one it stated, that
+ *  participant is corrected forward: another takes its place, the one before is kept as replaced with when and why, and
+ *  the cascade is set off as `correctParticipant` sets it off; whom a member resolved the participant to stays, but where
+ *  the row names somebody else. A participant or a vote the row no longer states stays, since a row may be read in
+ *  part. It answers the events written, those whose date moved, those of whom a participant was corrected, and what the
+ *  cascade reached and could not reach. The only way the machine writes an event by itself. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+// canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export const importSourceRows: Op<
   { readonly body: string; readonly from: string; readonly to: string; readonly rows: readonly unknown[] },
-  { readonly written: readonly EventId[]; readonly moved: readonly EventId[]; readonly cascade: CascadeReach },
+  {
+    readonly written: readonly EventId[];
+    readonly moved: readonly EventId[];
+    readonly corrected: readonly EventId[];
+    readonly cascade: CascadeReach;
+  },
   ArgumentsMalformed | EntityUnknown | DateMalformed | BodyNotFollowed | FollowsUnreadable,
   "authored"
 > = importSourceRowsImpl;

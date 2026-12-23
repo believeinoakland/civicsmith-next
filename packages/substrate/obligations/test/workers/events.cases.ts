@@ -25,6 +25,7 @@ import {
   event,
   fields,
   fireOnce,
+  firePass,
   hiddenFact,
   looked,
   norm,
@@ -192,45 +193,37 @@ export const Cases = casesObject({
 
   // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
   // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
-  "the consumer reads past one read's bound by the days its events fall in; more on one day than a read answers is stated":
-    async (s) => {
-      const w = await world(s);
-      const spread = await onRequests(w);
-      const full = await onRequests(w);
-      for (const day of ["2026-01-10", "2026-01-11"])
-        await times(260, () => event(w, "communication", day, [spread.clerk]));
-      await times(502, () => event(w, "communication", "2026-01-10", [full.clerk]));
-      const later = await event(w, "communication", "2026-02-20", [full.clerk]);
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "the consumer goes through any number of events a part at a firing, and says so until it has read them all": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const spread = await onRequests(w);
+    const full = await onRequests(w);
+    for (const day of ["2026-01-10", "2026-01-11"])
+      await times(260, () => event(w, "communication", day, [spread.clerk]));
+    await times(502, () => event(w, "communication", "2026-01-10", [full.clerk]));
+    await event(w, "communication", "2026-02-20", [full.clerk]);
+    await turn();
+    const first = [spread.id, full.id].sort()[0] === spread.id ? spread : full;
+    const total = first === spread ? 520 : 503;
+    await fireOnce(w);
+    /** What a member's read derives: its cut, and the events whose occurrence has no recorded change. */
+    const answered = async (id: string) => {
       await turn();
-      await fireOnce(w);
-      /** What a member's read derives: its cut, and the events whose occurrence has no recorded change. */
-      const answered = async (id: string) => {
-        await turn();
-        const { occurrences, unread } = await read(w, id);
-        const without = occurrences.filter((o) => o.transitions.length === 0).map((o) => o.trigger.ref);
-        return { derived: occurrences.length, unread, without };
-      };
-      assert.deepEqual(await answered(spread.id), { derived: 520, unread: [], without: [] });
-      const cut = await answered(full.id);
-      assert.equal(cut.derived, 503, "a member's read pages through every event");
-      assert.equal(cut.without.length, 2);
-      assert.ok(!cut.without.includes(later.id), "the reading goes on after the day it was cut in");
-      await turn();
-      // The cut is stated to a member whose read derives an occurrence it left without a recorded change.
-      assert.deepEqual(cut.unread, [{ source: "transitions", why: "truncated", code: null }]);
-      assert.deepEqual(
-        (
-          await looked(w, occurrencesOf, {
-            obligation: full.id,
-            asOf: "2026-03-04T16:00:00Z",
-            from: "2026-02-01",
-            to: "2026-02-28",
-          })
-        ).unread,
-        [],
-        "a window whose every occurrence has its changes recorded states none",
-      );
-    },
+      const { occurrences, unread } = await read(w, id);
+      const without = occurrences.filter((o) => o.transitions.length === 0).map((o) => o.trigger.ref);
+      return { derived: occurrences.length, unread, without };
+    };
+    const cut = await answered(first.id);
+    assert.deepEqual([cut.derived, cut.without.length], [total, total - 200]);
+    assert.deepEqual(cut.unread, [{ source: "transitions", why: "truncated", code: null }]);
+    await turn();
+    assert.equal(await firePass(w), 5, "1,023 events, 200 a firing, less the one before");
+    assert.deepEqual(await answered(spread.id), { derived: 520, unread: [], without: [] });
+    assert.deepEqual(await answered(full.id), { derived: 503, unread: [], without: [] }, "all on one day");
+    assert.equal(await firePass(w), 1, "nothing is left of the pass");
+  },
 
   // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -241,7 +234,7 @@ export const Cases = casesObject({
     const open = await event(w, "communication", until as never, [clerk]);
     await times(501, (n) => event(w, "communication", n < 250 ? "2026-01-10" : "2026-01-11", [clerk]));
     await turn();
-    await fireOnce(w);
+    await firePass(w);
     await turn();
     const { occurrences, unread } = await read(w, id);
     assert.deepEqual([occurrences.length, unread], [502, []]);

@@ -1,6 +1,7 @@
 // The acts on lines and their plain reads: a member's record and withdrawal, the rows a source system holds, one line
 // and an entity's page; sectors and seeded offices.
 import assert from "node:assert/strict";
+import { cascadesSetOff } from "@civicsmith/kernel-record";
 import { setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -28,6 +29,7 @@ import {
   looked,
   onPage,
   refusedWith,
+  value,
   world,
   wrote,
 } from "./support.ts";
@@ -308,6 +310,60 @@ export const Cases = casesObject({
     refusedWith(await act(w, importSourceLines, { rows: [{ kind: "holds" }] }, w.ctx.scheduler), "arguments_malformed");
   },
 
+  "a line whose source's row states otherwise later is corrected, the one before kept, and what cites it flagged":
+    async (s) => {
+      const w = await world(s);
+      const [person, seat] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Seat 3")];
+      await legistar(w, person, "P-12");
+      const importing = async (fields: Record<string, unknown>) => {
+        const row = {
+          kind: "holds",
+          from: person,
+          to: seat,
+          role: null,
+          capacity: "elected",
+          valid: days("2022-01-01", null),
+          system: "person",
+          key: "row-1",
+          identifier: "P-12",
+          ...fields,
+        };
+        const [one] = await wrote(w, importSourceLines, { rows: [row] }, w.ctx.scheduler);
+        return one as unknown as Record<string, string>;
+      };
+      const { written: first } = await importing({});
+      const ended = { valid: days("2022-01-01", "2024-06-30") };
+      // A row refused leaves the line as it stands.
+      assert.equal((await importing({ ...ended, capacity: "boss" })).refused, "vocabulary_unknown");
+      assert.equal((await importing({ valid: days("2024-01-01", "2022-01-01") })).refused, "validity_malformed");
+      assert.deepEqual(await importing({}), { key: "row-1", held: first });
+      const { corrected, before } = await importing(ended);
+      assert.equal(before, first);
+      const read = (line: string | undefined) => looked<unknown, Line, string>(w, readLine, { line });
+      assert.deepEqual((await read(corrected)).valid, ended.valid);
+      const old = await read(first);
+      assert.deepEqual([old.valid, old.withdrawn?.replacedBy], [days("2022-01-01", null), corrected]);
+      assert.deepEqual(await importing(ended), { key: "row-1", held: corrected });
+      const { cascades } = value(cascadesSetOff(w.docs.hold, w.ctx.scheduler, "meaning", null, 10));
+      assert.deepEqual(
+        cascades.map(({ event }) => event),
+        [{ cause: "source_status", source: first }],
+      );
+      const listed = async (withdrawn: boolean) =>
+        (
+          await looked<unknown, { readonly items: readonly Line[] }, string>(w, linesOf, {
+            entity: seat,
+            kinds: null,
+            direction: "to",
+            withdrawn,
+            after: null,
+            limit: 9,
+          })
+        ).items.map(({ id }) => id);
+      assert.deepEqual([await listed(false), await listed(true)], [[corrected], [first, corrected]]);
+    },
+
+  // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
   "until the hypothesis test is registered a source row is refused hypotheses_unreadable": async (s) => {
     const w = await world(s, { hypothesisTest: false });
     const person = await entity(w, "person", "Pat Lee");

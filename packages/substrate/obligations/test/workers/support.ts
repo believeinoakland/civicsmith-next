@@ -682,6 +682,17 @@ export async function looked<A, T extends JsonValue, C extends string>(
 /** Fires the scheduler once, as its alarm would, at the clock's instant. */
 export const fireOnce = (w: World) => fire(w.scheduler);
 
+/** Fires the scheduler as its alarm would until nothing is due at the clock's instant, each firing a wake of its own, and
+ *  answers how many it took. */
+export async function firePass(w: World): Promise<number> {
+  for (let fired = 1; fired <= 50; fired++) {
+    const { next } = await fireOnce(w);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    if (next === null || Date.parse(next) > w.clock.now()) return fired;
+  }
+  assert.fail("the consumers never came to an end");
+}
+
 /** Sets the clock to an instant written `YYYY-MM-DDTHH:MM:SSZ`. */
 export const at = (w: World, instant: string) => w.clock.set(Date.parse(instant));
 

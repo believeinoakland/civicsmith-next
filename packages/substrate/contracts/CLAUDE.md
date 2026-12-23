@@ -22,6 +22,8 @@ Every act that takes a passage asks the record for it (`src/citations.ts`, over 
 
 To a search contracts answers each contract's record, named by its entity, by `CONTRACTS_FIND_FIELDS`, looking at `CONTRACTS_LOOK_MAX` the caller sees at a time, and only to a call that sees all the record rests on; it names the texts, clauses and joins recorded at a passage, for which a version's file keeps who held each clause. What a search asks is judged by `found/query`'s one judge, through `kernel/dimension`'s `searchOver`; `src/find.ts` gives it the records.
 
+**Limiting a document afterward:** `contractsResting` tells `intake/capture` which contracts' terms rest, by no edge, on what is to be limited; a subcontract's join goes with its document. A part added to a version's file that names a document outside its text is added in `src/resting.ts`.
+
 Export classes: every table is exported. `CONTRACTS_READINGS` (`src/readings.ts`) states what the rows name: each contract's versions, as its history. A table added is stated there.
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.

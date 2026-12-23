@@ -24,7 +24,9 @@ Every act that takes a passage asks the record for it (`src/citations.ts`, over 
 
 To a search organisations answers its standing lines, identity claims and person facts, by `ORGANISATIONS_FIND_FIELDS`, looking at `ORGANISATIONS_LOOK_MAX` the caller sees at a time, and names those recorded at a passage; never a member's declared tie, whoever calls. What a search asks is judged by `found/query`'s one judge, through `kernel/dimension`'s `searchOver`; `src/find.ts` gives it the records.
 
-**Limiting a document afterward:** `linesResting` tells `intake/capture` what rests, by no edge, on what is to be limited. A table added that names a document, a line or an event is judged in `src/resting.ts`.
+**A source's later row** (`importSourceLines`) corrects the line held from it: another takes its place, and the one before stays, withdrawn, naming it (`correctLine`).
+
+**Limiting a document afterward:** `linesResting` tells `intake/capture` what rests, by no edge, on what is to be limited, and `linesOutside` how a line, a claim or a person fact then stands. A table added that names a document, a line or an event is judged in `src/resting.ts`.
 
 Export classes, by table: members' declared ties are kept apart from every other line (`member_tie` and its withdrawals, beside `line`), and contacts apart from every other person fact (`contact`, beside `person_fact`), and none of these rows leaves; so a read of a line or a person fact by its id, or of all a person's facts, goes to both tables (`lineRow`, `factRow`, `factsOfPerson`). Nor do the ties' disclosures, what was noticed of them and the source links. The interest checks' tables and the ties' attestations go to administrators only; the rest are exported. `ORGANISATIONS_READINGS` (`src/readings.ts`) states what the rows that leave name: each interest check's versions, as its history. A table added is stated there. `linesListed` and `personFactsListed` list by id, for an export's rendering, from the tables whose rows leave alone.
 

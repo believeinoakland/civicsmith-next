@@ -553,7 +553,8 @@ export type Attribution = "team" | "project" | "cover" | "name";
  *  that event is put off and its new day not known, or is canceled (`substrate/time`'s `dateGiven`), a missing end "not
  *  stated" and never "current"; its basis; its grade in two parts, who asserts it and how each end resolved, never
  *  combined; for a member's declared tie, the attribution its disclosure takes; who recorded it and when, marked
- *  machine-written where a rule wrote it; and its withdrawal, or `null`. It holds no amount. */
+ *  machine-written where a rule wrote it; and its withdrawal, or `null`, where `replacedBy` is present for one that the
+ *  source's later row corrected, and is the line that took its place, if the call may see that. It holds no amount. */
 // canon:8b4704 — Line
 // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
 // canon:xw2sj3 — Two-part grade
@@ -576,7 +577,12 @@ export type Line = {
   readonly machineWritten: boolean;
   readonly by: Actor;
   readonly at: Instant;
-  readonly withdrawn: { readonly by: Actor; readonly at: Instant; readonly reason: string } | null;
+  readonly withdrawn: {
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly reason: string;
+    readonly replacedBy?: LineId;
+  } | null;
 };
 
 // ---- codes ----
@@ -741,14 +747,19 @@ export type SourceRowRefusal =
   | HypothesesUnreadable;
 
 /** Takes rows a source system holds (at most 500; seats and their holders from a legislative system's own records),
- *  and records a line from each row an identifier backs, asserted by a system rule and marked machine-written; a row
- *  already held is listed, not written twice. Pushed down by the slice that reads the source. */
+ *  and records a line from each row an identifier backs, asserted by a system rule and marked machine-written. A row
+ *  already held that states the same is listed, not written twice. One that now states another end, role, capacity or
+ *  period than the line standing from it corrects that line: a new line takes its place (`corrected`), the one before
+ *  (`before`) is kept as withdrawn, naming what replaced it, and `kernel/record`'s cascade flags what cites it, its
+ *  source having said something new; a row refused leaves the line as it stands. A line a source no longer lists stays.
+ *  Pushed down by the slice that reads the source. */
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
 export const importSourceLines: Op<
   { readonly rows: readonly unknown[] },
   readonly (
     | { readonly key: string; readonly written: LineId }
     | { readonly key: string; readonly held: LineId }
+    | { readonly key: string; readonly corrected: LineId; readonly before: LineId }
     | { readonly key: string; readonly refused: SourceRowRefusal; readonly detail: string | null }
   )[],
   ArgumentsMalformed | RowsOver,

@@ -144,24 +144,21 @@ function viewsOf(state: TimeState, ctx: CallContext, ids: readonly EventId[]): r
  *  answers first what a later window of days may not reach. */
 const sortKey = (when: DateTime | null, id: string): string => `${when === null ? "~" : (startOf(when) ?? "-")}|${id}`;
 
-const byKey = <T extends { readonly id: string; readonly when: DateTime | null }>(a: T, b: T): number => {
-  const ka = sortKey(a.when, a.id);
-  const kb = sortKey(b.when, b.id);
-  return ka < kb ? -1 : ka > kb ? 1 : 0;
-};
+const byKey = (a: { readonly key: string }, b: { readonly key: string }): number =>
+  a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
 
 /** Events placed in time as the call may see them, each with its when (derived afresh where the held one is stale, as
- *  a list asks), in the order of their whens, undated last: what a list orders and pages before it reads in full only
- *  the events it answers. */
+ *  a list asks) and the key it is ordered by, in the order of their whens, undated last: what a list orders and pages
+ *  before it reads in full only the events it answers. A key reads the zone's rules, so each is worked out once. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 function placedInOrder(
   state: TimeState,
   ctx: CallContext,
   ids: readonly EventId[],
-): readonly { readonly id: EventId; readonly when: DateTime | null }[] {
+): readonly { readonly id: EventId; readonly when: DateTime | null; readonly key: string }[] {
   const placed = ids.flatMap((id) => {
     const place = placeOf(state, ctx, id, true);
-    return typeof place === "string" ? [] : [{ id, when: place.when }];
+    return typeof place === "string" ? [] : [{ id, when: place.when, key: sortKey(place.when, id) }];
   });
   return placed.sort(byKey);
 }
@@ -192,7 +189,7 @@ export async function eventsForRun(
   const zone = state.zone() ?? "UTC";
   const items = placedInOrder(state, ctx, linkedEvents(state, ctx, entity, kinds, null))
     .filter((event) => within(event.when, range, zone))
-    .filter((event) => after === null || sortKey(event.when, event.id) > after);
+    .filter((event) => after === null || event.key > after);
   const page = items.slice(0, args.value.limit);
   const last = page[page.length - 1];
   return accept({
@@ -201,7 +198,7 @@ export async function eventsForRun(
       ctx,
       page.map((event) => event.id),
     ),
-    next: items.length > page.length && last !== undefined ? sortKey(last.when, last.id) : null,
+    next: items.length > page.length && last !== undefined ? last.key : null,
     from: range.from,
     to: range.to,
     asOf: state.now(),

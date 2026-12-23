@@ -78,7 +78,8 @@ async function handRows(
     const answer = await call(state.given.ops, ctx, importSourceRows, { body: over, from, to, rows: some });
     if (!answer.ok) return false;
     handed.written += answer.value.written.written.length;
-    handed.moved += answer.value.written.moved.length;
+    const { moved, corrected } = answer.value.written;
+    handed.moved += new Set([...moved, ...corrected]).size;
     return true;
   };
   for (const some of inBatches(rows, ROWS)) {
@@ -279,7 +280,7 @@ async function handSeats(
     const answer = await call(state.given.ops, ctx, importSourceLines, { rows: some });
     if (!answer.ok) throw new TypeError(`following: a body's seats were not taken (${answer.code})`);
     for (const one of answer.value.written) {
-      if ("written" in one) handed.lines += 1;
+      if ("written" in one || "corrected" in one) handed.lines += 1;
       else if ("refused" in one) handed.left.push({ key: one.key, names: null, why: "refused" });
     }
   }
