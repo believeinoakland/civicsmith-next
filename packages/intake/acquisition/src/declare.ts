@@ -251,7 +251,7 @@ export const readText: typeof C.readText = lookOp({
   model: uses.READ_TEXT_USE,
 });
 export const linesOf: typeof C.linesOf = lookOp({
-  name: "lines_of",
+  name: "document_lines",
   args: { ...ofDocument, of: oneOf(fields({ page }), fields({ picture: json })) },
   model: uses.LINES_OF_USE,
 });

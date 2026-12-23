@@ -49,6 +49,22 @@ const moved = async (w: World) => (await w.items("ann")).filter(({ kind }) => St
 const news = (w: World) => newsAfter(w.operating, null, 100).news.map((one) => one.news);
 
 export const Cases = casesObject({
+  // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
+  "a version too large to be checked at once waits for its check, and is not said to be removed": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", MINUTES, text(40));
+    const { watch } = await watchOf(w, "ann", document);
+    await w.settle();
+    serve(w, `${text(55)}${"The council heard the clerk read the minutes.\n".repeat(200_000)}`);
+    await w.done("ann", checkNow, { act: watch });
+    await w.pass(6 * HOUR);
+    const [last] = await looks(w, "ann", watch);
+    assert.equal(last?.found.found, "changed", JSON.stringify(last?.found));
+  },
+
   // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
   // canon:vxyv0j — Detecting change is mechanical, what a change means is not, and a change raises a flag for a member
   "a source that goes back and changes again is flagged again, as another item, and its document reads as changed":
