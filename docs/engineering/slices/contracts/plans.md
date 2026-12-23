@@ -105,7 +105,7 @@ None found.
 - **T2. `7px9v2`** is provisional. *Recommend* settling its first, second and fourth points as written. Its flags are `PlanCheck`, but for the lobbying option with no requirement, which is refused (34).
 - **T3. `mfsxfm`** says "sortable" and "not a graph": the screen's. "Strongest first" is the order sent.
 - **T4. `p61btm`,** "each naming the project it was made in", and 15. The same change `action.md` T5 asks for.
-- **T5. `ys5778`** (open): nothing here offers it. What it would take is in `s-plans-fix-port.md`.
+- **T5. `ys5778`** waits until a team asks for it (Bob, item 395): nothing here offers it. What it would take is in `s-plans-fix-port.md`.
 
 ## For the build: where a fault is likeliest
 A matter, a check or `suspectedAlone` that tells of an unseen determination; `matter_planned` naming a plan of a project the caller can't see (it is of the same project, so they can); a phase that waits on an unseen duty; the closing copy read by somebody else; `planReader` in the scheduler's call; the same reply marked twice after a stop; two members deciding options at once; a start whose action is refused half way; an option adopted from a run the member can't see; a project opened to the team and its plan's reminders; the same date on the option and on the clock, uncertain or in another zone; a reply recorded twice, or whose act dies after it was kept and before a run started; a run for a linked project's plan told of on another project's account; two replies at one moment on one plan; and a reminder moved to the clock twice, or for a member who may not see the action.

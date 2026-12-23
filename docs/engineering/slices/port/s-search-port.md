@@ -52,7 +52,7 @@ A new package, `slice/web-search` (canon `rygkds`, fold `csjz60qxa`, `fold-web-s
 - "Queries never shared or trained on" (Brave) is from the survey of 22 December; the other quotations were read again on 23 December.
 
 ## Questions
-One, on V9 (below under Fixes), raised as `q7sc8b04e` on `e0k0v5`. Otherwise none for Bob: `qy34gepym` is answered (item 383).
+One, on V9 (below under Fixes), raised as `q7sc8b04e` on `e0k0v5` and answered C (item 394). Otherwise none for Bob: `qy34gepym` is answered (item 383).
 
 ## Fixes, after the blind verification (`s-search-verify.md`)
 14 fixed, 0 rejected, 2 handed over (V9, now with Bob; V13, folded at the landing).
@@ -93,7 +93,7 @@ One, on V9 (below under Fixes), raised as `q7sc8b04e` on `e0k0v5`. Otherwise non
 - **B.** It searches, but is told never to use such words. *Cost:* nothing enforces it.
 - **C.** It searches freely, and the screen says so. *Cost:* a name could reach an outside company.
 
-The contract of `searchWeb` says nothing on this until it is answered. An AI's own search raises the same question.
+**Answered C** (Bob, 23 December 2026, item 394): it searches freely, and the screen says so. The contract of `searchWeb` says nothing on this yet (`OWED.md`). An AI's own search raises the same question, and the answer holds for it.
 
 ## The landing (23 December 2026)
 
