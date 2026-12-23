@@ -118,6 +118,26 @@ export function* heldRead(bytes: Uint8Array, seg: number): Generator<Held> {
     };
 }
 
+/** Into how many parts what rows are known by can be divided, by its first two bytes: they are all that `looseOf` keeps
+ *  of a key, so none smaller holds together every row that one key tells of. */
+export const PARTS = 65_536;
+
+/** Of a list in the order of its digests, the stretch that falls within some of those parts. */
+export function partOf(bytes: Uint8Array, size: number, from: number, to: number): Uint8Array {
+  const before = (part: number): number => {
+    let low = 0;
+    let high = bytes.length / size;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      const at = middle * size;
+      if ((bytes[at] ?? 0) * 256 + (bytes[at + 1] ?? 0) < part) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
+  return bytes.subarray(before(from) * size, before(to + 1) * size);
+}
+
 /** A digest as a key of a map. */
 export const keyOf = (digest: Uint8Array): string => String.fromCharCode(...digest);
 export const keyOfHeld = ({ seg, n }: Pick<Held, "seg" | "n">): string => `${seg}:${n}`;

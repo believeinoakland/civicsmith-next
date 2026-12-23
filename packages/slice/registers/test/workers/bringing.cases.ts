@@ -72,6 +72,10 @@ export const Cases = casesObject({
     const read = async (which: "added" | "changed" | "gone") =>
       (await w.done("ann", readingRows, { import: made.import, reading: String(last?.reading), which, ...paged }))
         .items;
+    const other = { import: made.import, reading: "none", which: "added", ...paged } as const;
+    assert.equal(await w.refused("ann", readingRows, other), "reading_unknown");
+    const nowhere = { ...other, reading: String(last?.reading), after: "x" };
+    assert.equal(await w.refused("ann", readingRows, nowhere), "position_malformed");
     const [changed] = await read("changed");
     assert.deepEqual(
       [changed?.row.versions, changed?.before?.cells[5]?.written, changed?.row.latest.cells[5]?.written],

@@ -368,7 +368,6 @@ export const Cases = casesObject({
     const left = await w.done("ann", readRow, { row: jane.row, ...paged });
     assert.deepEqual([left.items.length, left.row.standing.standing], [1, "not_read"]);
     assert.equal(await w.refused("ann", readRow, { row: edgar.row, ...paged }), "row_removed");
-    await w.pass(2 * HOUR);
     const again = await brought(w);
     assert.deepEqual([again.last.rows.added, again.last.rows.passedOver], [0, 3]);
     assert.deepEqual(cellsOf(await search(w), "amount"), ["20"]);

@@ -66,7 +66,7 @@ const UNIT = /^[\s,.;-]*(?:(?:apt|apartment|unit|suite|ste|no|floor|fl|rm|room|#
 /** What is made of one row: its cells as they are kept, and which held a contact. */
 export type Cleaned = { readonly cells: readonly string[]; readonly emptied: readonly number[] };
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 export class Cleaner {
   readonly #finder: ContactFinder;

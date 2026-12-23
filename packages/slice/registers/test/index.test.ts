@@ -13,6 +13,8 @@ import {
   knownWritten,
   looseOf,
   match,
+  PARTS,
+  partOf,
 } from "../src/matching.ts";
 import { IndexMaker, IndexReader, joined } from "../src/segment.ts";
 import { candidatesIn, lineAt, linesWritten, mayBeWithin } from "../src/segments.ts";
@@ -204,4 +206,25 @@ test("a filter is refused by the field that can't be asked", () => {
     "identifiers",
   );
   assert.equal(unanswerable({ ...NO_FILTER, names: ["x"] }, ROLES), null);
+});
+
+test("a list parted anywhere by the first two bytes of its digests has each row in one part", () => {
+  const rows = Array.from({ length: 3_000 }, (_, n) => digestsOf([`N${n}`, "x"], [0]));
+  const came = rows.map((row, line) => ({ ...row, offset: line, length: 1, line, wanted: true }));
+  const { bytes } = cameWritten(came);
+  const size = bytes.length / came.length;
+  for (const some of [PARTS, 300, 7_919]) {
+    const lines: number[] = [];
+    for (let from = 0; from < PARTS; from += some) {
+      const part = cameRead(partOf(bytes, size, from, Math.min(PARTS, from + some) - 1), true);
+      lines.push(...part.map(({ line }) => line));
+    }
+    assert.deepEqual(
+      [...lines].sort((a, b) => a - b),
+      came.map(({ line }) => line),
+      String(some),
+    );
+  }
+  for (const row of rows.slice(0, 50))
+    assert.deepEqual(looseOf(row, 3).subarray(0, 2), (row.key as Uint8Array).subarray(0, 2));
 });

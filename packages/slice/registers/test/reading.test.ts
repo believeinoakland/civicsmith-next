@@ -226,7 +226,7 @@ test("a name's words are the same whatever their case, accents and marks", () =>
   assert.deepEqual(wordsOf("O’BRIEN, José-María Jr."), ["obrien", "jose", "maria", "jr"]);
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 test("a heading says when its cells are telephone numbers or streets", () => {
   const read = (...headings: readonly string[]) => headings.map(headingReads);
   assert.deepEqual(read("client_phone", "CAND_PHON", "Fax", "TelephoneNumber", "FILER_PHONE2"), Array(5).fill("phone"));

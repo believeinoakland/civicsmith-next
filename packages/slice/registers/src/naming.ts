@@ -249,7 +249,7 @@ type StatedFault = "statement_malformed" | "column_is_contact" | "space_unknown"
 type Faulted = { readonly code: StatedFault; readonly field: string };
 
 /** The first thing wrong with what a member says of a register, or `null`. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 function statementFault(stated: RegisterStated): Faulted | null {
   const { nameChars, headingChars, columns: most, files } = REGISTER_LIMITS;
   const bad = (field: string): Faulted => ({ code: "statement_malformed", field });

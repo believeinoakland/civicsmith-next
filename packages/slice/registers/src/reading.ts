@@ -44,6 +44,8 @@ import {
   keyOf,
   keyOfHeld,
   match,
+  PARTS,
+  partOf,
 } from "./matching.ts";
 import { must } from "./outcome.ts";
 import { type LeftOff, readOn } from "./reading-file.ts";
@@ -63,7 +65,21 @@ import {
 } from "./segments.ts";
 import { fromAddress, fromDocument, type OpenFile, type ServedFacts, type Unread } from "./source.ts";
 import { add, RegistersState, runIn } from "./state.ts";
-import { BARRED, FILE, IMPORT, KNOWN, LOOSE, MARK, MOVED, NAMED, PIECE, READING, SEGMENT, VERSION } from "./tables.ts";
+import {
+  BARRED,
+  BARRING,
+  FILE,
+  IMPORT,
+  KNOWN,
+  LOOSE,
+  MARK,
+  MOVED,
+  NAMED,
+  PIECE,
+  READING,
+  SEGMENT,
+  VERSION,
+} from "./tables.ts";
 import { base64, fromBase64 } from "./text.ts";
 import {
   CLAIM_MS,
@@ -150,7 +166,7 @@ type Cursor = {
   readonly areas: AreaBases;
   readonly pieces: number;
   readonly aside: number;
-  /** The first byte of the digests to be set against one another next. */
+  /** The part of the digests (`PARTS`) to be set against one another next. */
   readonly next: number;
   /** Where in the pieces the next kept file begins. */
   readonly from: { readonly k: number; readonly i: number };
@@ -174,9 +190,12 @@ const BEGUN: Cursor = {
 };
 
 /** More rows covered than this are not looked up as a file arrives: every row with a key is set aside instead. */
-const COVERED_MAX = 1_000_000;
-/** How many rows are set against one another at a time. */
-const MATCHED_AT_ONCE = 250_000;
+const COVERED_MAX = 250_000;
+/** How many rows are set against one another at a time, being near 50 MB of memory. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+const MATCHED_AT_ONCE = 100_000;
+/** How many files are read at a time. */
+const AT_ONCE = 24;
 
 export type Step = {
   readonly state: RegistersState;
@@ -839,6 +858,13 @@ export function barredOf(state: RegistersState, register: string, part: string):
   return barred;
 }
 
+/** Whether an expunged file's rows of the same part are still to be barred: until they are, one would come in again. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+const isBarringPart = ({ state, reading, file }: OnFile): boolean =>
+  state.row(
+    sql`SELECT seg FROM ${BARRING} WHERE register = ${reading.register} AND part = ${String(file.part)} LIMIT 1`,
+  ) !== null;
+
 /** How long a reading waits for the rows of a file kept before it. */
 const SETTLING = MINUTE;
 
@@ -888,6 +914,7 @@ function giveUpTurn(tx: Transaction, other: Row): void {
 
 async function setAgainst(on: OnFile): Promise<Next> {
   const { state, ctx, reading, n, file, cursor } = on;
+  if (isBarringPart(on)) return { wait: state.now() + SETTLING };
   const segments = heldFilesOf(on);
   const held = segments.map((segment) => ({
     segment,
@@ -896,9 +923,10 @@ async function setAgainst(on: OnFile): Promise<Next> {
     loose: looseIn(state, segment.seg),
   }));
   const rows = cursor.aside + segments.reduce((sum, one) => sum + one.rows, 0);
-  const groups = Math.min(256, Math.max(1, Math.ceil(rows / MATCHED_AT_ONCE)));
   const from = cursor.next;
-  const to = Math.min(255, from + Math.ceil(256 / groups) - 1);
+  const some = Math.max(1, Math.floor((PARTS * MATCHED_AT_ONCE) / Math.max(rows, MATCHED_AT_ONCE)));
+  const to = Math.min(PARTS, from + some) - 1;
+  const [firstByte, lastByte] = [from >> 8, to >> 8];
 
   const hasKey = (cursor.columns?.keyed.length ?? 0) > 0;
   const came: (Came & { piece: number })[] = [];
@@ -907,15 +935,18 @@ async function setAgainst(on: OnFile): Promise<Next> {
   );
   for (const piece of pieces) {
     const fence = json<number[]>(piece.fence);
-    const [first = 0, end = 0] = [fence[from], fence[to + 1]];
+    const [first = 0, end = 0] = [fence[firstByte], fence[lastByte + 1]];
+    if (end === first) continue;
     const bytes = await readHeld(state, String(piece.digest), first * CAME_BYTES, (end - first) * CAME_BYTES);
-    for (const row of cameRead(bytes, hasKey)) came.push({ ...row, piece: Number(piece.k) });
+    for (const row of cameRead(partOf(bytes, CAME_BYTES, from, to), hasKey))
+      came.push({ ...row, piece: Number(piece.k) });
   }
   const latest: Held[] = [];
   const loose = new Set<string>();
   for (const { segment, index, passed, loose: known } of held) {
     if (index === null) continue;
-    for (const row of heldRead(await index.known(from, to), segment.seg)) {
+    const known_ = partOf(await index.known(firstByte, lastByte), KNOWN_BYTES, from, to);
+    for (const row of heldRead(known_, segment.seg)) {
       if (passed.has(row.n)) continue;
       latest.push(row);
       if (known.has(row.n)) loose.add(keyOfHeld(row));
@@ -934,7 +965,7 @@ async function setAgainst(on: OnFile): Promise<Next> {
   const isCount = reading.import === null;
   const { bytes, fence } = keptWritten(matched.kept, cursor.pieces);
   const digest = isCount || matched.kept.length === 0 ? null : await hold(state, bytes);
-  const isLast = to === 255;
+  const isLast = to === PARTS - 1;
   state.write(ctx.caller, (tx) => {
     if (digest !== null)
       runIn(
@@ -969,8 +1000,7 @@ async function coveredIn({ state, reading, n }: OnFile, from: number, to: number
     sql`SELECT * FROM ${PIECE} WHERE reading = ${reading.reading} AND n = ${n} AND kind = 'covers' ORDER BY k`,
   )) {
     const bytes = await readHeld(state, String(piece.digest), 0, Number(piece.rows) * KNOWN_BYTES);
-    for (const row of heldRead(bytes, Number(piece.k)))
-      if ((row.known[0] ?? 0) >= from && (row.known[0] ?? 0) <= to) covered.add(keyOfHeld(row));
+    for (const row of heldRead(partOf(bytes, KNOWN_BYTES, from, to), Number(piece.k))) covered.add(keyOfHeld(row));
   }
   return covered;
 }
@@ -1101,10 +1131,15 @@ async function* keptFrom(
   const fences = lists.map((list) => json<number[]>(list.fence));
   for (let { k } = from; k < cursor.pieces; k++) {
     const rows: Kept[] = [];
-    for (const [i, list] of lists.entries()) {
-      const [first = 0, end = 0] = [fences[i]?.[k], fences[i]?.[k + 1]];
-      const bytes = await readHeld(state, String(list.digest), first * KEPT_BYTES, (end - first) * KEPT_BYTES);
-      rows.push(...keptRead(bytes));
+    for (const some of inBatches([...lists.entries()], AT_ONCE)) {
+      const each = await Promise.all(
+        some.map(async ([i, list]) => {
+          const [first = 0, end = 0] = [fences[i]?.[k], fences[i]?.[k + 1]];
+          if (end === first) return [];
+          return keptRead(await readHeld(state, String(list.digest), first * KEPT_BYTES, (end - first) * KEPT_BYTES));
+        }),
+      );
+      for (const found of each) for (const row of found) rows.push(row);
     }
     rows.sort((a, b) => a.offset - b.offset);
     const [piece] = state.rows(
