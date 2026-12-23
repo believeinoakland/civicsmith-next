@@ -8,6 +8,9 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { hostname } from "node:os";
 
+// What a search shows unless it is asked for all.
+const FOUND_AT_ONCE = 20;
+
 const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] [--json]
   ls [key]                 a group's children (the top branches without a key)
   show <key>[,<key>...]    an entry with its path, preamble, properties, overlays, links and last change
@@ -32,7 +35,7 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
                            changed since <sha>, or every package without it
   stale <package>  [--local]   citations whose title differs from the entry's current title (--local: this
                            checkout's, for an unmerged branch)
-  uses <package>           who uses the package's contract items, and where
+  uses <package> [<item>]  who uses the package's contract items, or one of them, and where
   merged --base <sha> --head <sha> [--dry-run]   after a merge to main (CI, after sync-cites): notices for
                            entries it newly cites that changed after its branch left main, and for the
                            users of contract items it changed
@@ -47,7 +50,12 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
   package-keys <package-dir>   rewrite the key list between the markers in the package's CLAUDE.md
   package-keys --check [<package-dir>...] [--since <sha>]   compare the lists and write nothing: those named, or
                            those of the packages changed since <sha> (CI), or all; exits 1 if one is out of date
-  outline <package>        its contract in short: each item with its type and its first sentence
+  outline <package>        its contract in short: its head, and each item by name, kind and first sentence
+  outline --for <package> <words...> [--all]   the items of the packages it declares in package.json that hold every
+                           word (a word matches the beginning of one), the best ${FOUND_AT_ONCE} first; --all: every one
+  item <package> <item>... [<package> <item>...]   items in full, with the declarations they refer to, one level
+                           deep, and the rules of the contract's head they depend on. This and outline read the
+                           checkout's contract files, and need no network and no canon
   tiers [<package>...]     whether a package depends on a higher tier; exits 1 if one does. Run on request
   coverage <package|tier>  of the entries a package owes, those neither its code nor a test cites, and those only
                            one of them cites. Computed from this checkout, on request
@@ -70,6 +78,7 @@ function parseArgs(argv) {
     else if (a === "--local") out.local = true;
     else if (a === "--also") out.also = true;
     else if (a === "--check") out.check = true;
+    else if (a === "--all") out.all = true;
     else if (a === "--dry-run") out["dry-run"] = true;
     else if (a.startsWith("--")) out[a.slice(2)] = argv[++i];
     else out._.push(a);
@@ -164,6 +173,7 @@ const site = (s) => (s.declaration ? `${s.path} (${s.declaration})` : `${s.path}
 const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 1 << 28 }).trim();
 const extraction = () => import("./extract.mjs");
 const checks = () => import("./checks.mjs");
+const contracts = () => import("./contracts.mjs");
 const checkout = async () => (await extraction()).fsSource(git("rev-parse", "--show-toplevel"));
 
 // The folder of a package entry in the checkout, and a package entry's name, from its title.
@@ -232,14 +242,55 @@ function scanCitations() {
   return cites;
 }
 
+// A line helps to choose an item; whoever chose it reads the whole with `canon item`, so a long sentence is cut here.
+const SAID_AT_MOST = 200;
+const cut = (s) => (s.length > SAID_AT_MOST ? `${s.slice(0, SAID_AT_MOST).replace(/\s+\S*$/, "")} …` : s);
+const itemLine = (i) => `${i.name}  ${i.kind}${i.says ? `  ${cut(i.says)}` : ""}`;
+
+// The outline of one contract, or with `--for` the items found by words among a package's providers, and how each prints.
+async function outlineOf(args, rest) {
+  const { folderIn, outline, searchItems } = await contracts(), source = await checkout();
+  if (!args.for) {
+    return [outline(source, folderIn(source, rest[0])), ({ head, items }) => [head.join("\n\n"),
+      ...items.flatMap((i, n) => [...(i.section && i.section !== items[n - 1]?.section ? [`\n---- ${i.section}`] : []), itemLine(i)])].join("\n").trim()];
+  }
+  const dir = folderIn(source, args.for), { uses, tests } = (await checks()).dependencies(source).get(dir);
+  const found = searchItems(source, [...new Set([...uses, ...tests])], rest), shown = args.all ? found : found.slice(0, FOUND_AT_ONCE);
+  return [{ found: found.length, items: shown }, (d) => [...d.items.map((i) => `${i.package}  ${itemLine(i)}`),
+    ...(d.found > d.items.length ? [`(${d.found - d.items.length} more: add a word, or --all)`] : [])].join("\n") || "(no item of its providers holds all these words: try fewer, or their beginnings)"];
+}
+
+// `item <package> <item>... [<package> <item>...]`: what holds a slash, or comes first, names a package.
+async function itemsOf(rest) {
+  const { folderIn, itemsIn } = await contracts(), source = await checkout(), asked = [];
+  for (const [n, a] of rest.entries()) {
+    if (!n || a.includes("/")) asked.push([folderIn(source, a), []]);
+    else asked.at(-1)[1].push(...a.split(",").filter(Boolean));
+  }
+  if (!asked.length || asked.some(([, names]) => !names.length)) throw new Error("name a package, then its items: item <package> <item>...");
+  return asked.map(([dir, names]) => itemsIn(source, dir, names));
+}
+
+const listed = (title, names) => (names.length ? [`${title}: ${names.join(", ")}`] : []);
+const printItems = (d) => [
+  `==== ${d.package}`, ...d.rules, ...d.items,
+  ...(d.types.length ? ["---- what they refer to", ...d.types] : []),
+  [...listed("not shown, of this contract", d.further),
+    ...listed("of other contracts", Object.entries(d.elsewhere).map(([p, names]) => `${p} ${names.join(" ")}`)),
+    ...listed("rules of the head they don't point to", d.otherRules),
+    ...listed("rules they name that the head doesn't have", d.unnamed)].join("\n"),
+].filter(Boolean).join("\n\n");
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const [cmd, ...rest] = args._;
   if (!cmd || cmd === "help") { console.log(USAGE); return; }
   if (cmd === "notices-done") { args.pr = args.by; delete args.by; } // here --by names the pull request, not the session
+  const print = (data, text) => console.log(args.json ? JSON.stringify(data, null, 2) : text(data));
+  if (cmd === "outline") return print(...await outlineOf(args, rest));
+  if (cmd === "item") return print(await itemsOf(rest), (d) => d.map(printItems).join("\n\n"));
   const api = await client(args);
   const enc = encodeURIComponent;
-  const print = (data, text) => console.log(args.json ? JSON.stringify(data, null, 2) : text(data));
   switch (cmd) {
     case "ls": return print(await api("GET", `/api/ls${rest[0] ? `?key=${enc(rest[0])}` : ""}`), (d) => d.map(line).join("\n") || "(empty)");
     case "show": return print(await api("GET", `/api/show?key=${enc(rest.join(","))}`), (d) => d.map(printShow).join("\n\n"));
@@ -292,8 +343,11 @@ async function main() {
       return print(rows, (d) => d.map((r) => `${r.path}:${r.line} (${r.declaration ?? "?"})  canon:${r.key} — ${r.written ?? ""}\n      now: ${r.status === "current" ? r.title : r.status ? `${r.title} (${r.status})` : "(no such entry)"}`).join("\n") || "(no stale citations)");
     }
     case "uses": {
-      const pkgs = await api("GET", "/api/packages"), pkg = packageArg(rest[0], pkgs);
-      return print(await api("GET", `/api/uses?package=${enc(pkg)}`), (d) => d.map((u) => `${u.item}  ← ${u.package} ${u.title || ""}  ${u.path} (${u.declaration})`).join("\n") || "(no package uses its contract)");
+      const pkgs = await api("GET", "/api/packages"), pkg = packageArg(rest[0], pkgs), item = rest[1];
+      // A whole-contract use (`*`) may be a use of any item, so it is told with each.
+      const rows = (await api("GET", `/api/uses?package=${enc(pkg)}`)).filter((u) => !item || u.item === item || u.item === "*");
+      if (item && !rows.length) (await contracts()).itemsIn(await checkout(), folderOf(pkg, pkgs), [item]); // refuses a name the contract doesn't have
+      return print(rows, (d) => d.map((u) => `${u.item}  ← ${u.package} ${u.title || ""}  ${u.path} (${u.declaration})`).join("\n") || `(no package uses ${item ?? "its contract"})`);
     }
     case "merged": {
       // Item 184, without a halt (item 191): run by CI on a push to main, after sync-cites.
@@ -366,11 +420,6 @@ async function main() {
         ? [`${old.length} of ${lists.length} key lists are not what the canon says. For each, run the command and commit what it writes:`,
           ...old.map((l) => `  node tools/canon/cli/canon.mjs package-keys ${l.dir}`)].join("\n")
         : `${lists.length} key lists are what the canon says`);
-    }
-    case "outline": {
-      const pkgs = await api("GET", "/api/packages"), { outline } = await checks();
-      return print(outline(await checkout(), folderOf(packageArg(rest[0], pkgs), pkgs)),
-        (d) => d.map((x) => (x.section ? `\n---- ${x.section}` : `${x.type}${x.says ? `\n    ${x.says}` : ""}`)).join("\n").trim());
     }
     case "tiers": {
       const { dependencies, upward } = await checks();

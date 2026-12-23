@@ -1,4 +1,4 @@
-// The commands that look at the whole: tiers, coverage, outline, the notices that stand in a unit's way, and the key lists.
+// The commands that look at the whole: tiers, coverage, the notices that stand in a unit's way, and the key lists.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -7,7 +7,6 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { asksOfCode, atOrBelow, coverage, dependencies, noticeAsks, owed, standing, upward } from "../cli/checks.mjs";
-import { contractOutline } from "../cli/extract.mjs";
 
 const cli = fileURLToPath(new URL("../cli/canon.mjs", import.meta.url));
 const held = (files) => ({ list: () => Object.keys(files).sort(), read: (p) => files[p] });
@@ -63,31 +62,6 @@ test("coverage tells code from tests, counts a group's citation for what is unde
   const c = coverage(owed(["g1", "r9"], ENTRIES), ENTRIES, [...cited, at("r9", "packages/kernel/b/test/x.test.ts")]);
   const keys = Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v.map((e) => e.key).sort()]));
   assert.deepEqual(keys, { both: ["r1"], code: ["d1"], test: ["r9"], neither: ["r2"], asksNothing: ["c1", "r3"] });
-});
-
-// ---------- outline ----------
-
-test("an outline gives each exported item its type and first sentence, and nothing of what binds or explains it", () => {
-  const text = `import { signImpl } from "./src/sign.ts";
-// ---- signing ----
-
-/** The edition, e.g. the third. It has more to say. */
-// canon:aaaaaa — Editions
-export type Edition = {
-  /** Its number. */
-  readonly n: number; // from 1
-};
-type Hidden = string;
-/** Signs an edition \`of a case\`. Refuses none. */
-export const sign: (e: Edition) => string = signImpl;
-export { Other } from "./other.ts";
-`;
-  assert.deepEqual(contractOutline(text), [
-    { section: "signing" },
-    { says: "The edition, e.g. the third.", type: "type Edition = { readonly n: number; }" },
-    { says: "Signs an edition `of a case`.", type: "const sign: (e: Edition) => string" },
-    { says: "", type: 'export { Other } from "./other.ts"' },
-  ]);
 });
 
 // ---------- the notices in a unit's way ----------
@@ -194,11 +168,10 @@ test("notices --below lets a unit by that began before the notice", (t) => {
   assert.match(passed.out, /1 raised since the unit began/);
 });
 
-test("tiers, coverage and outline answer for a package named by its folder, its name or its key", (t) => {
-  const { run, a, b } = repository(t);
+test("tiers and coverage answer for a package named by its folder, its name or its key", (t) => {
+  const { run, b } = repository(t);
   assert.deepEqual([run("tiers").status, run("tiers", b).out], [0, "1 packages, 1 dependencies: none on a higher tier"]);
   assert.match(run("coverage", "kernel/ops").out, /1 entries that ask something of code, 0 cited by its code and by a test[^]*cited by code and by no test \(1\)/);
   assert.equal(run("coverage", "kernel").out, run("coverage", "kernel/ops").out);
   assert.match(run("coverage").err, /name a package, or a tier/);
-  assert.equal(run("outline", a).out, "const sign: () => string\n    Signs it.");
 });
