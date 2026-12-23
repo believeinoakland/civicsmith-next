@@ -1,6 +1,6 @@
 # What members will see and do: a summary for Bob
 
-23 December 2026, brought up to date with harvest map §6 items 348 to 401. This covers the next tier: capture, reading, search, investigations, cases, the assistant and action. The technical contracts are the session's to approve; this page is yours.
+23 December 2026, brought up to date with harvest map §6 items 348 to 401, and 417. This covers the next tier: capture, reading, search, investigations, cases, the assistant and action. The technical contracts are the session's to approve; this page is yours.
 
 **What you need to do:** say if anything here is wrong, or approve it. What you ruled yourself is marked *(your ruling)*. The rest follows your earlier rulings, or is a detail a session settled; the details you're likeliest to object to are listed near the end.
 
@@ -75,6 +75,7 @@
 **Cases and the public**
 - **Being asked how to be named.** A member whose observation a case would use chooses to be credited as the team, the project, their cover, or their handle, and a case can't be signed until they do *(your ruling)*. A later edition keeps their choice for that same observation, and asks again. If the project is hidden from them, being asked tells them that some project has a case coming, never which. The author of a calculation is told the same way that their method note will be published.
 - If an author has left without choosing, their observation can't be used. Every edition asks again, so a corrected edition may have to drop what a departed member wrote. The owner sees only that no answer came, not why.
+- **Home addresses in a published document.** Where a document in a case has a person's home address printed in it, the house number and street are covered, and the case says that something is covered and why. A member may leave the address visible and give a reason, such as whether an official lives in the district. A member checks each covered copy, since finding addresses automatically misses some. The team keeps the whole original *(your ruling)*.
 - A case that has been checked and is waiting to be signed must be checked again if anything it covered changes. One letter the team sends to the subject is enough.
 - In a case from a member's own private matter, the owner must state that nothing in it is about a private person. Civicsmith can't check the words itself.
 - When an owner chooses to open a hidden project's thinking at publication, it opens as it stood at signing. Later work stays hidden.
