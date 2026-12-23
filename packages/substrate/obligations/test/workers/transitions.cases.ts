@@ -350,7 +350,7 @@ export const Cases = casesObject({
         assert.equal(read.occurrences.at(-1)?.trigger.ref, "2030-02-15");
         latest.push(read.occurrences.find((one) => one.trigger.ref === "2030-01-15")?.key);
       }
-      await fireOnce(w);
+      await firePass(w);
       const { items } = value(overdueNoticed(w.obligations, w.ctx.ann, null, 500));
       assert.ok(items.some((one) => one.occurrence === latest[0]));
     },
