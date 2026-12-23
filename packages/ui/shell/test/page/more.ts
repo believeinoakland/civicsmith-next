@@ -1,0 +1,245 @@
+// More screens for these tests: one for each thing a screen can do that the first few don't, and none that a team has.
+
+import type { JsonValue } from "@civicsmith/kernel-grammar";
+import {
+  type AnyScreen,
+  act,
+  called,
+  dataAt,
+  defineScreen,
+  field,
+  fold,
+  forWidth,
+  heading,
+  look,
+  type OpRef,
+  paragraph,
+  part,
+  row,
+  said,
+  state,
+  table,
+  taken,
+  thing,
+  together,
+} from "../../contract.ts";
+
+const ref = <A, T extends JsonValue, N extends "look" | "authored">(name: string): OpRef<A, T, string, N> =>
+  ({ name }) as unknown as OpRef<A, T, string, N>;
+
+type Nothing = Record<never, never>;
+type Made = { readonly name: string };
+const numbers = ref<Nothing, readonly number[], "look">("numbers");
+const rows = ref<Nothing, readonly { readonly id: string; readonly name: string; readonly unsure: boolean }[], "look">(
+  "rows",
+);
+const plain = ref<{ readonly id: string }, Made, "authored">("undoable");
+const reasoned = ref<{ readonly words: string; readonly reason: string }, Made, "authored">("create_project");
+const eachRow = ref<{ readonly row: string; readonly reason: string }, Made, "authored">("set_aside_documents");
+const ending = ref<{ readonly id: string }, Made, "authored">("sign_out_everywhere");
+const begin = ref<Nothing, { readonly upload: string }, "authored">("begin_upload");
+const one = ref<{ readonly upload: string; readonly index: number }, Made, "authored">("put_upload_part");
+const finish = ref<{ readonly upload: string }, Made, "authored">("finish_upload");
+
+const usual = { frame: "working", title: "screen.shell.path", memory: {}, asks: () => ({}) } as const;
+
+const pressing = defineScreen<{ readonly numbers: readonly number[] }, { readonly least: number }>({
+  id: "pressing",
+  at: ["app", "pressing"],
+  frame: "working",
+  title: "screen.shell.path",
+  place: "projects",
+  memory: { least: 0 },
+  asks: (_, { least }) => ({ numbers: taken(look(numbers, {}), (all) => all.filter((value) => value > least)) }),
+  draw: ({ readings, memory, remember }) =>
+    together(
+      heading("screen.shell.path", "screen.shell.path"),
+      state(readings.numbers, (all) => paragraph(called(`Numbers ${all.join(",")}`))),
+      forWidth(called("Drawn wide"), called("Drawn narrow")),
+      field({
+        name: "least",
+        label: "screen.shell.theme",
+        help: "screen.shell.sorts",
+        takes: {
+          one: [
+            { value: "0", words: called("All") },
+            { value: "2", words: called("Over two") },
+          ],
+        },
+        atOnce: { stands: String(memory.least), choose: (value) => remember({ least: Number(value) }) },
+      }),
+      // The draft comes once the filter is on, as one does that the assistant was asked for.
+      field({
+        name: "words",
+        label: "screen.shell.reason",
+        help: "screen.shell.reason-help",
+        takes: "lines",
+        ...(memory.least === 2 && { starts: "Drafted words", draft: called("Drafted by the assistant") }),
+      }),
+      act(reasoned, {
+        args: ({ typed, reason }) =>
+          typed("words") === "" ? { missing: "screen.shell.pick" } : { words: typed("words"), reason },
+      }),
+      act(ending, { on: "one", args: () => ({ id: "one" }) }),
+      ...["a", "b"].map((id) =>
+        row({
+          key: id,
+          words: called(`Row ${id}`),
+          end: act(eachRow, { args: ({ reason }) => ({ row: id, reason }) }),
+        }),
+      ),
+      act(plain, { key: "far", phone: "larger", label: "screen.shell.keep-draft", args: () => ({ id: "far" }) }),
+      act(finish, {
+        args: () => ({ upload: "" }),
+        first: async (_, __, send) => {
+          const { written } = await send(begin, {});
+          for (const index of [0, 1])
+            await send(one, { upload: written.upload, index }, { at: ["bytes"], file: new Blob([`part ${index}`]) });
+          return { upload: written.upload };
+        },
+      }),
+      part(1, "screen.shell.path", "screen.shell.met", "needed", called("Inside the part")),
+      fold("closed", "screen.shell.path", called("Inside the fold")),
+      ...Array.from({ length: 60 }, (_, at) => paragraph(called(`Line ${at}`))),
+      act(plain, { key: "last", label: "screen.shell.pick", args: () => ({ id: "last" }) }),
+    ),
+});
+
+/** A step that weighs something of its own. */
+const heavy = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "heavy",
+  at: ["app", "heavy"],
+  draw: () =>
+    act(finish, {
+      args: () => ({ upload: "" }),
+      first: async (args, _, send) => {
+        await send(reasoned, { words: "", reason: "" });
+        return args;
+      },
+    }),
+});
+const alike = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "alike",
+  at: ["app", "alike"],
+  draw: () => {
+    const same = act(plain, { label: "screen.shell.pick", args: () => ({ id: "one" }) });
+    return together(same, same);
+  },
+});
+const writing = defineScreen<{ readonly made: Made }, Nothing>({
+  ...usual,
+  id: "writing",
+  at: ["app", "writing"],
+  asks: () => ({ made: look(reasoned as unknown as OpRef<Nothing, Made, string, "look">, {}) }),
+  draw: () => said("screen.shell.met"),
+});
+
+const grid = defineScreen<{ readonly rows: readonly { id: string; name: string; unsure: boolean }[] }, Nothing>({
+  ...usual,
+  id: "grid",
+  at: ["app", "grid"],
+  asks: () => ({ rows: look(rows, {}) }),
+  draw: ({ readings }) =>
+    state(readings.rows, (all) =>
+      table({
+        name: "grid",
+        rows: all,
+        key: ({ id }) => id,
+        columns: [
+          {
+            heading: "screen.shell.menu",
+            cell: ({ id, name }) => thing({ kind: "thing", id, name: called(name), card: [called(`Card of ${name}`)] }),
+            sortedBy: ({ name }) => name,
+          },
+          {
+            heading: "screen.shell.theme",
+            cell: () => called("Known"),
+            undetermined: ({ unsure }) => (unsure ? called("no letter was found") : null),
+          },
+        ],
+        panel: ({ id }) => called(`Panel of ${id}`),
+      }),
+    ),
+});
+
+const account = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "own-page",
+  at: ["app", "own"],
+  landmark: "account",
+  draw: ({ liking, choose }) =>
+    together(
+      paragraph(called(`Likes ${liking.theme} ${liking.pace} ${liking.sounds} ${liking.language}`)),
+      field({
+        name: "language",
+        label: "screen.shell.theme",
+        takes: {
+          one: [
+            { value: "en", words: called("English") },
+            { value: "xx", words: called("Other") },
+          ],
+        },
+        atOnce: { stands: liking.language, choose: (language) => choose({ language }) },
+      }),
+      field({
+        name: "theme",
+        label: "screen.shell.theme",
+        takes: { one: [{ value: "dark", words: called("Dark") }] },
+        atOnce: { stands: liking.theme, choose: () => choose({ theme: "dark", pace: "longer", sounds: true }) },
+      }),
+    ),
+});
+const tabs = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "the-rest",
+  at: ["app", "rest"],
+  landmark: "more",
+  draw: () => called("The other places"),
+});
+const team = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "the-team",
+  at: ["app", "team"],
+  landmark: "team",
+  band: () => ({ is: "imported", words: called("Another team's case") }),
+  draw: () => called("About the team"),
+});
+const about = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "about",
+  at: ["about"],
+  frame: "public",
+  landmark: "about",
+  draw: () => called("What this is"),
+});
+const published = defineScreen<{ readonly page: { readonly title: string } }, Nothing>({
+  ...usual,
+  id: "case",
+  at: ["c", ":subject"],
+  frame: "published",
+  asks: ({ subject }) => ({ page: dataAt(`/c/${subject}`) }),
+  draw: ({ readings }) => state(readings.page, ({ title }) => called(title)),
+});
+const setup = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "claim",
+  at: ["claim"],
+  frame: "setup",
+  draw: () => called("Setting up"),
+});
+
+export const MORE: readonly AnyScreen[] = [
+  pressing,
+  heavy,
+  alike,
+  writing,
+  grid,
+  account,
+  tabs,
+  team,
+  about,
+  published,
+  setup,
+];
