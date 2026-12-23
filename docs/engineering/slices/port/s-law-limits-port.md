@@ -50,3 +50,50 @@ Added: 12 (jurisdictions 7; one each in file safety, recognisers, readers-civic,
 ## Left for others, in `OWED.md`
 
 `s-place-data`, before the code of `slice/registers`; a roster's address column (`found/readers-civic`); names and places in words (`substrate/entities`, `time`); a person's locality in renderings (`slice/export`). For the units beside this one: `slice/find`, `inquiry`, `following` and `standing` owe nothing.
+
+## Fixes
+
+After the blind verification (`s-law-limits-verify.md`), 23 December 2026. All 17 findings were real: 16 are fixed whole, and one part of V13 is rejected.
+
+| Id | Outcome | Why |
+|---|---|---|
+| V1 | fixed | A file whose first scan gave no answer is owed its next scan from the day that falls due, so it comes to have the share |
+| V2 | fixed | A number is told by its own point alone: not without its letter or fraction, and a range by both its numbers. The two test lines that asserted the guess are changed |
+| V3 | fixed | A town not held is letters alone, not a unit, a part of a building or a street, whatever field it stands in |
+| V4 | fixed | State, county, code and notes are taken off wherever they stand; a whole address in the street's or the town's field is read; the 14 cities of Alameda County are in the Oakland profile by name (`NOT_YET_REREAD`), so they are told with no comma |
+| V5 | fixed | The state is read and compared: a town in another state has none of the view's areas |
+| V6 | fixed | The writings listed are found, whole; the roster reader, which had the same gaps, uses the same finder for what it keeps |
+| V7 | fixed | An address that is part of an organization's name is none; and a party whose entity is held, and is no person or source, is not reached |
+| V8 | fixed | The number of an office or a court is no house number |
+| V9 | fixed | Every name a town has is compared, in one profile and between two |
+| V10 | fixed, by stating it | `recognisers`' `Reading.leftOut` says that an office's own is left out, and why: such a line often names a person too, and `vkn739` allows keeping an office's number without asking for it |
+| V11 | fixed | Tested with 60 late files (50 taken, 150 new) and with large ones (two of three taken) |
+| V12 | fixed | `AddressKept` holds each area with its bases, or why it can't be told |
+| V13 | fixed, one part rejected | A person's name and alias refuse both; a roster's address columns give the row's locality. Rejected: an event's place in words. `vkn739` reaches a person's home address and number, and `kf1hnz` asks where an event was held: a street there is where something happened |
+| V14 | fixed | A town is looked for among as many words as the longest one held has, and a text over 1,000 characters is no address |
+| V15 | fixed | `money`'s contract states the limit, and `RegisterFound.readsStreets` has the screen say it |
+| V16 | fixed | The code and the comments no longer name an address |
+| V17 | fixed | `Reading.leftOut` is in the contract, and says what is absent |
+
+Contract changes, each with the packages whose contracts use it:
+
+| Item | Change | Why | Users |
+|---|---|---|---|
+| `found/jurisdictions` `AddressGiven` | `region` | V5 | none; `readers-civic` in its code |
+| `address_form.other_region`; a name given to two towns refused; towns and `AreaUntold` said more exactly | new, stricter | V2 to V5, V9 | none |
+| `languageWordKinds` | `not_town_words`, `organization_words`; seven more street words | V3, V6, V7 | none |
+| roster roles `address`, `town`, `region`, `postal_code` | new | V13 | `found/readers-civic` |
+| `found/readers-civic` `RosterRole`, `RosterTableRow.locality` | new | V13 | none |
+| `found/recognisers` `Reading.leftOut` | typed | V10, V17 | none beyond what it already gave |
+| `substrate/entities` `createEntity`, `addAlias` | `ContactInText` | V13 | `substrate/organisations` speaks of `createEntity`; its types stand |
+| `substrate/money` `ContactInText`; `slice/export` `takeRendering` | words alone | V7, V15, V16 | none |
+| `slice/registers` `AddressKept`; `RegisterFound.readsStreets`; `ColumnRole` a `region` | areas with their bases; new; new | V12, V15, V5 | none |
+
+Decided here, each with its tradeoff:
+
+1. **A town the view doesn't hold is taken from running words only where a state or a code follows it.** *Against:* "123 Main St, Fresno" gives no town; without the rule, the name of a building would be kept as one.
+2. **A street in small letters is found after any number.** *Against:* a few phrases, such as "a 3 story court", are lost or refused.
+3. **A house number after a word such as "Division" is none, where it has one or two digits.** *Against:* "Records Division 12 Quay Street" is kept, which is an office's.
+4. **A court is told by its kind** ("Superior Court"). *Against:* a house on a street called Superior Court would be kept.
+
+**A possible question for Bob:** *may an event's stated place be a street where somebody lives?* An event such as an arrest or a search can be held with the place the document states, which may be a home. *Recommend* yes, for the record: it is where something happened, and no rendering gives a place that is only in words (`slice/export`). Whether it may be published goes with `qnjk2s07v`, which is open.

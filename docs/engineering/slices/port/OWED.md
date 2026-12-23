@@ -70,14 +70,12 @@ Technical, so a session's to settle (item 208).
 | `found/jurisdictions` | A template with no approver and no review passes its validator (`src/lists.ts` `templateFields`, `src/validate.ts` `templateOf`), and a review says whether a lawyer made it (item 393) | records-4 | any starter template | no: `approved_by` and `approved_at` are required |
 | `found/jurisdictions`, data | In the Oakland profile: a kind that thanks, templates and phrasings | action | filings' texts | no |
 | `found/jurisdictions`, data | Read Cal. Gov. Code 7928.215 at the source: the officials' demand that a home address or telephone number come down. The official site refuses automated readers. What a search gives of it agrees with the citation, its 48 hours too, but AB 883 (2025) proposed to change that section, and whether it passed was not found | law-limits | nothing: a member reads a citation before relying on it | no; the citation stands as shipped |
-| `found/readers-civic` | A roster's address column, which is left unread whole: give its town, postal code and neighborhood by `localityReader`, as a Legistar person's (`n9s455`) | law-limits | nothing | no |
 | `dist/ai-list`, data | Each plan's `keyDoor`, and whether it allows unattended work, with the provider's words (item 376) | ai-accounts2 | a plan connected by key; listing a plan: a list that leaves the answer out is refused whole | no; the form is there (`ListedPlan.unattended`), and the values are `UNATTENDED-RESULT.md`'s, whose "silent" rows still lack the pages read |
 
 ## Substrate
 
 | Package | Owed | By | Blocks | Main |
 |---|---|---|---|---|
-| `substrate/entities` | A person's name or alias, and `substrate/time`'s place of an event in words, refused where `contactFinder` finds a telephone number or a street address in it, as `substrate/organisations` and `money` refuse them; an event's place may be a street where nobody lives, so there it is to be decided | law-limits | nothing: members write these | no |
 | `substrate/norms`, `time`, `money`, `obligations`, `organisations`; `slice/publication` | A reader for `registerRestingReader`: what rests on a document by no edge | capture2 | limiting any material afterward: it is refused until every package named has one | no; operations has one (`actsResting`); only the contracts of inquiry and projects promise one |
 
 ## Slices
