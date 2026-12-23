@@ -433,7 +433,7 @@ export const Cases = casesObject({
     );
     refusedWith(await act(w, readCalculation, { calculation: made.id }, w.ctx.bo), "calculation_unknown");
     refusedWith(gradeFactsOf(w.analysis, w.ctx.bo, made.id), "calculation_unknown");
-    // The record's gate answers a calculation as a row only to a call that may see it whole (item 293).
+    // The record's gate answers a calculation as a row only to a call that may see it whole.
     assert.equal(value(heldAndVisible(w.intake.hold, w.ctx.ann, made.id as never)).held, "row");
     refusedWith(heldAndVisible(w.intake.hold, w.ctx.bo, made.id as never), "id_unknown");
     refusedWith(gradeFactsOf(w.analysis, w.ctx.ann, "CALC-2026-9999"), "calculation_unknown");

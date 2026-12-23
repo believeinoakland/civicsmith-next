@@ -561,7 +561,7 @@ export type TextMalformed = "text_malformed";
  *  Words that name an organization by its address are taken, as are those of a party whose entity, fund or account is
  *  held and is neither a person nor a source. A street is told only by the words of the active profiles' language:
  *  where they name none, no street is looked for. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 export type ContactInText = "phone_in_text" | "street_address_in_text";
 /** The figure is not one `found/calc` reads, or carries no currency; the detail carries its fault. */
 export type FigureMalformed = "figure_malformed";
