@@ -1,0 +1,159 @@
+// What a case resting on a finding must disclose, as whoever publishes may be told it; and whether a document is caught
+// in a conflict.
+import type { ContestedReader } from "@civicsmith/intake-capture";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { sql } from "@civicsmith/kernel-store";
+import type { LegTarget } from "@civicsmith/slice-basis";
+import { type LegKey, readVersion } from "@civicsmith/slice-inquiry";
+import type * as C from "../contract.ts";
+import { type Candidate, candidateHeld, type Standing, seesWhole, standingOf } from "./candidate.ts";
+import { DISCLOSED_MOST } from "./limits.ts";
+import { sidedBy } from "./marks.ts";
+import { accept, refuse } from "./outcome.ts";
+import { orderAfter, positionAt } from "./positions.ts";
+import { differenceOf } from "./reading.ts";
+import { Stated } from "./shown.ts";
+import { claimSide, conclusionSide, otherName, passageSide, ruleSide } from "./sides.ts";
+import { Eyes } from "./sight.ts";
+import { ContradictionState, isSession } from "./state.ts";
+import { SIDE } from "./tables.ts";
+import { isStanding, toldOf } from "./unseen.ts";
+import { plain } from "./values.ts";
+
+type HeldSide = { readonly side: C.Side; readonly leg: LegKey | null };
+
+/** What a finding holds at one level: its claim, its project's conclusion on it, and what each leg names. A leg on a
+ *  question names the claim that question stands on, and the project's own conclusion on it. */
+// canon:g2hjvc — The disclosure reaches one level, and says so
+function heldBy(
+  eyes: Eyes,
+  { project, question, version }: { readonly project: string; readonly question: string; readonly version: string },
+  digest: string,
+  legs: readonly { readonly leg: LegKey; readonly target: LegTarget }[],
+): readonly HeldSide[] {
+  const own = [claimSide(question, version), conclusionSide(question, project, version, digest)];
+  const held: HeldSide[] = own.map((side) => ({ side, leg: null }));
+  for (const { leg, target } of legs) {
+    if (target.kind === "content") held.push({ side: passageSide(target.document, target.address), leg });
+    if (target.kind === "standard" && target.portion !== null)
+      held.push({ side: ruleSide(target.norm, target.portion), leg });
+    if (target.kind !== "inquiry") continue;
+    const stands = eyes.question(target.inquiry)?.conclusion ?? null;
+    if (stands !== null) held.push({ side: claimSide(target.inquiry, stands.version), leg });
+    const mine = eyes.concluded(target.inquiry, project);
+    if (mine !== null) held.push({ side: conclusionSide(target.inquiry, project, mine.version, mine.digest), leg });
+  }
+  return held;
+}
+
+const isIrreconcilable = ({ state, decided }: Standing): boolean =>
+  state === "resolved" && decided?.said.turnedOut === "irreconcilable";
+/** Whether a conflict is one a case must disclose: a duty not resolved, or one held irreconcilable. */
+// canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+// canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
+const isOwed = (standing: Standing): boolean =>
+  isIrreconcilable(standing) || (standing.weight === "duty" && isStanding(standing));
+
+type Found = HeldSide & { readonly one: Candidate; readonly name: C.SideName };
+
+// canon:kz6rn4 — The disclosure is stated and attributed
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+async function toDisclose(stated: Stated, { one, name, side, leg }: Found): Promise<C.ToDisclose> {
+  const { eyes } = stated;
+  const held = { side: await stated.side(side), leg };
+  if (!seesWhole(eyes, one)) return { candidate: one.id, held, standing: "unseen" };
+  const standing = standingOf(eyes, one);
+  const other = one[otherName(name)];
+  const said = standing.decided?.said.respects === undefined ? null : standing.decided;
+  return {
+    candidate: one.id,
+    held,
+    standing: isIrreconcilable(standing)
+      ? "held_irreconcilable"
+      : standing.state === "explained"
+        ? "explained"
+        : "in_tension",
+    other: await stated.side(other),
+    otherLimited: eyes.whole.limitedTo(other) !== null,
+    difference: said === null ? null : differenceOf(eyes, said, standing.shown),
+    question: standing.taken?.question ?? null,
+  };
+}
+
+// canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+export async function conflictsToDisclose(
+  contradictions: C.Contradictions,
+  ctx: CallContext,
+  finding: { readonly project: Id<string>; readonly question: Id<string>; readonly version: string },
+  after: string | null,
+): Promise<Outcome<C.Disclosures, "question_unknown" | "version_unknown" | C.PositionMalformed>> {
+  const state = ContradictionState.of(contradictions);
+  const { project, question, version } = finding;
+  const list = ["disclosed", project, question, version];
+  const from = orderAfter(state, list, after, Number.MAX_SAFE_INTEGER);
+  if (!from.ok) return from;
+  const read = await call(state.given.ops, ctx, readVersion, { question, version });
+  if (!read.ok) return refuse(read.code === "version_unknown" ? "version_unknown" : "question_unknown");
+  const eyes = new Eyes(state, ctx);
+  const legs = read.value.basis.legs.map(({ leg, target }) => ({ leg, target: plain<never>(target) as LegTarget }));
+
+  const found = new Map<string, Found>();
+  for (const held of heldBy(eyes, finding, read.value.digest, legs)) {
+    if (!eyes.sees(held.side)) continue;
+    for (const { one, name } of sidedBy(eyes, held.side)) {
+      if (found.has(one.id) || one.n >= from.value) continue;
+      const isSeen = seesWhole(eyes, one);
+      // One only a run over a hidden project judged is nobody else's to be told of.
+      if (one.hides || !seesWhole(eyes.whole, one)) continue;
+      if (isOwed(standingOf(isSeen ? eyes : eyes.whole, one))) found.set(one.id, { ...held, one, name });
+    }
+  }
+  const all = [...found.values()].sort((one, other) => other.one.n - one.one.n);
+  const page = all.slice(0, DISCLOSED_MOST);
+  const stated = new Stated(eyes);
+  const items: C.ToDisclose[] = [];
+  let whole = true;
+  for (const one of page) {
+    try {
+      items.push(await toDisclose(stated, one));
+    } catch {
+      whole = false;
+    }
+  }
+  const last = page.at(-1);
+  const next = last === undefined || page.length === all.length ? null : positionAt(state, list, last.one.n);
+  return accept({ items, next, whole });
+}
+
+// canon:g4rm4t — Crucial or contested material is never released in a batch, and is shown as not eligible with the reason
+export const contestedReader = (contradictions: C.Contradictions): ContestedReader => {
+  const state = ContradictionState.of(contradictions);
+  return (ctx, document) => {
+    try {
+      const eyes = new Eyes(state, ctx);
+      return state
+        .rows(
+          sql`SELECT DISTINCT candidate FROM ${SIDE} WHERE document = ${document} AND kind IN ('passage', 'amount') ORDER BY candidate`,
+        )
+        .some((row) => {
+          const one = candidateHeld(state, String(row.candidate));
+          return one !== null && isContested(eyes, one);
+        });
+    } catch {
+      return null;
+    }
+  };
+};
+/** Whether a conflict that a member raised or took up stands, of which the call is told. */
+function isContested(eyes: Eyes, one: Candidate): boolean {
+  if (one.label === "precision" || one.label === "unrelated") return false;
+  const isSeen = seesWhole(eyes, one);
+  if (!isSeen && !isToldUnseen(eyes, one)) return false;
+  const standing = standingOf(isSeen ? eyes : eyes.whole, one);
+  return isStanding(standing) && (!one.machine || standing.taken !== null || standing.madeDuty !== null);
+}
+const isToldUnseen = (eyes: Eyes, one: Candidate): boolean =>
+  isSession(eyes.ctx) &&
+  eyes.ctx.sight.projects !== "all" &&
+  eyes.ctx.sight.projects.some((project) => eyes.takesPart(project) && toldOf(eyes, one, project) !== null);
