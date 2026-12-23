@@ -1030,7 +1030,7 @@ export type WithheldPath = { readonly at: EditionRef; readonly path: Withheld };
 /** Whether the team published bytes of a digest: where, in every case and docket that has them, or as an opened seal, or
  *  had them in an edition since deleted, by the entry that deleted it, so that whoever holds a file of that edition still
  *  learns that the team published it; that they were and a court order withholds them; or that nothing published has them. The last is an answer, no
- *  refusal and no fault of anyone's file: a file never published, a photo's original whose copy alone was, and a file
+ *  refusal and no fault of anyone's file: a file never published, the original of a photo or a document whose copy alone was, and a file
  *  not yet published are not told apart. That bytes were published says these bytes, where they are said to come from
  *  and when, and never that they are true or an official record. */
 // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more

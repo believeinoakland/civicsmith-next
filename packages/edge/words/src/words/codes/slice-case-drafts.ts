@@ -53,6 +53,8 @@ const ELSEWHERE = {
     "passage_misstated",
     "material_not_presentable",
     "original_carried",
+    "original_fingerprint_told",
+    "cover_unexplained",
     "extract_differs",
     "standard_text_carried",
     "standard_passage_unrelied",
@@ -92,6 +94,8 @@ const ELSEWHERE = {
     "acceptance_lapsed",
     "statement_repeated",
     "copy_outdated",
+    "home_details_unchecked",
+    "home_detail_told",
     "unpublished_reference",
     "independence_misstated",
     "edition_misstated",
@@ -174,6 +178,7 @@ export const caseDraftsExpungedPlaceAt = vocabulary<Codes<At<CaseDrafts.Expunged
   comment: "A comment",
   recipient: "Who it was sent to",
   proposal: "A suggestion",
+  kept_version: "Earlier words kept for a litigation hold",
   acknowledgment: "Word that somebody read what the draft leaves out",
 });
 

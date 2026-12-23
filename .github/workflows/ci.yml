@@ -41,24 +41,28 @@ jobs:
           else
             echo "canon=false" >> "$GITHUB_OUTPUT"
           fi
-          if printf '%s\n' "$files" | grep -qE '^(packages/|tools/(workers-test|build-cache|checks|lint)/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig[^/]*\.json$|turbo\.json$|biome\.json$|\.node-version$|\.github/workflows/ci\.yml$)'; then
+          # What a package's turbo.json declares outside the packages counts as part of it.
+          declared=$(git grep -hoE '"\$TURBO_ROOT\$/[^"]+"' HEAD -- 'packages/*/*/turbo.json' 'tools/*/turbo.json' | sed -E 's/^"\$TURBO_ROOT\$\/(.*)"$/:(glob)\1/' | sort -u)
+          mapfile -t declared <<< "$declared"
+          if { [ -n "${declared[0]}" ] && ! git diff --quiet "$BASE" HEAD -- "${declared[@]}"; } || printf '%s\n' "$files" | grep -qE '^(packages/|tools/(workers-test|build-cache|checks|lint)/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.npmrc$|tsconfig[^/]*\.json$|turbo\.json$|biome\.json$|\.node-version$|\.github/workflows/ci\.yml$)'; then
             echo "packages=true" >> "$GITHUB_OUTPUT"
           else
             echo "packages=false" >> "$GITHUB_OUTPUT"
           fi
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
+      - name: No test to run
+        if: github.event_name == 'pull_request' && steps.changed.outputs.canon != 'true' && steps.changed.outputs.packages != 'true'
+        run: echo "No test ran, since no package, no setting of the packages and nothing of the canon tool changed." | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: pnpm/action-setup@v4
         if: steps.changed.outputs.packages == 'true'
       - uses: actions/setup-node@v4
         if: steps.changed.outputs.canon == 'true' || steps.changed.outputs.packages == 'true'
         with:
           node-version-file: .node-version
+      # Not again where they passed on the same code (canon 6arkxn).
       - name: The canon tool's tests
         if: github.event_name == 'pull_request' && steps.changed.outputs.canon == 'true'
-        working-directory: tools/canon
-        run: |
-          npm ci --no-audit --no-fund
-          npm test
+        run: node --no-warnings tools/build-cache/src/cli.ts canon
       # Two comparisons that take seconds and say what to run when they refuse: every committed built file with its source
       # (tools/checks), and the key list of each changed package's CLAUDE.md with the canon (tools/canon). A pull request
       # from a fork is given no secrets, so its key lists aren't compared. Nor are they while the canon can't be reached
@@ -83,21 +87,20 @@ jobs:
           fi
       # The packages: only the tasks whose inputs the pull request changed, and those that rest on them, and of these
       # only what hasn't passed before, here or on a worker's machine (canon 6arkxn; tools/build-cache). Each pass is kept
-      # as it is made, and a failure stops only what rests on it. Nothing runs again after a merge: what is on main
-      # passed before it merged (Bob, 22 December 2026).
+      # as it is made, and a failure stops only what rests on it. Nothing runs after a merge, and a branch needn't be up
+      # to date to merge, so two pull requests that each passed may meet on main untested together: what breaks there
+      # shows in the next pull request that touches it.
       # One task for each of the runner's processors: Turborepo's own 10 at once, each running several files, slowed a
       # single step of a test past the 30 seconds the platform allows one storage operation.
       - name: The packages
         if: github.event_name == 'pull_request' && steps.changed.outputs.packages == 'true'
         run: |
           pnpm install --frozen-lockfile
-          check="node --no-warnings tools/build-cache/src/cli.ts run typecheck test --concurrency=100% --continue=dependencies-successful"
           base="${{ steps.changed.outputs.base }}"
+          node --no-warnings tools/build-cache/src/cli.ts since "$base" --concurrency=100%
           if git cat-file -e "$base^{commit}" 2>/dev/null; then
-            $check --filter="...[$base]"
             pnpm exec biome ci --changed --since="$base" --no-errors-on-unmatched
           else
-            $check
             pnpm exec biome ci --no-errors-on-unmatched
           fi
       # On a push to main only: publish the merged packages' citations and uses to the canon, incrementally by

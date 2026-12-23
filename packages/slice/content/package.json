@@ -15,8 +15,10 @@
     "@civicsmith/found-formats-container": "workspace:*",
     "@civicsmith/found-formats-pdf": "workspace:*",
     "@civicsmith/found-images": "workspace:*",
+    "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-query": "workspace:*",
+    "@civicsmith/found-redaction": "workspace:*",
     "@civicsmith/found-runtime-limits": "workspace:*",
     "@civicsmith/found-text-chain": "workspace:*",
     "@civicsmith/intake-acquisition": "workspace:*",
@@ -38,7 +40,6 @@
   "devDependencies": {
     "@civicsmith/fleet-file-scanner": "workspace:*",
     "@civicsmith/fleet-ocr-worker": "workspace:*",
-    "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",

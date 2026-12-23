@@ -174,11 +174,25 @@ const START: Omit<State, "ctm"> = {
 /** The text of a page as it is shown, a space where letters stand apart. */
 export class Shown {
   text = "";
+  /** Where each letter stands, for a walk that is asked: its stretch of the text and the rectangle that takes it and no
+   *  letter of another line, or `null` where its place can't be told. */
+  readonly placed: { readonly from: number; readonly to: number; readonly box: Rect | null }[] | null;
   private end: readonly [number, number] | null = null;
 
-  add(letters: string, box: Rect, from: readonly [number, number], to: readonly [number, number]): void {
+  constructor(isPlacing = false) {
+    this.placed = isPlacing ? [] : null;
+  }
+
+  add(
+    letters: string,
+    box: Rect,
+    from: readonly [number, number],
+    to: readonly [number, number],
+    within: Rect | null = null,
+  ): void {
     const gap = this.end ? Math.hypot(from[0] - this.end[0], from[1] - this.end[1]) : 0;
     if (gap > 0.15 * Math.max(box[3] - box[1], 0.01)) this.text += " ";
+    this.placed?.push({ from: this.text.length, to: this.text.length + letters.length, box: within });
     this.text += letters;
     this.end = to;
   }
@@ -197,6 +211,9 @@ export interface Rewritten {
   readonly changed: boolean;
 }
 
+/** How high a capital or a figure stands, as a part of a letter's size: an area so high takes the letters of its line and
+ *  none of the lines beside it, however close they are set. */
+const CAPITAL = 0.7;
 /** What stands in a text for a letter its font does not tell. */
 export const UNKNOWN = "\ufffd";
 /** The most forms nested one in another that are followed. */
@@ -467,7 +484,8 @@ class Content {
           // Letters no reader sees and no search here can read would leave a passage unfound.
           if (c.letters === null && s.mode === 3 && this.walk.cut) throw unproven("letters_unknown");
           use.after.add(c.code);
-          this.shown.add(c.letters ?? UNKNOWN, box, at(em, 0, 0), at(em, width, 0));
+          const within = this.shown.placed !== null && sure ? boxOf(em, [0, 0, Math.max(width, 0.05), CAPITAL]) : null;
+          this.shown.add(c.letters ?? UNKNOWN, box, at(em, 0, 0), at(em, width, 0), within);
           const last = kept.at(-1);
           if (last instanceof Uint8Array) kept[kept.length - 1] = concat([last, c.raw]);
           else kept.push(c.raw);

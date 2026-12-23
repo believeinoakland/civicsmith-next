@@ -2,6 +2,6 @@
   "$schema": "https://turbo.build/schema.json",
   "extends": ["//"],
   "tasks": {
-    "test": { "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/turbo.json"] }
+    "test": { "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/turbo.json", "$TURBO_ROOT$/.github/workflows/ci.yml"] }
   }
 }

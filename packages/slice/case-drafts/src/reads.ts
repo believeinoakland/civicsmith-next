@@ -5,6 +5,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type Draft, draftOf, entered, liveGrants, reach, saidBy } from "./drafts.ts";
 import { byOf } from "./drawing.ts";
+import { keepsVersions } from "./keeping.ts";
 import { DRAFTS_PAGE_MAX } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { partsOf } from "./parts.ts";
@@ -53,7 +54,7 @@ export const readRun: RunOf<typeof C.readDraft> = async (state, ctx, args) => {
   if (!reached.ok) return reached;
   const { shelf, draft } = reached.value;
   const parts = shownTo(new Eyes(shelf, ctx), partsOf(shelf, draft.id));
-  return accept({ ...listed(shelf, draft, parts.title.words), parts });
+  return accept({ ...listed(shelf, draft, parts.title.words), parts, keepsVersions: keepsVersions(shelf, draft.id) });
 };
 
 /** The acknowledgments that stand: each of the statement at the stamp it has now, one for each member or reader. */

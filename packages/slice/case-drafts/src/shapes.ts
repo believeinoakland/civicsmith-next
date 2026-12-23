@@ -125,6 +125,7 @@ export const place = either(
   record({ at: word("recipient"), grant: text }),
   record({ at: word("proposal"), proposal: text }),
   record({ at: word("part"), part }),
+  record({ at: word("kept_version"), version: text }),
 );
 /** A ground of one of the four forms, each with its own fields alone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

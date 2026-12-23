@@ -16,7 +16,7 @@ Branch `claude/build-checks`, 23 December 2026. From the audit of what was agree
 | 6 | 200, 202, 281, 354 | `canon notices --below <package>,...`, which exits 1 and names what stands in the way. The landing step of `units.js` and `level.js` asks it before auto-merge |
 | 7 | 132 | `canon outline <package>`: about half of a contract's length. The building skill and `units.js` tell workers to read it first. Question `qmrg61ske` |
 
-**The casts.** The four the audit found, and ten like them, were never needed: with the parameter given the handle's own type, the compiler accepts every use. They are gone from eleven packages, and nothing else in those changed. One is allowed by its reason, in `app/plane/src/bound.ts`: a list of several kinds of work can't keep each one's types. Two findings are left, and stop nothing until one of these files is next changed: `slice/following/src/items.ts:176` (mended by typing the parameter `AnyOp`; #321 is changing the package) and `found/jurisdictions/src/checks.ts:5` (`Raw = any`, which needs `unknown` or a stated reason). `intake/acquisition` and `app/plane/src/door.ts` were mended at the landing.
+**The casts.** The four the audit found, and ten like them, were never needed: with the parameter given the handle's own type, the compiler accepts every use. They are gone from eleven packages, and nothing else in those changed. One is allowed by its reason, in `app/plane/src/bound.ts`: a list of several kinds of work can't keep each one's types. Fourteen findings in three packages are left, and stop nothing until one of these files is next changed: `slice/following/src/items.ts` (8) and `slice/registers/src/items.ts` (5), mended by typing the parameter of `option` as `AnyOp` and dropping the casts to `ItemKind<string>`, and `found/jurisdictions/src/checks.ts:5` (`Raw = any`, which needs `unknown` or a stated reason). Notices `nxfyrwjhc`, `nvrftwxxf` and `nzwv1dknx` hold them. `intake/acquisition` and `app/plane/src/door.ts` were mended at the landing.
 
 **The built files.** Both sources were built again before their digests were recorded. The spreadsheet engine gave the committed bytes (1,866,957; SHA-256 `6cb03bcc...`), and the table of number marks the committed text.
 
@@ -90,7 +90,7 @@ After the blind verifier's report (`build-checks-verify.md`), 23 December 2026. 
 
 ## At the landing
 
-23 December 2026. `main` had nothing that the branch lacked, so there was nothing to merge. The casts of `intake/acquisition` and `app/plane/src/door.ts` were taken out, since both were small, settled and in no open branch. The whole tree type-checks, and the tests of those two packages pass.
+23 December 2026. `main` moved while `ci` ran (#305, #320, #324) and was merged in; `ci.yml` keeps both sides' steps. The casts of `intake/acquisition` and `app/plane/src/door.ts` were taken out, since both were small, settled and in no open branch. The whole tree type-checks, and the tests of those two packages passed, as did those of the packages that both sides had changed: `e2e/journeys` 11, `slice/case-drafts` 83, `docket` 88, `import` 93 and `inquiry` 103, and `tools/checks` 12, whose `turbo.json` now declares the programs it starts.
 
 **Each requirement, and a fault planted in a scratch copy to see it refused:**
 

@@ -144,6 +144,20 @@ export const COPY_FILE = table("copy_file", { key: ["digest"], ofNone: true, ...
 export const ARCHIVE = table("archive", { key: ["document"], ...working }, (t) => [
   sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, files TEXT NOT NULL)`,
 ]);
+/** Each copy of a document in which something is covered: the places it was made of, as JSON (`of`, and `cover` by which
+ *  they are found again); its file; what is covered and what it leaves out besides; and, for its text and for whoever asks
+ *  whether another text tells the same, the letters and digits of what is covered (`letters`) and the places covered whose
+ *  words are not known (`by_hand`). */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+export const COVERED = table("covered", { key: ["document", "of"], ...working }, (t) => [
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, of TEXT NOT NULL, digest TEXT NOT NULL, bytes INTEGER NOT NULL, format TEXT NOT NULL, covered TEXT NOT NULL, left_out TEXT NOT NULL, unsought TEXT NOT NULL, unread TEXT NOT NULL, letters TEXT NOT NULL, by_hand TEXT NOT NULL, PRIMARY KEY (document, of))`,
+  sql`CREATE INDEX ${t}_by_digest ON ${t} (digest)`,
+]);
+/** The secret that seals the fingerprint of each original a copy was ever stated of. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+export const SEAL = table("seal", { key: ["document"] }, (t) => [
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, secret TEXT NOT NULL)`,
+]);
 /** Places reached: in the feed of what came into use, and the last position each feed of content's gave. */
 export const REACHED = table("reached", { key: ["name"], ofNone: true, ...working }, (t) => [
   sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value INTEGER NOT NULL)`,
@@ -165,5 +179,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   COPY,
   COPY_FILE,
   ARCHIVE,
+  COVERED,
+  SEAL,
   REACHED,
 ]);

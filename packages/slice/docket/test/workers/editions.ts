@@ -122,6 +122,8 @@ const material = ({ document, body }: Paper, at: string): Material =>
     selfAttested: { by: { level: "team" }, at, reason: "The page takes no archive" },
     captureGrade: "B",
     releases: [],
+    sealed: false,
+    leftVisible: [],
   }) as unknown as Material;
 
 const instantOf = (w: World) => instantAt(w.clock.now(), "second");

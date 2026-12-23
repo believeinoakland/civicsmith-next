@@ -6,6 +6,7 @@
 
 import type { Source } from "@civicsmith/found-formats-container";
 import type { Extent } from "@civicsmith/found-passages";
+import { findPlaces as findPlacesImpl } from "./src/find.ts";
 import { redactFile as redactFileImpl } from "./src/redact.ts";
 
 // ---- what is removed ----
@@ -238,3 +239,51 @@ export const redactFile: (
   places: readonly Place[],
   options?: RedactOptions,
 ) => Promise<Redacted | RedactRefusal> = redactFileImpl;
+
+// ---- finding what is to go ----
+
+/** A stretch of a text, from one offset up to another. */
+export interface Stretch {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** What a text given to be looked at is: a passage, a page's words or one cell of a table; or a table's row, its cells
+ *  parted by tabs, given besides each of its cells for what stands in several of them. Of a row only a stretch that
+ *  reaches into a second cell is taken. */
+export type LookedAt = "passage" | "row";
+
+/** One thing found: the stretch as `look` gave it; its words as the file has them; the part of the file it stands in; and
+ *  the places that take it out, all of them together, as `redactFile` takes them. A cell goes whole, and so does a
+ *  comment or a field on a page. `places` is empty where the thing is shown and no place names it: its letters' places on the page can't be
+ *  told, or it stands in a web page's menus, header or footer, which are no passage of it. */
+export interface FoundPlace<T extends Stretch> {
+  readonly of: T;
+  readonly words: string;
+  readonly at: Extent;
+  readonly places: readonly Place[];
+}
+
+/** What was found, in the file's order; and in `unread` where the file may show words that could not be looked through,
+ *  so that a person must, as `Redacted` has it: each page of a PDF that shows a picture or letters whose font doesn't
+ *  say which they are; each picture of an office file; the whole of a web page that shows any; and all of a picture. */
+export interface PlacesFound<T extends Stretch> {
+  readonly ok: true;
+  readonly found: readonly FoundPlace<T>[];
+  readonly unread: readonly Extent[];
+}
+
+/**
+ * Takes a file and what looks for something in a text, looks through every text of the file that a reader is shown, its
+ * notes and comments included, and answers what was found, or refuses as `redactFile` does of a file it makes no copy of
+ * or can't read. A text is never cut in two for its length. What stands in two passages is not found, nor what a program
+ * keeps out of a reader's sight, such as a file's own properties: `redactFile` takes out of those what repeats a passage
+ * it removes. `look` may be asked of the same words twice. Never rejects.
+ */
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+export const findPlaces: <T extends Stretch>(
+  source: Source,
+  look: (text: string, of: LookedAt) => readonly T[],
+  options?: Pick<RedactOptions, "declaredType" | "yieldNow">,
+) => Promise<PlacesFound<T> | RedactRefusal> = findPlacesImpl;

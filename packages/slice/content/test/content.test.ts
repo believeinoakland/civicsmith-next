@@ -9,6 +9,7 @@ for (const cases of [
   "searching",
   "picturing",
   "travelling",
+  "covering",
   "leaving",
 ])
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));

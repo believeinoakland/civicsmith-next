@@ -138,6 +138,7 @@ export const PARSE = {
   takeUpDraft: parser<ArgsOf<typeof C.takeUpDraft>>(ofDraft),
   drafts: parser<ArgsOf<typeof C.drafts>>({ project, ...paged }),
   readDraft: parser<ArgsOf<typeof C.readDraft>>(ofDraft),
+  keptVersions: parser<ArgsOf<typeof C.keptVersions>>({ ...ofDraft, ...paged }),
   readReviewCopy: parser<ArgsOf<typeof C.readReviewCopy>>(ofDraft),
   exportReviewCopy: parser<ArgsOf<typeof C.exportReviewCopy>>({
     ...ofDraft,
@@ -192,6 +193,7 @@ export const setDraftAside: typeof C.setDraftAside = authored(
 export const takeUpDraft: typeof C.takeUpDraft = authored("take_up_case_draft", DRAFT_TARGET, ACT, PARSE.takeUpDraft);
 export const drafts: typeof C.drafts = look("case_drafts", PARSE.drafts, LOOKERS);
 export const readDraft: typeof C.readDraft = look("read_case_draft", PARSE.readDraft, LOOKERS);
+export const keptVersions: typeof C.keptVersions = look("kept_draft_versions", PARSE.keptVersions, SESSION);
 export const readReviewCopy: typeof C.readReviewCopy = look("read_review_copy", PARSE.readReviewCopy, SESSION);
 export const exportReviewCopy: typeof C.exportReviewCopy = look("export_review_copy", PARSE.exportReviewCopy, SESSION);
 // canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung

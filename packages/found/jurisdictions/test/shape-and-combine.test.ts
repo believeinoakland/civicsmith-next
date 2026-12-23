@@ -4008,7 +4008,7 @@ test("Status on every holiday entry, hours and time_zone: researched on a dated 
   );
 });
 
-test("The test profile supplies templates, hours, zones and holidays; the first holds the calendar only as researched, not yet re-read, and no template", () => {
+test("The test profile supplies templates, hours, zones and holidays; the first holds the calendar only as researched, and no template", () => {
   const t: any = get(TEST);
 
   const tpls = t.action_kinds.filter((k: any) => k.template);
@@ -4096,7 +4096,11 @@ test("The test profile supplies templates, hours, zones and holidays; the first 
     [CITY, STATE, PETITION].sort(),
     "the county's list governs no office",
   );
-  assert.ok(f.holidays.filter((h: any) => !h.list).every((h: any) => h.basis === "NOT_YET_REREAD"));
+  assert.deepEqual(
+    [CITY, STATE, PETITION].map((o) => byOffices[o].basis === "NOT_YET_REREAD"),
+    [false, true, true],
+    "only the City's has been read again",
+  );
   assert.ok(
     f.holidays.filter((h: any) => !h.list).every((h: any) => h.year === 2026 && h.status === "researched"),
     "2026 only, researched; 2027 not published",
@@ -4121,8 +4125,8 @@ test("The test profile supplies templates, hours, zones and holidays; the first 
   assert.deepEqual(byOffices[CITY].offices, ["Controller", "City Council", "City Auditor"]);
   assert.deepEqual(
     dates(byOffices[CITY]),
-    ["01-01", "01-19", "02-16", "03-31", "05-25", "06-19", "07-04", "09-07", "11-26", "11-27", "12-25"],
-    "09-09 and 11-11 ((HVA) If applicable) left out, undetermined; 07-04 with no weekday in its place",
+    "01-01 01-19 02-16 03-31 05-25 06-19 07-04 09-07 09-09 11-11 11-26 11-27 12-25".split(" "),
+    "09-09 and 11-11, which the City lists for its staff and its streets alike; 07-04 with no weekday in its place",
   );
   assert.deepEqual(byOffices[STATE].offices, ["State Controller"]);
   assert.deepEqual(dates(byOffices[STATE]), [
@@ -4157,7 +4161,7 @@ test("The test profile supplies templates, hours, zones and holidays; the first 
     fv.holidays.filter((h: any) => !h.list).map((h: any) => [h.basis, h.status, h.profile]),
     [
       ["NOT_YET_REREAD", "researched", FIRST],
-      ["NOT_YET_REREAD", "researched", FIRST],
+      [byOffices[CITY].basis, "researched", FIRST],
       ["NOT_YET_REREAD", "researched", FIRST],
     ],
   );

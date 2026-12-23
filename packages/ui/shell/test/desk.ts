@@ -111,7 +111,15 @@ const LOOK = "document.dispatchEvent(new Event('visibilitychange'))";
 export const later = (minutes: number): string => `window.ahead += ${minutes * 60_000}; ${LOOK}`;
 export const TIP = "!document.querySelector('.cs-tip').hidden";
 export const pointer = async (tab: Tab, selector: string): Promise<void> => {
-  const [x, y] = await middle(tab, selector);
+  // A page still being laid out would move what is pointed at from under the pointer, which then rests on something else.
+  await tab.run("document.fonts.ready.then(() => true)");
+  let [x, y] = await middle(tab, selector);
+  for (let still = 0; still < 5; ) {
+    await pause(20);
+    const now = await middle(tab, selector);
+    still = now[0] === x && now[1] === y ? still + 1 : 0;
+    [x, y] = now;
+  }
   await tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
 };
 export const middle = (tab: Tab, selector: string): Promise<[number, number]> =>

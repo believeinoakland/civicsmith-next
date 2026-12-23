@@ -1285,6 +1285,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **413** [Where the record disagrees with itself, as built](rulings/413.md). 23 December, a session, under Bob's delegation
 - **414** [Who knows a withheld source, what shows a document genuine, and when a workbook's cell agrees, as built](rulings/414.md). 23 December, a session, under Bob's delegation
 - **415** [The packages that make Civicsmith deployable move up, and start now](rulings/415.md). 23 December, Bob
+- **416** [One cache of passed checks in Cloudflare, and a build process that doesn't run them again](rulings/416.md). 23 December, Bob
 - **417** [A home address printed in a document is covered in a published case, unless a member leaves it visible and gives a reason](rulings/417.md). 23 December, Bob
 - **418** [While a litigation hold covers a case, its draft and each saved version after it are kept; otherwise a draft keeps no history](rulings/418.md). 23 December, Bob
 - **419** [What of the build system runs only when somebody asks, and what isn't built](rulings/419.md). 23 December, Bob

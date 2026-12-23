@@ -512,7 +512,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["Registered"],
   },
   "found/redaction": {
-    between_packages: ["Place", "RedactOptions"],
+    between_packages: ["LookedAt", "Place", "RedactOptions"],
   },
   "found/runtime-limits": {
     between_packages: ["ProbeEnd"],
@@ -1113,7 +1113,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_programs: ["ManifestMalformed"],
   },
   "slice/case-drafts": {
-    starting: ["ComposerRegistered", "RegistrationRefused"],
+    starting: ["ComposerRegistered", "DraftHoldsRegistered", "RegistrationRefused"],
     between_packages: [
       "ComposeRefused",
       "DraftNamedElsewhere",
@@ -1124,7 +1124,17 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/content": {
     starting: ["CitedReaderRegistered", "RegistrationRefused", "RowPlacesRegistered", "TranslatorRegistered"],
-    between_packages: ["CitedUnreadable", "CopyUnknown", "NotPictured", "PictureUnmade", "PortionEarns", "RowPlaces"],
+    between_packages: [
+      "CitedUnreadable",
+      "CopyUnknown",
+      "CoverRefused",
+      "CoverUnmade",
+      "NotLookedThrough",
+      "NotPictured",
+      "PictureUnmade",
+      "PortionEarns",
+      "RowPlaces",
+    ],
     names: ["ObservationText"],
   },
   "slice/contradiction": {

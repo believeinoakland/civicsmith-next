@@ -2,7 +2,7 @@
 // record it composes the case document an owner signs, judges every check a publication makes, and says what the owner
 // must see and acknowledge first. Where all of it passes and the owner says so, the case is recorded: its text and what
 // it rests on, checked and held, unsigned, for as long as the project chooses. Here too are the level at which each
-// member is credited in a case, and what a document travels as in it.
+// member is credited in a case, what a document travels as in it, and what of a person is covered there.
 //
 // Every check before a signature has its one home here, so what an owner is told beforehand is what signing asks again
 // (`recheck`, `lastLook`). Nothing here signs, publishes or makes anything public. The words of a case are
@@ -19,8 +19,9 @@
 // passed over in silence: the finding that rests on it is named to them as one they cannot publish.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import type { RedactRefusal } from "@civicsmith/found-redaction";
 import type { Acquiring } from "@civicsmith/intake-acquisition";
-import type { Capturing, ReceivedLetter } from "@civicsmith/intake-capture";
+import type { Capturing, DocumentNotInUse, ReceivedLetter } from "@civicsmith/intake-capture";
 import type { Fetching } from "@civicsmith/intake-fetch";
 import type { AsData, FileSafety, HoldRelease } from "@civicsmith/intake-file-safety";
 import type { Shown, Sources } from "@civicsmith/intake-sources";
@@ -80,6 +81,7 @@ import type {
   Credit,
   DocumentCheck,
   FindingRole,
+  HomeDetail,
   HourToldBy,
   HowTheyKnow,
   MachineDraft,
@@ -100,7 +102,17 @@ import type {
   EvidencePart,
   MissingToldTo,
 } from "@civicsmith/slice-case-drafts";
-import type { Contents, CopyUnmade, ObservationId, PieceNamed } from "@civicsmith/slice-content";
+import type {
+  Contents,
+  CopyUnmade,
+  CoveredCopy,
+  CoverRefused,
+  CoverUnmade,
+  ObservationId,
+  PieceNamed,
+  PrintedDetails,
+  ToCover,
+} from "@civicsmith/slice-content";
 import type { CandidateId, Contradictions, ToDisclose } from "@civicsmith/slice-contradiction";
 import type { Docket } from "@civicsmith/slice-docket";
 import type { ImportedFindingRef, Importing } from "@civicsmith/slice-import";
@@ -125,8 +137,8 @@ import type { Time } from "@civicsmith/substrate-time";
 // ---- binding ----
 
 /** What this package declares to the store and to ops: its name, a project's scope, its tables, its id kinds and its
- *  dependencies. The checks that were made, with what each pinned, the levels members chose and what owners
- *  acknowledged are exported. The text of a case not signed never is: it is made again from the record. */
+ *  dependencies. The checks that were made, with what each pinned, the levels members chose, what members decided to cover
+ *  in a document or to leave visible, and what owners acknowledged are exported. The text of a case not signed never is: it is made again from the record. */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export declare const CASE_PREPARATION_PACKAGE: PackageDeclaration<ProjectScope>;
@@ -452,6 +464,13 @@ export declare const READY_AT_ONCE: 10;
  *  the day has ended, and `waits`. So nothing asked here is a cause of `hour_told`, unless such material comes in later
  *  that same day, when it can be left out (`leaveOutOfCase`).
  *
+ *  Of a document whose copy travels and not its own file, the timestamp a case can show is one over the sealed
+ *  fingerprint the case states (`slice/content`'s `originalSeal`), and that is what is asked for: over
+ *  `slice/case-document`'s `sealedOriginal`, by `intake/fetch`'s `timestampMade`. The one the team holds over the file
+ *  itself gives its digest, from which what the copy leaves out can be found by trying, so it is kept and not shown, and
+ *  is lacking here like one never asked for. It is later than that one, and shows that the team had the file by then. A
+ *  member's signed account is shown of such a document only where it is over that fingerprint too.
+ *
  *  A service that fails refuses nothing: a document that stays without is acknowledged (`acknowledgeForCase`). Admitted
  *  to a session of a member who has joined the project and holds contribute. Rung: reversible; its effect is outside the
  *  team. */
@@ -506,6 +525,131 @@ export declare const sayHowTheyKnow: Op<
   DraftNamed & { readonly material: string; readonly knows: HowTheyKnow },
   { readonly material: Id<string>; readonly knows: HowTheyKnow },
   OwnerRefused | DraftPublished | DraftAside | NotInTheCase | SourceNotWithheld | TextMalformed,
+  "authored"
+>;
+
+// ---- what of a person a document tells ----
+
+/** How something found in a document stands in a case: `covered`, which it is unless a member says otherwise;
+ *  `not_personal`, as a member said of an office's or an organization's address or number, or of words that only look like
+ *  one, so that it stays; or left visible, though a person's, with why, by whom and when. The case states the reason, and
+ *  not who gave it. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+export type DetailStands =
+  | { readonly as: "covered" }
+  | { readonly as: "not_personal" }
+  | { readonly as: "left_visible"; readonly reason: string; readonly by: Actor; readonly at: Instant };
+
+/** What of a person was found in one document of a case, and what the case does with it: each address and number found,
+ *  by its key, with its words, the places it stands and how it stands in this case; what members marked besides, since
+ *  finding them misses some; where the document shows words nobody and nothing read, which the member must look at;
+ *  whether streets could be looked for at all; why the document could not be looked through, `null` where it was; who last checked it for this draft and when, `null` where nobody has as it
+ *  stands; and the copy that would travel, `null` where nothing is covered or none could be made, and why. `shown` is
+ *  given back with an act on it. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+export type HomeDetailsShown = {
+  readonly document: Id<string>;
+  readonly shown: AsShown;
+  readonly found: readonly (AsData<PrintedDetails["details"][number]> & { readonly inTheCase: DetailStands })[];
+  readonly marked: readonly ToCover[];
+  readonly unread: AsData<PrintedDetails["unread"]>;
+  readonly readsStreets: boolean;
+  readonly notLookedThrough: AsData<RedactRefusal["detail"]> | null;
+  readonly checked: { readonly by: Actor; readonly at: Instant } | null;
+  readonly copy: AsData<CoveredCopy> | null;
+  readonly cannot: AsData<CoverUnmade> | null;
+};
+/** Takes a draft and a document that its case would carry, or that an archive it would carry holds, and answers what of a
+ *  person was found in it and how it stands. A photo's people are its marks' (`slice/content`'s `photoMarks`), and an
+ *  observation is its author's own words: neither is a document here. Admitted to a session of a member who has joined
+ *  the project and may see the document. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+export declare const homeDetails: Op<
+  DraftNamed & { readonly document: string },
+  HomeDetailsShown,
+  ArgumentsMalformed | NotASession | DraftUnknown | NotInTheCase | DocumentNotInUse | FilesUnavailable,
+  "look"
+>;
+/** A key given names nothing found in the document, or a mark is no place in it. */
+export type DetailUnknown = "detail_unknown";
+/** What is asked to stay visible is a person's telephone number, which is always covered. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+export type NumberStaysCovered = "number_stays_covered";
+/** Something found that is to be covered has no place that takes it out, being read by a machine in a picture or standing
+ *  in a web page's menus, and no member marked an area there. It is marked, or said to be no person's, or left visible;
+ *  or the finding does without the document. */
+export type DetailUnplaced = "detail_unplaced";
+/** Takes a draft, a document of its case as it was shown, which of what was found is no person's, and every place to be
+ *  covered that was not found, and records that this member looked through the document, making the copy in which all
+ *  the rest is covered; and answers how it stands. A document that nobody checked holds the case back
+ *  (`home_details_check`), one in which nothing was found included, since finding them misses some. What a check says takes
+ *  the place of the check before it, but for what was left visible, which stays so. A document that could not be looked
+ *  through, being too large or of a kind no copy is made of, is checked by a member who opened it and found nothing to
+ *  cover: it then travels as it is, and a mark in it is refused. It holds for this draft, and a next
+ *  edition's is asked anew; a case already prepared with another copy is void. The document is not changed, and what one
+ *  project covers in it is told to no other. Admitted to a session of a member who has joined the project and holds
+ *  contribute. Rung: reversible. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+// canon:343836 — A write over a stale base is never silently applied
+export declare const checkHomeDetails: Op<
+  DraftNamed & {
+    readonly document: string;
+    readonly shown: string;
+    readonly notPersonal: readonly string[];
+    readonly marked: readonly ToCover[];
+  },
+  HomeDetailsShown,
+  | ArgumentsMalformed
+  | NotASession
+  | DraftUnknown
+  | CapabilityMissing
+  | DraftPublished
+  | DraftAside
+  | NotInTheCase
+  | DocumentNotInUse
+  | ShownMoved
+  | DetailUnknown
+  | DetailUnplaced
+  | CoverRefused
+  | FilesUnavailable,
+  "authored"
+>;
+/** Takes a draft, a document of its case as it was shown, something found in it that is a person's, and why it is to stay
+ *  visible, such as that whether an official lives in the district is the question; or `null` to cover it again; and
+ *  records it, making the copy anew, and answers how it stands. Everywhere it stands in the document it then does. The
+ *  case says that a person's home address is left visible there, and gives this reason word for word, which the
+ *  screen says; so the reason must not repeat it. It is permanent once the edition is published. What was marked by hand
+ *  is left visible by marking it no more, and saying why here, by the place marked. A telephone number is refused, since
+ *  none is published. Admitted to a session of a member who has joined the project and holds contribute. Rung:
+ *  reasoned. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+export declare const leaveVisible: Op<
+  DraftNamed & {
+    readonly document: string;
+    readonly shown: string;
+    readonly detail: { readonly found: string } | { readonly marked: ToCover };
+    readonly reason: string | null;
+  },
+  HomeDetailsShown,
+  | ArgumentsMalformed
+  | NotASession
+  | DraftUnknown
+  | CapabilityMissing
+  | DraftPublished
+  | DraftAside
+  | NotInTheCase
+  | DocumentNotInUse
+  | ShownMoved
+  | DetailUnknown
+  | NumberStaysCovered
+  | DetailUnplaced
+  | CoverRefused
+  | FilesUnavailable
+  | TextMalformed,
   "authored"
 >;
 
@@ -623,7 +767,16 @@ export type Wanted =
   /** A photo, one that only supports a finding included, that no member has checked. */
   // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
   | { readonly want: "photo_check"; readonly document: Id<string> }
-  /** The copy of a photo, or of a document a member supplied, is still being made. */
+  /** No member looked through the document for a person's home address or telephone number, as it stands, for this case
+   *  (`checkHomeDetails`). */
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  | { readonly want: "home_details_check"; readonly document: Id<string> }
+  /** What is to be covered in a document can't be, and why: a member marks the other places where it stands, leaves it
+   *  visible with a reason, or the finding does without the document. */
+  // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
+  // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
+  | { readonly want: "cover"; readonly document: Id<string>; readonly why: AsData<CoverUnmade> }
+  /** The copy of a photo, of a document a member supplied or of one in which something is covered is still being made. */
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   | { readonly want: "copy"; readonly document: Id<string> }
   /** No copy can be made of a photo, whatever finding rests on it, or of a document a member supplied that a relied-on
@@ -736,6 +889,30 @@ export type CaseNotice =
   /** The case republishes these documents in full; whether it may, copyright included, is the team's to judge. */
   // canon:yrg26k — The publishing warning says the case republishes these documents in full, and that judging whether it may is the team's
   | { readonly notice: "republishes"; readonly documents: readonly Id<string>[] }
+  /** Something of a person is covered in this document: what; what its copy leaves out besides; whether it may show words
+   *  that nobody could read; whether the document's own address, or an archive's copy of it, which the case gives, still
+   *  shows the whole to anyone; and whether an edition already published states the document's own fingerprint unsealed,
+   *  by which what is covered may be found by trying, which can't be taken back. */
+  // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  | {
+      readonly notice: "covered";
+      readonly document: Id<string>;
+      readonly covered: readonly HomeDetail[];
+      readonly leftOut: CoveredCopy["leftOut"];
+      readonly unread: boolean;
+      readonly publicElsewhere: boolean;
+      readonly fingerprintPublic: boolean;
+    }
+  /** A member left a person's home address visible in this document: why, who and when. The case states that and why. */
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  | {
+      readonly notice: "left_visible";
+      readonly document: Id<string>;
+      readonly reason: string;
+      readonly by: Actor;
+      readonly at: Instant;
+    }
   /** What the case would tell of a source, which is permanent once published, and why it may. */
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
   // canon:f5684r — A consent covers one entry for one audience
@@ -977,7 +1154,8 @@ export type VoidCause =
   | "source_lapsed"
   /** An acceptance of another team's finding lapsed, or its issues changed. */
   | "acceptance_lapsed"
-  /** A photo's marks or a document's copy changed. */
+  /** A photo's marks or a document's copy changed, or a member decided anew what is covered in a document or left visible,
+   *  or whether something is a person's. */
   | "copy_lapsed"
   /** A document or a question it states was removed or taken out of use. */
   | "material_removed"
@@ -1026,6 +1204,8 @@ export declare const CHECK_VOIDS: {
   readonly acceptance_lapsed: readonly ["acceptance_lapsed"];
   readonly statement_repeated: readonly ["edition_overtaken"];
   readonly copy_outdated: readonly ["copy_lapsed"];
+  readonly home_details_unchecked: readonly ["copy_lapsed"];
+  readonly home_detail_told: readonly ["check_fails"];
   readonly unpublished_reference: readonly ["check_fails"];
   readonly independence_misstated: readonly ["check_fails"];
   readonly edition_misstated: readonly ["edition_overtaken", "order_moved"];
@@ -1177,7 +1357,8 @@ export declare const endHold: Op<
 
 /** Words held here that no other act takes away: the reasons for how a contribution is credited, and the cover or handle
  *  kept with it, by the contribution and never by its member, `everything_else` being every member's in that draft; an owner's
- *  reason for relying on a document; what was said of how a source knows; or why a hold was ended. */
+ *  reason for relying on a document; what was said of how a source knows; why something of a person was left visible in a
+ *  document, which is then covered again until a member says why; or why a hold was ended. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
 export type ExpungedPlace =
@@ -1188,6 +1369,7 @@ export type ExpungedPlace =
     }
   | { readonly at: "acknowledgment"; readonly draft: string; readonly document: string }
   | { readonly at: "how_they_know"; readonly draft: string; readonly material: string }
+  | { readonly at: "left_visible"; readonly draft: string; readonly document: string }
   | { readonly at: "hold_ended"; readonly preparation: string };
 /** Nothing is held at a place named, or it is one the caller may not see. It is never the answer for a credit whose
  *  contribution the caller may see: that nobody chose there is not told, and it is answered as one removed. */
@@ -1352,7 +1534,8 @@ export type FileNotOwed = "file_not_owed";
  *  check is held is judged at every call, right before the bytes are given: a file carried to the published store is
  *  never taken back from it, so none is given once the case can't be published. It is the one
  *  way evidence reaches a case file, and what it gives is what the text states: a document that travels whole, its
- *  extracted text, the copy of a photo or of a document a member supplied and never its original, a timestamp's token,
+ *  extracted text, the copy of a photo, of a document a member supplied or of one with something covered, the last with
+ *  its own text (`slice/content`'s `coveredText`), and never its original, a timestamp's token,
  *  an archive, a calculation's inputs and readings, or a workbook's cleaned copy. */
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details

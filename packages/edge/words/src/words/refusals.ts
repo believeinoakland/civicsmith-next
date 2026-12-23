@@ -1159,8 +1159,8 @@ export const REFUSALS = {
   ],
   work_product_unknown: ["There is no such piece of work that you can see.", "Go back to the list."],
   changed_first: [
-    "This can still be changed, and nothing of the earlier words is kept when you do.",
-    "Change the words first; then what is left can be removed.",
+    "This can still be changed, and nothing of the earlier words is kept when you do, unless a litigation hold covers the case.",
+    "Change the words first; then what is left, or was kept for the hold, can be removed.",
   ],
   cite_unknown: [
     "Something cited here is not there, or is not something you can see.",
@@ -1206,6 +1206,10 @@ export const REFUSALS = {
     "Open the draft to see who may read it.",
   ],
   keep_unknown: ["There is no hidden citation at that place to keep.", "Read it again as it now stands, then decide."],
+  never_sealed: [
+    "No case was ever prepared with a copy in the place of this document.",
+    "There is nothing to show. A case that carries the document itself gives its own fingerprint.",
+  ],
   never_drafted: ["The assistant never drafts this part.", "Write it yourself."],
   nothing_there: [
     "There are no words left at one of these places, or you can't see them.",

@@ -1018,7 +1018,16 @@ test("Closure lists: a holiday entry's list and citation; a year once per list a
 
   assert.deepEqual(
     lists.map((x: any) => `${x[0]} ${x[1]}`),
-    ["judicial 2026", "city 2026", "federal 2026", "federal 2027", "judicial 2027", "judicial 2018", "judicial 2020"],
+    [
+      "judicial 2026",
+      "city 2026",
+      "federal 2026",
+      "federal 2027",
+      "city 2027",
+      "judicial 2027",
+      "judicial 2018",
+      "judicial 2020",
+    ],
   );
   assert.ok(lists.every((x: any) => typeof x[2] === "string" && x[2].length));
   assert.deepEqual(v.deadlines.find((d: any) => d.rule === "records_response").observed.closures, "city");

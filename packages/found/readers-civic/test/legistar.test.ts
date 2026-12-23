@@ -209,10 +209,16 @@ test("of each address of a person, its town, postal code, neighborhood and distr
   const people = (...rows: object[]) =>
     untouched(() => read(ctxOf(`${PE}/persons`, rows), heldJurisdiction("test-port-ellery")));
   const was = people(ada, bare);
-  const at = (name: string) => ({ name, basis: ["TEST", "TEST"] });
+  const at = (name: string, title: string, publisher: string) => ({
+    name,
+    map: { title, publisher },
+    basis: ["TEST", "TEST"],
+  });
+  const ropewalk = at("Ropewalk", "Wards of Port Ellery", "Port Ellery Historical Society");
+  const second = at("District 2", "District Map", "Town of Port Ellery");
   const untold = { undetermined: "not_held" };
   assert.deepEqual(was.rows[0]?.localities, [
-    { town: "Port Ellery", postalCode: "04999", neighborhood: at("Ropewalk"), district: at("District 2") },
+    { town: "Port Ellery", postalCode: "04999", neighborhood: ropewalk, district: second },
     { town: "San Marlow", postalCode: "04001", neighborhood: untold, district: untold },
   ]);
   assert.equal(was.rows[1]?.localities, undefined);

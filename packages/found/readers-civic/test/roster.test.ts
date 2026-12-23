@@ -388,12 +388,18 @@ test("of a roster's address its town, postal code, neighborhood and district are
     heldJurisdiction("test-port-ellery"),
   );
   assert.ok(t.ok);
-  const at = (name: string) => ({ name, basis: ["TEST", "TEST"] });
+  const at = (name: string, title: string, publisher: string) => ({
+    name,
+    map: { title, publisher },
+    basis: ["TEST", "TEST"],
+  });
+  const ropewalk = at("Ropewalk", "Wards of Port Ellery", "Port Ellery Historical Society");
+  const second = at("District 2", "District Map", "Town of Port Ellery");
   const untold = { undetermined: "not_held" };
   assert.deepEqual(
     t.rows.map((r) => r.locality),
     [
-      { town: "Port Ellery", postalCode: "04999", neighborhood: at("Ropewalk"), district: at("District 2") },
+      { town: "Port Ellery", postalCode: "04999", neighborhood: ropewalk, district: second },
       { town: "Port Ellery", postalCode: "75001", neighborhood: untold, district: untold },
       undefined,
     ],

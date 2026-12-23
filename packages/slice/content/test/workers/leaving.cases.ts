@@ -96,9 +96,9 @@ export const Cases = casesObject({
       told.stale.map((one) => one.address),
       [address],
     );
-    w.forget("copy", "copy_file", "archive", "reached");
+    w.forget("copy", "copy_file", "covered", "archive", "reached");
     const ann = await w.as("ann");
-    assert.deepEqual(await carry(w.contents, ann, [id(shot)]), [{ as: "waiting", is: "photo" }]);
+    assert.deepEqual(await carry(w.contents, ann, [id(shot)], () => []), [{ as: "waiting", is: "photo" }]);
     // Asked again from its start, it comes to the same.
     for (let time = 0; time < 2; time += 1) assert.equal(contentRebuild(w.contents).rebuild(null), null);
     await arm(w.start.scheduler);
