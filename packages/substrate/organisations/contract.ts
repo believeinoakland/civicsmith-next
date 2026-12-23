@@ -1764,6 +1764,7 @@ export const acceptOrganisationsProposal: Op<
   | NotAMember
   | ProposalUnknown
   | TextMalformed
+  | ContactInText
   | VocabularyUnknown
   | EntityRefused
   | LineSelf

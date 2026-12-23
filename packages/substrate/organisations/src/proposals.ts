@@ -17,7 +17,7 @@ import {
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
 import { createEntity, type EntityId, type Page } from "@civicsmith/substrate-entities";
-import type { CitationRefused, LineId, OrganisationsProposal } from "../contract.ts";
+import type { CitationRefused, ContactInText, LineId, OrganisationsProposal } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { kindOf } from "./declare.ts";
@@ -255,7 +255,7 @@ async function registerPerson(
 ): Promise<
   Outcome<
     { readonly made: EntityId },
-    "arguments_malformed" | "text_malformed" | "proposal_unknown" | CitationRefused,
+    "arguments_malformed" | "text_malformed" | ContactInText | "proposal_unknown" | CitationRefused,
     OffendingItems
   >
 > {

@@ -1449,6 +1449,7 @@ export const acceptMoneyProposal: Op<
   | ProposalUnknown
   | OwnWordsRequired
   | TextMalformed
+  | ContactInText
   | FigureMalformed
   | VocabularyUnknown
   | StageMismatch
