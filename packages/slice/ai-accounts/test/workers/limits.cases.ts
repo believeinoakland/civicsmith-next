@@ -250,7 +250,7 @@ export const Cases = casesObject({
   "without prices, room is held by what the list says such work costs, before this copy's own steps stated any and after":
     async (state) => {
       const typical = {
-        ...listOf().ais[0]?.typical,
+        ...listOf().ais[0]?.forms[0]?.typical,
         ask: {
           calls: { low: 1, high: 1 },
           tokens: { low: 100, high: 200 },
@@ -443,7 +443,7 @@ export const Cases = casesObject({
   "an estimate covers every step, from the list until this copy has five steps of its own like it, and names what it leaves out":
     async (state) => {
       const typical = {
-        ...listOf().ais[0]?.typical,
+        ...listOf().ais[0]?.forms[0]?.typical,
         ask: {
           calls: { low: 1, high: 2 },
           tokens: { low: 100, high: 200 },

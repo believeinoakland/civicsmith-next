@@ -13,8 +13,19 @@ export const ASKED_PARTS = Object.freeze(AI_PARTS.filter((part) => part !== "exp
   AiPart,
   "explore"
 >[];
-export const USES: readonly C.AiUse[] = Object.freeze([...AI_PARTS, "standing", "suggestion", "connection_test"]);
-export const PAID_USES = Object.freeze([...ASKED_PARTS, "standing", "suggestion"]) as readonly (keyof C.AccountUses)[];
+export const USES: readonly C.AiUse[] = Object.freeze([
+  ...AI_PARTS,
+  "standing",
+  "suggestion",
+  "reply",
+  "connection_test",
+]);
+export const PAID_USES = Object.freeze([
+  ...ASKED_PARTS,
+  "standing",
+  "suggestion",
+  "reply",
+]) as readonly (keyof C.AccountUses)[];
 
 // canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
 export const CHECKS: readonly C.PrivacyCheck[] = Object.freeze([

@@ -8,7 +8,7 @@ import {
   partResultsApart,
 } from "@civicsmith/found-ai-gate";
 import { NS_AI_LIST, verifySshsig } from "@civicsmith/found-signatures";
-import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
+import type { Instant } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { accountsOnPlan, putAccount } from "./account.ts";
@@ -34,6 +34,16 @@ export const ACCOUNT_NAME_MAX = 80;
 
 // ---- one AI, listed or the team's own ----
 
+/** An AI as it is asked through one adapter: whether this copy speaks through it, and what tests found of the AI so
+ *  asked. */
+// canon:251ejq — One adapter per provider, with plans, prices and models held as data
+export type Form = {
+  readonly adapter: { readonly name: string; readonly settings: C.AdapterSettings };
+  readonly isServable: boolean;
+  readonly part: (part: AiPart) => PartResult;
+  readonly typical: (part: AiPart) => C.TypicalUse | null;
+};
+
 /** An AI as choosing one needs it, whichever kind it is. */
 export type AiView = {
   readonly ai: C.AiId;
@@ -43,27 +53,43 @@ export type AiView = {
   /** Every name the exact version answers under. */
   readonly names: readonly string[];
   readonly recipient: C.Recipient;
-  readonly adapter: { readonly name: string; readonly settings: JsonValue };
   readonly address: string | null;
-  readonly isServable: boolean;
   readonly standing: C.ListedStanding["standing"];
   readonly plans: readonly C.AiPlanId[];
   readonly prices: (plan: C.AiPlanId) => readonly C.PriceLine[] | null;
   /** What is answered of the seven checks where the plan reaches the AI. */
   readonly checks: (plan: C.AiPlanId) => C.OwnAi["checks"];
-  readonly part: (part: AiPart) => PartResult;
-  readonly typical: (part: AiPart) => C.TypicalUse | null;
+  /** The ways of a plan by which it is said how the AI is asked. */
+  readonly waysOn: (plan: C.AiPlanId) => readonly C.ConnectWay[];
+  /** How the AI is asked on a plan by one of its ways, or `null` where nobody says. */
+  readonly formOn: (plan: C.AiPlanId, way: C.ConnectWay) => Form | null;
 };
+/** An AI as one account asks it, and as one that can be asked by it. */
+export type AskedView = AiView & { readonly form: Form | null };
+export type ServingView = AiView & { readonly form: Form };
+export const isAsked = (view: AskedView): view is ServingView => view.form !== null;
 
 const UNANSWERED: C.OwnAi["checks"] = byName(CHECKS, () => ({ known: false }));
-/** What each part of a team's own AI comes to with no test. */
+/** What each part of an AI comes to with no test. */
 const UNTESTED = partResultsApart({}, { version: "", gate: {}, matters: {} });
 
 const pricesIn = (fact: C.Fact<readonly C.PriceLine[]>): readonly C.PriceLine[] | null =>
   fact.known && fact.value.length > 0 ? fact.value : null;
 
+/** How a listed AI is asked by one adapter, with what the list found of it so asked. */
+function listedForm(state: AiState, { forms }: C.ListedAi, { name, atLeast, settings }: C.AskedBy["adapter"]): Form {
+  const served = state.given.adapters.find((adapter) => adapter.name === name);
+  const found = forms.find(({ adapter }) => adapter === name);
+  return {
+    adapter: { name, settings },
+    isServable: served !== undefined && served.version >= atLeast,
+    part: (part) => (found?.parts ?? UNTESTED)[part],
+    typical: (part) => found?.typical[part] ?? null,
+  };
+}
+
 function listedView(state: AiState, entry: C.ListedAi): AiView {
-  const served = state.given.adapters.find((adapter) => adapter.name === entry.adapter.name);
+  const on = (plan: C.AiPlanId): readonly C.AskedBy[] => entry.plans.find((one) => one.plan === plan)?.asked ?? [];
   return {
     ai: entry.ai,
     entry,
@@ -71,9 +97,7 @@ function listedView(state: AiState, entry: C.ListedAi): AiView {
     model: entry.model,
     names: [entry.model, ...entry.answersAs],
     recipient: { provider: entry.provider, host: entry.host },
-    adapter: { name: entry.adapter.name, settings: entry.adapter.settings },
     address: null,
-    isServable: served !== undefined && served.version >= entry.adapter.atLeast,
     standing: entry.standing.standing,
     plans: entry.plans.map((held) => held.plan),
     prices: (plan) => {
@@ -81,12 +105,24 @@ function listedView(state: AiState, entry: C.ListedAi): AiView {
       return held === undefined ? null : pricesIn(held.prices);
     },
     checks: (plan) => entry.plans.find((one) => one.plan === plan)?.checks ?? UNANSWERED,
-    part: (part) => entry.parts[part],
-    typical: (part) => entry.typical[part],
+    waysOn: (plan) => on(plan).flatMap(({ ways }) => ways),
+    formOn: (plan, way) => {
+      const asked = on(plan).find(({ ways }) => ways.includes(way));
+      return asked === undefined ? null : listedForm(state, entry, asked.adapter);
+    },
   };
 }
 
+/** What the adapter of a team's own AI is handed: nobody states that it searches by itself. */
+const OWN_SETTINGS: C.AdapterSettings = Object.freeze({ search: Object.freeze({ known: false }) });
+
 function ownView(state: AiState, entry: C.OwnAi): AiView {
+  const form: Form = {
+    adapter: { name: entry.adapter, settings: OWN_SETTINGS },
+    isServable: state.given.adapters.some((adapter) => adapter.name === entry.adapter),
+    part: (part) => (entry.result?.parts ?? UNTESTED)[part],
+    typical: () => null,
+  };
   return {
     ai: entry.ai,
     entry,
@@ -94,15 +130,13 @@ function ownView(state: AiState, entry: C.OwnAi): AiView {
     model: entry.model,
     names: [entry.model],
     recipient: entry.recipient,
-    adapter: { name: entry.adapter, settings: null },
     address: entry.address,
-    isServable: state.given.adapters.some((adapter) => adapter.name === entry.adapter),
     standing: "listed",
     plans: [entry.plan],
     prices: () => pricesIn(entry.prices),
     checks: () => entry.checks,
-    part: (part) => (entry.result?.parts ?? UNTESTED)[part],
-    typical: () => null,
+    waysOn: () => OWN_WAYS,
+    formOn: () => form,
   };
 }
 

@@ -6,7 +6,7 @@ import { type AiId, type AiList, type ListedAi, readAiList, type SharedResult } 
 import type * as C from "../contract.ts";
 import { jobsAcross } from "./figures.ts";
 import { must } from "./outcome.ts";
-import { countingTests, isSame, ownTests, type Test } from "./results.ts";
+import { countingTests, formsOf, inForm, isSame, ownTests, type Test } from "./results.ts";
 import { byPart, bytesOf, ENTRIES_MAX } from "./shapes.ts";
 import { entries, heldFacts } from "./standings.ts";
 import type { ServiceState } from "./state.ts";
@@ -18,19 +18,25 @@ export const LIST_FILE = "list.json";
 /** The longest list, in bytes: a copy takes one of up to 1,900,000, and marks add a little. */
 const TEXT_MAX = 1_800_000;
 
-/** A listed AI with its parts as Civicsmith's own tests found them. */
+/** A listed AI with its parts, in each form it is asked in, as Civicsmith's own tests in that form found them. */
 // canon:1rzmzs — The first test gate decides which AIs Civicsmith offers, and does not gate a member's work
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
 function listedAi(state: ServiceState, ai: C.AiFacts & Pick<ListedAi, "standing">): ListedAi {
-  const tests = ownTests(state, ai);
+  const all = ownTests(state, ai);
   return {
     ...ai,
-    parts: ownVerdicts(tests, state.given.marks),
-    typical: byPart((part) => tests.find((test) => test.typical[part] !== null)?.typical[part] ?? null),
+    forms: formsOf(ai).map((adapter) => {
+      const tests = inForm(all, adapter);
+      return {
+        adapter,
+        parts: ownVerdicts(tests, state.given.marks),
+        typical: byPart((part) => tests.find((test) => test.typical[part] !== null)?.typical[part] ?? null),
+      };
+    }),
   };
 }
 
-/** What the counting tests of one AI together found; the first is the newest. */
+/** What the counting tests of one AI in one form together found; the first is the newest. */
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 // canon:npzxaq — Results other teams sent
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
@@ -39,6 +45,7 @@ function combined(state: ServiceState, tests: readonly [Test, ...Test[]], isList
   return {
     ai: isListed ? first.ai : null,
     name: first.name,
+    adapter: first.adapter,
     parts: combinedVerdicts(tests, state.given.marks),
     jobs: jobsAcross(tests.map((test) => test.jobs)),
     tests: tests.slice(0, ENTRIES_MAX).map(({ kind, team, isNameChecked, day }) =>
@@ -57,12 +64,12 @@ function combined(state: ServiceState, tests: readonly [Test, ...Test[]], isList
 type Core = Pick<AiList, "providers" | "plans"> & { readonly ais: readonly ListedAi[] };
 type Says = Core & { readonly results: readonly SharedResult[] };
 
-/** The counting tests by the AI they are of, at one exact version, the most recently tested first. */
+/** The counting tests by the AI they are of, at one exact version and in one form, the most recently tested first. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 function testsByAi(state: ServiceState): readonly [Test, ...Test[]][] {
   const byAi = new Map<string, [Test, ...Test[]]>();
   for (const test of countingTests(state)) {
-    const of = JSON.stringify([test.ai, test.provider, test.host, test.model]);
+    const of = JSON.stringify([test.ai, test.provider, test.host, test.model, test.adapter]);
     const held = byAi.get(of);
     if (held === undefined) byAi.set(of, [test]);
     else held.push(test);

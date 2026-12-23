@@ -106,7 +106,7 @@ None raised. For Bob to overturn if he reads item 393 otherwise: the first two d
 
 ## Landing
 
-Merged with `main` at pull request 297, 23 December 2026. No conflict, and no package that both sides changed; the whole tree type-checks (102 tasks).
+Merged with `main` at pull request 300, 23 December 2026. The one conflict was in `OWED.md`, and there is no package that both sides changed; the whole tree type-checks.
 
 **Added: the judicial days of 2027** (`oakland-alameda.ts`), from the Judicial Council's schedule (`courts.ca.gov/about/court-holidays`) and Code Civ. Proc. § 135 as amended by Stats. 2026, ch. 596, in the Legislature's archive. Farmworkers Day, 10 April, a Saturday, is kept on Friday 9 April. Two tests that listed the profile's years now list this one, and one new check holds the days. `found/jurisdictions` was run again for it: 260 pass. Five tests of `found/civil-time` took the missing list as their example of a year nobody holds. They now leave it out themselves, and one counts by the real list, so it answers 19 January and not 18: 73 pass. The City's list was looked for and not found.
 

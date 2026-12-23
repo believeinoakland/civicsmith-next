@@ -821,6 +821,32 @@ export const Cases = casesObject({
     assert.equal(await stored(state), "[]");
   },
 
+  // canon:szpcqh — A member is never deleted
+  "a sign-in whose holder is gone is ended by its name and its member's, an answer under way with it": async (
+    state,
+  ) => {
+    const { box, keyholder, hold, ref } = await signedIn(state);
+    assert.deepEqual(await hold.forget("member-2"), { ok: false, code: "sign-in-unknown" });
+    const asked = box.asked.length;
+    assert.deepEqual(await hold.forget(ref.member), { ok: true });
+    // The program is never shown the sign-in, which nothing here could open.
+    assert.equal(box.asked.length, asked);
+    assert.deepEqual([box.machine.running, keyholder.ended], [false, [SIGN_IN]]);
+    assert.equal(await stored(state), "[]");
+    assert.deepEqual(await hold.forget(ref.member), { ok: false, code: "sign-in-unknown" });
+
+    const other = await signedIn(state);
+    const { held, go } = latch();
+    other.box.holds = { [HOST.ask]: held };
+    const answer = other.hold.ask(other.ref, ASK);
+    await until(() => other.box.asked.at(-1)?.path === HOST.ask);
+    assert.deepEqual(await other.hold.forget(other.ref.member), { ok: true });
+    go();
+    const given = await answer;
+    if (given.ok) await linesOf(given.body);
+    assert.deepEqual([other.box.machine.running, await stored(state)], [false, "[]"]);
+  },
+
   // canon:9wkf8f — The member can disconnect at any time
   "asks a keyholder that did not answer again until what it keeps of an ended sign-in is erased": async (state) => {
     const { box, keyholder, hold, ref, deps, clock } = await signedIn(state);
@@ -944,6 +970,7 @@ export const Cases = casesObject({
       [PATHS.ask, { ...ref, ask: { ...ask, model: "--an-option" } }],
       [PATHS.update, ref],
       [PATHS.signOut, []],
+      [PATHS.forget, { signIn }],
     ] as const) {
       assert.deepEqual(
         await send(path, body),

@@ -17,6 +17,7 @@ import {
   type AiList,
   type AiPlanId,
   type AiProviderId,
+  type AskedBy,
   type CheckAnswer,
   type Day,
   type Fact,
@@ -96,6 +97,7 @@ const stated = <T extends string | CheckAnswer>(held: T): Fact<T> => ({
   quote: "as the page says",
 });
 const MET: CheckAnswer = { met: "yes", exceptions: [] };
+export const NOT_READ = { answer: "not_clear", because: "not_read", words: [] } as const;
 export const plan = (given: Partial<PlanFacts> = {}): PlanFacts => ({
   plan: KEYS,
   provider: from<AiProviderId>("north"),
@@ -108,8 +110,20 @@ export const plan = (given: Partial<PlanFacts> = {}): PlanFacts => ({
   freeEachDay: null,
   trainsOnContent: null,
   terms: [],
-  unattended: [{ ways: ["key"], answer: "not_clear", because: "not_read", words: [] }],
+  unattended: [{ ways: ["key"], ...NOT_READ }],
   ...given,
+});
+/** How the AIs here are asked, unless a case says otherwise. */
+const NORTHS: AskedBy["adapter"] = { name: "north", atLeast: 1, settings: { search: { known: false } } };
+/** An AI asked on its one plan by the adapters given, each by one way. */
+export const askedBy = (...by: readonly Partial<AskedBy["adapter"]>[]): Pick<AiFacts, "plans"> => ({
+  plans: ai().plans.map((held) => ({
+    ...held,
+    asked: by.map((change, at) => ({
+      ways: [(["key", "reference"] as const)[at] ?? "key"],
+      adapter: { ...NORTHS, ...change },
+    })),
+  })),
 });
 export const ai = (given: Partial<AiFacts> = {}): AiFacts => ({
   ai: NORTH,
@@ -123,6 +137,7 @@ export const ai = (given: Partial<AiFacts> = {}): AiFacts => ({
   plans: [
     {
       plan: KEYS,
+      asked: [{ ways: ["key"], adapter: NORTHS }],
       prices: { known: false },
       checks: {
         no_training: stated(MET),
@@ -136,7 +151,6 @@ export const ai = (given: Partial<AiFacts> = {}): AiFacts => ({
     },
   ],
   endsOn: { known: false },
-  adapter: { name: "north", atLeast: 1, settings: null },
   ...given,
 });
 export const ends = (day: string): AiFacts["endsOn"] => stated(from<Day>(day));
@@ -188,6 +202,7 @@ export function own(run: string, { parts, version, ...given }: Changed = {}): Re
     provider: from("north"),
     host: from("north"),
     model: VERSION,
+    adapter: "north",
     day: from("2026-12-20"),
     team: null,
     answeredAs: [VERSION],

@@ -456,18 +456,24 @@ export const Cases = casesObject({
     },
 
   // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
-  "a member who left has their connection undone and nothing of theirs opened again, their sign-in staying in its program, closed":
+  // canon:szpcqh — A member is never deleted
+  "a member who left has their connection undone, and their sign-in in a program ended though nothing opens it any more":
     async (state) => {
       const w = await world(state);
       const ann = await w.member("ann");
       await turnOn(w, ann, (await passed(w, ann)).account);
       await turnOn(w, ann, (await seated(w, ann)).account);
       await w.leave("ann");
+      // What opens it was destroyed as she was deactivated; it is asked for by its name until the program answers.
+      assert.deepEqual(w.sealed(), []);
+      w.programs.does.signsOut = { ok: false, code: "worker-unreachable", status: null };
       await w.fire(DAY);
       await w.fire(HOUR);
-      assert.deepEqual([w.holder.connections.size, w.sealed()], [0, []]);
-      // What opens it was destroyed as she was deactivated, so nothing here can end it.
-      assert.equal(w.programs.signIns.size, 1);
+      assert.deepEqual([w.holder.connections.size, w.programs.signIns.size], [0, 1]);
+      w.programs.does.signsOut = null;
+      await w.fire(HOUR);
+      assert.equal(w.programs.signIns.size, 0);
+      assert.ok(!w.everything().includes("sign-in-1"));
     },
 
   // canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on

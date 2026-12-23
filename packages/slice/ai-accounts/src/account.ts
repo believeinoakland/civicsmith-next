@@ -4,7 +4,7 @@ import type { ConnectionName } from "@civicsmith/fleet-keyholder";
 import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import type { AiView, Catalog } from "./catalog.ts";
+import type { AskedView, Catalog } from "./catalog.ts";
 import { AI_ACCOUNT_ID } from "./declare.ts";
 import { loanTo } from "./loans.ts";
 import { openingGiven } from "./openings.ts";
@@ -64,6 +64,8 @@ export type Account = {
   readonly removedWith: string | null;
 };
 
+const NO_USES: C.AccountUses = byName(PAID_USES, () => false);
+
 function accountOf(state: AiState, row: Row): Account {
   const owner = ownerOf(String(row.owner));
   const connected = row.connected_at as Instant;
@@ -106,7 +108,8 @@ function accountOf(state: AiState, row: Row): Account {
     connected,
     isOn: Number(row.is_on) === 1,
     wasEverOn: row.first_on_at !== null,
-    uses: json(row.uses),
+    // An account set before there was some use was never asked of it.
+    uses: { ...NO_USES, ...json<Partial<C.AccountUses>>(row.uses) },
     exploring: row.exploring as C.Exploring,
     openProjects: textOrNull(row.open_projects),
     openMembers: textOrNull(row.open_members),
@@ -276,7 +279,11 @@ export type Presents =
   | { readonly way: "reference"; readonly reference: C.SecretReference }
   | { readonly way: "built_in" };
 
-const NEW_USES: string = JSON.stringify(byName(PAID_USES, (use) => use !== "standing"));
+/** The uses no account pays for until its owner switches them on. */
+// canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
+// canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
+const OFF_AT_FIRST: ReadonlySet<keyof C.AccountUses> = new Set(["standing", "reply"]);
+const NEW_USES: string = JSON.stringify(byName(PAID_USES, (use) => !OFF_AT_FIRST.has(use)));
 
 /** Records a new account, last on its owner's list, and answers its id. */
 // canon:kx71ey — Where a provider's credential does not encode its scope, the principal conveys it when adding the credential to the record
@@ -341,10 +348,12 @@ export function unattendedOf(catalog: Catalog, { plan, way }: Account): C.Unatte
 export const isRuledOut = (catalog: Catalog, held: Account): boolean =>
   unattendedOf(catalog, held).answer === "ruled_out";
 
-/** The AIs an account serves, in its order: the order set, or every one its plan reaches, those listed since among
- *  them. */
-export function servedBy(catalog: Catalog, held: Account): readonly AiView[] {
-  const reached = catalog.reachedBy(held.plan);
+/** The AIs an account serves, each as it asks it, in its order: the order set, or every one its plan reaches, those
+ *  listed since among them. */
+export function servedBy(catalog: Catalog, held: Account): readonly AskedView[] {
+  const reached = catalog
+    .reachedBy(held.plan)
+    .map((view): AskedView => ({ ...view, form: view.formOn(held.plan, held.way) }));
   return held.ais === null ? reached : held.ais.flatMap((id) => reached.find((view) => view.ai === id) ?? []);
 }
 

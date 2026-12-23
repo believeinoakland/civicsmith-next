@@ -16,6 +16,7 @@ export const PATHS = {
   standing: "/standing",
   update: "/update",
   signOut: "/sign-out",
+  forget: "/forget",
 } as const;
 
 export type Path = (typeof PATHS)[keyof typeof PATHS];
