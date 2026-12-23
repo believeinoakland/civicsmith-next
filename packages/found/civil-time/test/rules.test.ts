@@ -12,6 +12,7 @@ import {
   ev,
   evaluateRule,
   first,
+  firstUncovered2027,
   HFX,
   LA,
   localDay,
@@ -405,16 +406,14 @@ test("a rule whose text changes is counted by the text its time starts under, an
 // canon:9d0fng — Where a source leaves an extension's start open, both readings are counted and the due date is uncertain
 test("a records request is answered in calendar days until the law changes, in business days after it, and between the two across it", () => {
   const v = first();
-  const { holidays } = v.view;
-  for (const list of ["judicial", "city"])
-    holidays.push({
-      year: 2027,
-      list,
-      days: [{ date: "2027-01-01", name: "New Year's Day" }],
-      citation: "a test list",
-    });
+  v.view.holidays.push({
+    year: 2027,
+    list: "city",
+    days: [{ date: "2027-01-01", name: "New Year's Day" }],
+    citation: "a test list",
+  });
   assert.equal(val(ev(v, "records_response", day("2026-12-01", LA))), "2026-12-11");
-  assert.equal(val(ev(v, "records_response", day("2027-01-04", LA))), "2027-01-18");
+  assert.equal(val(ev(v, "records_response", day("2027-01-04", LA))), "2027-01-19", "the 18th is a closure");
   const across = ev(v, "records_response", day("2026-12-23", LA));
   assert.deepEqual(
     across.due.candidates.map((c: any) => c.value),
@@ -426,7 +425,7 @@ test("a records request is answered in calendar days until the law changes, in b
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 test("an uncovered year, a withheld fact, an unmeasured basis, an undetermined anchor and a rule form not counted are each undetermined with why", () => {
   const v = first();
-  const y = ev(v, "records_response", day("2026-12-28", LA));
+  const y = ev(firstUncovered2027(), "records_response", day("2026-12-28", LA));
   assert.equal(y.code, "calendar_uncovered");
   assert.deepEqual(y.why, { code: "uncovered_list", fills: { list: "judicial", year: "2027" } });
   assert.equal(y.trace.rule, "records_response", "the head of the trace rides with an undetermined count");
@@ -529,7 +528,7 @@ test("a due date carries its basis kind; law sets only a rule's; a dependency mo
     basis: "rule",
     rule: ruleOf(v, "records_response"),
     anchor: day("2026-12-28", LA),
-    jurisdiction: v,
+    jurisdiction: firstUncovered2027(),
   });
   assert.deepEqual([undet.undetermined, undet.basisKind, undet.lawSet], [true, "rule", true]);
 });
@@ -725,12 +724,12 @@ test("every undetermined count says why as a code with string fills: rule forms,
   lst.view.holidays = lst.view.holidays.filter((h: any) => h.list !== "judicial");
   lst.conflicts = [{ code: "holidays", at: "holidays", values: [] }];
   coded(go(lst, rule({ closures: "judicial" })), "closure_list_withheld");
-  const yr = first();
+  const yr = firstUncovered2027();
   yr.conflicts = [{ code: "holidays", at: "holidays.2027", values: [] }];
   coded(ev(yr, "records_response", day("2026-12-28", LA)), "list_year_withheld", "fact_withheld");
   coded(go(v, rule(), day("2026-12-28", zone), { office: "clerk" }), "uncovered_office_office", "calendar_uncovered");
   coded(
-    go(v, rule({ closures: "judicial" }), day("2026-12-30", zone), { office: { venue: "court" } }),
+    go(firstUncovered2027(), rule({ closures: "judicial" }), day("2026-12-30", zone), { office: { venue: "court" } }),
     "uncovered_list_office",
   );
   coded(go(v, rule(), day("2026-12-28", zone)), "uncovered_office");
