@@ -1,0 +1,196 @@
+// Who is here, and what becomes of their page while they are away, over a program that does not always answer.
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  ANA,
+  browser,
+  button,
+  done,
+  here,
+  later,
+  NAMES,
+  opened,
+  pause,
+  press,
+  q,
+  sent,
+  session,
+  shows,
+  TIP,
+  type,
+  word,
+} from "./desk.ts";
+import { no, yes } from "./program.ts";
+
+const front = "document.querySelector('main')?.dataset.screen === 'front'";
+const own = "localStorage.setItem('civicsmith:kind', '\"own\"')";
+const hurried = "sessionStorage.setItem('hurried', '1')";
+const lastActive = (minutesAgo: number): string =>
+  `localStorage.setItem('civicsmith:active', String(Date.now() - ${minutesAgo * 60_000}))`;
+const signIn = `${type("#field-handle", "ana")}; ${type("#field-password", "a long password")}`;
+
+// canon:cagrsg — Your team's page
+test("a member signs in on a device nobody has used for long, and the device is theirs or shared as they say", async () => {
+  session.stands = false;
+  const tab = await opened("/app/thing/one", lastActive(60));
+  await tab.run(signIn);
+  await tab.run(press(button("sign_in")));
+  await tab.until("document.querySelector('main').dataset.screen === 'thing'");
+  assert.equal(sent(NAMES.out).length, 0);
+  assert.equal(await tab.run("localStorage.getItem('civicsmith:kind')"), '"own"');
+  await done(tab);
+
+  session.stands = false;
+  const shared = await opened("/", own);
+  await shared.run(signIn);
+  await shared.run(`document.querySelectorAll(${JSON.stringify(button("sign_in"))})[1].click()`);
+  await shared.until("document.querySelector('main').dataset.screen === 'home'");
+  await shared.run(later(16));
+  await shared.until(front);
+  await done(shared);
+});
+
+test("a session that can't be ended is not asked to end without rest, and nothing of the member's is shown meanwhile", async () => {
+  here.answers.set(NAMES.out, () => no("failed"));
+  const tab = await browser.tab();
+  await tab.go(`${here.address}/assets/look.css`);
+  await tab.run(lastActive(20));
+  await tab.go(`${here.address}/app/thing/one`);
+  await tab.until(shows(word("screen.shell.failed")));
+  await pause(300);
+  assert.equal(sent(NAMES.out).length, 1);
+  assert.equal(here.asked.filter(({ op }) => op === "read_thing").length, 0);
+  await done(tab);
+});
+
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("a program that can't say who is asking is not taken to say that nobody is: the page says why, and asks again", async () => {
+  for (const code of ["being_put_back", "not_started", "failed"] as const) {
+    here.answers.set(NAMES.own, () => no(code));
+    const tab = await browser.tab();
+    await tab.go(`${here.address}/assets/look.css`);
+    await tab.run(hurried);
+    await tab.go(`${here.address}/app/thing/one`);
+    await tab.until(shows(word(`screen.shell.${code.replaceAll("_", "-")}`)));
+    assert.equal(await tab.run("location.pathname"), "/app/thing/one");
+    here.answers.set(NAMES.own, () => yes(ANA));
+    await tab.until("document.querySelector('main').dataset.screen === 'thing'");
+    await done(tab);
+  }
+});
+
+// canon:cagrsg — Your team's page
+test("what is unanswered or still on its way as the page locks takes nothing from it", async () => {
+  here.answers.set("read_thing", () => "nothing");
+  const tab = await opened("/app/thing/one", `${own}; ${hurried}`);
+  await tab.until(shows(word("screen.shell.no-answer")));
+  await tab.run(type("main textarea", "Half a sentence"));
+  here.answers.set("read_thing", () => no("credential_expired"));
+  await tab.run(later(31));
+  await tab.until(q(".mk-scrim"));
+  await pause(300);
+  assert.ok(await tab.run(q(".mk-scrim")));
+  here.answers.set("read_thing", () => yes({ title: "One", says: "said" }));
+  await tab.run(type("#locked-password", "right"));
+  await tab.run(press(".mk-scrim button[type=submit]"));
+  await tab.until(q("main textarea"));
+  assert.equal(await tab.run(`${q("main textarea")}.value`), "Half a sentence");
+  await done(tab);
+});
+
+test("a lock brings back what was open and the file that was chosen, and leaves no explanation behind", async () => {
+  const tab = await opened("/app/thing/one", own);
+  await tab.until(q("input[type=file]"));
+  await tab.run(
+    `(() => { const all = new DataTransfer(); all.items.add(new File(["x"], "notes.txt")); const at = ${q("input[type=file]")}; at.files = all.files; at.dispatchEvent(new Event("change", { bubbles: true })); })()`,
+  );
+  await tab.run(press(".cs-gap b"));
+  await tab.until(TIP);
+  await tab.run(later(31));
+  await tab.until(q(".mk-scrim"));
+  assert.equal(await tab.run("document.querySelector('.cs-tip').textContent"), "");
+  await tab.run(type("#locked-password", "right"));
+  await tab.run(press(".mk-scrim button[type=submit]"));
+  await tab.until(q("input[type=file]"));
+  assert.equal(await tab.run(`${q("input[type=file]")}.files[0]?.name`), "notes.txt");
+
+  await tab.run("interfaceHere.go('/app/pressing')");
+  await tab.until(q("details.cs-part"));
+  await tab.run(`${q("details.cs-part summary")}.click()`);
+  await tab.until(`${q("details.cs-part")}.open`);
+  await tab.run("new Promise(requestAnimationFrame)");
+  await tab.run(later(31));
+  await tab.until(q(".mk-scrim"));
+  await tab.run(type("#locked-password", "right"));
+  await tab.run(press(".mk-scrim button[type=submit]"));
+  await tab.until(q("details.cs-part"));
+  assert.equal(await tab.run(`${q("details.cs-part")}.open`), true);
+  assert.equal(await tab.run(`${q("details.mk-more")}.open`), false);
+  await done(tab);
+});
+
+test("a member's own device stays locked for a page opened anew, asks the password alone, and forgets after 12 hours", async () => {
+  // The page was closed before it could lock: the session still stands.
+  const tab = await browser.tab();
+  await tab.go(`${here.address}/assets/look.css`);
+  await tab.run(`${own}; ${lastActive(60)}`);
+  await tab.go(`${here.address}/app/thing/one`);
+  await tab.until(q(".mk-scrim"));
+  assert.equal(sent(NAMES.out).length, 1);
+  assert.equal(here.asked.filter(({ op }) => op === "read_thing").length, 0);
+  assert.ok(await tab.run(shows(word("screen.shell.locked-again").replace("{member}", "ana"), ".mk-scrim")));
+  // Loaded again while it is locked, with the session over.
+  await tab.go(`${here.address}/app/thing/one`);
+  await tab.until(q(".mk-scrim"));
+  await tab.run(type("#locked-password", "right"));
+  await tab.run(press(".mk-scrim button[type=submit]"));
+  await tab.until("document.querySelector('main')?.dataset.screen === 'thing'");
+  assert.deepEqual(sent(NAMES.in).at(-1)?.args, { handle: "ana", password: "right" });
+  assert.equal(await tab.run("location.pathname"), "/app/thing/one");
+
+  await tab.run(later(31));
+  await tab.until(q(".mk-scrim"));
+  await tab.run(`sessionStorage.setItem('ahead', String(window.ahead + ${12 * 60 * 60_000}))`);
+  await tab.go(`${here.address}/app/thing/one`);
+  await tab.until(front);
+  assert.equal(await tab.run("JSON.stringify({ ...localStorage }).includes('ana')"), false);
+  await done(tab);
+});
+
+test("a locked page says that the session was ended only once it was, and leaving it lets nobody in", async () => {
+  here.answers.set(NAMES.out, () => no("failed"));
+  const tab = await opened("/app/thing/one", own);
+  await tab.until(shows("onerror"));
+  await tab.run(later(31));
+  await tab.until(shows(word("screen.shell.locked-standing"), ".mk-scrim"));
+  const ended = word("screen.shell.locked-says").replace("{member}", "ana");
+  assert.equal(await tab.run(shows(ended, ".mk-scrim")), false);
+  const leave = `[...document.querySelectorAll(".mk-scrim button")].find((one) => one.innerText === ${JSON.stringify(word("screen.shell.not-me"))}).click()`;
+  await tab.run(leave);
+  await tab.until(shows(word("screen.shell.failed")));
+  assert.equal(await tab.run("document.body.innerText.includes('onerror')"), false);
+  await done(tab);
+
+  here.answers.set(NAMES.out, () => {
+    session.stands = false;
+    return yes({ ended: 1 });
+  });
+  const other = await opened("/app/thing/one", own);
+  await other.run(later(31));
+  await other.until(shows(ended, ".mk-scrim"));
+  await done(other);
+});
+
+test("a browser that refuses storage opens an address, signs in and signs out all the same", async () => {
+  session.stands = false;
+  const tab = await opened("/app/thing/one", "localStorage.setItem('refuse', '1')");
+  await tab.run(signIn);
+  await tab.run(press(button("sign_in")));
+  await tab.until("location.pathname === '/app/thing/one'");
+  await tab.until("document.querySelector('main').dataset.screen === 'thing'");
+  await tab.run(press(".mk-avatar"));
+  await tab.until(q(".mk-menu"));
+  await tab.run("[...document.querySelectorAll('.mk-menu > button')].at(-1).click()");
+  await tab.until(front);
+  await done(tab);
+});

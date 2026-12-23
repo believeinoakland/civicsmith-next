@@ -1,0 +1,183 @@
+// How the interface asks the program anything: over HTTP at a few addresses, each answer checked for its form before
+// anything reads it. No secret passes through here: the session is a cookie that no script can read.
+
+import type { JsonValue } from "@civicsmith/kernel-grammar";
+import type { ActNeeds, OpDescription } from "@civicsmith/kernel-ops";
+import type { Ask, ProgramCode, Reading, RefOf, RefusalCame } from "../contract.ts";
+import { isOfTheProgram } from "./kit/states.ts";
+
+// ---- what is asked ----
+
+type Request =
+  | { readonly to: "op"; readonly op: string; readonly args: unknown }
+  | { readonly to: "needs"; readonly target: { readonly kind: string; readonly id: string } }
+  | { readonly to: "data"; readonly address: string };
+
+/** An ask as it is held: the request; what is made of its answer; and whether it is asked again as time passes. */
+export type HeldAsk = {
+  readonly request: Request;
+  readonly through: readonly ((answer: never) => unknown)[];
+  readonly live: boolean;
+};
+
+const asking = (request: Request): never => ({ request, through: [], live: false }) as unknown as never;
+export const held = (ask: Ask<unknown>): HeldAsk => ask as unknown as HeldAsk;
+
+export const opRef = <O>(name: string): RefOf<O> => ({ name }) as unknown as RefOf<O>;
+export const look = (op: { readonly name: string }, args: unknown): never => asking({ to: "op", op: op.name, args });
+export const needs = (target: { readonly kind: string; readonly id: string }): Ask<readonly ActNeeds[]> =>
+  asking({ to: "needs", target });
+export const dataAt = <T extends JsonValue>(address: string): Ask<T> => asking({ to: "data", address });
+export const taken = <T, U>(ask: Ask<T>, through: (answer: T) => U): Ask<U> => {
+  const { request, live, through: before } = held(ask);
+  return { request, live, through: [...before, through] } as unknown as Ask<U>;
+};
+export const refreshed = <T>(ask: Ask<T>): Ask<T> => ({ ...held(ask), live: true }) as unknown as Ask<T>;
+
+export const misnamed = (
+  refs: Readonly<Record<string, { readonly name: string }>>,
+  ops: Readonly<Record<string, { readonly description: Pick<OpDescription, "name"> }>>,
+): readonly string[] =>
+  Object.entries(refs).flatMap(([name, ref]) => (ops[name]?.description.name === ref.name ? [] : [name]));
+
+/** Two asks that are the same request have one answer. */
+export const sameAs = (ask: HeldAsk): string => JSON.stringify(ask.request);
+
+/** Takes an ask and the ops as offered, and throws where the op writes: only a member's press sends such a one. */
+// canon:skfwwy — A wizard never says or submits anything for a member; the member alone presses an act's button
+export function onlyReads({ request }: HeldAsk, offered: ReadonlyMap<string, OpDescription> | null): void {
+  if (request.to === "op" && offered?.get(request.op)?.nature === "authored")
+    throw new Error(`${request.op} writes to the record, so it is an act and never something a screen asks`);
+}
+
+// ---- the program's addresses ----
+
+const PATHS = {
+  ask: "/api/ask",
+  offered: "/api/offered",
+  files: "/api/files",
+} as const;
+
+export const fileAddress = (kind: string, asked: JsonValue): string =>
+  `${PATHS.files}/${encodeURIComponent(kind)}?asked=${encodeURIComponent(JSON.stringify(asked))}`;
+
+const dataForm = (address: string): string => `${address}${address.includes("?") ? "&" : "?"}as=data`;
+
+// ---- answers ----
+
+/** What came of a request: a value; a refusal; or nothing, where the program was not reached or what came was not of the
+ *  form its answers have. */
+export type Came =
+  | { readonly is: "read"; readonly value: unknown }
+  | { readonly is: "refused"; readonly refusal: RefusalCame }
+  | { readonly is: "unreached" };
+
+const UNREACHED: Came = { is: "unreached" };
+const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Takes an answer from outside, and returns what came of the request. */
+export function readTold(told: unknown): Came {
+  if (!isObject(told)) return UNREACHED;
+  if (told.ok === true && "value" in told) return { is: "read", value: told.value };
+  if (told.ok !== false || typeof told.code !== "string") return UNREACHED;
+  const { code, items: named, heldFor, browser, askAgain } = told;
+  return {
+    is: "refused",
+    refusal: {
+      code,
+      ...(Array.isArray(named) && { items: named.filter((one) => typeof one === "string") }),
+      ...(typeof heldFor === "string" && { heldFor }),
+      ...(typeof browser === "string" && { browser }),
+      ...(typeof askAgain === "string" && { askAgain }),
+    },
+  };
+}
+
+/** Codes that say the session stands for nobody any more. */
+const SESSION_OVER: ReadonlySet<string> = new Set([
+  "credential_malformed",
+  "credential_unknown",
+  "credential_expired",
+  "credential_revoked",
+]);
+export const saysSessionOver = (code: string): boolean => SESSION_OVER.has(code);
+
+/** Codes of the program's door that may pass by themselves, so that what was asked is asked again. */
+const PASSING: ReadonlySet<string> = new Set<ProgramCode>(["being_put_back", "not_started", "failed"]);
+export const mayPass = (came: Came): boolean =>
+  came.is === "unreached" || (came.is === "refused" && PASSING.has(came.refusal.code));
+/** How long until what was not answered is asked again, in milliseconds. */
+export const RETRIED = 30_000;
+
+/** Whether what was asked got to whoever answers it, who gave a value or a refusal of their own. */
+export const wasHeard = (came: Came): boolean =>
+  came.is === "read" || (came.is === "refused" && !isOfTheProgram(came.refusal.code));
+
+// ---- asking ----
+
+export type Program = {
+  readonly ask: (request: Request) => Promise<Came>;
+  /** Sends an act, once. */
+  readonly send: (
+    op: string,
+    args: unknown,
+    file: { readonly at: readonly string[]; readonly file: Blob } | null,
+  ) => Promise<Came>;
+  /** What an act would refuse, with nothing written. */
+  readonly foresee: (op: string, args: unknown) => Promise<Came>;
+  readonly offered: () => Promise<Came>;
+};
+
+/** A body whose first line is the request and whose rest is a file's bytes. */
+const WITH_BYTES = "application/x-civicsmith-ask";
+
+export function program(fetching: typeof fetch): Program {
+  const sent = async (address: string, init?: RequestInit): Promise<Came> => {
+    try {
+      const answer = await fetching(address, { credentials: "same-origin", cache: "no-store", ...init });
+      return readTold(await answer.json());
+    } catch {
+      return UNREACHED;
+    }
+  };
+  const posted = (address: string, body: unknown): Promise<Came> =>
+    sent(address, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  return {
+    async ask(request) {
+      switch (request.to) {
+        case "op":
+          return posted(PATHS.ask, { op: request.op, args: request.args });
+        case "needs":
+          return posted(PATHS.ask, { target: request.target });
+        case "data":
+          return sent(dataForm(request.address));
+      }
+    },
+    send(op, args, file) {
+      if (file === null) return posted(PATHS.ask, { op, args });
+      const line = `${JSON.stringify({ op, args, bytesAt: file.at })}\n`;
+      return sent(PATHS.ask, {
+        method: "POST",
+        headers: { "content-type": WITH_BYTES },
+        body: new Blob([line, file.file]),
+      });
+    },
+    foresee: (op, args) => posted(PATHS.ask, { op, args, dryRun: true }),
+    offered: () => posted(PATHS.offered, {}),
+  };
+}
+
+/** Takes what came of an ask and returns it as a screen has it. */
+export function readingOf(ask: HeldAsk, came: Came, offered: ReadonlyMap<string, OpDescription>): Reading<unknown> {
+  if (came.is === "unreached") return came;
+  if (came.is === "refused") {
+    const op = ask.request.to === "op" ? (offered.get(ask.request.op) ?? null) : null;
+    return { is: "refused", refusal: came.refusal, op };
+  }
+  return { is: "read", value: ask.through.reduce<unknown>((value, through) => through(value as never), came.value) };
+}
