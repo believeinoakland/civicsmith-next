@@ -34,7 +34,7 @@ The population maps' check was too slow to finish; what it asks of a folded entr
 
 **Checked.** The four packages type-check, Biome is clean on them. They have no tests but their type tests, to which plans gains three; none kept, dropped or ported. Citations were taken from the canon's titles; `canon stale` can't run here.
 **Notices read;** to close with this pull request.
-- *Asking a change, made:* `kernel/record` registers `cites` itself, so the three packages are no longer given it at start: plans `nggagqbqx`, escalation `nx5503d77`, filings `n56sa7q4g`.
+- *Asking a change, made:* `kernel/record` registers `cites` itself, so the three packages are no longer given it at start: plans `nggagqbqx`, escalation `nx5503d77`, filings `n56sa7q4g`; determinations `na4szbpyh`, made on landing.
 - *This unit's own folds, which the contracts already say:* plans `nvzsjnn2z` `nxdfx1ab4` `nbkw863tf`; escalation `n1mmhvftj` `npygnc7zg` `nt01859ph`; action `nns2q6zmy`; filings `ndcm5mwfz` `n0rdvwdyc` `n2xqmnza7` `n3pgrkwpe` `n5h5hs9yg` `n6h73y16j` `n88gjrbea` `n8kkvp6n9` `n9szmqarg` `nady89cqy` `nc31bdfre` `nebm30tyt` `nfqxr8evy` `nj4z53n2v` `nj949c0fh` `nmfttq2pt` `nqzvpw47n` `nrk18dzhn` `nwwzta3vd` `ny7j3jd48` `nzq1dt01s`.
 - *Asking nothing:* `slice/filings`: `n0j0nghdh`. `slice/action`: `n6mknh08v` `nvnmmq1d4` `n07xh7bkc` `n3a3p5qf2` `n5sgxpd49` `n6h82x6vt` `nex10vfhh` `nm1msd3yq` `nq8rkbwhr` `nr7y0w3y7`. All but `n6mknh08v` and `nvnmmq1d4` are the canon taking up what action's contract already says; `nvnmmq1d4` (a team's own edition withdrawn) reaches action through `determinationOf`.
 
@@ -49,7 +49,7 @@ The population maps' check was too slow to finish; what it asks of a folded entr
 - **The same date is one due the same day on the option's own action,** and its reminder moves to the action's clock. *Against:* two things due that day hold one reminder.
 
 ## What others owe
-- **`slice/ai-accounts`:** a use for runs at a reply in `AccountUses`, off in a new account, as `standing` is. **`slice/determinations`:** its start is still given `cites`, which `kernel/record`'s `CITES` replaces. **`slice/assistant`:** fill `registerReplyRuns` (`on`, `stands`, `takes`, `start`), the run reading the reply its request names; its route now waits for the member to accept the estimate, and this one doesn't. The root wires both slots.
+- **`slice/ai-accounts`:** a use for runs at a reply in `AccountUses`, off in a new account, as `standing` is. **`slice/determinations`:** nothing now; `cites` is gone from its start too (made here on landing: `kernel/record`'s `CITES` replaces it). **`slice/assistant`:** fill `registerReplyRuns` (`on`, `stands`, `takes`, `start`), the run reading the reply its request names; its route now waits for the member to accept the estimate, and this one doesn't. The root wires both slots.
 - **`slice/projects`, in the first build (`rdj7v6`):** `keepOwnWords`, taking a project, words, their marks and language. It checks them by a slot filled from `slice/filings` (the rules of `checkOwnWords`), so that no check comes from outside, and keeps words and check together. It refuses `not_own_hidden`, and is told to nobody. `ownWords` lists them for that member alone. They are left out of every case, `registerOpened`, search and export but the member's own; expunging reaches them. A project somebody else joins, or that is opened, needs a rule: *recommend* that they then stay with the member who wrote them. `slice/filings` adds the reader when the slot stands.
 
 ## The starter templates (D8): what a unit starts from
@@ -92,3 +92,8 @@ After the blind check (`s-plans-fix-verify.md`), 23 December 2026. Thirteen find
 | V13 | fixed | `onClock` is shown to take a clock's id and `null`; type tests for `PLAN_WORK`, `ReplyRuns` and the receipt. |
 
 **Contract changes.** `slice/action`: `takeReminder` added, a sentence in `ReplyFollower`. `slice/plans`: `PLAN_WORK`, `ReplyRuns`, `beforeReply`, `remindMeOfOption`, `decideOptions`, `PlansStart`; new `startedByReply`, `ReplyRun`, `ReplyRunsOff`, `RunGoing`, `DateOnClock`. `EscalationStart`, `FilingsStart`: `cites` gone. No other contract names a changed item but `slice/plans`, which uses action's. The four packages type-check with their type tests, and Biome is clean.
+
+## Technical decisions, for harvest map §6
+The text for the item, with this unit's decisions in it ((d), (g), (h), (j), (k) and the folds), stands at the end of `contract-plans-port.md`, and isn't in the harvest map yet. Copy it whole as one item, adding at its end:
+
+> `cites`, which `kernel/record` registers itself, is given at start to none of `slice/determinations`, `slice/escalation`, `slice/plans` and `slice/filings`. Two folds wait: `t07-why-a-run-may-start.json` (the reason of `72p2gr`) and `t08-escalation-with-no-breach-left.json` (`s0wwq3`: where the new determination finds no breach, no further stage is proposed).
