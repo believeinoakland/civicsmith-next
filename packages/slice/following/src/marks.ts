@@ -67,7 +67,8 @@ export function titled(
   }
 }
 
-const seesItem = (state: FollowingState, ctx: CallContext, item: MarkedItem): boolean => titled(state, ctx, item).ok;
+export const seesItem = (state: FollowingState, ctx: CallContext, item: MarkedItem): boolean =>
+  titled(state, ctx, item).ok;
 const itemOf = (row: Row): MarkedItem => ({ kind: String(row.kind), id: String(row.item) });
 
 export function registerMarkable(

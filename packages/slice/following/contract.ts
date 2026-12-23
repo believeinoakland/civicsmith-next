@@ -62,6 +62,10 @@ import type {
   Actor,
   Clock,
   CorpusScope,
+  ExpungeGround,
+  GroundIncomplete,
+  HoldInPlace,
+  HoldUnknown,
   OwnerReadings,
   OwnerRebuild,
   PackageDeclaration,
@@ -81,7 +85,7 @@ import type {
   WorkKind,
   WorkRequestId,
 } from "@civicsmith/kernel-work";
-import type { Looks } from "@civicsmith/slice-looks";
+import type { DemandKindUnlisted, KnownDemand, Looks } from "@civicsmith/slice-looks";
 import type {
   ActEnded,
   AddressClosed,
@@ -110,6 +114,7 @@ import {
   clearSecondLook as clearSecondLookImpl,
   compareVersions as compareVersionsImpl,
   declineFollow as declineFollowImpl,
+  expungeFollowWords as expungeFollowWordsImpl,
   FOLLOW_WORK as FOLLOW_WORKImpl,
   FOLLOWING_PACKAGE as FOLLOWING_PACKAGEImpl,
   flagSecondLook as flagSecondLookImpl,
@@ -244,7 +249,8 @@ export const followingRebuild: (following: Following) => OwnerRebuild = followin
  *  obligations; the reader of the active profiles' view, and of the zone the team's days are read in (`null` while it has
  *  stated none, when they are read in UTC); the readers of the contribute capability, of a caller's position in a
  *  project, of whether a member who makes no call has joined one, of a project's owners and of whether it is active, of
- *  who administers and of who is active; the clock; and the randomness. */
+ *  who administers and of who is active; whether an active profile lists a kind of lawful demand, as `slice/looks` is
+ *  given it; the clock; and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FollowingStart = {
   readonly store: PackageStore;
@@ -273,6 +279,7 @@ export type FollowingStart = {
   readonly activeProject: ActiveProjectReader;
   readonly custody: CustodyReader;
   readonly activeMember: ActiveMemberReader;
+  readonly demandKnown: KnownDemand;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -734,7 +741,9 @@ export const follows: Op<
 /** Something done to a follow or to a policy's watch, as its history keeps it: by whom, `null` for what the system did;
  *  and when. `taken_up` is the acceptance of a proposal of what was followed already, which changed nothing of it
  *  (`from`). `ended` is its last day passing, or its policy's end. `not_read` tells of turns that passed with no
- *  reading: from when until when, how many, and every reason that held; it is written once, when it is read again. */
+ *  reading: from when until when, how many, and every reason that held; it is written once, when it is read again.
+ *  `words_expunged` says that every reason written before it, and all that the follow said before it, was expunged
+ *  (`expungeFollowWords`), and on what ground: an earlier `stopped` then reads as though no reason was given. */
 // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
@@ -745,6 +754,7 @@ export type FollowEntry = { readonly at: Instant; readonly by: Actor | null } & 
       readonly from: TakenUp | null;
     }
   | { readonly did: "stopped"; readonly reason: string | null }
+  | { readonly did: "words_expunged"; readonly ground: ExpungeGround["ground"] }
   | { readonly did: "end_set"; readonly day: string | null }
   | { readonly did: "ended"; readonly why: "last_day" | "policy_over" }
   | {
@@ -764,6 +774,57 @@ export const followHistory: Op<
   ArgumentsMalformed | FollowUnknown | PositionMalformed,
   "look"
 > = followHistoryImpl;
+
+// ---- words that may not be held ----
+
+/** What holds words a member wrote here, as an expunging names it:
+ *  - a follow: all that it said before what it says now, and why it was ever stopped;
+ *  - an item flagged for a second look: the note of every flag on it, open or cleared;
+ *  - a proposal, whether open, taken up or set aside: all of it. */
+export type FollowWordsItem =
+  { readonly follow: string } | { readonly flagged: MarkedItem } | { readonly proposal: string };
+
+/** The item holds no such words that the caller may read, or they are expunged already. The cases are not told apart. */
+export type NothingToExpunge = "nothing_to_expunge";
+
+/** What an expunging answers: that the words are gone; and the follow that may hold the same words still, since it was
+ *  taken up from the proposal expunged, `null` for none. It is expunged by its own call. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+export type FollowWordsExpunged = { readonly expunged: true; readonly remains: FollowId | null };
+
+/** Takes what holds the words and a ground, and expunges the words, leaving a tombstone and never the words, as the act
+ *  of a named member. Who did what, and when, stays, and a flag stays open.
+ *
+ *  Of a follow every earlier version goes whole, since the record can't tell which of them said it, and every reason in
+ *  its history, to which this act is then added; the proposal it was taken up from goes with it. It is read on as it was,
+ *  for whom it was. What it says now stays: what may be corrected of that is first corrected by `changeFollow`, and this
+ *  then removes what it was. The address and the identifier it reads are what a source was asked, which its looks and
+ *  `slice/looks` hold too, and are not reached here. A policy's watch holds no member's words. A proposal expunged goes
+ *  whole, is open no more and is never taken up. A note on a document that is itself expunged is gone already.
+ *
+ *  Any member who contributes may expunge what they may read, their own words or another's. While a litigation hold
+ *  stands, or it cannot be told, the confidential ground is refused: a hold on the follow, on the item flagged or on the
+ *  project of a proposal, and any hold in the team for a proposal of no project. The other grounds proceed, the
+ *  tombstone saying that a hold stood; a lawful demand only of a kind an active profile lists. Admitted to a member's
+ *  session. Rung: irreversible. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const expungeFollowWords: Op<
+  { readonly item: FollowWordsItem; readonly ground: ExpungeGround },
+  FollowWordsExpunged,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | FollowUnknown
+  | NothingToExpunge
+  | GroundIncomplete
+  | DemandKindUnlisted
+  | HoldInPlace
+  | HoldUnknown,
+  "authored"
+> = expungeFollowWordsImpl;
 
 // ---- what a reading found ----
 
@@ -1466,7 +1527,8 @@ export const watchMarks: Op<
   "look"
 > = watchMarksImpl;
 
-/** A flag asking the team to look at an item again: the item; who raised it, when, and their note; and who cleared it
+/** A flag asking the team to look at an item again: the item; who raised it, when, and their note, empty once that is
+ *  expunged; and who cleared it
  *  and when, `null` while it is open. */
 // canon:crnvxr — Find
 export type SecondLook = {

@@ -8,6 +8,7 @@ for (const cases of [
   "sweeping",
   "standing",
   "proposing",
+  "expunging",
   "closing",
   "resting",
   "telling",

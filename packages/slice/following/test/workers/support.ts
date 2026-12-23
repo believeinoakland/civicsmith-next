@@ -841,6 +841,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     owners: owners as never,
     custody: () => ({ administrators: [actor("ada")], founder: null }),
     activeMember,
+    demandKnown: (kind) => kind === "official_contact",
     zone: () => here.zone,
     clock,
   };
@@ -876,6 +877,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     activeProject: (project) => !here.closed.has(project),
     custody: () => ({ administrators: [actor("ada")], founder: null }),
     activeMember,
+    demandKnown: (kind) => kind === "official_contact",
     clock,
     randomness,
   };

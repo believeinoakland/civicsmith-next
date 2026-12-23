@@ -88,7 +88,7 @@ export async function proposeFollow(
 
 /** Whether the call sees the project and the standard a proposal names. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-function seesProposal(state: FollowingState, ctx: CallContext, row: Row): boolean {
+export function seesProposal(state: FollowingState, ctx: CallContext, row: Row): boolean {
   if (row.project !== null && !seesProject(ctx, String(row.project))) return false;
   const { subject } = json<FollowProposal>(row.body);
   const about = subject.of === "register" ? subject.about : null;

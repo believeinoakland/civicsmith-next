@@ -73,6 +73,10 @@ import type {
   Actor,
   Clock,
   CorpusScope,
+  ExpungeGround,
+  GroundIncomplete,
+  HoldInPlace,
+  HoldUnknown,
   OwnerReadings,
   OwnerRebuild,
   PackageDeclaration,
@@ -94,7 +98,7 @@ import type {
   WorkProposalId,
   WorkRequestId,
 } from "@civicsmith/kernel-work";
-import type { Looks } from "@civicsmith/slice-looks";
+import type { DemandKindUnlisted, KnownDemand, Looks } from "@civicsmith/slice-looks";
 import { takeOutOfForce as takeOutOfForceImpl } from "./src/acting.ts";
 import { addressClosed as addressClosedImpl } from "./src/address.ts";
 import { OPERATIONS_TEAM_TEXTS as OPERATIONS_TEAM_TEXTSImpl } from "./src/bundles.ts";
@@ -111,6 +115,7 @@ import {
   declineWatch as declineWatchImpl,
   draftSweep as draftSweepImpl,
   dueSlate as dueSlateImpl,
+  expungeStandingWords as expungeStandingWordsImpl,
   fetchingPauses as fetchingPausesImpl,
   looksFor as looksForImpl,
   namedRequests as namedRequestsImpl,
@@ -258,8 +263,8 @@ export const operationsRebuild: (operating: Operating) => OwnerRebuild = operati
 /** What operations is given at startup: its store handle; its holds on ops, the record (with `OPERATIONS_BUNDLES`),
  *  the scheduler, work (with `STANDING_WORK`) and the catalog of items (with `OPERATIONS_ITEMS`); the handles of
  *  fetch, capture, file safety, acquisition, provenance and the log of looks; the readers of the contribute capability,
- *  of a caller's position in a project, of a project's owners, of who administers and of who is active; the zone the
- *  team's days are read in, `null` while it has stated none, when they are read in UTC; and the clock. */
+ *  of a caller's position in a project, of a project's owners, of who administers and of who is active; whether an
+ *  active profile lists a kind of lawful demand, as `slice/looks` is given it; the zone the team's days are read in, `null` while it has stated none, when they are read in UTC; and the clock. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type OperationsStart = {
   readonly store: PackageStore;
@@ -279,6 +284,7 @@ export type OperationsStart = {
   readonly owners: ProjectReader;
   readonly custody: CustodyReader;
   readonly activeMember: ActiveMemberReader;
+  readonly demandKnown: KnownDemand;
   readonly zone: () => string | null;
   readonly clock: Clock;
 };
@@ -705,7 +711,8 @@ export type VersionUnknown = "version_unknown";
 
 // ---- watched addresses ----
 
-/** The team's reasons for setting a frequency, or the member's own words, at most `REASON_MAX` characters. */
+/** The team's reasons for setting a frequency, or the member's own words, at most `REASON_MAX` characters, and none once
+ *  they are expunged. */
 // canon:fbs21p — An address's own frequency is set only by an owner of a project holding a monitored document there, with a reason
 export type FrequencyReason =
   | { readonly reason: "changes_rarely" | "changes_often" | "deadline_approaching" | "unreliable" }
@@ -1451,7 +1458,11 @@ export const takeOverAct: Op<
  *
  *  `not_run` tells of turns that passed with no look: from when until when, how many, and every reason that held in
  *  that time. It is written once, when the act runs again, so that no gap in its looks or runs goes unexplained; what
- *  keeps it from running now is `Running`. */
+ *  keeps it from running now is `Running`.
+ *
+ *  `words_expunged` says that every reason written before it, and all that the act said before it, was expunged
+ *  (`expungeStandingWords`), and on what ground: an earlier `stopped` then reads as though no reason was given, and the
+ *  own words for a frequency are empty. */
 // canon:fbs21p — An address's own frequency is set only by an owner of a project holding a monitored document there, with a reason
 // canon:068rfb — A watched address may be given an end date, after which it is never due
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -1467,6 +1478,7 @@ export type ActEntry = { readonly at: Instant; readonly by: Actor | null } & (
   | { readonly did: "frequency_set"; readonly set: FrequencySet }
   | { readonly did: "end_set"; readonly day: string | null }
   | { readonly did: "version_taken"; readonly document: InformationId }
+  | { readonly did: "words_expunged"; readonly ground: ExpungeGround["ground"] }
   | {
       readonly did: "not_run";
       readonly from: Instant;
@@ -1487,9 +1499,70 @@ export const actHistory: Op<
   "look"
 > = actHistoryImpl;
 
+// ---- words that may not be held ----
+
+/** What holds words a member wrote here, as an expunging names it:
+ *  - an act: all that it said before what it says now, and every reason written on it, that by which it stands stopped
+ *    and that of the frequency it has among them. `instead` gives the title it has from now on, and for a request the
+ *    description, `null` for none; `null` in its place leaves both as they are, and a watch, which has neither, takes
+ *    nothing else;
+ *  - a pause of unattended fetching, by when it began (`FetchingPaused.at`): its reason;
+ *  - a proposal of the assistant's or of another member's, whether open, taken up or set aside: all of it;
+ *  - an owner's declining to have a document watched for a project (`declineWatch`): the reason. */
+export type StandingWordsItem =
+  | { readonly act: string; readonly instead: { readonly title: string; readonly description: string | null } | null }
+  | { readonly pausedAt: string }
+  | { readonly proposal: string }
+  | { readonly declined: string; readonly project: string };
+
+/** The item holds no such words that the caller may read, or they are expunged already. The cases are not told apart. */
+export type NothingToExpunge = "nothing_to_expunge";
+
+/** What an expunging answers: that the words are gone; and the act that may hold the same words still, since it was
+ *  taken up from the proposal expunged, `null` for none. It is expunged by its own call. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+export type StandingWordsExpunged = { readonly expunged: true; readonly remains: ActId | null };
+
+/** Takes what holds the words and a ground, and expunges the words, leaving a tombstone and never the words, as the act
+ *  of a named member. Who did what, and when, stays.
+ *
+ *  Of an act every earlier version goes whole, since the record can't tell which of them said it, and every reason in its
+ *  history, to which this act is then added. The proposal it was taken up from goes with it. It runs on as it did, and
+ *  stands for whom it stood for; a run of a sweep under way is cut where `instead` is given, as at any change. What it
+ *  says now beside its title and description, such as a term or an address, directs what is fetched, and is first
+ *  changed by `changeRequest` or `changeSweep`; this then removes what it was. A proposal expunged goes whole, is open
+ *  no more and is never taken up. What the system did stays, its looks and runs with the addresses they asked, which
+ *  `slice/looks` keeps as well.
+ *
+ *  Any member who contributes may expunge what they may read, their own words or another's. While a litigation hold
+ *  stands, or it cannot be told, the confidential ground is refused: a hold on the act, or on the project of a proposal
+ *  or a declining, and any hold in the team for what belongs to no project. The other grounds proceed, the tombstone
+ *  saying that a hold stood; a lawful demand only of a kind an active profile lists. Admitted to a member's session.
+ *  Rung: irreversible. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const expungeStandingWords: Op<
+  { readonly item: StandingWordsItem; readonly ground: ExpungeGround },
+  StandingWordsExpunged,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | ActUnknown
+  | FieldsRefused
+  | NothingToExpunge
+  | GroundIncomplete
+  | DemandKindUnlisted
+  | HoldInPlace
+  | HoldUnknown,
+  "authored"
+> = expungeStandingWordsImpl;
+
 // ---- the pause, and what is due ----
 
-/** That unattended fetching is paused: by which administrator, when and why, `null` for no reason. */
+/** That unattended fetching is paused: by which administrator, when and why, `null` for no reason, or once it is
+ *  expunged. */
 // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
 export type FetchingPaused = { readonly by: Actor; readonly at: Instant; readonly reason: string | null };
 
