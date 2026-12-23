@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { caseFileOf, type EntryBody, type OrderedPart } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import type { CasePage, FindingOpening, PublicTarget, SignedStatement, Withheld } from "../../contract.ts";
+import {
+  type CasePage,
+  type FindingOpening,
+  type PublicTarget,
+  readPulledPage,
+  type SignedStatement,
+  type Withheld,
+} from "../../contract.ts";
 import {
   CLAIM,
   caseOf,
@@ -88,7 +95,10 @@ export const Cases = casesObject({
         const expected = JSON.parse(
           JSON.stringify({ ...whole, ...differs }).replaceAll('"by"', JSON.stringify(withheld)),
         );
-        assert.deepEqual(openingAt(await page(w, target), 0), expected, at);
+        const given = await page(w, target);
+        assert.deepEqual(openingAt(given, 0), expected, at);
+        // Another team's copy reads whatever is withheld as that, and not as a page malformed.
+        assert.deepEqual(value(readPulledPage(target, canonicalJson(given as unknown as JsonValue))), given, at);
         await place(w, of, unseal(entry));
       }
       assert.deepEqual(openingAt(await page(w, target), 0), whole);

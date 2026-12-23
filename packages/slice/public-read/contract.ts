@@ -93,6 +93,7 @@ import {
   showAccount as showAccountImpl,
 } from "./src/ops.ts";
 import {
+  PUBLIC_CASE_LIMITS as PUBLIC_CASE_LIMITSImpl,
   PUBLIC_FORMAT as PUBLIC_FORMATImpl,
   PUBLIC_PAGE_BYTES as PUBLIC_PAGE_BYTESImpl,
   PUBLIC_PAGE_DEPTH as PUBLIC_PAGE_DEPTHImpl,
@@ -740,15 +741,22 @@ export type PageHead = {
  *  of what a court order withholds; one of another list is `position_unknown`. */
 export const PUBLIC_PAGE_MOST: 100 = PUBLIC_PAGE_MOSTImpl;
 
-/** The most bytes, as UTF-8, of the canonical JSON of a page another copy takes, and the most `readPulledPage` reads.
- *  Every `PulledPage` given here is within it, but a list's page that a single item, with what the page says beside it,
- *  takes past it: that one is given whole. */
+/** The most bytes, as UTF-8, of the canonical JSON of a page another copy takes, and the most `readPulledPage` reads, of
+ *  every page but a case's (`PUBLIC_CASE_LIMITS`). Every such `PulledPage` given here is within it, but a list's page that
+ *  a single item, with what the page says beside it, takes past it: that one is given whole. */
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
 export const PUBLIC_PAGE_BYTES: 8388608 = PUBLIC_PAGE_BYTESImpl;
 
-/** The most levels of nesting of such a page, and the most `readPulledPage` reads. Every `PulledPage` given here is
+/** The most levels of nesting of such a page, and the most `readPulledPage` reads. Every such `PulledPage` given here is
  *  within it. */
 export const PUBLIC_PAGE_DEPTH: 32 = PUBLIC_PAGE_DEPTHImpl;
+
+/** The same two bounds of a case's page, which holds an edition's whole text and every signature of it: 32 MiB, and as
+ *  deep as a case document may nest beneath where the page has it. A page given here is always within the second. It is
+ *  given whole where it is past the first, as one of a case of many thousands of documents can be: another copy then
+ *  refuses it as too large, and that case is brought to it as files. */
+// canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
+export const PUBLIC_CASE_LIMITS: { readonly bytes: 33554432; readonly depth: 36 } = PUBLIC_CASE_LIMITSImpl;
 
 /** The team's own page: who it is, as far as it chose to say, and its signing keys. */
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
@@ -1285,17 +1293,18 @@ export const writeFeed: (page: FeedPage, words: FeedWords) => Outcome<string, Or
 
 /** The pages one team's copy, or a directory, takes from another's. */
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
-export type PulledPage = TeamPage | CasesPage | DocketPage;
+export type PulledPage = TeamPage | CasesPage | CasePage | DocketPage;
 
 /** The page is in a format this package does not read; the detail is what it names, or `null` for none. */
 export type PublicFormatUnknown = "public_format_unknown";
-/** The page is past `PUBLIC_PAGE_BYTES` or `PUBLIC_PAGE_DEPTH`, which says nothing else of it. */
+/** The page is past `PUBLIC_PAGE_BYTES` or `PUBLIC_PAGE_DEPTH`, or a case's past `PUBLIC_CASE_LIMITS`, which says nothing
+ *  else of it. */
 export type PublicPageTooLarge = "public_page_too_large";
 /** The page is not of its format; the detail is the path of the first field that is not as it must be, or `null` for
  *  the page as a whole. */
 export type PublicPageMalformed = "public_page_malformed";
-/** The page is of its format, but is another than the one asked for: another kind, another case, or a list from another
- *  position; the detail is the path of the field that differs. */
+/** The page is of its format, but is another than the one asked for: another kind, another case, another edition, one
+ *  answered as the newest where an edition was named or the reverse, or a list from another position; the detail is the path of the field that differs. */
 export type PublicPageOther = "public_page_other";
 
 /** What one team's copy, or a directory, asks another's for. */
@@ -1305,7 +1314,9 @@ export type PulledTarget = Extract<PublicTarget, { readonly at: PulledPage["at"]
 /** Takes what was asked for and the text another team's copy answered at its `publicDataPath`, and returns that page,
  *  or refuses it. The text is hostile until read, and its size and nesting are judged before anything else. What it
  *  returns is what that copy says, and proves nothing: whoever relies on an entry verifies its signature over its text
- *  (`readDocketEntry`), and shows no name, domain or stake as more than that team's word. A docket that cannot be read,
+ *  (`readDocketEntry`), and on an edition verifies its own over its text, which is only shown here to be of the digest the
+ *  page gives, and reads that text by `readCaseDocument`; and shows no name, domain or stake as more than that team's
+ *  word. A docket that cannot be read,
  *  or is not the one asked for, is refused, never answered as an empty one. Pure, and never throws. */
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
