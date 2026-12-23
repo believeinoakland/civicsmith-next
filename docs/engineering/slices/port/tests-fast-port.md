@@ -1,0 +1,67 @@
+# Tests that cost less, and are retried in parts
+
+Harvest map §6 items 121, 123 and 416; canon `6arkxn`. How parts work: `tools/build-cache/README.md`. No package's contract changed, and the canon was not folded.
+
+**Not done:** the figures from `ci` on this branch. The task asks for them on "this very pull request", but the branch has none and the task forbids me to open one. I asked the coordinator and had no answer. The branch is pushed. Whoever opens the pull request takes them (see "Still to measure").
+
+## What was done
+
+- **The cause of most of the time was in `kernel/store`, not in `tools/workers-test`.** For every table it made, a start read the whole schema twice, and added `write_order` afterwards, which makes SQLite read its whole schema again. Every case starts some hundreds of tables. Now a statement that only adds is checked by what it added, and `write_order` is made with the table. This also shortens a team's own first start.
+- **Six suites run in parts,** each a task that passes, fails and is kept by itself: `slice/inquiry` 7, `slice/import` 7, `slice/following` 6, `slice/steps` 5, `intake/capture` 6, `found/formats` 7, counting `test`, which runs whatever is in no part. A new test file runs there by itself.
+- **A part's inputs** leave out only the other parts' tests. `src/reaches.ts` checks this: a part that leaves out something it may rest on makes its package run every time, with a warning.
+- **Other causes mended:** SHA-256 in `kernel/grammar` (about twice as fast on a large file) and its reading of front matter; `found/civil-time` no longer asks the runtime about UTC; its tests make one calendar reader per zone.
+- **What a run prints:** `ci` prints a line per suite, then the failures and totals; the whole log is the run's file `output`, for 7 days. A failing case in workerd now names its own file and line, which it never did.
+- **One task per processor** on workers' machines too, as `ci` had. Turborepo's ten at once slowed suites about threefold here.
+
+## Measured
+
+On this machine unless it says `ci`. The two differ in speed, so compare a column only with itself.
+
+| | Before | After |
+|---|---|---|
+| Six cases of `slice/inquiry` (`kinds`) | 38.0 s | 5.9 s |
+| `slice/import`, whole | 459 s in `ci` | 153 s |
+| `slice/inquiry` | 456 s in `ci` | 130 s |
+| `slice/steps` | 444 s in `ci` | 82 s |
+| `slice/following` | 384 s in `ci` | 124 s |
+| `intake/capture` | 334 s in `ci` | 201 s, before the faster SHA-256 |
+| `found/calc`, its heap measurement | 104 s | 17 s |
+| `found/civil-time`, `values.test.ts` | 172 s in `ci`, busy | 24 s |
+| Retry after one failure in `slice/import` | its whole suite: 461 s in `ci` | 38 s for the part, 44 s for the command |
+
+- **The retry** was tried by changing the slowest cases file, `bringing`: 71 tasks, 56 from the cache, 15 ran (14 type checks and the one part).
+- **A full run, before:** 28.1 minutes for 58 tasks run in `ci` (51407594794). **After: not measured.**
+- `found/formats` is no faster in itself: its time is real reading of very large documents, many times over. Its parts run side by side; the longest, `pictures`, takes 169 s alone.
+
+## Tests
+
+All that were there are kept: the counts per package are the same as in `ci`'s logs, but for those added (`found/formats` 573, `slice/inquiry` 103, `slice/import` 93, `slice/steps` 102). None dropped, no assertion changed.
+
+- **Moved:** nine tests of `found/formats`' `many` and `stretches` are now in four files, so that they can be parts.
+- **Added:** 4 in `tools/build-cache/test/parts.test.ts` (one of 12 cases), 1 for the line per suite, 1 in `tools/workers-test`, 1 case in `kernel/store` and 2 more refusals in another.
+- **Changed limit:** the pictures tests' time limit went from 300 to 900 s. One took 294 s here beside others, and no test may depend on load (`56px7a`). It only ends a test that hangs.
+- **Run:** the ten changed packages by `pnpm check` (109 tasks, 0 failed), then `tools/build-cache` and `test:pictures` again after later changes to them. `found/calc` was changed only through `found/civil-time`; its tests as a whole have not run. Nothing above the changed packages has run: `ci` will run nearly every suite once.
+
+## Decisions
+
+- **Parts are named, not numbered,** so a failure says what failed. Cost: a package's `turbo.json` names the other parts in each part, about 8 lines a part.
+- **Parts are asked for by the command, not by Turborepo's `with`,** so that one can be run without the others. `pnpm exec turbo run test` would therefore miss them; the README already forbids it.
+- **`write_order` is now a new table's first column;** in a table made before, it stays where it was. Everything reads it by name. A statement written in a form not recognised gets the column afterwards, as before.
+- **The cases near the 30-second limit:** the one I could identify in the failed logs (`slice/inquiry`, "one question holds so many legs") already yields between acts. It took 28 s, and 27 s when profiled after the store's change, before the faster SHA-256; I did not time it alone again. I found no log of the other two failures by that message.
+
+## Several jobs side by side, weighed and not done
+
+- **For:** the repository is public, so standard runners cost nothing, and a full run would wait less.
+- **Against:** each job spends about 38 s before its first test. GitHub's Free plan runs 20 jobs at once for the whole account, so eight units of four jobs would queue (I could not read the account's plan). Dividing by what is missing from the cache needs a first job that decides, or a task could fall to none.
+- **Recommendation:** look at the first full run. If it still takes over about 12 minutes, divide it in two.
+
+**A larger runner, for Bob (none turned on):** Linux with 8 processors costs $0.022 a minute, 16 cost $0.042. They are never free, even for a public repository, and are offered only to organizations on the Team or Enterprise plan; this repository belongs to a personal account, so it can't use one today.
+
+## Still to measure, on the pull request
+
+1. The first run: its minutes, and the totals' `slowest` line. `slice/contradiction`, `case-drafts`, `docket`, `registers` and `operations` (240 to 375 s before) are not split; split any that still takes over 60 s.
+2. Push a change to one small package, and note what came from the cache.
+
+## Contract changes, notices, questions
+
+No contract changed; no notice taken. No question for Bob.
