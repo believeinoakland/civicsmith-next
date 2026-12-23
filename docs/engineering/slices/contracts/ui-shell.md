@@ -79,4 +79,4 @@ None changes what Bob approved in a way he would have to be asked about: each br
 - Sounds are two soft tones, off to start.
 - On a shared device nothing is asked before 15 minutes end the session. *Tradeoff:* what was typed is lost.
 
-**Bob's:** how a button explains itself to a finger (choice 11), raised as `qs5jhrj4n`. He should be shown the first screens (survey, section 5).
+**Bob's:** how a button explains itself to a finger (choice 11), raised as `qs5jhrj4n` and answered "As recommended" on 23 December. Open: whether a screen may name an op (choice 2), `qbv6rb4k3`. He should be shown the first screens (survey, section 5).

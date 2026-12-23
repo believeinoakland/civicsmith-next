@@ -43,6 +43,6 @@ Written with the package, 23 December 2026. What it is and how a word is added: 
 - `Read by an AI` was wrong twice over: the chain's `ai` step is text put in order from another reading. Both steps are now said as machine work.
 - The three tiers of risk are said in the canon's own words (`pnhs15`).
 
-**Settled, though it looked open: the weights' names.** The old list's last names for them, "Asks for a reason", "Ends something" and "You sign this", were the design session's own detail (DEC-384, "response: none needed"), not Bob's. He chose the mark on heavier acts by the names Reasoned, Terminal, Signed and Irreversible (DEC-295, "A", 16 October), and the canon says so (`w872jp`, `21ce86`). Built so in `WEIGHTS` (`src/words/marks.ts`).
+**Settled, though it looked open: the weights' names.** The old list's last names for them, "Asks for a reason", "Ends something" and "You sign this", were the design session's own detail (DEC-384, "response: none needed"), not Bob's. The canon has Reasoned, Terminal, Signed and Irreversible (`w872jp`, `21ce86`). Bob ruled that heavier acts alone show a mark (DEC-295, "A", 16 October); the names stand in that decision's design, and he wasn't asked about them. Built so in `WEIGHTS` (`src/words/marks.ts`).
 
 **What Bob has approved of these words** is said in the unit's report, under "How many, and whose". No sentence here has been read by him; he may want to read `refusals.ts` and `acts.ts`.
