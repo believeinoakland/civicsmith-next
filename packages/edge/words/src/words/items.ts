@@ -470,4 +470,74 @@ export const ITEMS = {
       counted_to_the_day: "It was due on a set day.",
     },
   },
+  bringing_ended: {
+    name: "A case you asked for",
+    says: {
+      all_recreated: "The case is in, and every finding recreated.",
+      some_in_part: "The case is in. Some findings recreated only in part.",
+      some_did_not: "The case is in. Some findings did not recreate.",
+      files_added: "What this edition lacked was added, and it was checked again.",
+      waits_for_member: "This case waits for you: Civicsmith hasn't yet seen which browser you use.",
+      nothing_brought: "The case could not be brought in. It says why.",
+      in_our_name: "This case bears your team's name, and your team's Civicsmith published no such case.",
+    },
+  },
+  bringing_paused: {
+    name: "A case being brought in waits for somebody",
+    says: {
+      bringing_paused: "The member it was being brought in for has left. It goes on once another member takes it over.",
+    },
+  },
+  docket_entry: {
+    name: "New on a docket you watch",
+    says: {
+      entry_response: "A response is on the docket.",
+      entry_statement: "Something the subject said elsewhere is on the docket.",
+      entry_reaction: "A reaction is on the docket.",
+      entry_receipt: "A receipt is on the docket.",
+      entry_new_edition: "The publisher says that there is a new edition.",
+      entry_disclosure: "The publisher put a disclosure on the docket.",
+      entry_outcome: "The publisher put an outcome on the docket.",
+      entry_withdrawal: "The publisher says that the case is withdrawn, or some of its editions.",
+      entry_deletion: "The publisher says that it deleted an edition.",
+      entry_copy_deletion: "The publisher says that it deleted the copy an entry of the docket carried.",
+      entry_standing_granted: "The publisher gave somebody the right to have their responses listed.",
+      entry_standing_withdrawn: "The publisher ended somebody's right to have their responses listed.",
+      entry_take_back: "The publisher took back an entry of the docket.",
+      entry_court_order: "The publisher put a court order on the docket.",
+      entry_refused: "An entry is on the docket that can't be taken for the publisher's. It says why.",
+      entry_withheld: "An entry is on the docket that a court order withholds.",
+      entries_there_already: "These entries were on the docket when you began to watch it.",
+    },
+  },
+  acceptance_raised: {
+    name: "Something your team accepted has changed",
+    says: {
+      newer_edition: "Its publisher has a newer edition. Keep the acceptance, or withdraw it.",
+      withdrawn_by_publisher: "Its publisher withdrew it. Keep the acceptance, or withdraw it.",
+      deleted_by_publisher:
+        "Its publisher deleted it, because a court ordered that or its material is unlawful to hold. Keep the acceptance, or withdraw it.",
+      key_not_listed: "Its docket says that it has changed, signed with a key the publisher's page does not list.",
+      no_longer_recreates:
+        "A finding your team accepted did not recreate in a later check, so the acceptance is suspended.",
+      gap_not_stated:
+        "A later check found a gap in it that nobody has spoken to. Say what follows from it, or withdraw the acceptance.",
+    },
+  },
+  docket_watch_paused: {
+    name: "The watch of a docket waits for somebody",
+    says: {
+      watch_paused: "Every member who watched this docket has left. It is read again once another member watches it.",
+    },
+  },
+  docket_unread: {
+    name: "A docket you watch can't be read",
+    says: {
+      docket_unread: "The publisher's site can't be reached, so it can't be told whether anything has changed there.",
+      address_gone: "The publisher's site has no such case at this address. It may have moved.",
+      page_not_read: "What came from this address is not this docket, or can't be read here.",
+      docket_shorter: "The docket lacks entries that were read there before.",
+      browser_unread: "Civicsmith hasn't yet seen which browser the member behind this watch uses.",
+    },
+  },
 } satisfies Readonly<Record<string, ItemKindWords>>;

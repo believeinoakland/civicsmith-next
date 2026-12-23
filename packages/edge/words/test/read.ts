@@ -306,6 +306,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   ],
   fact_unknown: ["substrate/money", "substrate/obligations"],
   fact_withdrawn: ["substrate/money", "substrate/norms"],
+  filed_already: ["slice/import"],
   focus_refused: ["substrate/analysis", "substrate/obligations"],
   gate_malformed: ["substrate/analysis", "substrate/money", "substrate/organisations"],
   hypotheses_unreadable: [
@@ -405,6 +406,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/docket",
     "slice/find",
     "slice/guides",
+    "slice/import",
     "slice/inquiry",
     "slice/looks",
     "slice/operations",
@@ -457,6 +459,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/case-drafts",
     "slice/contradiction",
     "slice/guides",
+    "slice/import",
     "slice/inquiry",
     "slice/looks",
     "slice/steps",

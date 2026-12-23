@@ -52,7 +52,7 @@ All 15, to close with the pull request: `n6x208d22` `na2f5f59s` `nfbwdh694` `nrm
 
 ## Left for others
 
-- **`slice/import`:** its item `entry_copy_deletion`; read the kind `copy_deletion` and `copyDeleted`.
+- **`slice/import`:** met on landing, below.
 - **`slice/case-preparation`:** `registerLateDisclosures`; until then every answer says `other_disclosures` is untold. **`slice/action`:** `fileFor`, `docketMovedAfter`, `docketExpungedUnderHold`. **`slice/understanding`:** `docketMovedAfter`.
 - **The composition root:** the four fields above; `restingReader` and the name in `CaptureStart.resting`; `publishedLane` as `published`; `DOCKET_ITEMS`, `RESPONSE_WORK`, `DOCKET_READINGS`.
 - **`edge/words`:** met on landing, below. **The screens:** the dialogs of `placeEntry`, `withdrawEditions`, `enterCourtOrder` and `deleteForCause`, and point 8.
@@ -94,9 +94,11 @@ All 15, to close with the pull request: `n6x208d22` `na2f5f59s` `nfbwdh694` `nrm
 
 ## On landing
 
-23 December 2026. `main` was merged in without conflict, and the whole tree type-checks. `main` then moved: `edge/words` landed, which holds the words of every package with code. The docket's came with this pull request, and only the tests of `edge/words` were run, since no other package's result was unknown; `ci` runs the rest.
+23 December 2026. `main` was merged in without conflict, and the whole tree type-checks. `main` then moved: `edge/words` landed, which holds the words of every package with code. The docket's came with this pull request, and and after it `slice/import`. The tests of `edge/words` and `slice/import` were run, since no other package's result was unknown; `ci` runs the rest.
 
-**Words (`edge/words`).** Its 16 acts, 6 kinds of item, 42 refusals with 3 more it means otherwise, and the codes in its answers, and the entry kind `copy_deletion`. Who sends a response is told that an address or phone number in it is published with it, and an owner is told, before an entry is published, to look for a home address in the document it carries; both follow Bob's answer to `qn2ajv2jk`. Corrected there: a `statement` entry was called the team's, and is the subject's; a grant of standing was said to let somebody add to the docket, which anyone may ask to, and is the right to have responses listed (`t3mrhk`).
+**`slice/import`.** Met here, its code having landed with a list of the kinds of entry that lacked `copy_deletion`, so that such an entry would have raised an item with a code nothing declares. It is told of now, moves no edition and is never taken back, with a case; and the list no longer compiles if `slice/publication` adds a kind that import doesn't tell of. Its stand-in publisher states `copyDeleted`, which a public page now has to.
+
+**Words (`edge/words`).** Its 16 acts, 6 kinds of item, 41 refusals with 4 more it means otherwise, and the codes in its answers, and the entry kind `copy_deletion`. Who sends a response is told that an address or phone number in it is published with it, and an owner is told, before an entry is published, to look for a home address in the document it carries; both follow Bob's answer to `qn2ajv2jk`. Corrected there: a `statement` entry was called the team's, and is the subject's; a grant of standing was said to let somebody add to the docket, which anyone may ask to, and is the right to have responses listed (`t3mrhk`).
 
 **Home addresses (item 417), ruled the same day.** In a published case an address printed in a document is covered, unless a member leaves it visible and gives a reason. The docket's copies are of two sorts.
 
