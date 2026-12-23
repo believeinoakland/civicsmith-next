@@ -17,13 +17,15 @@ Side by side, a unit after "then" starting when the one before it has merged:
 - `claude/s-docket`, then `claude/s-resting-readers2`: a case after it is published; then what rests on a document in the rest of the substrate.
 - After both lines above, `claude/s-understanding`, then `claude/s-projects`.
 
-The arguments of the last three lines are in `import-docket-projects.json`; both files are in `../engineering/slices/workflows/`.
+- `claude/s-registers`; `claude/s-agent` (`fleet/agent`, and what tests AIs by it); `claude/s-browser-tool` (`tool/browser-capture`). Arguments: `registers-agent-browser.json`, on `claude/s-registers` until it merges.
+- `claude/e-plane` (`app/plane`, `e2e/journeys`), then `claude/e-dist` (`dist/bundler`, `dist/installer`); `claude/e-words` (`edge/words`), then `claude/e-ui` (`ui/*`), moved up by Bob (415). Arguments: `edges.json`.
+
+The arguments of `s-import`, `s-docket` and what follows them are in `import-docket-projects.json`; all these files are in `../engineering/slices/workflows/`.
 
 ## Queued, in this order (Bob may change it)
 
-1. The code of `registers`, once `s-place-data` has merged.
-2. Then the code of `case-preparation`, `case-signing`, `determinations`, `action`, `filings`, `escalation`, `plans`, and `assistant` with `fleet/agent`. Each one's notes in `contracts/`, and [`OWED.md`](../engineering/slices/port/OWED.md), say what comes first.
-3. What nobody holds: the composition root, `edge`, the screens, the installer.
+1. After `projects`: the code of `case-preparation`, `case-signing`, `determinations`, `action`, `filings`, `escalation`, `plans` and `assistant`. Each one's notes in `contracts/`, and [`OWED.md`](../engineering/slices/port/OWED.md), say what comes first.
+2. The code of the screens, by the order `e-ui` gives, and of the installer. A trial installation needs Bob's word first.
 
 ## Blocked or held
 
@@ -40,7 +42,7 @@ The arguments of the last three lines are in `import-docket-projects.json`; both
 - Only what he typed is his. Look at the canon, his rulings and the old rulings log before asking him (208, 243). Whoever finds a question that is his raises it in the viewer (379).
 - He decides what is built, and when (313). Put nothing off.
 - **Run no test unnecessarily, ever.** Say so to every worker.
-- Workers do the reading, building and merging, on Opus at medium effort; send them paths. The porting session never compacts, and only one works at a time (391). Until 26 December, 11:00 UTC, usage is limited: few, well-chosen workers.
+- Workers do the reading, building and merging, on Opus at medium effort; send them paths. The porting session never compacts, and only one works at a time (391). Don't hold work back to save usage: "Don't worry about exceeding the usage limit. I have 2 other Ultra accounts that I can use" (23 December). Switching accounts is his to do. What limits the work is what depends on what, and the machine: about eight workers at once.
 - Say what was checked and what was only produced. Before saying that something is complete, check it against the canon's list.
 
 ## Where things are
@@ -52,5 +54,5 @@ The arguments of the last three lines are in `import-docket-projects.json`; both
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How to run units, with lessons | [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
 | The old repository | the porting skill |
-| The discussion session's brief | [`DISCUSSION.md`](DISCUSSION.md). It is Arch #8 (`session_018Bhcedg8znZ2oG2B8DqMxN`), after Arch #7 (`session_018BhcedRPjCEk2cRNvpdqdT`); it gives out §6 numbers (next free: 415) |
+| The discussion session's brief | [`DISCUSSION.md`](DISCUSSION.md). It is Arch #8 (`session_018Bhcedg8znZ2oG2B8DqMxN`), after Arch #7 (`session_018BhcedRPjCEk2cRNvpdqdT`); it gives out §6 numbers (next free: 416) |
 | The prompt for your successor | [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md) |
