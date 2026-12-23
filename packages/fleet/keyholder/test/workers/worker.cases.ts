@@ -147,6 +147,7 @@ export const Cases = casesObject({
         { id: "openai-chatgpt", ways: ["sign-in"] },
         { id: "openrouter", ways: ["sign-in"] },
         { id: "huggingface", ways: ["entered"] },
+        { id: "brave-search", ways: ["entered"] },
       ],
       keyStore: false,
     });

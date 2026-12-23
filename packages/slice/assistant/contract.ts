@@ -7,8 +7,8 @@
 // It never accepts, concludes or captures. What a run would add to the record it proposes at the op of the package that
 // keeps such things, which holds it apart until a member acts. What it answers is checked by code before anyone sees
 // it. Which account pays and which AIs are offered are `slice/ai-accounts`'; asking an AI, step by step, is
-// `fleet/agent`'s; where a run looked is `slice/looks`'; a run's credential is `kernel/credentials`'. No provider is
-// named here.
+// `fleet/agent`'s; which engine searches the open web, and asking it, are `slice/web-search`'s; where a run looked is
+// `slice/looks`'; a run's credential is `kernel/credentials`'. No provider and no engine is named here.
 //
 // It lives in the head, beside the account and the credential it works by. What was said is not kept: a member's device
 // keeps the conversation. What a run was asked, found and answered is held here only while the run needs it, and is
@@ -43,7 +43,6 @@ import type {
   CapabilityMissing,
   ContributeReader,
   MaterialForAi,
-  NotAnAdministrator,
   NotASession,
   PositionReader,
   ProjectReader,
@@ -75,7 +74,6 @@ import type {
   OpNameTaken,
   OpNotOwned,
   PackageOps,
-  RefusedWhy,
   RunId,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
@@ -129,10 +127,21 @@ import type { MeasuredReader } from "@civicsmith/slice-contradiction";
 import type { Guides, RulesCheck } from "@civicsmith/slice-guides";
 import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
 import type { FrontierSource, Look, LookId, Looks, LooksPage, PositionMalformed } from "@civicsmith/slice-looks";
+import type { ReplyRuns } from "@civicsmith/slice-plans";
 import type { InterviewQuestion, Projects } from "@civicsmith/slice-projects";
 import type { StandingNewsId, StandingReader } from "@civicsmith/slice-standing";
 import type { Steps } from "@civicsmith/slice-steps";
 import type { FalseAlarmReader } from "@civicsmith/slice-understanding";
+import type {
+  EngineId,
+  EngineUnready,
+  SearchNoCredit,
+  SearchRefused,
+  SearchUnreached,
+  WebResult,
+  WebSearch,
+  WordsNotKeywords,
+} from "@civicsmith/slice-web-search";
 import type { Entities } from "@civicsmith/substrate-entities";
 
 // ---- binding ----
@@ -141,9 +150,8 @@ import type { Entities } from "@civicsmith/substrate-entities";
  *  of a run over a project carries that project. */
 export declare const ASSISTANT_PACKAGE: PackageDeclaration<HeadScope>;
 /** What its rows name, for an export. A run's conditions, bounds and end are exported, and so are how each of its
- *  searches came out, that a draft was made and for what field, the finds, and the team's engine for searching the web.
- *  What was asked, found or answered never is; nor a verdict on an answer, which would tell whoever reads the export
- *  who judged which run of their own; nor the engine a member chose for themselves. */
+ *  searches came out, that a draft was made and for what field, and the finds. What was asked, found or answered never
+ *  is; nor a verdict on an answer, which would tell whoever reads the export who judged which run of their own. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:7z23py — Transcripts are internal notes, never in the record
 export declare const ASSISTANT_READINGS: OwnerReadings;
@@ -235,52 +243,10 @@ export type Door = (
   request: Pick<DoorRequest, "op" | "args" | "credential">,
 ) => Promise<Outcome<JsonValue, ForeignCode, { readonly [part: string]: unknown }>>;
 
-/** One result of a search of the open web, as the service gave it: its address, title and words. */
-export type WebResult = { readonly address: string; readonly title: string; readonly says: string };
-/** Names an engine that searches the open web, one of the copy's or the one an AI's own search uses: lower-case words
- *  of `[a-z0-9]` joined by underscores, a code whose words are bound at the edge. No engine is named in this package,
- *  and none is assumed. */
-export type EngineId = Branded<string, "EngineId">;
-/** How an engine is reached, a closed list: an AI's own search, made by its provider as the AI works
- *  (`fleet/agent`'s `Adapter`); the search that the hosting platform offers in the team's own account; or a service
- *  asked with a key of the team's. */
-// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
-export type EngineReached = "ai_own" | "hosting_account" | "service_key";
-/** The search service refused the search, by whatever words of its own. That is said, and another engine offered; it is
- *  never asked in another guise, by another way, or again before it said it may be. */
-// canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
-export type SearchRefused = "search_refused";
-/** The engine that serves has not been set up by the team, or no longer is: it lacks its key or its credit. */
-export type EngineUnready = "engine_unready";
-/** An engine that searches the open web, as the composition root gives it: its name; how it is reached; whether the
- *  team has it set up; and the search itself, made as the act of the member the call acts for. It is asked for words
- *  alone, and is told nothing else of the member, the run or the team; whatever keeps its key adds it, and it never
- *  passes here. It answers the results as the service gave them, and refuses with when to ask again where the service
- *  said. An engine is a service that offers programs its results: no search site's page for people is fetched for
- *  them, by the system or in the team's browser. */
-// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
-// canon:sepgak — The assistant may read any public site to plan research, and nothing it reads that way enters the record
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
-export type WebEngine = {
-  readonly engine: EngineId;
-  readonly reached: Exclude<EngineReached, "ai_own">;
-  readonly ready: () => Promise<boolean>;
-  readonly search: (
-    ctx: CallContext,
-    words: string,
-  ) => Promise<
-    Outcome<readonly WebResult[], SearchRefused | EngineUnready | WebUnreached, Pick<RefusedWhy, "askAgain">>
-  >;
-};
-/** The engines a copy has, and the one that serves where neither an administrator nor a member chose, `null` for none.
- *  It is the one place that says which. */
-// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
-export type WebEngines = { readonly engines: readonly WebEngine[]; readonly usual: EngineId | null };
-
 /** What this package is given at startup: its holds; the door; the worker; the accounts; what issues a run's bearers,
  *  what opens the runs that explore, and what tells whether a session is live; authority's readers; whether a member's
  *  suggestions are on; what work serves; the handles of the packages it reads; the ops an AI may use; the kinds of work
- *  it takes; the fields it may draft for; the engines that search the open web; the clock and the randomness. */
+ *  it takes; the fields it may draft for; what searches the open web; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type AssistantStart = {
   readonly store: PackageStore;
@@ -314,7 +280,7 @@ export type AssistantStart = {
   readonly tools: readonly ToolGiven[];
   readonly takes: readonly WorkTaken[];
   readonly drafts: readonly DraftField[];
-  readonly search: WebEngines;
+  readonly search: WebSearch;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -361,17 +327,15 @@ export type AssistantConsumer =
   // canon:7z23py — Transcripts are internal notes, never in the record
   | "assistant-forgetting";
 
-/** A registration with another package was refused, or an op, a kind of work, a field or an engine given cannot be what
- *  it is given as, as where two engines have one name or the usual one is not among them; the detail names the package,
- *  the op or the engine and carries the code. */
+/** A registration with another package was refused, or an op, a kind of work or a field given cannot be what it is given
+ *  as; the detail names the package or the op and carries the code. */
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what this package is given, registers its consumers, its items and what removes all it holds of a document
  *  expunged (`intake/capture`'s `registerDocumentForgetter`), provides every op below, and returns the handle, or
  *  refuses. What is so removed is every word read in the document or said of it, in a run under way, an answer no
- *  device has taken and a find alike. The words of a search made by a run that had read it stand in the log of looks,
- *  which this does not reach, and no code can tell whether any came from the document: the run's member is told that
- *  they are left (`RunOwn.wordsLeft`), and `expungeFromAssistant` removes them. An op given as a tool must admit the
+ *  device has taken and a find alike, and with it the words of every search made by a run that had read it, since no
+ *  code can tell whether any came from the document. An op given as a tool must admit the
  *  assistant's class; one given for a draft must be neither attested nor beyond undoing. Called once by the composition
  *  root, at startup.
  *
@@ -423,7 +387,8 @@ export type SaidBefore = { readonly by: "member" | "assistant"; readonly words: 
  *    (`AssistantStart.suggestions`).
  *  - `note`: a short account of what a document says about a question, and what it does not.
  *  - `request`: work a package asked for, options for a plan among it. It is for `quoteRun` alone: its run is opened as
- *    the member hands it over (`assistantRoute`), and goes on by `answerWait`. */
+ *    the member hands it over (`assistantRoute`), and goes on by `answerWait`, or as they record a reply
+ *    (`replyRuns`). */
 // canon:bg71yn — Four roles name what the machine does when it looks: find, pursue, extract, check
 // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
 // canon:zjwnw1 — A request to the assistant is to find, to create or to act, each with its own ceremony
@@ -465,9 +430,9 @@ export declare const ASKED_PARTS: {
   readonly note: "draft";
 };
 
-/** The most characters of one text asked or typed, of a conversation given back, and of the words of one search of the
- *  open web, which are as many as the log of looks keeps (`LOOK_WORDS_MAX`); and the most runs one member may have open
- *  at once, those that wait included and those that read for a standing question not. */
+/** The most characters of one text asked or typed, of a conversation given back, and of the words held of one search an
+ *  AI made by itself; and the most runs one member may have open at once, those that wait included and those that read
+ *  for a standing question not. */
 export declare const ASSISTANT_LIMITS: {
   readonly words: 20_000;
   readonly before: 200_000;
@@ -716,9 +681,7 @@ export type RunShown = {
  *  in full; each bound, allowed and consumed, which for a run that reads for a standing question are its last
  *  reading's; what it cost so far, by who paid; each move to another account, and why; and when what it was asked and
  *  answered is deleted if no device takes it first: `null` while it goes on, once it is deleted, and while a litigation
- *  hold covers the project it is over. `wordsLeft` says that a document it read was expunged since, and that the log
- *  still keeps the words of searches it made once it had read it, which may hold some of the document's
- *  (`expungeFromAssistant`). */
+ *  hold covers the project it is over. */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
@@ -739,7 +702,6 @@ export type RunOwn = {
     readonly why: NonNullable<Chosen["movedFrom"]>["why"];
   }[];
   readonly forgottenAt: Instant | null;
-  readonly wordsLeft: boolean;
 };
 
 /** Marks one answer of a run, so that what a member says of it later is known to be of that one: that their device has
@@ -796,7 +758,7 @@ export declare const runs: Op<
  *  100 at most. */
 // canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
 // canon:jyarfw — The assistant panel
-// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 export declare const runProgress: Op<
   { readonly run: string },
   {
@@ -1052,19 +1014,12 @@ export declare const answersJudged: Op<
   "look"
 >;
 
-/** Nothing of that id is kept with words in it, the words of a run's searches in the log of looks among them, or the
- *  call may not see it. */
+/** Nothing of that id is kept with words in it, or the call may not see it. */
 export type NothingThere = "nothing_there";
 /** Takes a run of the caller's own, or a find, with the ground and why, and removes its words for good: what was asked,
- *  found and answered, or how the find was judged and why it was set aside. It leaves a tombstone, and a verdict on an
- *  answer, which holds no words, still counts. A run under way goes on with nothing of what it had found. What runs
- *  hold of a document goes with the document (`startAssistant`).
- *
- *  The words of the run's searches of the open web, which its AI wrote from what was asked and read, stand in the log
- *  of looks: once the rest is gone, they are expunged there one by one as the same act of the caller's, on the same
- *  ground (`slice/looks`' `expungeWords`). `left` names each look whose words stay, with the log's own code for why, as
- *  where a litigation hold stands anywhere in the team, which stops the confidential ground there. Said again, it takes
- *  up those that are left; for a find there are none.
+ *  searched for, found and answered, or how the find was judged and why it was set aside. It leaves a tombstone, and a
+ *  verdict on an answer, which holds no words, still counts. A run under way goes on with nothing of what it had found.
+ *  What runs hold of a document goes with the document (`startAssistant`).
  *
  *  The confidential ground waits, and the other three go on, while a litigation hold covers the project that the run is
  *  over; for a find, which belongs to no project, while any stands; and for either where that cannot be asked. Admitted
@@ -1079,7 +1034,7 @@ export declare const expungeFromAssistant: Op<
     readonly ground: AsData<ExpungeGround>;
     readonly reason: string;
   },
-  { readonly expunged: true; readonly left: readonly { readonly look: LookId; readonly why: ForeignCode }[] },
+  { readonly expunged: true },
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing
@@ -1106,98 +1061,61 @@ export declare const draftMade: (
 
 // ---- the open web, in a run ----
 
-/** The search or the page was not reached. */
+/** The page was not reached. */
 export type WebUnreached = "web_unreached";
 /** What is asked for is about a registered person whom no member has tied to the run's question, or to one its project
  *  draws on: it names them by id or by a name the registry holds. */
 // canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
 export type PersonNotTied = "person_not_tied";
-/** No engine serves: neither the member nor an administrator chose one, and the copy has none that is usual. */
-export type SearchAbsent = "search_absent";
-/** This copy has no engine of that name. */
-export type EngineUnknown = "engine_unknown";
-
-/** What made a search of the open web: an engine of the copy's (`WebEngine`); or a run's AI by a search of its own,
- *  with the engine it used, by the code its adapter has for it (`fleet/agent`'s `Adapter.engines`), `null` where the
- *  provider does not say or names one the adapter does not know: the member is then told the AI alone. */
-// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
+/** What made a search of the open web: an engine of `slice/web-search`'s; or a run's AI by a search of its own, with the
+ *  engine it used, by the code its adapter has for it (`fleet/agent`'s `Adapter.engines`), `null` where the provider
+ *  does not say or names one the adapter does not know: the member is then told the AI alone. */
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 export type SearchedBy =
   | { readonly by: "engine"; readonly engine: EngineId }
-  | { readonly by: "ai"; readonly ai: AiId; readonly engine: EngineId | null };
-/** How a search came out: it gave results, or none; the service refused it; it was not reached; or its engine was not
- *  set up. */
-export type SearchCame = "found" | "nothing_found" | "refused" | "unreached" | "unready";
+  | { readonly by: "ai"; readonly ai: AiId; readonly engine: string | null };
+/** How a search came out: it gave results, or none; the service refused it; what pays for it is used up; it was not
+ *  reached; or its engine was not set up. */
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
+export type SearchCame = "found" | "nothing_found" | "refused" | "no_credit" | "unreached" | "unready";
 /** A search of the open web that a run made, and all that is kept of it: when; by what; the words asked; how it came
  *  out; and, where the service that refused it said, from when it may be asked again, else `null`.
  *
- *  It stands in the log of looks, at the internet's level, under the run, as `look`: the words are the look's subject,
- *  and its detail holds the engine and how it came out, each a code. The words are kept there alone and read from
- *  there; the rest is kept with the run too. They are `null` once expunged, and where an AI's provider does not say
- *  them or says blank ones. The log takes no look whose subject is not said, so such a search has no look, `look` is
- *  `null`, and it is kept with the run alone. An AI's own words longer than `ASSISTANT_LIMITS.search` are kept up to
- *  that length, and `cut` says so.
+ *  It stands in the log of looks, at the internet's level, under the run, as `look`: that it was made, when, by which
+ *  engine and how it came out, each a code, and never its words. An AI wrote them from what a member asked, so they can
+ *  tell what that was. They are held with what the run was asked, and go when that goes: once the member's device has
+ *  taken the answer, or a day after the run ends. They are in no log, item or export, and `words` is `null` once they
+ *  are gone, and where an AI's provider does not say them or says blank ones. An AI's own words longer than
+ *  `ASSISTANT_LIMITS.search` are held up to that length, and `cut` says so. While they are held, or from their own
+ *  device, a member who wants the search on the record, to show in a case where the team looked, puts it there with its
+ *  words by an act of theirs: they state it as a lead and record the look on it (`slice/looks`' `recordLead` and
+ *  `recordLeadLook`). The assistant may offer that, and never does it.
  *
  *  The results are held with the run until it ends, or the reading for a standing question does, a wait included; they
  *  are deleted as that is recorded, a litigation hold or none, and are in no log, answer or export. `captures` says
  *  whether an address among them could be captured at the assistant's request, which it cannot where an AI's provider
- *  hands its results to nobody. `others` are the engines that are set up and that the member could choose in place of
- *  one that refused, was not reached or is not set up (`chooseSearch`), which serve from the run's next search on;
- *  there are none otherwise. An AI's own search that was refused or failed is no exception: the words go to no second
- *  company until the member chooses. */
-// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
+ *  hands its results to nobody. `others` are the engines that stand ready and that the member could choose in place of
+ *  one that refused, has no credit, was not reached or is not set up (`slice/web-search`'s `chooseSearch`), which serve
+ *  from the run's next search on; there are none otherwise. An AI's own search that was refused or failed is no
+ *  exception: the words go to no second company until the member chooses. Where a search brought nothing for any of
+ *  those reasons, its member is shown its words beside why, and may search with them in their own browser, at
+ *  `slice/web-search`'s `ownBrowserSearch`, by an act of theirs. */
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
+// canon:arfq6z — What each level's looks record
+// canon:7z23py — Transcripts are internal notes, never in the record
 // canon:d7c9f2 — The observation log records where a search went, and is never a transcript
 export type WebSearched = {
   readonly at: Instant;
   readonly by: SearchedBy;
   readonly words: string | null;
   readonly cut: boolean;
-  readonly look: LookId | null;
+  readonly look: LookId;
   readonly came: SearchCame;
   readonly askAgain: Instant | null;
   readonly captures: boolean;
   readonly others: readonly EngineId[];
 };
-
-/** The engines a member may choose among, with how each is reached and whether the team has it set up; the one an
- *  administrator chose for the team, and the one the caller chose for themselves, each `null` for none; and the one
- *  that serves the caller now, `null` where none does. The caller's own goes first, then the team's, then the usual one
- *  (`WebEngines`). A choice that is no longer set up is never passed over in silence: the search says so. */
-export type SearchSettings = {
-  readonly engines: readonly {
-    readonly engine: EngineId;
-    readonly reached: Exclude<EngineReached, "ai_own">;
-    readonly ready: boolean;
-  }[];
-  readonly team: EngineId | null;
-  readonly own: EngineId | null;
-  readonly serves: EngineId | null;
-};
-/** Answers which engines search the open web for the caller. Any member may ask. An AI that has a search of its own
- *  uses that, whatever is chosen here, and `WebSearched` says which it was. */
-// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
-export declare const searchSettings: Op<Record<never, never>, SearchSettings, ArgumentsMalformed | NotASession, "look">;
-/** Takes an engine, or `null` for the usual one, and sets it as the team's, for every search made for a member who
- *  chose none and for work of no one member's. Admitted to an administrator's session. Rung: reversible. */
-// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
-export declare const setTeamSearch: Op<
-  { readonly engine: string | null },
-  SearchSettings,
-  ArgumentsMalformed | NotASession | NotAnAdministrator | EngineUnknown | EngineUnready,
-  "authored"
->;
-/** Takes an engine, or `null` for the team's, and sets it as the caller's own, for the searches made for them from the
- *  next on, in a run under way too. In a run of theirs whose AI had a search of its own refused or fail before this
- *  act, the engine that then serves them takes its place from the next step to the run's end, the same one as before
- *  included: it is by this act alone that it does. It carries no rung, on the ground of the caller's own settings. */
-// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
-// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
-export declare const chooseSearch: Op<
-  { readonly engine: string | null },
-  SearchSettings,
-  ArgumentsMalformed | NotASession | EngineUnknown | EngineUnready,
-  "authored"
->;
 
 /** The address is not one the run was shown, so it may be one an AI composed. */
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
@@ -1212,20 +1130,30 @@ export type AddressUndirected = "address_undirected";
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
 export type AddressInConfidence = "address_in_confidence";
 
-/** Takes words, at most `ASSISTANT_LIMITS.search` characters, and answers what a search of the open web gives for them,
- *  and by which engine, each address as the service gave it. The words go to that service, as the act of the run's
- *  member; the engine is the one that serves that member (`SearchSettings`), or the team's for a run of no one
- *  member's. Where it refuses, no other is tried in its place: the refusal says when to ask again where the service
- *  said (`askAgain`), and the member is told and offered another (`WebSearched`). An AI that has a search of its own is
- *  not offered this one, unless that was refused or failed in the run and the member has chosen an engine since
- *  (`chooseSearch`). Admitted to the assistant alone, in a run whose part has the use `web`. */
-// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
+/** Takes the words of a search, a few keywords that the AI wrote, and answers what a search of the open web gives for
+ *  them, and by which engine, each address as the service gave it. They are never a question as the member put it: what
+ *  this op says of itself tells an AI so, and it gives `slice/web-search`'s `searchWords` the question that the run was
+ *  asked and all that its member wrote in the conversation, so that words of the member's own are refused with
+ *  `words_not_keywords`. The words go to that service, and nothing else does; the search is the act of the run's
+ *  member. The engine is the one that serves that member, or the team's for a run of no one member's (`searchFor`).
+ *  Where it refuses, or could not search, no other is tried in its place: the refusal says why by its own code, and
+ *  when to ask again where the service said (`askAgain`), and the member is told and offered another (`WebSearched`).
+ *  An AI that has a search of its own is not offered this one, unless that was refused or failed in the run and the
+ *  member has chosen an engine since (`searchServing`). Admitted to the assistant alone, in a run whose part has the
+ *  use `web`. */
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:sepgak — The assistant may read any public site to plan research, and nothing it reads that way enters the record
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 export declare const searchWeb: Op<
   { readonly words: string },
   { readonly engine: EngineId; readonly results: readonly WebResult[] },
-  ArgumentsMalformed | PersonNotTied | SearchAbsent | EngineUnready | SearchRefused | WebUnreached,
+  | ArgumentsMalformed
+  | PersonNotTied
+  | WordsNotKeywords
+  | SearchNoCredit
+  | EngineUnready
+  | SearchRefused
+  | SearchUnreached,
   "look"
 >;
 
@@ -1458,8 +1386,10 @@ export declare const ASSISTANT_ITEMS: readonly [
  *  only then, so one aimed at a person whom no member tied to the question cannot be refused beforehand: the log says
  *  that it was made, nothing it brought is kept, and the step is begun anew without it. An AI whose own search was
  *  refused is given no more of them in that run; one whose search only failed may make another. Either is offered the
- *  system's from the next step after its member chose an engine (`chooseSearch`), and not before: until then, and in a
- *  run of no one member's, the run goes on without.
+ *  system's from the next step after its member chose an engine (`slice/web-search`'s `chooseSearch`), the same one as
+ *  before included, and not before: until then, and in a run of no one member's, the run goes on without. An AI whose
+ *  provider's words bar visiting by program the pages its search finds is listed as having none of its own
+ *  (`fleet/agent`'s `Adapter.search`), and uses the system's from the start.
  *
  *  A request to capture is judged here before it reaches the door, by the same rule as a page to be read
  *  (`readWebPage`), so that the AI and the member are told why: composed, the member's own, or in a confidential
@@ -1479,7 +1409,7 @@ export declare const ASSISTANT_ITEMS: readonly [
 // canon:qgp0q3 — The assistant never explores a person on its own
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
-// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export declare const assistantDesk: (assistant: Assistant) => Desk;
@@ -1505,9 +1435,19 @@ export declare const assistantGate: (assistant: Assistant) => AssistantGate<Gate
 /** Takes the handle, and returns the assistant's route. It keeps the request and opens for it, in the member's own
  *  call, a run that waits until the member has seen what it would take and accepts (`RunWait`'s `estimate`); or
  *  refuses, by a code of `StartCode`. The run is over the question or the project that the request concerns, and over
- *  the team's record where it concerns neither. A request given again keeps the run it has. */
+ *  the team's record where it concerns neither. A request given again keeps the run it has. Beside this, the one act that
+ *  starts a run for work a package asks for is a member's recording a reply (`replyRuns`). */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export declare const assistantRoute: (assistant: Assistant) => Extract<Route, { readonly route: "assistant" }>;
+
+/** Takes the handle, and returns what starts a run for options on a plan within a member's act of recording a reply, for
+ *  `slice/plans` (`registerReplyRuns`), as `ReplyRuns` has it. Each is asked in that member's own call, and refused in
+ *  any other. The run is that member's as any other is: it moves to no other owner's account without their agreement
+ *  (`RunWait`'s `payer`), and what it proposes changes nothing of the plan. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
+// canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
+export declare const replyRuns: (assistant: Assistant) => ReplyRuns;
 
 /** Takes a request's id, and answers the run that does it, or `null`: for the member's own list of work. */
 export declare const runOfRequest: Op<

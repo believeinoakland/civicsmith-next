@@ -36,7 +36,7 @@ Written 22 December 2026 (harvest map §6 items 83, 170, 200-202, 256, 309-366; 
 | Gateway: the alias header, `byok_only`, `cf-aig-no-wholesale`, no content in logs, 7 days of log | `provider-facts.md`; not read again |
 | OpenAI: its search is billed at $10 for 1,000; its API answers citations with their addresses. Codex answers search items in its scripted form, and **whether each carries addresses isn't stated**: `results_not_given` until tried | `survey/search-engines/ai-search.md`; read 22 December 2026 |
 | Anthropic: results as titles and addresses, by the API and in Claude Code | the same |
-| Google's Gemini by key: addresses are given, but its terms bar a program from collecting them to visit the pages: listed as having no search of its own if Bob so answers (`e0k0v5`) | the same, and `SEARCH-ENGINES.md` |
+| Google's Gemini by key: addresses are given, but its terms bar a program from collecting them to visit the pages, so it is listed as having no search of its own and uses the team's engine (`e0k0v5`; item 382) | the same, and `SEARCH-ENGINES.md` |
 | xAI, Z.ai, Moonshot, MiniMax, Meta, Perplexity, Mistral by API: addresses given. xAI's, Moonshot's, Amp's, Devin's and Factory's own programs: **not stated**, so `results_not_given` until tried | the same; not tried |
 | Cloudflare's built-in AI: no search of its own found | the same |
 | Anthropic's Messages, chat completions, Workers AI: the forms | **unchecked here**; to be read on each provider's page when the adapter is written |

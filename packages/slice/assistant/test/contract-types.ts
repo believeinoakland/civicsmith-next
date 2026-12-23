@@ -31,18 +31,18 @@ import type { registerWorkProducts } from "@civicsmith/slice-bias";
 import type { registerTranslator } from "@civicsmith/slice-content";
 import type { registerMeasured } from "@civicsmith/slice-contradiction";
 import type { registerRulesCheck } from "@civicsmith/slice-guides";
-import type { LOOK_WORDS_MAX, registerAuthority, registerFrontierSource, WordsItem } from "@civicsmith/slice-looks";
+import type { LookId, registerAuthority, registerFrontierSource } from "@civicsmith/slice-looks";
+import type { registerReplyRuns } from "@civicsmith/slice-plans";
 import type { registerStandingReader } from "@civicsmith/slice-standing";
 import type { registerFalseAlarms } from "@civicsmith/slice-understanding";
+import type { SearchCode, searchFor, WebResult } from "@civicsmith/slice-web-search";
 import type {
   AddressInConfidence,
   AnswerJudged,
   AnswerMark,
-  ASSISTANT_LIMITS,
   assistantDesk,
   assistantGate,
   assistantRoute,
-  EngineId,
   Find,
   guideRules,
   measuredAtJudging,
@@ -52,18 +52,18 @@ import type {
   ReadingWaits,
   RunShown,
   RunStanding,
+  replyRuns,
   runMandate,
   runMember,
   runSeen,
   runsUnderLens,
+  SearchCame,
   SearchedBy,
   Signal,
   standingReading,
   stopRun,
   transcriber,
   translator,
-  WebEngine,
-  WebResult,
   WebSearched,
   WrongBecause,
 } from "../contract.ts";
@@ -94,6 +94,7 @@ export type Slots = [
   Yes<Takes<Slot<typeof registerRulesCheck, 1>, typeof guideRules>>,
   Yes<Takes<Slot<typeof registerAssistantGate, 1>, ReturnType<typeof assistantGate>>>,
   Yes<Takes<Route, ReturnType<typeof assistantRoute>>>,
+  Yes<Takes<Slot<typeof registerReplyRuns, 1>, ReturnType<typeof replyRuns>>>,
   Yes<Same<Desk, ReturnType<typeof assistantDesk>>>,
 ];
 
@@ -120,7 +121,7 @@ type OpsAnswering<K extends string> = {
 }[keyof Contract];
 
 type Judging = Asked<Contract["judgeAnswer"]>;
-type SearchRefusal = Extract<Awaited<ReturnType<WebEngine["search"]>>, { readonly ok: false }>;
+type SearchRefusal = Extract<Awaited<ReturnType<typeof searchFor>>, { readonly ok: false }>;
 
 export type Fences = [
   // canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
@@ -152,26 +153,26 @@ export type Fences = [
   Yes<Same<OpsAnswering<"bearer">, never>>,
   // canon:sepgak — The assistant may read any public site to plan research, and nothing it reads that way enters the record
   Yes<Same<NatureOf<Contract["searchWeb"]> | NatureOf<Contract["readWebPage"]>, "look">>,
-  // canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
+  // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
   Yes<Same<keyof WebSearched, "at" | "by" | "words" | "cut" | "look" | "came" | "askAgain" | "captures" | "others">>,
-  // The log of looks takes what is kept of a search: an engine is a code, and words are as long as a subject's at most.
-  Yes<Same<Extract<SearchedBy, { readonly by: "ai" }>["engine"], EngineId | null>>,
-  Yes<Same<(typeof ASSISTANT_LIMITS)["search"], typeof LOOK_WORDS_MAX>>,
+  Yes<Same<Extract<SearchedBy, { readonly by: "ai" }>["engine"], string | null>>,
   // What a search brought reaches the main program with its call while the stretch goes on, and no later.
   Yes<Same<keyof CallTold["searched"][number], keyof OwnSearchMade>>,
   No<"results" extends keyof OwnSearchMade ? true : false>,
   Yes<Same<Parameters<Desk["told"]>[2], CallToldNow>>,
   Yes<Same<CallToldNow["searched"][number], OwnSearch>>,
   Yes<Same<Parameters<Desk["toldLater"]>[0], CallTold>>,
-  Yes<Same<Exclude<keyof SearchRefusal, "ok" | "code">, "askAgain">>,
-  Yes<Same<Extract<Codes<Contract["setTeamSearch"]>, "not_an_administrator">, "not_an_administrator">>,
-  Yes<Same<Extract<Codes<Contract["chooseSearch"]>, "not_an_administrator">, never>>,
-  Yes<Same<WebEngine["reached"], "hosting_account" | "service_key">>,
+  // Each way an engine's search is not made has its own word, for the AI and for the member alike.
+  Yes<Same<Extract<Codes<Contract["searchWeb"]>, SearchCode>, SearchRefusal["code"]>>,
+  Yes<Same<Exclude<SearchCame, "found" | "nothing_found">, "refused" | "no_credit" | "unreached" | "unready">>,
+  Yes<Same<SearchRefusal["others"], WebSearched["others"]>>,
+  // canon:arfq6z — What each level's looks record
+  // Every search has its look in the log, and none waits for words to be said or kept.
+  Yes<Same<WebSearched["look"], LookId>>,
+  Yes<Takes<WebSearched["words"], null>>,
   Yes<Takes<readonly WebResult[], NonNullable<OwnSearch["results"]>>>,
   // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
   Yes<Same<Extract<Codes<Contract["readWebPage"]>, AddressInConfidence>, AddressInConfidence>>,
-  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-  Yes<Takes<WordsItem, Pick<Answered<Contract["expungeFromAssistant"]>["left"][number], "look">>>,
   // canon:r5nsz0 — A run is driven and closed only by its principal
   Yes<Same<NatureOf<typeof stopRun>, "authored">>,
   Yes<Same<Extract<Codes<typeof stopRun>, "not_a_session" | "run_absent">, "not_a_session" | "run_absent">>,

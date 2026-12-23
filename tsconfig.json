@@ -176,6 +176,9 @@
       "path": "packages/dist/ai-scorer/test"
     },
     {
+      "path": "packages/slice/web-search/test"
+    },
+    {
       "path": "packages/slice/guides/test"
     },
     {

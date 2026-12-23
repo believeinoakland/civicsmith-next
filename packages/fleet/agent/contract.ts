@@ -149,7 +149,7 @@ export type Metered = "input" | "output" | "cache_read" | "cache_write" | "cache
 /** That an AI made a search of the open web by a search of its own: the words it asked, `null` where the provider does
  *  not say them; the engine it used, by one of its adapter's own codes (`Adapter.engines`), `null` where the provider
  *  names none, or one the adapter has no code for; and how it came out. Of its results it holds nothing. */
-// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 export type OwnSearchMade = {
   readonly words: string | null;
   readonly engine: string | null;
@@ -157,7 +157,7 @@ export type OwnSearchMade = {
 };
 /** Such a search with the results as the provider handed them over as results, word for word, or `null` where it hands
  *  none over. An address that stands only in what the AI wrote is never among them. */
-// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
 export type OwnSearch = OwnSearchMade & {
   readonly results: readonly { readonly address: string; readonly title: string; readonly says: string }[] | null;
@@ -192,23 +192,24 @@ export type Unread = Trouble | { readonly what: "too_long" | "form_refused" };
 /** Whether an AI searches the open web by itself in one form: it has no such search; it has one, whose results its
  *  provider hands over; or it has one whose results are kept from us, so that no address it names was found in a
  *  search's results, and none can be captured at the assistant's request on that ground. */
-// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 export type OwnSearchGiven = "none" | "results_given" | "results_not_given";
 
 /** One form in which AIs are asked, and nothing of how a call is paid for, sent or tried again. `name` is the form's own
  *  where it is a `CallForm` of `fleet/keyholder`, by which a door says what it takes. `settings` says whether
  *  it can be asked under those settings; one that cannot is a list this release does not read. `search` says, under
  *  settings it can be asked by, whether the AI has a search of the open web of its own in this form, and whether its
- *  provider hands the results over; what the provider says of that is data in the settings, so that an AI whose
- *  provider's terms keep its search from this use is listed as having none. `engines` are its codes for the engines
- *  such a search is known to use, each lower-case words of `[a-z0-9]` joined by underscores, and `read` puts the code
- *  in place of the provider's name for one. `write` always asks that nothing be kept
- *  with the provider. It offers the AI's own search where `mostSearches` is over zero, with that as its limit where the
- *  form takes one, asking for the results where the form gives them on request; and never any other tool of the
- *  provider's own, since what one of those brings was not fetched by the system. To a program that takes no model by
- *  name (`modelTaken`) it names none. `read` never throws, whatever came. */
+ *  provider hands the results over. What the provider says of that is data in the settings: one whose words bar
+ *  visiting by program the pages its search finds is listed there as having none, with whatever way of connecting those
+ *  words are of, so that the search is passed over and the system's serves in its place. `engines` are its codes for
+ *  the engines such a search is known to use, each lower-case words of `[a-z0-9]` joined by underscores, and `read`
+ *  puts the code in place of the provider's name for one. `write` always asks that nothing be kept with the provider.
+ *  It offers the AI's own search where `mostSearches` is over zero, with that as its limit where the form takes one,
+ *  asking for the results where the form gives them on request; and never any other tool of the provider's own, since
+ *  what one of those brings was not fetched by the system. To a program that takes no model by name (`modelTaken`) it
+ *  names none. `read` never throws, whatever came. */
 // canon:251ejq — One adapter per provider, with plans, prices and models held as data
-// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
 export type Adapter = {
   readonly name: string;
@@ -314,7 +315,7 @@ export type CallTold = {
   readonly trouble: Unread | null;
 };
 /** A call as it is told of while its stretch goes on: what its AI's searches brought is there too. */
-// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 export type CallToldNow = Omit<CallTold, "searched"> & { readonly searched: readonly OwnSearch[] };
 
 // ---- the main program's door ----
