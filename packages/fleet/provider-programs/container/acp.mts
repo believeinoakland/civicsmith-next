@@ -27,7 +27,7 @@ export class Acp {
   >();
   private readonly listeners = new Set<(method: string, params: Fields) => void>();
 
-  constructor(run: Run, command: Omit<Command, "home">) {
+  constructor(run: Run, command: Omit<Command, "home" | "key">) {
     this.program = run.start(command);
     void this.read();
   }
@@ -103,7 +103,7 @@ function hears(update: Fields): Heard | null {
 }
 
 /** An answer over the protocol: a new session, the prompt, and its updates to the end of its turn. */
-export async function* byAcp(run: Run, command: Omit<Command, "home">, ask: Ask): AsyncGenerator<Heard, void> {
+export async function* byAcp(run: Run, command: Omit<Command, "home" | "key">, ask: Ask): AsyncGenerator<Heard, void> {
   const acp = new Acp(run, command);
   const heard: Heard[] = [];
   let wake: () => void = () => {};

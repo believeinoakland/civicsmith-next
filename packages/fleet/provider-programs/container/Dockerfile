@@ -6,16 +6,19 @@
 #   docker build --platform linux/amd64 -f container/Dockerfile --target image .
 #   docker build --platform linux/amd64 -f container/Dockerfile --target supplied --build-arg PROGRAM=muse \
 #     --build-context program=<a folder with the provider's own file, under the command's name> .
+# A program whose row names a release line of Node is given that one, by `--build-arg NODE=node24`.
 # Bases are pinned by digest (each its linux/amd64 manifest) and packages by the hashes in `locks/`. A package's install
 # scripts are not run.
-FROM node:22-bookworm-slim@sha256:3f85f6ebae3420802287ac84c5d8f12390b5b594d1348c23940151ea59a2e3e6 AS node
+ARG NODE=node22
+FROM node:22-bookworm-slim@sha256:3f85f6ebae3420802287ac84c5d8f12390b5b594d1348c23940151ea59a2e3e6 AS node22
+FROM node:24-bookworm-slim@sha256:1e2a191da7ef812346099744c3eabe9206ad21fdde53e9c2f5d2eaa76aeb60e0 AS node24
 
 # Debian's `curl` with the libraries it needs. It carries a sign-in's files to the keyholder and back, so that nothing
 # here opens them.
 FROM buildpack-deps:bookworm-curl@sha256:b1d39bf198981718c83dfda02769a2c6797a98179373bf66f1483602551ae201 AS curl
 RUN mkdir /carried && cp --parents -L /usr/bin/curl $(ldd /usr/bin/curl | grep -o '/lib/[^ ]*/lib[^ ]*' | sed 's#^/lib/#/usr/lib/#') /carried
 
-FROM node AS host
+FROM ${NODE} AS host
 COPY --from=curl /carried/usr /usr
 # The user programs run as, who owns nothing else here; and a command that takes a page to open and opens none, since
 # some programs fail without one.

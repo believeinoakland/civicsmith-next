@@ -26,6 +26,7 @@ const METHODS = (binding: ProgramsBinding | null) => {
   return {
     version: () => programs.version(),
     openSignIn: () => programs.openSignIn({ program: COPILOT, member: "m" }),
+    openKey: () => programs.openKey({ program: COPILOT, member: "m" }),
     finishSignIn: () => programs.finishSignIn({ ...REF, code: null }),
     ask: () => programs.ask(ASK),
     standing: () => programs.standing(REF),
@@ -71,7 +72,8 @@ test("a refusal the contract lists is given as it is, on the methods that list i
   const ref = ["sign-in-unknown", "request-malformed", "keyholder-missing"];
   const run = ["program-unknown", "program-not-installed", "version-differs", "container-unavailable", "busy"];
   const listed: Readonly<Record<string, readonly string[]>> = {
-    openSignIn: [...ref.slice(1), ...run.slice(0, 4), "no-sign-in-page"],
+    openSignIn: [...ref.slice(1), ...run.slice(0, 4), "way-not-offered", "no-sign-in-page"],
+    openKey: [...ref.slice(1), ...run.slice(0, 4), "way-not-offered"],
     finishSignIn: [
       ...ref,
       ...run,
@@ -226,7 +228,20 @@ test("a plan whose provider's words leave a doubt is offered with those words, e
   }
 });
 
+test("a key is begun with the form it is given by, and with no page", async () => {
+  const give = { action: "https://k.test/", ticket: "t", ticketField: "a", givenField: "b" };
+  const opened = { ok: true, signIn: "s", holder: "h", give, lapses: "2026-12-22T12:00:00.000Z" };
+  assert.deepEqual(await METHODS(answering(opened)).openKey(), opened);
+  for (const wrong of [
+    { ...opened, give: null },
+    { ...opened, lapses: "soon" },
+  ])
+    assert.deepEqual(await METHODS(answering(wrong)).openKey(), { ok: false, code: "answer-unreadable" });
+});
+
 test("the catalog and the limits state what a caller needs", () => {
+  // A program with neither could be connected in no way.
+  assert.ok(programCatalog.every((p) => p.signInEnds !== null || p.takesKey));
   assert.equal(new Set(programCatalog.map((p) => p.program)).size, programCatalog.length);
   assert.ok(programCatalog.every((p) => !("memoryMib" in p) && p.promptBytes > 0));
   assert.ok(Object.values(programLimits).every((n) => n > 0));

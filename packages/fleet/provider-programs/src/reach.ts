@@ -108,6 +108,39 @@ export const programReach: Readonly<Record<string, readonly ProgramReach[]>> = O
       paths: ["/api/auth/z/login", "/api/biz/customer/getCustomerInfo", "/api/biz/v1/organization/", "/api/anthropic/"],
     },
   ],
+  // By its source. The same host serves the account's payments, notices and exported conversations.
+  "deepseek-harness": [{ host: "platform.deepseek.com", paths: ["/auth-api/v0/dsh/"] }, { host: "api.deepseek.com" }],
+  junie: [{ host: "*.jetbrains.com" }, { host: "*.jetbrains.ai" }],
+  // Its site outside mainland China, on which the member signs in.
+  "kimi-code": [{ host: "auth.kimi.ai" }, { host: "api.kimi.ai", paths: ["/coding/"] }],
+  // Its console, its models, and the list of them. The host serves shared conversations beside them.
+  opencode: [{ host: "opencode.ai", paths: ["/console/", "/zen/"] }, { host: "models.opencode.ai" }],
+  "poe-code": [{ host: "api.poe.com" }],
+  // Its site outside mainland China: a sign-in by its command, and the plan's models.
+  "step-code": [
+    { host: "platform.stepfun.ai", paths: ["/api/stdhttp/v1/cli-login", "/api/stdhttp/v1/cli-login/"] },
+    { host: "api.stepfun.ai", paths: ["/step_plan/"] },
+  ],
+  // Its pages are opened by the member's browser alone; the program is given the address of its models by the sign-in.
+  "mimo-code": [
+    { host: "api.xiaomimimo.com" },
+    { host: "token-plan-cn.xiaomimimo.com" },
+    { host: "token-plan-ams.xiaomimimo.com" },
+    { host: "token-plan-sgp.xiaomimimo.com" },
+  ],
+  // The hosts its network page names as needed for a run.
+  droid: [
+    { host: "api.factory.ai" },
+    { host: "api.eu.factory.ai" },
+    { host: "prem.factory.ai" },
+    { host: "prem.eu.factory.ai" },
+  ],
+  oz: [
+    { host: "app.warp.dev" },
+    { host: "rtc.app.warp.dev" },
+    { host: "securetoken.googleapis.com", paths: ["/v1/token"] },
+    { host: "identitytoolkit.googleapis.com", paths: ["/v1/accounts:lookup", "/v1/accounts:signInWithCustomToken"] },
+  ],
 });
 
 export const programDoor = Object.freeze({

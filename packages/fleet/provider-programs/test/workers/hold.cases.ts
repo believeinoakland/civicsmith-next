@@ -36,6 +36,8 @@ function standInMachine() {
     images: {
       copilot: "image-of-copilot",
       mmx: "image-of-mmx",
+      amp: "image-of-amp",
+      droid: "image-of-droid",
       "claude-code": "image-of-claude",
       ollama: "image-of-ollama",
     } as Record<string, string>,
@@ -48,6 +50,7 @@ function standInMachine() {
     askStatus: 200,
     answers: {
       [HOST.open]: { ok: true, page: "https://provider.test/device", codeToType: "ABCD-1234" },
+      [HOST.openKey]: { ok: true },
       [HOST.finish]: { ok: true },
       [HOST.signOut]: { ok: true },
       [HOST.stop]: { ok: true },
@@ -344,6 +347,44 @@ export const Cases = casesObject({
       member: keyholder.begun[0]?.member,
       holder: opened.holder,
     });
+  },
+
+  // canon:mcrxm7 — Subscriptions, API keys and the built-in Cloudflare AI are all supported from the first build of the multi-AI assistant
+  "a program is given a key by the form, which then stands in place of a sign-in": async (state) => {
+    const { box, keyholder, hold, clock } = set(state);
+    [box.program, box.version] = ["amp", rowOf("amp")?.version ?? null];
+    const opened = await hold.openKey(SIGN_IN, "amp", MEMBER);
+    assert.ok(opened.ok);
+    assert.deepEqual(opened, {
+      ok: true,
+      holder: opened.holder,
+      give: GIVE,
+      lapses: new Date(clock.now + programLimits.signInMs).toISOString(),
+    });
+    assert.equal(keyholder.begun[0]?.code, true);
+    assert.deepEqual(box.asked, [{ path: HOST.openKey, body: {} }]);
+    const ref = { member: MEMBER, holder: opened.holder };
+    assert.deepEqual(await hold.finish(ref), { ok: false, code: "code-needed" });
+    keyholder.codeGiven = true;
+    assert.deepEqual(await hold.finish(ref), { ok: true });
+    box.lines = [DONE];
+    const answer = await hold.ask(ref, ASK);
+    assert.ok(answer.ok);
+    assert.deepEqual((await linesOf(answer.body)).at(-1), DONE);
+  },
+
+  "a program is asked for no sign-in it has not, and given no key it takes none of": async (state) => {
+    const { box, keyholder, hold } = set(state);
+    const no = { ok: false, code: "way-not-offered" };
+    assert.deepEqual(await hold.open(SIGN_IN, "droid", MEMBER), no);
+    assert.deepEqual(await hold.openKey(SIGN_IN, "copilot", MEMBER), no);
+    assert.deepEqual(await hold.openKey(SIGN_IN, "nobody's", MEMBER), { ok: false, code: "program-unknown" });
+    assert.deepEqual([box.starts, keyholder.begun], [[], []]);
+    // A host that does not make ready leaves nothing.
+    [box.program, box.version] = ["amp", rowOf("amp")?.version ?? null];
+    box.answers[HOST.openKey] = {};
+    assert.deepEqual(await hold.openKey(SIGN_IN, "amp", MEMBER), DOWN);
+    assert.deepEqual([box.machine.running, keyholder.ended, await stored(state)], [false, [SIGN_IN], "[]"]);
   },
 
   "a sign-in refused, lapsed or cut off is gone": async (state) => {
@@ -895,6 +936,7 @@ export const Cases = casesObject({
     for (const [path, body] of [
       [PATHS.open, { member: MEMBER }],
       [PATHS.open, { program: "copilot", member: "" }],
+      [PATHS.openKey, { member: MEMBER }],
       [PATHS.standing, { member: MEMBER, signIn }],
       [PATHS.standing, { member: MEMBER, holder: "h" }],
       [PATHS.standing, { ...ref, member: "m".repeat(programLimits.nameChars + 1) }],
@@ -922,6 +964,8 @@ export const Cases = casesObject({
     assert.deepEqual(reached, []);
     assert.deepEqual(await send(PATHS.open, { program: "copilot", member: MEMBER }), { ok: true, holder: "h", signIn });
     assert.deepEqual(reached, [{ act: "open", signIn, program: "copilot", member: MEMBER }]);
+    assert.deepEqual(await send(PATHS.openKey, { program: "amp", member: MEMBER }), { ok: true, holder: "h", signIn });
+    assert.deepEqual(reached.at(-1), { act: "open-key", signIn, program: "amp", member: MEMBER });
     await send(PATHS.finish, ref);
     assert.deepEqual(reached.at(-1), { act: "finish", member: MEMBER, holder: "h" });
     await send(PATHS.ask, { ...ref, ask });
@@ -980,6 +1024,10 @@ export const Cases = casesObject({
       const asked = new Request(`https://w${path}`, { method: "POST", body: JSON.stringify(body) });
       return (await answerPrograms(to, asked)).json();
     };
+    assert.deepEqual(await door(PATHS.openKey, { program: "copilot", member: MEMBER }), {
+      ok: false,
+      code: "way-not-offered",
+    });
     const opened = await door(PATHS.open, { program: "copilot", member: MEMBER });
     assert.equal(opened.ok, true);
     assert.equal(keyholder.begun[0]?.signIn, opened.signIn);

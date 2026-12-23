@@ -4,7 +4,7 @@ import { lstat, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { adapters } from "../container/adapters.mts";
-import { type AnswerEvent, programCatalog } from "../contract.ts";
+import { type AnswerEvent, type ProgramFacts, programCatalog } from "../contract.ts";
 import type { HostAsk, HostFinished, HostOpened, HostRef } from "../src/wire.ts";
 import { type Rig, rig, until } from "./rig.ts";
 
@@ -28,16 +28,38 @@ async function finish(at: Rig, body: object): Promise<HostFinished> {
   }
 }
 
+/** What a person brings back from a provider's page: the code it shows, or the address it sent their browser to. */
+function broughtFrom(page: string): string {
+  const back = new URL(page).searchParams.get("redirect_uri");
+  return back === null ? "GOOD-CODE" : `${back}?code=GOOD-CODE`;
+}
+
 /** Signs in to the end, and gives what then opens the sign-in's files. */
 async function signedIn(at: Rig, code: string | null = null): Promise<HostRef> {
   const ref = newRef(at);
   const opened = await step<HostOpened>(at, "/open");
-  assert.equal(opened.ok, true);
+  assert.ok(opened.ok);
   await at.approve();
-  if (code !== null) at.door.give(ref, code);
+  if (code !== null) at.door.give(ref, code === "GOOD-CODE" ? broughtFrom(opened.page) : code);
   assert.deepEqual(await finish(at, ref), { ok: true });
   return ref;
 }
+
+/** Has a program given a key, and gives what then opens it. */
+async function keyed(at: Rig, key = "token-0"): Promise<HostRef> {
+  const ref = newRef(at);
+  assert.deepEqual(await step(at, "/open-key"), { ok: true });
+  assert.deepEqual(await step(at, "/finish", ref), { ok: false, code: "sign-in-waiting" });
+  at.door.give(ref, key);
+  assert.deepEqual(await finish(at, ref), { ok: true });
+  return ref;
+}
+
+/** Connects by whichever way a program has. */
+const connected = (at: Rig, program: string): Promise<HostRef> =>
+  programCatalog.find((facts) => facts.program === program)?.signInEnds === null
+    ? keyed(at)
+    : signedIn(at, "GOOD-CODE");
 
 const asking = (ref: HostRef, prompt: string, more: Partial<HostAsk> = {}): HostAsk => ({
   ...ref,
@@ -62,16 +84,25 @@ function heard(said: readonly AnswerEvent[]) {
 
 const CODES: Readonly<Record<string, string>> = { codex: "ABCD-12345", kilo: "BCDF-GHJK", muse: "TBSS-QJWM" };
 /** Programs that do not say whether an answer was cut at a length. */
-const CUT_UNSAID = ["copilot", "gemini", "cursor", "tabnine", "antigravity", "muse", "codebuddy"];
+const CUT_UNSAID = [
+  ...["copilot", "gemini", "cursor", "tabnine", "antigravity", "muse", "codebuddy"],
+  ...["kimi-code", "poe-code", "oz"],
+];
 /** Programs whose stand-in counts nothing as cached apart, as they were seen to. */
-const CACHED_UNSAID = ["vibe", "hermes", "ollama", "kilo", "devin"];
+const CACHED_UNSAID = ["vibe", "hermes", "ollama", "kilo", "devin", "junie", "droid"];
+/** What an answer whole is said to have taken by a program, as its stand-in has it. */
+const saidOf = ({ program, statesUse }: ProgramFacts) => ({
+  kind: "done",
+  whole: CUT_UNSAID.includes(program) ? null : true,
+  use: statesUse ? { input: 11, cached: CACHED_UNSAID.includes(program) ? null : 2, output: 5 } : null,
+});
 
 test("every program of the catalog has an adapter, and every adapter a row", () => {
   assert.deepEqual(Object.keys(adapters).sort(), programCatalog.map((p) => p.program).sort());
 });
 
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
-for (const facts of programCatalog) {
+for (const facts of programCatalog.filter(({ signInEnds }) => signInEnds !== null)) {
   test(`${facts.name}: a person signs in, it answers with its tools off, and it signs out`, async () => {
     const at = await rig(facts.program);
     try {
@@ -83,14 +114,15 @@ for (const facts of programCatalog) {
       assert.ok(opened.ok);
       assert.match(opened.page, /^https:\/\/\S+$/);
       assert.equal(opened.codeToType, facts.signInEnds === "code-shown" ? (CODES[facts.program] ?? "ABCD-1234") : null);
-      if (facts.signInEnds !== "code-pasted") {
+      const isPasted = facts.signInEnds === "code-pasted" || facts.signInEnds === "address-pasted";
+      if (!isPasted) {
         assert.deepEqual(await step(at, "/finish", ref), { ok: false, code: "sign-in-waiting" });
       }
       await at.approve();
-      if (facts.signInEnds === "code-pasted") {
+      if (isPasted) {
         // Asked too soon, it waits for the code that the member gives the keyholder.
         assert.deepEqual(await step(at, "/finish", ref), { ok: false, code: "sign-in-waiting" });
-        at.door.give(ref, "GOOD-CODE");
+        at.door.give(ref, broughtFrom(opened.page));
       }
       assert.deepEqual(await finish(at, ref), { ok: true });
       assert.deepEqual(await at.running(), []);
@@ -99,11 +131,7 @@ for (const facts of programCatalog) {
 
       const said = heard(await lines(await post(at, "/ask", asking(ref, "Greet me."))));
       assert.equal(said.text, "Hello there");
-      const use = facts.statesUse
-        ? { input: 11, cached: CACHED_UNSAID.includes(facts.program) ? null : 2, output: 5 }
-        : null;
-      const whole = CUT_UNSAID.includes(facts.program) ? null : true;
-      assert.deepEqual(said.end, { kind: "done", whole, use });
+      assert.deepEqual(said.end, saidOf(facts));
       const [call] = await at.calls();
       assert.match(call?.text ?? "", /Say it kindly\.[\s\S]*Greet me\./);
       assert.match(call?.token ?? "", /token-0/);
@@ -123,6 +151,75 @@ for (const facts of programCatalog) {
   });
 }
 
+// canon:mcrxm7 — Subscriptions, API keys and the built-in Cloudflare AI are all supported from the first build of the multi-AI assistant
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+for (const facts of programCatalog.filter(({ takesKey }) => takesKey)) {
+  test(`${facts.name}: it is given a key in place of a sign-in, and answers by it`, async () => {
+    const at = await rig(facts.program);
+    try {
+      const ref = await keyed(at);
+      assert.deepEqual(at.door.filesOf(ref), { ".keyholder/key": "token-0" });
+      assert.deepEqual(await at.running(), []);
+      assert.deepEqual(await at.homes(), []);
+      const said = heard(await lines(await post(at, "/ask", asking(ref, "Greet me."))));
+      assert.equal(said.text, "Hello there");
+      assert.deepEqual(said.end, saidOf(facts));
+      const [call] = await at.calls();
+      assert.equal(call?.token, "token-0");
+      assert.ok(!call?.args.join(" ").includes("token-0"));
+      assert.deepEqual(at.door.filesOf(ref), { ".keyholder/key": "token-0" });
+      const out = heard(await lines(await post(at, "/ask", asking(ref, "Greet me. SIGNED-OUT"))));
+      assert.equal(out.end?.kind === "failed" && out.end.code, "signed-out");
+      // It is good with its provider until its owner withdraws it there.
+      assert.deepEqual(await step(at, "/sign-out", ref), { ok: false });
+      assert.deepEqual(await at.homes(), []);
+    } finally {
+      await at.close();
+    }
+  });
+}
+
+test("a program with no sign-in but on its own screen gives no page, and is asked for none", async () => {
+  for (const { program, signInEnds } of programCatalog) {
+    if (signInEnds !== null) continue;
+    const at = await rig(program);
+    try {
+      assert.deepEqual(await step(at, "/open"), { ok: false, code: "no-sign-in-page" }, program);
+      assert.deepEqual(await at.calls(), []);
+    } finally {
+      await at.close();
+    }
+  }
+});
+
+test("only an address that a program itself waits at is asked for with what a person brings", async () => {
+  const at = await rig("deepseek-harness");
+  try {
+    for (const wrong of ["https://provider.test/?code=GOOD-CODE", 'http://127.0.0.1:1/"', "GOOD-CODE"]) {
+      const ref = newRef(at);
+      assert.equal((await step<HostOpened>(at, "/open")).ok, true);
+      at.door.give(ref, wrong);
+      assert.deepEqual(await finish(at, ref), { ok: false, code: "sign-in-refused" });
+    }
+  } finally {
+    await at.close();
+  }
+});
+
+test("a sign-in kept in a database goes to the keyholder without the conversations beside it", async () => {
+  const at = await rig("opencode");
+  try {
+    const ref = await signedIn(at);
+    await lines(await post(at, "/ask", asking(ref, "RENEW a secret prompt")));
+    const files = at.door.filesOf(ref);
+    assert.deepEqual(Object.keys(files), [".opencode-sign-in/credentials.json"]);
+    assert.match(JSON.stringify(files), /token-1/);
+    assert.doesNotMatch(JSON.stringify(files), /conversation|prompt/);
+  } finally {
+    await at.close();
+  }
+});
+
 test("a tool the model tries ends the answer, whatever the program would have made of it", async () => {
   // Each in the form its kind of program reports a tool in.
   for (const program of [
@@ -139,10 +236,19 @@ test("a tool the model tries ends the answer, whatever the program would have ma
     "antigravity",
     "codex",
     "zcode",
+    "deepseek-harness",
+    "junie",
+    "kimi-code",
+    "opencode",
+    "poe-code",
+    "step-code",
+    "mimo-code",
+    "droid",
+    "oz",
   ]) {
     const at = await rig(program);
     try {
-      const ref = await signedIn(at, "GOOD-CODE");
+      const ref = await connected(at, program);
       const { end } = heard(await lines(await post(at, "/ask", asking(ref, "TOOL"))));
       assert.equal(end?.kind === "failed" && end.code, "tool-tried", program);
     } finally {
@@ -225,7 +331,7 @@ test("a request without the container's key is answered nothing, and does nothin
   try {
     const ref = await signedIn(at);
     const answer = await post(at, "/ask", asking(ref, "SLOWLY"));
-    for (const path of ["/health", "/open", "/finish", "/ask", "/stop", "/sign-out"]) {
+    for (const path of ["/health", "/open", "/open-key", "/finish", "/ask", "/stop", "/sign-out"]) {
       for (const headers of [{}, { [Object.keys(at.headers)[0] ?? ""]: "another" }]) {
         const { status } = await fetch(at.url + path, { method: "POST", headers, body: JSON.stringify(ref) });
         assert.equal(status, 403, path);
@@ -447,7 +553,7 @@ test("an answer cut at a length is not whole, wherever the program says so", asy
   for (const { program } of programCatalog) {
     const at = await rig(program);
     try {
-      const { end } = heard(await lines(await post(at, "/ask", asking(await signedIn(at, "GOOD-CODE"), "LONG"))));
+      const { end } = heard(await lines(await post(at, "/ask", asking(await connected(at, program), "LONG"))));
       assert.ok(end?.kind === "done", program);
       assert.equal(end.whole, CUT_UNSAID.includes(program) ? null : false, program);
     } finally {
@@ -486,6 +592,7 @@ test("a program is given the caller's words alone, and none is taken for an opti
     ["muse", "--yolo"],
     ["cursor", "--yolo"],
     ["zcode", "/yolo"],
+    ["oz", "--yolo"],
   ] as const) {
     const at = await rig(program);
     try {
