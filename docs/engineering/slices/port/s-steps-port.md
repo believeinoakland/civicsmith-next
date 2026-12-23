@@ -115,7 +115,7 @@ None is Bob's, and none was raised. On items 399 and 400: this package takes not
 
 ## Landing
 
-23 December 2026. `main` was merged in, with a conflict in `OWED.md` alone; no package was changed on both sides, so no test was run again here, and `ci` runs them all. The whole tree type-checks. No change to another package was made: the only one asked for is that of `substrate/entities`, above.
+23 December 2026. `main` was merged in, with a conflict in `OWED.md` alone; no package was changed on both sides, so no test was run again here, and `ci` runs them all. The whole tree type-checks. Its first `ci` run failed in one case of `slice/inquiry`, the one that fills a question to its bounds: its hundred or so acts ran on as one storage operation, past the 30 seconds the platform allows, on a busy machine. The case now lets the store commit between acts, as separate requests do, and no assertion changed; given a third of a processor it takes 89 seconds and passes. No other change to another package was made: the only one asked for is that of `substrate/entities`, above.
 
 ## Text for harvest map §6
 
