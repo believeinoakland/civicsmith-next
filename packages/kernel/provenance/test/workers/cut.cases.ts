@@ -73,6 +73,8 @@ export const Cases = casesObject({
           began: "2026-12-21T09:00:00Z" as Instant,
           means: "saved_file",
           signedInAs: "member",
+          unprotected: false,
+          copy: null,
         },
       },
       upload: {
@@ -90,6 +92,7 @@ export const Cases = casesObject({
         locator: { locator: "address", address: PAID },
         fetch: fetchOf(PAID),
         publisher: "Partner Team",
+        publisherShown: true,
         edition: digest("edition"),
       },
       with_page: {
@@ -238,6 +241,8 @@ export const Cases = casesObject({
           began: "2026-12-21T09:00:00Z" as Instant,
           means: "saved_file",
           signedInAs: "member",
+          unprotected: false,
+          copy: null,
         },
       }),
       capture(w, digest("fetched"), direct(address, "paid.example.org", { signedInAs: "member" })),

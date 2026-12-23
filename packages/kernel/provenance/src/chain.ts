@@ -1,10 +1,19 @@
 // Building a receipt's chain of hops and its content authority from what the capturing component observed. Pure: the
 // caller passes the instant, the actor and, for an unpacked capture, the chain of its container.
-import { canonicalJson, type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import {
+  canonicalJson,
+  type Id,
+  type Instant,
+  type JsonValue,
+  parseInstant,
+  type Sha256Hex,
+} from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, parsePackageName } from "@civicsmith/kernel-store";
 import type {
   ContentAuthority,
+  CopyLeftOut,
+  CopyStated,
   Fetch,
   Hop,
   Observation,
@@ -100,6 +109,15 @@ const fetchHeld = ({ retrievedFrom, onBehalfOf, directedBy, signedInAs }: Fetch)
         : Object.freeze({ directed: "act", kind: directedBy.kind, act: directedBy.act }),
     signedInAs,
   });
+
+const copyHeld = (stated: CopyStated | null): CopyStated | null =>
+  stated === null
+    ? null
+    : Object.freeze({
+        copy: stated.copy,
+        takenAt: stated.takenAt,
+        left: Object.freeze(stated.left.map(({ what, count }) => Object.freeze({ what, count }))),
+      });
 
 const sourceHeld = (source: StatedGiver | UnnamedSender): ReceivedSource =>
   source.source === "stated"
@@ -218,12 +236,12 @@ export function buildChain(
     // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
     // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
     case "own_browser": {
-      const { began, means, signedInAs } = observed.source;
+      const { began, means, signedInAs, unprotected, copy } = observed.source;
       const { address } = observed.locator;
       return {
         fetched: false,
         fetch: null,
-        source: Object.freeze({ source: "own_browser", began, means, signedInAs }),
+        source: Object.freeze({ source: "own_browser", began, means, signedInAs, unprotected, copy: copyHeld(copy) }),
         hops: [
           hop(caller, capture, observed.locator, began, evidence("own_browser", { means }), "stated"),
           hop(hostOf(address), capture, observed.locator, began, evidence("member_claim"), "stated"),
@@ -341,8 +359,8 @@ export function buildChain(
     // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
     case "imported":
       return {
-        fetched: true,
-        fetch: fetchHeld(observed.fetch),
+        fetched: observed.fetch !== null,
+        fetch: observed.fetch === null ? null : fetchHeld(observed.fetch),
         source: null,
         hops: [
           hop(
@@ -350,7 +368,7 @@ export function buildChain(
             capture,
             observed.locator,
             null,
-            evidence("published_edition", { edition: observed.edition }),
+            evidence(observed.publisherShown ? "published_edition" : "edition_claimed", { edition: observed.edition }),
             "stated",
           ),
         ],
@@ -399,19 +417,40 @@ const couldBeMember = (ctx: CallContext, name: Actor): boolean =>
   named(name) && !parsePackageName(name).ok && (name !== ctx.caller || ctx.class === "interface");
 
 // A fetch is some member's always. With no act behind it, it is that member's own call. Signed in anywhere, it is that
-// too, or a run's, which the system records in a call of its own; a sweep or something followed never signs in.
+// too, or a run's, which the system records in a call of its own; a sweep, something followed or an import never signs in.
 // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 function soundFetch({ retrievedFrom, onBehalfOf, directedBy, signedInAs }: Fetch, ctx: CallContext): boolean {
   if (!soundAddress(retrievedFrom) || !couldBeMember(ctx, onBehalfOf)) return false;
   if (directedBy.directed === "act" && !named(directedBy.act)) return false;
   if (directedBy.directed === "none") return ownAct(ctx, onBehalfOf);
   if (signedInAs === null) return true;
-  if (directedBy.kind === "sweep" || directedBy.kind === "follow") return false;
+  if (directedBy.kind !== "request" && directedBy.kind !== "run") return false;
   return ownAct(ctx, onBehalfOf) || (directedBy.kind === "run" && ctx.class === "scheduler");
 }
+
+const LEFT_OUT: ReadonlySet<unknown> = new Set<CopyLeftOut>([
+  "scripts",
+  "field_entries",
+  "hidden",
+  "other_origins_frames",
+  "media",
+  "parts_unread",
+]);
+
+/** Whether a browser could have stated that of a copy. */
+export const isCopyStated = ({ copy, takenAt, left }: CopyStated): boolean =>
+  (copy === "as_shown" || (copy === "as_sent" && left.length === 0)) &&
+  parseInstant(takenAt).ok &&
+  new Set(left.map(({ what }) => what)).size === left.length &&
+  left.every(({ what, count }) => LEFT_OUT.has(what) && Number.isSafeInteger(count) && count > 0);
+
+/** Whether an address is one over http, by which anything it serves comes unprotected. */
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+export const isUnprotected = (address: string): boolean => /^\s*http:/i.test(address);
 
 /** Whether the giver stated, or the receipt given for an unnamed sender, is the handle of the member who brought the
  *  material in. */
@@ -429,16 +468,25 @@ export function capturerStatedAsSource(observed: Observation, caller: Actor): bo
 export function observationSound(observed: Observation, ctx: CallContext): boolean {
   const locator = "locator" in observed ? observed.locator : null;
   if (locator !== null && locator.locator === "address" && !soundAddress(locator.address)) return false;
-  if ("fetch" in observed && !soundFetch(observed.fetch, ctx)) return false;
+  if ("fetch" in observed && observed.fetch !== null && !soundFetch(observed.fetch, ctx)) return false;
+  const inSession = ctx.class === "interface" && ctx.session !== null;
   switch (observed.route) {
     case "direct":
       return soundAddress(observed.servedBy) && observed.otherOrigins.every(soundAddress);
     case "archive":
       return soundAddress(observed.archive);
-    case "own_browser":
-      return ctx.class === "interface" && ctx.session !== null;
+    case "own_browser": {
+      const { unprotected, copy } = observed.source;
+      return (
+        inSession && unprotected === isUnprotected(observed.locator.address) && (copy === null || isCopyStated(copy))
+      );
+    }
     case "imported":
-      return named(observed.publisher);
+      return (
+        named(observed.publisher) &&
+        typeof observed.publisherShown === "boolean" &&
+        (observed.fetch !== null || inSession || ctx.class === "scheduler")
+      );
     case "unpacked":
       return named(observed.innerPath);
     case "with_page":

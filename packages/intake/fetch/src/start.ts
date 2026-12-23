@@ -18,7 +18,7 @@ import { hostName } from "./address.ts";
 import { attestConsumer, requestArchiveSaveRun, requestTimestampRun } from "./attest.ts";
 import { keepBrowserOf } from "./browsers.ts";
 import * as D from "./declare.ts";
-import { beginOwnBrowser } from "./hand-over.ts";
+import { beginOwnBrowser, judgeOwnBrowser } from "./hand-over.ts";
 import { ARCHIVE } from "./memento.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { hostPacesRun, setAppetite, stateAppetite } from "./pace.ts";
@@ -97,6 +97,7 @@ export function startFetch(
     provide(D.beginOwnBrowserFetch, async (ctx, { address, costsShown }) =>
       ownSession(state, ctx) ? beginOwnBrowser(state, ctx, address, costsShown) : refuse("not_a_session"),
     ),
+    provide(D.judgeOwnBrowserAddress, async (_ctx, { address }) => judgeOwnBrowser(state, address)),
     provide(D.archiveSaving, async () => accept(archiveSavingNow(state))),
     // canon:y830vm — An administrator's powers beyond membership, and nothing else
     provide(D.setArchiveSaving, async (ctx, { on }) => {

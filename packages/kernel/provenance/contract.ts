@@ -35,6 +35,7 @@ import {
   authoritiesDetermined as authoritiesDeterminedImpl,
   authoritiesHeld as authoritiesHeldImpl,
 } from "./src/authorities.ts";
+import { isCopyStated as isCopyStatedImpl } from "./src/chain.ts";
 import { captureUnstated as captureUnstatedImpl } from "./src/checks.ts";
 import { cutReceiptAddress as cutReceiptAddressImpl } from "./src/cut.ts";
 import { determineAuthority as determineAuthorityImpl } from "./src/determine.ts";
@@ -127,7 +128,8 @@ export type StatedAssertion = "stated";
 /** One step in a capture's chain from the team back to the origin: who, what they assert (the bytes, the address and
  *  the time served), the evidence, and whether the assertion is bound or only stated. The hop's confidence is its
  *  evidence and its binding, recorded here; it has no scale of its own. `who` is the host or archive that served the
- *  bytes, the publishing team, the member for a record made in person, for what their own browser fetched or for a
+ *  bytes, the publishing team (the evidence's kind being `edition_claimed`, and not `published_edition`, where the
+ *  edition only says that it is theirs), the member for a record made in person, for what their own browser fetched or for a
  *  redacted copy they made themselves, or the system for a file cut from a container or a copy it redacted; for
  *  material someone gave it is where that came from: the giver in the member's own words, or, for an unnamed sender,
  *  the id of the knock's receipt, which names no one; and `null` where that never left the copy it was received in
@@ -157,10 +159,14 @@ export type DirectedBySweep = "sweep";
 export type DirectedByFollow = "follow";
 /** An assistant's run. */
 export type DirectedByRun = "run";
+/** The bringing in of another team's published case that a member asked for, or the watch a member set on its docket. */
+// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+export type DirectedByImport = "import";
 
 /** What kind of act directed a fetch. Each is held by the package that keeps such acts, not by provenance. */
 // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
-export type DirectingActKind = DirectedByRequest | DirectedBySweep | DirectedByFollow | DirectedByRun;
+export type DirectingActKind =
+  DirectedByRequest | DirectedBySweep | DirectedByFollow | DirectedByRun | DirectedByImport;
 
 /** The act that directed a fetch: its kind and its id. */
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
@@ -246,16 +252,45 @@ export type UnnamedSender = { readonly source: "unnamed_sender"; readonly receip
  *  lets other sites read it; a file the member saved and gave; or read by a tool installed in the browser. */
 export type OwnBrowserMeans = "page" | "saved_file" | "browser_tool";
 
+/** A copy that is the file itself: the bytes the source sent to the browser. */
+export type CopyAsSent = "as_sent";
+/** A copy put together in the browser from what a page was showing: one file, and never the bytes the source sent. */
+export type CopyAsShown = "as_shown";
+/** What a copy put together in the browser leaves out of the page: its scripts, and what shows nothing; what stood in
+ *  its fields; what the page held and did not show; frames of other origins; sound and moving pictures; and pictures,
+ *  styles and other parts the browser did not let be read. */
+export type CopyLeftOut = "scripts" | "field_entries" | "hidden" | "other_origins_frames" | "media" | "parts_unread";
+/** What the browser stated of the copy it brought: its kind; when it was taken, by that device's own clock, which may be
+ *  wrong and is not held to when the bytes came here; and each kind of thing left out with how many, none twice and
+ *  none of a copy `as_sent`. It is that browser's word, as the address is the member's: nothing here checks it. */
+// canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
+export type CopyStated = {
+  readonly copy: CopyAsSent | CopyAsShown;
+  readonly takenAt: Instant;
+  readonly left: readonly { readonly what: CopyLeftOut; readonly count: number }[];
+};
+
+/** Takes what a browser stated of a copy, and answers whether it could be so, as `recordReceipt` judges it: the instant
+ *  is one, each count a whole number above nought, nothing is named twice, and nothing was left out of a copy
+ *  `as_sent`. It is offered so that a member's statement is judged when it is made, and not once the bytes are in. */
+export const isCopyStated: (stated: CopyStated) => boolean = isCopyStatedImpl;
+
 /** No one gave it: the member who brought it in fetched it in their own browser, over their own network, by their own
  *  act. When they began, by what means the bytes came, and whose account at the source the browser was signed in
  *  under, as the member says (`null` for none); the public cannot repeat a fetch that was signed in. The address is the
- *  observation's locator. */
+ *  observation's locator, and `unprotected` says that it is one over http, so that anyone between the source and the
+ *  member could have changed the bytes unseen; it stays said when the address is cut back. `copy` is what the browser
+ *  stated of the copy, `null` where it stated nothing, as of a file saved by hand; and so of every receipt recorded
+ *  before this was asked. */
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 export type OwnBrowser = {
   readonly source: "own_browser";
   readonly began: Instant;
   readonly means: OwnBrowserMeans;
   readonly signedInAs: Fetch["signedInAs"];
+  readonly unprotected: boolean;
+  readonly copy: CopyStated | null;
 };
 
 /** Where received material came from. The member who brought in what someone gave is the receipt's `by`, and never
@@ -378,14 +413,17 @@ export type InPerson = {
   readonly deviceOrSetting: string;
   readonly attestation: string;
 };
-/** A case another team published, imported read-only: the publishing team as it names itself and the edition's
- *  digest. What is inherited is the fact of publication. */
+/** A file of a case another team published, imported read-only: the publishing team as the edition names it; whether the
+ *  edition was shown to be that team's (`publisherShown`), or only says so; and the edition's digest. What is inherited
+ *  is the fact of publication. `fetch` is how it was had from the publisher, or `null` where the case was given as files,
+ *  when `locator` is the address the signed case gives and nothing was asked of it. */
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
 export type ImportedEdition = {
   readonly route: "imported";
   readonly locator: AddressLocator;
-  readonly fetch: Fetch;
+  readonly fetch: Fetch | null;
   readonly publisher: string;
+  readonly publisherShown: boolean;
   readonly edition: Sha256Hex;
 };
 
@@ -437,7 +475,8 @@ export type ContentAuthority = Determined | Undetermined;
  *  assigned at capture. `addressCut` says that the address the capture came at was cut back since (`cutReceiptAddress`):
  *  its locators and `retrievedFrom` then state the shorter one, which says where it came from and names no one document.
  *  A file cut from a container has its container's `fetched`, `fetch` and `source`, and a page's
- *  part its page's fetch. A record made in person has neither `fetch` nor `source`, and nor has a redacted copy. In a
+ *  part its page's fetch. A record made in person has neither `fetch` nor `source`, and nor has a redacted copy, or a file
+ *  of another team's case that was given as files. In a
  *  team's copy put back, a receipt recorded before says that its giver, its custody notes and the words of a member's
  *  attestation were not carried, and all else as it did. Every
  *  item that answers a receipt answers it as the call may see it: what directed its fetch is withheld as
@@ -489,9 +528,11 @@ export type CaptureUnhomed = "capture_unhomed";
  *  that directed it) is empty or only spaces; an address, a server, an archive or an origin holds a control character,
  *  or carries a user name or a password, its own or that of an address within it; a fetch names no member it was made
  *  for, or a name that is none; a fetch no act directed was not made for the member whose own call this is; or a fetch
- *  signed in anywhere was directed by a sweep or something followed, or is neither that member's own call nor one of
+ *  signed in anywhere was directed by a sweep, something followed or an import, or is neither that member's own call nor one of
  *  the scheduler's class recording what a run directed; or a fetch in a member's own browser is recorded in a call that
- *  is no member's own; or a page's part says when an archive took it where no archive served that arrival of the page,
+ *  is no member's own, does not say that its connection was unprotected where its address is one over http or says so
+ *  where it is not, or states a copy as `CopyStated` could not be; or a file of an imported case that was given as files
+ *  is recorded in a call that is neither a member's own nor of the scheduler's class; or a page's part says when an archive took it where no archive served that arrival of the page,
  *  or does not where one did; or a redacted copy is its original's own bytes, names no removal, or one with no class or no reason.
  *  A member's own call is one of the interface's class whose caller is the member. */
 export type ObservationMalformed = "observation_malformed";

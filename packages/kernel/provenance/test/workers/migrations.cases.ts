@@ -4,7 +4,7 @@ import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import { deleteBundle, registerProjectReader } from "@civicsmith/kernel-record";
 import { append, askHold, declareTable, type Row, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { expungeDocument, homesOf, PROVENANCE_PACKAGE, registerBytes } from "../../contract.ts";
+import { expungeDocument, homesOf, PROVENANCE_PACKAGE, receiptsOf, registerBytes } from "../../contract.ts";
 import {
   ANNS,
   actor,
@@ -13,6 +13,7 @@ import {
   capture,
   contexts,
   createDocument,
+  damaged,
   digest,
   homed,
   inTx,
@@ -129,4 +130,41 @@ export const Cases = casesObject({
       [early.inner.bundle, early.letter.bundle, memo.document].sort(),
     );
   },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "a receipt from a member's browser, recorded before either was asked, says whether its address was protected, and no more":
+    async (s) => {
+      const w = await world(s);
+      const at = "2026-12-20T08:00:00.000Z";
+      const source = { source: "own_browser", began: at, means: "saved_file", signedInAs: null };
+      for (const [n, scheme] of ["http", "https"].entries()) {
+        const bytes = digest(scheme);
+        const { document } = capture(w, bytes, uploaded());
+        const locator = { locator: "address", address: `${scheme}://old.example.gov/agenda` };
+        const asserts = { sha256: bytes, locator, at };
+        const shown = canonicalJson({ kind: "own_browser", means: "saved_file" });
+        damaged(w, "receipts", {
+          seq: 1000 + n,
+          capture: bytes,
+          document,
+          project: null,
+          restricted_to: null,
+          route: "own_browser",
+          fetched: 0,
+          fetch: null,
+          source: canonicalJson(source),
+          hops: canonicalJson([{ who: "ann", asserts, evidence: shown, binding: "stated" }]),
+          at,
+          by_actor: "ann",
+          class: "interface",
+          evidence: "document",
+          authority: canonicalJson({ status: "undetermined", otherOrigins: [], by: "ann", at }),
+          authority_status: "undetermined",
+          address: locator.address,
+          depth: 0,
+        });
+        const read = receiptsOf(w.provenance, w.ctx.ann, bytes).at(-1);
+        assert.deepEqual(read?.source, { ...source, unprotected: scheme === "http", copy: null });
+      }
+    },
 });

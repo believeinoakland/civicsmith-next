@@ -341,6 +341,7 @@ export const Cases = casesObject({
       locator: { locator: "address", address },
       fetch: { retrievedFrom: address, onBehalfOf: "ann", directedBy: { directed: "none" }, signedInAs: null },
       publisher: "the other team",
+      publisherShown: true,
       edition: sha256("edition"),
     } as unknown as Parameters<typeof admitImported>[2];
     const ctx = await w.as("ann");

@@ -40,7 +40,7 @@ test("the assistant's class reaches the setting for archive saves alone, and the
   const ops = Object.values(contract).flatMap((item) =>
     typeof item === "object" && item !== null && "description" in item ? [describeOp(item as never)] : [],
   );
-  assert.equal(ops.length, 13);
+  assert.equal(ops.length, 14);
   const open = (to: string) =>
     ops.filter(({ classes }) => classes.includes(to as never)).map(({ name }) => String(name));
   assert.deepEqual(open("assistant"), ["archive_saving"]);
