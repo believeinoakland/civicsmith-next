@@ -350,7 +350,7 @@ export type SignedIn = {
 export const signIns: Op<Record<never, never>, readonly SignedIn[], NotASession, "look"> = signInsImpl;
 
 /** No live session of the caller's member has that id. */
-export type SignInAbsent = "sign_in_absent";
+export type SessionAbsent = "session_absent";
 
 /** Takes the id of one of the caller's member's live sessions, the one that asks among them, and ends it. Admitted to a
  *  session. */
@@ -358,7 +358,7 @@ export type SignInAbsent = "sign_in_absent";
 export const endSignIn: Op<
   { readonly session: SessionId },
   { readonly session: SessionId },
-  ArgumentsMalformed | NotASession | SignInAbsent,
+  ArgumentsMalformed | NotASession | SessionAbsent,
   "authored"
 > = endSignInImpl;
 

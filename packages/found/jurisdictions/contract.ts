@@ -635,7 +635,7 @@ export type AreaRead =
 /** What may be kept of a person's home address: the town, by the view's own name for one it holds, else as written; the postal code, as
  *  much of it as the form of the place says names no house, `null` for either the address does not give; and the
  *  neighborhood and the council district it stands in. It never holds the house number, the unit or the street. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type Locality = {
   readonly town: string | null;
   readonly postalCode: string | null;
@@ -673,7 +673,7 @@ export type Locality = {
  */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export const localityReader: (view: View) => (address: AddressGiven) => Locality = localityReaderImpl;
 
 /** A stretch of a text that reads as a telephone number or a street address, from one offset up to another. */
@@ -699,5 +699,5 @@ export type ContactFinder = {
  * address that is part of an organization's name ("1221 Oak Street LLC") is none, nor is the number of an office or a
  * court ("Division 3 Appellate Court"). Never throws.
  */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export const contactFinder: (view: View) => ContactFinder = contactFinderImpl;

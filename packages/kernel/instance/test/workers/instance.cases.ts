@@ -14,6 +14,7 @@ import {
   type ResolvedCaller,
   registerAssistantGate,
   registerClassResolver,
+  registerPasswordCheck,
   registerSightProducer,
   registerSourceKey,
   type SessionId,
@@ -143,6 +144,7 @@ function world(state: DurableObjectState, report: readonly PartReport[] = PROBED
     }),
   );
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
+  value(registerPasswordCheck(ops, async () => ({ ok: true, value: true })));
   const hold = value(bindOpsPackage(ops, INSTANCE_PACKAGE));
   const desk = value(
     bindOpsPackage(ops, {
@@ -171,9 +173,9 @@ const request = (parts: Partial<DoorRequest>): DoorRequest => ({
   ...parts,
 });
 
-/** Asks an op through the door as the credential given (none for a stranger). */
+/** Asks an op through the door as the credential given (none for a stranger), with a password. */
 const ask = (w: World, op: string, credential?: string, args: unknown = {}) =>
-  serve(w.ops, request({ op, args, credential }));
+  serve(w.ops, request({ op, args, credential, password: "given" }));
 
 const context = async (w: World, credential: string): Promise<CallContext> =>
   value(await admitCaller(w.ops, credential));

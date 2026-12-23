@@ -60,6 +60,8 @@ export class Person {
   readonly #at: Reach;
   readonly #bearer: string | null;
   #cookie: string | null = null;
+  /** The password this one gives with each act, for those that ask for it again. */
+  password: string | null = null;
   /** What a walk does just before this one asks for an op. */
   before: (op: string) => Promise<void> = async () => {};
 
@@ -81,15 +83,15 @@ export class Person {
   }
 
   async #said(answer: Response): Promise<Told> {
-    const set = answer.headers.get("set-cookie");
-    if (set !== null) this.#cookie = /Max-Age=0/u.test(set) ? null : (set.split(";")[0] ?? null);
+    const set = answer.headers.getSetCookie().find((one) => one.startsWith("__Host-civicsmith="));
+    if (set !== undefined) this.#cookie = /Max-Age=0/u.test(set) ? null : (set.split(";")[0] ?? null);
     return (await answer.json()) as Told;
   }
 
   /** Asks for an op, a file's bytes going after its line of JSON. */
   async asks(asked: Asked, bytes: Uint8Array | null = null): Promise<Told> {
     if ("op" in asked) await this.before(asked.op);
-    const line = JSON.stringify(asked);
+    const line = JSON.stringify(this.password === null ? asked : { ...asked, password: this.password });
     const [type, body] =
       bytes === null
         ? ["application/json", line]

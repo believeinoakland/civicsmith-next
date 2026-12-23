@@ -66,6 +66,7 @@ import {
   type RunId,
   registerAssistantGate,
   registerClassResolver,
+  registerPasswordCheck,
   registerSightProducer,
   registerSourceKey,
   type SessionId,
@@ -210,14 +211,16 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
 export type CallerName = "ann" | "dee" | "bo" | "cy" | "adm" | "run" | "away" | "scheduler";
 
 const TAKE_CONTEXT = value(
-  declareOp<null, "one", boolean, never, "look">({
+  declareOp<null, "one", boolean, never, "authored">({
     owner: ABOVE.name,
     name: "take_context",
     classes: ["interface"],
     applies: "one",
     target: null,
     dryRun: false,
-    nature: "look",
+    nature: "authored",
+    weight: { rung: null, ground: "machinery", neverUndone: false, effectOutside: false },
+    asksPassword: true,
     parse: () => ({ ok: true, value: null }),
   }),
 );
@@ -311,6 +314,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   value(registerKeepAway(authority.root, () => ({ team: false, projects: [] })));
   for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(authority.root, kind, async () => []));
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
+  value(registerPasswordCheck(ops, async () => ({ ok: true, value: true })));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
 
   const record = createRecord(clock, randomness);
@@ -469,7 +473,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   /** The context of a call by a caller; one of the interface's class comes through the door, which reads the browser. */
   async function as(who: CallerName): Promise<CallContext> {
     if (who === "away" || CALLERS[who]?.class !== "interface") return value(await admitCaller(ops, who));
-    const asked = { op: "take_context", args: null, credential: who, dryRun: undefined, target: undefined };
+    const asked = {
+      op: "take_context",
+      args: null,
+      credential: who,
+      dryRun: undefined,
+      target: undefined,
+      password: "given",
+    };
     value(await serve(ops, { ...asked, browser: `Mozilla/5.0 (${who})` }));
     if (taken === undefined) throw new Error("the door made no context");
     return taken;

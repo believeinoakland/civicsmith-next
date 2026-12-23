@@ -12,6 +12,7 @@ type Met = Codes<
   | Credentials.AttemptHandOver
   | Credentials.AttemptThrough
   | keyof Credentials.AttemptFigures
+  | Credentials.Computer
   | Credentials.KeyStatus
   | Credentials.KeyUnaccepted
   | Credentials.ForSelf
@@ -31,6 +32,8 @@ export const credentials = vocabulary<Met>()({
   handover: "Refused sign-ins from a member's own browser",
   through: "Let in soon after a pause",
   total: "In all",
+  own: "Your own computer",
+  shared: "A shared computer",
   pending: "Waiting for an administrator to approve it",
   approved: "Approved",
   revoked: "Revoked",

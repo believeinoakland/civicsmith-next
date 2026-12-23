@@ -26,7 +26,8 @@ The contract is `packages/app/plane/contract.ts`. How it was built and measured 
 
 - *Settled:* while a copy is put back everybody else is told so (`slice/restore`'s contract).
 - *Decided by the session:* bodies over 16 MiB are refused (parts are 8 MiB); a request from another site's page is refused; producers of items are waited for 8 seconds.
-- *Bob's, ruled and not yet built:* how long a member stays signed in. `cagrsg` states it (his ruling of 12 October 2026, the old K3061 D3): on their own device kept signed in, locked after 30 minutes away and signed out 12 hours later; on a shared one, signed out after 15 minutes. As built, every device is treated alike, and closing the browser ends it (`cookieOf` in `src/door.ts`). `kernel/credentials` must know the device first (below).
+- *Built from Bob's ruling:* how long a member stays signed in (`cagrsg`). The server ends a session 15 minutes after its last use on a shared computer and 12 hours after it on the member's own, whose cookie outlives a closed browser; the page locks an own one after 30 minutes away.
+- *Decided by the session:* no more than 256 KiB of a body is read before it is known who asks, and that is all a stranger may send, but for a file of 8 MiB with an act open to strangers; an address that sends over 60 requests a minute with no credential waits, 10 seconds at most, and is never refused (`src/strangers.ts`).
 
 ## What others must do
 
@@ -35,7 +36,6 @@ The contract is `packages/app/plane/contract.ts`. How it was built and measured 
 | `dist/bundler` | Write the entry; give `Release` (the checker's facts, the signed list and its keys, `edge/words`' `FEED_WORDS` as `feedWords`, `interfaceBuildAt`); put the checker among the interface's files, and at `interfaceBuildAt` a text file that holds the build and nothing more |
 | `dist/installer` | Bind what `Installed` names and set `mainConfiguration`; draw the three keys once and keep them; leave `PROFILES` out of a copy meant to be put back |
 | `ui/shell` | Give each of `PlaneCode` a sentence in `edge/words`' `src/words/screens.ts`; speak `Asked`, `ItemsAsked`, `FileAskedOf`; send no session secret; ask `?as=data` for public pages |
-| `kernel/credentials` | The device at a sign-in, own or shared, with the lock and the two limits of `cagrsg`; then `cookieOf` keeps the cookie of an own device past a closed browser |
 | `kernel/store` | Read the schema less often as migrations run: `schemaOf` reads all of it twice for each statement, which is most of a new copy's first start and grows with the square of the tables |
 | `substrate/analysis` | Write no `patterns_run` row in a record with nothing in it, or keep the table from leaving |
 | `slice/projects` | On its start take out `recordOf(CASE_DRAFTS_PACKAGE)`, which binds the record in projects' scope until then; join its stage to `registerProjectStanding` |

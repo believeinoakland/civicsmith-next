@@ -735,7 +735,7 @@ export const REFUSALS = {
   not_joined: ["You were invited to this project and have not joined it yet.", "Join it first."],
   not_yours: ["Only the member concerned, or an administrator, can do this.", "Ask that member."],
   owners_active: ["At least one owner of this project is still active.", "Ask that owner."],
-  password_unconfirmed: ["The password you gave to confirm this is not yours.", "Enter the password you sign in with."],
+  password_required: ["This asks for your password again.", "Enter the password you sign in with."],
   password_weak: ["That password is too short.", "Choose a longer one: several unrelated words work well."],
   pauses_unready: [
     "It can't be told yet what would stop if this member left.",
@@ -804,6 +804,7 @@ export const REFUSALS = {
     "That didn't work: the handle, the code or both aren't right, or the code was already used.",
     "Check them and try again, or ask an administrator for a link.",
   ],
+  session_absent: ["You are not signed in there any more.", "Look at the list again."],
   reset_absent: ["This member has no open link to set a password.", "Make a new link for them."],
   reset_expired: ["This link has run out.", "Ask an administrator for a new one."],
   reset_unknown: [

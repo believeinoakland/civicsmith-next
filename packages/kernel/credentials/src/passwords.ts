@@ -323,7 +323,7 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
       const caller = cr.session(ctx);
       if (!caller.ok) return caller;
       const { member } = caller.value;
-      if (!liveSessions(cr, member).some((row) => row.session === session)) return refuse("sign_in_absent");
+      if (!liveSessions(cr, member).some((row) => row.session === session)) return refuse("session_absent");
       return cr.write(member, (tx) => {
         exec(tx, sql`UPDATE ${SESSIONS} SET ended_at = ${cr.now()} WHERE session = ${session}`);
         return accept({ session });

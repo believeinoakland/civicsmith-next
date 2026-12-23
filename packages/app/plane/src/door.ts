@@ -38,8 +38,13 @@ import { PATHS } from "./paths.ts";
 /** The headers the entry puts what only the platform knows under, having taken away any the request brought. */
 export const FROM = { source: "civicsmith-source", country: "civicsmith-country" } as const;
 
-/** The largest body: a file's range of 8 MiB written as text, with room beside it. */
-const [MOST_BODY, MOST_ASKED] = [16 * 1024 * 1024, 1024 * 1024];
+const MIB = 1024 * 1024;
+/** The largest body: a file's range of 8 MiB written as text, with room beside it; and the largest line before a file's
+ *  bytes. */
+const [MOST_BODY, MOST_ASKED] = [16 * MIB, MIB];
+/** The most that is read before it is known who asks, and all that is read of anybody the team did not let in, but for
+ *  a file given with an act that is open to them, such as a knock, whose own bound is 8 MiB. */
+const [MOST_UNKNOWN, MOST_GIVEN] = [MIB / 4, 8 * MIB];
 const FRAMED = "application/x-civicsmith-ask";
 /** How long the producers of items are waited for, in milliseconds. */
 const PATIENCE = 8_000;
@@ -159,16 +164,25 @@ async function* rest(
 // ---- who is asking ----
 
 const COOKIE = "__Host-civicsmith";
-const cookieOf = (session: string, more = ""): string =>
-  `${COOKIE}=${session}; Path=/; Secure; HttpOnly; SameSite=Strict${more}`;
+/** What the browser holds to be known by at a later sign-in (`kernel/credentials`' `BrowserMark`), for as long as a
+ *  browser keeps a cookie. Kept from the page as the session is, and sent on with a sign-in alone. */
+const BROWSER_COOKIE = "__Host-civicsmith-browser";
+const DAY = 86_400;
+const cookieOf = (session: string, more = "", name = COOKIE): string =>
+  `${name}=${session}; Path=/; Secure; HttpOnly; SameSite=Strict${more}`;
 const CLEARED = { "set-cookie": cookieOf("", "; Max-Age=0") };
+
+const cookieIn = (headers: Headers, name: string): string | undefined =>
+  (headers.get("cookie") ?? "")
+    .split(/;\s*/u)
+    .find((one) => one.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
 
 /** The credential a request presents, and whether a browser sent it by itself. */
 function presented(headers: Headers): { readonly credential: string | undefined; readonly byCookie: boolean } {
   const bearer = /^Bearer (\S+)$/iu.exec(headers.get("authorization") ?? "")?.[1];
   if (bearer !== undefined) return { credential: bearer, byCookie: false };
-  const cookie = (headers.get("cookie") ?? "").split(/;\s*/u).find((one) => one.startsWith(`${COOKIE}=`));
-  const credential = cookie?.slice(COOKIE.length + 1);
+  const credential = cookieIn(headers, COOKIE);
   return credential === undefined || credential === ""
     ? { credential: undefined, byCookie: false }
     : { credential, byCookie: true };
@@ -200,8 +214,10 @@ const COUNTED: Readonly<Record<string, "credential" | "rate" | "handover">> = {
   hand_over_absent: "handover",
 };
 
-/** Counts a refusal at the door. A member's own session that ran out is no attempt. */
-function count({ counted }: Instance, code: string, headers: Headers): void {
+/** Counts a refusal at the door. A member's own session that ran out is no attempt, though who keeps sending one is
+ *  slowed. */
+function count({ counted, strangers }: Instance, code: string, headers: Headers): void {
+  if (UNKNOWN_SESSION.has(code)) strangers.counts(headers.get(FROM.source) ?? "", Date.now());
   const byBearer = UNKNOWN_SESSION.has(code) && !presented(headers).byCookie;
   const kind = byBearer ? "credential" : Object.hasOwn(COUNTED, code) ? COUNTED[code] : undefined;
   if (kind !== undefined) counted(kind, headers.get(FROM.country));
@@ -225,15 +241,7 @@ function parsed(text: string): unknown {
   }
 }
 
-/** Reads a request's body, held to its bound as it arrives, since a length stated proves nothing. */
-async function bodyOf(request: Request): Promise<Uint8Array | null> {
-  const pieces: Uint8Array[] = [];
-  let size = 0;
-  for await (const piece of (request.body ?? []) as AsyncIterable<Uint8Array>) {
-    size += piece.length;
-    if (size > MOST_BODY) return null;
-    pieces.push(piece);
-  }
+function joined(pieces: readonly Uint8Array[], size: number): Uint8Array {
   const whole = new Uint8Array(size);
   let at = 0;
   for (const piece of pieces) {
@@ -241,6 +249,27 @@ async function bodyOf(request: Request): Promise<Uint8Array | null> {
     at += piece.length;
   }
   return whole;
+}
+
+/** Reads a request's body, held to its bound as it arrives, since a length stated proves nothing. Past `MOST_UNKNOWN`
+ *  nothing more is read until `most` has said, of what came so far, how much may come in all. */
+async function bodyOf(
+  request: Request,
+  most: (begun: Uint8Array) => Promise<Outcome<number, string>>,
+): Promise<Outcome<Uint8Array, string>> {
+  const pieces: Uint8Array[] = [];
+  let [size, bound, isJudged] = [0, MOST_UNKNOWN, false];
+  for await (const piece of (request.body ?? []) as AsyncIterable<Uint8Array>) {
+    size += piece.length;
+    pieces.push(piece);
+    if (size > bound && !isJudged) {
+      const said = await most(joined(pieces, size));
+      if (!said.ok) return said;
+      [bound, isJudged] = [said.value, true];
+    }
+    if (size > bound) return { ok: false, code: "request_too_large" };
+  }
+  return { ok: true, value: joined(pieces, size) };
 }
 
 /** Puts a file's bytes among the arguments at the place named, whose every step but the last must be there already. */
@@ -255,14 +284,44 @@ function placed(args: unknown, at: unknown, bytes: Uint8Array): boolean {
   return true;
 }
 
+/** How large a body may be, of which `begun` has come: the largest from anybody the team let in; and from a stranger the
+ *  least, unless it gives a file with an act open to strangers. A credential that is none any more is refused as it is. */
+async function mostOf(
+  { ops }: Instance,
+  { headers }: Request,
+  begun: Uint8Array,
+  isFramed: boolean,
+): Promise<Outcome<number, string>> {
+  const ctx = await admitCaller(ops, presented(headers).credential);
+  if (!ctx.ok) return ctx;
+  if (ctx.value.class !== "stranger") return { ok: true, value: MOST_BODY };
+  const line = isFramed ? begun.indexOf(10) : -1;
+  if (line < 0 || line > MOST_UNKNOWN) return { ok: true, value: MOST_UNKNOWN };
+  const asked = parsed(new TextDecoder().decode(begun.subarray(0, line)));
+  const isOpen = isObject(asked) && offered(ops, ctx.value).some(({ name }) => name === asked.op);
+  return { ok: true, value: isOpen ? line + 1 + MOST_GIVEN : MOST_UNKNOWN };
+}
+
+/** Holds a request back for a moment where its address keeps asking with no credential, or one that is none. A member's
+ *  own waits for nobody. */
+async function slowed({ ops, strangers }: Instance, { headers }: Request): Promise<void> {
+  const [{ credential }, address] = [presented(headers), headers.get(FROM.source) ?? ""];
+  if (credential !== undefined && !strangers.isRepeating(address, Date.now())) return;
+  if (credential !== undefined && (await admitCaller(ops, credential)).ok) return;
+  const wait = strangers.counts(address, Date.now());
+  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+}
+
 /** Reads what is asked: JSON, or a line of it and a file's bytes. */
-async function askedOf(request: Request): Promise<Outcome<Loose, "request_malformed" | "request_too_large">> {
+async function askedOf(instance: Instance, request: Request): Promise<Outcome<Loose, string>> {
   const malformed = { ok: false, code: "request_malformed" } as const;
   if (request.method !== "POST") return malformed;
   const type = (request.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase();
   if (type !== "application/json" && type !== FRAMED) return malformed;
-  const body = await bodyOf(request);
-  if (body === null) return { ok: false, code: "request_too_large" };
+  await slowed(instance, request);
+  const read = await bodyOf(request, (begun) => mostOf(instance, request, begun, type === FRAMED));
+  if (!read.ok) return read;
+  const body = read.value;
   const line = type === FRAMED ? body.indexOf(10) : body.length;
   if (line < 0) return malformed;
   if (type === FRAMED && line > MOST_ASKED) return { ok: false, code: "request_too_large" };
@@ -272,6 +331,13 @@ async function askedOf(request: Request): Promise<Outcome<Loose, "request_malfor
   return { ok: true, value: asked };
 }
 
+/** Answers a request whose body was not taken: by this package's own code, or by the one its credential is refused with. */
+function unread(instance: Instance, { headers }: Request, code: string): Response {
+  if (code === "request_malformed" || code === "request_too_large") return refused(code);
+  count(instance, code, headers);
+  return told({ ok: false, code } as Told, 200, clearing(code, headers));
+}
+
 // ---- the ops ----
 
 const HINTS = ["sec-ch-ua", "sec-ch-ua-mobile", "sec-ch-ua-platform"] as const satisfies readonly BrowserHint["name"][];
@@ -279,15 +345,18 @@ const HINTS = ["sec-ch-ua", "sec-ch-ua-mobile", "sec-ch-ua-platform"] as const s
 /** Calls an op, and keeps the session's secret in the cookie alone. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
 // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 async function ask(instance: Instance, request: Request, asked: Loose): Promise<Response> {
   const { headers } = request;
   const from = (name: string) => headers.get(name) ?? undefined;
   const { credential } = presented(headers);
+  const isSigningIn = asked.op === SIGN_IN && isObject(asked.args);
   const said = await serve(instance.ops, {
     op: asked.op,
-    args: asked.args,
+    args: isSigningIn ? { ...(asked.args as Loose), browser: cookieIn(headers, BROWSER_COOKIE) } : asked.args,
     dryRun: asked.dryRun,
     target: asked.target,
+    password: asked.password,
     credential,
     source: from(FROM.source),
     country: from(FROM.country),
@@ -303,9 +372,15 @@ async function ask(instance: Instance, request: Request, asked: Loose): Promise<
   if (asked.op === SIGN_OUT) return told(said, 200, CLEARED);
   if (asked.op !== SIGN_IN) return told(said);
   const { written, ...receipt } = said.value as { readonly written: Loose };
-  const { session, ...issued } = written;
-  const value = { ...receipt, written: issued } as JsonValue;
-  return told({ ok: true, value }, 200, { "set-cookie": cookieOf(String(session)) });
+  const { session, browser, ...issued } = written;
+  const answered = told({ ok: true, value: { ...receipt, written: issued } as JsonValue });
+  // On a member's own computer the session outlives a closed browser, for as long as any may last; on a shared one it
+  // goes with it.
+  // canon:cagrsg — Your team's page
+  const lasts = issued.computer === "own" ? `; Max-Age=${30 * DAY}` : "";
+  answered.headers.append("set-cookie", cookieOf(String(session), lasts));
+  answered.headers.append("set-cookie", cookieOf(String(browser), `; Max-Age=${400 * DAY}`, BROWSER_COOKIE));
+  return answered;
 }
 
 /** Makes the call's context for what is no op, and answers by it. */
@@ -505,14 +580,16 @@ export async function answer(
   const underway = restorationUnderway(instance.restoring);
   if (fromElsewhere(request)) return refused("origin_refused");
   if (pathname === PATHS.ask) {
-    const asked = await askedOf(request);
+    const asked = await askedOf(instance, request);
     if (underway && !(asked.ok && PUTTING_BACK.has(asked.value.op))) return refused("being_put_back");
-    return asked.ok ? ask(instance, request, asked.value) : refused(asked.code);
+    return asked.ok ? ask(instance, request, asked.value) : unread(instance, request, asked.code);
   }
   if (underway) return refused("being_put_back");
   if (pathname === PATHS.items) {
-    const asked = await askedOf(request);
-    return asked.ok ? admitted(instance, request, (ctx) => items(instance, ctx, asked.value)) : refused(asked.code);
+    const asked = await askedOf(instance, request);
+    return asked.ok
+      ? admitted(instance, request, (ctx) => items(instance, ctx, asked.value))
+      : unread(instance, request, asked.code);
   }
   if (pathname === PATHS.offered) {
     if (request.method !== "POST") return refused("request_malformed");

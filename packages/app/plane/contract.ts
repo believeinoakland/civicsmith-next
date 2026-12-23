@@ -157,6 +157,10 @@ export type MainProgram = {
  *  package that puts it back, and arms no alarm; once the copy is whole the alarm is armed, with no restart. The
  *  interface's own files are given all the same: they hold nothing of the record.
  *
+ *  **The interface's files** are answered with a policy by which a page runs and is styled by this address's own files
+ *  alone and holds no script or style itself, stands in no other site's page, sends no form and changes no base address;
+ *  and with no framing, HTTPS alone for a year, no guessing of types and no referrer.
+ *
  *  **After a request** it heals the alarm, and once more some seconds later, so that work an act left for another
  *  package is not left waiting for the next visitor.
  *
@@ -190,18 +194,21 @@ export type Paths = {
 /** The addresses. */
 export const PATHS: Paths = PATHSImpl;
 
-/** A request at `PATHS.ask`: an op by its name, with its arguments; whether only what it would refuse is asked; or an
- *  object, whose acts' needs are asked. The body is this as JSON.
+/** A request at `PATHS.ask`: an op by its name, with its arguments; whether only what it would refuse is asked; and the
+ *  member's own password, where the act asks for it (`kernel/ops`' `asksPassword`); or an object, whose acts' needs are
+ *  asked. The body is this as JSON.
  *
  *  A file's bytes are no JSON. An op that takes some is asked with a body of the type `application/x-civicsmith-ask`: this
  *  as one line of JSON, a line feed, and then the bytes, which are put among the arguments where `bytesAt` says, each
  *  step a field's name (`["bytes"]` for a part of an upload, `["material", "file"]` for what a stranger hands in). */
 // canon:4j877t — Every capability is an op, and the interface and the assistant are two clients of the same ops
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 export type Asked =
   | {
       readonly op: string;
       readonly args: JsonValue;
       readonly dryRun?: boolean;
+      readonly password?: string;
       readonly bytesAt?: readonly string[];
     }
   | { readonly target: Target };
@@ -231,7 +238,9 @@ export const FILE_KINDS: readonly (keyof FileAskedOf)[] = FILE_KINDSImpl;
 
 /** The request is not of the form its address takes: its method, its type or its body. */
 export type RequestMalformed = "request_malformed";
-/** The body is over 16 MiB, or what stands before a file's bytes is over 1 MiB. */
+/** The body is over 16 MiB, or what stands before a file's bytes is over 1 MiB. From a caller with no credential, it is
+ *  over 256 KiB, but for a file of at most 8 MiB given with an act open to such a caller. No more than 256 KiB is read of
+ *  any body before it is known who asks, and a credential that is none any more is then refused by its own code. */
 export type RequestTooLarge = "request_too_large";
 /** The request came from another site's page with the member's session, so nothing was done. */
 export type OriginRefused = "origin_refused";
@@ -260,8 +269,16 @@ export type PlaneCode =
  *
  *  **Who is asking.** `signIn`'s answer sets the session as a cookie no script can read, sent to this address alone, and
  *  its secret is taken out of the answer; `signOut` clears it, as does a session that is over or unknown, whose refusal
- *  is answered once. A program sends its credential in `Authorization: Bearer`, which goes before a cookie. With
- *  neither, the caller is one with no credential. */
+ *  is answered once. On a member's own computer (`signIn`'s `computer`) the cookie outlives a closed browser, and on a
+ *  shared one it does not. What the browser is known by at a later sign-in (`BrowserMark`) is such a cookie too, which the
+ *  page neither gives nor is told. A program sends its credential in `Authorization: Bearer`, which goes before a cookie. With
+ *  neither, the caller is one with no credential.
+ *
+ *  **Asking too often.** An address that sends more than 60 requests a minute with no credential, or with one that is
+ *  none, waits half a second longer for each further one, 10 seconds at most. None is refused for it, and a member at the
+ *  same address waits for nobody. */
+// canon:cagrsg — Your team's page
+// canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 export type Told =
   { readonly ok: true; readonly value: JsonValue } | (Refused<string> & { readonly [detail: string]: unknown });

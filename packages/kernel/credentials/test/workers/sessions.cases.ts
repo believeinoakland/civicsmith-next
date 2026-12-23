@@ -150,10 +150,10 @@ export const Cases = casesObject({
       { session: shared.id, computer: "shared", since: now, used: now, here: true },
       { session: anns, computer: "own", since: before, used: before, here: false },
     ]);
-    refusedWith(await w.act(fay, endSignIn, { session: anns }), "sign_in_absent", "another member's");
+    refusedWith(await w.act(fay, endSignIn, { session: anns }), "session_absent", "another member's");
     assert.deepEqual(await w.done(shared.session, endSignIn, { session: anns }), { session: anns });
     refusedWith(await w.admitted(ann), "credential_revoked");
-    refusedWith(await w.act(shared.session, endSignIn, { session: anns }), "sign_in_absent", "ended already");
+    refusedWith(await w.act(shared.session, endSignIn, { session: anns }), "session_absent", "ended already");
     assert.deepEqual(
       (await w.look(shared.session, signIns, {})).map(({ session }) => session),
       [shared.id],
