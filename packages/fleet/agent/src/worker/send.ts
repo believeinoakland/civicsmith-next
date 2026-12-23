@@ -151,9 +151,7 @@ export function sender(deps: SendDeps) {
   async function answered(
     { adapter }: ToSend,
     charged: Sent["charged"],
-    ask: (
-      signal: AbortSignal,
-    ) => Promise<{
+    ask: (signal: AbortSignal) => Promise<{
       readonly status: number;
       readonly headers: Iterable<readonly [string, string]>;
       readonly response: Response;

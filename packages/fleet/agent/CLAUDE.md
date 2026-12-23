@@ -1,6 +1,6 @@
 # `fleet/agent`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/contracts/agent.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/contracts/agent.md`.
 
 The assistant's worker: a program beside the main program that walks one run, step by step. It holds no record, writes nothing to it, and is given no provider's token.
 
@@ -31,6 +31,27 @@ Eight rules a change must keep.
 6. A call that may have been answered is told of before another is made, and still after its stretch is over (`Desk.toldLater`).
 7. A word changed in `RULES` or `instructionsFor`, or in a tool's form, changes `INSTRUCTIONS_VERSION`; the tests of AIs are then of an earlier one. The worker tells an AI the words the main program sent, never its own build's.
 8. A stretch survives the platform stopping it: its place is in storage before each call, and it goes on by an alarm.
+
+## Where things are
+
+Two TypeScript projects: `tsconfig.json` holds the contract and what it binds, compiled without the Workers types; `src/worker/tsconfig.json` the program, which nothing imports.
+
+- `src/table.ts`, `src/bounds.ts`: the table and the figures. `src/rules.ts`, `src/instructions.ts`: every word an AI is told, `SAID` for those the worker and the adapters add. The version is a digest of them, so it changes by itself.
+- `src/adapters/`: a file for each form, each with the pages it was read from. `settings.ts` closes what a list may hand an adapter; `refusals.ts` says what a provider's refusal means, and a provider's new code goes there.
+- `src/client.ts`, `src/desk.ts`, `src/wire.ts`, `src/checks.ts`: the two sides of the worker's binding and of the desk's, and the shapes both check.
+- `src/worker/worker.ts`: the entry and its one class of object, named by what it is for: `run:`, `once:` or `sign-in:`. `stretch.ts` walks a run; `once.ts` asks one question; `send.ts` sends a call by what it presents; `told.ts` tells of one; `kept.ts` is storage.
+
+What a contributor must keep besides the rules above:
+
+- **Written before it is asked.** Every question to the desk or an AI is preceded by a write that says it is about to be asked, and every write goes through `Hold.write`, which refuses once the stretch is over. A case stops the program at each question in turn; a new one is counted there.
+- **A call given leave is told of,** as unsent where it never went out (`toldLost(…, false)`).
+- **No error's message is passed on.** A parser's error quotes what it read.
+- **A binding is called for an account only where `ACCOUNTS` lists it** (`accounts.ts`), or a name could reach the desk.
+- **The gateway is reached by the platform's binding,** since it takes no other caller without a token, and this program has no secret.
+
+## Tests
+
+`test/*.test.ts` run in Node: the table, the words, the client, the desk, and each adapter against answers in the forms its provider's pages show. `test/workers/` run in workerd, over an object's own storage with a clock moved by hand (`world.ts`). No provider is called, and no form was tried with a key.
 
 ## Dependencies
 

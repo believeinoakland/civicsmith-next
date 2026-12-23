@@ -133,6 +133,9 @@ export class Stretch {
   readonly #deps: StretchDeps;
   /** Changes with each stretch begun or ended here, so that work of an earlier one is known for that. */
   #turn = 0;
+  /** The writing that ends a stretch. Nothing of the object's is read for work before it is done, or a stretch being
+   *  ended would be taken up once more. */
+  #closing: Promise<void> = Promise.resolve();
   #ending: { readonly over: Promise<"over">; readonly end: () => void } = Stretch.#untilEnded();
 
   constructor(deps: StretchDeps) {
@@ -152,27 +155,36 @@ export class Stretch {
     const { storage, now, draw } = this.#deps;
     const before = await storage.get<Held>(HELD);
     if (before?.segment === held.segment && before.run === held.run) return;
-    this.#over();
-    const name = await storage.get<{ readonly name: string }>(CONVERSATION);
-    const ending = await this.#ended();
-    await this.#write({
-      drop: ending.drop ?? [],
-      put: {
-        ...ending.put,
+    await this.#close(async () => {
+      const name = await storage.get<{ readonly name: string }>(CONVERSATION);
+      return {
         [HELD]: held,
         [BEGUN]: now(),
         [WAKE]: now(),
         [CONVERSATION]: { name: name?.name ?? draw(), until: now() + LONGEST_MS + NAME_MS },
-      },
+      };
     });
     await this.schedule();
   }
 
   /** Ends the stretch under way. */
   async drop(): Promise<void> {
-    this.#over();
-    await this.#write(await this.#ended());
+    await this.#close(async () => ({}));
     await this.schedule();
+  }
+
+  /** Ends what is under way, and writes what is to stand in its place. */
+  #close(next: () => Promise<{ readonly [key: string]: unknown }>): Promise<void> {
+    this.#over();
+    const before = this.#closing;
+    const closing = (async () => {
+      await before;
+      const begun = await next();
+      const { put, drop = [] } = await this.#ended();
+      await this.#write({ drop, put: { ...put, ...begun } });
+    })();
+    this.#closing = closing.catch(() => undefined);
+    return closing;
   }
 
   #over(): void {
@@ -227,6 +239,7 @@ export class Stretch {
   async wake(): Promise<void> {
     const { storage, now } = this.#deps;
     await this.#tellOwed();
+    await this.#closing;
     const wake = await storage.get<number>(WAKE);
     if (wake !== undefined && wake <= now()) await this.#work();
     const name = await storage.get<{ readonly until: number }>(CONVERSATION);
@@ -237,6 +250,7 @@ export class Stretch {
   /** Sets the alarm for the first thing there is to do, at `also` where that is sooner. */
   async schedule(also: number | null = null): Promise<void> {
     const { storage } = this.#deps;
+    await this.#closing;
     const [wake, name, owed] = await Promise.all([
       storage.get<number>(WAKE),
       storage.get<{ readonly until: number }>(CONVERSATION),
@@ -290,6 +304,7 @@ export class Stretch {
   }
 
   async #work(): Promise<void> {
+    await this.#closing;
     const mine = this.#turn;
     const { over } = this.#ending;
     const { storage, now } = this.#deps;

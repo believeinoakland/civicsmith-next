@@ -255,8 +255,8 @@ export const ADAPTERS: readonly Adapter[] = ADAPTERSImpl;
  *  - `gateway`: the place of a key in the gateway's store. The worker calls the provider's own endpoint there, by the
  *    door the call goes by (`AiAsked.door`), naming the place, asks that no credit of the gateway's pay and that no content be logged.
  *  - `keyholder`: a connection. `fleet/keyholder` adds the token.
- *  - `program`: a sign-in in the provider's own program. `fleet/keyholder` runs that program and alone can reach it, so
- *    the call goes to the keyholder.
+ *  - `program`: a sign-in in the provider's own program, or a key that only starts it, which the keyholder keeps as it
+ *    keeps a sign-in. `fleet/keyholder` runs that program and alone can reach it, so the call goes to the keyholder.
  *  - `federated`: a binding of this worker's own deployment, which calls the provider itself.
  *  - `reference`: a store that adds the secret to the call: a binding of this worker's own deployment too, under the
  *    store's name, with the secret's name in it.
