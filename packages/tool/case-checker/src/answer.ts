@@ -9,6 +9,7 @@ import {
   type CaseFileEntry,
   CHECKS,
   type ChainFinding,
+  type CitedEdition,
   caseFilePath,
   chainFacts,
   checkCaseDocument,
@@ -146,6 +147,9 @@ function tellDocument(file: OpenCaseFile, files: Files, whose: Whose, tell: Tell
       if (by === "archive") tell({ unconfirmed: { code: "archive_not_visited", material, attestation } }, findings);
   }
   for (const { key, legs } of document.chain) tellLegs(document, key, legs, tell);
+  // canon:zx7qjw — A determination rests on published, held or accepted findings
+  for (const { determination, on } of determinedOnEditions(document))
+    tell({ unconfirmed: { code: "determined_edition_not_checked", determination, on } }, []);
 }
 
 function tellLegs(document: CaseDocument, finding: string, legs: ChainFinding["legs"], tell: Tell): void {
@@ -175,15 +179,27 @@ function tellLegs(document: CaseDocument, finding: string, legs: ChainFinding["l
   }
 }
 
-const restsOn = (chain: readonly ChainFinding[]): readonly RestsOnEdition[] =>
-  chain.flatMap(({ key: finding, legs }) =>
+const editionOf = ({ manifest, address, strength }: CitedEdition): CitedEdition => ({ manifest, address, strength });
+
+/** Each published edition a determination of the case rests on. */
+const determinedOnEditions = ({ determinations }: CaseDocument) =>
+  determinations.flatMap(({ rests }, determination) =>
+    rests.flatMap((one, on) =>
+      one.from === "this_case"
+        ? []
+        : [{ determination, on, edition: editionOf(one.from === "published" ? one.published : one.accepted) }],
+    ),
+  );
+
+const restsOn = (document: CaseDocument): readonly RestsOnEdition[] => [
+  ...document.chain.flatMap(({ key: finding, legs }) =>
     legs.flatMap((one, leg): RestsOnEdition[] => {
       if ("published" in one) return [{ finding, leg, target: one.target, edition: one.published }];
-      if (!("accepted" in one)) return [];
-      const { manifest, address, strength } = one.accepted;
-      return [{ finding, leg, target: one.target, edition: { manifest, address, strength } }];
+      return "accepted" in one ? [{ finding, leg, target: one.target, edition: editionOf(one.accepted) }] : [];
     }),
-  );
+  ),
+  ...determinedOnEditions(document),
+];
 
 // ---- the signatures ----
 
@@ -391,7 +407,7 @@ export async function answerOf(file: OpenCaseFile, { publishedKeys }: CheckOptio
       calculationOf(calculation, ofCalculation.get(calculation) ?? said(), ofCase),
     ),
     otherCopies: [...files].flatMap(([path, { otherCopies }]) => otherCopies.map((given) => ({ path, given }))),
-    restsOn: restsOn(document.chain),
+    restsOn: restsOn(document),
     notJudged: CHECKS.record,
   };
 }

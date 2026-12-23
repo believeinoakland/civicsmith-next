@@ -11,6 +11,7 @@ import {
   calculated,
   calculation,
   caseOf,
+  determined,
   finding,
   instant,
   MINUTES,
@@ -43,6 +44,8 @@ const PLACES = [
   "of",
   "line",
   "record",
+  "determination",
+  "manifest",
 ];
 const WORDS = new Proxy({} as CheckerWords, {
   get: (_, key) => `[${String(key)}${PLACES.map((name) => ` ${name}={${name}}`).join("")}]`,
@@ -101,6 +104,16 @@ test("a case that differs, or lacks something, ends 1 and says what and where; a
   assert.equal(differing.status, 1);
   assert.ok(differing.text.includes("lease: [differs.file_altered"));
   assert.ok(differing.text.includes("[supplied.matches_nothing file=x"));
+});
+
+// canon:zx7qjw — A determination rests on published, held or accepted findings
+test("an edition a determination rests on is told by its place and its manifest, and refuses nothing", async () => {
+  const judged = await pack(caseOf({ determinations: [determined] }));
+  const { status, text } = await run(["j.zip"], { "j.zip": judged.parts[0] as Uint8Array });
+  assert.equal(status, 0);
+  assert.match(text, /\[unconfirmed\.determined_edition_not_checked .* on=2 .* determination=1 /);
+  const { manifest } = determined.rests[1].published;
+  assert.match(text, new RegExp(`\\[rests_on\\.determined .* on=2 .* determination=1 manifest=${manifest}`));
 });
 
 test("a case with no finding never ends 0", async () => {

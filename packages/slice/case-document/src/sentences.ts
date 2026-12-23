@@ -2,7 +2,7 @@
 // record holds. It never says that a sentence is true, or that what it cites shows it.
 
 import { canonicalJson } from "@civicsmith/kernel-grammar";
-import type { Cite, Evidence, Sentence, SentenceEvidence, SentenceFault } from "../contract.ts";
+import type { Cite, Evidence, NormJudged, Sentence, SentenceEvidence, SentenceFault } from "../contract.ts";
 import { type Held, heldIn, namesHeld, notHeld, plain, statedIn } from "./stated.ts";
 
 // ---- what a sentence says of a claim ----
@@ -120,6 +120,55 @@ function denies({ text, stems, places, denied }: Said, claim: Claim): boolean {
   return DENIED_BEFORE.test(text.slice(clause, from)) || DENIED_AFTER.test(text.slice(to));
 }
 
+// ---- what a sentence says a determination found ----
+
+const FOUND = `(?:is|are|was|were|been|found|judged|held|ruled|determined)(?: to (?:be|have been))?(?: \\p{L}+ly)*`;
+const FELL_SHORT = new RegExp(
+  `(?<!\\p{L})(?:${FOUND} (?:non[- ]?compliant|not(?: \\p{L}+ly)* (?:compliant|in compliance)|out of compliance)|(?:did|does|has|had|have) not(?: \\p{L}+ly)* (?:comply|complied)|never complied|failed to comply)(?!\\p{L})`,
+  "gu",
+);
+const COMPLIED = new RegExp(`(?<!\\p{L})(?:${FOUND} (?:compliant|in compliance)|complied)(?!\\p{L})`, "gu");
+// Words by which a sentence says it of another time, as open, or as somebody else's word, and not as what was found.
+const NOT_AS_FOUND_BEFORE =
+  /\b(?:whether|if|unless|until|unclear|undetermined|not true|untrue|false|incorrect|wrong|mistaken|den(?:y|ies|ied)|never|(?:would|could|should|might|may|must) have|had|says?|said|claim(?:s|ed)?|argue[sd]?|state[sd]?|assert(?:s|ed)?|believe[sd]?|insist(?:s|ed)?|maintain(?:s|ed)?|require[sd]?|ask(?:s|ed)?|since|later|now|next|not (?:say|find|found|determined?|concluded?|hold|held|judged?|ruled?|show|shown|establish|established|mean))\b/;
+const NOT_AS_FOUND_AFTER =
+  /^\s*(?:(?:is|was) (?:not|untrue|false|unclear|wrong)|since|later|afterwards?|next|the next)\b/;
+
+type Outcome = NormJudged["outcome"];
+
+/** Whether a text says of an act that it complied, or that it did not, as what was found of it. Another way of saying
+ *  it is not told. */
+function outcomesIn(own: string): ReadonlySet<Outcome> {
+  const text = plain(own).toLowerCase().replace(/n't\b/g, " not");
+  const found = new Set<Outcome>();
+  if (text.trimEnd().endsWith("?")) return found;
+  const find = (said: string, form: RegExp, outcome: Outcome): void => {
+    for (const { 0: words, index } of said.matchAll(form))
+      if (!NOT_AS_FOUND_BEFORE.test(said.slice(0, index)) && !NOT_AS_FOUND_AFTER.test(said.slice(index + words.length)))
+        found.add(outcome);
+  };
+  find(text, FELL_SHORT, "noncompliant");
+  // `has not complied` says `complied` too.
+  find(text.replace(FELL_SHORT, " , "), COMPLIED, "compliant");
+  return found;
+}
+
+/** Of what a sentence cites, each determination that it says found what none of them found, by its place. Where
+ *  anything else it cites says so, it may be of that. */
+// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+function misstated(own: string, cited: readonly Evidence[]): readonly number[] {
+  const found = new Set(cited.flatMap(({ determined }) => determined ?? []));
+  if (found.size === 0) return [];
+  const beside = cited.filter(({ determined }) => determined === undefined).flatMap(({ texts }) => texts);
+  const wrong = [...outcomesIn(own)].filter(
+    (outcome) => !found.has(outcome) && !beside.some((text) => text === outcome || outcomesIn(text).has(outcome)),
+  );
+  return wrong.length === 0
+    ? []
+    : [...cited.entries()].flatMap(([place, { determined }]) => (determined === undefined ? [] : [place]));
+}
+
 // ---- how a sentence reads what it cites ----
 
 const anyOf = (list: string): RegExp => new RegExp(`(?<!\\p{L})(?:${list})(?!\\p{L})`, "iu");
@@ -143,7 +192,12 @@ const ownIn = (own: string): Own => ({
 });
 
 /** A cite made ready for every sentence that has it. */
-type Reading = { readonly held: Held; readonly role: Evidence["role"]; readonly claim: Claim | "not_adopted" | null };
+type Reading = {
+  readonly evidence: Evidence;
+  readonly held: Held;
+  readonly role: Evidence["role"];
+  readonly claim: Claim | "not_adopted" | null;
+};
 
 /** Whether a sentence says other than what it cites holds. */
 // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
@@ -171,6 +225,7 @@ function reader(evidence: SentenceEvidence): (cite: Cite) => Reading | null {
       if (found === null) return null;
       const { texts, claim, role } = found;
       return {
+        evidence: found,
         held: once(helds, texts, () => heldIn(texts)),
         role,
         claim:
@@ -196,6 +251,7 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
     const own = ownIn(stated.own);
     const faults: SentenceFault[] = [];
     const held: Held[] = [];
+    const cited: Evidence[] = [];
     for (const cite of sentence.cites) {
       const found = reading(cite);
       if (found === null) {
@@ -203,10 +259,13 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
         continue;
       }
       held.push(found.held);
+      cited.push(found.evidence);
       if (contradicts(own, found)) faults.push(fault("sentence_contradicted", cite, null));
     }
     // What a cite that names nothing would have held is not known, so nothing is said to be missing from it.
     if (held.length === sentence.cites.length) {
+      for (const at of misstated(stated.own, cited))
+        faults.push(fault("sentence_contradicted", sentence.cites[at] ?? null, null));
       const missing = notHeld(stated, held, names);
       if (missing !== null) faults.push(fault("sentence_fact_not_cited", null, missing));
     }

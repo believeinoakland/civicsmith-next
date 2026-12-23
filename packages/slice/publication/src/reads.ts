@@ -5,6 +5,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CaseMoment, FindingRole } from "@civicsmith/slice-case-document";
 import type * as Contract from "../contract.ts";
 import type {
+  DeletionGround,
   EditionRef,
   FindingPublished,
   LinkToDeleted,
@@ -19,13 +20,24 @@ import type {
 } from "../contract.ts";
 import { deletedBy } from "./deletion.ts";
 import * as judge from "./judge.ts";
-import { Kernel, text, textOrNull, whole } from "./kernel.ts";
+import { Kernel, keyAsActor, text, textOrNull, whole } from "./kernel.ts";
 import * as orders from "./orders.ts";
 import { type Standing, standingOf, wholeWithheldBy, withheldAt, withheldFrom } from "./orders.ts";
 import { accept, refuse } from "./outcome.ts";
 import { replacedAt, stringsOf } from "./paths.ts";
 import { type Place, page } from "./positions.ts";
-import { EDITIONS, FINDINGS, KEYS, LINKS, MOVES, NAMINGS, RESTS, SIGNATURES, STAMPS } from "./tables.ts";
+import {
+  EDITIONS,
+  FINDINGS,
+  KEYS,
+  LINKS,
+  MOVES,
+  NAMINGS,
+  REMOVED_UNDER_HOLD,
+  RESTS,
+  SIGNATURES,
+  STAMPS,
+} from "./tables.ts";
 import { factsOf, textOf } from "./texts.ts";
 
 const editionRow = (kernel: Kernel, { case: of, edition }: EditionRef): Row | null =>
@@ -363,4 +375,29 @@ export const movesAfter: typeof Contract.movesAfter = (publication, after, limit
     })),
   );
   return { items, next: last };
+};
+
+// ---- what went under a hold ----
+
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const publishedRemovedUnderHold: typeof Contract.publishedRemovedUnderHold = (publication, after, limit) => {
+  const kernel = Kernel.of(publication);
+  const { items, last } = page({ of: "publishedRemovedUnderHold" }, after, limit, (from, most) =>
+    kernel
+      .rows(
+        sql`SELECT * FROM ${REMOVED_UNDER_HOLD} WHERE write_order > ${startOf(from)} ORDER BY write_order LIMIT ${most}`,
+      )
+      .map((row) => ({
+        place: whole(row, "write_order"),
+        item: {
+          edition: refOf(row),
+          project: text(row, "project") as Id<string>,
+          ground: text(row, "ground") as DeletionGround["is"],
+          by: keyAsActor(text(row, "signing_key")),
+          at: text(row, "at") as Instant,
+          hold: text(row, "hold") as "in_place" | "unknown",
+        },
+      })),
+  );
+  return { removed: items, next: last };
 };
