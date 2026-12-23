@@ -306,6 +306,12 @@
     },
     {
       "path": "packages/edge/words/test"
+    },
+    {
+      "path": "packages/ui/assets/test"
+    },
+    {
+      "path": "packages/ui/shell/test"
     }
   ]
 }

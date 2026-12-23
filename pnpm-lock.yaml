@@ -5409,6 +5409,15 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/ui/assets:
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   tools/workers-test:
     dependencies:
       esbuild:
