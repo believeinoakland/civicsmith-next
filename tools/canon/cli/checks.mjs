@@ -1,0 +1,126 @@
+// What `canon tiers`, `canon coverage`, `canon outline`, `canon notices --below` and `canon package-keys --check` work
+// out, apart from the canon's answers and the printing, which canon.mjs does.
+import { contractOutline, extract, packageDir } from "./extract.mjs";
+
+// ---------- the packages of the checkout and what each depends on ----------
+
+// Each package folder with the folders of the packages its package.json names: `uses` to run, `tests` for its tests alone.
+export function dependencies(source) {
+  const manifests = new Map();
+  for (const f of source.list("packages")) if (/^packages\/[^/]+\/[^/]+\/package\.json$/.test(f)) manifests.set(packageDir(f), JSON.parse(source.read(f)));
+  const folder = new Map([...manifests].map(([dir, m]) => [m.name, dir]));
+  const dirs = (names) => Object.keys(names ?? {}).flatMap((n) => folder.get(n) ?? []);
+  return new Map([...manifests].map(([dir, m]) => [dir, { uses: dirs({ ...m.dependencies, ...m.peerDependencies }), tests: dirs(m.devDependencies) }]));
+}
+
+// The packages below the given ones, directly or not, and the given ones themselves, as folders.
+export function atOrBelow(deps, dirs) {
+  const seen = new Set(), next = [...dirs];
+  while (next.length) {
+    const d = next.pop();
+    if (seen.has(d)) continue;
+    seen.add(d);
+    next.push(...(deps.get(d)?.uses ?? []));
+  }
+  return [...seen].sort();
+}
+
+// ---------- canon tiers ----------
+
+// canon:r5xmbv — Five tiers, and a package imports only from tiers below its own
+export const TIERS = ["foundations", "kernel", "substrate", "slices", "edges"];
+
+// Each dependency on a higher tier. `tierOf` gives a folder's tier; `unknown` holds the folders whose tier the canon doesn't give.
+export function upward(deps, tierOf) {
+  const up = [], unknown = new Set();
+  let count = 0;
+  const rank = (d) => { const r = TIERS.indexOf(tierOf(d)); if (r < 0) unknown.add(d); return r; };
+  for (const [from, { uses, tests }] of deps) {
+    for (const to of new Set([...uses, ...tests])) {
+      count++;
+      const a = rank(from), b = rank(to);
+      if (a >= 0 && b > a) up.push({ from, to, tiers: [TIERS[a], TIERS[b]], testsOnly: !uses.includes(to) });
+    }
+  }
+  return { up, unknown: [...unknown].sort(), count };
+}
+
+// ---------- canon coverage ----------
+
+// The kinds of entry that say what the product does or shows. The rest name, group or explain (a convention defines a
+// word, a journey or a use case is met through its screens and rules, a platform fact is only relied on), and an entry
+// still open has decided nothing to build.
+const BUILDS = new Set(["requirement", "rule", "design", "experience", "screen", "wizard"]);
+export const asksOfCode = (e) => BUILDS.has(e.kind) && e.standing !== "open";
+
+// The entries a package owes: what it implements and everything below that, once each, groups left out.
+export function owed(implemented, tree) {
+  const below = new Map();
+  for (const e of tree) { if (!below.has(e.parent)) below.set(e.parent, []); below.get(e.parent).push(e); }
+  const byKey = new Map(tree.map((e) => [e.key, e])), out = new Map();
+  const add = (e) => {
+    if (!e || out.has(e.key)) return;
+    out.set(e.key, e);
+    for (const c of below.get(e.key) ?? []) add(c);
+  };
+  for (const k of implemented) add(byKey.get(k));
+  return [...out.values()].filter((e) => e.kind !== "group" && e.kind !== "package");
+}
+
+const isTest = (path) => /^packages\/[^/]+\/[^/]+\/test\//.test(path);
+
+// For each entry owed: whether the package's code cites it, and whether a test does, itself or a group it is under. A
+// citation in CLAUDE.md is the canon's own list and proves nothing built.
+export function coverage(entries, tree, citations) {
+  const byKey = new Map(tree.map((e) => [e.key, e])), code = new Set(), test = new Set();
+  for (const c of citations) if (c.declaration !== "package") (isTest(c.path) ? test : code).add(c.key);
+  const cited = (keys, e) => { for (let k = e.key; k; k = byKey.get(k)?.parent) if (keys.has(k)) return true; return false; };
+  const out = { both: [], code: [], test: [], neither: [], asksNothing: [] };
+  for (const e of entries) {
+    if (!asksOfCode(e)) { out.asksNothing.push(e); continue; }
+    const inCode = cited(code, e), inTest = cited(test, e);
+    out[inCode ? (inTest ? "both" : "code") : inTest ? "test" : "neither"].push(e);
+  }
+  return out;
+}
+
+// The citations of one package of the checkout, by its folder.
+export const citationsOf = (source, dir) => extract(source, () => dir, [dir]).citations;
+
+// ---------- canon outline ----------
+
+export const outline = (source, dir) => contractOutline(source.read(`${dir}/contract.ts`), `${dir}/contract.ts`);
+
+// ---------- canon notices --below ----------
+
+// Whether a notice asks something of the code. One whose entry changed only in its title, its reason or its place asks
+// nothing; every other does, a contract's doc comment included, since that is where the contract's promise stands.
+export function noticeAsks(n) {
+  if (n.kind !== "requirement" || !n.diff?.before || !n.diff.after) return true;
+  const differs = (fields) => fields.some((f) => String(n.diff.before[f] ?? "") !== String(n.diff.after[f] ?? ""));
+  return differs(["body", "standing", "kind", "status"]) || !differs(["title", "why", "parent", "pos"]);
+}
+
+// The notices that stand in the way of a unit that began at `began`, and those that came after it began, which don't:
+// work begun later would otherwise hold a finished unit for ever. They stand in the way of the next one.
+export function standing(notices, began) {
+  const asking = notices.filter(noticeAsks), start = Date.parse(began);
+  return {
+    inTheWay: asking.filter((n) => Date.parse(n.at) <= start),
+    later: asking.filter((n) => Date.parse(n.at) > start),
+    askNothing: notices.length - asking.length,
+  };
+}
+
+// ---------- the key list of a package's CLAUDE.md ----------
+
+const KEYS = /(<!-- canon:keys -->\n)[\s\S]*?(<!-- \/canon:keys -->)/;
+
+// CLAUDE.md with the list between its markers made anew: the package's own entry and what it implements, each with its
+// title in the one citation form. Null where the markers are missing.
+// canon:s6cae3 — Entries that govern a whole package are cited once, in its `CLAUDE.md`
+export function withKeys(text, pkg, implemented) {
+  if (!KEYS.test(text)) return null;
+  const cite = (e) => `// canon:${e.key} — ${e.title}`;
+  return text.replace(KEYS, (_, open, close) => `${open}\`\`\`\n${cite(pkg)}\n${implemented.map(cite).join("\n")}\n\`\`\`\n${close}`);
+}
