@@ -55,9 +55,8 @@ None is Bob's, and none was raised. On items 399 and 400: nothing here is taken 
 - **`slice/understanding`:** reads `importChangesAfter`; tells of a flag only those who may see it.
 - **`slice/case-preparation`:** awaits `acceptedWork`; prints a lens statement's subject by its name, since another team's copy matches it so; fills `shownTheirs` and `unconfirmed` from `shown` and `caveats`.
 - **`slice/determinations`:** awaits `acceptedWork`.
-- **`slice/export`, `slice/restore`:** carry and put back files of the kind `imported`.
 - **`kernel/record`:** `dependentsOf` for a registered row's id would let `acceptedWork` answer at once.
-- **`edge/words`:** every code of the contract. **The screens:** that a case's documents, once filed, are shown to all and can't be limited while an edition rests on them.
+- **The screens:** that a case's documents, once filed, are shown to all and can't be limited while an edition rests on them.
 
 ## Fixes
 
@@ -112,4 +111,27 @@ Also mended: a file that came altered in an archive, and was then asked for by i
 
 **Questions:** none for Bob.
 
-**Owed by others, beside the list above:** the composition root gives no `joined`; `slice/case-preparation` discloses the new caveat, and that a publisher's identity or stake was expunged; `edge/words` has `unverified` and the caveat's code.
+**Owed by others, beside the list above:** the composition root gives no `joined`; `slice/case-preparation` discloses the new caveat, and that a publisher's identity or stake was expunged.
+
+## Landing
+
+23 December 2026. `main` merged in without a conflict; no package was changed on both sides. The whole tree type-checks.
+
+**The words are in `packages/edge/words`,** which `main` had gained meanwhile and which holds every package with code to have them: 24 acts, 6 kinds of item, every refusal, and the codes of the answers, in 12 vocabularies. That package's tests ran, since it was changed; this one's did not run again, since nothing of it changed. Expunging an imported case is the one act with a protected warning. Two refusals mean something else here than elsewhere and have words of their own (`not_accepted`, `nothing_there`). No sentence has been read by Bob.
+
+**Already met:** `slice/export` and `slice/restore` carry and put back the files of the kind `imported`.
+
+**What was read again for Bob:** the ten decisions above and the four after the check. Each is a mechanism or a reading of the canon that a member can undo or go around, so none was raised.
+
+### What `slice/understanding` can now rely on
+
+- `importChangesAfter` gives, in order and in the commit each tells of: a publisher's move, or one taken back; a changed result or gap; an acceptance given, withdrawn, suspended, resumed or kept; a flag raised or cleared; an edition expunged. `edition` is the id a leg names, and `findings` those concerned, or `null` for all.
+- It applies no sight. A flag is told only to those who may see it; ask `acceptedWork` or `importedFindings` in the reader's own context, never the feed.
+- The record's cascade is set off here, by the cause `upstream_retraction`, for a publisher's new edition, withdrawal or deletion alone. An acceptance withdrawn or suspended, a gap found and an expunging set off none: this feed alone tells of them.
+- Inquiry's reader of accepted findings is filled at the start: in force only while an acceptance of that very edition is, neither suspended nor its edition expunged.
+- The member who accepted is told here (`ACCEPTANCE_RAISED`), and those who watch a docket (`DOCKET_ENTRY`, `DOCKET_UNREAD`). Those whose own work rests on it are understanding's to tell.
+- A new edition announced by the publisher that nothing verifies here moves nothing, and is said (`unverified`).
+
+### For harvest map §6
+
+> **Taking in another team's case, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243, on item 358; `../../engineering/slices/port/s-import-port.md`). (a) *What was expunged comes back only when a member gives the file itself, for the edition that lacks it;* an archive that carries it is not fetched. *Tradeoff:* one more step after a mistake, and more requests for a large part. (b) *Keys read at an address a member gave are never replaced by those at the address the case gives,* and a check whose keys can't be read goes by those read before, saying when. *Tradeoff:* a team that moved, or a key revoked since, is seen late. (c) *A source that gives no answer is asked four times over some 70 minutes;* then its files are taken as not to be had, and the edition says what it lacks. *Tradeoff:* a longer outage costs the member a second act. (d) *A docket is read from its first entry each time,* which alone shows one gone or altered. *Tradeoff:* a request more each day for each hundred entries. (e) *Read by the session, from `9vk4q9`:* expunging an acceptance's words takes them from every finding that act accepted. *Tradeoff:* one finding's can't go alone. (f) *Read by the session, from `e7763z`:* an edition its publisher lists and nothing verifies is said, and moves nothing. *Tradeoff:* a real one may wait for its entry.
