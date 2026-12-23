@@ -3104,7 +3104,8 @@ export const registerFileUse: (capturing: Capturing, reader: UseReader) => Outco
 /** One arrival of a document, whether it brought the document in or was a second sighting of it: when; the member who
  *  brought it or whom the fetch presented as, `null` where no member stood behind it; how it came, `cited` being a
  *  source with no bytes, and `with_page`, `unpacked` and `redacted` one made from the document that `from` names, the
- *  page, the archive or the original, `null` for the rest; and whether it came signed in, `null` where that cannot be
+ *  page, the archive or the original, as is a `register_part` where the record holds the register's file it was kept
+ *  from as a document; `null` for the rest; and whether it came signed in, `null` where that cannot be
  *  told. */
 // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
 // canon:d5fzkw — Source and disclosure

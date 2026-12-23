@@ -27,7 +27,7 @@ export const HUB_BOUND = 1000;
 
 /** A relationship of entities' holds at all times: a declared relation stands until withdrawn and a resolution says
  *  what a document's reference names, so neither has a period. Each is answered timeless, its validity stating no
- *  bound, holding at any moment asked and never marked undetermined (harvest map §6 item 286). */
+ *  bound, holding at any moment asked and never marked undetermined. */
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
 const TIMELESS: Validity = { valid: { from: null, to: null } };

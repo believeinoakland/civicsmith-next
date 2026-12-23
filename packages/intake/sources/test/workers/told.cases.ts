@@ -1,6 +1,7 @@
 // What is told of who gave a document: what a member states, what a case may say, and what holds one.
 import assert from "node:assert/strict";
-import { arrivalsOf, expungeDocument } from "@civicsmith/intake-capture";
+import { admitRegisterPart, arrivalsOf, expungeDocument } from "@civicsmith/intake-capture";
+import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   attributionOf,
@@ -151,6 +152,44 @@ export const Cases = casesObject({
     // It is judged on everything held, whoever asks.
     assert.equal((await w.attribution(copy, "public", "cy")).rests, "withheld");
     assert.equal(value(restsOf(w.sources, await w.as("cy"), id(copy), "public")), "withheld");
+  },
+
+  // canon:nwmb6j — Off-the-record material's grade reflects an unnamed source and its attestations, and never equals a named source's
+  "the rows kept of a register's file stand on whoever gave that file": async (state, env) => {
+    const w = await world(state, env);
+    const file = await w.bring("ann", "phone,name\n5,Roe\n");
+    const one = await w.given("ann", file, "someone_new");
+    async function* rows() {
+      yield new TextEncoder().encode("name\nRoe\n");
+    }
+    const ann = await w.as("ann");
+    const kept = value(
+      await admitRegisterPart(
+        w.capturing,
+        ann,
+        {
+          route: "register_part",
+          locator: { locator: "address", address: `${PAGE}/register.csv` },
+          fetch: null,
+          servedBy: null,
+          fromDocument: id(file),
+          file: sha256("phone,name\n5,Roe\n"),
+          fileOf: "file",
+          inside: null,
+          fileAt: at(w.clock.now()) as Instant,
+          dropped: ["phone"],
+        },
+        rows(),
+        "Part 1.csv",
+        ann.caller,
+      ),
+    );
+    const { arrivals } = await w.sourcesOf("bo", kept.document);
+    assert.deepEqual(
+      arrivals.map((each) => each.source),
+      [one],
+    );
+    assert.deepEqual(await stands(w, kept.document), ["withheld", 1, "day_end"]);
   },
 
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal

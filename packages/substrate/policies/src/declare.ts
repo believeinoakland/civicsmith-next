@@ -138,7 +138,7 @@ export const parseRecordOverride = parser<Args<typeof C.recordOverride>>({
 });
 export const recordOverride: typeof C.recordOverride = authoredOp("record_policy_override", parseRecordOverride);
 
-/** A release is never undone, so it publishes that. */
+/** No act takes a release back, so it publishes that it is never undone. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const parseReleasePolicy = parser<Args<typeof C.releasePolicy>>({ policy: "text", reason: "text" });
 export const releasePolicy: typeof C.releasePolicy = authoredOp("release_policy", parseReleasePolicy, {

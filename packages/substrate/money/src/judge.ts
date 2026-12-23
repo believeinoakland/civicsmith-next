@@ -178,7 +178,7 @@ function readParty(state: MoneyState, ctx: CallContext, value: unknown): Judging
   }
   // A party written as its identifier alone is that number, however like a telephone number it reads; and an
   // organization's number and address are nobody's own.
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
   if (asWritten !== null && asWritten !== identifier?.value && !isOrganization) {
     const [contact] = contactFinder(state.jurisdiction().view).in(asWritten);
     if (contact !== undefined) return refuse(`${contact.is}_in_text` as const);

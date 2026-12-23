@@ -256,7 +256,7 @@ function moneyInput(state: AnalysisState, ctx: CallContext, ids: readonly MoneyF
     else facts.push(read.value);
   }
   const side = (party: MoneyFact["payer"], what: "entity" | "fund") => (party.stated ? (party[what] ?? "") : "");
-  // A period undetermined (item 296) is empty, never placed by its label.
+  // A period undetermined is empty, never placed by its label.
   const period = (fact: MoneyFact) => fact.period.period?.value ?? "";
   const rows = facts.map((fact) => ({
     fact: fact.id,

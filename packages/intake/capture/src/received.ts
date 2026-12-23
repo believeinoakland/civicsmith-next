@@ -329,6 +329,7 @@ export async function admitRegisterPart(
     route: "register_part",
     came: "register_part",
     parent: null,
+    keptFrom: fromDocument as InformationId | null,
     signedIn: fetch === null ? null : fetch.signedInAs !== null,
     place: null,
     unprotected: source?.unprotected ?? false,

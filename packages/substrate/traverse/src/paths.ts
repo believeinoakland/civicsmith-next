@@ -40,7 +40,7 @@ function presented(item: Relationship, kind: KindEntry, forward: boolean): Prese
 }
 
 /** One relationship as a hop leaving `node`, with when it holds from: always, where its owner answers it timeless,
- *  whatever its validity, which then states no bound (harvest map §6 item 286). */
+ *  whatever its validity, which then states no bound. */
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
 // canon:tmvq8b — Every hop is cited and graded, and the weakest hop governs the path
 export function stepOf(item: Relationship, node: Id<string>, kind: KindEntry): Step {
