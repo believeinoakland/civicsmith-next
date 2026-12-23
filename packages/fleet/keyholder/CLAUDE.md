@@ -1,6 +1,6 @@
 # `fleet/keyholder`
 
-The contract is `contract.ts`; it is this package's only export: the provider rows, the doors where a key is taken, the client the main program calls, and what an installation sets. This is the keyholder: the one program, in the team's own account, that can open an AI account's token. It also passes a pasted API key from the browser to the gateway's store, and holds the key of one test of an AI for as long as that test runs. Where a provider has a program of its own, the keyholder starts and runs it for each member's sign-in, by the code of `fleet/provider-programs`, which it bundles; it keeps that program's sign-in and is its one way out. It holds no record and writes nothing to it (canon `qjapzr`).
+The contract is `contract.ts`; it is this package's only export: the provider rows, the doors where a key is taken, the client the main program calls, and what an installation sets. This is the keyholder: the one program, in the team's own account, that can open an AI account's token, or the key of a service that searches the web for the team. It also passes a pasted API key from the browser to the gateway's store, and holds the key of one test of an AI for as long as that test runs. Where a provider has a program of its own, the keyholder starts and runs it for each member's sign-in, by the code of `fleet/provider-programs`, which it bundles; it keeps that program's sign-in and is its one way out. It holds no record and writes nothing to it (canon `qjapzr`).
 
 ## Keys this package implements
 

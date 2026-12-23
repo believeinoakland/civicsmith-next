@@ -103,7 +103,7 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | `slice/assistant` (contract) | Say `present` at each step; pass on `Chosen.door`; the run's keeper puts the opening into `request_capture` itself | ai-accounts2, fetch-browser | its code | **yes**, in its contract (`attendRun`, `s-ai-accounts3`) |
 | The composition root | Bind `AI_PROGRAM_LOAN_PURPOSE` beside `AI_PROGRAM_SIGN_IN_PURPOSE` | s-ai-accounts3 | lending an account whose key is in a provider's program | no |
 | `slice/assistant`, `fleet/agent` (contracts) | Which engine searches, an AI's own search, and addresses from held documents (items 373, 374, 382) | notes | its code | **yes** (`s-assistant-search`, `s-search`) |
-| `fleet/keyholder` | A provider row for Brave's search, as `s-search-port.md` gives it; `providers` and the package's words then speak of a service that is no AI | search | an engine reached by a key | no |
+| `fleet/keyholder` | A provider row for Brave's search, as `s-search-port.md` gives it; `providers` and the package's words then speak of a service that is no AI | search | an engine reached by a key | **yes** (`s-search`) |
 | `slice/ai-accounts` | A use for runs that recording a reply starts, off until the account's owner switches it on (`AccountUses`, `UseAsked.use`) | search, plans | `slice/assistant`'s `replyRuns` | no |
 | The installation | A gateway of its own for searches, set as `slice/web-search`'s `SEARCH_GATEWAY`; its name given to `startWebSearch` with the AI binding | search | a search by Exa that leaves no words in Cloudflare's log | no |
 | `slice/find` | A read of which things a call may still see | `s-runs-standing` | standing questions' news | no: contract alone |

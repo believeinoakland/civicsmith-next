@@ -31,6 +31,24 @@ export const Cases = casesObject({
     assert.deepEqual([world.seen.at(-1)?.method, world.seen.at(-1)?.url], ["GET", "https://api.openai.com/v1/models"]);
   },
 
+  // canon:rkzt3a — `fleet/keyholder`: the one program that can open an AI account's token
+  "a search goes to the engine with the team's key in the engine's own header, and its limits are given on": async (
+    state,
+  ) => {
+    const world = await worldOf(state);
+    const held = await world.enter("brave_entered_key", "brave-search");
+    assert.deepEqual([held.provider, held.way], ["brave-search", "entered"]);
+    const headers = { "content-type": "application/json", "x-ratelimit-reset": "1, 86400", "x-other": "1" };
+    world.next(() => new Response("{}", { headers }));
+    const answer = await world.ask("web-search", JSON.stringify({ q: "oakland budget" }));
+    assert.ok(answer.ok);
+    assert.deepEqual(answer.headers, { "content-type": "application/json", "x-ratelimit-reset": "1, 86400" });
+    const asked = world.seen.at(-1);
+    assert.deepEqual([asked?.method, asked?.url], ["POST", "https://api.search.brave.com/res/v1/web/search"]);
+    assert.equal(asked?.headers.get("x-subscription-token"), "brave_entered_key");
+    assert.equal(asked?.headers.get("authorization"), null);
+  },
+
   "an answer is streamed as it comes, its named headers alone given on": async (state) => {
     const world = await worldOf(state, CLIENT);
     await world.signIn(CHATGPT);

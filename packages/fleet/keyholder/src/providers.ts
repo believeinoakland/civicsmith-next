@@ -139,4 +139,16 @@ const huggingface: ProviderRow = {
   },
 };
 
-export const providers: readonly ProviderRow[] = deepFreeze([chatgpt, openrouter, huggingface]);
+// https://api-dashboard.search.brave.com/api-reference/web/search/post and
+// https://api-dashboard.search.brave.com/documentation/guides/rate-limiting. It searches the web and has no AI here; it
+// says when a limit ends by a header of its own.
+const braveSearch: ProviderRow = {
+  id: "brave-search" as ProviderId,
+  ways: ["entered"],
+  credential: { header: "x-subscription-token", prefix: "" },
+  routes: [route("web-search", "POST", "https://api.search.brave.com/res/v1/web/search")],
+  answerHeaders: ["content-type", "x-ratelimit-reset"],
+  signIn: null,
+};
+
+export const providers: readonly ProviderRow[] = deepFreeze([chatgpt, openrouter, huggingface, braveSearch]);

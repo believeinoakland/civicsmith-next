@@ -1,6 +1,6 @@
 # The engines that search the web, their settings, and the assistant's contract by items 382 and 383: report
 
-23 December 2026, branch `claude/s-search`. All three parts are done, but for one row in `fleet/keyholder` without which Brave can't be set up (below). `slice/assistant` and `fleet/agent` still have no code, so no search runs end to end yet. No live call was made.
+23 December 2026, branch `claude/s-search`. All three parts are done, and Brave's row in `fleet/keyholder` was added at the landing (last section). `slice/assistant` and `fleet/agent` still have no code, so no search runs end to end yet. No live call was made.
 
 ## First: Cloudflare's log of searches
 **The logging of what is sent and returned can't be turned off for one `websearch()` call.** The method takes a gateway, the words, an engine, a number of results and a key's alias, and nothing on logging (Cloudflare's page and its published types agree). **It can be turned off on the gateway the search passes** (`collect_logs: false`). A search paid by credit is still logged then: "The log entry includes metadata and billing details, but not the request and response bodies" (`developers.cloudflare.com/ai-gateway/observability/logging/`). So searches get a gateway of their own, set as `SEARCH_GATEWAY` says. *Two limits:* our code can't read the setting back, so whoever installs a copy must set it; and nobody has yet looked at such a log to confirm it.
@@ -31,7 +31,7 @@ A new package, `slice/web-search` (canon `rygkds`, fold `csjz60qxa`, `fold-web-s
 - **Left to `claude/s-ai-accounts3`:** `n7zs5pg99`, `n4y4t14gh`. Closing the others is for the merge.
 
 ## Owed by others (in `OWED.md`)
-- **`fleet/keyholder`:** a row for Brave. Until then the settings show it as `not_set_up`. The row: `id` `brave-search`; `ways` `["entered"]`; credential header `x-subscription-token`, no prefix; one route, `web-search`, `POST https://api.search.brave.com/res/v1/web/search`; answer headers `content-type`, `x-ratelimit-reset`; `signIn` `null`. Its contract and `rkzt3a` speak of AI accounts alone, so their words need a line.
+- **`fleet/keyholder`:** a row for Brave, **done at the landing**. The row: `id` `brave-search`; `ways` `["entered"]`; credential header `x-subscription-token`, no prefix; one route, `web-search`, `POST https://api.search.brave.com/res/v1/web/search`; answer headers `content-type`, `x-ratelimit-reset`; `signIn` `null`. Its contract and `rkzt3a` now name it.
 - **`slice/ai-accounts`:** a use the account's owner switches on for runs that a reply starts.
 - **The installation:** the gateway above, and its name given to `startWebSearch`.
 - **`slice/looks`, and it blocks every search of the assistant's:** a look that a run searched the open web, whose subject has no words (its notice `n9aedn38v`, on `arfq6z`), with no two such looks at one subject.
@@ -52,10 +52,10 @@ A new package, `slice/web-search` (canon `rygkds`, fold `csjz60qxa`, `fold-web-s
 - "Queries never shared or trained on" (Brave) is from the survey of 22 December; the other quotations were read again on 23 December.
 
 ## Questions
-One possible, below under Fixes (V9). Otherwise none for Bob: `qy34gepym` is answered (item 383).
+One, on V9 (below under Fixes), raised as `q7sc8b04e` on `e0k0v5`. Otherwise none for Bob: `qy34gepym` is answered (item 383).
 
 ## Fixes, after the blind verification (`s-search-verify.md`)
-14 fixed, 0 rejected, 2 handed over (V9, V13).
+14 fixed, 0 rejected, 2 handed over (V9, now with Bob; V13, folded at the landing).
 
 - **V1, fixed.** 403 with "Insufficient balance" is told as no credit; every other 403 stays a matter of set-up.
 - **V2, fixed.** Each giving of a key has a number, kept with the key in use. What an engine says is kept only if the key asked with is still the one in use.
@@ -65,11 +65,11 @@ One possible, below under Fixes (V9). Otherwise none for Bob: `qy34gepym` is ans
 - **V6, fixed.** A removal erases here only what was begun when it was asked; a key begun since keeps its row.
 - **V7, fixed.** Nothing is sent once the term is over.
 - **V8, fixed.** A question mark, or a full stop of a script that ends no abbreviation with one, is refused anywhere in the words. `searchWords` now takes what the member wrote and refuses their own sentence, and the assistant's contract says that `searchWeb` gives it that. The refusal is `words_not_keywords`, which `searchWeb` already declared.
-- **V9, not fixed: possibly Bob's** (below).
+- **V9, not fixed: Bob's,** `q7sc8b04e` (below).
 - **V10, fixed.** Only the refusal an account's first request meets is asked again.
 - **V11, fixed.** A new standing, `set_up_refused`. Such an engine isn't offered in place of another, but can still be chosen: it may have been mended in Cloudflare without our hearing, and only asking tells.
 - **V12, fixed.** Code 2044 is told as `engine_unready`.
-- **V13, real, and the canon's to change.** The code stands. The change to `y830vm` is written and not folded: `docs/canon-index/population/rulings/fold-web-search-key.json`. If `y830vm` changes first, its text must be taken anew.
+- **V13, real, and the canon's to change.** The code stands. The change to `y830vm` is folded (`cgctqp8qm`, `docs/canon-index/population/rulings/fold-web-search-key.json`).
 - **V14, fixed.** Addresses are judged by `intake/fetch`'s `readPublicAddress`, so what is kept is what could be fetched.
 - **V15, fixed.** A case for each promise listed.
 - **V16, fixed.** The comments are wrapped at 120.
@@ -88,9 +88,20 @@ One possible, below under Fixes (V9). Otherwise none for Bob: `qy34gepym` is ans
 - *A member's own words are refused as a whole sentence of 4 words or more, or as any 6 words together.* So a short name they typed can be searched for. *Against:* a longer name typed alone must be searched with another word beside it, and a question the AI rewords passes, unless it has a question mark.
 - *An engine that isn't set up can be chosen after it once said so.* *Against:* the choice may fail at the next search, which then says why.
 
-**Possible question for Bob (V9), on `e0k0v5`:** may the assistant search the web with words it took from confidential material? A run that read a confidential document or a project limited to some members may put a name from it into a search. The engine sees it; Exa keeps it for good and trains on it. `rf0e22` bars visiting an address that only a confidential document holds, for a like reason, but no entry speaks of a search's words. Code can't tell reliably where a word came from, so the choices are:
+**Question for Bob (V9), raised as `q7sc8b04e` on `e0k0v5`:** may the assistant search the web with words it took from confidential material? A run that read a confidential document or a project limited to some members may put a name from it into a search. The engine sees it; Exa keeps it for good and trains on it. `rf0e22` bars visiting an address that only a confidential document holds, for a like reason, but no entry speaks of a search's words. Code can't tell reliably where a word came from, so the choices are:
 - **A.** Once a run has read confidential material, it makes no search by itself: it names the search, and the member makes it or allows it. *Cost:* slower work on just those projects. Recommended, as the nearest to what he ruled on addresses (item 374).
 - **B.** It searches, but is told never to use such words. *Cost:* nothing enforces it.
 - **C.** It searches freely, and the screen says so. *Cost:* a name could reach an outside company.
 
 The contract of `searchWeb` says nothing on this until it is answered. An AI's own search raises the same question.
+
+## The landing (23 December 2026)
+
+- **Brave's row in `fleet/keyholder`,** with a case that the key goes in the engine's own header and nowhere else, and that its limits are given on. The header and the address were read again on Brave's page. No live call was made.
+- **`y830vm` and `rkzt3a` folded** (`cgctqp8qm`): an administrator chooses the team's engine and gives or removes its key; the keyholder holds that key.
+- **Item 368** speaks of how members are credited in a case, not of money, so nothing here touches it.
+- **Still owed by others:** the look with no words (`slice/looks`), which blocks every search of the assistant's; the use for runs that a reply starts (`slice/ai-accounts`); the gateway for searches (the installation).
+
+## Text for harvest map §6
+
+**Which package asks the engines that search the web, and how** (decided by the session under Bob's delegation, items 208 and 243, to carry out items 382 and 383). (a) *A package of its own, `slice/web-search`, holds the engines, their settings and what each keeps of a search; the assistant names none.* *Tradeoff:* one more contract. (b) *Searches by Exa go through a gateway of their own with its logging off, set at the installation,* since logging can't be turned off for one search. *Tradeoff:* our code can't read that setting back, and nobody has yet looked at such a log. (c) *Brave's key is held by the keyholder, as a provider's row; an administrator gives and removes it* (`y830vm`, `rkzt3a`). *Tradeoff:* the keyholder now holds a key that is no AI account's. (d) *A search is at most 20 words and 200 characters, no question, and not the member's own sentence: neither a whole one of 4 words or more, nor any 6 of its words together.* *Tradeoff:* an AI that writes a sentence is refused and tries again, a longer name typed alone needs another word beside it, and a question the AI rewords passes. (e) *Only the refusal an account's first request meets is asked again, and an engine with no credit is still asked each time.* *Tradeoff:* the first rests on Cloudflare's wording, which no page documents, and the second can waste a request. (f) *An engine that said it isn't set up can still be chosen, and a removed key leaves the choice standing.* *Tradeoff:* searches fail, saying why, until it is mended or another is chosen. (g) *Only the administrator who began giving a key can finish, and no password is asked.* *Tradeoff:* a colleague must begin again, and a session left open could be used to give a key. (h) *Brave's spelling correction is off,* so that what is searched is what the assistant gave. *Tradeoff:* a misspelled name finds less. (i) *A search's words are held for as long as what the run was asked, a day at most, so that the member can put the search on the record.* *Tradeoff:* the team's Civicsmith holds them that long. (j) *An engine is waited for 30 seconds,* chosen and not measured. Open, with Bob: whether the assistant may search with words it read in confidential material (`q7sc8b04e`). Folded as `rygkds` (`csjz60qxa`, `fold-web-search.json`), and `y830vm` and `rkzt3a` reworded (`cgctqp8qm`, `fold-web-search-key.json`).
