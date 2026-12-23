@@ -1,7 +1,7 @@
 // A team's whole record put back: every merged package's tables, what each package rebuilds, and the first
 // administrator let in.
 import assert from "node:assert/strict";
-import { joinRequests } from "@civicsmith/kernel-authority";
+import { endorseAdministrator, joinRequests } from "@civicsmith/kernel-authority";
 import { issueResetLink, resetPassword } from "@civicsmith/kernel-credentials";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
@@ -53,54 +53,55 @@ export const Cases = casesObject({
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
   // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
   // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
-  "a record with rows of every package that rebuilds some is put back whole, and the founder gets in first": async (
-    s,
-    env,
-  ) => {
-    const old = await whole(s, env, "whole-old");
-    assert.deepEqual(restoreUnready(old.restoring), [], "every table is read, and every derived one is rebuilt");
-    assert.deepEqual(old.rebuilds.map(({ owner }) => owner.slice(owner.indexOf("/") + 1)).sort(), REBUILDING);
-    const { project, lead } = await filled(old);
-    const fay = await old.signedIn("fay");
-    const reads = async (w: typeof old, ctx: typeof fay) => ({
-      requests: value(await call(w.caller, ctx, joinRequests, { project })),
-      lead: value(await call(w.caller, ctx, readLead, { lead, after: null, limit: 9 })),
-    });
-    const before = await reads(old, fay);
-    const held = holding(s);
-    const copy = await taken(old as unknown as World);
-    await emptied(s);
+  "a record with rows of every package that rebuilds some is put back whole, and another gets in first and the founder is told":
+    async (s, env) => {
+      const old = await whole(s, env, "whole-old");
+      assert.deepEqual(restoreUnready(old.restoring), [], "every table is read, and every derived one is rebuilt");
+      assert.deepEqual(old.rebuilds.map(({ owner }) => owner.slice(owner.indexOf("/") + 1)).sort(), REBUILDING);
+      const { project, lead } = await filled(old);
+      const fay = await old.signedIn("fay");
+      await made(old, fay, endorseAdministrator, { candidate: { member: "ann" }, password: PASSWORD });
+      const reads = async (w: typeof old, ctx: typeof fay) => ({
+        requests: value(await call(w.caller, ctx, joinRequests, { project })),
+        lead: value(await call(w.caller, ctx, readLead, { lead, after: null, limit: 9 })),
+      });
+      const before = await reads(old, fay);
+      const held = holding(s);
+      const copy = await taken(old as unknown as World);
+      await emptied(s);
 
-    const w = await whole(s, env, "whole-new");
-    w.clock.advance(WEEK);
-    w.installed();
-    await new Giver(copy, w as unknown as World).all();
-    const others = () => {
-      const now = holding(s);
-      return Object.keys(held).filter((name) => held[name]?.join("\n") !== now[name]?.join("\n"));
-    };
-    assert.deepEqual(others(), [...NEVER_LEFT, ...BEGUN_AGAIN, ...ITS_OWN].sort());
-    await w.fired();
-    assert.deepEqual(others(), [...NEVER_LEFT, ...ITS_OWN].sort(), "each piece of work came to where it stood");
-    for (const owner of REBUILDING)
-      assert.ok(
-        Object.entries(held).some(([name, rows]) => name.includes(owner.replaceAll("-", "_")) && rows.length > 0),
-        `${owner} held rows`,
+      const w = await whole(s, env, "whole-new");
+      w.clock.advance(WEEK);
+      w.installed();
+      await new Giver(copy, w as unknown as World).all();
+      const others = () => {
+        const now = holding(s);
+        return Object.keys(held).filter((name) => held[name]?.join("\n") !== now[name]?.join("\n"));
+      };
+      assert.deepEqual(others(), [...NEVER_LEFT, ...BEGUN_AGAIN, ...ITS_OWN].sort());
+      await w.fired();
+      assert.deepEqual(others(), [...NEVER_LEFT, ...ITS_OWN].sort(), "each piece of work came to where it stood");
+      for (const owner of REBUILDING)
+        assert.ok(
+          Object.entries(held).some(([name, rows]) => name.includes(owner.replaceAll("-", "_")) && rows.length > 0),
+          `${owner} held rows`,
+        );
+
+      const reason = "Fay can't be reached.";
+      const named = await made(w, w.ctx.operator, letFirstIn, { member: "ann", reason });
+      await made(w, await w.stranger(), resetPassword, { link: named.link, password: PASSWORD });
+      const ann = await w.signedIn("ann");
+      const link = await made(w, ann, issueResetLink, { member: "fay", password: PASSWORD });
+      await made(w, await w.stranger(), resetPassword, { link: link.link, password: PASSWORD });
+      const back = await w.signedIn("fay");
+      assert.deepEqual(await reads(w, back), before);
+      const { notices } = value(await call(w.caller, back, letInNotices, {}));
+      assert.deepEqual(
+        notices.map((notice) => [notice.member, notice.reason, notice.entered !== null]),
+        [["ann", reason, true]],
+        "the founder is told who was let in before them, and why",
       );
-
-    const named = await made(w, w.ctx.operator, letFirstIn, { member: "fay", reason: "She founded the team." });
-    await made(w, await w.stranger(), resetPassword, { link: named.link, password: PASSWORD });
-    const back = await w.signedIn("fay");
-    assert.deepEqual(await reads(w, back), before);
-    const { notices } = value(await call(w.caller, back, letInNotices, {}));
-    assert.deepEqual(
-      notices.map(({ member, entered }) => [member, entered !== null]),
-      [["fay", true]],
-    );
-    const link = await made(w, back, issueResetLink, { member: "ann", password: PASSWORD });
-    await made(w, await w.stranger(), resetPassword, { link: link.link, password: PASSWORD });
-    await w.signedIn("ann");
-    const [receipt] = receiptsOf(w.provenance, back, sha256("the lease of pier one"));
-    assert.deepEqual(receipt?.source, { source: "not_carried", was: "stated" });
-  },
+      const [receipt] = receiptsOf(w.provenance, back, sha256("the lease of pier one"));
+      assert.deepEqual(receipt?.source, { source: "not_carried", was: "stated" });
+    },
 });

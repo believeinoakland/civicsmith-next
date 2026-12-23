@@ -1,7 +1,7 @@
 // Helpers shared by the cases: a Civicsmith over the case's own object, reached as the program's entry would reach it;
 // a folder kept in memory; and a run of the program, whose words are their own keys.
 import assert from "node:assert/strict";
-import type { FirstEntry, ResetSecret } from "@civicsmith/kernel-credentials";
+import type { FirstEntry, FirstEntryChoices, ResetSecret } from "@civicsmith/kernel-credentials";
 import { type Instant, type JsonValue, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import {
   bindOpsPackage,
@@ -117,15 +117,18 @@ const READINGS = [EXPORT_READINGS, RESTORE_READINGS, PROBE_READINGS];
 const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "published"];
 const WRITER = { producedBy: { component: PROBE, version: "1.0.0" }, actor: value(parseActor("ann")) };
 
-/** A team whose founder, Fay, still administers it, and where nobody has got in. */
-const FAY: FirstEntry = {
-  choices: () => ["fay" as Actor],
+/** A team that Fay, its founder, and Ann administer, and where nobody has got in. */
+const FAY_AND_ANN: FirstEntryChoices = { founder: "fay" as Actor, others: ["ann" as Actor] };
+
+/** What lets in one of those who may be named, and nobody else. */
+const entryOf = (choices: FirstEntryChoices): FirstEntry => ({
+  choices: () => choices,
   letIn: (_tx, _ctx, member) =>
-    member === "fay"
+    member === choices.founder || choices.others.includes(member)
       ? { ok: true, value: { link: "csr_0f" as ResetSecret, lapses: "2026-12-29T09:30:00Z" as Instant } }
-      : { ok: false, code: member === "ann" ? "founder_first" : "administrator_absent" },
+      : { ok: false, code: "administrator_absent" },
   entered: () => null,
-};
+});
 
 export type World = {
   readonly probe: PackageStore;
@@ -141,6 +144,7 @@ export async function world(
   env: { readonly FILES: R2Bucket },
   name: string,
   tables: readonly TableDeclaration[] = TABLES,
+  choices: FirstEntryChoices = FAY_AND_ANN,
 ): Promise<World> {
   const clock = { now: () => Date.UTC(2026, 11, 22, 9, 30) };
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
@@ -199,7 +203,7 @@ export async function world(
       ops: value(bindOpsPackage(ops, RESTORE_PACKAGE)),
       restorer: value(nameRestorer(database, RESTORE_PACKAGE.name)),
       ...files,
-      firstEntry: FAY,
+      firstEntry: entryOf(choices),
       clock,
     }),
   );
@@ -360,7 +364,6 @@ const KEYS: Readonly<Record<TeamCopyWordKey, true>> = {
   "refused.migration_failed": true,
   "refused.row_malformed": true,
   "refused.administrator_absent": true,
-  "refused.founder_first": true,
   "refused.already_entered": true,
   "refused.other": true,
   "misfit.table_unknown": true,
@@ -395,6 +398,7 @@ const KEYS: Readonly<Record<TeamCopyWordKey, true>> = {
   "program.writing": true,
   "program.put_back": true,
   "program.enter_again": true,
+  "program.founder_first": true,
   "program.may_enter": true,
   "program.let_in": true,
 };

@@ -3,7 +3,7 @@
 // and not that credential. The program runs on that person's own computer. It never sees the credential either: its
 // entry, which the edge builds, holds it and adds it to each call. It holds no words, and is given them.
 
-import type { AdministratorAbsent, AlreadyEntered, FounderFirst } from "@civicsmith/kernel-credentials";
+import type { AdministratorAbsent, AlreadyEntered } from "@civicsmith/kernel-credentials";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { AdmissionCode } from "@civicsmith/kernel-ops";
 import type {
@@ -101,7 +101,6 @@ export type ToldRefusal =
   | MigrationFailed
   | RowMalformed
   | AdministratorAbsent
-  | FounderFirst
   | AlreadyEntered
   | "other";
 
@@ -117,8 +116,9 @@ export type ToldRefusal =
  *  destroyed; `more` findings than are listed; `other`, a code with no word here, as a newer Civicsmith may
  *  answer, by the code; `taken`, when the copy being put back was made, since whatever was removed from the record after
  *  that comes back with it; `checking_there`, `writing` and `put_back`; `enter_again`, what no copy carries;
- *  `may_enter`, an administrator who may be named to get in first; and `let_in`, the one-time password of the one named,
- *  this once. */
+ *  `founder_first`, the founder, who is to be named to get in first; `may_enter`, another administrator who may be named,
+ *  whose words say that a reason is asked and every administrator is told it; and `let_in`, the one-time password of
+ *  the one named, this once. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type TeamCopyWordKey =
   | `verdict.${ExportVerdict["verdict"]}`
@@ -151,6 +151,7 @@ export type TeamCopyWordKey =
   | "program.writing"
   | "program.put_back"
   | "program.enter_again"
+  | "program.founder_first"
   | "program.may_enter"
   | "program.let_in";
 
@@ -200,9 +201,10 @@ export type ProgramStatus = 0 | 1 | 2;
  *  verdict given there, with every remark and what was not checked. A copy an earlier release took may state
  *  fewer tables than this program knows; that Civicsmith tells which.
  *
- *  It then says which administrators may be named to get in first, since no password comes with a copy. `let-in` names
- *  one, and prints the one-time password with which that administrator chooses their own: whoever runs it gives it to
- *  them. Run again, it ends the one before and prints another, until one of them has chosen a password.
+ *  It then says who may be named to get in first, since no password comes with a copy: the founder, before any other,
+ *  where they still administer the team, and the other administrators, any of whom may be named instead, with a reason.
+ *  `let-in` names one, and prints the one-time password with which that administrator chooses their own: whoever runs
+ *  it gives it to them. Run again, it ends the one before and prints another, until one of them has chosen a password.
  *
  *  It asks for no credential and holds none, prints none but that one-time password, and prints nothing the record holds but the names of tables,
  *  digests and items' ids. Never throws for what a folder holds or a Civicsmith answers. */

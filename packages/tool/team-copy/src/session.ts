@@ -49,7 +49,6 @@ const TOLD: ReadonlySet<string> = new Set<Exclude<ToldRefusal, "other">>([
   "migration_failed",
   "row_malformed",
   "administrator_absent",
-  "founder_first",
   "already_entered",
 ]);
 
@@ -154,7 +153,7 @@ export const placeText = (at: CheckPlace | Place): string =>
     .join(" ") || "-";
 
 /** What a field of an answer is, as far as the program goes by it before a check has read it. */
-type Kind = "text" | "mark" | "count" | "offset" | "flag" | "list" | "object" | "verdict" | "any";
+type Kind = "text" | "texts" | "mark" | "count" | "offset" | "flag" | "list" | "object" | "verdict" | "any";
 /** The fields of an answer, or, in a list of one, of each item of a list it holds. */
 type Shape = Readonly<Record<string, Kind | readonly [Shape]>>;
 
@@ -178,6 +177,7 @@ function isVerdict(value: unknown): boolean {
 
 const KINDS: Readonly<Record<Kind, (value: unknown) => boolean>> = {
   text: isText,
+  texts: (value) => Array.isArray(value) && value.every(isText),
   mark: (value) => value === null || isText(value),
   count: isCount,
   offset: (value) => value === null || isCount(value),

@@ -260,7 +260,7 @@ export type Options = {
 
 /** A team none of whose administrators is told of. */
 const NOBODY: FirstEntry = {
-  choices: () => [],
+  choices: () => ({ founder: null, others: [] }),
   letIn: () => ({ ok: false, code: "administrator_absent" }),
   entered: () => null,
 };

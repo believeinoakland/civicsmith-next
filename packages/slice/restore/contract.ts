@@ -9,7 +9,7 @@ import type {
   AdministratorAbsent,
   AlreadyEntered,
   FirstEntry,
-  FounderFirst,
+  FirstEntryChoices,
   ResetIssued,
 } from "@civicsmith/kernel-credentials";
 import type { Branded, Instant, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
@@ -438,36 +438,31 @@ export const restorationProgress: Op<
 
 // ---- who gets in first ----
 
-/** Takes nothing, and answers who may be named to get in first: the founder alone where they still administer the team,
- *  otherwise every administrator; none once one of them has a password. Only once the restoration is completed. */
+/** Takes nothing, and answers who may be named to get in first: the founder, to be named before any other, where they
+ *  still administer the team; and the other administrators; none once one of them has a password. Only once the restoration is completed. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
 export const firstInChoices: Op<
   Record<never, never>,
-  { readonly administrators: readonly Actor[] },
+  FirstEntryChoices,
   RestorationUnbegun | StepOther,
   "look"
 > = firstInChoicesImpl;
 
 /** Takes a member and a reason, and issues the one-time link with which that administrator chooses a new password, the
  *  first in a copy put back, where no password came; it is answered this once, to whoever put the copy back, who gives
- *  it to them, and it is the only way in: the administrator then makes a link for each other member. The founder is the
- *  one named where they still administer the team (`founder_first`). It may be asked again, for a link lost or lapsed or
- *  another administrator, which ends the link before; and is refused once an administrator has a password. Only once
- *  the restoration is completed. Every administrator is told (`letInNotices`). The act is reasoned, no rung being
- *  assigned it. */
+ *  it to them, and it is the only way in: the administrator then makes a link for each other member. The founder is
+ *  the one to name where they still administer the team; another may be named instead, and the reason then says why the
+ *  founder was not. It may be asked again, for a link lost or lapsed or another administrator, which ends the link
+ *  before; and is refused once an administrator has a password. Only once the restoration is completed. Every
+ *  administrator is told, with the reason (`letInNotices`). The act is reasoned, no rung being assigned it, so the
+ *  founder is named with a reason too. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
 export const letFirstIn: Op<
   { readonly member: string; readonly reason: string },
   { readonly member: Actor } & ResetIssued,
-  | ArgumentsMalformed
-  | ReasonMalformed
-  | RestorationUnbegun
-  | StepOther
-  | AdministratorAbsent
-  | FounderFirst
-  | AlreadyEntered,
+  ArgumentsMalformed | ReasonMalformed | RestorationUnbegun | StepOther | AdministratorAbsent | AlreadyEntered,
   "authored"
 > = letFirstInImpl;
 
@@ -483,8 +478,8 @@ export type LetInNotice = {
   readonly entered: Instant | null;
 };
 
-/** Takes nothing, and answers the notice every administrator's queue shows: the namings, newest first, at most
- *  `LOG_LISTED`. Admitted to an administrator's session alone. */
+/** Takes nothing, and answers the notice every administrator's queue shows, the founder's too where another was named:
+ *  the namings, newest first, at most `LOG_LISTED`. Admitted to an administrator's session alone. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
 export const letInNotices: Op<
   Record<never, never>,
