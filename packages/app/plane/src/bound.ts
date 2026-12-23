@@ -143,6 +143,7 @@ export async function bindKernel(
     itemsOf: (declaration: PackageDeclaration, kinds: Kinds) =>
       kept(bindItemPackage(catalog, declaration.name, kinds as readonly ItemKind<string>[])),
     workOf: (declaration: PackageDeclaration, kinds: Kinds) =>
+      // biome-ignore lint/plugin: a list of several kinds of work can't keep the types each was declared with
       kept(bindWorkPackage(work, declaration.name, kinds as readonly WorkKind<never, never>[] as never)),
     /** A file store of the team's: what was published in a bucket of its own, all else in the other. */
     // canon:ddhejm — Three storage roles: the record, blobs and bulk

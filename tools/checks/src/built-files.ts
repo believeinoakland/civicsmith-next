@@ -95,7 +95,7 @@ export function rebuild(root: string, name: string, format: (paths: readonly str
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = fileURLToPath(new URL("../../..", import.meta.url));
+  const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
   const [act, name] = process.argv.slice(2);
   if (act === "rebuild") {
     rebuild(root, name ?? "", (paths) =>
