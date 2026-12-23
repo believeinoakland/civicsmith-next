@@ -7,7 +7,7 @@
   },
   "scripts": {
     "typecheck": "tsc -b test",
-    "walk": "node --test --no-warnings --test-reporter=spec \"test/*.test.ts\""
+    "walk": "node ../../../tools/build-cache/src/walking.ts"
   },
   "devDependencies": {
     "@civicsmith/app-plane": "workspace:*",

@@ -52,6 +52,7 @@ test("a file of the output that can't be sent doesn't fail the check", () => {
   assert.match(steps[0] ?? "", /^ {8}continue-on-error: true$/m);
 });
 
+// canon:z0v3vz — Each package is tested alone; one end-to-end package proves only the wiring
 test("no step of ci walks the whole program, and the walk's package has nothing else for ci to test", () => {
   const commands = WORKFLOW.replace(/^\s*#.*$/gm, "");
   assert.match(commands, /cli\.ts since/);
@@ -60,4 +61,5 @@ test("no step of ci walks the whole program, and the walk's package has nothing 
     readFileSync(new URL("../../../packages/e2e/journeys/package.json", import.meta.url), "utf8"),
   );
   assert.deepEqual(Object.keys(scripts).sort(), ["typecheck", "walk"]);
+  assert.equal(scripts.walk, "node ../../../tools/build-cache/src/walking.ts", "its own script asks whether it is due");
 });

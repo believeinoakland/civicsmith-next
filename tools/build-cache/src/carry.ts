@@ -1,14 +1,15 @@
-// The passes made before a hash counted contracts in place of the code beneath (harvest map §6 item 438), carried over to
-// the hashes the same code has now. A commit from then has no beneath.ts. The bucket keeps nothing past 30 days, so this
-// file can go once that commit is older.
+// Passes kept under an earlier form of a hash, which counted the code beneath a package, carried over to the hashes that
+// the same code has now. A commit of that form has no beneath.ts.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, matchesGlob } from "node:path";
 import { pathToFileURL } from "node:url";
-import { beneathOf, digest, givenTo } from "./beneath.ts";
-import { FROM_ROOT, type Package, packagesOf, testTasks } from "./packages.ts";
+import { beneathOf } from "./beneath.ts";
+import { Lockfile } from "./lockfile.ts";
+import { readIn, settingsOf } from "./machine.ts";
+import { digest, FROM_ROOT, type Package, packagesOf, testTasks } from "./packages.ts";
 import type { Store } from "./stores.ts";
 
 const SELF = "tools/build-cache/src/beneath.ts";
@@ -50,7 +51,8 @@ export function commitsBefore(root: string, base: string): string[] {
 function restsOf(root: string): Map<string, string> {
   const beneath = beneathOf(root);
   const lock = readFileSync(join(root, "pnpm-lock.yaml"), "utf8").split("\npackages:\n")[1] ?? "";
-  const base = readFileSync(join(root, "tsconfig.base.json"));
+  const lockfile = new Lockfile(root);
+  const settings = [settingsOf(readIn(root)), ...["tsconfig.base.json", ".node-version"].map(readIn(root))];
   const all = execFileSync("git", ["ls-files", "-z"], { cwd: root, maxBuffer: 1 << 28 })
     .toString()
     .split("\0");
@@ -71,7 +73,9 @@ function restsOf(root: string): Map<string, string> {
       input.startsWith(FROM_ROOT) ? all.filter((file) => matchesGlob(file, input.slice(FROM_ROOT.length))) : [],
     );
     const below = (beneath.get(each.folder) ?? "").split("\n").filter((line) => !/^\w+ tools\//.test(line));
-    return digest([lock, digest(base), givenTo(root, each), ...[...own, ...outside].map(fileOf), ...below].join("\n"));
+    return digest(
+      [lock, ...settings, lockfile.givenTo(each.folder), ...[...own, ...outside].map(fileOf), ...below].join("\n"),
+    );
   };
   return new Map(
     packagesOf(root).flatMap((each) =>
@@ -143,7 +147,7 @@ export function noted(pass: Uint8Array, { task, hash, commit }: Source): Uint8Ar
 
 /** Gives each test that no store has a pass for the pass that it had in one of the commits, the first that has one, and
  *  answers what was carried, by the hash a test has now, and the tests still without. A store that fails is passed over:
- *  the test then runs. */
+ *  the test then runs. Once the code has `changed` since those hashes were taken, nothing is carried. */
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 export async function carryOver<T extends Planned>(
   root: string,
@@ -151,6 +155,7 @@ export async function carryOver<T extends Planned>(
   commits: readonly string[],
   tests: readonly T[],
   stores: readonly Store[],
+  changed: () => boolean = () => false,
 ): Promise<{ readonly carried: Map<string, Source>; readonly lacking: readonly T[] }> {
   const carried = new Map<string, Source>();
   if (commits.length === 0) return { carried, lacking: tests };
@@ -173,6 +178,7 @@ export async function carryOver<T extends Planned>(
   let lacking = await lacks(async ({ hash }) => (await read(hash)) !== null, tests);
   if (lacking.length === 0) return { carried, lacking };
   const now = restsOf(root);
+  if (changed()) return { carried, lacking };
   for (const commit of commits) {
     if (lacking.length === 0) break;
     const sources = await sourcesIn(root, turbo, commit, lacking, now);

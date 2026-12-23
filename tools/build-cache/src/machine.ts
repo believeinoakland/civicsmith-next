@@ -27,7 +27,8 @@ export function settingsOf(read: (path: string) => string | null): string {
   return [digest(compiler), ...(`${pnpm}${npmrc}`.trim() === "" ? [] : [digest([pnpm, npmrc])])].join("-");
 }
 
-const readIn =
+/** Reads a file of the checkout at `root` by its path from there. */
+export const readIn =
   (root: string) =>
   (path: string): string | null =>
     existsSync(join(root, path)) ? readFileSync(join(root, path), "utf8") : null;

@@ -1,5 +1,4 @@
-// Whether the walk of the whole program is due: Bob's rule is that it is made once every package is built and merged and
-// every notice settled (harvest map §6 item 438).
+// Whether the walk of the whole program is due.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -33,6 +32,8 @@ const some = (names: readonly string[]): string => `${names.length}: ${names.joi
 
 /** What of the rule doesn't hold yet for the checkout at `root`, one line each: none where the walk is due. What can't
  *  be told counts as not holding. */
+// canon:axb1ex — `e2e/journeys`: the end-to-end walks
+// canon:z0v3vz — Each package is tested alone; one end-to-end package proves only the wiring
 export function notYet(root: string, ask: AskCanon): string[] {
   const lines: string[] = [];
   const git = (...args: string[]) =>

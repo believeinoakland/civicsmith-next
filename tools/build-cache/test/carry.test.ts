@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -69,6 +69,25 @@ test("a pass is carried where the package and the contracts beneath it are the s
   assert.ok(
     said.includes(`Carried over: @civicsmith/mid#test passed under the hash ${source.hash} at the commit ${old}`),
   );
+
+  const keepsNone = { ...store, keep: async () => {} };
+  kept.clear();
+  assert.equal((await carryOver(root, TURBO, [old], planned, [keepsNone])).carried.size, 1);
+  const editing = await carryOver(root, TURBO, [old], planned, [keepsNone], () => true);
+  assert.equal(editing.carried.size, 0, "the code changed since the hashes were taken");
+  for (const [path, text] of [
+    ["tsconfig.json", '{"compilerOptions":{"strict":false}}'],
+    [".node-version", "1.0.0"],
+    [".npmrc", "node-linker=hoisted\n"],
+    ["pnpm-workspace.yaml", 'packages:\n  - "packages/*/*"\nnodeLinker: hoisted\n'],
+  ] as const) {
+    const had = existsSync(join(root, path)) ? readFileSync(join(root, path), "utf8") : null;
+    write(root, path, text);
+    const { carried } = await carryOver(root, TURBO, [old], planned, [keepsNone]);
+    assert.equal(carried.size, 0, `made under another ${path}`);
+    if (had === null) rmSync(join(root, path));
+    else write(root, path, had);
+  }
 
   const none = await carryOver(root, TURBO, [old], planned, [storeIn(new Map())]);
   assert.equal(none.carried.size, 0, "nothing was held");

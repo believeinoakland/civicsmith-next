@@ -1,6 +1,7 @@
 // The packages of a checkout, as Git lists their files, with what each uses and which files outside itself it names.
 
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, matchesGlob, posix } from "node:path";
 import { partsOf } from "./parts.ts";
@@ -26,6 +27,9 @@ export type Package = {
   readonly parts: readonly string[];
   readonly hasContract: boolean;
 };
+
+export const digest = (value: string | Uint8Array): string =>
+  createHash("sha256").update(value).digest("hex").slice(0, 16);
 
 /** How a turbo.json writes a path from the root. */
 export const FROM_ROOT = "$TURBO_ROOT$/";

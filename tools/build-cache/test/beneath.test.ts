@@ -95,6 +95,122 @@ test("a contract beneath counts with what it says, and the code behind it doesn'
       ["mid"],
     ],
   ];
+  const held = (path: string, text: string, more: Record<string, string> = {}) => ({ [path]: text, ...more });
+  const CONTRACT = "export type Profile = { readonly name: string };\n";
+  // Each way of taking a type or stating one, with the text whose change is to be seen.
+  const ways: [string, Record<string, string>, string, string, string[]][] = [
+    [
+      "types taken as a whole module",
+      held(contract, 'import type * as F from "./src/form.ts";\nexport type Shape = F.Form;\n'),
+      `${LOW}/src/form.ts`,
+      "string",
+      ["mid"],
+    ],
+    [
+      "a type taken of a module imported whole",
+      held(contract, 'import * as F from "./src/form.ts";\nexport type Shape = F.Form;\n'),
+      `${LOW}/src/form.ts`,
+      "string",
+      ["mid"],
+    ],
+    [
+      "a value taken of a module imported whole, its type stated",
+      held(contract, 'import * as F from "./src/form.ts";\n/** F.form */\nexport const form: () => 1 = F.form;\n', {
+        [`${LOW}/src/form.ts`]: "export const form = (): 1 => 1; // string\n",
+      }),
+      `${LOW}/src/form.ts`,
+      "string",
+      [],
+    ],
+    [
+      "a function of a module imported whole, its type not stated",
+      held(contract, 'import * as F from "./src/form.ts";\nexport const form = F.form;\n', {
+        [`${LOW}/src/form.ts`]: "export const form = (): 1 => 1; // string\n",
+      }),
+      `${LOW}/src/form.ts`,
+      "string",
+      ["mid"],
+    ],
+    [
+      "a module passed on whole",
+      held(contract, 'export * from "./src/form.ts";\n'),
+      `${LOW}/src/form.ts`,
+      "string",
+      ["mid"],
+    ],
+    [
+      "a type named within a type",
+      held(contract, 'export type Shape = import("./src/form.ts").Form;\n'),
+      `${LOW}/src/form.ts`,
+      "string",
+      ["mid"],
+    ],
+    [
+      "a type that its own file takes of another",
+      held(`${LOW}/src/form.ts`, 'import type { Deep } from "./deep.ts";\nexport type Form = Deep;\n', {
+        [`${LOW}/src/deep.ts`]: "export type Deep = string;\n",
+      }),
+      `${LOW}/src/deep.ts`,
+      "string",
+      ["mid"],
+    ],
+    [
+      "a type of a package below that a contract takes by its own file",
+      {
+        [contract]: `${CONTRACT}// string\n`,
+        "packages/x/mid/contract.ts": 'export type { Held } from "./src/held.ts";\n',
+        "packages/x/mid/src/held.ts":
+          'import type { Profile } from "@civicsmith/low";\nexport type Held = Profile | null;\n',
+      },
+      contract,
+      "// string",
+      ["mid", "top"],
+    ],
+    [
+      "data said to satisfy a type",
+      held(
+        `${LOW}/src/oakland.ts`,
+        'import type { Profile } from "../contract.ts";\nexport const oakland = {\n  name: "string",\n} as const satisfies Profile;\n',
+      ),
+      `${LOW}/src/oakland.ts`,
+      "string",
+      ["mid"],
+    ],
+    [
+      "data under a type of the contract taken whole",
+      held(
+        `${LOW}/src/oakland.ts`,
+        'import type * as C from "../contract.ts";\nexport const oakland: C.Profile = { name: "string" };\n',
+      ),
+      `${LOW}/src/oakland.ts`,
+      "string",
+      ["mid"],
+    ],
+    [
+      "data exported after it is made",
+      held(
+        `${LOW}/src/oakland.ts`,
+        'import type { Profile } from "../contract.ts";\nconst made: Profile = { name: "string" };\nexport { made as oakland };\n',
+      ),
+      `${LOW}/src/oakland.ts`,
+      "string",
+      ["mid"],
+    ],
+  ];
+  for (const [what, files, path, from, changed] of ways)
+    cases.push([what, files, swap(path, from, "number", { ...FILES, ...files }), changed]);
+  for (const [what, before, after] of [
+    ["what a function holds", "Object.assign(() => 1, { most: 1 })", "Object.assign(() => 1, { most: 2 })"],
+    ["what is held under a symbol", '{ [Symbol.for("x")]: 1 }', '{ [Symbol.for("x")]: 2 }'],
+    ["a zero and its negative", "0", "-0"],
+  ] as const) {
+    const files = {
+      [contract]:
+        'import { LIMITS as LIMITSImpl } from "./src/limits.ts";\nexport const LIMITS: unknown = LIMITSImpl;\n',
+      [`${LOW}/src/limits.ts`]: `export const LIMITS = ${before};\n`,
+    };
+    cases.push([what, files, swap(`${LOW}/src/limits.ts`, before, after, files), ["mid"]]);
+  }
   for (const [what, files, act, changed] of cases)
     await t.test(what, (t) => assert.deepEqual(changedBy(t, files, act), changed));
 });
@@ -106,6 +222,33 @@ test("a run that relies on no contract counts all the code beneath, at any depth
   const after = beneathOf(root, true);
   const changed = [...after.keys()].filter((folder) => after.get(folder) !== before.get(folder));
   assert.deepEqual(changed.sort(), ["packages/x/mid", "packages/x/top"]);
+});
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("what a shared tool's own dependencies rest on counts for whoever uses the tool, and for a run of everything", (t) => {
+  const lock = (deep: string) =>
+    [
+      "lockfileVersion: '9.0'\n",
+      "importers:\n",
+      "  packages/x/top:\n    dependencies:\n      '@civicsmith/kit':\n        specifier: workspace:*\n        version: link:../../../tools/kit\n",
+      "  tools/kit:\n    dependencies:\n      '@a/runner':\n        specifier: ^1.0.0\n        version: 1.0.0(peer@3.0.0)\n",
+      `packages:\n\n  '@a/runner@1.0.0':\n    resolution: {integrity: a}\n\n  deep@${deep}:\n    resolution: {integrity: b}\n\n  peer@3.0.0:\n    resolution: {integrity: c}\n\n  unused@1.0.0:\n    resolution: {integrity: d}\n`,
+      `snapshots:\n\n  '@a/runner@1.0.0(peer@3.0.0)':\n    dependencies:\n      deep: ${deep}\n      peer: 3.0.0\n\n  deep@${deep}: {}\n\n  peer@3.0.0: {}\n\n  unused@1.0.0: {}\n`,
+    ].join("\n");
+  const root = checkout(t, { ...withKit, "pnpm-lock.yaml": lock("1.0.0") });
+  for (const whole of [false, true]) {
+    const lists = (text: string) => {
+      write(root, "pnpm-lock.yaml", text);
+      return beneathOf(root, whole);
+    };
+    const before = lists(lock("1.0.0"));
+    const changed = (text: string) => {
+      const after = lists(text);
+      return [...after.keys()].filter((folder) => after.get(folder) !== before.get(folder));
+    };
+    assert.deepEqual(changed(lock("1.0.1")), ["packages/x/top"]);
+    assert.deepEqual(changed(lock("1.0.0").replaceAll("unused@1.0.0", "unused@1.0.1")), []);
+  }
 });
 
 test("another run's lists in the same checkout are noticed", (t) => {

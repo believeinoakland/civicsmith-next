@@ -2,11 +2,11 @@
 // written before each run to a file of the package, which Turborepo counts (the task `beneath` in the root's turbo.json).
 
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type Package, packagesOf, pathsRead, restsOn, usedBy } from "./packages.ts";
+import { Lockfile } from "./lockfile.ts";
+import { digest, type Package, packagesOf, pathsRead, restsOn, usedBy } from "./packages.ts";
 import type { Asked, Told } from "./values.ts";
 
 /** Where a package's list stands, from its folder. */
@@ -14,50 +14,55 @@ const LIST = ".turbo/beneath";
 /** This checkout, which has the modules of others installed. */
 const HERE = fileURLToPath(new URL("../../../", import.meta.url));
 
-export const digest = (value: string | Uint8Array): string =>
-  createHash("sha256").update(value).digest("hex").slice(0, 16);
-
-/** What a file imports or passes on by name: the names as the other module has them, and the module. */
-const NAMED = /^(?:import|export) (type )?\{([^}]*)\} from "([^"]+)";/gm;
-/** An exported constant and the type it states. */
-const TYPED = /^export const (\w+): ([^=]*(?:=>[^=]*)*?) =(?!>)/gm;
+/** What a file takes from a module: whether as types alone, the names or the whole, and the module. */
+const TAKEN = /^(import|export) (type )?(\{[^}]*\}|\*(?: as \w+)?|\w+) from "([^"]+)";/gm;
+/** A module named inside a type. */
+const INLINE = /\bimport\("([^"]+)"\)/g;
+/** A constant, up to the line that begins the next statement. */
+const CONSTANT = /^(export )?const (\w+)\b(.*(?:\n(?![a-zA-Z@/]).*)*)/gm;
 
 const namesIn = (list: string): { theirs: string; ours: string }[] =>
-  list.split(",").flatMap((each) => {
-    const [theirs = "", ours = theirs] = each
-      .trim()
-      .replace(/^type /, "")
-      .split(" as ");
-    return theirs === "" ? [] : [{ theirs, ours }];
-  });
+  list
+    .replace(/^\{|\}$/g, "")
+    .split(",")
+    .flatMap((each) => {
+      const [theirs = "", ours = theirs] = each
+        .trim()
+        .replace(/^type /, "")
+        .split(" as ");
+      return theirs === "" ? [] : [{ theirs, ours }];
+    });
+
+/** The words of the type a constant is stated to have, whether before its value or after it. */
+function typeOf(rest: string): string[] {
+  const before = rest.match(/^: ([^=]*(?:=>[^=]*)*?) =(?!>)/)?.[1];
+  const after = rest.match(/\b(?:as|satisfies) ([^"'`(){}=;]+);\s*(?:\/\/.*)?\s*$/)?.[1];
+  return [before, after].flatMap((type) => (type === undefined || type.includes("=>") ? [] : type.split(/\W+/)));
+}
 
 type Lines = Map<string, string>;
-
-/** What the lockfile gave a package, each dependency by its version. */
-export function givenTo(root: string, { folder }: Package): string {
-  const lock = join(root, "pnpm-lock.yaml");
-  const from = existsSync(lock) ? (`${readFileSync(lock, "utf8")}\n`.split(`\n  ${folder}:\n`)[1] ?? "") : "";
-  return digest(from.split(/\n(?! {4})/)[0] ?? "");
-}
 
 /** Reads a checkout once, and answers what each of its contracts says. */
 class Contracts {
   readonly #root: string;
+  readonly #lockfile: Lockfile;
   readonly #byName: ReadonlyMap<string, Package>;
   readonly #told: Told;
   readonly #said = new Map<Package, Lines>();
+  readonly #taken = new Map<Package, readonly { readonly file: string; readonly direct: boolean }[]>();
   /** For each package, the constants of its code that a type of its contract describes, by file. */
   readonly #data = new Map<Package, Map<string, string[]>>();
 
   constructor(root: string, packages: readonly Package[]) {
     this.#root = root;
+    this.#lockfile = new Lockfile(root);
     this.#byName = new Map(packages.map((each) => [each.manifest.name, each]));
     const files: Record<string, readonly string[] | null> = {};
     for (const each of packages) {
       if (!each.hasContract) continue;
       this.#data.set(each, this.#dataOf(each));
       files[`${each.folder}/contract.ts`] = null;
-      for (const { from } of this.#ownTaken(each)) files[from] = null;
+      for (const { file, direct } of this.#ownTaken(each)) if (direct) files[file] = null;
       for (const [file, names] of this.#data.get(each) ?? []) files[file] ??= names;
     }
     const asked: Asked = {
@@ -82,25 +87,68 @@ class Contracts {
     return readFileSync(join(this.#root, file), "utf8");
   }
 
-  /** The files of its own code that a contract takes types from: those it imports as types, and that of a function it
-   *  gives without stating its type. */
-  #ownTaken({ folder }: Package): { readonly from: string }[] {
-    const text = this.#text(`${folder}/contract.ts`);
-    const untyped = new Set([...text.matchAll(/^export const \w+ = (\w+)/gm)].map(([, name]) => name));
-    return [...text.matchAll(NAMED)].flatMap(([statement, isType, list = "", place = ""]) => {
-      if (!place.startsWith(".")) return [];
-      const from = posix.join(folder, place);
-      const isFunction = (name: string) =>
-        new RegExp(`\\bfunction\\*? ${name}\\b|\\bconst ${name} = .*=>`).test(this.#text(from));
-      const takes =
-        isType !== undefined ||
-        statement.startsWith("export") ||
-        /[{,]\s*type /.test(statement) ||
-        namesIn(list).some(
-          ({ ours, theirs }) => text.includes(`typeof ${ours}`) || (untyped.has(ours) && isFunction(theirs)),
-        );
-      return takes ? [{ from }] : [];
-    });
+  /** The files of its own code that a contract takes types from, `direct`, and those that these take types from in turn.
+   *  Types are what is taken as such, passed on, named by `typeof` or within a type, and the type of a function that the
+   *  contract gives without stating it. */
+  #ownTaken(each: Package): readonly { readonly file: string; readonly direct: boolean }[] {
+    const known = this.#taken.get(each);
+    if (known !== undefined) return known;
+    const contract = `${each.folder}/contract.ts`;
+    const text = this.#text(contract);
+    const untyped = new Set([...text.matchAll(/^export const \w+ = ([\w.]+)/gm)].map(([, name]) => name));
+    // A constant whose type is stated takes no more than a value of what it is bound to; and a comment or a text that
+    // holds a module's name takes nothing.
+    const stated = text
+      .replace(/\/\*[^]*?\*\/|\/\/.*|"[^"\n]*"/g, "")
+      .replace(/(?<!^export (?:const \w+|type .*)) =\s+\w+\.\w+;$/gm, ";");
+    const isFunction = (file: string, name: string) =>
+      new RegExp(`\\bfunction\\*? ${name}\\b|\\bconst ${name} = .*=>`).test(this.#text(file));
+    const first = this.#typesOf(contract, (list, file) =>
+      list.startsWith("* as ")
+        ? new RegExp(`\\b${list.slice(5)}\\.`).test(stated)
+        : namesIn(list).some(
+            ({ ours, theirs }) => text.includes(`typeof ${ours}`) || (untyped.has(ours) && isFunction(file, theirs)),
+          ),
+    );
+    const found = new Map(first.map((file) => [file, true]));
+    found.delete(contract);
+    // What is added while the files are gone through is gone through too.
+    for (const file of found.keys())
+      for (const next of this.#typesOf(file, () => false))
+        if (next !== contract && next.startsWith(`${each.folder}/`) && !found.has(next)) found.set(next, false);
+    const taken = [...found].map(([file, direct]) => ({ file, direct }));
+    this.#taken.set(each, taken);
+    return taken;
+  }
+
+  /** The files beside it that a file takes types from; `also` says it of one taken by names, or whole, as values. */
+  #typesOf(file: string, also: (list: string, from: string) => boolean): string[] {
+    const text = this.#text(file);
+    const at = (place: string): string => posix.join(dirname(file), place);
+    const taken = [...text.matchAll(TAKEN)].flatMap(([, verb, isType, list = "", place = ""]) =>
+      place.startsWith(".") &&
+      (isType !== undefined || verb === "export" || /[{,]\s*type /.test(list) || also(list, at(place)))
+        ? [at(place)]
+        : [],
+    );
+    const inline = [...text.matchAll(INLINE)].flatMap(([, place = ""]) => (place.startsWith(".") ? [at(place)] : []));
+    return [...new Set([...taken, ...inline])].filter((each) => existsSync(join(this.#root, each)));
+  }
+
+  /** The modules that are no file beside it from which a contract takes something, or types by way of its own code. */
+  #modulesOf(each: Package): string[] {
+    const named = (file: string, typesAlone: boolean): string[] => {
+      const text = this.#text(file);
+      const taken = [...text.matchAll(TAKEN)].flatMap(([, verb, isType, list = "", place = ""]) =>
+        !typesAlone || isType !== undefined || verb === "export" || /[{,]\s*type /.test(list) ? [place] : [],
+      );
+      return [...taken, ...[...text.matchAll(INLINE)].map(([, place = ""]) => place)];
+    };
+    const all = [
+      ...named(`${each.folder}/contract.ts`, false),
+      ...this.#ownTaken(each).flatMap(({ file }) => named(file, true)),
+    ];
+    return [...new Set(all)].filter((place) => !place.startsWith("."));
   }
 
   #dataOf({ folder, files }: Package): Map<string, string[]> {
@@ -109,14 +157,21 @@ class Contracts {
       if (!file.startsWith(`${folder}/src/`) || !file.endsWith(".ts")) continue;
       const text = this.#text(file);
       const types = new Set(
-        [...text.matchAll(NAMED)].flatMap(([, , list = "", from = ""]) =>
-          posix.join(dirname(file), from) === `${folder}/contract.ts` ? namesIn(list).map(({ ours }) => ours) : [],
+        [...text.matchAll(TAKEN)].flatMap(([, , , list = "", from = ""]) =>
+          posix.join(dirname(file), from) !== `${folder}/contract.ts`
+            ? []
+            : list.startsWith("* as ")
+              ? [list.slice(5)]
+              : namesIn(list).map(({ ours }) => ours),
         ),
       );
       if (types.size === 0) continue;
-      const names = [...text.matchAll(TYPED)].flatMap(([, name = "", type = ""]) =>
-        !type.includes("=>") && type.split(/\W+/).some((word) => types.has(word)) ? [name] : [],
-      );
+      const listed = [...text.matchAll(/^export (\{[^}]*\});/gm)].flatMap(([, list = ""]) => namesIn(list));
+      const names = [...text.matchAll(CONSTANT)].flatMap(([, exported, name = "", rest = ""]) => {
+        if (!typeOf(rest).some((word) => types.has(word))) return [];
+        const others = listed.flatMap(({ theirs, ours }) => (theirs === name ? [ours] : []));
+        return exported === undefined ? others : [name, ...others];
+      });
       if (names.length > 0) found.set(file, names);
     }
     return found;
@@ -141,21 +196,23 @@ class Contracts {
     const values = (file: string) =>
       digest(JSON.stringify(Object.entries(told(file)).sort(([a], [b]) => (a < b ? -1 : 1))));
     lines.set(`${contract}, its values`, values(contract));
-    for (const { from } of this.#ownTaken(each)) {
-      lines.set(from, digest(this.#text(from)));
-      lines.set(`${from}, its values`, values(from));
+    for (const { file, direct } of this.#ownTaken(each)) {
+      lines.set(file, digest(this.#text(file)));
+      if (direct) lines.set(`${file}, its values`, values(file));
     }
     for (const [file, names] of this.#data.get(each) ?? []) {
       const its = told(file);
       for (const name of names)
         if (typeof its[name] === "string") lines.set(`${file}, ${name}`, its[name].slice(0, 16));
     }
-    // Types of others' modules are those of the version installed.
-    const others = [...this.#text(contract).matchAll(/^(?:import|export) [^;]*? from "([^"]+)";/gm)].some(
-      ([, from = ""]) => !from.startsWith(".") && !this.#byName.has(from),
-    );
-    if (others) lines.set(`${each.folder}'s part of the lockfile`, givenTo(this.#root, each));
+    // Types of others' modules are those of the versions installed.
+    if (this.#modulesOf(each).some((place) => !this.#byName.has(place))) lines.set(...this.given(each));
     return lines;
+  }
+
+  /** What the lockfile gives a package, as one line. */
+  given({ folder }: Package): readonly [string, string] {
+    return [`${folder}'s part of the lockfile`, this.#lockfile.givenTo(folder)];
   }
 
   /** Every file of a package but its tests and what is written about it, as one line. */
@@ -171,7 +228,7 @@ class Contracts {
   reach(from: Package, into: Set<Package>): void {
     if (into.has(from) || !from.hasContract) return;
     into.add(from);
-    for (const [, name = ""] of this.#text(`${from.folder}/contract.ts`).matchAll(/\bfrom "([^".]+)"/g)) {
+    for (const name of this.#modulesOf(from)) {
       const next = this.#byName.get(name);
       if (next !== undefined) this.reach(next, into);
     }
@@ -193,8 +250,7 @@ export function beneathOf(root: string, whole = false): Map<string, string> {
       const add = (more: Lines) => {
         for (const [what, value] of more) lines.set(what, value);
       };
-      const all = (of: Package) =>
-        lines.set(...contracts.code(of)).set(`${of.folder}'s part of the lockfile`, givenTo(root, of));
+      const all = (of: Package) => lines.set(...contracts.code(of)).set(...contracts.given(of));
       const below = restsOn(each, byName);
       const reached = new Set<Package>();
       const tools = new Set<Package>();

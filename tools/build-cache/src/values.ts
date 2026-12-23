@@ -20,14 +20,17 @@ export type Asked = {
  *  it by name. A module that doesn't load has the reason in their place. */
 export type Told = Readonly<Record<string, Readonly<Record<string, string | null>> | string>>;
 
-/** Writes a value down, with every function as no more than that: what it does is its package's own to prove. */
+/** What every function has by itself, or a class for its methods. */
+const OF_FUNCTIONS = new Set<string | symbol>(["length", "name", "prototype", "arguments", "caller"]);
+
+/** Writes a value down, with every function as no more than that and what it holds: what it does is its package's own to
+ *  prove. */
 function written(value: unknown, holders: readonly object[], seen: { functions: boolean }): string {
-  if (typeof value === "function") {
-    seen.functions = true;
-    return "function";
+  if (typeof value === "function") seen.functions = true;
+  else if (typeof value !== "object" || value === null) {
+    if (typeof value === "string") return JSON.stringify(value);
+    return `${typeof value} ${Object.is(value, -0) ? "-0" : String(value)}`;
   }
-  if (typeof value !== "object" || value === null)
-    return typeof value === "string" ? JSON.stringify(value) : `${typeof value} ${String(value)}`;
   const above = holders.indexOf(value);
   if (above >= 0) return `itself, ${holders.length - above} up`;
   const inside = (each: unknown): string => written(each, [...holders, value], seen);
@@ -39,11 +42,15 @@ function written(value: unknown, holders: readonly object[], seen: { functions: 
       .digest("hex")}`;
   if (value instanceof Map) return `Map(${[...value].map(([key, held]) => `${inside(key)}: ${inside(held)}`).join()})`;
   if (value instanceof Set) return `Set(${[...value].map(inside).join()})`;
-  const made = Object.getPrototypeOf(value)?.constructor?.name ?? "";
-  const held = Object.entries(Object.getOwnPropertyDescriptors(value)).map(
+  const isFunction = typeof value === "function";
+  const held = Reflect.ownKeys(value).flatMap((key) => {
+    if (isFunction && OF_FUNCTIONS.has(key)) return [];
     // What is worked out when it is asked for is code.
-    ([key, { get, value: each }]) => `${JSON.stringify(key)}: ${inside(get ?? each)}`,
-  );
+    const { get, value: each } = Object.getOwnPropertyDescriptor(value, key) ?? {};
+    return [`${typeof key === "string" ? JSON.stringify(key) : String(key)}: ${inside(get ?? each)}`];
+  });
+  if (isFunction) return held.length === 0 ? "function" : `function{${held.join()}}`;
+  const made = Object.getPrototypeOf(value)?.constructor?.name ?? "";
   return `${made}{${held.join()}}`;
 }
 

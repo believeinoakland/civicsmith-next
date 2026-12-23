@@ -4,6 +4,8 @@ import { test } from "node:test";
 import { type AskCanon, notYet } from "../src/walk.ts";
 import { checkout, write } from "./support.ts";
 
+// canon:axb1ex — `e2e/journeys`: the end-to-end walks
+// canon:z0v3vz — Each package is tested alone; one end-to-end package proves only the wiring
 test("the walk is due once every package is built and merged and every notice settled, and each that isn't so is named", (t) => {
   const root = checkout(t, {
     "packages/x/walk/package.json": '{"name":"@civicsmith/walk"}',

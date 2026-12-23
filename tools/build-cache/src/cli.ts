@@ -33,6 +33,8 @@ const isTest = (task: string): boolean => /^(test(:|$)|walk$)/.test(task);
 /** Turborepo's own commands that run no task. Any other first word but `run` names a task, as Turborepo has it. */
 const NO_TASKS =
   /^(bin|completion|daemon|devtools|docs|exec|generate|gen|g|get-mfe-port|help|hook|info|link|login|logout|ls|prune|query|setup|telemetry|unlink|--version|--help|-h)$/;
+/** What makes the walk without waiting until it is due. */
+const ANYWAY = "--anyway";
 const inCi = process.env.GITHUB_ACTIONS === "true";
 
 /** The passes this machine keeps, in the main worktree for all of them. */
@@ -119,16 +121,21 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
     console.error("`turbo watch` would run tests past the cache's rules: use `pnpm check <folder>`.");
     return 1;
   }
-  if (verb === "walk") {
+  // Whoever names the task asks for the walk as much as whoever uses its own command.
+  const end = words.indexOf("--");
+  const walks = words.slice(0, end < 0 ? words.length : end).some((word) => /^([^-].*#)?walk$/.test(word));
+  if (walks) {
     const lines = notYet(ROOT, askCanon(ROOT));
     if (lines.length > 0) console.log(["The walk of the whole program isn't due yet:", ...lines].join("\n  "));
-    if (lines.length > 0 && !rest.includes("--anyway")) {
+    if (lines.length > 0 && !words.includes(ANYWAY)) {
       console.log("To walk it all the same: pnpm walk --anyway");
       return 1;
     }
   }
   // A run of everything, and the walk, are there to find what relies on more than contracts state.
-  const relyingOnNone = verb === "all" || verb === "walk";
+  const relyingOnNone = verb === "all" || walks;
+  // The watch begins before the contracts are read, so that no pass is kept under what one said before a change.
+  const touched = watchOf(ROOT);
   const beneath = beneathOf(ROOT, relyingOnNone);
   const asked =
     verb === "check"
@@ -139,9 +146,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
           ? [`test:${rest[1]}`, `--filter=${nameIn(rest[0] ?? "")}`]
           : verb === "all" || verb === "carry"
             ? [...CHECKS, ...(verb === "all" ? rest : [])]
-            : verb === "walk"
-              ? ["walk", ...rest.filter((word) => word !== "--anyway")]
-              : words.filter((word, at) => word !== "run" || at !== words.indexOf("run"));
+            : words.filter((word, at) => word !== ANYWAY && (word !== "run" || at !== words.indexOf("run")));
   // Whoever asks for the tests, of all packages or of one by its name, asks for every part of them.
   const parts = asked.some((word) => /^(.+#)?test$/.test(word)) ? partTasks(ROOT) : new Map<string, string[]>();
   const withParts = (word: string): string[] => {
@@ -165,7 +170,6 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   }
 
   const start = Date.now();
-  const touched = watchOf(ROOT);
   const changed = () => touched() || !listed();
   const reaches = undeclaredReaches(ROOT);
   const planned = plannedOf(turbo, args, own);
@@ -174,10 +178,8 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const tests = planned.filter((it) => isTest(it.task) && !barred.has(it.hash));
   const base = verb === "since" ? (rest[0] ?? "") : mergeBase();
   const commits = verb === "carry" && rest.length > 0 ? rest : hasCommit(base) ? commitsBefore(ROOT, base) : [];
-  const { carried, lacking } = await carryOver(ROOT, turbo, commits, relyingOnNone ? [] : tests, [
-    ownPasses(),
-    ...(store === null ? [] : [store]),
-  ]);
+  const stores = [ownPasses(), ...(store === null ? [] : [store])];
+  const { carried, lacking } = await carryOver(ROOT, turbo, commits, relyingOnNone ? [] : tests, stores, changed);
   if (verb === "carry") {
     for (const { task, hash, commit } of carried.values())
       console.log(`carried: ${task}, from ${hash} at ${commit.slice(0, 8)}`);

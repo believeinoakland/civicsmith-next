@@ -133,3 +133,23 @@ Of the other 13, `ui/feed` has no test, and 12 packages count the programs of th
 **Left open:** a constant that isn't exported, or is of a type the contract doesn't name, isn't seen, nor is what an op keeps in private fields.
 
 **Contract changes:** none. **The canon:** `6arkxn`, `z0v3vz` and `axb1ex` folded (`cme7x4340`, `fold-438.json`). **Notices:** the fold raised `nb4zzktph` on `e2e/journeys`, which this change meets: whoever lands it closes it. **Questions for Bob:** none.
+
+## Fixes to what a test rests on
+
+The second blind verifier's findings (`tests-fast-verify2.md`): seven real and fixed; one part of V7 rejected. No contract changed.
+
+- **V1, fixed:** a shared tool's part of the lockfile now holds what its modules rest on too, at any depth (`src/lockfile.ts`), and so does that of a package whose contract takes types of another's module. With `undici` changed as the verifier did, 115 of 165 test tasks now change by the usual rule and 131 in a run of everything, `kernel/store#test` in both. Tested at both.
+- **V2, fixed:** the watch for changes starts before the contracts are read. Tested with a contract that changes another while it is read: none of the three passes is kept. Passes of other commits aren't carried over either once something has changed.
+- **V3, fixed:** whoever names the task `walk`, alone, after `run` or as `<package>#walk`, is told what keeps it from being due and stopped, and with `--anyway` it counts all the code beneath. The package's own script goes by the command too (`src/walking.ts`). Each is tested.
+- **V4, fixed:** a pass is carried only where `.node-version`, `tsconfig.json`, `.npmrc` and pnpm's settings are the same too. Tested for each.
+- **V5, fixed:** every way the verifier found is seen, and three more like them: a type named by `import("...")` within a type, a function of a module imported whole whose type isn't stated, and data exported after it is made. Eleven cases added, one of them for what must not count. In today's tree this found one real case: `src/lists.ts` of `found/jurisdictions`, from which its contract gives constants without stating their type. A type that another file makes from the contract's is still not seen; the README says so.
+- **V6, fixed:** what a function holds, what is held under a symbol, and `-0` are written down. Three cases added. It changed the values of one contract, `kernel/credentials`, which holds a function under a symbol.
+- **V7, fixed but for the report's name:** `walk.ts` and the three tests cite `axb1ex` or `z0v3vz`, or both, and the headers of `walk.ts` and `carry.ts` hold no history and no open work. Rejected: that the report stands in `tests-fast-verify2.md`. That is the name the coordinator gave it, and the first verifier's committed report keeps its own.
+
+**Passes under the new hashes.** V1, V5 and V6 change the form of the lists and so the hashes, though not what the tests rest on. A pass made at `14574ffc` was copied to its new hash only where the task's hash comes out as it was with the old lists put back in place, so that nothing but the form differs. Each copy says where it was taken from. What was run for this: `pnpm check tools/build-cache e2e/journeys`, which ran the tests of `tools/build-cache` once (0 failed) and the type check of both. Nothing was walked.
+
+Of 165 test tasks 151 have a pass under their new hash: 141 copied, 10 there already. Of the other 14, `ui/feed` has no test and 12 count the machine's programs, the same 12 as before. The last, `tool/case-checker`, counts every package's `package.json`, and that of `e2e/journeys` changed for V3: `ci` runs it.
+
+**Also in this commit:** the coordinator's own change to `docs/harvest/rulings/438.md`, which stood uncommitted in this worktree. I didn't write it.
+
+**Contract changes:** none. **Questions for Bob:** none.

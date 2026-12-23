@@ -1,7 +1,7 @@
 // The command itself, in a small checkout with this tool's own code and Turborepo.
 
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { cpSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
@@ -104,6 +104,19 @@ test("no pass made while the code changed is kept, though the same file is saved
 });
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("no pass is kept where a contract changed while the contracts were being read", async (t) => {
+  // Reading top's contract is what changes low's, after low's has been read.
+  const contract = `import { writeFileSync } from "node:fs";
+    writeFileSync(new URL("../low/contract.ts", import.meta.url), "export const low = 2;");
+    export const top = 1;`;
+  const root = repository(t, {}, { "packages/x/top/contract.ts": contract });
+  const { code, said } = await run(root, "run", "test");
+  assert.equal(code, 0, said);
+  assert.match(said, /3 passes not kept/);
+  assert.deepEqual(passes(root), []);
+});
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 test("a test found to read what it doesn't declare runs, though it had passed before that could be seen", async (t) => {
   const read = `import { existsSync } from "node:fs";
     process.exitCode = existsSync(new URL("../../../../docs/x.json", import.meta.url)) ? 1 : 0;`;
@@ -181,17 +194,46 @@ test("a run of everything counts all the code beneath, so what passed on other c
   assert.equal(thenUsual.get(top), usual.get(top));
 });
 
+// canon:axb1ex — `e2e/journeys`: the end-to-end walks
+// canon:z0v3vz — Each package is tested alone; one end-to-end package proves only the wiring
 test("the walk runs only when it is asked for, and not before it is due unless told to", async (t) => {
-  const walking = (name: string) => JSON.stringify({ name: `@civicsmith/${name}`, scripts: { walk: "node -e 0" } });
-  const root = repository(t, {}, { "packages/x/walk/package.json": walking("walk") });
+  const walking = (name: string) =>
+    JSON.stringify({
+      name: `@civicsmith/${name}`,
+      scripts: { walk: "node ../../../tools/build-cache/src/walking.ts" },
+      dependencies: { "@civicsmith/top": "workspace:*" },
+    });
+  const root = repository(
+    t,
+    {},
+    {
+      "packages/x/walk/package.json": walking("walk"),
+      "packages/x/walk/test/one.test.ts": 'import { test } from "node:test";\ntest("walked", () => {});\n',
+    },
+  );
   for (const args of [["run", "typecheck", "test"], ["since", "HEAD~0"], ["check", "x/walk"], ["all"]]) {
     const { said } = await run(root, ...args, "--dry=json").catch(() => ({ said: "" }));
     assert.doesNotMatch(said, /"@civicsmith\/walk#walk"/, args.join(" "));
   }
-  const early = await run(root, "walk");
-  assert.equal(early.code, 1);
-  assert.match(early.said, /isn't due yet:\n {2}/);
+  const ways = [["walk"], ["run", "walk"], ["run", "@civicsmith/walk#walk"], ["--concurrency=2", "run", "walk"]];
+  for (const args of ways) {
+    const early = await run(root, ...args);
+    assert.equal(early.code, 1, args.join(" "));
+    assert.match(early.said, /isn't due yet:\n {2}/);
+  }
+  const own = spawnSync(process.execPath, ["--no-warnings", "../../../tools/build-cache/src/walking.ts"], {
+    cwd: join(root, "packages/x/walk"),
+    env: { PATH: process.env.PATH, HOME: "/tmp" },
+  });
+  assert.equal(own.status, 1);
+  assert.match(String(own.stdout), /isn't due yet:\n {2}/, "by the package's own script");
   const told = await run(root, "walk", "--anyway");
   assert.equal(told.code, 0, told.said);
   assert.match(told.said, /1 ran, 0 failed/);
+  assert.match((await run(root, "run", "walk", "--anyway")).said, /1 had passed before/);
+  write(root, "packages/x/low/src/a.ts", "export const a = 1;");
+  for (const args of ways.slice(1)) {
+    const { said } = await run(root, ...args, "--anyway");
+    assert.match(said, args === ways[1] ? /1 ran, 0 failed/ : /1 had passed before/, "all the code beneath counts");
+  }
 });
