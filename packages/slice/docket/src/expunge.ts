@@ -23,7 +23,7 @@ import { stop } from "./placing.ts";
 import type { RunOf } from "./runs.ts";
 import { actRefused, type DocketState, nextPosition, runIn, seesProject } from "./state.ts";
 import { openSuggestion } from "./suggestions.ts";
-import { DECIDED, FILING, NOTE, REASON, STATED, SUGGESTED, UNDER_HOLD, UNDER_WAY } from "./tables.ts";
+import { ACT, DECIDED, FILING, NOTE, REASON, STATED, SUGGESTED, UNDER_HOLD, UNDER_WAY } from "./tables.ts";
 import { keyOf } from "./values.ts";
 
 type GroundRefused = GroundIncomplete | C.DemandKindUnlisted;
@@ -52,11 +52,16 @@ function namedAt(state: DocketState, ctx: CallContext, place: C.ExpungedPlace): 
   const filing = filingSeen(state, ctx, place.filing);
   if (filing === null) return null;
   const key = { filing: filing.id };
-  const tables = place.at === "pressure" ? [NOTE] : [STATED, REASON];
-  const holds = tables.filter(
-    (table) => state.row(sql`SELECT 1 AS held FROM ${table} WHERE filing = ${filing.id} LIMIT 1`) !== null,
-  );
-  return holds.length === 0 ? null : { place, filing, going: holds.map((table) => ({ table, key })) };
+  const holding = (table: TableDeclaration): readonly Going[] =>
+    state.row(sql`SELECT 1 AS held FROM ${table} WHERE filing = ${filing.id} LIMIT 1`) === null ? [] : [{ table, key }];
+  // Why an earlier expunging was made is kept for good, and is nothing to expunge.
+  const reasons = state
+    .rows(
+      sql`SELECT r.act FROM ${REASON} r JOIN ${ACT} a ON a.act = r.act WHERE r.filing = ${filing.id} AND a.did <> 'expunged' ORDER BY r.act`,
+    )
+    .map(({ act }): Going => ({ table: REASON, key: { ...key, act: act ?? null } }));
+  const going = place.at === "pressure" ? holding(NOTE) : [...holding(STATED), ...reasons];
+  return going.length === 0 ? null : { place, filing, going };
 }
 /** A suggestion a member decided on, whose words are held still, as the call may see it. */
 function decidedSeen(state: DocketState, ctx: CallContext, id: string): Row | null {

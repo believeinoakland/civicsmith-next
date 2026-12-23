@@ -167,7 +167,7 @@ const waiting: Stage = async (state, ctx) => {
             summary: words,
             detail: words,
             basis: { rests: [ref, refOf(one.id)], derivation: null },
-            door: [on(D.fileToDocket, null), kind === CLAIMED ? on(D.setClaimAside, ref) : on(discardItems, null)],
+            door: [on(D.fileToDocket, null), on(kind === CLAIMED ? D.setClaimAside : discardItems, ref)],
             raised: { at: sent.received },
           }),
         );

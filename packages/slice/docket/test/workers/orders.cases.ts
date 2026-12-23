@@ -152,12 +152,10 @@ export const Cases = casesObject({
     const asked = ordering(of, document, { carries: true, origin: null });
     const placed = await enter(w, asked);
     assert.ok((await readPublishedFile(w.publication, fileOf(ORDER), range)).ok);
-    const large = await w
-      .brought(new Uint8Array(9 * 1024 * 1024).fill(7), {
-        arrival: { came: "own_browser" } as never,
-      })
-      .catch(() => null);
-    assert.equal(large, null);
+    const large = await w.fetched("scan", "It is ordered. ".repeat(600_000));
+    assert.equal(await w.refused("bo", C.prepareEntry, { ...asked, document: large }), "copy_would_wait");
+    const without = await w.done("bo", C.prepareEntry, { ...asked, document: large, carries: false });
+    assert.ok(without.text.includes('"carried":false'));
     assert.equal(await w.refused("bo", C.prepareEntry, { ...asked, document: "INFO-x" }), "document_unknown");
     assert.equal(await w.refused("bo", C.prepareEntry, { ...asked, says: "" }), "text_malformed");
     const nothing = { effect: "seal", parts: [{ part: "entry", entry: 9 }] } as const;
@@ -222,7 +220,7 @@ export const Cases = casesObject({
       assert.deepEqual(await still("dee"), []);
       const [item] = (await w.items("cy")).filter((each) => each.kind.name === "docket_still_published");
       const text = JSON.stringify(item);
-      for (const secret of [one.case, fileOf(MINUTES), paper?.document, "bo"])
+      for (const secret of [one.case, fileOf(MINUTES), paper?.document, '"bo"'])
         assert.ok(!text.includes(String(secret)), `the item tells ${secret}`);
       await remove(w, deletion(theirs.case), "cy");
       assert.deepEqual(await still("cy"), [], "it leaves by an act of its own owner's");
