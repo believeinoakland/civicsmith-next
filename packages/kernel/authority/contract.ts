@@ -305,7 +305,7 @@ export type SightCode = SightMemberAbsent | SightMemberInactive | KeepAwayUnread
 // canon:a1sssq — An invited member sees the skeleton; a joined one works
 // canon:cpep47 — Administrators and the founder see every discoverable project in full
 // canon:86wenk — An AI credential sees no more than the one it acts for
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 // canon:15nf6d — The assistant is a named non-member, and its credential holds no capabilities
 // canon:m3rm3b — An AI credential minted for the team sees only the team-wide record, never a project's own thinking

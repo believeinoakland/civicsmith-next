@@ -96,7 +96,7 @@ None found. Survey G's one near question, a hold against an expunging, was settl
 - `slice/docket`: a mark of pressure on a filing is a To-do for a hold here once read; nothing is asked of it.
 - `slice/guides`: outcome words in `after` are `ReplyOutcome`.
 
-**What the packages above and beside do.** `slice/case-signing`: `openRequestsFor` (once, a line of fact), `publicationHeld` before an edition set for a time goes out, `registerOpened`. `slice/filings`: `actionOf` for disclosures, tier and stake, `recordSentFor`; the hold notice's text. `slice/escalation`: `registerOutwardActSource`, `actionsChangedAfter`. `slice/plans`: `createFor`, `linkMatter`, `responsesAfter`; adopts promises in a reply as duties (`j806g1`). The root: every reader in the package's `CLAUDE.md`, and the sources of structure 7.
+**What the packages above and beside do.** `slice/case-signing`: `openRequestsFor` (once, a line of fact), `publicationHeld` before an edition set for a time goes out, `registerOpened`. `slice/filings`: `actionOf` for disclosures, tier and stake, `recordSentFor`; fills `registerBundleAction` with `actionOfFiling`, so that a hold on an action keeps its texts and packets; the hold notice's text. `slice/escalation`: `registerOutwardActSource`, `actionsChangedAfter`. `slice/plans`: `createFor`, `linkMatter`, `responsesAfter`; adopts promises in a reply as duties (`j806g1`). The root: every reader in the package's `CLAUDE.md`, and the sources of structure 7.
 
 **What blocks the code.** The code of `slice/determinations`, `steps`, `docket` and `inquiry`. Holds and pressure on projects, dates, and correspondence can be written on merged packages with stand-ins for those four.
 
@@ -111,6 +111,8 @@ The package's entry implements whole groups (`w16ang`). These of their rules are
 - **Nothing to build here:** `m9aq1r`, `epyb3b`, `v15c7p`. No field states a policy position or calls anybody a bad actor, and a lawful demand is a stated ground of expunging.
 
 ## Technical questions
+
+All seven are folded as recommended (22 December 2026, harvest map §6 item 372 (4)); of T7, `havbwy` and `4vgeqc` were already within this package's groups.
 
 - **T1. `k785yd`** (open: the rest of the fixed vocabularies). *Recommend, and written:* the stages, bearings, promises, press terms, whose deadline and how a date stands, as the contract lists them. It can then close.
 - **T2. `59z3wa`** has no way back from an end (20) or to "planned" (44), and "an overdue entry is marked overdue" where the state is derived. *Recommend:* "an end that did not hold is reopened, with a reason".

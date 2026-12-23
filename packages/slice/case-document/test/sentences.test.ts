@@ -356,7 +356,7 @@ test("each cite of a case holds what the document states of it and nothing furth
     [{ to: "contradiction", item: 1 }, ["In March", "In April", fixed["contradiction.held_irreconcilable"]]],
     [
       { to: "contradiction", item: 2 },
-      ["With no vote", "Ana", "We stand by the minutes", fixed["contradiction.not_shown"]],
+      ["With no vote", "ana-ruiz", "We stand by the minutes", fixed["contradiction.not_shown"]],
     ],
     [
       { to: "previous_edition" },
@@ -367,6 +367,14 @@ test("each cite of a case holds what the document states of it and nothing furth
       ],
     ],
     [{ to: "action", item: 0 }, ["void the lease", "2024-05-01"]],
+    [
+      { to: "leg", finding: "lease", leg: 8 },
+      ["one letter", "That the key that signed it is theirs", fixed["accepted.not_shown_theirs"]],
+    ],
+    [
+      { to: "material", material: everyForm().materials[2]?.sha256 as never },
+      ["They fear for their job", "They were in the room", "It gave the same memo to a records request"],
+    ],
     [{ to: "action", item: 3 }, ["The older lease", "It had ended"]],
     [{ to: "calculation", calculation: "CALC-2026-0002-from-photo" as never }, ["Pier One", "USD 750,125", "USD 12"]],
     [{ to: "calculation", calculation: workbook().calculation }, ["paid for dredging", "$9,300,000"]],

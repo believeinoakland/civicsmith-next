@@ -787,7 +787,8 @@ export type Deleted = { readonly deleted: EntryRef };
 export type BarShown = { readonly [A in keyof Bar]: Bar[A] | Withheld };
 
 /** A strength as it may be shown, each axis by itself; an axis is withheld whole where an order names any part of
- *  it. */
+ *  it. A letter whose `sourceWithheld` is true is never shown without the mark "source withheld". */
+// canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type StrengthShown = { readonly [A in keyof FrozenStrength]: FrozenStrength[A] | Withheld };
 

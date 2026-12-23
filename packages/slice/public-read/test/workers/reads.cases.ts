@@ -11,7 +11,7 @@ import {
   verifySshsig,
 } from "@civicsmith/found-signatures";
 import { canonicalJson, type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
-import { checkCaseDocument, readCaseDocument } from "@civicsmith/slice-case-document";
+import { checkCaseDocument, type Material, readCaseDocument } from "@civicsmith/slice-case-document";
 import { caseFileOf, publishEdition, readyEdition } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -400,7 +400,11 @@ export const Cases = casesObject({
       const w = await world(state, env);
       const { of } = await published(w);
       const other = newCase(w);
-      const restated = caseOf(other, { ...TWO_FINDINGS, project: OTHER_PROJECT, bar: null }, [
+      // Nobody relied on the minutes there, so that an owner did is not said.
+      const materials = caseOf(other).materials.map((one) =>
+        one.sha256 === MINUTES ? ({ ...one, selfAttested: null } as Material) : one,
+      );
+      const restated = caseOf(other, { ...TWO_FINDINGS, materials, project: OTHER_PROJECT, bar: null }, [
         { key: "lease", role: "supporting" },
         { key: "dredging" },
       ]);

@@ -55,6 +55,7 @@ So a package drawing on more than about 5,000 old lines is already at the limit,
 | `slice/case-signing` | 4: the one act that cannot be undone; 5 | keep |
 | `slice/ai-accounts` from `slice/assistant` | 5: about 13,500 old lines together | keep |
 | `tool/browser-capture` | added after the survey (harvest map §6 item 359); it runs in the member's own browser, so it may carry nothing of the store, and it holds both sides of what the tool and the team's page say to each other | keep |
+| `slice/standing` | 4: it is given what looks with any member's sight while they are away, as only it and `slice/case-signing` are, and keeps what each member asks alone; 5 beside `find`, which is at the limit already (`contracts/standing.md`) | keep |
 | `slice/guides` | a team with no AI needs guides too, so they cannot live in the assistant | keep; the weakest that stands |
 | `determinations`, `action`, `filings`, `escalation`, `plans` | 5: 29,400 old lines; escalation with either neighbour passes the limit | keep |
 
@@ -64,7 +65,7 @@ So a package drawing on more than about 5,000 old lines is already at the limit,
 |---|---|
 | `intake/capture` | `intake/fetch` (with timestamps and archive saves), `intake/capture`, `intake/file-safety`, `intake/sources` |
 | `intake/acquisition`, `slice/content` | unchanged, content with the covered and cleaned copies a case carries; the pure reading ladder goes down to a foundation, `found/reading` |
-| `slice/find` | `slice/looks` (the log of looks), `slice/find`; the query grammar goes down to `found/query` |
+| `slice/find` | `slice/looks` (the log of looks), `slice/find`, `slice/standing` (standing questions, added by §6 item 372); the query grammar goes down to `found/query` |
 | `slice/bias` | unchanged |
 | `slice/operations` | `slice/operations` (monitoring, sweeps), `slice/following` |
 | `slice/inquiry`, `slice/understanding` | `slice/basis` (pure: legs, versions, the grading method), `slice/inquiry`, `slice/steps`, `slice/contradiction`, `slice/understanding`, `slice/projects` |
@@ -86,7 +87,7 @@ Computed from the dependencies the surveys declare. A package may start once tho
 | 3 | `slice/public-read`, `slice/network`, `intake/acquisition` |
 | 4 | `slice/content`, `slice/operations` |
 | 5 | `slice/find`, `slice/following`, `slice/inquiry` |
-| 6 | `slice/steps`, `slice/contradiction`, `slice/case-drafts`, `slice/import` |
+| 6 | `slice/standing`, `slice/steps`, `slice/contradiction`, `slice/case-drafts`, `slice/import` |
 | 7 | `slice/understanding`, `slice/docket` |
 | 8 | `slice/projects` |
 | 9 | `slice/case-preparation`, `slice/assistant` |

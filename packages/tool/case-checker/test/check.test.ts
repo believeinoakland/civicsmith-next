@@ -292,7 +292,7 @@ test("where this computer cannot verify a signature, it is missing and not said 
 test("a member's own signed words are verified over the document they are for", async () => {
   const under = async (account: Awaited<ReturnType<typeof accountOf>>) =>
     checkOf(
-      { ...several, materials: [minutes({ attestations: [account] }), leaseDocument(), photo()] },
+      { ...several, materials: [minutes({ attestations: [account] }), ...several.materials.slice(1)] },
       { keys: [OWNER.key, ANA_KEY.key] },
     );
   const held = await under(await accountOf(MINUTES, "I took this in at the clerk's desk."));
@@ -578,6 +578,7 @@ test("a document not included leaves its finding in part, says where it is, and 
     text: null,
     travels: { as: "fingerprint" },
     archivedCopy: "https://archive.example/lease",
+    attestations: [{ by: "archive", locator: "https://archive.example/lease", at: instant() }],
   });
   const packed = await pack(
     caseOf(
@@ -601,15 +602,15 @@ test("a document not included leaves its finding in part, says where it is, and 
   ]);
   const supplied = await checked(packed.parts, {}, [utf8("%PDF the lease")]);
   assert.deepEqual(results(supplied), { lease: "recreated", dredging: "recreated" });
-  // Its words are still in no text the case carries.
-  assert.deepEqual(codes(of(supplied, "dredging").unconfirmed), ["passage_text_not_carried"]);
+  // Its words are still in no text the case carries, and the archive's copy is where nobody here has looked.
+  assert.deepEqual(codes(of(supplied, "dredging").unconfirmed), ["archive_not_visited", "passage_text_not_carried"]);
 });
 
 test("what no file can show is said where it is: a container, an archive's copy, a standard's words, another edition", async () => {
   const container = "PK a binder of minutes";
   const strength = {
-    capture: { state: "graded", letter: "B" },
-    connection: { state: "graded", letter: "B" },
+    capture: { state: "graded", letter: "B", sourceWithheld: false },
+    connection: { state: "graded", letter: "B", sourceWithheld: false },
     testimony: { state: "unrated", letter: null },
   } as const;
   const edition = { manifest: digest("their manifest"), address: "https://example.org/theirs", strength };
@@ -661,8 +662,10 @@ test("what no file can show is said where it is: a container, an archive's copy,
               team: "Pier Watch",
               case: "CASE-9",
               edition: 1,
+              shownTheirs: true,
               recreated: "recreated_in_part",
               missing: ["one letter"],
+              unconfirmed: [],
               accepted: { by: { level: "project" }, at: instant(), reason: "It recreated but for one letter" },
               openIssues: [],
             },
@@ -705,7 +708,7 @@ test("what no file can show is said where it is: a container, an archive's copy,
 test("a publication check's fault counts against its finding, and one of no finding against the case", async () => {
   const [stated] = several.findings;
   assert.ok(stated);
-  const strength = { ...stated.strength, capture: { state: "graded", letter: "A" } } as const;
+  const strength = { ...stated.strength, capture: { state: "graded", letter: "A", sourceWithheld: false } } as const;
   const regraded: CaseDocument = { ...several, findings: [{ ...stated, strength }, ...several.findings.slice(1)] };
   const check = await checkOf(regraded);
   assert.deepEqual(results(check), { ...ALL, lease: "did_not_recreate" });

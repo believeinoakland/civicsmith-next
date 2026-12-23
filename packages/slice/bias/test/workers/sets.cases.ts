@@ -11,6 +11,8 @@ import {
   checkBiasSet,
   createBiasSet,
   JUSTIFICATION_MAX,
+  type LensMoved,
+  lensMovedAfter,
   moveBiasSet,
   readBiasSet,
   reviseBiasSet,
@@ -18,9 +20,11 @@ import {
   STATEMENT_TEXT_MAX,
   STATEMENTS_MAX,
   TITLE_MAX,
+  withdrawBiasAdoption,
 } from "../../contract.ts";
 import {
   act,
+  adopt,
   adoptedSet,
   BUDGET,
   captured,
@@ -619,6 +623,46 @@ export const Cases = casesObject({
     assert.equal(rest.next, null);
     for (const limit of [0, 201, 1.5])
       refusedWith(await act(w, biasSets, { project: null, after: null, limit }), "arguments_malformed");
+  },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "every act that may move a declared bias is told in order, one undone since included, and for which level": async (
+    state,
+  ) => {
+    const w = await world(state);
+    assert.deepEqual(lensMovedAfter(w.bias, null, 10), { moved: [], next: null });
+    const { set } = await adoptedSet(w, [statement()]);
+    const before = lensMovedAfter(w.bias, null, 10);
+    assert.deepEqual(
+      before.moved.map((one) => [one.did, one.set, one.revision]),
+      [
+        ["revised", set, 1],
+        ["moved", set, 1],
+      ],
+    );
+    assert.deepEqual(lensMovedAfter(w.bias, before.next, 10), { moved: [], next: before.next });
+    await adopt(w, set);
+    await adopt(w, set, BUDGET);
+    await wrote(w, withdrawBiasAdoption, { set, project: null, reason: "It was too soon." }, w.ctx.ada);
+    const { moved } = lensMovedAfter(w.bias, before.next, 10);
+    assert.deepEqual(
+      moved.map((one) => ["project" in one ? one.project : "every", one.did]),
+      [
+        [null, "adopted"],
+        [BUDGET, "adopted"],
+        [null, "withdrawn"],
+      ],
+    );
+    assert.ok(moved.every(({ at }) => at.length > 0));
+    // A page at a time gives the same.
+    const paged: LensMoved[] = [];
+    for (let next = before.next; ; ) {
+      const page = lensMovedAfter(w.bias, next, 1);
+      if (page.moved.length === 0) break;
+      paged.push(...page.moved);
+      next = page.next;
+    }
+    assert.deepEqual(paged, moved);
   },
 
   // canon:b8x4gp — A project statement on a team statement's subject is listed as an interaction
