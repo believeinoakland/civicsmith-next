@@ -276,6 +276,32 @@ export const REACHED = table(
   created((t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value INTEGER NOT NULL)`]),
 );
 
+/** The turns of the imports that a project's stated interest has watched: from when each's next is counted, and until
+ *  when that waits. */
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+export const INTEREST = table(
+  "interest",
+  "mutable",
+  ["interest"],
+  null,
+  "exported",
+  created((t) => [
+    sql`CREATE TABLE ${t} (interest TEXT PRIMARY KEY, project TEXT NOT NULL, read_ms INTEGER NOT NULL, hold_ms INTEGER)`,
+  ]),
+);
+
+/** Each reading of one of those that found a change, with how many rows. */
+export const INTEREST_READ = table(
+  "interest_read",
+  "append-only",
+  ["interest", "reading"],
+  null,
+  "exported",
+  created((t) => [
+    sql`CREATE TABLE ${t} (interest TEXT NOT NULL, reading TEXT NOT NULL, project TEXT NOT NULL, at TEXT NOT NULL, added INTEGER NOT NULL, changed INTEGER NOT NULL, gone INTEGER NOT NULL, not_found INTEGER NOT NULL, PRIMARY KEY (interest, reading))`,
+  ]),
+);
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   FOLLOWED,
   READING,
@@ -293,5 +319,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   MARK,
   FLAG,
   PROPOSAL,
+  INTEREST,
+  INTEREST_READ,
   REACHED,
 ]);

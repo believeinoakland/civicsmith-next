@@ -12,6 +12,7 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { FollowReader } from "@civicsmith/substrate-time";
 import type { Following, NotRead } from "../contract.ts";
 import { hostOf, isClosed, keyOf } from "./address.ts";
+import { interestMandate, seesInterest } from "./interests.ts";
 import { bodyAt } from "./legislative.ts";
 import { accept } from "./outcome.ts";
 import {
@@ -76,8 +77,9 @@ const GOES_ON: readonly NotRead[] = ["fetching_paused", "pause_unread", "member_
 export const mandateOf =
   (state: FollowingState): MandateReader =>
   (ctx: CallContext, followed: Id<string>): Mandate | null => {
+    if (ctx.away) return null;
     const row = followedRow(state, followed);
-    if (row === null || ctx.away) return null;
+    if (row === null) return interestMandate(state, ctx, followed);
     const mandate = (member: Actor, finishes: boolean): Mandate => ({
       member,
       covers: coversOf(state, ctx, row),
@@ -101,7 +103,7 @@ export const seenBy =
   (state: FollowingState) =>
   (ctx: CallContext, followed: Id<string>): boolean => {
     const row = followedRow(state, followed);
-    if (row === null) return false;
+    if (row === null) return seesInterest(state, ctx, followed) ?? false;
     return ctx.class === "scheduler" || ctx.class === "operator" || seesFollowed(state, ctx, row);
   };
 

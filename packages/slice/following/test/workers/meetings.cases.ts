@@ -5,7 +5,7 @@ import { setFrequency, watchDocument } from "@civicsmith/slice-operations";
 import { holdEvent, holdRecurrence, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { meetingsNamed, nameMeetings } from "../../contract.ts";
-import { DAY, entity, SITE, TIPS, whole, type World, world } from "./support.ts";
+import { DAY, entity, SITE, TIPS, type World, whole, world } from "./support.ts";
 
 const AGENDA = `${SITE}/agenda.txt`;
 /** Seventy-two hours before a regular meeting, by the state's open meetings law. */
@@ -75,19 +75,24 @@ export const Cases = casesObject({
   },
 
   // canon:n3n7eb — Ask for a document to be monitored
-  "operations looks at a document before its body's meeting, wherever a watch of it asks for that": async (state, env) => {
+  "operations looks at a document before its body's meeting, wherever a watch of it asks for that": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const document = await w.fetched("ann", AGENDA, "The agenda of the council.");
     const body = await entity(w, "body", "The Council");
     await meeting(w, body, "2026-12-29T16:00");
     await w.done("ann", nameMeetings, { document, meetings: { body, notice: NOTICE } });
-    const { watch } = (await w.done("ann", watchDocument, {
-      document,
-      project: TIPS,
-      page: "as_served",
-      until: null,
-      archiveSave: "declined",
-    })).watch;
+    const { watch } = (
+      await w.done("ann", watchDocument, {
+        document,
+        project: TIPS,
+        page: "as_served",
+        until: null,
+        archiveSave: "declined",
+      })
+    ).watch;
     await w.done("ann", setFrequency, { watch, frequency: "per_meeting", why: { reason: "changes_often" } });
     await w.wake();
     await w.settle();

@@ -18,7 +18,8 @@ test("a name is found in one value or several, in any order, however it is writt
     "rows?$where=name%3D%27Lee%2C%20Rosa%20Diaz%27",
   ])
     assert.equal(asks(at(rest), name), true, rest);
-  for (const rest of ["search?q=Rosa+Diaz", "permits?street=Lee", "rosa/list"]) assert.equal(asks(at(rest), name), false, rest);
+  for (const rest of ["search?q=Rosa+Diaz", "permits?street=Lee", "rosa/list"])
+    assert.equal(asks(at(rest), name), false, rest);
 });
 
 test("a name of one word is found where it is a whole value or part of the path", () => {

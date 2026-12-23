@@ -20,6 +20,7 @@ import type {
   Following,
   FollowingStart,
   FollowOrder,
+  InterestSource,
   MarkableReader,
   PlanReader,
   SlotFilled,
@@ -34,11 +35,12 @@ export interface Slots {
   plans: PlanReader | null;
   questions: StandingQuestions | null;
   order: FollowOrder | null;
+  interests: InterestSource | null;
 }
 
 export class FollowingState {
   readonly given: FollowingStart;
-  readonly slots: Slots = { plans: null, questions: null, order: null };
+  readonly slots: Slots = { plans: null, questions: null, order: null, interests: null };
   /** The readers of the kinds of thing other packages offer to be marked. */
   readonly markables = new Map<string, MarkableReader>();
 

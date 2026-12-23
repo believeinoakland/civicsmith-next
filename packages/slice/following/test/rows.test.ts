@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { countDifferences, HELD_ROWS, pageOfDifferences } from "../src/rows/compare.ts";
 import { readRows } from "../src/rows/read.ts";
 import type { ReadPart } from "../src/rows/source.ts";
-import { RowTooLong, type Rows, rowTextMax } from "../src/rows/values.ts";
+import { type Rows, RowTooLong, rowTextMax } from "../src/rows/values.ts";
 
 const partsOf =
   (bytes: Uint8Array): ReadPart =>
@@ -124,18 +124,15 @@ test("rows are matched by their key and never by place, and one with none, or on
     const [before, now] = [await held(BEFORE), await held(NOW)];
     const told = await pageOfDifferences(before, now, "id", ["a", "b"], 0, 50, most);
     assert.deepEqual(told.counts, { added: 1, removed: 1, changed: 1, undetermined: 4 }, String(most));
-    assert.deepEqual(
-      told.rows.map(({ key, became, why }) => [key, became, why].join(" ")).sort(),
-      [
-        " undetermined key_missing",
-        " undetermined key_missing",
-        "2 changed ",
-        "3 removed ",
-        "4 added ",
-        "5 undetermined key_repeated",
-        "5 undetermined key_repeated",
-      ],
-    );
+    assert.deepEqual(told.rows.map(({ key, became, why }) => [key, became, why].join(" ")).sort(), [
+      " undetermined key_missing",
+      " undetermined key_missing",
+      "2 changed ",
+      "3 removed ",
+      "4 added ",
+      "5 undetermined key_repeated",
+      "5 undetermined key_repeated",
+    ]);
     const changed = told.rows.find(({ became }) => became === "changed");
     assert.deepEqual(changed?.fields, [{ field: "n", was: "b", now: "z" }]);
     const second = await pageOfDifferences(before, now, "id", ["a", "b"], 5, 50, most);
@@ -150,7 +147,10 @@ test("lines that tell of no key are only added or gone, and those both versions 
 });
 
 test("the same rows in another order, or with their fields in another order, are no difference", async () => {
-  const [one, other] = [await held('[{"id":1,"b":{"x":1,"y":2}},{"id":2}]'), await held('[{"id":2},{"b":{"y":2,"x":1},"id":1}]')];
+  const [one, other] = [
+    await held('[{"id":1,"b":{"x":1,"y":2}},{"id":2}]'),
+    await held('[{"id":2},{"b":{"y":2,"x":1},"id":1}]'),
+  ];
   assert.deepEqual(await countDifferences(one, other, "id", ["a", "b"]), noDifference);
 });
 const noDifference = { added: 0, removed: 0, changed: 0, undetermined: 0 };

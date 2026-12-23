@@ -4,7 +4,14 @@ import assert from "node:assert/strict";
 import { withdrawIdentifier } from "@civicsmith/substrate-entities";
 import { eventsFor } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { compareVersions, type FollowSubject, follows, giveReading, readFollowNow, rowsLeftOut } from "../../contract.ts";
+import {
+  compareVersions,
+  type FollowSubject,
+  follows,
+  giveReading,
+  readFollowNow,
+  rowsLeftOut,
+} from "../../contract.ts";
 import { ANSWERED, DOCKET, docket, FILED, ORDERED, roll } from "./pages.ts";
 import {
   DAY,
@@ -22,7 +29,11 @@ import {
 } from "./support.ts";
 
 const html = (body: string) => ({ type: "text/html", body });
-const of = (id: string, address = DOCKET): FollowSubject => ({ of: "register", address, about: { of: "proceeding", id } });
+const of = (id: string, address = DOCKET): FollowSubject => ({
+  of: "register",
+  address,
+  about: { of: "proceeding", id },
+});
 const events = async (w: World, about: string) =>
   (await w.done("ann", eventsFor, { entity: about, kinds: null, from: null, to: null, after: null, limit: 50 })).items;
 
@@ -49,10 +60,7 @@ export const Cases = casesObject({
         (await w.done("ann", rowsLeftOut, { follow, ...paged })).items.map(({ why }) => why),
         ["no_identifier"],
       );
-      assert.equal(
-        await w.refused("ann", rowsLeftOut, { follow, after: "x", limit: 1 }),
-        "position_malformed",
-      );
+      assert.equal(await w.refused("ann", rowsLeftOut, { follow, after: "x", limit: 1 }), "position_malformed");
       w.pages.set(DOCKET, html(docket([FILED, [2, "Apr 12, 2024", ANSWERED[2]], ORDERED])));
       await w.pass(DAY);
       assert.deepEqual((await readings(w, follow)).at(-1)?.handed, { written: 1, moved: 1, lines: 0, leftOut: 0 });
@@ -102,7 +110,10 @@ export const Cases = casesObject({
       issuer: { name: "The Comptroller General" },
     });
     const editions = `${SITE}/editions`;
-    w.pages.set(editions, html("<html><body><main><p>The 2024 revision is the latest edition published.</p></main></body></html>"));
+    w.pages.set(
+      editions,
+      html("<html><body><main><p>The 2024 revision is the latest edition published.</p></main></body></html>"),
+    );
     const about = { of: "standard", id: standard.id } as const;
     const listed = await following(w, "ann", { of: "register", address: editions, about });
     await w.wake();
@@ -111,7 +122,8 @@ export const Cases = casesObject({
     w.pages.set(filer, html(docket([FILED, ANSWERED])));
     await w.pass(DAY);
     assert.deepEqual((await readings(w, follow)).at(-1)?.rows, { added: 1, removed: 0, changed: 0, undetermined: 0 });
-    const all = (await w.done("ann", follows, { which: "all", of: null, project: null, about: standard.id, ...paged })).items;
+    const all = (await w.done("ann", follows, { which: "all", of: null, project: null, about: standard.id, ...paged }))
+      .items;
     assert.deepEqual(
       all.map((one) => one.follow),
       [listed.follow],
@@ -138,9 +150,27 @@ export const Cases = casesObject({
 
     const council = await entity(w, "body", "The Council", "1");
     const body = await following(w, "ann", { of: "body", body: council, period: { from: "2026-12-01", until: null } });
-    await w.done("ann", withdrawIdentifier, { entity: council, space: "body", value: "1", reason: "It was another's." });
+    await w.done("ann", withdrawIdentifier, {
+      entity: council,
+      space: "body",
+      value: "1",
+      reason: "It was another's.",
+    });
     assert.equal(await w.refused("ann", readFollowNow, { followed: body.follow }), "body_unread");
-    const [held] = (await w.done("ann", follows, { which: "not_running", of: "body", project: null, about: null, ...paged })).items;
+    const [held] = (
+      await w.done("ann", follows, { which: "not_running", of: "body", project: null, about: null, ...paged })
+    ).items;
     assert.ok(held?.running.runs === false && held.running.why.includes("body_unread"), JSON.stringify(held?.running));
+  },
+
+  "a register whose words the profiles lack is told as that": async (state, env) => {
+    const w = await world(state, env, { courtless: true });
+    w.pages.set(DOCKET, html(docket([FILED])));
+    const { follow } = await following(w, "ann", { of: "register", address: DOCKET, about: null });
+    await w.wake();
+    await w.pass(HOUR);
+    w.pages.set(DOCKET, html(docket([FILED, ANSWERED])));
+    await w.pass(DAY);
+    assert.deepEqual((await readings(w, follow)).at(-1)?.rows, { why: "words_lacking" });
   },
 });

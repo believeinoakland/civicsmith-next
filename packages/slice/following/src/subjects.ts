@@ -81,11 +81,7 @@ function addressFault(state: FollowingState, address: string): SubjectRefused | 
   return fenceOf(state.given.fetching)(read.value) ? null : "own_host";
 }
 
-function aboutFault(
-  state: FollowingState,
-  ctx: CallContext,
-  about: RegisterAbout,
-): SubjectRefused | null {
+function aboutFault(state: FollowingState, ctx: CallContext, about: RegisterAbout): SubjectRefused | null {
   if (about.of === "standard") {
     // canon:32zv2z — A standard's new editions are told by following the page or register that lists them
     const norm = normOf(state.given.norms, ctx, about.id as NormId);
@@ -96,11 +92,7 @@ function aboutFault(
 }
 
 /** What is wrong with a subject, apart from its addresses. */
-function ownFault(
-  state: FollowingState,
-  ctx: CallContext,
-  subject: FollowSubject,
-): SubjectRefused | null {
+function ownFault(state: FollowingState, ctx: CallContext, subject: FollowSubject): SubjectRefused | null {
   switch (subject.of) {
     case "body": {
       if (entityHeld(state, ctx, subject.body)?.kind !== "body") return "entity_unknown";

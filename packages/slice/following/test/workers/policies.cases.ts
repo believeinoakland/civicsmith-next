@@ -14,7 +14,21 @@ import {
   stopFollow,
   takeOverFollow,
 } from "../../contract.ts";
-import { DAY, following, found, HOUR, looksAt, paged, policy, SETTINGS, SITE, TIPS, WEEK, type World, world } from "./support.ts";
+import {
+  DAY,
+  following,
+  found,
+  HOUR,
+  looksAt,
+  paged,
+  policy,
+  SETTINGS,
+  SITE,
+  TIPS,
+  WEEK,
+  type World,
+  world,
+} from "./support.ts";
 
 const ORDER = `${SITE}/ai-4101.txt`;
 const text = (clause: string) => `Administrative Instruction 4101.\n\n${clause}\n\nIt is owed by every department.\n`;
@@ -32,48 +46,54 @@ const only = async (w: World): Promise<PolicyWatch> => {
 export const Cases = casesObject({
   // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
   // canon:ksnvxc — Each held policy's published copy is watched on a schedule, and a change is shown "Noticed" for a member to review
-  "a policy held from a public address is watched weekly with no member's act, and each other copy is a version": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const document = await w.fetched("ann", ORDER, THREE);
-    const norm = await policy(w, document);
-    assert.equal((await watches(w, "ann", norm.id)).none, "not_yet_made");
-    await w.wake();
-    await w.pass(DAY + HOUR);
-    const watch = await only(w);
-    assert.deepEqual(
-      [watch.policy, watch.address, watch.text, watch.behind.member, watch.running.runs, watch.versions, watch.last],
-      [norm.id, ORDER, document, "ann", true, 1, null],
-    );
-    assert.ok(watch.watch.startsWith("PWATCH-2026-"), watch.watch);
-    assert.equal((await watches(w, "ann", norm.id)).none, null);
-    await w.pass(WEEK);
-    assert.deepEqual(await found(w, watch.watch), ["unchanged"]);
-    w.pages.set(ORDER, { type: "text/plain", body: FIVE });
-    await w.pass(WEEK);
-    assert.deepEqual(await found(w, watch.watch), ["unchanged", "changed changed"]);
-    const [version, ...others] = (await w.done("ann", policyVersions, { policy: norm.id, ...paged })).items;
-    const [, look] = await looksAt(w, watch.watch);
-    assert.equal(others.length, 0);
-    assert.deepEqual(
-      [version?.before.document, version?.now.document, version?.judged, version?.heldChange],
-      [document, look?.document, "changed", false],
-    );
-    assert.equal((await only(w)).versions, 2);
-    assert.equal(await w.refused("ann", policyVersions, { policy: norm.id, after: "x", limit: 1 }), "position_malformed");
-    assert.equal(await w.refused("ann", policyVersions, { policy: "NORM-none", ...paged }), "policy_unknown");
-    assert.equal(await w.refused("ann", policyWatches, { which: "all", policy: "NORM-none", ...paged }), "policy_unknown");
-    assert.equal(
-      await w.refused("ann", policyWatches, { which: "all", policy: null, after: "x", limit: 1 }),
-      "position_malformed",
-    );
-    assert.deepEqual(
-      (await w.done("ann", policyWatches, { which: "changed", policy: null, ...paged })).items.map((one) => one.watch),
-      [watch.watch],
-    );
-  },
+  "a policy held from a public address is watched weekly with no member's act, and each other copy is a version":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.fetched("ann", ORDER, THREE);
+      const norm = await policy(w, document);
+      assert.equal((await watches(w, "ann", norm.id)).none, "not_yet_made");
+      await w.wake();
+      await w.pass(DAY + HOUR);
+      const watch = await only(w);
+      assert.deepEqual(
+        [watch.policy, watch.address, watch.text, watch.behind.member, watch.running.runs, watch.versions, watch.last],
+        [norm.id, ORDER, document, "ann", true, 1, null],
+      );
+      assert.ok(watch.watch.startsWith("PWATCH-2026-"), watch.watch);
+      assert.equal((await watches(w, "ann", norm.id)).none, null);
+      await w.pass(WEEK);
+      assert.deepEqual(await found(w, watch.watch), ["unchanged"]);
+      w.pages.set(ORDER, { type: "text/plain", body: FIVE });
+      await w.pass(WEEK);
+      assert.deepEqual(await found(w, watch.watch), ["unchanged", "changed changed"]);
+      const [version, ...others] = (await w.done("ann", policyVersions, { policy: norm.id, ...paged })).items;
+      const [, look] = await looksAt(w, watch.watch);
+      assert.equal(others.length, 0);
+      assert.deepEqual(
+        [version?.before.document, version?.now.document, version?.judged, version?.heldChange],
+        [document, look?.document, "changed", false],
+      );
+      assert.equal((await only(w)).versions, 2);
+      assert.equal(
+        await w.refused("ann", policyVersions, { policy: norm.id, after: "x", limit: 1 }),
+        "position_malformed",
+      );
+      assert.equal(await w.refused("ann", policyVersions, { policy: "NORM-none", ...paged }), "policy_unknown");
+      assert.equal(
+        await w.refused("ann", policyWatches, { which: "all", policy: "NORM-none", ...paged }),
+        "policy_unknown",
+      );
+      assert.equal(
+        await w.refused("ann", policyWatches, { which: "all", policy: null, after: "x", limit: 1 }),
+        "position_malformed",
+      );
+      assert.deepEqual(
+        (await w.done("ann", policyWatches, { which: "changed", policy: null, ...paged })).items.map(
+          (one) => one.watch,
+        ),
+        [watch.watch],
+      );
+    },
 
   // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
   // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
@@ -125,29 +145,27 @@ export const Cases = casesObject({
   },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-  "a policy limited to a project is watched where only that project sees it, and one from no public address is not": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const document = await w.fetched("ann", ORDER, THREE);
-    await w.limit("ann", document, [TIPS]);
-    const secret = await policy(w, document, { restrictedTo: [TIPS] });
-    const given = await w.read("The clerk's own handbook, which was never published.\n");
-    const handbook = await policy(w, given, { citation: "AI 9" });
-    await w.wake();
-    await w.pass(DAY + HOUR);
-    const seen = await watches(w, "bo");
-    assert.deepEqual(
-      seen.items.map((one) => one.policy),
-      [secret.id],
-    );
-    const { watch } = seen.items[0] as PolicyWatch;
-    assert.deepEqual((await watches(w, "cy")).items, []);
-    assert.equal(await w.refused("cy", policyVersions, { policy: secret.id, ...paged }), "policy_unknown");
-    assert.equal(await w.refused("cy", followHistory, { followed: watch, ...paged }), "follow_unknown");
-    assert.equal(await w.refused("cy", readFollowNow, { followed: watch }), "follow_unknown");
-    assert.equal((await watches(w, "cy", handbook.id)).none, "no_public_address");
-    void following;
-  },
+  "a policy limited to a project is watched where only that project sees it, and one from no public address is not":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.fetched("ann", ORDER, THREE);
+      await w.limit("ann", document, [TIPS]);
+      const secret = await policy(w, document, { restrictedTo: [TIPS] });
+      const given = await w.read("The clerk's own handbook, which was never published.\n");
+      const handbook = await policy(w, given, { citation: "AI 9" });
+      await w.wake();
+      await w.pass(DAY + HOUR);
+      const seen = await watches(w, "bo");
+      assert.deepEqual(
+        seen.items.map((one) => one.policy),
+        [secret.id],
+      );
+      const { watch } = seen.items[0] as PolicyWatch;
+      assert.deepEqual((await watches(w, "cy")).items, []);
+      assert.equal(await w.refused("cy", policyVersions, { policy: secret.id, ...paged }), "policy_unknown");
+      assert.equal(await w.refused("cy", followHistory, { followed: watch, ...paged }), "follow_unknown");
+      assert.equal(await w.refused("cy", readFollowNow, { followed: watch }), "follow_unknown");
+      assert.equal((await watches(w, "cy", handbook.id)).none, "no_public_address");
+      void following;
+    },
 });

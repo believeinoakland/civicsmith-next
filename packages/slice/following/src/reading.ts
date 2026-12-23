@@ -151,6 +151,11 @@ export function writeLook(
     tx,
     sql`UPDATE ${LOOK} SET before = ${servedBefore(state, followed, key, Number(row.look))} WHERE look = ${Number(row.look)}`,
   );
+  // A reading that was begun and could send nothing is told as whoever then began to be presented.
+  runIn(
+    tx,
+    sql`UPDATE ${READING} SET as_member = ${by} WHERE reading = ${Number(step.reading)} AND NOT EXISTS (SELECT 1 FROM ${LOOK} WHERE reading = ${Number(step.reading)} AND look < ${Number(row.look)})`,
+  );
   if (!stays)
     runIn(
       tx,

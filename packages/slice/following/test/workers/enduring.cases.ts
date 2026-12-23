@@ -78,7 +78,8 @@ export const Cases = casesObject({
     w.here.closed.add(TIPS);
     await w.wake();
     await w.pass(2 * DAY);
-    const [held] = (await w.done("ann", follows, { which: "all", of: null, project: null, about: null, ...paged })).items;
+    const [held] = (await w.done("ann", follows, { which: "all", of: null, project: null, about: null, ...paged }))
+      .items;
     assert.ok(held?.running.runs === false && held.running.why.includes("project_deactivated"));
     assert.deepEqual(await readings(w, follow), []);
     w.here.closed.delete(TIPS);
@@ -91,6 +92,9 @@ export const Cases = casesObject({
   "following started twice over the same packages is refused, naming the package": async (state, env) => {
     const w = await world(state, env);
     const again = startFollowing(w.start) as { readonly ok: false; readonly code: string; readonly package?: string };
-    assert.deepEqual([again.ok, again.code, again.package], [false, "registration_refused", "@civicsmith/intake-fetch"]);
+    assert.deepEqual(
+      [again.ok, again.code, again.package],
+      [false, "registration_refused", "@civicsmith/intake-fetch"],
+    );
   },
 });

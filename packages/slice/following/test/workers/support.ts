@@ -167,7 +167,7 @@ import {
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
 import { POLICIES_PACKAGE, startPolicies } from "@civicsmith/substrate-policies";
-import { startStandards, STANDARDS_PACKAGE } from "@civicsmith/substrate-standards";
+import { STANDARDS_PACKAGE, startStandards } from "@civicsmith/substrate-standards";
 import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
 import {
   registerHypothesisTest as registerTimeHypothesisTest,
@@ -311,6 +311,8 @@ export type Answers =
 export type Options = {
   /** Whether no slot is filled, as before the packages above are there. */
   readonly bare?: true;
+  /** Whether the profiles give no words that a court's register is read by. */
+  readonly courtless?: true;
   /** Whether the profiles give no words for a vote. */
   readonly voteless?: true;
   /** Whether no route takes a proposal's work to an assistant. */
@@ -323,19 +325,19 @@ export type World = Awaited<ReturnType<typeof world>>;
 /** The words for a vote, which the first profile does not give yet. */
 const VOTES = ["Aye", "No", "Abstain", "Excused"].map((label) => ({ value: label.toLowerCase(), label }));
 
-export const viewOf = (votes = true): View => {
+export const viewOf = (options: Pick<Options, "voteless" | "courtless"> = {}): View => {
   const profile = get("oakland-alameda" as never);
   const made: Combination = combine(profile === null ? [] : [profile]);
   if (!made.ok) throw new Error("the profile does not combine");
-  const { vocabulary } = made.view;
-  return (votes
-    ? { ...made.view, vocabulary: { ...(vocabulary as object), vote_values: VOTES } }
-    : made.view) as unknown as View;
+  const vocabulary: Record<string, unknown> = { ...(made.view.vocabulary as object) };
+  if (options.voteless !== true) vocabulary.vote_values = VOTES;
+  if (options.courtless === true) delete vocabulary.register_words;
+  return { ...made.view, vocabulary } as unknown as View;
 };
 
 export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {
   const clock = keepTime(START);
-  const view = viewOf(options.voteless !== true);
+  const view = viewOf(options);
   const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
@@ -1258,8 +1260,13 @@ export const following = async (
   ).follow;
 
 /** Has a member declare a policy whose text is a document. */
-export const policy = async (w: World, document: string, over: Record<string, unknown> = {}): Promise<Norm> =>
-  await w.done("ann", declareNorm, {
+export const policy = async (
+  w: World,
+  document: string,
+  over: Record<string, unknown> = {},
+  who: CallerName = "ann",
+): Promise<Norm> =>
+  await w.done(who, declareNorm, {
     citation: "AI 4101",
     kind: "policy",
     issuer: { name: "City Administrator" },

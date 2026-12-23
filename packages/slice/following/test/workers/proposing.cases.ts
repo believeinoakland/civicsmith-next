@@ -50,7 +50,8 @@ export const Cases = casesObject({
     assert.equal(await w.refused("cy", acceptFollow, asIs(proposal)), "proposal_unknown");
     const done = await w.done("bo", acceptFollow, asIs(proposal));
     assert.equal(done.stood, false);
-    const [follow] = (await w.done("ann", follows, { which: "all", of: null, project: null, about: null, ...paged })).items;
+    const [follow] = (await w.done("ann", follows, { which: "all", of: null, project: null, about: null, ...paged }))
+      .items;
     assert.deepEqual(
       [follow?.follow, follow?.behind.member, follow?.from],
       [done.follow, "bo", { proposal, uptake: "as_proposed", machine: true }],
@@ -83,7 +84,8 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", acceptFollow, edited(permits({ until: "2020-01-01" }))), "day_refused");
     const weekly = permits({ settings: { ...SETTINGS, every: "weekly" } });
     const { follow } = await w.done("ann", acceptFollow, edited(weekly));
-    const [held] = (await w.done("ann", follows, { which: "all", of: null, project: null, about: null, ...paged })).items;
+    const [held] = (await w.done("ann", follows, { which: "all", of: null, project: null, about: null, ...paged }))
+      .items;
     assert.deepEqual([held?.follow, held?.settings.every, held?.from?.uptake], [follow, "weekly", "edited"]);
 
     const other = await propose(w, "bo");

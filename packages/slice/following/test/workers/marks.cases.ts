@@ -20,7 +20,12 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const document = await w.fetched("ann", `${SITE}/minutes.txt`, "The council met.");
     const body = await entity(w, "body", "The Council");
-    const { follow } = await following(w, "ann", { of: "register", address: `${SITE}/r`, about: null }, { project: TIPS });
+    const { follow } = await following(
+      w,
+      "ann",
+      { of: "register", address: `${SITE}/r`, about: null },
+      { project: TIPS },
+    );
     w.here.things.set("THING-1", { title: "A question", changes: [] });
     const items: readonly MarkedItem[] = [
       { kind: "document", id: document },
@@ -33,7 +38,8 @@ export const Cases = casesObject({
       assert.deepEqual(done, { item, on: true, stood: false });
     }
     assert.equal((await w.done("ann", markWatched, { item: items[0] as MarkedItem, on: true })).stood, true);
-    const marked = async (who: "ann" | "bo" | "ada") => (await w.done(who, watchMarks, paged)).items.map(({ item }) => item);
+    const marked = async (who: "ann" | "bo" | "ada") =>
+      (await w.done(who, watchMarks, paged)).items.map(({ item }) => item);
     assert.deepEqual(await marked("ann"), [...items].reverse());
     assert.deepEqual([await marked("bo"), await marked("ada")], [[], []]);
     const first = await w.done("ann", watchMarks, { after: null, limit: 1 });
@@ -70,8 +76,16 @@ export const Cases = casesObject({
       ),
       null,
     );
-    const taken = (kind: string) => registerMarkable(w.following, kind, {} as never);
-    assert.deepEqual([taken("thing").ok, taken("document").ok, taken("other").ok], [false, false, true]);
+    const taken = (kind: string) => {
+      const done = registerMarkable(w.following, kind, {} as never);
+      return done.ok ? "taken" : done.code;
+    };
+    assert.deepEqual(["thing", "document", "other"].map(taken), [
+      "markable_kind_taken",
+      "markable_kind_taken",
+      "taken",
+    ]);
+    assert.equal(await w.refused("away", watchMarks, paged), "not_a_session");
   },
 
   // canon:crnvxr — Find

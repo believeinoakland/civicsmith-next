@@ -29,6 +29,7 @@ import type {
   Following,
   FollowingStart,
   FollowOrder,
+  InterestSource,
   PlanReader,
   RegistrationRefused,
   SlotFilled,
@@ -131,6 +132,8 @@ export const registerStandingQuestions = (
   following: Following,
   questions: StandingQuestions,
 ): Outcome<true, SlotFilled> => fill(following, "questions", questions);
+export const registerInterestSource = (following: Following, source: InterestSource): Outcome<true, SlotFilled> =>
+  fill(following, "interests", source);
 export const registerFollowOrder = (following: Following, order: FollowOrder): Outcome<true, SlotFilled> =>
   fill(following, "order", order);
 

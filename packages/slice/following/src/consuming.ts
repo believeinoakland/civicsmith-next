@@ -8,9 +8,10 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, type Phase, parsePhase } from "@civicsmith/kernel-scheduler";
 import { acquireClaim, type Row, releaseClaim, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { FollowedId, FollowingConsumer } from "../contract.ts";
+import type { FollowedId, FollowingConsumer, StatedInterest } from "../contract.ts";
 import { handOn } from "./handing.ts";
 import { note } from "./history.ts";
+import { holdInterest, interestsDue, meetInterests, takeInterest } from "./interests.ts";
 import { namesAny, workOutMeetings } from "./meetings.ts";
 import { ITSELF } from "./names.ts";
 import { must } from "./outcome.ts";
@@ -21,7 +22,7 @@ import { barredBy, isOverdue, plan, whyNot } from "./schedule.ts";
 import { followedRow } from "./sight.ts";
 import { asked, type FollowingState, runIn, setReached } from "./state.ts";
 import { FOLLOWED, LOOK, OPEN, READING } from "./tables.ts";
-import { at, DAY, HOUR, MINUTE, msOf, nextCheck, numberOrNull, SECOND, sooner, textOrNull } from "./values.ts";
+import { at, DAY, HOUR, MINUTE, msOf, nextCheck, numberOrNull, SECOND, sooner, textOrNull, WEEK } from "./values.ts";
 
 const PHASE: Phase = must(parsePhase(4), "the phase of following's consumers");
 /** How long one run works before it leaves the rest to the next. */
@@ -70,32 +71,63 @@ function turns(
 
 const dueNext = (state: FollowingState, of: Of): number | null => {
   const { due, next } = turns(state, of, 1);
-  return due.length > 0 ? state.now() : next;
+  if (due.length > 0) return state.now();
+  if (of === "policies" || pauseNow(state) !== null) return next;
+  const interests = interestsDue(state);
+  return interests.due.length + interests.unmet.length > 0 ? state.now() : sooner(next, interests.next);
 };
+
+/** One turn that is due: a follow's, a policy's watch's, or a stated interest's. */
+type Turn = {
+  readonly id: string;
+  readonly project: Id<string> | null;
+  readonly over: Id<string> | null;
+  readonly due: number;
+  readonly isOverdue: boolean;
+  readonly interest: StatedInterest | null;
+};
+
+function turnsDue(state: FollowingState, of: Of): readonly Turn[] {
+  const own = turns(state, of, WEIGHED).due.map(
+    (row): Turn => ({
+      id: String(row.followed),
+      project: textOrNull(row.project),
+      over: textOrNull(row.about),
+      due: Number(row.due),
+      isOverdue: isOverdue(state, row),
+      interest: null,
+    }),
+  );
+  if (of === "policies" || pauseNow(state) !== null) return own;
+  const interests = interestsDue(state).due.map(
+    ({ stated, due }): Turn => ({
+      id: stated.interest,
+      project: stated.project,
+      over: null,
+      due,
+      isOverdue: state.now() - due > WEEK,
+      interest: stated,
+    }),
+  );
+  return [...own, ...interests].sort((a, b) => a.due - b.due);
+}
 
 /** Orders what is due: what waited longer than its own cadence, then what serves an open gap, then what serves an
  *  aspiration, then the rest; within each, what has waited longest. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
-function ordered(state: FollowingState, due: readonly Row[]): readonly Row[] {
+function ordered(state: FollowingState, due: readonly Turn[]): readonly Turn[] {
   if (due.length <= BATCH) return due;
-  const rank = (row: Row): number => {
-    if (isOverdue(state, row)) return 0;
-    const serves = asked(
-      () =>
-        state.slots.order?.({
-          followed: String(row.followed) as FollowedId,
-          project: textOrNull<Id<string>>(row.project),
-          over: textOrNull<Id<string>>(row.about),
-        }) ?? null,
-    );
+  const rank = ({ id, project, over, isOverdue: isLate }: Turn): number => {
+    if (isLate) return 0;
+    const serves = asked(() => state.slots.order?.({ followed: id as FollowedId, project, over }) ?? null);
     return serves === "objective_gap" ? 1 : serves === "aspiration" ? 2 : 3;
   };
   return due
-    .map((row) => ({ row, rank: rank(row) }))
-    .sort((a, b) => a.rank - b.rank || Number(a.row.due) - Number(b.row.due))
+    .map((turn) => ({ turn, rank: rank(turn) }))
+    .sort((a, b) => a.rank - b.rank || a.turn.due - b.turn.due)
     .slice(0, BATCH)
-    .map(({ row }) => row);
+    .map(({ turn }) => turn);
 }
 
 /** Does a piece of work under a claim; or, while another run holds it, has it wait until that claim has expired, so that
@@ -151,15 +183,22 @@ async function takeTurn(state: FollowingState, ctx: CallContext, followed: strin
 async function readDue(state: FollowingState, ctx: CallContext, of: Of): Promise<boolean> {
   const until = state.now() + RUN_MS;
   let did = false;
-  for (const row of ordered(state, turns(state, of, WEIGHED).due)) {
+  if (of === "follows" && pauseNow(state) === null) {
+    const { unmet } = interestsDue(state);
+    meetInterests(state, unmet);
+    did = unmet.length > 0;
+  }
+  for (const { id, interest } of ordered(state, turnsDue(state, of))) {
     if (state.now() >= until) break;
-    const followed = String(row.followed);
-    did = await claimed(
-      state,
-      `read:${followed}`,
-      () => takeTurn(state, ctx, followed, until),
-      holdTurn(state, followed),
-    );
+    did =
+      interest === null
+        ? await claimed(state, `read:${id}`, () => takeTurn(state, ctx, id, until), holdTurn(state, id))
+        : await claimed(
+            state,
+            `read:${id}`,
+            () => takeInterest(state, ctx, interest),
+            (_, later) => holdInterest(state, id, later),
+          );
   }
   return did;
 }

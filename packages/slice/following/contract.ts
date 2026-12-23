@@ -19,7 +19,15 @@ import type {
   RestingReader,
   WatchedReader,
 } from "@civicsmith/intake-capture";
-import type { AddressCode, ArchiveSaveChoice, Fetching, OtherRoutes, OwnHost, Through } from "@civicsmith/intake-fetch";
+import type {
+  AddressCode,
+  ArchiveSaveChoice,
+  Fetching,
+  Mandate,
+  OtherRoutes,
+  OwnHost,
+  Through,
+} from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
 import type {
   ActiveMemberReader,
@@ -36,7 +44,7 @@ import type {
   ProjectReader,
 } from "@civicsmith/kernel-authority";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
-import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
+import type { AnyOp, ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
   CallContext,
   DryRunMismatch,
@@ -135,6 +143,7 @@ import {
   FOLLOW_ID as FOLLOW_IDImpl,
   POLICY_WATCH_ID as POLICY_WATCH_IDImpl,
 } from "./src/ids.ts";
+import { interestTurns as interestTurnsImpl } from "./src/interests.ts";
 import {
   COPY_DUE as COPY_DUEImpl,
   FOLLOW_CHANGED as FOLLOW_CHANGEDImpl,
@@ -160,6 +169,7 @@ import {
 } from "./src/readings.ts";
 import {
   registerFollowOrder as registerFollowOrderImpl,
+  registerInterestSource as registerInterestSourceImpl,
   registerPlanReader as registerPlanReaderImpl,
   registerStandingQuestions as registerStandingQuestionsImpl,
   startFollowing as startFollowingImpl,
@@ -300,7 +310,8 @@ export type RegistrationRefused = "registration_refused";
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:aqe6nw — What a consumer costs a team
 export type FollowingConsumer =
-  /** Reads what is followed and due, and goes on with a body whose reading is not whole (`BodyProgress`). */
+  /** Reads what is followed and due, goes on with a body whose reading is not whole (`BodyProgress`), and has each
+   *  stated interest whose turn has come read by whoever keeps it (`InterestSource`). */
   // canon:m7q03v — What hangs on the alarm
   | "following"
   /** Reads the policies' addresses that are due. */
@@ -1667,13 +1678,85 @@ export const registerMarkable: (
   reader: MarkableReader,
 ) => Outcome<true, MarkableKindTaken> = registerMarkableImpl;
 
+/** One import of a public register that a project's stated interest has watched, as the package that brings registers in
+ *  keeps it: its id; the project; the member behind it; how often it is read; and its last day, `null` for none. */
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+export type StatedInterest = {
+  readonly interest: Id<string>;
+  readonly project: Id<string>;
+  readonly behind: Behind;
+  readonly every: "weekly";
+  readonly until: string | null;
+};
+
+/** What reading an interest came to: it goes on, and is asked of again; it was read whole, with how many rows were
+ *  added, read otherwise, are gone from the source or were not found; the source served nothing new; or it was cut. */
+export type InterestRead =
+  | { readonly came: "going_on" }
+  | {
+      readonly came: "read";
+      readonly reading: string;
+      readonly rows: {
+        readonly added: number;
+        readonly changed: number;
+        readonly gone: number;
+        readonly notFound: number;
+      };
+    }
+  | { readonly came: "unchanged" }
+  | { readonly came: "cut" };
+
+/** The interests that projects have stated, and how each is read. `standing` answers a page of those watched whose last
+ *  day has not passed, in the order of their ids. `read` begins a reading in the scheduler's call, or says how the one
+ *  under way stands: one call asks of the source no more than one stretch. `covers` says whether an address, asked for
+ *  itself or reached by a redirect, is one an interest is read at, in the words of `intake/fetch`'s mandates. `rowsOf`
+ *  is the look by which a member reads the rows a reading found, which the item telling of them offers.
+ *
+ *  Following keeps the turns, one a week, asks the pause, orders what is due among its own and tells the project once
+ *  for each reading that found a change (`FOLLOW_CHANGED`). Its answers to fetch, to provenance and to the log of looks
+ *  hold for an interest's id as for a follow's, so an interest is read under an order of the kind `follow` that names
+ *  it. None is a follow, none is listed among them, and who stands behind one is told by the package that keeps it. */
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+// canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
+// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+export type InterestSource = {
+  readonly standing: (after: Id<string> | null, limit: number) => readonly StatedInterest[];
+  readonly read: (ctx: CallContext, interest: Id<string>) => Promise<InterestRead>;
+  readonly covers: (interest: Id<string>, ...asked: Parameters<Mandate["covers"]>) => boolean;
+  readonly rowsOf: AnyOp;
+};
+/** Takes the handle and what the package that brings registers in offers, and registers it; there is one. Until it is,
+ *  none is read by itself. */
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+export const registerInterestSource: (following: Following, source: InterestSource) => Outcome<true, SlotFilled> =
+  registerInterestSourceImpl;
+
+/** Why a stated interest is not read now, in the words `NotRead` has. */
+export type InterestNotRead = Extract<
+  NotRead,
+  "fetching_paused" | "pause_unread" | "member_gone" | "ended" | "project_deactivated"
+>;
+/** How the turns of an interest stand: when it is next read, `null` where no turn is to come; and whether it is read,
+ *  or why not. */
+// canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+export type InterestTurn = { readonly next: Instant | null } & (
+  | { readonly runs: true }
+  | { readonly runs: false; readonly why: readonly [InterestNotRead, ...InterestNotRead[]] }
+);
+/** Answers how an interest's turns stand; for an id that is none stated now, that it has ended. */
+export type InterestTurns = (interest: Id<string>) => InterestTurn;
+/** Takes the handle, and returns that reader, for the package that keeps the interests. Internal: it applies no
+ *  sight. */
+// canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+export const interestTurns: (following: Following) => InterestTurns = interestTurnsImpl;
+
 /** What a reading serves now: a project's open gap, an aspiration in force, or neither; for the order of work alone,
- *  and never told. It is asked with the follow or the policy's watch, its project, and the entry of the registry or the
- *  norms core it is over: the body followed; what a register is about; whom or what a followed identifier belongs to;
+ *  and never told. It is asked with the follow, the policy's watch or the stated interest (`InterestSource`), its
+ *  project, and the entry of the registry or the norms core it is over: the body followed; what a register is about; whom or what a followed identifier belongs to;
  *  the policy watched; and `null` where the subject names none. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 export type FollowOrder = (followed: {
-  readonly followed: FollowedId;
+  readonly followed: FollowedId | Id<string>;
   readonly project: Id<string> | null;
   readonly over: Id<string> | null;
 }) => "objective_gap" | "aspiration" | null;
@@ -1822,7 +1905,9 @@ export type FollowUnreadCode =
  *  that found a change, once, with the counts, whatever number of rows changed; for a confirmed removal of any page
  *  followed; and for each reading of a portal that newly lists what the reader sees no copy of, counted for each reader
  *  as `portalEntries` answers them, so that a copy limited to others tells nobody of itself. A portal's first reading
- *  raises one, of all it lists so; a register's first has nothing to compare and raises none.
+ *  raises one, of all it lists so; a register's first has nothing to compare and raises none. And one for each reading of
+ *  a stated interest that found a change (`InterestSource`), told to its project, with its counts: gone as `removed`,
+ *  not found as `undetermined`.
  *
  *  It bears on the follow's project and is told to all who see it; one of no project is told to the member behind it
  *  alone. It offers `compareVersions` or `portalEntries`, and for a standard's page the declaring of a norm. A

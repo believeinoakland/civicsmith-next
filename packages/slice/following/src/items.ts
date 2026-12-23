@@ -56,9 +56,9 @@ import { accept, must, refuse } from "./outcome.ts";
 import { pauseNow } from "./pausing.ts";
 import { newlyListed } from "./portal.ts";
 import { behindOf, dayOf, dueOf, isLive, isOverdue, policyAddress, settingsOf, subjectOf, whyNot } from "./schedule.ts";
-import { isPolicy, limitsOf, ownSession, seesDocument, seesFollowed } from "./sight.ts";
+import { isPolicy, limitsOf, ownSession, seesDocument, seesFollowed, seesProject } from "./sight.ts";
 import { asked, type FollowingState } from "./state.ts";
-import { FOLLOWED, LOOK, READING } from "./tables.ts";
+import { FOLLOWED, INTEREST_READ, LOOK, READING } from "./tables.ts";
 import { at, jsonOrNull, msOf, pageOf, textOrNull } from "./values.ts";
 import { askedNow, askedOf, linksAsked, refOf, reliedOn } from "./watched.ts";
 
@@ -310,6 +310,38 @@ function* changed(state: FollowingState, ctx: CallContext): Generator<Item> {
     });
   }
   yield* newlyTold(state, ctx);
+  yield* interestsTold(state, ctx);
+}
+
+/** The readings of watched imports that found a change, each told once to all who see its project. */
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+function* interestsTold(state: FollowingState, ctx: CallContext): Generator<Item> {
+  const { interests } = state.slots;
+  if (interests === null) return;
+  for (const row of state.rows(sql`SELECT * FROM ${INTEREST_READ} ORDER BY at, reading`)) {
+    if (!seesProject(ctx, String(row.project))) continue;
+    const reading = String(row.reading);
+    const interest = { kind: "import", id: String(row.interest) };
+    const values = {
+      reading,
+      added: Number(row.added),
+      removed: Number(row.gone),
+      changed: Number(row.changed),
+      undetermined: Number(row.not_found),
+    };
+    yield itemOf({
+      kind: FOLLOW_CHANGED,
+      key: `${interest.id}:${reading}`,
+      subject: { ...interest, title: null },
+      case: caseOf(row),
+      says: words("rows_changed", values),
+      how: words("by_comparison"),
+      rests: [interest],
+      options: [option(interests.rowsOf)],
+      at: instantIn(row.at),
+      addressed: "all_who_see",
+    });
+  }
 }
 
 /** The readings of portals that newly listed what the reader sees no copy of. */

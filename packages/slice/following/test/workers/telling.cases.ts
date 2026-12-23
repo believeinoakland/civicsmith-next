@@ -127,7 +127,10 @@ export const Cases = casesObject({
     await w.pass(WEEK);
     for (const who of ["ann", "cy", "sam"] as const) {
       const [item, ...others] = await told(w, who, "policy_changed");
-      assert.deepEqual([item?.code, item?.subject, item?.rests, others.length], ["policy_reads_otherwise", norm.id, 3, 0]);
+      assert.deepEqual(
+        [item?.code, item?.subject, item?.rests, others.length],
+        ["policy_reads_otherwise", norm.id, 3, 0],
+      );
     }
   },
 
@@ -153,17 +156,22 @@ export const Cases = casesObject({
     await w.pass(MINUTE);
     assert.deepEqual(await told(w, "ann", "marked_changed"), []);
     const change = at(w.clock.now());
-    w.here.things.get("THING-1")?.changes.push({ at: change, what: "state_moved" }, { at: change, what: "words_changed" });
+    w.here.things
+      .get("THING-1")
+      ?.changes.push({ at: change, what: "state_moved" }, { at: change, what: "words_changed" });
     await w.pass(MINUTE);
     await w.fetched("ann", DATA, "number,kind\n1,deck\n", "text/csv");
     w.pages.set(DOCKET, html(docket([FILED, ANSWERED])));
     await w.pass(DAY + HOUR);
     const items = await told(w, "ann", "marked_changed");
-    assert.deepEqual(items.map(({ subject, code }) => [subject, code]).sort(), [
-      [docketFollow, "follow_changed"],
-      ["THING-1", "marked_changed"],
-      [document, "newer_copy"],
-    ].sort());
+    assert.deepEqual(
+      items.map(({ subject, code }) => [subject, code]).sort(),
+      [
+        [docketFollow, "follow_changed"],
+        ["THING-1", "marked_changed"],
+        [document, "newer_copy"],
+      ].sort(),
+    );
     assert.ok(items.every(({ addressed }) => JSON.stringify(addressed).includes("ann")));
     assert.deepEqual(await told(w, "bo", "marked_changed"), [], "bo is told of it by the follow's own item");
     assert.deepEqual(await codes(w, "bo", "follow_changed"), ["rows_changed"]);
@@ -181,7 +189,10 @@ export const Cases = casesObject({
     assert.deepEqual(await told(w, "ann", "follow_paused"), []);
     w.here.left.add("bo");
     const [item] = await told(w, "ann", "follow_paused");
-    assert.deepEqual([item?.code, item?.subject, item?.addressed], ["follow", follow, [{ to: "owners", project: TIPS }]]);
+    assert.deepEqual(
+      [item?.code, item?.subject, item?.addressed],
+      ["follow", follow, [{ to: "owners", project: TIPS }]],
+    );
     assert.deepEqual(await told(w, "cy", "follow_paused"), []);
     await w.done("ann", takeOverFollow, { followed: follow });
     assert.deepEqual(await told(w, "ann", "follow_paused"), []);

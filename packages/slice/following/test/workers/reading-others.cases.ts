@@ -134,15 +134,16 @@ export const Cases = casesObject({
   },
 
   // canon:0k1v7p — The public sources of any jurisdiction are reached with no setup by a member or administrator
-  "a publisher's other routes are the same place on the other hosts of its own system, and none elsewhere": async () => {
-    const routes = publisherRoutes(() => viewOf());
-    const file = "/gateway.aspx?m=l&id=/matter.aspx?key=1";
-    assert.deepEqual(routes(address(`https://oakland.legistar.com${file}`)), [
-      address(`https://oakland.legistar1.com${file}`),
-    ]);
-    assert.deepEqual(routes(address(`${SITE}/budget.txt`)), []);
-    assert.deepEqual(routes(address("https://data.oaklandca.gov/resource/c3xp-qcgn.json")), []);
-  },
+  "a publisher's other routes are the same place on the other hosts of its own system, and none elsewhere":
+    async () => {
+      const routes = publisherRoutes(() => viewOf());
+      const file = "/gateway.aspx?m=l&id=/matter.aspx?key=1";
+      assert.deepEqual(routes(address(`https://oakland.legistar.com${file}`)), [
+        address(`https://oakland.legistar1.com${file}`),
+      ]);
+      assert.deepEqual(routes(address(`${SITE}/budget.txt`)), []);
+      assert.deepEqual(routes(address("https://data.oaklandca.gov/resource/c3xp-qcgn.json")), []);
+    },
 
   // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
   // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves

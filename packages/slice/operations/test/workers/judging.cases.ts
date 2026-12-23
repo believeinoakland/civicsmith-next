@@ -50,7 +50,10 @@ const news = (w: World) => newsAfter(w.operating, null, 100).news.map((one) => o
 
 export const Cases = casesObject({
   // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
-  "a version too large to be checked at once waits for its check, and is not said to be removed": async (state, env) => {
+  "a version too large to be checked at once waits for its check, and is not said to be removed": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const document = await w.fetched("ann", MINUTES, text(40));
     const { watch } = await watchOf(w, "ann", document);

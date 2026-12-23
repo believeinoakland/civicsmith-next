@@ -13,19 +13,7 @@ import {
   secondLooks,
   watchMarks,
 } from "../../contract.ts";
-import {
-  DAY,
-  entity,
-  everyRow,
-  following,
-  HOUR,
-  looksAt,
-  paged,
-  readings,
-  SETTINGS,
-  SITE,
-  world,
-} from "./support.ts";
+import { DAY, entity, everyRow, following, HOUR, looksAt, paged, readings, SETTINGS, SITE, world } from "./support.ts";
 
 const DATA = `${SITE}/permits.csv`;
 const permits: FollowSubject = { of: "dataset", address: DATA, key: "number" };
@@ -67,10 +55,19 @@ export const Cases = casesObject({
     const asked = w.asked.filter((one) => one === DATA).length;
     await w.pass(3 * DAY);
     assert.equal(w.asked.filter((one) => one === DATA).length, asked);
-    const [held] = (await w.done("ann", follows, { which: "all", of: null, project: null, about: null, ...paged })).items;
-    assert.ok(held?.running.runs === false && held.running.why.includes("address_closed"), JSON.stringify(held?.running));
+    const [held] = (await w.done("ann", follows, { which: "all", of: null, project: null, about: null, ...paged }))
+      .items;
+    assert.ok(
+      held?.running.runs === false && held.running.why.includes("address_closed"),
+      JSON.stringify(held?.running),
+    );
     assert.equal(await w.refused("ann", readFollowNow, { followed: follow }), "address_closed");
-    const other = { subject: { ...permits, of: "register", about: null }, settings: SETTINGS, project: null, until: null };
+    const other = {
+      subject: { ...permits, of: "register", about: null },
+      settings: SETTINGS,
+      project: null,
+      until: null,
+    };
     delete (other.subject as { key?: string }).key;
     assert.equal(await w.refused("ann", followSubject, other as never), "address_closed");
     const count = (await readings(w, follow)).length;

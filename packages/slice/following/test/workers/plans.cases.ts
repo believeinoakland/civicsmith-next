@@ -30,8 +30,8 @@ import {
   HOUR,
   HUSH,
   id,
-  paged,
   type PlanHeld,
+  paged,
   policy,
   SITE,
   TIPS,
@@ -101,7 +101,8 @@ export const Cases = casesObject({
     assert.equal(await asks({}), "watch_over");
     close(w, FIRST);
     assert.equal(await asks({}), "plan_closed");
-    assert.equal(registerPlanReader(w.following, {} as never).ok, false);
+    const again = registerPlanReader(w.following, {} as never);
+    assert.equal(again.ok ? "filled" : again.code, "slot_filled");
     assert.equal(registerStandingQuestions(w.following, {} as never).ok, false);
   },
 
@@ -123,7 +124,8 @@ export const Cases = casesObject({
       assert.deepEqual([shown?.reliedOn, shown?.asked], [true, null]);
       assert.equal(await answer("ann", first, "stop"), "watch_relied_on");
       assert.equal(await answer("bo", first, "stop"), "not_asked", "it is put to whoever linked it");
-      const reliant = (await w.done("ann", follows, { which: "all", of: null, project: null, about: null, ...paged })).items;
+      const reliant = (await w.done("ann", follows, { which: "all", of: null, project: null, about: null, ...paged }))
+        .items;
       assert.equal(reliant[0]?.reliedOn, true);
       await w.pass(DAY);
       const since = at(w.clock.now());
@@ -131,7 +133,10 @@ export const Cases = casesObject({
       assert.deepEqual((await linked(w, "ann", SECOND))[0]?.asked, { since, because: "promises_met" });
       assert.equal(await answer("ann", second, { keep: "2020-01-01" }), "day_refused");
       const kept = await w.done("ann", answerWatchQuestion, { link: second.link, answer: { keep: "2027-02-01" } });
-      assert.deepEqual([kept.until, kept.answer?.answer, kept.answer?.by], ["2027-02-01", { keep: "2027-02-01" }, "ann"]);
+      assert.deepEqual(
+        [kept.until, kept.answer?.answer, kept.answer?.by],
+        ["2027-02-01", { keep: "2027-02-01" }, "ann"],
+      );
       const [also] = await linked(w, "ann", FIRST);
       assert.deepEqual(also?.answer?.answer, { keep: "2027-02-01" }, "one answer settles every link due to the caller");
       assert.equal(await answer("ann", first, "stop"), "not_asked");
@@ -180,13 +185,15 @@ export const Cases = casesObject({
       close(w, FIRST);
       assert.equal(await w.refused("ann", answerWatchQuestion, { link: standing.link, answer: "stop" }), "not_asked");
       await w.done("ann", answerWatchQuestion, { link: address.link, answer: "stop" });
-      const [held] = (await w.done("ann", watches, {
-        which: "all",
-        project: null,
-        address: null,
-        document,
-        ...paged,
-      })).items;
+      const [held] = (
+        await w.done("ann", watches, {
+          which: "all",
+          project: null,
+          address: null,
+          document,
+          ...paged,
+        })
+      ).items;
       assert.equal(held?.running.runs, false);
       await w.done("ann", answerWatchQuestion, { link: question.link, answer: { keep: "2027-03-01" } });
       assert.equal(w.here.questions.get("Q-1")?.until, "2027-03-01");

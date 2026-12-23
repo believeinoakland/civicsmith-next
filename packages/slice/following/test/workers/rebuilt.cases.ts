@@ -16,7 +16,7 @@ import {
   secondLooks,
   watchMarks,
 } from "../../contract.ts";
-import { DAY, found, following, HOUR, looksAt, paged, readings, SITE, type World, world } from "./support.ts";
+import { DAY, following, found, HOUR, looksAt, paged, readings, SITE, type World, world } from "./support.ts";
 
 const DATA = `${SITE}/permits.csv`;
 const AWAY = `${SITE}/away.csv`;
