@@ -2947,11 +2947,18 @@ export const holdersOf: (
 ) => readonly { readonly document: InformationId; readonly tell: HolderTold }[] = holdersOfImpl;
 
 /** Removes what one package holds of a document, given the open transaction, which it joins, the document, the ground
- *  of the removal and the member whose act it is. It awaits nothing; a throw undoes the whole removal. What the
+ *  of the removal, the member whose act it is, and what the litigation hold's check answered of the document, by which
+ *  the package leaves its own tombstones (`kernel/store`'s `expunge`). It awaits nothing; a throw undoes the whole removal. What the
  *  document was is still answered here while it is called (`documentFacts`). */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export type DocumentForgetter = (tx: Transaction, document: Id<string>, ground: ExpungeGround, by: Actor) => void;
+export type DocumentForgetter = (
+  tx: Transaction,
+  document: Id<string>,
+  ground: ExpungeGround,
+  by: Actor,
+  hold: HoldAnswer,
+) => void;
 /** The package's forgetter is already registered. */
 export type DocumentForgetterRegistered = "document_forgetter_registered";
 /** The package is not one of `CaptureStart.forgetters`. */
