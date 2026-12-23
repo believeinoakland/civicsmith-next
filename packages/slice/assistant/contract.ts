@@ -126,6 +126,7 @@ import type { MeasuredReader } from "@civicsmith/slice-contradiction";
 import type { Guides, RulesCheck } from "@civicsmith/slice-guides";
 import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
 import type { FrontierSource, Look, LookId, Looks, LooksPage, PositionMalformed } from "@civicsmith/slice-looks";
+import type { ReplyRuns } from "@civicsmith/slice-plans";
 import type { InterviewQuestion, Projects } from "@civicsmith/slice-projects";
 import type { StandingNewsId, StandingReader } from "@civicsmith/slice-standing";
 import type { Steps } from "@civicsmith/slice-steps";
@@ -332,9 +333,8 @@ export type RegistrationRefused = "registration_refused";
 /** Takes what this package is given, registers its consumers, its items and what removes all it holds of a document
  *  expunged (`intake/capture`'s `registerDocumentForgetter`), provides every op below, and returns the handle, or
  *  refuses. What is so removed is every word read in the document or said of it, in a run under way, an answer no
- *  device has taken and a find alike. The words of a search made by a run that had read it stand in the log of looks,
- *  which this does not reach, and no code can tell whether any came from the document: the run's member is told that
- *  they are left (`RunOwn.wordsLeft`), and `expungeFromAssistant` removes them. An op given as a tool must admit the
+ *  device has taken and a find alike, and with it the words of every search made by a run that had read it, since no
+ *  code can tell whether any came from the document. An op given as a tool must admit the
  *  assistant's class; one given for a draft must be neither attested nor beyond undoing. Called once by the composition
  *  root, at startup.
  *
@@ -429,8 +429,8 @@ export declare const ASKED_PARTS: {
   readonly note: "draft";
 };
 
-/** The most characters of one text asked or typed, of a conversation given back, and of the words kept of one search an
- *  AI made by itself, which are as many as the log of looks keeps (`LOOK_WORDS_MAX`); and the most runs one member may have open
+/** The most characters of one text asked or typed, of a conversation given back, and of the words held of one search an
+ *  AI made by itself; and the most runs one member may have open
  *  at once, those that wait included and those that read for a standing question not. */
 export declare const ASSISTANT_LIMITS: {
   readonly words: 20_000;
@@ -676,9 +676,7 @@ export type RunShown = {
  *  in full; each bound, allowed and consumed, which for a run that reads for a standing question are its last
  *  reading's; what it cost so far, by who paid; each move to another account, and why; and when what it was asked and
  *  answered is deleted if no device takes it first: `null` while it goes on, once it is deleted, and while a litigation
- *  hold covers the project it is over. `wordsLeft` says that a document it read was expunged since, and that the log
- *  still keeps the words of searches it made once it had read it, which may hold some of the document's
- *  (`expungeFromAssistant`). */
+ *  hold covers the project it is over. */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
@@ -699,7 +697,6 @@ export type RunOwn = {
     readonly why: NonNullable<Chosen["movedFrom"]>["why"];
   }[];
   readonly forgottenAt: Instant | null;
-  readonly wordsLeft: boolean;
 };
 
 /** Marks one answer of a run, so that what a member says of it later is known to be of that one: that their device has
@@ -996,19 +993,12 @@ export declare const answersJudged: Op<
   "look"
 >;
 
-/** Nothing of that id is kept with words in it, the words of a run's searches in the log of looks among them, or the
- *  call may not see it. */
+/** Nothing of that id is kept with words in it, or the call may not see it. */
 export type NothingThere = "nothing_there";
 /** Takes a run of the caller's own, or a find, with the ground and why, and removes its words for good: what was asked,
- *  found and answered, or how the find was judged and why it was set aside. It leaves a tombstone, and a verdict on an
+ *  searched for, found and answered, or how the find was judged and why it was set aside. It leaves a tombstone, and a verdict on an
  *  answer, which holds no words, still counts. A run under way goes on with nothing of what it had found. What runs
  *  hold of a document goes with the document (`startAssistant`).
- *
- *  The words of the run's searches of the open web, which its AI wrote from what was asked and read, stand in the log
- *  of looks: once the rest is gone, they are expunged there one by one as the same act of the caller's, on the same
- *  ground (`slice/looks`' `expungeWords`). `left` names each look whose words stay, with the log's own code for why, as
- *  where a litigation hold stands anywhere in the team, which stops the confidential ground there. Said again, it takes
- *  up those that are left; for a find there are none.
  *
  *  The confidential ground waits, and the other three go on, while a litigation hold covers the project that the run is
  *  over; for a find, which belongs to no project, while any stands; and for either where that cannot be asked. Admitted
@@ -1023,7 +1013,7 @@ export declare const expungeFromAssistant: Op<
     readonly ground: AsData<ExpungeGround>;
     readonly reason: string;
   },
-  { readonly expunged: true; readonly left: readonly { readonly look: LookId; readonly why: ForeignCode }[] },
+  { readonly expunged: true },
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing
@@ -1067,27 +1057,18 @@ export type SearchedBy =
  *  reached; or its engine was not set up. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 export type SearchCame = "found" | "nothing_found" | "refused" | "no_credit" | "unreached" | "unready";
-/** How long the words of a run's searches of the open web are kept, whoever's engine made them. An AI wrote them from
- *  what a member asked, so they can tell what that was. `in_the_log`: with the look, for good, until they are expunged.
- *  `a_day`: a day after the search, and then only where its member put the search on the record by an act of theirs.
- *  `with_the_run`: as long as its results are, and then only where its member did so. Under either of the last two the
- *  log keeps when a search was made, by what and how it came out. */
-// canon:arfq6z — What each level's looks record
-// canon:7z23py — Transcripts are internal notes, never in the record
-export type SearchWordsKept = "in_the_log" | "a_day" | "with_the_run";
-/** Which of those holds. This is the one place that says so: whatever writes, shows or exports a search's words asks
- *  it, and a `WebSearched` whose words are gone has the form it has where an AI's provider never said them. */
-// canon:arfq6z — What each level's looks record
-export declare const SEARCH_WORDS_KEPT: SearchWordsKept;
 /** A search of the open web that a run made, and all that is kept of it: when; by what; the words asked; how it came
  *  out; and, where the service that refused it said, from when it may be asked again, else `null`.
  *
- *  It stands in the log of looks, at the internet's level, under the run, as `look`: the words are the look's subject,
- *  for as long as `SEARCH_WORDS_KEPT` has it, and its detail holds the engine and how it came out, each a code. The
- *  words are kept there alone and read from there; the rest is kept with the run too. They are `null` once they are
- *  dropped or expunged, and where an AI's provider does not say them or says blank ones. The log takes no look whose subject is not said, so such a search has no look, `look` is
- *  `null`, and it is kept with the run alone. An AI's own words longer than `ASSISTANT_LIMITS.search` are kept up to
- *  that length, and `cut` says so.
+ *  It stands in the log of looks, at the internet's level, under the run, as `look`: that it was made, when, by which
+ *  engine and how it came out, each a code, and never its words. An AI wrote them from what a member asked, so they can
+ *  tell what that was. They are held with what the run was asked, and go when that goes: once the member's device has
+ *  taken the answer, or a day after the run ends. They are in no log, item or export, and `words` is `null` once they
+ *  are gone, and where an AI's provider does not say them or says blank ones. An AI's own words longer than
+ *  `ASSISTANT_LIMITS.search` are held up to that length, and `cut` says so. While they are held, or from their own
+ *  device, a member who wants the search on the record, to show in a case where the team looked, puts it there with its
+ *  words by an act of theirs: they state it as a lead and record the look on it (`slice/looks`' `recordLead` and
+ *  `recordLeadLook`). The assistant may offer that, and never does it.
  *
  *  The results are held with the run until it ends, or the reading for a standing question does, a wait included; they
  *  are deleted as that is recorded, a litigation hold or none, and are in no log, answer or export. `captures` says
@@ -1100,13 +1081,15 @@ export declare const SEARCH_WORDS_KEPT: SearchWordsKept;
  *  `slice/web-search`'s `ownBrowserSearch`, by an act of theirs. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
+// canon:arfq6z — What each level's looks record
+// canon:7z23py — Transcripts are internal notes, never in the record
 // canon:d7c9f2 — The observation log records where a search went, and is never a transcript
 export type WebSearched = {
   readonly at: Instant;
   readonly by: SearchedBy;
   readonly words: string | null;
   readonly cut: boolean;
-  readonly look: LookId | null;
+  readonly look: LookId;
   readonly came: SearchCame;
   readonly askAgain: Instant | null;
   readonly captures: boolean;
@@ -1425,46 +1408,13 @@ export declare const assistantGate: (assistant: Assistant) => AssistantGate<Gate
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export declare const assistantRoute: (assistant: Assistant) => Extract<Route, { readonly route: "assistant" }>;
 
-/** The owner of the account that would pay has not switched on starting runs as a reply is recorded, as none is until
- *  they do. */
-// canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
-export type ReplyRunsOff = "reply_runs_off";
-/** A run for options for the plan has begun, whoever started it and however, and has not ended. One that still waits for
- *  its member to accept what it would take has not begun. */
-export type RunGoing = "run_going";
-/** What starts a run for options on a plan within a member's act of recording a reply, for `slice/plans`. Each is asked
- *  in that member's own call, and refused in any other; all but `stands` with the project of the action replied to, or
- *  `null`, since the account that pays is that project's own, or the member's where it has none, whatever project the
- *  plan is of.
- *
- *  `on` answers whether the owner of that account has switched such runs on; `false` where no account would pay or that
- *  cannot be asked. `stands` answers `ready`, or why no run may be opened for the plan: one is going, or its material is
- *  kept from AI. `takes` answers what the runs for some plans are estimated to take, in all. `start` takes the request
- *  that names the plan and the reply, opens its run and begins it: the run waits for nobody to accept the estimate,
- *  since the account's owner did so by switching such runs on. It moves to no other owner's account without its member's
- *  agreement (`RunWait`'s `payer`), holds to the account's limits and to every keep-away that binds what it would read,
- *  and judges again what `on` and `stands` answered, so that two replies at one moment open one run. It is a run as any
- *  other of its member's: it proposes, and changes nothing of the plan. */
+/** Takes the handle, and returns what starts a run for options on a plan within a member's act of recording a reply, for
+ *  `slice/plans` (`registerReplyRuns`), as `ReplyRuns` has it. Each is asked in that member's own call, and refused in
+ *  any other. The run is that member's as any other is: it moves to no other owner's account without their agreement
+ *  (`RunWait`'s `payer`), and what it proposes changes nothing of the plan. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
-// canon:50n2r8 — Keep-away binds every account
-export type ReplyRuns = {
-  readonly on: (ctx: CallContext, project: Id<string> | null) => Promise<boolean>;
-  readonly stands: (ctx: CallContext, plan: Id<string>) => Promise<"ready" | RunGoing | ForeignCode>;
-  readonly takes: (
-    ctx: CallContext,
-    project: Id<string> | null,
-    plans: readonly Id<string>[],
-  ) => Promise<Outcome<ActEstimate, ForeignCode>>;
-  readonly start: (
-    ctx: CallContext,
-    project: Id<string> | null,
-    request: WorkRequestId,
-  ) => Promise<Outcome<RunId, ReplyRunsOff | RunGoing | ForeignCode>>;
-};
-/** Takes the handle, and returns what starts such runs. */
-// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export declare const replyRuns: (assistant: Assistant) => ReplyRuns;
 
 /** Takes a request's id, and answers the run that does it, or `null`: for the member's own list of work. */

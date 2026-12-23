@@ -35,6 +35,7 @@
     "@civicsmith/slice-guides": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
+    "@civicsmith/slice-plans": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-standing": "workspace:*",
     "@civicsmith/slice-steps": "workspace:*",

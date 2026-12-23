@@ -1517,6 +1517,9 @@ importers:
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks
+      '@civicsmith/slice-plans':
+        specifier: workspace:*
+        version: link:../plans
       '@civicsmith/slice-projects':
         specifier: workspace:*
         version: link:../projects
