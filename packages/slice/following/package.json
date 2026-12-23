@@ -41,6 +41,8 @@
     "@civicsmith/fleet-file-scanner": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
+    "@civicsmith/substrate-contracts": "workspace:*",
+    "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-policies": "workspace:*",
     "@civicsmith/substrate-ties": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",

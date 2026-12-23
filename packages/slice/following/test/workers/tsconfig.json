@@ -3,9 +3,14 @@
   "compilerOptions": {
     "outDir": "../../dist/test/workers",
     "rootDir": ".",
-    "types": ["@cloudflare/workers-types", "node"]
+    "types": [
+      "@cloudflare/workers-types",
+      "node"
+    ]
   },
-  "include": ["*.ts"],
+  "include": [
+    "*.ts"
+  ],
   "references": [
     {
       "path": "../../../../fleet/file-scanner"
@@ -39,6 +44,12 @@
     },
     {
       "path": "../../../../substrate/policies"
+    },
+    {
+      "path": "../../../../substrate/contracts"
+    },
+    {
+      "path": "../../../../substrate/money"
     }
   ]
 }
