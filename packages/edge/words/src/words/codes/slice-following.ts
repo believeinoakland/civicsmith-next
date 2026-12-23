@@ -1,7 +1,7 @@
 // The words of `slice/following`'s codes.
 
 import type * as Following from "@civicsmith/slice-following";
-import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
+import { type AnswerOf, type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
@@ -33,7 +33,7 @@ export const following = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     body: "A public body",
     register: "A register",
     register_query: "A register's answer about one identifier",
-    dataset: "A set of data",
+    dataset: "A dataset",
     policy_portal: "A page that lists policies",
     proceeding: "A proceeding",
     standard: "A standard",
@@ -47,7 +47,7 @@ export const following = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     account: "Only somebody with an account there can read it.",
     fee: "It costs money to read.",
     act_required: "It stands behind an account or a fee, so a member has to capture it.",
-    body_unread: "Civicsmith doesn't know how to read this body's records.",
+    body_unread: "Civicsmith can't read this body's records yet.",
     address_closed: "A document at this address was removed from the record.",
     policy_over: "The policy was replaced or withdrawn.",
     due: "It was due.",
@@ -73,7 +73,7 @@ export const following = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     no_identifier: "It names nobody by an identifier.",
     nobody_registered: "Nobody in the record has that identifier.",
     name_alone: "It gives only a name, and nobody is entered by a name alone.",
-    word_unread: "It uses a word Civicsmith doesn't know there.",
+    word_unread: "It uses a word Civicsmith doesn't recognize there.",
     refused: "It could not be entered.",
     document_unread: "Its document could not be read.",
     routine: "Changed in the usual way",
@@ -128,4 +128,10 @@ export const followingFollowWrote = vocabulary<Codes<Following.FollowWrote>>()({
   unchanged: "Unchanged",
   modified: "Changed at its source",
   removed: "Gone from its source",
+});
+
+export const followingPolicyWatchesNone = vocabulary<Codes<At<AnswerOf<typeof Following.policyWatches>, "none">>>()({
+  no_public_address: "Its text came from no public address, so there is nothing to watch.",
+  policy_over: "This policy was replaced or withdrawn, so it is watched no more.",
+  not_yet_made: "The watch is still to be made, which takes a day at most.",
 });

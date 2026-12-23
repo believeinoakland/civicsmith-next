@@ -20,7 +20,7 @@ Everything a person reads is data in `src/words/`. Edit it there by hand; nothin
 | Where                       | What                                                                                                                                                                                                                                                                       | What holds it to the packages                                     |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `refusals.ts`               | Each refusal's sentence, and what to do next; `OWNERS_REFUSALS` where a package means something else by a code                                                                                                                                                             | The type-check: every code of every op of the packages it imports |
-| `remedies.ts`               | What to do next after one act's refusal, where the condition's own sentence doesn't fit that act                                                                                                                                                                           | The type-check for the code; `test/bound.test.ts` for the act     |
+| `remedies.ts`               | What to do next after one act's refusal, where the condition's own sentence doesn't fit that act                                                                                                                                                                           | `test/bound.test.ts`, by the codes each act may refuse with       |
 | `codes/<tier>-<package>.ts` | The words of the codes in a package's answers. `Met` lists the types; `UNMET`, what nobody meets, with why; `ELSEWHERE`, other packages' codes among them, by the vocabulary that has their words. A type in which a code means something else has a vocabulary of its own | The type-check, both ways                                         |
 | `acts.ts`                   | Each act's name and what it does; `WARNED_ACTS` are signed, final, irreversible or outward                                                                                                                                                                                 | `test/bound.test.ts`, by the ops themselves                       |
 | `items.ts`                  | Each kind of item, and a sentence for each code it says                                                                                                                                                                                                                    | `test/bound.test.ts`, by the kinds themselves                     |
@@ -33,17 +33,20 @@ Everything a person reads is data in `src/words/`. Edit it there by hand; nothin
 ## When a package changes
 
 - **A new code in a type listed in `Met`, or of an op**: the type-check fails until it has words.
-- **A new type that writes codes**: `test/bound.test.ts` fails until the type is added to its package's `Met`, or listed in `test/unmet-types.ts` with why nobody meets it.
+- **A new type, or an op's answer, that writes codes**, exported or not: `test/bound.test.ts` fails until the type is named in its package's `Met` (`AnswerOf` names an op's answer), listed in `test/read.ts` with whose words it has, or in `test/unmet-types.ts` with why nobody meets it. That the code's text has words somewhere is not enough.
+- **A package that declares a refusal another package declares too**: the same test fails until its comment has been read, and the package is added in `test/read.ts` or given words of its own in `OWNERS_REFUSALS`.
 - **A package given its code**: the same test fails until its acts, items, types and refusals are worded. Every package is a dependency here, so `ci` runs this test on that pull request: the words come with the code.
+- **An edge package** (`app`, `dist`, `e2e`, `ui`) is not worded here and is no dependency: it asks this package for words, and binds its own codes to them itself, as sentences of a screen.
 
 ## How a word is written
 
 - A refusal says what is wrong and why in the member's terms, then what to do next. It never says that nothing was changed: `nothingWritten` does. One that stands for "not held, or not yours to see" says both at once ("that you can see").
 - A reason begins with "because", so that it reads after "Undetermined, ". A state is a word or two; a finding, a sentence.
 - A sentence of an item may ask only for values its package gives with that code. The contracts don't state them: `test/say.test.ts` lists those used.
-- A plain "undetermined" is always the one fixed term.
+- A fixed term is held once, as its mark. A package's code whose word is spelled as one leads to the mark's key; one that means something else is listed in `OTHER_MEANINGS` (`src/protected.ts`).
+- What members read of a norm is the canon's (`qczjb6`); `{holder}` and `{body}` are filled by the screen.
 - Keep a key when its English changes. A word that comes to mean something else takes a new key.
 
 ## Dependencies
 
-Every package below the edge, for its types; `kernel/ops`, `kernel/notice` and `kernel/grammar` for its own contract. No third-party dependency.
+Every package below the edges, for its types; `kernel/ops`, `kernel/notice` and `kernel/grammar` for its own contract. No third-party dependency.

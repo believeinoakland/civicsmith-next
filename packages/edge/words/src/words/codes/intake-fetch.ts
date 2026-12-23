@@ -85,7 +85,7 @@ export const fetch = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(
     unavailable: "It says that it is not available now.",
     not_found: "It says that there is nothing at this address.",
     legal: "It says that a law or a court keeps it from showing this.",
-    other: "It refused without a reason Civicsmith knows.",
+    other: "It refused, and gave no reason that Civicsmith recognizes.",
     unreachable: "It could not be reached.",
     no_answer: "It did not answer in time.",
     source_error: "It answered with an error of its own.",

@@ -6,56 +6,14 @@
  *  package declaring itself, where a refusal stops the start and is a defect of the build. `between_packages`: one
  *  package answers another, which tells its own caller in its own codes. `between_programs`: a program of the fleet
  *  answers the main one, likewise. `names`: a consumer, a table, a column or a kind that code is found by, and no
- *  answer. `makers`: they are met by Civicsmith's makers alone, as they keep the list of AIs, with a tool of their own.
+ *  answer. `shape`: it says which of several forms an answer has, and a screen lays the answer out by it.
  *  `programs_own_words`: the program says them by the keys its contract lists (`src/words/programs.ts`). `quote`: they
  *  are what a published case says in its own voice, which its writer keeps. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type WhyUnmet =
-  "starting" | "between_packages" | "between_programs" | "names" | "makers" | "programs_own_words" | "quote";
+  "starting" | "between_packages" | "between_programs" | "names" | "shape" | "programs_own_words" | "quote";
 
 export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnmet, readonly string[]>>>>> = {
-  "dist/ai-list": {
-    makers: [
-      "AdmittedAiChanged",
-      "BodyTooLong",
-      "ChallengeLate",
-      "ChallengeUnknown",
-      "ChallengeUsed",
-      "Entry",
-      "ListTooLong",
-      "NameClaimed",
-      "NameDiffers",
-      "NotAuthorised",
-      "NotPublished",
-      "PublishedPlanLeftOut",
-      "ReceiptUnknown",
-      "ResultSource",
-      "RouteUnknown",
-      "SealedMalformed",
-      "ServiceUnreachable",
-      "VersionDiffers",
-      "WaitingFull",
-    ],
-  },
-  "dist/ai-scorer": {
-    makers: [
-      "AdapterNotAsked",
-      "AdapterTooOld",
-      "BodyTooLong",
-      "Discarded",
-      "Judged",
-      "ListUnavailable",
-      "NotAuthorised",
-      "ResultsKeyAbsent",
-      "ResultsKeyMalformed",
-      "RouteUnknown",
-      "RunState",
-      "ScorerState",
-      "ScorerUnreachable",
-      "TesterUnreachable",
-      "Waits",
-    ],
-  },
   "fleet/ai-tester": {
     between_programs: ["TestResults", "TestState", "TesterVersion"],
   },
@@ -94,6 +52,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "TicketOver",
       "TooLarge",
       "Unanswered",
+      "Unreachable",
       "ViewSocket",
       "Visit",
       "Way",
@@ -137,6 +96,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "GatewayProviderMalformed",
       "KeyDoor",
       "KeyGiveCode",
+      "KeyReturned",
       "Keyholder",
       "OtherProvider",
       "PlaceMalformed",
@@ -254,6 +214,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "Reply",
       "Run",
       "RunTwice",
+      "RunUnknown",
       "RunsMalformed",
       "SecretTooShort",
       "SetTwice",
@@ -322,6 +283,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "VbaModuleCode",
     ],
     starting: ["OverSizeBound"],
+    shape: ["Undetermined"],
   },
   "found/formats-pdf": {
     between_packages: [
@@ -350,6 +312,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "TooLargeToRead",
       "UnreadPart",
     ],
+    shape: ["RefusedLink", "UndeterminedLink"],
   },
   "found/html-capture": {
     between_packages: [
@@ -425,6 +388,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "Near",
       "QueryLeaf",
       "SearchPage",
+      "Stands",
       "Term",
       "Tree",
       "VocabularyFault",
@@ -458,6 +422,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "LineUnreadCode",
       "MeetingMarker",
       "NumberUnrecognizedCode",
+      "OverLimitCode",
       "RegisterAddressCode",
       "RegisterDetection",
       "RegisterFailureCode",
@@ -570,6 +535,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "StepKindDeclaration",
       "StepPages",
       "StepShape",
+      "StepUnknown",
       "StepUnnamed",
     ],
     starting: ["ChainEmpty", "StepMisplaced"],
@@ -639,7 +605,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["ConsumerUnregistered", "MandateReaderRegistered", "OtherRoutesRegistered", "UnattendedGateRegistered"],
   },
   "intake/file-safety": {
-    between_packages: ["CaptureOver", "OtherFigure", "UseChange"],
+    between_packages: ["CaptureOver", "CaptureUnknown", "OtherFigure", "UseChange"],
     starting: ["RegistrationRefused", "WaitingFilesRegistered"],
   },
   "intake/sources": {
@@ -647,7 +613,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["InboxKindTaken"],
   },
   "kernel/authority": {
-    between_packages: ["ClaimSpent", "FenceFenced", "MaterialKeptAway", "NotTheScheduler", "ProjectPrefix"],
+    between_packages: [
+      "ClaimSpent",
+      "FenceFenced",
+      "FenceOpen",
+      "MaterialKeptAway",
+      "NotTheScheduler",
+      "ProjectPrefix",
+    ],
     starting: [
       "ClaimSecretEmpty",
       "ConfidentialReaderRegistered",
@@ -825,6 +798,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "HopUnattested",
       "NewHome",
       "ParentRestricted",
+      "PartsMalformed",
       "PartsMissing",
       "PartsSound",
       "RouteUnrecorded",
@@ -876,9 +850,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "BaseStale",
       "BaseUnknown",
       "BranchUnknown",
+      "BundleChanged",
       "BundlePurged",
       "BundleUnknown",
       "CaptureMoved",
+      "CaptureUnknown",
       "CascadeUnknown",
       "CascadesUnsighted",
       "CheckMalformed",
@@ -900,6 +876,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ExpungingUnauthored",
       "FileLarge",
       "FileOversize",
+      "FileUnknown",
+      "FileWithheld",
       "FocusUnknown",
       "GatedDeletion",
       "GivenFile",
@@ -914,6 +892,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "MechanicalWriter",
       "NotAccretive",
       "NotCitableYet",
+      "NotFlagged",
       "OperationMalformed",
       "OverlappingDivergence",
       "ParticipantCorrected",
@@ -940,6 +919,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "UseHeld",
       "UseReleased",
       "VersionLive",
+      "VersionUnknown",
       "WarningSeverity",
     ],
     names: ["ChangeKind"],
@@ -952,7 +932,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "RegistryClosed",
       "SchedulerPackageBound",
     ],
-    between_packages: ["EveryFiring"],
+    between_packages: ["BudgetMalformed", "EveryFiring"],
   },
   "kernel/store": {
     starting: [
@@ -976,6 +956,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     between_packages: [
       "ActorUnnamed",
+      "AlreadyHeld",
       "AppendOnlyTable",
       "Appended",
       "BindingUnusable",
@@ -990,11 +971,15 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "FilesStand",
       "IdSpent",
       "IdsExhausted",
+      "KeyHeld",
       "LeaseHeld",
+      "LimitMalformed",
       "LocationHint",
       "MutableTable",
+      "NameMalformed",
       "NamedBytes",
       "NotAppendOnly",
+      "NothingToExpunge",
       "OneBundle",
       "PurgeClears",
       "PurgeExempt",
@@ -1006,6 +991,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "TableDerived",
       "TableNewer",
       "TableUnreachable",
+      "TermMalformed",
       "WholeStore",
       "WriteOrderColumn",
     ],
@@ -1051,6 +1037,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/basis": {
     between_packages: [
       "BasisReading",
+      "BasisRefused",
       "EvidenceSourceKind",
       "FalsifierUnattributed",
       "FindingNotGiven",
@@ -1063,6 +1050,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "LetterByMachine",
       "NeverALeg",
       "RegroupUnattributed",
+      "RowMalformed",
       "RowOrphaned",
       "VersionOriginRefused",
       "VersionUndescribed",
@@ -1099,6 +1087,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "RecordNamed",
     ],
     quote: ["FixedLabel", "FixedWordKey"],
+    between_programs: ["ManifestMalformed"],
   },
   "slice/case-drafts": {
     starting: ["ComposerRegistered", "RegistrationRefused"],
@@ -1117,7 +1106,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/contradiction": {
     starting: ["MeasuredRegistered", "RegistrationRefused"],
-    between_packages: ["Measured"],
+    between_packages: ["Measured", "ToDisclose"],
   },
   "slice/export": {
     starting: ["LeftOutRegistered", "ReadingsRegistered", "SlotClosed"],
@@ -1133,7 +1122,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "TeamTypeReserved",
     ],
     names: ["ContentPart", "DocumentField", "FindConsumer", "PassagePart", "TeamField"],
-    between_packages: ["NotForAMember", "TeamFieldMalformed"],
+    between_packages: ["NotForAMember", "TeamFieldMalformed", "TeamValue"],
   },
   "slice/following": {
     starting: ["MarkableKindTaken", "RegistrationRefused", "SlotFilled"],
@@ -1207,6 +1196,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "FileBeingDestroyed",
       "FileNotCarried",
       "FileNotNamed",
+      "FileUnknown",
       "FindingEditionDiffers",
       "FindingUnsigned",
       "KeyNotAccepted",
@@ -1217,6 +1207,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "OrderUnmatched",
       "PublishedReceipt",
       "QuoteDiffers",
+      "SignatureRefused",
       "SignatureWhy",
       "SignerNotOwner",
       "SigningMisdated",
@@ -1284,6 +1275,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "substrate/organisations": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
     between_packages: ["SignatoriesUnread"],
+    shape: ["proceedingLinks"],
   },
   "substrate/policies": {
     starting: ["RegistrationRefused", "SlotClosed"],
@@ -1338,6 +1330,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "tool/team-copy": {
-    programs_own_words: ["TeamCopyWordKey", "ToldRefusal"],
+    programs_own_words: ["TeamCopyWordKey", "ToldRefusal", "Unreachable"],
   },
 };

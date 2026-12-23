@@ -75,7 +75,7 @@ export const content = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     marked: "Parts are marked to be covered.",
     nothing_to_obscure: "A member found nothing to cover.",
     person: "Somebody who is not part of the finding",
-    plate: "A number plate",
+    plate: "A license plate",
     staff: "City staff at work",
     waiting: "Waiting",
     cannot: "It can't be made.",

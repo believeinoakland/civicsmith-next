@@ -1,5 +1,5 @@
 import type { Said, Translated, Word, WordKey, WordValues } from "../contract.ts";
-import { wordList } from "./list.ts";
+import { WORDS } from "./list.ts";
 
 const PLACEHOLDER = /\{(\w+)\}/g;
 
@@ -9,9 +9,9 @@ export const placeholdersOf = (text: string): readonly string[] => [
   ...new Set([...text.matchAll(PLACEHOLDER)].map(([, name]) => name as string)),
 ];
 
-export const words = (): readonly Word[] => [...wordList().values()] as readonly Word[];
+export const words = (): readonly Word[] => [...WORDS.values()] as readonly Word[];
 
-export const findWord = (key: string): Word | null => (wordList().get(key) as Word | undefined) ?? null;
+export const findWord = (key: string): Word | null => (WORDS.get(key) as Word | undefined) ?? null;
 
 /** The translation, where there is one that names no placeholder the English lacks: one that does could not be filled,
  *  and a member would read a gap. */
@@ -25,7 +25,7 @@ function inLanguage(key: WordKey, en: string, translated: Translated | null): st
 
 export function say(said: WordKey | Said, translated: Translated | null = null): string {
   const { key, values = {} as WordValues } = typeof said === "string" ? { key: said } : said;
-  const word = wordList().get(key);
+  const word = WORDS.get(key);
   if (word === undefined) throw new Error(`no word has the key ${key}`);
   return inLanguage(key, word.en, translated).replace(PLACEHOLDER, (_, name: string) => {
     const value = Object.hasOwn(values, name) ? values[name] : undefined;

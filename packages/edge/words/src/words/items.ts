@@ -239,7 +239,7 @@ export const ITEMS = {
       not_taken: "What came was not a document that can be read.",
       held_by_our_pacing: "Your team is leaving this site alone for a while.",
       browser_unread: "Civicsmith hasn't yet seen which browser the member behind this uses.",
-      body_unread: "Civicsmith doesn't know how to read this body's records.",
+      body_unread: "Civicsmith can't read this body's records yet.",
       address_closed: "A document at this address was removed from the record, so it is not asked for.",
     },
   },

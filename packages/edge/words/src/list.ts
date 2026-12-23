@@ -1,6 +1,6 @@
-// The one list: every word under its key, made once from the data in `words/`, on the first call that needs it.
+// The one list: every word under its key, made from the data in `words/` as the module loads.
 
-import { PROTECTED_KEYS, PROTECTED_VOCABULARIES } from "./protected.ts";
+import { OTHER_MEANINGS, PROTECTED_KEYS, PROTECTED_VOCABULARIES } from "./protected.ts";
 import { ACTS, WARNED_ACTS } from "./words/acts.ts";
 import { VOCABULARIES } from "./words/codes/index.ts";
 import { ITEMS } from "./words/items.ts";
@@ -17,7 +17,30 @@ export type ListedWord = {
   readonly protected: boolean;
 };
 
-const UNDETERMINED = MARKS["gap.undetermined"];
+/** The fixed terms, by the place of each group's keys. */
+const TERMS = [
+  ["weight", WEIGHTS],
+  ["mark.scale", SCALES],
+  ["mark.grade", GRADES],
+  ["mark.kind", CLASSES],
+  ["mark", MARKS],
+] as const;
+
+/** The key of each fixed term's name, by the name. */
+const NAMED: ReadonlyMap<string, string> = new Map(
+  TERMS.flatMap(([at, terms]) =>
+    Object.entries<readonly [string, string]>(terms).map(([code, [name]]) => [name, `${at}.${code}.name`] as const),
+  ),
+);
+
+/** The key that holds a vocabulary's word. A fixed term is held once, as its mark, so that no language can say it two
+ *  ways: a package's code for it leads to the mark's key. */
+// canon:mmg9wy — Fixed term
+// canon:j3jp1x — "Undetermined" is one component, rendered identically everywhere it appears
+export function keyOfCode(vocabulary: string, code: string, en: string): string {
+  const key = `${vocabulary}.${code}`;
+  return OTHER_MEANINGS.has(key) ? key : (NAMED.get(en) ?? key);
+}
 
 /** The folder's name in a package's name, as the keys carry it: `standing` of `@civicsmith/slice-standing`. */
 export const shortOf = (owner: string): string => owner.replace(/^@civicsmith\/[a-z0-9]+-/, "");
@@ -30,13 +53,7 @@ function* every(): Generator<ListedWord> {
     protected: isProtected,
   });
   // canon:99egr2 — Each fixed term carries a note on what it means, and renaming words within a language is not offered
-  for (const [at, terms] of [
-    ["weight", WEIGHTS],
-    ["mark.scale", SCALES],
-    ["mark.grade", GRADES],
-    ["mark.kind", CLASSES],
-    ["mark", MARKS],
-  ] as const)
+  for (const [at, terms] of TERMS)
     for (const [code, [name, means]] of Object.entries(terms)) {
       yield { key: `${at}.${code}.name`, en: name, note: means, protected: true };
       yield plain(`${at}.${code}.means`, means, true);
@@ -46,9 +63,7 @@ function* every(): Generator<ListedWord> {
   for (const [vocabulary, { words }] of Object.entries(VOCABULARIES))
     for (const [code, en] of Object.entries<string>(words)) {
       const key = `${vocabulary}.${code}`;
-      // "Undetermined" is one fixed term wherever a package answers it.
-      if (en === UNDETERMINED[0]) yield { key, en, note: UNDETERMINED[1], protected: true };
-      else yield plain(key, en, warning.has(vocabulary) || warnings.has(key));
+      if (keyOfCode(vocabulary, code, en) === key) yield plain(key, en, warning.has(vocabulary) || warnings.has(key));
     }
   for (const [code, [says, next]] of Object.entries(REFUSALS)) {
     yield plain(`refusal.${code}.says`, says);
@@ -85,17 +100,15 @@ function* every(): Generator<ListedWord> {
     yield plain(key, word.en, word.protected === true);
 }
 
-let list: ReadonlyMap<string, ListedWord> | undefined;
-
 /** Every word by its key. Throws where two words share a key, which the tests would meet first. */
 // canon:hhvaht — The interface's words live in one place, each with a stable key
-export function wordList(): ReadonlyMap<string, ListedWord> {
-  if (list !== undefined) return list;
-  const made = new Map<string, ListedWord>();
+function made(): ReadonlyMap<string, ListedWord> {
+  const list = new Map<string, ListedWord>();
   for (const word of every()) {
-    if (made.has(word.key)) throw new Error(`two words have the key ${word.key}`);
-    made.set(word.key, Object.freeze(word));
+    if (list.has(word.key)) throw new Error(`two words have the key ${word.key}`);
+    list.set(word.key, Object.freeze(word));
   }
-  list = made;
-  return made;
+  return list;
 }
+
+export const WORDS: ReadonlyMap<string, ListedWord> = made();

@@ -83,7 +83,7 @@ export const formatsContainer = vocabulary<Met, typeof UNMET>()({
   "archive-encrypted": "The archive is locked with a password.",
   "data-after-end": "Something follows the end of the archive.",
   "sizes-disagree": "The archive gives two sizes for one file.",
-  "entry-carries-data": "Something that is not a file carries data.",
+  "entry-carries-data": "Something in it that is not a file says that a file follows.",
   "over-declared-size": "The file inside is larger than the archive says.",
   "size-mismatch": "The file inside is not the size the archive says.",
   "crc-mismatch": "The file inside is damaged.",

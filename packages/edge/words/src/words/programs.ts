@@ -113,7 +113,7 @@ export const CHECKER = {
   "refused.several_case_files": "The files given are parts of more than one case.",
   "refused.document_missing": "The case itself is in none of the parts given, or can't be read out of them.",
   "refused.manifest_malformed": "The case file's list of contents can't be read, at {at}.",
-  "refused.case_format_unknown": "This case is written in a form this checker does not know. A newer checker may.",
+  "refused.case_format_unknown": "This case is written in a form this checker does not recognize. A newer checker may.",
   "refused.case_too_large": "This is larger than any case may be.",
   "refused.version_not_held":
     "The case names a version of the grading or of the checks that this checker does not hold. A newer checker may.",
@@ -122,7 +122,7 @@ export const CHECKER = {
   "refused.published_keys_malformed": "The list of the team's keys, {file}, can't be read at line {line}.",
   "refused.lens_malformed": "Your own bias statement, {file}, can't be read at {at}.",
   "refused.lens_does_not_fit": "Your own bias statement, {file}, names something the case does not have.",
-  "refused.opening_format_unknown": "The opened seal {file} is written in a form this checker does not know.",
+  "refused.opening_format_unknown": "The opened seal {file} is written in a form this checker does not recognize.",
   "refused.opening_malformed": "The opened seal {file} can't be read at {at}.",
   "refused.document_altered":
     "What was given as the case is not the one its list of contents names, so this says nothing about the case itself.",
@@ -220,11 +220,11 @@ export const CHECKER = {
   "not_judged.counsel_matter": "This file alone can't show whether the project is a counsel matter.",
   "not_judged.finding_moved": "This file alone can't show whether a finding has changed in the team's record.",
   "not_judged.contradiction_undisclosed":
-    "This file alone can't show whether the team knows of a contradiction the case doesn't tell of.",
+    "This file alone can't show whether the team holds a contradiction the case doesn't tell of.",
   "not_judged.material_not_in_use": "This file alone can't show whether the team holds back a document it cites.",
   "not_judged.source_not_consented": "This file alone can't show whether each source named has agreed to it.",
   "not_judged.withheld_source_misstated":
-    "This file alone can't show whether what is said of unnamed sources is what the team knows.",
+    "This file alone can't show whether what is said of unnamed sources is what the team recorded.",
   "not_judged.self_attested_misstated":
     "This file alone can't show whether what is said of who vouched for a document is so.",
   "not_judged.withdrawal_waiting": "This file alone can't show whether a source has taken back their agreement.",
@@ -329,7 +329,7 @@ export const TEAM_COPY = {
   "found.history_broken": "The history of something has a gap: {what}",
   "remark.absent_at_source": "A file was already missing when the copy was made: {what}",
   "remark.size_misstated": "A file's size was given wrongly in the record: {what}",
-  "remark.table_unexpected": "The copy holds a part this program does not know: {what}",
+  "remark.table_unexpected": "The copy holds a part this program does not recognize: {what}",
   "unchecked.fingerprint_unknown":
     "You gave no fingerprint, so it can't be told whether this is the copy your team took. It is shown with the copy in Civicsmith.",
   "unchecked.tables_unknown":
@@ -349,7 +349,7 @@ export const TEAM_COPY = {
   "refused.row_malformed": "A row of the copy can't be put back.",
   "refused.administrator_absent": "Nobody of that handle is an administrator of the team.",
   "refused.already_entered": "An administrator already has a password there, and can let the others in.",
-  "refused.other": "Your team's Civicsmith refused to go on, for a reason this program does not know.",
+  "refused.other": "Your team's Civicsmith refused to go on, for a reason this program does not recognize.",
   "misfit.table_unknown": "That Civicsmith does not have this part of the record: {what}",
   "misfit.table_newer": "This part of the record comes from a newer release: {what}",
   "misfit.table_not_rebuilt": "This part of the record can't be put back: {what}",
@@ -377,7 +377,7 @@ export const TEAM_COPY = {
   "program.outdated":
     "Something this copy holds has been removed from the record since. Take a new copy, and destroy this one.",
   "program.more": "And {count} more.",
-  "program.other": "Your team's Civicsmith answered with something this program does not know: {code} ({what})",
+  "program.other": "Your team's Civicsmith answered with something this program does not recognize: {code} ({what})",
   "program.taken":
     "This is the copy {what}, made on {at}. Whatever was removed from the record after that comes back with it.",
   "program.checking_there": "The new Civicsmith is checking the copy {what}.",

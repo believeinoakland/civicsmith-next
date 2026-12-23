@@ -14,8 +14,8 @@ type Met = Codes<
 
 export const standards = vocabulary<Met>()({
   free: "Free to read",
-  reading_room: "Can be read in a reading room",
-  paywalled: "Must be paid for",
+  reading_room: "Reading room only",
+  paywalled: "Behind a paywall",
   edition: "This edition",
   undetermined: "Undetermined",
   none_decides: "because nothing records which edition was adopted",

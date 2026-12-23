@@ -134,7 +134,7 @@ export const civilTime = vocabulary<Met>()({
   rule_extension_count: "because the rule does not say how the extra days are counted",
   rule_amended: "because the rule's later text does not say from when it holds",
   rule_receipt: "because it isn't known from when this office counts something as received",
-  rule_computation: "because the days are counted there in a way Civicsmith does not know",
+  rule_computation: "because the days are counted there in a way Civicsmith can't work out",
   unmeasured: "because nobody has measured how long this usually takes",
   anchor_open_end: "because what it is counted from, {value}, has no end",
   anchor_postponed: "because the event it is counted from was put off",

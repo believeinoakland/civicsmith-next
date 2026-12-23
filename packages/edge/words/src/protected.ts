@@ -30,3 +30,17 @@ export const PROTECTED_KEYS: readonly string[] = [
   "keyholder.replaceable-by-hosting-account",
   "keyholder.written-by-civicsmith",
 ];
+
+/** Words of a vocabulary that are spelled as a fixed term is and mean something else, by key, so that each has a key of
+ *  its own. Every other word so spelled is the term. */
+// canon:mmg9wy — Fixed term
+export const OTHER_MEANINGS: ReadonlySet<string> = new Set([
+  // How well a provider or a part of Civicsmith works, not where a thing stands on the path to publication.
+  "ai-accounts.answering",
+  "instance.healthy",
+  // A wait that has come to its day, not a due date.
+  "inquiry.due",
+  // What a date in a document is the date of, not a mark on the document.
+  "time.published",
+  "time.signed",
+]);

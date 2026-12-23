@@ -84,7 +84,7 @@ export const money = vocabulary<Met>()({
   include: "Included",
   exclude: "Left out",
   trail: "Money trail",
-  attribution: "Whose money it is",
+  attribution: "Counted toward this contract",
   depth: "because the chain is longer than is followed",
   fanout: "because one step leads to too many others",
   hub: "because one step leads nearly everywhere",

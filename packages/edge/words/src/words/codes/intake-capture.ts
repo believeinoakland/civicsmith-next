@@ -109,7 +109,7 @@ export const capture = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     browser_stopped: "Your team's browser stopped three times on this page, so it was given up.",
     format_not_taken: "The file is of a kind that was not asked for.",
     working: "Under way",
-    refused: "Refused",
+    refused: "Nothing was brought in",
     expired: "Run out",
     paused: "Paused",
     withdrawn: "Withdrawn",

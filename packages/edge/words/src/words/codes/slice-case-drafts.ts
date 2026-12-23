@@ -134,7 +134,7 @@ export const caseDrafts = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     words: "Its words changed.",
     evidence: "Its evidence changed.",
     comment: "Somebody commented.",
-    acknowledgment: "Somebody agreed to what it leaves out.",
+    acknowledgment: "Somebody wrote that they read what it leaves out.",
     case: "Its case changed.",
     first: "First edition",
     disclosures: "What the team has to disclose is not shown.",

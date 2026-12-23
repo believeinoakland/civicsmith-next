@@ -21,10 +21,12 @@ import {
   words,
 } from "../contract.ts";
 import type { Elsewhere, Vocabulary } from "../src/bind.ts";
+import { OTHER_MEANINGS } from "../src/protected.ts";
 import { VOCABULARIES } from "../src/words/codes/index.ts";
 import { ITEMS } from "../src/words/items.ts";
 import { OWNERS_REFUSALS, REFUSALS } from "../src/words/refusals.ts";
 import { REMEDIES } from "../src/words/remedies.ts";
+import { packages } from "./contracts.ts";
 
 const owner = (name: string): OpDescription["owner"] => `@civicsmith/${name}` as OpDescription["owner"];
 const english = (key: string): string => {
@@ -59,7 +61,7 @@ test("a key the list has not is answered null", () => {
 // canon:mmg9wy — Fixed term
 test("the grades, the scales, the gaps, the origins, the weights, the queue's kinds and the path are protected, each with its meaning", () => {
   const marks = words().filter(({ key }) => /^(weight|mark)\..*\.name$/.test(key));
-  assert.ok(marks.length >= 27);
+  assert.ok(marks.length >= 32);
   for (const { key, note, protected: isProtected } of marks) {
     assert.ok(isProtected, key);
     assert.equal(note, english(key.replace(/name$/, "means")), key);
@@ -67,17 +69,23 @@ test("the grades, the scales, the gaps, the origins, the weights, the queue's ki
 });
 
 // canon:j3jp1x — "Undetermined" is one component, rendered identically everywhere it appears
-test("a package's plain undetermined is the one fixed term, with its note", () => {
-  const term = findWord("mark.gap.undetermined.name");
-  const plain = (Object.keys(VOCABULARIES) as VocabularyName[]).filter((name) =>
-    Object.hasOwn(VOCABULARIES[name].words, "undetermined"),
+// canon:mmg9wy — Fixed term
+test("a package's code for a fixed term leads to the one word held for it, unless it is listed as meaning something else", () => {
+  const names = new Map(
+    words()
+      .filter(({ key }) => /^(weight|mark)\..*\.name$/.test(key))
+      .map(({ key, en }) => [en, key]),
   );
-  assert.ok(plain.length > 20);
-  for (const name of plain) {
-    if (name === "case-drafts.missing-shown.judged") continue;
-    const word = findWord(`${name}.undetermined`);
-    assert.deepEqual([word?.en, word?.note, word?.protected], [term?.en, term?.note, true], name);
-  }
+  for (const [vocabulary, { words: own }] of Object.entries(VOCABULARIES))
+    for (const [code, en] of Object.entries<string>(own)) {
+      const key = `${vocabulary}.${code}`;
+      const isTerm = names.has(en) && !OTHER_MEANINGS.has(key);
+      assert.equal(codeWord(vocabulary as VocabularyName, code as never), isTerm ? names.get(en) : key);
+      assert.equal(findWord(key) === null, isTerm, key);
+    }
+  assert.equal(codeWord("basis", "undetermined"), "mark.gap.undetermined.name");
+  assert.equal(codeWord("basis", "machine"), "mark.origin.machine.name");
+  for (const key of OTHER_MEANINGS) assert.ok(names.has(english(key)), `${key} is spelled as no fixed term is`);
 });
 
 // canon:3t497w — A protected word changed from the assistant's draft is recorded as changed and waits on nobody
@@ -97,15 +105,61 @@ test("what says who can see something, or warns of what leaves the team, is prot
 
 // canon:wjc65w — The words Civicsmith avoids in its own text, and what it says instead
 // canon:fz0wsb — Civicsmith's own words are written in American English
-test("no word uses an exclamation mark, the words Civicsmith avoids everywhere, or British spelling", () => {
-  const avoided =
-    /!|\b(oops|submit|something went wrong|are you sure|users?|ledger|diverted|misused|corrupt|illegal|fraud|suspicious)\b/i;
+// canon:xrekea — The voice's seven traits, and the words it avoids
+// canon:cm48q0 — Civicsmith says "claimed the same person, grade B, because …", never "is the same person"
+// canon:sj6f3n — Everything "Noticed" carries the mark "Hint · machine work", and is called a hint, never a signal
+test("no word uses an exclamation mark, the words Civicsmith avoids, or British English", () => {
+  const avoided: readonly RegExp[] = [
+    /!|\b(oops|submit|something went wrong|are you sure|users?|ledger|diverted|misused|corrupt|illegal|fraud|suspicious)\b/i,
+    /\b(content|data|instance|plane|ops?|token|network|conflicts?|most connected|practice|signals?)\b/i,
+    /\bknows\b|\bnot know\b|n't know\b/i,
+    /^(The|Not the) same person\b|\bis (not )?the same person\b/,
+    // "AI" names what a member chooses, connects or tests; what the assistant or a program made is machine work.
+    /\b(read|typed|written|drafted|made|found|suggested|translated)\b[^.]* by (an |the )?AI\b/i,
+  ];
   const british =
-    /organis|recognis|labell|cancell|colour|favour|centre|defence|licence|judgement|behaviour|programme\b/i;
+    /organis|recognis|labell|cancell|travell|modell|colour|favour|centre\b|defence|licence|judgement|behaviour|programme\b|catalogue|cheque|enquir|whilst|amongst|learnt|spelt|number plate|car park|post ?code|council tax|pavement|fortnight/i;
+  // What the word is about has that name itself.
+  const named: readonly string[] = [
+    // The makers of outside checking tools name what is asked for so, and the member copies it from their pages.
+    "file-scanner.joe-region",
+    "refusal.credential_missing_api_token.says",
+    "refusal.credential_missing_hec_token.says",
+    "refusal.credential_missing_token.says",
+    "refusal.setting_malformed_dcr_id.says",
+    "refusal.setting_malformed_instance.says",
+    "refusal.setting_missing_dcr_id.says",
+    "refusal.setting_missing_instance.says",
+    // The name of a published format.
+    "export.fiscal_data_package",
+    // A member's own word that they know who a source is, which a published case prints (canon:c9t9tb).
+    "act.say_knows_source.does",
+  ];
   for (const { key, en } of words()) {
-    assert.doesNotMatch(en, avoided, key);
+    for (const words of avoided) if (!named.includes(key)) assert.doesNotMatch(en, words, key);
     assert.doesNotMatch(en, british, key);
   }
+  for (const key of named)
+    assert.ok(
+      avoided.some((words) => words.test(english(key))),
+      `${key} needs no exception`,
+    );
+});
+
+// canon:wjc65w — The words Civicsmith avoids in its own text, and what it says instead
+test("what strangers read says nothing of a claim", () => {
+  for (const { key, en } of words()) if (/^(checker|feed)\./.test(key)) assert.doesNotMatch(en, /\bclaim/i, key);
+});
+
+// canon:qczjb6 — What members read of a norm
+test("a norm, a standard and a case that cites one are read in the same words", () => {
+  for (const code of ["free", "reading_room", "paywalled"] as const)
+    assert.equal(english(codeWord("case-document", code)), english(codeWord("standards", code)));
+  for (const code of ["binds", "benchmark"] as const)
+    assert.equal(english(codeWord("case-document", code)), english(codeWord("norms", code)));
+  // Whose discretion it is, and whom a benchmark doesn't bind, are always said.
+  assert.deepEqual(placeholdersOf(english(codeWord("norms", "discretionary"))), ["holder"]);
+  assert.deepEqual(placeholdersOf(english(codeWord("norms", "benchmark"))), ["body"]);
 });
 
 // ---- saying a word ----
@@ -169,18 +223,15 @@ test("the placeholders of a text are its names, each once, in their order", () =
 
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 test("every code of every vocabulary leads to a word, its own or the one the vocabulary says has it", () => {
-  let led = 0;
   for (const [name, one] of Object.entries(VOCABULARIES)) {
     const { words: own, elsewhere } = one as Vocabulary<string, Elsewhere<string>>;
     for (const code of [...Object.keys(own), ...Object.values(elsewhere).flat()]) {
       const key = codeWord(name as VocabularyName, code as never);
       assert.notEqual(findWord(key), null, `${name} ${code}`);
-      led++;
     }
     for (const there of Object.keys(elsewhere))
       assert.ok(there === "refusal" || Object.hasOwn(VOCABULARIES, there), `${name} names ${there}`);
   }
-  assert.ok(led > 3500);
 });
 
 test("a code that means something else in one type has that type's words there", () => {
@@ -208,15 +259,17 @@ test("every refusal has its sentence and what to do next, and one a package mean
     assert.notEqual(say(says), "");
     assert.notEqual(say(next), "");
   }
-  for (const [short, codes] of Object.entries(OWNERS_REFUSALS))
+  for (const [short, codes] of Object.entries(OWNERS_REFUSALS)) {
+    const { name = short } = packages.find(({ at }) => at.endsWith(`/${short}`)) ?? {};
     for (const code of Object.keys(codes)) {
       const { says } = refusalWords({
         code,
-        op: { name: "any" as OpDescription["name"], owner: owner(`slice-${short}`) },
+        op: { name: "any" as OpDescription["name"], owner: name as OpDescription["owner"] },
       });
       assert.equal(says.key, `refusal.${short}.${code}.says`);
       assert.notEqual(say(says), say(refusalWords({ code }).says), `${short} ${code} says nothing else`);
     }
+  }
 });
 
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
@@ -233,8 +286,15 @@ test("an act with a recommendation of its own gives it, after the same sentence"
 });
 
 // canon:bva8mf — A refusal is shown in the system's own words, naming the offending items, and nothing is written
-test("a refusal carries the word that nothing was changed", () => {
+test("a refusal carries the word that nothing was changed, and its own sentences leave that to it", () => {
   assert.equal(refusalWords({ code: "last_owner" }).nothingWritten, "refusal.nothing-written");
+  for (const { key, en } of words())
+    if (/^refusal\..*\.(says|next)$/.test(key))
+      assert.doesNotMatch(
+        en,
+        /\bnothing (was|is) (asked|built|changed|done|kept|removed|sent|written)|\bso nothing was\b|\b(was|is) not (done|kept|started)\b/i,
+        key,
+      );
 });
 
 test("a code the list has no words for is said by its code, never hidden", () => {

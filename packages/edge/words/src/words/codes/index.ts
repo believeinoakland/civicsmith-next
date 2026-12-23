@@ -86,6 +86,7 @@ import {
   aiAccountsFactBy,
   aiAccountsListedPlanKind,
   aiAccountsListedPlanMoney,
+  aiAccountsMovedFromWhy,
   aiAccountsNotOfferedBy,
   aiAccountsNotOfferedWhy,
   aiAccountsOwnSearchGiven,
@@ -135,6 +136,7 @@ import {
   following,
   followingFollowEntryWhy,
   followingFollowWrote,
+  followingPolicyWatchesNone,
   followingRowChangedBecame,
 } from "./slice-following.ts";
 import { guides, guidesGuideActDid, guidesSharedFor } from "./slice-guides.ts";
@@ -258,6 +260,7 @@ export const VOCABULARIES = {
   "ai-accounts.ai-change.what": aiAccountsAiChangeWhat,
   "ai-accounts.ai-attention.about": aiAccountsAiAttentionAbout,
   "ai-accounts.not-offered.why": aiAccountsNotOfferedWhy,
+  "ai-accounts.moved-from.why": aiAccountsMovedFromWhy,
   basis,
   "basis.origin-kind": basisOriginKind,
   "basis.lowered-by": basisLoweredBy,
@@ -299,6 +302,7 @@ export const VOCABULARIES = {
   "following.row-changed.became": followingRowChangedBecame,
   "following.follow-entry.why": followingFollowEntryWhy,
   "following.follow-wrote": followingFollowWrote,
+  "following.policy-watches.none": followingPolicyWatchesNone,
   guides,
   "guides.shared-for": guidesSharedFor,
   "guides.guide-act.did": guidesGuideActDid,

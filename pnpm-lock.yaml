@@ -337,12 +337,6 @@ importers:
         specifier: workspace:*
         version: link:../../tool/team-copy
     devDependencies:
-      '@civicsmith/dist-ai-list':
-        specifier: workspace:*
-        version: link:../../dist/ai-list
-      '@civicsmith/dist-ai-scorer':
-        specifier: workspace:*
-        version: link:../../dist/ai-scorer
       '@civicsmith/fleet-agent':
         specifier: workspace:*
         version: link:../../fleet/agent

@@ -13,9 +13,19 @@ export type Pkg = { readonly at: string; readonly name: string; readonly hasCode
 const isBuilt = (folder: string, contract: string): boolean =>
   existsSync(`${folder}/src`) && /from "\.\/src\//.test(contract);
 
-/** Every package below the edge. */
+/** The folders of the tier `edges`: the composition root and the browser tool's entry, distribution, the walks, the
+ *  words and the interface. Nothing imports them, this package neither; one that says anything asks this package for
+ *  the words, and binds its own codes to them itself. */
+// canon:5nqts2 — Edge packages
+// canon:shz139 — Edges: words, the interface, the composition root and distribution; nothing imports them
+const EDGES: readonly string[] = ["app", "dist", "e2e", "edge", "ui"];
+
+/** Whether a package whose folder lies in `tier` stands below the edges, so that its codes get their words here. */
+export const isBelowTheEdges = (tier: string): boolean => !EDGES.includes(tier);
+
+/** Every package below the edges. */
 export const packages: readonly Pkg[] = readdirSync(PACKAGES)
-  .filter((tier) => tier !== "edge")
+  .filter(isBelowTheEdges)
   .flatMap((tier) =>
     readdirSync(`${PACKAGES}${tier}`)
       .map((folder) => ({ tier, folder, path: `${PACKAGES}${tier}/${folder}` }))
@@ -83,19 +93,42 @@ function withoutNames(text: string): string {
   return (made + text.slice(from)).replace(/\[\s*"[^"]*"(?:\s*\|\s*"[^"]*")*\s*\]/g, " ").replace(/`[^`]*`/g, " ");
 }
 
-/** Each exported type of a contract that writes codes, with them. */
-export function codeTypes(contract: string): ReadonlyMap<string, readonly string[]> {
-  const found = new Map<string, readonly string[]>();
+/** What one type of a contract writes itself: its codes, and the names of the types it is made of. */
+export type Written = { readonly codes: readonly string[]; readonly names: readonly string[] };
+
+/** Every type of a contract, exported or not, and every op, whose answer may write codes of its own: by its name, with
+ *  what is written in it. An op stands under its item's name. */
+export function writtenIn(contract: string): ReadonlyMap<string, Written> {
+  const found = new Map<string, Written>();
   const text = uncommented(contract);
   const starts = [...text.matchAll(/^(?:export|declare|type|interface|const|import)\b/gm)].map(({ index }) => index);
   for (const [n, start] of starts.entries()) {
     const statement = text.slice(start, starts[n + 1] ?? text.length);
-    const [head, name] = /^export (?:type|interface) (\w+)/.exec(statement) ?? [];
-    if (head === undefined || name === undefined) continue;
-    const codes = [...withoutNames(statement.slice(head.length)).matchAll(/"([^"]*)"/g)].map(
-      ([, code]) => code as string,
-    );
-    if (codes.length > 0) found.set(name, [...new Set(codes)]);
+    const [head, type] = /^(?:export |declare )*(?:type|interface) (\w+)/.exec(statement) ?? [];
+    const [opHead, op] = /^export (?:declare )?const (\w+): Op(?=<)/.exec(statement) ?? [];
+    const name = type ?? op;
+    if (name === undefined) continue;
+    const body =
+      head === undefined
+        ? (argumentsOf(statement.slice((opHead?.length ?? 0) + 1, closing(statement, opHead?.length ?? 0)))[1] ?? "")
+        : statement.slice(head.length);
+    const codes = [...withoutNames(body).matchAll(/"([^"]*)"/g)].map(([, code]) => code as string);
+    found.set(name, { codes: [...new Set(codes)], names: [...body.matchAll(/\b[A-Z]\w*/g)].map(([one]) => one) });
+  }
+  return found;
+}
+
+/** The types of a contract that a source names, as `Standing.State`, and those they are made of. */
+export function namedBy(source: string, { name }: Pkg, written: ReadonlyMap<string, Written>): ReadonlySet<string> {
+  const found = new Set<string>();
+  const [, alias] = new RegExp(`import type \\* as (\\w+) from "${name}"`).exec(source) ?? [];
+  if (alias === undefined) return found;
+  const open = [...source.matchAll(new RegExp(`\\b${alias}\\.(\\w+)`, "g"))].map(([, one]) => one as string);
+  for (let one = open.pop(); one !== undefined; one = open.pop()) {
+    const of = written.get(one);
+    if (of === undefined || found.has(one)) continue;
+    found.add(one);
+    open.push(...of.names);
   }
   return found;
 }

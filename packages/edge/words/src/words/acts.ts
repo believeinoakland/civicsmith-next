@@ -11,7 +11,7 @@ export const ACTS = {
     "Ask for a reading",
     "Members see your request among the work to be done. The assistant may do it if a member hands it over.",
   ],
-  decline_reading: ["Decline", "The proposal is set aside for good, with your reason."],
+  decline_reading: ["Decline", "The proposal is set aside for good, with your reason if you give one."],
   interpret_part: ["Read this part closely", "Names, dates and tables in this part are looked for."],
   measure_engine: [
     "Measure how well it reads",
@@ -171,7 +171,10 @@ export const ACTS = {
   join_project: ["Join this project", "You take part from now on, and its members see you."],
   leave_as_owner: ["Step down as owner", "You stay in the project as a member."],
   propose_administrator: ["Propose an administrator", "Every administrator has to agree."],
-  reactivate_member: ["Make active again", "They can sign in again, with the same handle and history."],
+  reactivate_member: [
+    "Make active again",
+    "They can sign in again, with the same handle and history, as an ordinary member, even if they were an administrator before.",
+  ],
   reactivate_project: ["Reopen the project", "The project goes on where it stopped."],
   record_hosting_holder: [
     "Record who controls the hosting account",
@@ -197,7 +200,7 @@ export const ACTS = {
   ],
   set_pairing_published: [
     "Set whether handle and name are shown together",
-    "A published case may then say which name belongs to this handle.",
+    "Published cases may say which name belongs to this handle, or may not, as you choose. Where a member and an administrator choose differently, the member's own choice holds.",
   ],
   set_project_sight: [
     "List or hide this project",
@@ -422,7 +425,7 @@ export const ACTS = {
   ask_for_follow: ["Ask for something to follow", "Members see your request among the work to be done."],
   change_follow: ["Change", "What is followed stays the same. The earlier settings are kept."],
   clear_second_look: ["Done looking", "The mark is taken off. Who took it off is kept."],
-  decline_follow: ["Decline", "The proposal is set aside for good, with your reason."],
+  decline_follow: ["Decline", "The proposal is set aside for good, with your reason if you give one."],
   flag_second_look: ["Ask for a second look", "The whole team sees the mark."],
   follow_subject: ["Follow", "Civicsmith looks at it regularly from now on, under your name in the record."],
   give_reading: ["Add a copy you captured", "It counts as the newest copy of what is followed."],
@@ -486,7 +489,7 @@ export const ACTS = {
   change_request: ["Change this request", "You are the member behind it from now on."],
   change_sweep: ["Change this regular search", "If it is in force, it goes on as changed."],
   change_watch: ["Change this watch", "You are the member behind it from now on."],
-  decline_standing: ["Decline", "The proposal is set aside for good, with your reason."],
+  decline_standing: ["Decline", "The proposal is set aside for good, with your reason if you give one."],
   decline_watch: ["Don't watch this", "It is not proposed to this project again."],
   draft_sweep: ["Write a regular search", "Nothing is fetched until an owner of the project puts it in force."],
   pause_fetching: [
@@ -769,7 +772,7 @@ export const WARNED_ACTS = {
   ],
   approve_redaction: [
     "Approve this redaction",
-    "The copy with parts covered becomes the one your team shows. This can never be undone.",
+    "The copy with parts covered becomes a document of its own, still to be released before it can be used. It opens to the whole team, or stays limited as the original is, as you chose. The original stays as it is, for those who can already see it. This can never be undone.",
   ],
   ask_for_capture: [
     "Ask to capture this",
@@ -827,7 +830,7 @@ export const WARNED_ACTS = {
   ],
   mark_paid_result: [
     "Mark as a paid result",
-    "The full address is cut back in the record, so nobody can use it to see what you paid for. This can never be undone.",
+    "The address you captured it at is cut back in the record, so nobody can use it to see what you searched for. What is cut off is destroyed, and that can never be undone. A mark made by mistake can be taken back here, but the address stays cut.",
   ],
   record_team: [
     "Record your team",
@@ -847,7 +850,7 @@ export const WARNED_ACTS = {
   ],
   grant_review: [
     "Let somebody read this draft",
-    "Whoever has the link can read it until you end it or the draft changes. What they have read can't be called back.",
+    "Whoever has the link can read this draft and comment on it. The link ends when you end it, on the last day you set, and when the draft changes, is set aside or is published. What they have read can't be called back.",
   ],
   revoke_review: [
     "End this invitation",
@@ -864,7 +867,7 @@ export const WARNED_ACTS = {
   ],
   ask_to_resolve: [
     "Ask the other projects to settle this",
-    "They are told that yours would like to. This can't be undone, and may tell them which project yours is.",
+    "They are told that one of the projects would like to. Once every project that holds a side has asked, each is named to the members of the others, a hidden project too, and nothing of what it holds is shown. This can never be undone.",
   ],
   expunge_from_candidate: [
     "Remove these words for good",
@@ -897,12 +900,12 @@ export const WARNED_ACTS = {
   ],
   make_team_question: [
     "Open to the whole team",
-    "Every member can read the question, all it rests on and its whole history, with its steps. This can never be undone.",
+    "Every member can read the question and its whole history, with its steps, their notes and who worked on them. What it rests on stays as it is: a document limited to your project stays limited, and others are told only that something is withheld. This can never be undone.",
   ],
   set_aside_suggested_version: ["Set aside", "The suggestion is never taken up."],
   take_up_for_team: [
     "Take up, and open to the whole team",
-    "Every member can read the question and all it rests on. This can never be undone.",
+    "Every member can read the question and its whole history, with its steps, their notes and who worked on them. What it rests on stays as it is: a document limited to your project stays limited, and others are told only that something is withheld. This can never be undone.",
   ],
   expunge_look_words: [
     "Remove these words for good",
@@ -923,8 +926,11 @@ export const WARNED_ACTS = {
     "Clear this question",
     "Its words, its search and what it found are destroyed. This can never be undone.",
   ],
-  decline_step: ["Decline", "The proposal is set aside for good, with your reason."],
-  delete_step: ["Delete this step", "Nobody has worked on it, so nothing else is lost."],
+  decline_step: ["Decline", "The proposal is set aside for good, with your reason if you give one."],
+  delete_step: [
+    "Delete this step here",
+    "It is taken off this question, or off the project it was planned for. If nothing else uses it, it is gone for good, and what was waited for with it.",
+  ],
   expunge_from_step: [
     "Remove these words for good",
     "They are destroyed wherever they stand. This can never be undone.",

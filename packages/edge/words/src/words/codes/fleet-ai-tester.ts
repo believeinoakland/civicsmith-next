@@ -12,7 +12,7 @@ export const aiTester = vocabulary<Met>()({
   credit_spent: "The account has no credit left.",
   key_absent: "There was no key to use.",
   keyholder_unreachable: "The part that holds keys did not answer.",
-  model_unknown: "The provider does not know this AI.",
+  model_unknown: "The provider has no such AI at this address.",
   provider_unreachable: "The provider could not be reached.",
   out_of_time: "The test ran out of time.",
   interrupted: "The test was interrupted.",

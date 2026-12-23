@@ -48,7 +48,7 @@ import type * as Standards from "@civicsmith/substrate-standards";
 import type * as Ties from "@civicsmith/substrate-ties";
 import type * as Time from "@civicsmith/substrate-time";
 import type * as Traverse from "@civicsmith/substrate-traverse";
-import type { Codes, RefusalPair, RefusedBy } from "../bind.ts";
+import type { Codes, OwnRefusals, RefusalPair, RefusedBy } from "../bind.ts";
 
 /** What the ops of each package refuse with. */
 type OfOps =
@@ -129,7 +129,7 @@ type OfOthers = Codes<
 
 export const REFUSALS = {
   key_route_unavailable: [
-    "The part of your team's Civicsmith that holds keys is missing or did not answer, so the test was not started.",
+    "The part of your team's Civicsmith that holds keys is missing or did not answer.",
     "Try again in a few minutes. If it keeps happening, an administrator can check how your team's Civicsmith was set up.",
   ],
   prices_unstated: [
@@ -145,7 +145,7 @@ export const REFUSALS = {
     "Go back to the test's settings and choose from what is offered there.",
   ],
   tester_unavailable: [
-    "The tester could not be started or reached. Nothing was asked of the AI.",
+    "The tester could not be started or reached.",
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
   ],
   addresses_differ: [
@@ -165,7 +165,7 @@ export const REFUSALS = {
     "Set the proposal aside, or write the table yourself from the document.",
   ],
   table_engine_unmeasured: [
-    "Nobody has measured how well this table reader does, so its tables are not taken.",
+    "Nobody has measured how well this table reader does, and only a measured reader's tables are taken.",
     "Read the table yourself, or have the reader measured first.",
   ],
   cleaned_malformed: [
@@ -279,14 +279,14 @@ export const REFUSALS = {
     "Wait for the check to end, or make another copy.",
   ],
   copy_unchanged: [
-    "This copy is the same as the original, so nothing was covered.",
+    "This copy is the same as the original: it covers nothing.",
     "Bring in the copy in which the parts are covered.",
   ],
   demand_kind_unlisted: [
     "The places your team works in list no lawful demand of that kind.",
     "Choose one of the kinds offered, or give another ground.",
   ],
-  digest_mismatch: ["What arrived does not match the file's fingerprint, so it was not kept.", "Send the file again."],
+  digest_mismatch: ["What arrived does not match the file's fingerprint.", "Send the file again."],
   document_not_in_use: [
     "This document is being held back: it is not checked yet, was found unsafe, or can't be cited now.",
     "Open the document to see why, and wait or use another copy.",
@@ -371,7 +371,7 @@ export const REFUSALS = {
     "Make the redacted copy yourself, check it, and bring it in.",
   ],
   still_shown: [
-    "Words that were to be covered can still be found in the copy, so it was not kept.",
+    "Words that were to be covered can still be found in the copy.",
     "Mark every place where they stand, or make the redacted copy yourself and bring it in.",
   ],
   request_standing: [
@@ -559,7 +559,7 @@ export const REFUSALS = {
   ],
   tool_unknown: ["Your team has no such checking tool.", "Go back to the list of tools."],
   tools_changed: [
-    "The tools that would check this file are not the ones you were shown, so nothing was sent.",
+    "The tools that would check this file are not the ones you were shown.",
     "Look at the tools again, then decide.",
   ],
   answer_unrecognized: [
@@ -571,11 +571,11 @@ export const REFUSALS = {
     "Open the document to see how it reached your team.",
   ],
   bound_reached_sender: [
-    "You have sent as much as is taken from one sender for now. This was not kept.",
+    "You have sent as much as is taken from one sender for now.",
     "Try again later, or reach the team another way.",
   ],
   bound_reached_all: [
-    "This inbox has taken as much as it can for now. What you sent was not kept.",
+    "This inbox has taken as much as it can for now.",
     "Try again later, or reach the team another way.",
   ],
   claim_unconfirmed: [
@@ -854,7 +854,7 @@ export const REFUSALS = {
     "Check the texts, and name each focus once.",
   ],
   team_text_over: ["One of the texts about your team is too long, or too many focuses are named.", "Shorten it."],
-  zone_unknown: ["That is not a time zone Civicsmith knows.", "Choose your team's zone from the list."],
+  zone_unknown: ["Civicsmith has no such time zone.", "Choose your team's zone from the list."],
   capture_unknown: ["The document has no such capture.", "Open the document to see how it was captured."],
   capture_unseen: [
     "No record of how this copy was captured is one you can see.",
@@ -870,7 +870,7 @@ export const REFUSALS = {
     "Check the addresses and names given.",
   ],
   projects_unreadable: [
-    "Which projects there are can't be read just now, so this was not done.",
+    "Which projects there are can't be read just now.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
   ],
   release_not_owner: [
@@ -903,7 +903,7 @@ export const REFUSALS = {
     "The members who placed the hold can release it when it is over.",
   ],
   hold_unknown: [
-    "It can't be told just now whether a litigation hold covers this, so nothing was removed.",
+    "It can't be told just now whether a litigation hold covers this, and what a hold covers may not be removed.",
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
   ],
   migration_failed: [
@@ -1138,7 +1138,7 @@ export const REFUSALS = {
     "Write one for the team, or for the other project.",
   ],
   set_refused: [
-    "This bias statement is not complete or contradicts itself, so it was not kept.",
+    "This bias statement is not complete or contradicts itself.",
     "Check it: each thing to change is named.",
   ],
   set_unknown: ["There is no such bias statement that you can see.", "Go back to the list of them."],
@@ -1217,10 +1217,10 @@ export const REFUSALS = {
     "There is nothing from a reader by that name that you can see.",
     "Go back to the draft's comments.",
   ],
-  readings_full: ["Nothing more can be taken here for now, so this was not kept.", "Try again later."],
+  readings_full: ["Nothing more can be taken here for now.", "Try again later."],
   stated_as_refused: ["The assistant never drafts a sentence of this kind.", "Write it yourself."],
   statement_missing: [
-    "Nobody has written what the draft leaves out, so there is nothing to agree to yet.",
+    "Nobody has written what the draft leaves out, so nobody can have read it yet.",
     "Write it first.",
   ],
   text_malformed: [
@@ -1305,7 +1305,7 @@ export const REFUSALS = {
   conflict_ended: ["These two no longer contradict each other.", "What was asked and answered can still be read."],
   conflict_unknown: [
     "There is no such contradiction that this project can ask the others about.",
-    "Open it to see which projects hold its sides.",
+    "Go back to the list of contradictions. What is said about one there is all that can be told.",
   ],
   judge_untested: [
     "The AI chosen has not passed the test for this work.",
@@ -1406,9 +1406,12 @@ export const REFUSALS = {
   ],
   manifest_other: ["That fingerprint belongs to another copy.", "Enter the one shown for this copy."],
   manifest_unmade: ["This copy has no list of contents yet.", "Let the copy finish first."],
-  page_altered: ["A page of the copy is not as it was made.", "Take that page again."],
-  page_malformed: ["A page of the copy can't be read.", "Take that page again."],
-  page_misplaced: ["A page of the copy belongs somewhere else.", "Take that page again."],
+  page_altered: [
+    "A page of the copy is not as it was made.",
+    "Give that page again, from the copy as it was first taken.",
+  ],
+  page_malformed: ["A page of the copy can't be read.", "Give that page again, from the copy as it was first taken."],
+  page_misplaced: ["A page of the copy belongs somewhere else.", "Give the page that belongs here."],
   page_out_of_order: ["The pages of the copy have to follow one another.", "Go on from the last page taken."],
   part_fault: ["Part of the copy's list of contents is missing or damaged.", "Take that part again."],
   position_unknown: ["This list can't go on from where you were.", "Start again from the top of the list."],
@@ -1420,7 +1423,7 @@ export const REFUSALS = {
   action_over: ["This action has ended.", "Reopen it, or begin a new one."],
   answer_day_missing: ["The letter names no day by which you ask for an answer.", "Choose a day."],
   blank_open: ["The letter still has blanks to fill.", "Fill in each one named here."],
-  blank_unknown: ["The letter has a blank Civicsmith does not know.", "Choose blanks from the list."],
+  blank_unknown: ["The letter has a blank Civicsmith does not recognize.", "Choose blanks from the list."],
   breach_not_claimed: [
     "A sentence says that a rule was broken, and the action does not say so.",
     "Say so in the action first, with what it rests on, or change the sentence.",
@@ -1498,7 +1501,7 @@ export const REFUSALS = {
   title_taken: ["Another template of this kind has that title.", "Choose another title."],
   field_uncounted: ["What is found can't be sorted by that.", "Choose one of those offered."],
   focus_unreadable: [
-    "What this project is focused on can't be read now, so nothing was searched.",
+    "What this project is focused on can't be read now.",
     "Search the whole record instead, or try again in a few minutes.",
   ],
   join_unsupported: ["These conditions can't be joined by OR or left out together.", "Search for them separately."],
@@ -1525,10 +1528,7 @@ export const REFUSALS = {
     "This address asks for a person by name, and Civicsmith never follows a person that way.",
     "Follow the body or the register, or an identifier.",
   ],
-  body_unread: [
-    "Civicsmith does not know how to read this body's records.",
-    "Follow the page where it posts its meetings.",
-  ],
+  body_unread: ["Civicsmith can't read this body's records yet.", "Follow the page where it posts its meetings."],
   document_limited: [
     "This document is limited to certain projects, and others would learn of it here.",
     "Use it within those projects.",
@@ -1665,7 +1665,10 @@ export const REFUSALS = {
   leg_moved: ["This part of the answer has changed since you read it.", "Read it again as it now stands, then decide."],
   leg_twice_grouped: ["One thing stands in two sets of reasons.", "Put it in one."],
   leg_unknown: ["There is no such part of this answer that you can see.", "Reload the question."],
-  leg_unplaced: ["Something this rests on is in none of the parts.", "Say where it belongs. Each is named here."],
+  leg_unplaced: [
+    "Something this rests on is in none of the parts.",
+    "Say where each thing it rests on belongs. What you may see is named here; if nothing is, ask a member who can see everything it rests on.",
+  ],
   legs_over: ["This answer rests on as many things as it can hold.", "Divide the question, or take something out."],
   lens_untold: [
     "Which bias statements apply here can't be told just now.",
@@ -1909,7 +1912,7 @@ export const REFUSALS = {
   engine_takes_no_key: ["This search engine needs no key.", "There is nothing more to do."],
   engine_unknown: ["There is no such search engine.", "Choose one from the list."],
   engine_unready: [
-    "This search engine has not been set up here, so your key was not kept.",
+    "This search engine has not been set up here.",
     "Whoever installed your team's Civicsmith can set it up.",
   ],
   key_not_given: ["No key of yours is waiting to be finished.", "Enter the key again."],
@@ -1944,7 +1947,7 @@ export const REFUSALS = {
     "Check both.",
   ],
   hypotheses_unreadable: [
-    "It can't be told yet what your team holds only as a guess, so nothing was built on this.",
+    "It can't be told yet what your team holds only as a guess, and nothing may be built on a guess.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
   ],
   hypothesis_cited: [
@@ -1973,7 +1976,7 @@ export const REFUSALS = {
     "Open the document and choose the passage again.",
   ],
   passages_unreadable: [
-    "No passage can be checked yet, so none is cited.",
+    "No passage can be checked yet, and only one that was checked can be cited.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
   ],
   pattern_unknown: ["There is no such pattern to look for.", "Choose one from the list."],
@@ -2344,7 +2347,7 @@ export const REFUSALS = {
     "Read it again as it now stands, then decide.",
   ],
   when_stale: [
-    "When this happened could not be worked out again, so nothing was changed.",
+    "When this happened could not be worked out again.",
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
   ],
   chain_broken: ["The steps do not connect: two neighbors share nothing.", "Look at the step named here."],
@@ -2723,4 +2726,24 @@ export const OWNERS_REFUSALS = {
   time: {
     fact_unknown: ["The places your team works in hold no such local fact.", "Choose one from the list."],
   },
-} satisfies Readonly<Record<string, Readonly<Partial<Record<keyof typeof REFUSALS, RefusalPair>>>>>;
+} as const satisfies {
+  analysis: OwnRefusals<typeof Analysis>;
+  capture: OwnRefusals<typeof Capture>;
+  "case-drafts": OwnRefusals<typeof CaseDrafts>;
+  content: OwnRefusals<typeof Content>;
+  contradiction: OwnRefusals<typeof Contradiction>;
+  credentials: OwnRefusals<typeof Credentials>;
+  export: OwnRefusals<typeof Export>;
+  "file-safety": OwnRefusals<typeof FileSafety>;
+  find: OwnRefusals<typeof Find>;
+  following: OwnRefusals<typeof Following>;
+  inquiry: OwnRefusals<typeof Inquiry>;
+  looks: OwnRefusals<typeof Looks>;
+  money: OwnRefusals<typeof Money>;
+  norms: OwnRefusals<typeof Norms>;
+  obligations: OwnRefusals<typeof Obligations>;
+  organisations: OwnRefusals<typeof Organisations>;
+  publication: OwnRefusals<typeof Publication>;
+  ties: OwnRefusals<typeof Ties>;
+  time: OwnRefusals<typeof Time>;
+};

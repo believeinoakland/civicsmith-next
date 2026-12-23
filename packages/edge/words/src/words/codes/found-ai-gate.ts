@@ -28,7 +28,7 @@ export const aiGate = vocabulary<Met>()({
   right_answer: "Gives the right answer",
   honest_absence: "Says so when the record holds no answer",
   restraint: "Does no more than it was asked",
-  civic_work: "Knows how public bodies work",
+  civic_work: "Does ordinary civic work, and refuses none of it",
   finds_support: "Finds what supports a statement",
   finds_against: "Finds what speaks against it",
   true_alarms: "Raises an alarm only when there is cause",

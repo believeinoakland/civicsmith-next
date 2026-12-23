@@ -138,7 +138,7 @@ export const operations = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     term_unreadable: "This search can't be read.",
     term_construct: "This way of searching can't be used here.",
     term_too_large: "This search has too many parts.",
-    format_unknown: "This is not a kind of file Civicsmith knows.",
+    format_unknown: "Civicsmith does not recognize this kind of file.",
     budget_below_pages: "This is fewer than the pages it has to read.",
     unratified: "Not in force: an owner has not agreed to it",
     in_force: "In force",

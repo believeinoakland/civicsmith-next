@@ -90,8 +90,6 @@
     "@civicsmith/tool-team-copy": "workspace:*"
   },
   "devDependencies": {
-    "@civicsmith/dist-ai-list": "workspace:*",
-    "@civicsmith/dist-ai-scorer": "workspace:*",
     "@civicsmith/fleet-agent": "workspace:*",
     "@civicsmith/fleet-archive-worker": "workspace:*",
     "@civicsmith/fleet-ocr-worker": "workspace:*",

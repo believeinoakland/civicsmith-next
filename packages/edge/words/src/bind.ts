@@ -39,6 +39,12 @@ export type RefusedBy<Contract> = {
     : never;
 }[keyof Contract];
 
+/** What an op answers, for the codes its contract writes in the answer itself. */
+export type AnswerOf<O> =
+  O extends Op<infer _Args, infer Answer extends JsonValue, infer _Codes extends string, infer _Nature extends Nature>
+    ? Answer
+    : never;
+
 /** The codes a kind of item says. */
 export type SaidBy<Kind> = Kind extends ItemKind<infer C extends string> ? Codes<C> : never;
 
@@ -71,6 +77,10 @@ export const vocabulary =
 
 /** What nobody meets of `C`, each with why. */
 export type Unworded<C extends string> = Readonly<Partial<Record<C, UnmetWhy>>>;
+
+/** A package's own words for refusals whose code means something else there than elsewhere: only for codes its ops may
+ *  refuse with. */
+export type OwnRefusals<Contract> = Readonly<Partial<Record<RefusedBy<Contract>, RefusalPair>>>;
 
 /** A refusal's words: the standard sentence for its condition, and what to do next or instead. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead

@@ -288,6 +288,16 @@ export const aiAccountsAiChangeWhat = vocabulary<Codes<At<AiAccounts.AiChange, "
   retests_switched: "Testing again was switched on or off.",
 });
 
+export const aiAccountsMovedFromWhy = vocabulary<Codes<At<AiAccounts.Chosen, "movedFrom.why">>>()({
+  limit: "because the account before reached a limit",
+  free_amount_used: "because the account before has used its free amount for today",
+  no_credit: "because the account before has no credit left",
+  no_ai_offered: "because the account before reaches no AI that is offered now",
+  unattended_ruled_out: "because the account before may not be used while its member is away",
+  down: "because the provider of the account before is not answering",
+  changed: "because somebody changed which account pays",
+});
+
 export const aiAccountsAiAttentionAbout = vocabulary<Codes<At<AiAccounts.AiAttention, "about">>>()({
   limit: "A limit was reached.",
   stopped: "An account was stopped, because it would have cost your hosting account money.",

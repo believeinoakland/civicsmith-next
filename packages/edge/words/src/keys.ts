@@ -2,10 +2,10 @@ import type { ItemKindDescription } from "@civicsmith/kernel-notice";
 import type { OpDescription } from "@civicsmith/kernel-ops";
 import type { ActWords, CodeIn, ItemKindKeys, RefusalWords, Refused, VocabularyName, WordKey } from "../contract.ts";
 import type { Elsewhere, Vocabulary } from "./bind.ts";
-import { shortOf, wordList } from "./list.ts";
+import { keyOfCode, shortOf, WORDS } from "./list.ts";
 import { VOCABULARIES } from "./words/codes/index.ts";
 
-const keyOf = (key: string): WordKey | null => (wordList().has(key) ? (key as WordKey) : null);
+const keyOf = (key: string): WordKey | null => (WORDS.has(key) ? (key as WordKey) : null);
 
 function held(key: string): WordKey {
   const found = keyOf(key);
@@ -17,7 +17,7 @@ function held(key: string): WordKey {
 function keyIn(vocabulary: string, code: string): WordKey | null {
   if (!Object.hasOwn(VOCABULARIES, vocabulary)) return null;
   const { words, elsewhere } = VOCABULARIES[vocabulary as VocabularyName] as Vocabulary<string, Elsewhere<string>>;
-  if (Object.hasOwn(words, code)) return keyOf(`${vocabulary}.${code}`);
+  if (Object.hasOwn(words, code)) return keyOf(keyOfCode(vocabulary, code, words[code] as string));
   const there = Object.keys(elsewhere).find((name) => elsewhere[name]?.includes(code));
   if (there === undefined) return null;
   return there === "refusal" ? keyOf(`refusal.${code}.says`) : keyIn(there, code);

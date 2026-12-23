@@ -44,8 +44,9 @@ export type ScreenWordKey = keyof typeof SCREEN_WORDS;
 /** A word's key: dotted, naming where the word belongs. A mark's and a screen's are written as they are; any other is
  *  answered by a function below. The forms: `weight.<rung>.name` and `.means`; `mark.<mark>.name` and `.means`;
  *  `<vocabulary>.<code>`; `refusal.<code>.says` and `.next`, or `refusal.<package>.<code>.…` where a package means
- *  something else by the code; `act.<op's name>.label`, `.does` and, for its own recommendation, `.refused.<code>`; `item.<kind>.name` and `item.<kind>.says.<code>`;
- *  `checker.`, `team-copy.` and `feed.` before a program's own key; and `screen.<id>.<part>`.
+ *  something else by the code; `act.<op's name>.label`, `.does` and, for its own recommendation, `.refused.<code>`;
+ *  `item.<kind>.name` and `item.<kind>.says.<code>`; `checker.`, `team-copy.` and `feed.` before a program's own key;
+ *  and `screen.<id>.<part>`.
  *
  *  A key stays when its English changes, and when a package is changed or renames a type; a word that comes to mean
  *  something else takes a new key. */
@@ -105,9 +106,10 @@ export type VocabularyName = keyof typeof VOCABULARIES;
 export type CodeIn<V extends VocabularyName> =
   (typeof VOCABULARIES)[V] extends Vocabulary<infer Own, infer There> ? Own | There[keyof There][number] : never;
 
-/** Takes a vocabulary and one of its codes, and returns the key of the code's words. A code of a package that has none
- *  does not compile, and a screen that is given a value of a type with such a code finds out as it is written. A reason
- *  reads after "Undetermined, " or by itself: it begins with "because". */
+/** Takes a vocabulary and one of its codes, and returns the key of the code's words; for a fixed term, such as
+ *  "Undetermined" or "Withheld", that of its mark. A code of a package that has none does not compile, and a screen that
+ *  is given a value of a type with such a code finds out as it is written. A reason reads after "Undetermined, " or by
+ *  itself: it begins with "because". A word may ask for a value (`placeholdersOf`), as "not binding on {body}" does. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export const codeWord: <V extends VocabularyName>(vocabulary: V, code: CodeIn<V>) => WordKey = codeWordImpl;
 
@@ -132,7 +134,8 @@ export type Refused = { readonly code: string; readonly op?: Pick<OpDescription,
 export type RefusalWords = { readonly says: Said; readonly next: Said; readonly nothingWritten: WordKey };
 
 /** Takes a refusal and returns its words: the sentence of its condition, or the owner's own where it means something else
- *  by the code than others do; and the act's own recommendation where it has one, else the condition's. One with no words, as a package newer than this list may answer, is said to be that, by its code, never hidden. */
+ *  by the code than others do; and the act's own recommendation where it has one, else the condition's. One with no
+ *  words, as a package newer than this list may answer, is said to be that, by its code, never hidden. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export const refusalWords: (refused: Refused) => RefusalWords = refusalWordsImpl;
 
@@ -157,7 +160,8 @@ export const itemKindWords: (kind: Pick<ItemKindDescription, "name" | "says">) =
 
 // ---- the programs' words ----
 
-/** The words of the program a stranger checks a case with, for the edge that builds it. In the list, under `checker.`. */
+/** The words of the program a stranger checks a case with, for the edge that builds it. In the list, under
+ *  `checker.`. */
 export const CHECKER_WORDS: CheckerWords = CHECKER;
 /** The words of the program that takes a team's copy, checks it and puts it back, for the edge that builds it. In the
  *  list, under `team-copy.`. */

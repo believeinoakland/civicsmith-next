@@ -63,7 +63,7 @@ export const exported = vocabulary<Met, typeof UNMET>()({
   tables_unknown: "It isn't known which parts this copy should have.",
   absent_at_source: "A file was already missing when the copy was made.",
   size_misstated: "A file's size was given wrongly in the record.",
-  table_unexpected: "The copy holds a part this release does not know.",
+  table_unexpected: "The copy holds a part this release does not recognize.",
   page_missing: "A page is missing.",
   withheld_carried: "The copy holds something it says it leaves out.",
   table_unstated: "The copy does not say what became of one part of the record.",

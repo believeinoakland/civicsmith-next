@@ -107,7 +107,7 @@ export const analysis = vocabulary<Met>()({
 
 export const analysisLintKind = vocabulary<Codes<Analysis.LintKind>>()({
   formula_unread: "A formula could not be read.",
-  range_short: "A sum stops short of its data.",
+  range_short: "A sum stops short of its last figures.",
   constant_in_formula: "A figure is written inside a formula.",
   hidden_input: "A figure it uses is hidden.",
   number_as_text: "A number is kept as text.",
