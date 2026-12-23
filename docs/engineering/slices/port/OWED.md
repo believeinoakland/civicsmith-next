@@ -75,6 +75,7 @@ Technical, so a session's to settle (item 208).
 | Package | Owed | By | Blocks | Main |
 |---|---|---|---|---|
 | `substrate/norms`, `time`, `money`, `obligations`, `organisations`; `slice/publication` | A reader for `registerRestingReader`: what rests on a document by no edge | capture2 | limiting any material afterward: it is refused until every package named has one | no; operations has one (`actsResting`); only the contracts of inquiry and projects promise one |
+| `substrate/obligations` | Its wake derives an obligation's occurrences at about 5 ms for each event, in one storage operation: measure with real data, and take it in parts if it is long | `s-find` | nothing | no |
 | `substrate/entities` | Names found by their words | `s-find` | nothing: find reads the whole registry for each page | no |
 
 ## Slices

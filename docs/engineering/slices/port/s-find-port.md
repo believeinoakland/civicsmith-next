@@ -120,7 +120,7 @@ Not known until it is deployed: memory and time in a real Worker, and a record o
 
 ## Landing
 
-Merged with `main` at pull request 290 (`slice/operations`), 23 December 2026: no conflict, no package that both sides changed, and the whole tree type-checks. So no test was run again here; `ci` runs them. Its first run failed in one case of `substrate/obligations`, whose thousand events, wake and reads ran on as one storage operation past the 30 seconds the platform allows, on a slow machine; the case now lets the store commit between them, as separate requests do.
+Merged with `main` at pull request 290 (`slice/operations`), 23 December 2026: no conflict, no package that both sides changed, and the whole tree type-checks. So no test was run again here; `ci` runs them. Its first two runs failed in one case of `substrate/obligations`: a wake that derives a thousand occurrences takes 5 seconds here, and ran past the 30 seconds the platform allows one storage operation while everything else ran beside it. This branch changes what nearly every package stands on, so `ci` ran them nearly all. Made to happen here by giving the case a seventh of a processor. `ci` now runs one task for each processor, not 10 at once, and the case lets the store commit between its steps, as separate requests do. No assertion changed.
 
 Of what is left for others, nothing was small and settled. What a search may find of bias, publications and guides is each owner's to judge by its own sight. `contentWhere` refuses the position of a document since closed, on purpose, exactly as it does one that never was. To resume past it without telling the two apart, its positions must be read by order, not looked up.
 
