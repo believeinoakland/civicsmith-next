@@ -2604,6 +2604,9 @@ importers:
       '@civicsmith/substrate-policies':
         specifier: workspace:*
         version: link:../../substrate/policies
+      '@civicsmith/substrate-standards':
+        specifier: workspace:*
+        version: link:../../substrate/standards
       '@civicsmith/substrate-ties':
         specifier: workspace:*
         version: link:../../substrate/ties

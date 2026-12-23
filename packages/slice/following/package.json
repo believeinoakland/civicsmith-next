@@ -44,6 +44,7 @@
     "@civicsmith/substrate-contracts": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-policies": "workspace:*",
+    "@civicsmith/substrate-standards": "workspace:*",
     "@civicsmith/substrate-ties": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

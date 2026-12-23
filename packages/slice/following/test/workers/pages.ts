@@ -109,3 +109,14 @@ export const seat = (id: number, body: number, person: number, from: string, to:
   OfficeRecordBodyName: "City Council",
   OfficeRecordMemberType: "Member",
 });
+
+/** A case's page as an account at the county's portal shows it, with its register of actions. */
+export const roll = (...actions: readonly string[]): string => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Case Summary | eCourt Public Portal</title></head><body>
+<div class="case-summary"><h2>Case Summary</h2><dl class="case-details"><dt>Case Number:</dt><dd>24CV000123</dd>
+<dt>Case Title:</dt><dd>Residents vs. Commission</dd><dt>Case Type:</dt><dd>Writ of Mandate</dd>
+<dt>Filing Date:</dt><dd>03/04/2024</dd><dt>Case Status:</dt><dd>Active</dd></dl></div>
+<h3>Register of Actions</h3><table class="register-of-actions">
+<thead><tr><th>Date</th><th>Description</th><th>Document</th></tr></thead><tbody>
+${actions.map((text, n) => `<tr><td>03/0${n + 1}/2024</td><td>${text}</td><td></td></tr>`).join("\n")}
+</tbody></table><div class="pager">Page 1 of 1</div></body></html>`;

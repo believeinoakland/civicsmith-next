@@ -80,7 +80,7 @@ export function judgeAsked(
 ): Outcome<true, AskedCode> {
   const joined = mayJoinIn(state, ctx, project);
   if (joined === "project_unknown" || (joined !== null && joining)) return refuse(joined);
-  const judged = judgeSubject(state, ctx, subject, project);
+  const judged = judgeSubject(state, ctx, subject);
   if (!judged.ok) return judged;
   const closed = closedFault(state, subject);
   if (closed !== null) return refuse(closed);
@@ -215,8 +215,7 @@ export async function changeFollow(
   if (!row.ok) return row;
   if (row.value.version !== version) return refuse("follow_moved_on");
   if (row.value.kind !== subject.of || row.value.subject_key !== subjectKey(subject)) return refuse("other_subject");
-  const project = row.value.project === null ? null : String(row.value.project);
-  const judged = judgeSubject(state, ctx, subject, project);
+  const judged = judgeSubject(state, ctx, subject);
   if (!judged.ok) return judged;
   keep(state, ctx);
   state.write(ctx.caller, (tx) => {

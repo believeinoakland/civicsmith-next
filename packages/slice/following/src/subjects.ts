@@ -12,7 +12,6 @@ import { asksByName, asksOf, wordsOf } from "./by-name.ts";
 import { bodyAt } from "./legislative.ts";
 import { accept, refuse } from "./outcome.ts";
 import { addressesOf } from "./schedule.ts";
-import { isLimitedFrom } from "./sight.ts";
 import type { FollowingState } from "./state.ts";
 import { FOLLOW_LIMITS as MOST, said } from "./values.ts";
 
@@ -86,13 +85,11 @@ function aboutFault(
   state: FollowingState,
   ctx: CallContext,
   about: RegisterAbout,
-  project: string | null,
 ): SubjectRefused | null {
   if (about.of === "standard") {
     // canon:32zv2z — A standard's new editions are told by following the page or register that lists them
     const norm = normOf(state.given.norms, ctx, about.id as NormId);
-    if (!norm.ok || norm.value.kind !== "standard") return "standard_unknown";
-    return isLimitedFrom(state, about.id, project) ? "subject_limited" : null;
+    return norm.ok && norm.value.kind === "standard" ? null : "standard_unknown";
   }
   const entity = entityHeld(state, ctx, about.id);
   return entity === null || (about.of === "proceeding" && entity.kind !== "proceeding") ? "entity_unknown" : null;
@@ -103,7 +100,6 @@ function ownFault(
   state: FollowingState,
   ctx: CallContext,
   subject: FollowSubject,
-  project: string | null,
 ): SubjectRefused | null {
   switch (subject.of) {
     case "body": {
@@ -114,7 +110,7 @@ function ownFault(
       return isDay(from) && (until === null || (isDay(until) && until >= from)) ? null : "period_malformed";
     }
     case "register":
-      return subject.about === null ? null : aboutFault(state, ctx, subject.about, project);
+      return subject.about === null ? null : aboutFault(state, ctx, subject.about);
     case "register_query": {
       const identifier = subject.identifier.trim();
       // canon:wy6nt9 — A member may follow a register's query for one identifier they name, and nothing wider
@@ -134,19 +130,18 @@ function ownFault(
   }
 }
 
-/** Judges what is to be followed, for a project or the team at large. */
+/** Judges what is to be followed. */
 export function judgeSubject(
   state: FollowingState,
   ctx: CallContext,
   subject: FollowSubject,
-  project: string | null,
 ): Outcome<FollowSubject, SubjectRefused> {
   const addresses = addressesOf(subject);
   for (const address of subject.of === "policy_portal" ? [...addresses, ...subject.under] : addresses) {
     const fault = addressFault(state, address);
     if (fault !== null) return refuse(fault);
   }
-  const fault = ownFault(state, ctx, subject, project);
+  const fault = ownFault(state, ctx, subject);
   if (fault !== null) return refuse(fault);
   if (addresses.length > 0 && anyAsksByName(state, ctx, addresses, subject.of === "register_query"))
     return refuse("asks_by_name");

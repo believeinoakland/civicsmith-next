@@ -28,7 +28,11 @@ export const waiting = (on: FoundWaiting["for"], since: Instant): Found => ({ fo
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 export function readable(state: FollowingState, ctx: CallContext, document: string): Found | null {
   const use = useOf(state.given.safety, ctx, document as Id<string>, null);
-  if (!use.ok) return { found: "indeterminate", why: "version_removed" };
+  // A file that nobody has looked at yet, as a large one is for a moment after its capture, waits like any other.
+  if (!use.ok)
+    return use.code === "file_unknown"
+      ? waiting("safety_check", state.instant())
+      : { found: "indeterminate", why: "version_removed" };
   if (use.value.use === "released") return null;
   return STILL_CHECKED.has(use.value.why)
     ? waiting("safety_check", use.value.since)

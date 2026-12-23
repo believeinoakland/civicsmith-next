@@ -6,8 +6,8 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { RowChanged, RowCounts } from "../../contract.ts";
 import { keyOf, type Row, type Rows, steady, telling, textOf } from "./values.ts";
 
-/** The most rows held at once, over both versions. */
-export const HELD_ROWS = 1_000_000;
+/** The most rows held at once, over both versions: some 25 MB of the 128 an object has. */
+export const HELD_ROWS = 300_000;
 
 /** One difference: what became of a row, by its place in the earlier version and in the later one. */
 export type Difference = {

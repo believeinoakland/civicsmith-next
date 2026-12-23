@@ -167,6 +167,7 @@ import {
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
 import { POLICIES_PACKAGE, startPolicies } from "@civicsmith/substrate-policies";
+import { startStandards, STANDARDS_PACKAGE } from "@civicsmith/substrate-standards";
 import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
 import {
   registerHypothesisTest as registerTimeHypothesisTest,
@@ -589,6 +590,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     }),
   );
   value(startPolicies(holdOf(POLICIES_PACKAGE), norms, jurisdiction as never, entities, sees));
+  value(startStandards(holdOf(STANDARDS_PACKAGE), norms));
   value(openNorms(norms));
   const obligations = value(
     startObligations({

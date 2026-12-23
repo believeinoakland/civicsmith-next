@@ -64,7 +64,7 @@ export const limitsOf = (state: FollowingState, id: string): readonly Id<string>
 
 /** Whether something is limited to projects of which the one given is none. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export function isLimitedFrom(state: FollowingState, id: string, project: string | null): boolean {
+function isLimitedFrom(state: FollowingState, id: string, project: string | null): boolean {
   const limits = limitsOf(state, id);
   return limits !== null && (project === null || !limits.includes(project as Id<string>));
 }

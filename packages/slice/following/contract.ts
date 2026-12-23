@@ -487,9 +487,6 @@ export type KeyMalformed = "key_malformed";
 export type PortalMalformed = "portal_malformed";
 /** No standard of that id is held, or the call may not see it; the two answer alike. */
 export type StandardUnknown = "standard_unknown";
-/** The standard is not public, and the follow would be seen by others than those who see it. */
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export type SubjectLimited = "subject_limited";
 
 /** Why a subject may not be followed as given. */
 export type SubjectRefused =
@@ -502,8 +499,7 @@ export type SubjectRefused =
   | IdentifierUnnamed
   | KeyMalformed
   | PortalMalformed
-  | StandardUnknown
-  | SubjectLimited;
+  | StandardUnknown;
 
 // ---- a follow, and whether it is being read ----
 
