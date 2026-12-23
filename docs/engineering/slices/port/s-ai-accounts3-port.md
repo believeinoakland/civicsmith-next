@@ -62,7 +62,7 @@ None dropped or weakened. The test of `whilePresent`'s form became two for `unat
 2. **Before a key for Cursor is offered,** run its program with one: no page read says that `agent -p` takes it (see "What was read").
 3. **The list's keeper:** `UNATTENDED-RESULT.md` gives no page for a "silent" row, and the list needs the pages read. **The images:** DeepSeek Harness and Kimi Code need `--build-arg NODE=node24`.
 4. **The composition root** binds `AI_PROGRAM_LOAN_PURPOSE` beside `AI_PROGRAM_SIGN_IN_PURPOSE`.
-5. **The assistant's worker** takes `no_ai_offered` from `credential`: the step chooses again, or ends as when no AI is offered.
+5. **The assistant's desk** chooses the step again when `credential` answers `no_ai_offered`. Its contract says so now; its code is still to be written.
 6. **Folds for the architecture role.** All follow from item 313, and `mwzw51` already allows what they would say:
 
 | Entry | Says now | Should say |
@@ -105,3 +105,6 @@ Of the ten findings of [the blind check](s-ai-accounts3-verify.md), ten are fixe
 - **V7, fixed.** The four folds are named under "Questions and what others owe".
 - **V8, V9, fixed.** The contract says that a way named twice is malformed, and states the rule in force for exploring, and in two more places that had the old one.
 - **V10, fixed.** Both comments say what the words are, and nothing of when.
+
+## Landing
+`main` at pull request 269 is merged in. Both sides had changed `slice/ai-accounts` alone: its 251 tests pass, two of them `main`'s. The whole tree type-checks. What others owe is in [`OWED.md`](OWED.md). Item 368 had not merged by then; nothing here speaks of a person's credit, only of a gateway's or a provider's money credit. There is no question for Bob.
