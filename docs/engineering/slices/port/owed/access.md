@@ -14,3 +14,4 @@
 - `slice/case-signing`, when it gets its code: publishing is declared irreversible, so the door asks for the password, and its contract also takes one among the arguments of the act and a `confirmPassword`. Take both out, or the member gives it twice.
 - `slice/ai-accounts`: connecting an AI account takes the password among its arguments, by `confirmPassword`. It works; it could declare `asksPassword` in its place, with its next change.
 - `slice/projects`, `slice/understanding`, `slice/action` and every other package without code: a test that asks one of its acts that can never be undone at the door registers a check of passwords (`registerPasswordCheck`) and gives one.
+- The help, when it is written: a line saying that a finger held on a button or a link explains it, and that lifting it then presses nothing (`zngj89`). `ui/shell` does it already.
