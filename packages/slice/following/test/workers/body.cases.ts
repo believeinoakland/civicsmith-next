@@ -187,4 +187,26 @@ export const Cases = casesObject({
       ["mover"],
     );
   },
+
+  // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
+  "a list served a page at a time is read to its end, and a meeting called off is an event that was": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { body, subject } = await council(w);
+    const off = meeting(NEXT, 1, "2027-01-06", { EventBodyName: "City Council - CANCELLED" });
+    w.pages.set(lists.meetings("1", FROM), rows(off));
+    const seats = lists.seats("1");
+    const others = Array.from({ length: 1000 }, (_, n) => seat(100 + n, 2, 734, "2023-01-03", "2027-01-04"));
+    w.pages.set(seats, rows(...others));
+    w.pages.set(`${seats}?$skip=1000`, rows(seat(1, 1, 734, "2023-01-03", "2027-01-04")));
+    const { follow } = await following(w, "ann", subject);
+    await w.wake();
+    await w.pass(4 * HOUR);
+    const [first] = await readings(w, follow);
+    assert.deepEqual([first?.whole, first?.handed?.lines], [true, 1], JSON.stringify(first));
+    const [met] = (await events(w, body)).filter(({ kind }) => kind === "meeting");
+    assert.equal(met?.status, "canceled");
+  },
 });

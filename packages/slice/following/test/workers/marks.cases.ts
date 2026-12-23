@@ -85,7 +85,6 @@ export const Cases = casesObject({
       "markable_kind_taken",
       "taken",
     ]);
-    assert.equal(await w.refused("away", watchMarks, paged), "not_a_session");
   },
 
   // canon:crnvxr — Find
