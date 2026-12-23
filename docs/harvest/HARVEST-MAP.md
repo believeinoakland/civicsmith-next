@@ -1328,6 +1328,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **457** [The trial installation is made once everything is built, and walked in rounds until a complete walk finds no new flaw; the full installation follows](rulings/457.md). 23 December, Bob
 - **458** [The first screens are built beside the first wave of the slices still to be built](rulings/458.md). 23 December, Bob
 - **459** [After the full installation and a clean walk, Bob registers two to five AI providers, and an AI-assisted investigation is walked](rulings/459.md). 23 December, Bob
+- **460** [A personal key opened by a passphrase is the ordinary way to sign a case; a device is advised once, where a key is registered](rulings/460.md). 23 December, Bob
 
 ### Leaning, not yet firm
 
