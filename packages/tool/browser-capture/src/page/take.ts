@@ -307,6 +307,7 @@ export async function takePage(order: {
   };
   const isClear = (color: string): boolean => {
     if (color === "transparent" || color === "none") return true;
+    if (color.startsWith("url(")) return false;
     const alpha = /(?:\/\s*|rgba\([^)]*,\s*)([\d.e-]+)(%?)\s*\)/.exec(color);
     return alpha !== null && Number(alpha[1]) / (alpha[2] ? 100 : 1) < 1 / 255;
   };
@@ -406,7 +407,7 @@ export async function takePage(order: {
   /** A part of the plane, in the pixels of the window. */
   type Region = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
   /** What reaches a node from those it stands in: how much of it can be brought into view, by how it is placed; how
-   *  opaque it still is; whether its text is; and the styles passed down in the copy. */
+   *  opaque it still is; whether its text can be read; and the styles passed down in the copy. */
   type Around = {
     readonly flow: Region;
     readonly absolute: Region;
@@ -416,6 +417,8 @@ export async function takePage(order: {
     readonly legible: boolean;
     readonly values: Values;
     readonly deep: number;
+    /** Whether a paragraph is open in the copy, which a parser ends at the next block. */
+    readonly prose: boolean;
   };
   /** What a node gives: its text, whether anything of it is shown, and how many parts of it were left as hidden. */
   type Given = {
@@ -543,7 +546,11 @@ export async function takePage(order: {
 
   /** What stands around the nodes of a document: all that scrolling its window reaches, and no more where its window
    *  cannot be scrolled. */
-  const aroundOf = (doc: Document, values: Values, opacity: number, deep: number, still = false): Around => {
+  const aroundOf = (
+    doc: Document,
+    above: Pick<Around, "values" | "opacity" | "deep" | "prose">,
+    still = false,
+  ): Around => {
     const view = viewOf(doc) as Window;
     const root = rootOf(doc);
     const [own, body] = [getComputedStyle(root), bodyOf(doc)];
@@ -563,7 +570,7 @@ export async function takePage(order: {
       : [0, window.bottom];
     const scrolled: Region = { left, top, right, bottom };
     const page = { scrolled, window };
-    return { flow: scrolled, absolute: scrolled, fixed: window, page, opacity, legible: true, values, deep };
+    return { ...above, flow: scrolled, absolute: scrolled, fixed: window, page, legible: true };
   };
 
   // ---- drawings ----
@@ -624,7 +631,7 @@ export async function takePage(order: {
     for (const { name, value } of attributesOf(el))
       if (GEOMETRY.has(name) || (sized && (name === "width" || name === "height"))) text += ` ${name}=${quoted(value)}`;
       else if (/^(fill|stroke)$/.test(name) && /^currentcolor$/i.test(value.trim())) text += ` ${name}="currentColor"`;
-      else unlisted(name);
+      else if (name !== "id") unlisted(name);
     return text;
   };
 
@@ -770,7 +777,7 @@ export async function takePage(order: {
   // What a page writes in these is in the copy already, as a style, a picture or a field; any other attribute shows
   // nothing.
   const LISTED = new Set(
-    "class style width height align valign bgcolor background border cellpadding cellspacing color face size dir lang hidden open colspan rowspan span start reversed type value href src srcset sizes alt placeholder rows cols wrap nowrap min max low high optimum multiple checked selected contenteditable fill stroke xmlns".split(
+    "class style width height align valign bgcolor background border cellpadding cellspacing color face size dir lang hidden open colspan rowspan span start reversed type value href src srcset sizes alt placeholder rows cols wrap nowrap min max low high optimum multiple checked selected contenteditable fill stroke xmlns srcdoc controls".split(
       " ",
     ),
   );
@@ -782,7 +789,9 @@ export async function takePage(order: {
     let text = "";
     const wanted = [...names, "lang"];
     for (const { name, value } of attributesOf(el)) {
-      if (wanted.includes(name)) text += value === "" ? ` ${name}` : ` ${name}=${quoted(value)}`;
+      // But for the words that stand for a picture, each is a number or a short word, or shows nothing.
+      const fit = name === "alt" || /^[a-z0-9.-]{0,35}$/i.test(value);
+      if (fit && wanted.includes(name)) text += value === "" ? ` ${name}` : ` ${name}=${quoted(value)}`;
       else unlisted(name);
     }
     return text;
@@ -860,8 +869,9 @@ export async function takePage(order: {
       if (of("selectedIndex") >= 0) leave("field_entries");
       const listed = of("multiple") || of("size") > 1;
       const options = [...of("options")];
-      if (!listed && options.length > 0) hidden = 1;
-      const words = listed ? options.map((one) => `<option>${written(one.text)}</option>`).join("") : "";
+      const shown = listed ? options.filter((one) => getComputedStyle(one).display !== "none") : [];
+      if (shown.length < options.length) hidden = 1;
+      const words = shown.map((one) => `<option>${written(one.text)}</option>`).join("");
       html = `<select${look}${listed ? ` multiple size="${of("size") || 4}"` : ""}>${words}</select>`;
     } else {
       const area = name === "textarea";
@@ -902,11 +912,12 @@ export async function takePage(order: {
   const frameOf = (el: Element, doc: Document, style: CSSStyleDeclaration, around: Around): Given => {
     const { rules, values } = styleOf(el, style, around.values, { sized: true });
     const still = (attributeOf(el, "scrolling") ?? "").toLowerCase() === "no";
-    const inner = documentIn(doc, aroundOf(doc, values, around.opacity, around.deep + 1, still));
+    const { opacity, prose } = around;
+    const inner = documentIn(doc, aroundOf(doc, { values, opacity, prose, deep: around.deep + 1 }, still));
+    const tag = prose ? "span" : "div";
     const box = `${rules};overflow:auto`;
-    for (const one of attributesOf(el)) unlisted(one.name);
     return {
-      html: `<span${classOf(box)}><span${classOf(`${inner.root};display:block`)}><span${classOf(`${inner.body};display:block`)}>${inner.html}</span></span></span>`,
+      html: `<${tag}${classOf(box)}><${tag}${classOf(`${inner.root};display:block`)}><${tag}${classOf(`${inner.body};display:block`)}>${inner.html}</${tag}></${tag}></${tag}>`,
       shown: true,
       hidden: inner.hidden,
     };
@@ -929,7 +940,7 @@ export async function takePage(order: {
     const style = getComputedStyle(el);
     const { display, position } = style;
     if (display === "none")
-      return name === "audio" || (childrenOf(el).length === 0 && !/^(input|img|iframe|video)$/.test(name))
+      return name === "audio" || (childrenOf(el).length === 0 && !/^(input|img|iframe|video|template)$/.test(name))
         ? NOTHING
         : HIDDEN;
     const opacity = around.opacity * Number.parseFloat(style.opacity || "1");
@@ -983,7 +994,11 @@ export async function takePage(order: {
         return { html: `<img${look}${words} src="${place(address)}">`, shown: true, hidden: 0 };
       }
       const blank = { html: `<span${look}></span>`, shown: true, hidden: 0 };
-      for (const one of attributesOf(el)) if (!/^i?frame$/.test(name)) unlisted(one.name);
+      if (name === "progress" || name === "meter") {
+        const told = attributes(el, ["value", "max", "min", "low", "high", "optimum"]);
+        return { ...blank, html: `<${name}${look}${told}></${name}>` };
+      }
+      for (const one of attributesOf(el)) unlisted(one.name);
       if (name === "audio" || name === "video") return blank;
       if (name === "canvas") {
         if (isTypedIn(el)) {
@@ -997,10 +1012,6 @@ export async function takePage(order: {
         } catch {}
         leave("parts_unread");
         return blank;
-      }
-      if (name === "progress" || name === "meter") {
-        const told = attributes(el, ["value", "max", "min", "low", "high", "optimum"]);
-        return { ...blank, html: `<${name}${look}${told}></${name}>` };
       }
       const doc = heldIn(el);
       if (doc !== null && /^(text\/html|application\/xhtml\+xml)$/.test(reader(Document.prototype, "contentType")(doc)))
@@ -1049,8 +1060,10 @@ export async function takePage(order: {
       (one) => !/^(none)?$/.test(of(one)),
     );
     const { rules, values } = styleOf(el, style, around.values, { page });
+    const block = !/^(inline|contents)/.test(display);
     const inside: Around = {
       ...around,
+      prose: around.prose || name === "p",
       flow: inner,
       absolute: position !== "static" || turned ? inner : free,
       fixed: turned ? inner : fixed,
@@ -1101,7 +1114,7 @@ export async function takePage(order: {
     }
     if (!room && !held.shown && !page) return { html: "", shown: false, hidden: Math.min(held.hidden, 1) };
 
-    const tag = KEPT.has(name) ? name : "span";
+    const tag = KEPT.has(name) ? name : block && !around.prose ? "div" : "span";
     let more = classOf(rules);
     if (name === "a") more += linkOf(el);
     if (name === "td" || name === "th") more += attributes(el, ["colspan", "rowspan"]);
@@ -1144,7 +1157,7 @@ export async function takePage(order: {
 
   // ---- the file ----
 
-  const around = aroundOf(document, {}, 1, 0);
+  const around = aroundOf(document, { values: {}, opacity: 1, deep: 0, prose: false });
   const shown = documentIn(document, around);
   const rootLook = classOf(shown.root);
   const bodyLook = classOf(shown.body);
@@ -1185,16 +1198,17 @@ ${sheet}</style></head><body${bodyLook}>${shown.html}</body></html>`;
   const room = { left: Math.floor((left / 4) * 3) };
   const signal = look.ending.signal;
   /** One picture, waited for half a minute; none is after five, so that no host keeps the copy from being made. */
-  const until = Date.now() + 300_000;
+  const all = new AbortController();
+  const enough = setTimeout(() => all.abort(), 300_000);
+  signal.addEventListener("abort", () => all.abort());
   const read = async (address: string): Promise<string | null> => {
     if (/^data:/i.test(address))
       return /^data:image\//i.test(address) ? address.replace(/["\\\s<>&]/g, encodeURIComponent) : null;
-    const patience = Math.min(30_000, until - Date.now());
-    if (!/^(https?|blob):/i.test(address) || patience <= 0 || signal.aborted) return null;
+    if (!/^(https?|blob):/i.test(address) || all.signal.aborted) return null;
     const one = new AbortController();
     const end = (): void => one.abort();
-    const ends = setTimeout(end, patience);
-    signal.addEventListener("abort", end);
+    const ends = setTimeout(end, 30_000);
+    all.signal.addEventListener("abort", end);
     try {
       const response = await fetch(address, { cache: "force-cache", credentials: "same-origin", signal: one.signal });
       const type = typeOf(response);
@@ -1205,7 +1219,7 @@ ${sheet}</style></head><body${bodyLook}>${shown.html}</body></html>`;
       return null;
     } finally {
       clearTimeout(ends);
-      signal.removeEventListener("abort", end);
+      all.signal.removeEventListener("abort", end);
     }
   };
   const asked = [...pictures].filter(([, one]) => one.data === null)[Symbol.iterator]();
@@ -1213,6 +1227,7 @@ ${sheet}</style></head><body${bodyLook}>${shown.html}</body></html>`;
     for (const [address, one] of asked) one.data = await read(address);
   };
   await Promise.all(Array.from({ length: 6 }, readAll));
+  clearTimeout(enough);
   if (looks.get(order.mark) !== look) return no("page_changed");
 
   const datas: string[] = [];

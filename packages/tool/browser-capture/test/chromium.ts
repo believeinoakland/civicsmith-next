@@ -26,8 +26,8 @@ export type Chromium = {
   readonly heard: (method: string, is?: (event: Event) => boolean) => Promise<Event>;
   /** Opens a tab at an address and answers its target and its session once the page has loaded. */
   readonly tab: (address: string) => Promise<Tab>;
-  /** Joins a target that is there already. */
-  readonly join: (targetId: string) => Promise<Tab>;
+  /** Joins the next page to stand at such an address that none of these tests has joined, waiting until one does. */
+  readonly appears: (is: (url: string) => boolean) => Promise<Tab>;
   readonly sites: Map<string, Site>;
   /** Every request received: its host and path. */
   readonly asked: string[];
@@ -137,7 +137,9 @@ export async function chromium(): Promise<Chromium> {
       listeners.add(listener);
     });
 
-  const joined: Chromium["join"] = async (target) => {
+  const known = new Set<string>();
+  const joined = async (target: string): Promise<Tab> => {
+    known.add(target);
     const { sessionId } = await send("Target.attachToTarget", { targetId: target, flatten: true });
     const session = sessionId as string;
     await send("Page.enable", {}, session);
@@ -178,7 +180,15 @@ export async function chromium(): Promise<Chromium> {
   return {
     send,
     heard,
-    join: joined,
+    async appears(is) {
+      for (;;) {
+        const { targetInfos } = await send("Target.getTargets");
+        const pages = targetInfos as readonly { readonly targetId: string; readonly url: string }[];
+        const next = pages.find(({ targetId, url }) => !known.has(targetId) && is(url));
+        if (next !== undefined) return joined(next.targetId);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    },
     async tab(address) {
       const { targetId } = await send("Target.createTarget", { url: "about:blank" });
       const tab = await joined(targetId as string);

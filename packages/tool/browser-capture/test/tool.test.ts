@@ -151,7 +151,7 @@ test("a page that says it is a team's may be kept by a press of its own, and for
   press.page.seen = { ...press.page.seen, address: `${TEAM}/`, teamName: " The\n team " };
   await press.tool.look();
   // It can be given all the same, so no site keeps itself from being given by carrying the mark.
-  assert.equal(press.view.at, "before");
+  assert.ok(["before"].includes(press.view.at));
   assert.deepEqual(found(press), { origin: TEAM, name: "The team", kept: false, others: [], alike: [] });
   assert.equal(press.stored, null);
   assert.deepEqual(await press.tool.keepTeam(), { ok: true, value: true });
