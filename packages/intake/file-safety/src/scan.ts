@@ -257,9 +257,11 @@ export function settle(
     );
     if (row === undefined || row.claim !== mark) return;
     const { due, owed, tries } = nextScan(state, said, asked, row);
+    // One first looked at with no answer is owed its next scan from the day that falls due, however often it is tried.
+    const isScanned = hasRead || said?.why === "too_large";
     runIn(
       tx,
-      sql`UPDATE ${FILE} SET scanned = max(scanned, ${hasRead || said?.why === "too_large" ? 1 : 0}), due = ${due}, owed = coalesce(${owed}, owed), tries = ${tries}, claim = NULL WHERE document = ${file.document} AND file = ${file.file}`,
+      sql`UPDATE ${FILE} SET scanned = max(scanned, ${isScanned ? 1 : 0}), due = ${due}, owed = coalesce(${owed}, owed, ${isScanned ? due : null}), tries = ${tries}, claim = NULL WHERE document = ${file.document} AND file = ${file.file}`,
     );
   });
 }

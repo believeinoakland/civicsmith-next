@@ -31,7 +31,8 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
 
 /** Each file of each document, as it arrived; `is_a` as capture says what it is. `altered_at` is since when what the storage holds is not its bytes; where `due` is `NULL` beside it, capture gave it as not sound, and it waits to be given again.
  *  `due` is when it is next scanned, and while a run has it, when that run's claim ends; `claim` marks it. `owed` is
- *  when its weekly scan fell due, which no claim and no scan that failed moves, and `null` until it was first scanned.
+ *  when its weekly scan fell due, which no claim and no scan that failed moves, and `null` until it was first scanned:
+ *  where that gave no answer, when it was first to be tried again.
  *  `look_due` is the same for its web addresses, and `tools_due` for the tools that work on every file. `listed_at` is when every address of it came to be listed. */
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
 export const FILE = table("file", { key: ["document", "file"], ofDocument: true }, (t) => [
