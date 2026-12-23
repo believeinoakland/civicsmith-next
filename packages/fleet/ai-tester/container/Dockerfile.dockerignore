@@ -9,6 +9,12 @@
 !found/calc/package.json
 !found/calc/contract.ts
 !found/calc/src
+!fleet/provider-programs/package.json
+!fleet/provider-programs/contract.ts
+!fleet/provider-programs/src
+!fleet/agent/package.json
+!fleet/agent/contract.ts
+!fleet/agent/src
 !fleet/ai-tester/package.json
 !fleet/ai-tester/src/adapters.ts
 !fleet/ai-tester/src/asked.ts
