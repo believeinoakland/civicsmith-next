@@ -23,13 +23,13 @@ import { isReadable, legNow, oweCited, standingNow } from "./citing.ts";
 import { into, judgeTarget, uncitableAgain } from "./judge.ts";
 import { NARROWER_MAX, TEXT_MAX } from "./limits.ts";
 import { accept, recode, refuse } from "./outcome.ts";
-import { basisOf, byMember, heldOf, legKey, legOf, marksOf, type Question, questionOf } from "./question.ts";
+import { basisOf, byMember, HELD, heldOf, legKey, legOf, marksOf, type Question, questionOf } from "./question.ts";
 import { Eyes } from "./sight.ts";
 import { type InquiryState, isSession, runIn } from "./state.ts";
 import type { Stood } from "./stood.ts";
 import { PAIRING } from "./tables.ts";
 import { idOf, lineOf, lineOrNull, plain } from "./values.ts";
-import { addVersion, HELD, isNameFree, stoodFor, versionActed } from "./versions.ts";
+import { addVersion, isNameFree, stoodFor, versionActed } from "./versions.ts";
 import { keepAct, stoodKey, tell, writeQuestion } from "./write.ts";
 
 type OnPassage = Leg & { readonly target: Extract<Leg["target"], { readonly kind: "content" }> };

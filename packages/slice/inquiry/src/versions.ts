@@ -24,6 +24,7 @@ import { accept, recode, refuse } from "./outcome.ts";
 import { orderAt, pageOf } from "./positions.ts";
 import {
   byMember,
+  HELD,
   heldOf,
   type LegMarks,
   legKey,
@@ -212,18 +213,6 @@ export function asQuestion(state: InquiryState, ctx: CallContext, question: Ques
     },
   };
 }
-
-export const HELD: VersionHeld = {
-  state: "considering",
-  moved: null,
-  hidden: false,
-  drafted: null,
-  suggested: null,
-  legLeftBehind: false,
-  expunged: false,
-  legs: {},
-  grounds: {},
-};
 
 function askedOf(
   state: InquiryState,

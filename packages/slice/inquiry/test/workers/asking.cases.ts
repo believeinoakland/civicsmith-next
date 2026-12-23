@@ -11,7 +11,6 @@ const surfaced = (w: World, question: string, instances: readonly string[], who:
 const takeUp = (question: string, words: string | null = null) => ({ question, words, acknowledged: [] });
 
 export const Cases = casesObject({
-  // canon:ykf1vh — Asking a question takes no publishing right
   "a member asks a question in one line, and everybody on the team reads it": async (state, env) => {
     const w = await world(state, env);
     const { question } = await w.open(`  ${LEASE}  `, { project: TIPS });
@@ -87,7 +86,6 @@ export const Cases = casesObject({
 
   // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
   // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
-  // canon:ekn1xa — A machine may surface a question unasked
   "the machine surfaces a question once for all it rose from, and a member takes it up in their own words": async (
     state,
     env,
@@ -248,7 +246,6 @@ export const Cases = casesObject({
       [question],
     );
   },
-  // canon:pnm15x — Every list is paginated, never truncated
   "questions are listed in pages, newest first, by where they were asked, and a position of another list is refused":
     async (state, env) => {
       const w = await world(state, env);

@@ -110,7 +110,8 @@ const frontMatterReadable = (): CatalogEntry =>
         stated.ok &&
         writeSchemaStamp(stated.value) === writeSchemaStamp(subject.stamp) &&
         typeStated !== null &&
-        normalizeObjectType(typeStated as typeof subject.type) === subject.type;
+        // A bundle held under a legacy spelling's own type, whose vocabulary judges it, states that spelling.
+        (typeStated === subject.type || normalizeObjectType(typeStated as typeof subject.type) === subject.type);
       if (!agrees) found.push(error("stamp_disagrees"));
       return found;
     },

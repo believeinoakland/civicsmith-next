@@ -148,6 +148,19 @@ export const BLANK: Omit<Extras, "at" | "askedBy" | "origin"> = Object.freeze({
   namesGone: [],
 });
 
+/** What is held of a version as it is first written. */
+export const HELD: VersionHeld = {
+  state: "considering",
+  moved: null,
+  hidden: false,
+  drafted: null,
+  suggested: null,
+  legLeftBehind: false,
+  expunged: false,
+  legs: {},
+  grounds: {},
+};
+
 /** The question of an id, `null` where none is held that the call may see, or where what is held cannot be read whole:
  *  one with a leg left out could read stronger than it is. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -162,13 +175,14 @@ export function questionOf(state: InquiryState, ctx: CallContext, given: unknown
   const basis = readQuestionBasis(id, view.fields, "held");
   if (!basis.ok) return null;
   const file = readOwnFile(record, ctx, id, EXTRAS_FILE);
-  const extras = file.ok ? (JSON.parse(file.value.text) as Extras) : earlier(view);
+  const extras = file.ok ? (JSON.parse(file.value.text) as Extras) : earlier(view, basis.value.versions);
   return { id, view, words: String(view.fields.title), state: stateRead(view.state), ...basis.value, extras };
 }
 
 /** What a document written before there was a file beside it says of itself. */
-const earlier = (view: BundleView): Extras => ({
+const earlier = (view: BundleView, versions: readonly BasisVersion[]): Extras => ({
   ...BLANK,
+  versions: Object.fromEntries(versions.map(({ name }) => [name, HELD])),
   at: String(view.fields.created) as Instant,
   askedBy: String(view.fields.produced_by) as Actor,
   origin: { from: "member" },

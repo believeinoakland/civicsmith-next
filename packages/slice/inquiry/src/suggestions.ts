@@ -25,7 +25,7 @@ import { VERSION_WORK } from "./declare.ts";
 import { into, judgeTarget, movedSince } from "./judge.ts";
 import { INQUIRY_PAGE_MAX, LEGS_MAX, TEXT_MAX, VERSIONS_MAX } from "./limits.ts";
 import { accept, recode, refuse } from "./outcome.ts";
-import { byMember, legKey, type Question, questionOf, versionOf } from "./question.ts";
+import { byMember, HELD, legKey, type Question, questionOf, versionOf } from "./question.ts";
 import { parseProposal } from "./shapes.ts";
 import { actRefused, type InquiryState, runIn } from "./state.ts";
 import type { Stood } from "./stood.ts";
@@ -33,7 +33,6 @@ import { SUGGESTED_IN, SUGGESTION } from "./tables.ts";
 import { json, lineOf, lineOrNull, plain, textOrNull } from "./values.ts";
 import {
   addVersion,
-  HELD,
   isNameFree,
   listed,
   type Suggested,

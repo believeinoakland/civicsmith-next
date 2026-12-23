@@ -261,7 +261,17 @@ export const Cases = casesObject({
       by: { by: "member", member: "bo" },
       at,
     } as unknown as Leg;
-    const version = { name: "old", description: "x", claim: CLAIM, derivedFrom: null, legs: [leg], grounds: [], by: leg.by, at: leg.at, regrouped: null };
+    const version = {
+      name: "old",
+      description: "x",
+      claim: CLAIM,
+      derivedFrom: null,
+      legs: [leg],
+      grounds: [],
+      by: leg.by,
+      at: leg.at,
+      regrouped: null,
+    };
     const fields = {
       id: "INQ-2025-0001",
       object_type: "focus",
@@ -295,7 +305,13 @@ export const Cases = casesObject({
     const shown = await w.shown(question);
     assert.deepEqual([shown.words, shown.state, shown.basis.legs.length], [LEASE, "surfaced", 1]);
     await w.cite(question, inDocument(document));
-    const listed = await w.done("ann", C.questions, { states: null, about: null, project: null, after: null, limit: 10 });
+    const listed = await w.done("ann", C.questions, {
+      states: null,
+      about: null,
+      project: null,
+      after: null,
+      limit: 10,
+    });
     assert.equal(listed.items.length, 2);
     const seen = await w.seen(question);
     await w.done("ann", C.moveVersion, { question, version: "old", to: "accepted", reason: null });
