@@ -1,4 +1,4 @@
-// The items the substrate needs (harvest map §6 item 272): a kind's class, a relationship's ends' grades, a derived
+// The items the substrate needs: a kind's class, a relationship's ends' grades, a derived
 // relationship's derivation and its re-derivation, the one grade order, and the closed list of search levels.
 import assert from "node:assert/strict";
 import { test } from "node:test";

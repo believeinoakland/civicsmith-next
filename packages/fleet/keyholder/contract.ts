@@ -7,10 +7,10 @@
 // keeps nowhere; and the key of one test of an AI, which it holds for that test alone and adds to the tester's calls.
 // Where a provider has a program of its own, the keyholder starts and runs it for each member's sign-in, by the code of
 // `fleet/provider-programs`, which it bundles; it keeps that sign-in between the program's runs, takes the code its
-// page gave, and is the program's one way to its provider. A service that searches the web and takes a key is a
-// provider here too, and its key a connection's token (`slice/web-search`). This module is what the main program
-// imports, and the AI tester's Worker for its own door: the rows, the requests and answers, and typed clients over the
-// bindings they hold. What the main program asks of the providers' programs has its client in
+// page gave or the key the program runs by, and is the program's one way to its provider. A service that searches the
+// web and takes a key is a provider here too, and its key a connection's token (`slice/web-search`). This module is
+// what the main program imports, and the AI tester's Worker for its own door: the rows, the requests and answers, and
+// typed clients over the bindings they hold. What the main program asks of the providers' programs has its client in
 // `fleet/provider-programs`. It never reaches the program itself, whose entry is `src/worker.ts`, read by the bundler
 // alone. Every refusal is a returned code, and nothing here carries a sentence a person reads.
 

@@ -183,7 +183,7 @@ export async function coverPng(
   checkStride(stride);
   if (ct === 3 && (!c.plte || c.plte.length % 3 || !c.plte.length)) throw corrupt("palette-missing");
   // A PNG is never turned by its own data, so its areas are in the pixels as stored, as `picturePixels` shows them; its
-  // eXIf orientation is only kept, written alone, in the copy (the old `pdf-pixels` R43, Bob's ruling K4831 (10)).
+  // eXIf orientation is only kept, written alone, in the copy.
   const orientation = c.exif ? orientationOf(c.exif) : 1;
   const spansOf = rowSpans(storedRects(areas, W, H, 1));
   const { px, plte, trns } = coverColour(ct, ct === 3 ? c.plte : null, c.trns);

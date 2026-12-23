@@ -276,8 +276,8 @@ export async function picturePixels(
     return answer(red.done(), source, orientation, k, turn, prepare, maxEdge);
   }
 
-  // A PNG is decoded whole and judged on its full frame. It is never turned by its own data, its eXIf left unapplied
-  // (the old `pdf-pixels` R43, Bob's ruling K4831 (10)); only the caller's `turn` turns it.
+  // A PNG is decoded whole and judged on its full frame. It is never turned by its own data, its eXIf left unapplied;
+  // only the caller's `turn` turns it.
   const hd = pngHeader(b);
   if (hd) {
     const pre: Source = { format, ...hd };

@@ -209,9 +209,9 @@ export const newProposalId: (hold: WorkHold) => WorkProposalId = newProposalIdIm
 /** The route by which a member does the work, through the interface. Always present, and every request goes to it. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export type MemberRoute = "member";
-/** The route by which the assistant does the work, in a run a member started: it takes a request only when a member
- *  hands it over, and only while the team has the assistant enabled, which it reads from the team's durable setting
- *  at each request. */
+/** The route by which the assistant does the work, in a run a member's own act started: it takes a request only in that
+ *  member's call, in which they hand it over or record a reply to an action, and only while the team has the assistant
+ *  enabled, which it reads from the team's durable setting at each request. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export type AssistantRoute = "assistant";
 

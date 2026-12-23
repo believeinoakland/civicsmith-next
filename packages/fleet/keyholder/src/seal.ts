@@ -33,7 +33,7 @@ export const digestOf = async (value: string): Promise<string> =>
  *  provider's own program. It opens only as the same one of the same connection, test or sign-in. */
 export type Sealed = "access" | "rest" | "verifier" | "test-key" | "program-files" | "program-code";
 /** What a slip lets a browser give: a key for the gateway's store, a test's, or the code of a sign-in in a provider's own
- *  program. */
+ *  program or the key that program runs by. */
 export type SlipFor = "store" | "test" | "program";
 
 export type Sealer = {

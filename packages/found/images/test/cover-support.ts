@@ -1,8 +1,8 @@
 // Reading a covered or stripped answer back, independently of the code under test where it can be: a JPEG answer is
 // decoded by this package's JPEG decoder (itself checked against libjpeg-turbo in codecs.test.ts), a PNG answer by
 // node's zlib and the PNG standard's unfiltering, here. A JPEG is turned as its own EXIF orientation says, as the
-// reference (`ImageOps.exif_transpose`) turned the original; a PNG is never turned by its own data (the old
-// `pdf-pixels` R43), and its reference is the original as stored. And small hostile images built byte by byte.
+// reference (`ImageOps.exif_transpose`) turned the original; a PNG is never turned by its own data, and
+// its reference is the original as stored. And small hostile images built byte by byte.
 
 import { createHash } from "node:crypto";
 import { crc32, inflateSync } from "node:zlib";

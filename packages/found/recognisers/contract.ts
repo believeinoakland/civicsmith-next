@@ -627,7 +627,7 @@ export interface Reading {
    *  addresses. A staff directory's entries hold neither, whoever's they are, since a line that names an office may
    *  give the number or the home of the person it names; so an office's own is read in the document alone, and a change
    *  of it is not told. Both are found as `found/jurisdictions`' `contactFinder` finds them. */
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
   readonly leftOut?: readonly ContactPlace["is"][];
   readonly [fact: string]: unknown;
 }

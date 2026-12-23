@@ -186,7 +186,7 @@ test("a reading gives endpoint, client and rows, each with its kind, key, the so
 });
 
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 test("of each address of a person, its town, postal code, neighborhood and district are kept, and nothing of the street", () => {
   const ada = {
     PersonId: 1,
@@ -231,7 +231,7 @@ test("of each address of a person, its town, postal code, neighborhood and distr
   assert.deepEqual(compared.ok && compared.changes, []);
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 test("no row carries a contact field: every named field and any field naming an e-mail, phone, fax, street or web address", () => {
   const values = new Map<string, string>();
   let n = 0;
@@ -890,7 +890,7 @@ test("the 50 gold events' date, time and cancellation agree with the gold set, a
   for (const f of files) walk(load(f), f);
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 test("a fact nested as deep as JSON allows is read and compared, its contact fields dropped at every depth, never a stack overflow", () => {
   const depth = 100000;
   const nested = `${'{"a":'.repeat(depth)}{"PersonEmail":"x@y.z","k":1}${"}".repeat(depth)}`;

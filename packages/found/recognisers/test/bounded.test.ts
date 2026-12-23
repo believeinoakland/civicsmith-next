@@ -162,7 +162,7 @@ test("addresses on one line past the bound are read to the bound, each line cut 
   assert.equal(p.entities[0]?.key, "user0@city.gov");
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 test("a directory's entries keep no telephone number and no street address, whole or in part, and the reading says so", () => {
   const of = (text: string) => parse("staff_directory", `Staff Directory\n${text}`);
   const entry = (n: number, more: string) => `Person ${n}, Clerk user${n}@city.gov ${more}`;

@@ -39,8 +39,7 @@ test("an Orientation stored as SHORT, LONG or BYTE is applied alike by picturePi
 
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 test("a PNG is never turned by its own eXIf, by picturePixels or coverAreas, before or after its IDAT; a turn asked turns it", async () => {
-  // The old requirement `pdf-pixels` R43 (Bob's ruling K4831 (10)): a PNG is never turned by its own data; a caller
-  // that has read the picture and found it turned passes `turn`. Stored 40 x 20, the left five columns black.
+  // A caller that has read the picture and found it turned passes `turn`. Stored 40 x 20, the left five columns black.
   const fill = (x: number) => (x < 5 ? 0 : 200);
   for (const where of ["before", "after"] as const) {
     const png = pngOf(40, 20, 0, fill, { [where]: chunk("eXIf", orientationBlock(6, 3)) });

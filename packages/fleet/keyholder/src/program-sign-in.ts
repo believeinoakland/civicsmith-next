@@ -22,7 +22,7 @@ const FILES = "program-files";
 /** What the code of one sign-in is sealed to. Who gives it by the form knows nothing of what opens the files. */
 export const codeOwner = (signIn: ProgramSignInName): string => `program code ${signIn}`;
 
-/** A code, or a token given as one: printable and with no space, so that it is typed as one line and nothing else. */
+/** A code, or a key or token given as one: printable and with no space, so that it is typed as one line and nothing else. */
 const isCode = (value: string): boolean => /^[\x21-\x7e]+$/.test(value) && value.length <= TOKEN_MAX;
 
 const refused = <Code extends string>(code: Code) => ({ ok: false, code }) as const;

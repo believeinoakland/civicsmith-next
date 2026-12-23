@@ -236,7 +236,7 @@ export const readBodyName: (name: unknown, jurisdiction: Jurisdiction) => BodyNa
 
 /** Whether a field's name is a contact field (an e-mail, phone, fax, street or web address of a person or body),
  *  which no fact of a reading ever is. Of a person's address, `LegistarRow.localities` says what is kept. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 export const isLegistarContactField: (name: string) => boolean = legistar.isContactField;
 
 /** Why a seat's `endPlanned` cannot be said. */
@@ -254,7 +254,7 @@ export type EndPlannedUnknownCode =
  *  it is absent where nothing of one can be told, and `compareLegistar` reports no change in it, since what a profile
  *  holds can change it too. */
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 export interface LegistarRow {
   readonly kind: LegistarRowKind;
   readonly key: string;
@@ -297,7 +297,7 @@ export interface LegistarReading {
  *  address only the town, the postal code, the neighborhood and the council district are answered (`localities`). */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 export const readLegistar: (
   capture: LegistarCapture,
   jurisdiction: Jurisdiction,
@@ -469,7 +469,7 @@ export interface StaffRosterReading {
  *  or for want of the language's words. */
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 export const readStaffRoster: (
   document: CivicText,
   jurisdiction: Jurisdiction,
@@ -575,7 +575,7 @@ export type RosterColumns =
  *  only, never a row; a contact column is named `contact` so that a reader leaves it unread. */
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 export const rosterColumns: (header: unknown, jurisdiction: Jurisdiction) => RosterColumns = roster.rosterColumns;
 
 /** A held roster table: its header cells, its rows (each a list of cells in the header's order, or an object keyed by
@@ -620,7 +620,7 @@ export type RosterTableCode =
  *  nothing, and the table's date is its own (`null` where it states none). An object row is read by each header as
  *  written. A jurisdiction without the language's words reads none (`no_language`). */
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 export const readRosterTable: (
   table: RosterTable,
   jurisdiction: Jurisdiction,
