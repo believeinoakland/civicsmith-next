@@ -1,10 +1,13 @@
 // What following puts before members: what changed in what they follow, hold or marked, what paused, what waits for a
 // copy, and what is not being read; each to whom it is addressed and to nobody else.
 import assert from "node:assert/strict";
+import { testify } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   answerWatchQuestion,
   type FollowSubject,
+  followLooks,
+  follows,
   linkWatch,
   markWatched,
   stopFollow,
@@ -18,13 +21,16 @@ import {
   entity,
   following,
   HOUR,
+  HUSH,
   linksPage,
   MINUTE,
+  paged,
   policy,
   SITE,
   TIPS,
   WEEK,
   type World,
+  whole,
   world,
 } from "./support.ts";
 
@@ -48,6 +54,11 @@ const told = async (w: World, who: CallerName, kind: string) =>
       door: Array.isArray(door) ? door.map(({ op }) => String(op.name)) : door,
       options: options.map(({ op }) => String(op.name)),
     }));
+/** The follow of sam's hidden project at an address. */
+const followAt = async (w: World, address: string): Promise<string> =>
+  (await w.done("sam", follows, { which: "all", of: null, project: null, about: null, ...paged })).items.find(
+    ({ subject }) => "address" in subject && subject.address === address,
+  )?.follow ?? "";
 const codes = async (w: World, who: CallerName, kind: string) => (await told(w, who, kind)).map(({ code }) => code);
 
 export const Cases = casesObject({
@@ -84,6 +95,8 @@ export const Cases = casesObject({
     w.pages.set(DATA, { status: 410 });
     await w.pass(3 * DAY);
     assert.deepEqual(await codes(w, "ann", "follow_changed"), ["rows_changed", "removed"]);
+    const gone = (await told(w, "ann", "follow_changed")).at(-1);
+    assert.ok(gone?.how?.shown === true && gone.how.how.code === "by_two_looks", JSON.stringify(gone?.how));
   },
 
   // canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
@@ -196,6 +209,11 @@ export const Cases = casesObject({
     assert.deepEqual(await told(w, "cy", "follow_paused"), []);
     await w.done("ann", takeOverFollow, { followed: follow });
     assert.deepEqual(await told(w, "ann", "follow_paused"), []);
+    await policy(w, await w.fetched("cy", `${SITE}/ai.txt`, "Three quotes are needed."), {}, "cy");
+    await w.wake();
+    await w.pass(DAY + HOUR);
+    w.here.left.add("cy");
+    assert.deepEqual(await codes(w, "ann", "follow_paused"), ["policy_watch"]);
   },
 
   // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
@@ -237,9 +255,100 @@ export const Cases = casesObject({
     w.pages.set(DATA, { to: "https://elsewhere.example.org/x.csv" });
     await w.pass(2 * DAY);
     assert.deepEqual(await codes(w, "bo", "follow_unread"), ["leads_elsewhere"]);
+    w.pages.set(DATA, { status: 403 });
+    await w.pass(DAY);
+    assert.deepEqual(await codes(w, "bo", "follow_unread"), ["refused"]);
+    w.pages.set(DATA, { type: "text/csv", body: "number\n", states: 900_000_000 });
+    await w.pass(DAY);
+    assert.deepEqual(await codes(w, "bo", "follow_unread"), ["not_taken"]);
     w.pages.set(DATA, csv("1,roof\n"));
     await w.pass(2 * DAY);
     assert.deepEqual(await codes(w, "bo", "follow_unread"), []);
+    // As though the system had not run since.
+    w.clock.advance(3 * DAY);
+    assert.deepEqual(await codes(w, "bo", "follow_unread"), ["overdue"]);
     await w.done("ann", stopFollow, { follow, reason: null });
+  },
+
+  // canon:yjtmcf — Watch mark
+  // canon:m3nb22 — A count is a disclosure
+  // canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
+  "what a marked document's source did is told as it was found, whoever's follow found it and naming none": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [one, other] = [`${SITE}/one.csv`, `${SITE}/other.csv`];
+    const marked: string[] = [];
+    for (const [n, address] of [DATA, one, other].entries()) {
+      const document = await w.fetched("ann", address, `number,kind\n${n},roof\n`, "text/csv");
+      marked.push(document);
+      await w.done("ann", markWatched, { item: { kind: "document", id: document }, on: true });
+      await following(w, "sam", { ...permits, address } as FollowSubject, { project: HUSH });
+    }
+    const [first, second, third] = marked;
+    const seen = async () =>
+      (await told(w, "ann", "marked_changed")).map(({ subject, code, values, how }) => [
+        subject,
+        code,
+        how?.shown === true ? how.how.code : how?.why,
+        Object.keys(values)
+          .filter((name) => !["day", "changes"].includes(name))
+          .join(),
+      ]);
+    await w.wake();
+    await w.pass(HOUR);
+    assert.deepEqual(await seen(), []);
+    // Another version is served to a follow that ann may not see; what it found is told her like any newer copy.
+    w.pages.set(DATA, csv("1,deck\n"));
+    w.pages.set(one, csv("1,shed\n"));
+    await w.pass(DAY);
+    const [newer] = (await w.done("sam", followLooks, { followed: await followAt(w, one), reading: null, ...paged }))
+      .items;
+    await w.limit("sam", newer?.document ?? "", [HUSH]);
+    assert.deepEqual(
+      (await seen()).sort(),
+      [
+        [first, "newer_copy", "by_comparison", "newer_copy"],
+        // The newer copy is not hers to see, and only that the source changed is told.
+        [second, "source_changed", "by_comparison", "source_changed"],
+      ].sort(),
+    );
+    w.pages.set(other, { status: 404 });
+    await w.pass(2 * DAY);
+    assert.deepEqual(
+      (await seen()).filter(([subject]) => subject === third),
+      [[third, "source_gone", "by_two_looks", "source_gone"]],
+    );
+    const last = await w.fetched("ann", other, "number,kind\n1,pier\n", "text/csv");
+    assert.notEqual(last, third);
+    const both = (await seen()).filter(([subject]) => subject === third);
+    assert.deepEqual(both, [[third, "marked_changed", "found_in_several_ways", "newer_copy,source_gone"]]);
+  },
+
+  // canon:yjtmcf — Watch mark
+  "a marked person or body is told of as a document names it, and a marked thing as its owner says": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const board = await entity(w, "body", "The Port Board");
+    w.here.things.set("THING-1", { title: "A plan", changes: [] });
+    await w.done("ann", markWatched, { item: { kind: "entity", id: board }, on: true });
+    await w.done("ann", markWatched, { item: { kind: "thing", id: "THING-1" }, on: true });
+    await w.pass(MINUTE);
+    const document = await w.read("The Port Board met on Tuesday.");
+    const passage = whole(document);
+    const reference = { passage, text: "The Port Board", key: null, name: null };
+    await w.done("ann", testify, { document, reference, entity: board, basis: "It is the only board of that name." });
+    w.here.things.get("THING-1")?.changes.push({ at: at(w.clock.now()), what: "parts_changed" });
+    const items = await told(w, "ann", "marked_changed");
+    assert.deepEqual(
+      items.map(({ subject, code, how, rests }) => [subject, code, how?.shown === true && how.how.code, rests]),
+      [
+        ["THING-1", "parts_changed", "by_the_record", 1],
+        [board, "named_in", "by_the_record", 2],
+      ],
+    );
   },
 });

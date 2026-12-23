@@ -122,6 +122,17 @@ export const Cases = casesObject({
     w.pages.set(filer, html(docket([FILED, ANSWERED])));
     await w.pass(DAY);
     assert.deepEqual((await readings(w, follow)).at(-1)?.rows, { added: 1, removed: 0, changed: 0, undetermined: 0 });
+    w.pages.set(
+      editions,
+      html("<html><body><main><p>The 2027 revision is the latest edition published.</p></main></body></html>"),
+    );
+    await w.pass(DAY);
+    const [told] = (await w.items("ann")).filter(({ subject }) => subject.id === listed.follow);
+    assert.deepEqual([String(told?.kind.name), told?.summary.code], ["follow_changed", "differs_untold"]);
+    assert.ok(
+      told?.options.some(({ op }) => String(op.name) === "declare_norm"),
+      "its edition may be declared there",
+    );
     const all = (await w.done("ann", follows, { which: "all", of: null, project: null, about: standard.id, ...paged }))
       .items;
     assert.deepEqual(
@@ -161,6 +172,11 @@ export const Cases = casesObject({
       await w.done("ann", follows, { which: "not_running", of: "body", project: null, about: null, ...paged })
     ).items;
     assert.ok(held?.running.runs === false && held.running.why.includes("body_unread"), JSON.stringify(held?.running));
+    const unread = (await w.items("ann")).filter(({ subject }) => subject.id === body.follow);
+    assert.deepEqual(
+      unread.map(({ summary }) => summary.code),
+      ["body_unread"],
+    );
   },
 
   "a register whose words the profiles lack is told as that": async (state, env) => {
@@ -172,5 +188,31 @@ export const Cases = casesObject({
     w.pages.set(DOCKET, html(docket([FILED, ANSWERED])));
     await w.pass(DAY);
     assert.deepEqual((await readings(w, follow)).at(-1)?.rows, { why: "words_lacking" });
+  },
+
+  // canon:dnexe7 — The member follows the court's register
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a register that could not be read as it was handed on is left out whole, and handed on once it can be": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const vocabulary = w.start.view().vocabulary as Record<string, unknown>;
+    const { register_words: words } = vocabulary;
+    delete vocabulary.register_words;
+    const suit = await entity(w, "proceeding", "Harbour Residents v. Port");
+    w.pages.set(DOCKET, html(docket([FILED, ANSWERED])));
+    const { follow } = await following(w, "ann", of(suit));
+    await w.wake();
+    await w.pass(HOUR);
+    const last = async () => (await readings(w, follow)).at(-1)?.handed;
+    assert.deepEqual(await last(), { written: 0, moved: 0, lines: 0, leftOut: 1 });
+    const left = async () => (await w.done("ann", rowsLeftOut, { follow, ...paged })).items;
+    const [look] = await looksAt(w, follow);
+    assert.deepEqual(await left(), [{ document: look?.document, key: null, names: null, why: "document_unread" }]);
+    vocabulary.register_words = words;
+    await w.pass(DAY);
+    assert.deepEqual(await last(), { written: 2, moved: 0, lines: 0, leftOut: 0 });
+    assert.deepEqual([await left(), (await events(w, suit)).length], [[], 2]);
   },
 });

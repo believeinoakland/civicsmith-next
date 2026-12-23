@@ -1945,8 +1945,8 @@ export const POLICY_CHANGED: ItemKind<PolicyChangedCode> = POLICY_CHANGEDImpl;
 /** Something a member marked changed: a Noticed item told to that member alone, once for each day on which it changed,
  *  with every change of the day that they may see. It leaves out a change that `FOLLOW_CHANGED` or `POLICY_CHANGED`
  *  tells the same member, and is not raised for those alone, so nobody is told of one change twice. A difference
- *  between two versions of a dataset is no change here either, whether the follow or a version of it was marked; that
- *  its source is gone is. It is quieted by their mute or by taking the mark off. */
+ *  between two versions of a dataset whose follow the member may see is no change here either, whether that follow or a
+ *  version of it was marked; that its source is gone is. It is quieted by their mute or by taking the mark off. */
 // canon:yjtmcf — Watch mark
 // canon:25nyjs — A watch mark is read back only to the member who set it
 // canon:k96jgc — Following watches and captures, and never says what a change means

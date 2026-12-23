@@ -181,9 +181,11 @@ async function isChangeHeld(
       : ({ ok: true, value: [] } as const);
   const later = new Map<string, Norm>();
   for (const one of read.ok ? read.value : []) if (one.id !== norm.id) later.set(one.id, one as Norm);
-  if (norm.supersededBy !== null) {
-    const next = normOf(state.given.norms, ctx, norm.supersededBy);
-    if (next.ok) later.set(next.value.id, next.value);
+  for (let next = norm.supersededBy; next !== null && !later.has(next); ) {
+    const held = normOf(state.given.norms, ctx, next);
+    if (!held.ok) break;
+    later.set(held.value.id, held.value);
+    next = held.value.supersededBy;
   }
   const starts = [...later.values()].map((one) => dayStated(one.period.start));
   const isWithin = (day: string | null) => day !== null && day >= from && day <= to;

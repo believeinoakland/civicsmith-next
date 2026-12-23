@@ -70,6 +70,16 @@ export const Cases = casesObject({
     await off(early);
     assert.deepEqual((await w.done("ann", meetingsNamed, { document }))?.next, expected?.next);
     await off(held);
+    // The rule may be gone from the profiles since, or one that is there not be countable.
+    const view = w.start.view() as unknown as { deadlines: readonly { readonly rule: string }[] };
+    const rules = view.deadlines;
+    const next = async () => (await w.done("ann", meetingsNamed, { document }))?.next;
+    view.deadlines = rules.filter(({ rule }) => rule !== NOTICE);
+    assert.deepEqual(await next(), { why: "notice_unread" });
+    view.deadlines = rules.map((one) => (one.rule === NOTICE ? { ...one, amount: null } : one));
+    assert.deepEqual(await next(), { why: "notice_undetermined" });
+    view.deadlines = rules;
+    assert.deepEqual(await next(), expected?.next);
     assert.equal(await w.done("ann", nameMeetings, { document, meetings: null }), null);
     assert.equal(await w.done("ann", meetingsNamed, { document }), null);
   },

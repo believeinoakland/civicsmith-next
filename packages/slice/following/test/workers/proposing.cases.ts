@@ -64,6 +64,9 @@ export const Cases = casesObject({
     assert.equal(w.asked.filter((one) => one === DATA).length, 1);
     const second = await propose(w, "bo", permits({ why: "Again." }));
     assert.deepEqual(await w.done("ann", acceptFollow, asIs(second)), { follow: done.follow, stood: true });
+    const [last] = (await w.done("ann", followHistory, { followed: done.follow, ...paged })).items;
+    assert.ok(last?.did === "taken_up", JSON.stringify(last));
+    assert.deepEqual([last.by, last.from], ["ann", { proposal: second, uptake: "as_proposed", machine: false }]);
   },
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

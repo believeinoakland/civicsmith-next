@@ -75,13 +75,14 @@ export const Cases = casesObject({
     const w = await world(state, env);
     w.here.scanning = false;
     const made: string[] = [];
-    for (const name of ["a", "b", "c"]) {
+    for (let name = 0; name < 12; name += 1) {
       const address = `${SITE}/${name}.csv`;
       w.pages.set(address, csv);
       made.push((await following(w, "ann", { ...permits, address })).follow);
     }
+    // Each has waited so long that it would be asked about again by itself only hours from now.
     await w.wake();
-    await w.pass(5 * HOUR);
+    await w.pass(6 * HOUR);
     const settled = () =>
       Number(
         w.state.storage.sql.exec("SELECT COUNT(*) AS n FROM corpus__slice_following__look WHERE settled = 1").one().n,
@@ -99,7 +100,7 @@ export const Cases = casesObject({
       return now();
     };
     await w.pass(2 * HOUR);
-    assert.deepEqual([made.length, settled()], [3, 3]);
+    assert.deepEqual([made.length, settled()], [12, 12]);
   },
 
   // canon:7mrdfh — A follow may carry an end date, after which it ends by itself

@@ -55,3 +55,47 @@ None is Bob's and none was raised. *Technical, decided:* `9vk4q9` reaches the wo
 ## Left for others
 
 In `OWED.md`: the composition root; `slice/registers` (`InterestSource`); `slice/bias` (its op `read_policy`); the Oakland profile's words for a vote; corrections of a line or a vote already written. The slots wait for `slice/plans` (`PlanReader`), standing questions (`StandingQuestions`), `slice/projects` (`FollowOrder`) and whoever offers a kind to be marked; `slice/find` reads `marksReader`.
+
+## Fixes
+
+23 December 2026, from the blind verifier's findings (`s-following-verify.md`): 23 checked against the sources, 23 fixed, none rejected. Each has a case that shows it.
+
+| Id | | How |
+|---|---|---|
+| V1 | fixed | JSON rows are taken from the list whose records have the key, never from one that only names their fields; XML likewise. Where no list has the key and nothing seems to differ, the change is `undetermined`. |
+| V2 | fixed | Rows against none are not compared: `no_rows`, `undetermined`. Rows that lost their key are all `undetermined`, none told as gone. By `FollowWrote`, `undetermined` still writes `modified`. A register's page is judged so too, where it was judged by its words; one assertion says so now. |
+| V3 | fixed | A page that lists nothing, where it listed something, marks nothing gone, and its reading is not whole. |
+| V4 | fixed | What stood on a page taken out, or lies under no prefix any longer, is listed no longer from that act on, and the page is asked no more. |
+| V5 | fixed | Looks are taken by when they were made, each after the first `unchanged`. The first may be `first` or `changed`, since it brought what stood as the span began. |
+| V6 | fixed | Such a document is left out whole (`document_unread`), told, and handed on at the next reading that can. |
+| V7 | fixed | A reading under way is cut as the last day passes and as the follow is set going again. |
+| V8 | fixed | Each file is read once and three numbers a row put away, in storage while many (`shelf`, never exported, cleared at the end). 600,000 rows: 5 s of processor time as CSV, was 64; 4,000,000 rows in 105 MB: 22 s, within a heap of 128 MB. Capture takes no text over 100 MB. |
+| V9 | fixed | A part is worked through so many keys at a time, however many rows share one: 1,000,000 rows with 3 keys pass in 128 MB. |
+| V10 | fixed | Only what is read, or waits for the team's pause alone, counts as watched. |
+| V11 | fixed | Each reason is noted as it comes to hold. |
+| V12 | fixed | A member's own reading, and a copy given, write the turns that passed. |
+| V13 | fixed | Only the member behind it, presented, ends `browser_unread`; the daily retry waits for its turn. |
+| V14 | fixed | The identifier must stand whole in the path or the query. |
+| V15 | fixed | A dataset's follow leaves a change out only for whoever may see that follow. |
+| V16 | fixed | A matter's status counts once it states an enactment's number or date. |
+| V17 | fixed | A new entry, `taken_up`. |
+| V18 | fixed | The date is an instant by `kernel/grammar`'s own parser. |
+| V19 | fixed | The rows go with the listing; what another page lists too keeps its date, so nobody is told anew. |
+| V20 | fixed | A member's reading takes the turn's claim, and who comes second is answered with that reading. What a feed told of is marked due before the feed is read; the case for it fails on the old code. |
+| V21 | fixed | Cases for all that is listed. |
+| V22 | fixed | Both comments. |
+| V23 | fixed | A number that would be rounded is read as it is written, as text. |
+
+**Found on the way, fixed:** `heldChange` saw only the first of several later versions of a policy; a log whose lines begin with a bracket could be read as JSON.
+
+**Contract changes,** used by no contract of `slice/plans`, `slice/registers` or `slice/standing`, which type-check:
+
+| Item | Change | Why |
+|---|---|---|
+| `LeftOut` | `document_unread` new | V6: nothing said that a whole document was left out |
+| `FollowEntry` | `taken_up` new | V17: nothing in the history could hold the uptake |
+| `RowsUnread`, `readFollowNow`, `PortalEntry`, `portalEntries`, `MARKED_CHANGED` | comments | V2, V20, V3, V4, V15 |
+
+**Tradeoffs.** A portal or dataset truly emptied is never told as gone, only as undetermined, since an outage looks the same. A member who asks while another run reads gets that reading as it stands, under that run's name.
+
+**Questions:** none is Bob's; none was raised.

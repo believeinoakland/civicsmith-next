@@ -9,11 +9,25 @@ import {
   follows,
   markWatched,
   nameMeetings,
+  portalEntries,
   readFollowNow,
   secondLooks,
   watchMarks,
 } from "../../contract.ts";
-import { DAY, entity, everyRow, following, HOUR, looksAt, paged, readings, SETTINGS, SITE, world } from "./support.ts";
+import {
+  DAY,
+  entity,
+  everyRow,
+  following,
+  HOUR,
+  linksPage,
+  looksAt,
+  paged,
+  readings,
+  SETTINGS,
+  SITE,
+  world,
+} from "./support.ts";
 
 const DATA = `${SITE}/permits.csv`;
 const permits: FollowSubject = { of: "dataset", address: DATA, key: "number" };
@@ -62,6 +76,11 @@ export const Cases = casesObject({
       JSON.stringify(held?.running),
     );
     assert.equal(await w.refused("ann", readFollowNow, { followed: follow }), "address_closed");
+    const unread = (await w.items("ann")).filter(({ kind }) => String(kind.name) === "follow_unread");
+    assert.deepEqual(
+      unread.map(({ summary, subject }) => [summary.code, subject.id]),
+      [["address_closed", follow]],
+    );
     const other = {
       subject: { ...permits, of: "register", about: null },
       settings: SETTINGS,
@@ -76,5 +95,38 @@ export const Cases = casesObject({
     await w.wake();
     await w.pass(DAY + HOUR);
     assert.ok((await readings(w, follow)).length > count);
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "an expunged listing's addresses go with it, and what another page lists too is told of no more than before": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [list, more] = [`${SITE}/p/list`, `${SITE}/p/more`];
+    const page = (...names: readonly string[]) => ({
+      type: "text/html",
+      body: linksPage(...names.map((name) => [`${SITE}/p/${name}`, name] as const)),
+    });
+    w.pages.set(list, page("jane-doe-home.txt", "a.txt"));
+    w.pages.set(more, page("b.txt"));
+    const portal: FollowSubject = { of: "policy_portal", listings: [list, more], under: [`${SITE}/p/`] };
+    const { follow } = await following(w, "ann", portal);
+    await w.wake();
+    await w.pass(HOUR);
+    w.pages.set(more, page("b.txt", "a.txt"));
+    await w.pass(DAY);
+    const told = async () =>
+      (await w.items("ann"))
+        .filter(({ summary }) => summary.code === "newly_listed")
+        .map(({ summary }) => summary.values);
+    assert.deepEqual(await told(), [{ count: 3 }]);
+    const [first] = await looksAt(w, follow);
+    await w.expunge(first?.document ?? "");
+    assert.ok(!everyRow(w).includes("jane-doe-home"));
+    const listed = (await w.done("ann", portalEntries, { follow, which: "listed", ...paged })).items;
+    assert.deepEqual(listed.map(({ address }) => address).sort(), [`${SITE}/p/a.txt`, `${SITE}/p/b.txt`]);
+    assert.deepEqual(await told(), [{ count: 2 }]);
   },
 });

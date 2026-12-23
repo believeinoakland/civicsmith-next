@@ -27,6 +27,7 @@ import {
   TIPS,
   WEEK,
   type World,
+  whole,
   world,
 } from "./support.ts";
 
@@ -167,5 +168,31 @@ export const Cases = casesObject({
       assert.equal(await w.refused("cy", readFollowNow, { followed: watch }), "follow_unknown");
       assert.equal((await watches(w, "cy", handbook.id)).none, "no_public_address");
       void following;
+    },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  // canon:aqwmm5 — A policy's history is rebuilt from captures and productions, and a changed text between two captures of one address is a version
+  "beside each version stands whether a later one is held in force from between the two, or that its day is not stated":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.fetched("ann", ORDER, THREE);
+      const norm = await policy(w, document);
+      await w.wake();
+      await w.pass(DAY + HOUR);
+      w.pages.set(ORDER, { type: "text/plain", body: FIVE });
+      await w.pass(WEEK);
+      const now = (await looksAt(w, (await only(w)).watch)).at(-1)?.document ?? "";
+      const held = async (who: "ann" | "cy") =>
+        (await w.done(who, policyVersions, { policy: norm.id, ...paged })).items.map(({ heldChange }) => heldChange);
+      assert.deepEqual(await held("ann"), [false]);
+      const later = await policy(w, now, { supersedes: norm.id });
+      assert.deepEqual(await held("ann"), [null], "the later one states no day");
+      const start = {
+        stated: true,
+        date: { value: "2026-12-26", precision: "day", zone: "America/Los_Angeles" },
+        cites: whole(now),
+      };
+      await policy(w, now, { supersedes: later.id, period: { start, end: { stated: false } } });
+      assert.deepEqual(await held("ann"), [true]);
     },
 });

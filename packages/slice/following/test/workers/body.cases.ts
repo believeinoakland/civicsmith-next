@@ -209,4 +209,53 @@ export const Cases = casesObject({
     const [met] = (await events(w, body)).filter(({ kind }) => kind === "meeting");
     assert.equal(met?.status, "canceled");
   },
+
+  // canon:e7asd4 — How a follow's reads are taken and handed on
+  // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+  "a matter's own status is its normal business, until it is enacted": async (state, env) => {
+    const w = await world(state, env);
+    const { subject } = await council(w);
+    const serve = (more: Record<string, string>) => {
+      const one = matter(MATTER, 1, more);
+      w.pages.set(lists.matters("1", FROM), rows(one));
+      w.pages.set(lists.matter(MATTER), { type: "application/json", body: JSON.stringify(one) });
+    };
+    serve({ MatterStatusName: "Agenda Ready" });
+    const { follow } = await following(w, "ann", subject);
+    await w.wake();
+    await w.pass(4 * HOUR);
+    const judged = async (more: Record<string, string>) => {
+      serve(more);
+      await w.pass(DAY);
+      const own = (await looksAt(w, follow)).filter(({ address }) => address === lists.matter(MATTER));
+      const last = own.at(-1);
+      return [own.length, last?.found.found === "changed" ? last.found.judged : last?.found.found, last?.wrote];
+    };
+    // What the list says as before is asked for again once in thirty days: as though those had passed.
+    w.state.storage.sql.exec("UPDATE corpus__slice_following__seen SET asked_ms = 0");
+    assert.deepEqual(await judged({ MatterStatusName: "In Committee" }), [2, "routine", null]);
+    const enacted = { MatterEnactmentNumber: "13901", MatterEnactmentDate: "2027-01-20T00:00:00" };
+    assert.deepEqual(await judged({ MatterStatusName: "Passed", ...enacted }), [3, "routine", null]);
+    assert.deepEqual(await judged({ MatterStatusName: "Vetoed", ...enacted }), [4, "changed", "modified"]);
+  },
+
+  // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
+  "a member named by no number is left out as that, and so is a seat that the lines do not take": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { subject } = await council(w);
+    w.pages.set(lists.items(MET), rows(item(ITEM, MET, { EventItemPassedFlag: 1, EventItemMover: "Fife" })));
+    w.pages.set(lists.votes(ITEM), rows());
+    w.pages.set(lists.seats("1"), rows(seat(1, 1, 734, "2027-01-04", "2023-01-03")));
+    const { follow } = await following(w, "ann", subject);
+    await w.wake();
+    await w.pass(4 * HOUR);
+    const left = (await w.done("ann", rowsLeftOut, { follow, ...paged })).items;
+    assert.deepEqual(left.map(({ names, why }) => [names, why]).sort(), [
+      [null, "name_alone"],
+      [null, "refused"],
+    ]);
+  },
 });

@@ -100,12 +100,18 @@ export const Cases = casesObject({
       ({ of: "register", address: `${SITE}/docket`, about }) as FollowSubject;
     const refusals: readonly (readonly [FollowSubject, string])[] = [
       [dataset("ftp://city.example.org/a.csv"), "address_not_https"],
+      [dataset("no address"), "address_malformed"],
+      [dataset("https://localhost/a.csv"), "address_not_public"],
       [dataset("https://team.example.org/a.csv"), "own_host"],
       [dataset(DATA, " "), "key_malformed"],
       [dataset(DATA, "k".repeat(201)), "key_malformed"],
       [dataset(`${SITE}/rows?name=D%C3%ADaz%20Lee&first=rosa`), "asks_by_name"],
       [query(`${SITE}/filer?name=rosa+diaz+lee&id=1422`, "1422"), "asks_by_name"],
       [query(`${SITE}/filer/1422`, "14229"), "identifier_unnamed"],
+      // Another filer's number that holds it, and one that stands in the host alone, are not it.
+      [query(`${SITE}/filer/14229`, "1422"), "identifier_unnamed"],
+      [query(`${SITE}/filer/A1422`, "1422"), "identifier_unnamed"],
+      [query("https://s3.example.org/filers?all=1", "3"), "identifier_unnamed"],
       [query(`${SITE}/filer/all`, "all"), "identifier_unnamed"],
       [query(`${SITE}/filer/1422`, " "), "identifier_unnamed"],
       [query(`${SITE}/filer/1422`, "1422", "ENTITY-none"), "entity_unknown"],
@@ -120,6 +126,7 @@ export const Cases = casesObject({
     ];
     for (const [subject, code] of refusals) assert.equal(await asks(w, subject), code, JSON.stringify(subject));
     assert.equal(await asks(w, query(`${SITE}/filer/1422-rosa-diaz-lee`, "1422", person)), "accepted");
+    assert.equal(await asks(w, query(`${SITE}/filer?id=C-1422&all=1`, "c-1422")), "accepted");
     const board = await entity(w, "body", "The Council", "1");
     const reversed = { from: "2026-02-01", until: "2026-01-01" };
     assert.equal(await asks(w, { of: "body", body: board, period: reversed }), "period_malformed");

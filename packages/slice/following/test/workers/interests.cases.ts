@@ -55,6 +55,8 @@ export const Cases = casesObject({
         { came: "going_on" },
         { came: "read", reading: "R-1", rows },
         { came: "read", reading: "R-2", rows: { added: 0, changed: 0, gone: 0, notFound: 0 } },
+        { came: "cut" },
+        { came: "read", reading: "R-4", rows: { added: 0, changed: 0, gone: 2, notFound: 0 } },
       ]);
       await w.wake();
       await w.pass(DAY);
@@ -71,9 +73,13 @@ export const Cases = casesObject({
       await w.pass(WEEK);
       assert.equal(read.length, 3);
       assert.equal((await told(w, "ann")).length, 1);
+      await w.pass(WEEK);
+      assert.deepEqual([read.length, (await told(w, "ann")).length], [4, 1], "a reading cut tells of nothing");
+      await w.pass(WEEK);
+      assert.deepEqual([read.length, (await told(w, "ann")).length], [5, 2], "and its next turn comes a week later");
       all.length = 0;
       await w.pass(2 * WEEK);
-      assert.equal(read.length, 3);
+      assert.equal(read.length, 5);
       assert.deepEqual(interestTurns(w.following)(stated.interest), { next: null, runs: false, why: ["ended"] });
     },
 
