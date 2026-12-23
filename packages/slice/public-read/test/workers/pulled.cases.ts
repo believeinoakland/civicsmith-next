@@ -44,7 +44,7 @@ async function published(w: World) {
     ]),
   );
   await act(w, "set_display_name", { name: "Harbor Watch" });
-  await act(w, "declare_stake", { says: "We rent two berths." });
+  await act(w, "declare_team_stake", { says: "We rent two berths." });
   await act(w, "show_account", {
     account: { kinds: ["professional", { inItsWords: "Neighbors" }], focus: null, why: "The port" },
     warned: true,

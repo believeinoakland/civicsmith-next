@@ -44,6 +44,10 @@ shapesSuite(ops, contract.TIME_PACKAGE, contract, { zone: "America/Los_Angeles" 
 
 Every form a shape allows (each word, each alternative, null, an empty list, each bound) is sent through the door, and the parser must take it. A shape says of a text only what it is, so where the parser holds a text to a form, give a sample by the field's name, or by `op_name.field`; any other text is an id. It does not find a parser that takes more than its shape states.
 
+## A copy put back
+
+`@civicsmith/workers-test/copies` tries what a package rebuilds of its own once a team's copy is put back (`OwnerRebuild`): `takeCopy` takes all a case's store keeps, `putBack` writes it into a new one over the emptied object, `rebuilt` does the rebuild to its end, and `differing` names every table that holds other rows than it did, those that never leave included.
+
 ## Limits
 
 - Only a case's pass or failure crosses back to Node; assert inside the case.

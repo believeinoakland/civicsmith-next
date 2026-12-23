@@ -22,7 +22,7 @@ const votersOf = (auth: Authority, project: string, kind: "add" | "remove", targ
   return auth
     .rows(
       sql`SELECT voter, reason FROM ${OWNER_VOTES} WHERE project = ${project} AND kind = ${kind} AND target = ${target}
-        ORDER BY at, rowid`,
+        ORDER BY at, seq`,
     )
     .filter((vote) => owners.has(String(vote.voter)));
 };
@@ -223,8 +223,9 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
         return auth.write(voter, (tx): Outcome<OwnershipStanding, never> => {
           exec(
             tx,
-            sql`INSERT INTO ${OWNER_VOTES} (project, kind, target, voter, reason, at)
-              VALUES (${project}, 'add', ${member}, ${voter}, ${reason}, ${auth.now()})`,
+            sql`INSERT INTO ${OWNER_VOTES} (project, kind, target, voter, reason, at, seq)
+              VALUES (${project}, 'add', ${member}, ${voter}, ${reason}, ${auth.now()},
+                (SELECT coalesce(max(seq), 0) + 1 FROM ${OWNER_VOTES}))`,
           );
           const votes = votersOf(auth, project, "add", member);
           const agreed = new Set(votes.map((vote) => String(vote.voter)));
@@ -262,8 +263,9 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
         return auth.write(voter, (tx): Outcome<OwnershipStanding, never> => {
           exec(
             tx,
-            sql`INSERT INTO ${OWNER_VOTES} (project, kind, target, voter, reason, at)
-              VALUES (${project}, 'remove', ${member}, ${voter}, ${reason}, ${auth.now()})`,
+            sql`INSERT INTO ${OWNER_VOTES} (project, kind, target, voter, reason, at, seq)
+              VALUES (${project}, 'remove', ${member}, ${voter}, ${reason}, ${auth.now()},
+                (SELECT coalesce(max(seq), 0) + 1 FROM ${OWNER_VOTES}))`,
           );
           const votes = votersOf(auth, project, "remove", member);
           const voted = new Set(votes.map((vote) => String(vote.voter)));
@@ -338,8 +340,9 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
         return auth.write(member, (tx) => {
           exec(
             tx,
-            sql`INSERT INTO ${REQUESTS} (request, project, member, comment, at, state)
-              VALUES (${auth.entry()}, ${project}, ${member}, ${comment}, ${auth.now()}, 'open')`,
+            sql`INSERT INTO ${REQUESTS} (request, project, member, comment, at, state, seq)
+              VALUES (${auth.entry()}, ${project}, ${member}, ${comment}, ${auth.now()}, 'open',
+                (SELECT coalesce(max(seq), 0) + 1 FROM ${REQUESTS}))`,
           );
           return accept({ project });
         });
@@ -406,9 +409,9 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
       const all = seen !== null && (seen.position === "owner" || member.administrator);
       if (!all && !asked && seen?.position === "uninvited") return refuse("not_a_participant");
       const rows = all
-        ? auth.rows(sql`SELECT * FROM ${REQUESTS} WHERE project = ${project} ORDER BY at, rowid`)
+        ? auth.rows(sql`SELECT * FROM ${REQUESTS} WHERE project = ${project} ORDER BY at, seq`)
         : auth.rows(
-            sql`SELECT * FROM ${REQUESTS} WHERE project = ${project} AND member = ${member.member} ORDER BY at, rowid`,
+            sql`SELECT * FROM ${REQUESTS} WHERE project = ${project} AND member = ${member.member} ORDER BY at, seq`,
           );
       return accept(rows.map(requestOf));
     })

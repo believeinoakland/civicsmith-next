@@ -23,6 +23,7 @@ export const RESTORE_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   tables: TABLES,
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([
+    named("kernel-credentials"),
     named("kernel-grammar"),
     named("kernel-ops"),
     named("kernel-store"),
@@ -128,5 +129,12 @@ export const filesWanted: typeof C.filesWanted = lookOp("copy_files_wanted", not
 export const judgeCopy: typeof C.judgeCopy = authoredOp("judge_copy", nothing);
 export const writePage: typeof C.writePage = authoredOp("write_copy_page", parser(PAGE));
 export const completeRestoration: typeof C.completeRestoration = authoredOp("complete_restoration", nothing);
+export const letFirstIn: typeof C.letFirstIn = authoredOp(
+  "let_first_in",
+  parser({ member: text, reason: text }),
+  BEGINS,
+);
+export const firstInChoices: typeof C.firstInChoices = lookOp("first_in_choices", nothing);
+export const letInNotices: typeof C.letInNotices = lookOp("let_in_notices", nothing, SESSION);
 export const restorationProgress: typeof C.restorationProgress = lookOp("restoration_progress", nothing);
 export const restorationLog: typeof C.restorationLog = lookOp("restoration_log", nothing, SESSION);

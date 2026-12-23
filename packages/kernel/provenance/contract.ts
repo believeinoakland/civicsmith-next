@@ -73,7 +73,8 @@ export const PROVENANCE_PACKAGE: PackageDeclaration<CorpusScope> = PROVENANCE_PA
 /** What provenance's rows name, for an export: a row of the register, its capture as a captured file; a list of parts,
  *  the captured files its capture's bytes are held in. Its other tables name nothing a check follows: a receipt says
  *  that a giver, what a member wrote of a record made or obtained in person, or a directing act is withheld; the first
- *  two never leave, and the acts leave for administrators only. The composition root registers it with the package that
+ *  two never leave, and the acts leave for administrators only, as do the last numbers given to a receipt and to a
+ *  removal, so that a copy put back gives none of them again. The composition root registers it with the package that
  *  exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
@@ -107,6 +108,10 @@ export type InHandLocator = { readonly locator: "in_hand"; readonly custody: str
 // canon:kky4fa — Locator
 // canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
 export type Locator = AddressLocator | InHandLocator;
+/** In a team's copy put back, where a document was held in hand: that it was, its custody notes having never left the
+ *  copy it was received in, since they may name whoever gave it. */
+// canon:xvmk0h — A source's records are exempt from purge and never leak
+export type InHandNotCarried = { readonly locator: "in_hand"; readonly custody: null };
 
 /** The hop's assertion is cryptographically bound, such as by a signature or a TLS-served response the system
  *  recorded. */
@@ -120,14 +125,19 @@ export type StatedAssertion = "stated";
  *  bytes, the publishing team, the member for a record made in person, for what their own browser fetched or for a
  *  redacted copy they made themselves, or the system for a file cut from a container or a copy it redacted; for
  *  material someone gave it is where that came from: the giver in the member's own words, or, for an unnamed sender,
- *  the id of the knock's receipt, which names no one. The receipt's `source` says which. Built by the system, never
+ *  the id of the knock's receipt, which names no one; and `null` where that never left the copy it was received in
+ *  (`GiverNotCarried`). The receipt's `source` says which. Built by the system, never
  *  accepted from a caller. */
 // canon:8tkvq7 — Hop
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
 // canon:fc2wc8 — Trust through an intermediary is accepted when disclosed, with the grade adjusted
 export type Hop = {
-  readonly who: string;
-  readonly asserts: { readonly sha256: Sha256Hex; readonly locator: Locator; readonly at: Instant | null };
+  readonly who: string | null;
+  readonly asserts: {
+    readonly sha256: Sha256Hex;
+    readonly locator: Locator | InHandNotCarried;
+    readonly at: Instant | null;
+  };
   readonly evidence: string;
   readonly binding: BoundAssertion | StatedAssertion;
 };
@@ -247,6 +257,15 @@ export type OwnBrowser = {
  *  its source. */
 // canon:hpw9ba — The capturing member is never recorded as the source
 export type ReceivedSource = StatedGiver | UnnamedSender | OwnBrowser;
+
+/** In a team's copy put back, where material received before came from: that someone gave it, stated by the member or
+ *  with no name (`was`). Who, no export carries, so it is not known here and never will be. */
+// canon:xvmk0h — A source's records are exempt from purge and never leak
+// canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
+export type GiverNotCarried = {
+  readonly source: "not_carried";
+  readonly was: (StatedGiver | UnnamedSender)["source"];
+};
 
 // ---- what a capturing component observed ----
 
@@ -413,7 +432,9 @@ export type ContentAuthority = Determined | Undetermined;
  *  assigned at capture. `addressCut` says that the address the capture came at was cut back since (`cutReceiptAddress`):
  *  its locators and `retrievedFrom` then state the shorter one, which says where it came from and names no one document.
  *  A file cut from a container has its container's `fetched`, `fetch` and `source`, and a page's
- *  part its page's fetch. A record made in person has neither `fetch` nor `source`, and nor has a redacted copy. Every
+ *  part its page's fetch. A record made in person has neither `fetch` nor `source`, and nor has a redacted copy. In a
+ *  team's copy put back, a receipt recorded before says that its giver, its custody notes and the words of a member's
+ *  attestation were not carried, and all else as it did. Every
  *  item that answers a receipt answers it as the call may see it: what directed its fetch is withheld as
  *  `registerActReader` says. */
 // canon:pspvfz — Provenance
@@ -426,7 +447,7 @@ export type Receipt = {
   readonly route: Observation["route"];
   readonly fetched: boolean;
   readonly fetch: FetchSeen | null;
-  readonly source: ReceivedSource | null;
+  readonly source: ReceivedSource | GiverNotCarried | null;
   readonly hops: readonly Hop[];
   readonly at: Instant;
   readonly by: Actor;
@@ -604,7 +625,8 @@ export const cutReceiptAddress: (
 
 /** No receipt says how the bytes came, though the register homes them; or a receipt holds no hop. */
 export type RouteUnrecorded = "route_unrecorded";
-/** A hop of a receipt names no one who attests it. */
+/** A hop of a receipt names no one who attests it. One whose giver a team's copy put back does not hold
+ *  (`GiverNotCarried`) was attested, since nothing is received with no source stated. */
 export type HopUnattested = "hop_unattested";
 /** A receipt states no content authority with its dated basis; an undetermined one with its basis is stated. */
 export type AuthorityUnstated = "authority_unstated";

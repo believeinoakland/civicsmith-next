@@ -2,7 +2,7 @@
 // in and out, changing a password, the administrator's reset link, and recovery codes. Every secret is answered once
 // and kept only as its digest.
 import type { MemberSecrets, NotASession, PasswordWeak } from "@civicsmith/kernel-authority";
-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
@@ -10,6 +10,7 @@ import type {
   PasswordWrong,
   RecoveryCode,
   ResetExpired,
+  ResetIssued,
   ResetSecret,
   ResetUnknown,
   ResetUsed,
@@ -183,6 +184,18 @@ export function renewSession(cr: Credentials, session: string, member: Actor, is
   });
 }
 
+/** Writes a reset link for the member, once any open one is withdrawn, and answers its secret, this once. */
+export function openLink(cr: Credentials, tx: Transaction, member: Actor, by: Actor): ResetIssued {
+  const link = `csr_${drawHex(cr.randomness, 32)}` as ResetSecret;
+  const lapses = cr.ahead(RESET_DAYS * DAY);
+  exec(
+    tx,
+    sql`INSERT INTO ${RESET_LINKS} (link, digest, member, issued_by, issued_at, lapses_at, state) VALUES
+      (${drawHex(cr.randomness, 8)}, ${digestOf(link)}, ${member}, ${by}, ${cr.now()}, ${lapses}, 'open')`,
+  );
+  return { link, lapses };
+}
+
 type LinkCode = ResetUsed | ResetExpired | ResetWithdrawn | ResetUnknown;
 
 /** The link a presented secret names, in whatever state, or `null`. */
@@ -296,20 +309,12 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
         const stands = stillConfirmed(cr, confirmed.value);
         if (!stands.ok) return stands;
         if (!cr.active(member)) return refuse("member_absent");
-        const now = cr.now();
         exec(
           tx,
-          sql`UPDATE ${RESET_LINKS} SET state = 'withdrawn', closed_by = ${ctx.caller}, closed_at = ${now}
+          sql`UPDATE ${RESET_LINKS} SET state = 'withdrawn', closed_by = ${ctx.caller}, closed_at = ${cr.now()}
             WHERE member = ${member} AND state = 'open'`,
         );
-        const link = `csr_${drawHex(cr.randomness, 32)}` as ResetSecret;
-        const lapses: Instant = cr.ahead(RESET_DAYS * DAY);
-        exec(
-          tx,
-          sql`INSERT INTO ${RESET_LINKS} (link, digest, member, issued_by, issued_at, lapses_at, state) VALUES
-            (${drawHex(cr.randomness, 8)}, ${digestOf(link)}, ${member}, ${ctx.caller}, ${now}, ${lapses}, 'open')`,
-        );
-        return accept({ link, lapses });
+        return accept(openLink(cr, tx, member, ctx.caller));
       });
     }) ??
     // canon:91cyry — Choose a new password

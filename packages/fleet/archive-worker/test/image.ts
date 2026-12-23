@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { setImmediate as turn } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import type { ArchivePart, ArchiveWorker } from "../contract.ts";
 import { archiveWorker } from "../contract.ts";
@@ -78,9 +79,13 @@ export async function startImage(build: string, stalledMs?: number): Promise<Ima
 /** The Worker's way to the image, as the platform's binding to its class is. */
 export const readerOf =
   (image: Image): NonNullable<Deps["reader"]> =>
-  (path, body) =>
+  async (path, body) => {
+    // The cases read archives themselves for seconds on end, in which the image closes a connection kept idle. One turn
+    // of the loop has that heard, and the request goes by a connection that stands.
+    await turn();
     // Node asks for the word when a body is streamed; the Workers runtime does not.
-    fetch(`${image.address}${path}`, { method: "POST", body, duplex: "half" } as unknown as RequestInit);
+    return fetch(`${image.address}${path}`, { method: "POST", body, duplex: "half" } as unknown as RequestInit);
+  };
 
 const sha256 = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 

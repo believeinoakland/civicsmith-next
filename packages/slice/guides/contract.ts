@@ -26,6 +26,7 @@ import type {
   HoldUnknown,
   MeaningScope,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageStore,
   Randomness,
@@ -74,6 +75,7 @@ import { DOCUMENT_KINDS as DOCUMENT_KINDSImpl } from "./src/judge.ts";
 import { CIVICSMITH_GUIDES as CIVICSMITH_GUIDESImpl } from "./src/library.ts";
 import { GUIDE_LIMITS as GUIDE_LIMITSImpl } from "./src/limits.ts";
 import { GUIDES_READINGS as GUIDES_READINGSImpl } from "./src/readings.ts";
+import { guidesRebuild as guidesRebuildImpl } from "./src/rebuild.ts";
 import { startGuides as startGuidesImpl } from "./src/start.ts";
 import { registerRulesCheck as registerRulesCheckImpl } from "./src/state.ts";
 
@@ -331,6 +333,12 @@ export const GUIDES_READINGS: OwnerReadings = GUIDES_READINGSImpl;
 
 /** Guides' handle, through which the composition root fills the slot below. */
 export type Guides = Branded<object, "Guides">;
+
+/** Takes guides' handle, and returns what guides does over its own tables once a team's copy is put back: where each
+ *  guide stands is worked out again from its text and the acts on it. The composition root registers it with the package
+ *  that puts a copy back. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const guidesRebuild: (guides: Guides) => OwnerRebuild = guidesRebuildImpl;
 
 /** Whether the call's caller holds the contribute capability: given by the composition root from `kernel/authority`. */
 // canon:n87k5b — Four capabilities: contribute, publish, create projects, administer

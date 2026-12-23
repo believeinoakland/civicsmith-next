@@ -198,7 +198,12 @@ export function recordReceipt(
   const at = kernel.now();
   const built = buildChain(capture, observed, at, ctx.caller, SYSTEM, parent.value);
   if (built.depth > ARCHIVE_DEPTH) return refuse("container_too_deep");
-  const seq = numbered(own, RECEIPT_COUNT);
+  const seq = numbered(
+    own,
+    RECEIPT_COUNT,
+    sql`SELECT max((SELECT coalesce(max(seq), 0) FROM ${RECEIPTS}),
+      (SELECT coalesce(max(after_receipt), 0) FROM ${DETERMINATIONS})) AS last`,
+  );
   const receipt: HeldReceipt["receipt"] = Object.freeze({
     capture,
     document,

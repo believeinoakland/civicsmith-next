@@ -22,6 +22,7 @@ import type {
   Clock,
   FilesUnavailable,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageStore,
   PublishedScope,
@@ -105,6 +106,7 @@ import {
 } from "./src/paths.ts";
 import { readPulledPage as readPulledPageImpl } from "./src/pulled.ts";
 import { PUBLIC_READ_READINGS as PUBLIC_READ_READINGSImpl } from "./src/readings.ts";
+import { publicReadRebuild as publicReadRebuildImpl } from "./src/rebuild.ts";
 import { startPublicRead as startPublicReadImpl } from "./src/start.ts";
 import { PUBLIC_READ_PACKAGE as PUBLIC_READ_PACKAGEImpl } from "./src/tables.ts";
 
@@ -182,6 +184,13 @@ export type PublicReadStart = {
 
 /** Public-read's handle, held by the edge that serves the public and by the packages above. */
 export type PublicRead = Branded<object, "PublicRead">;
+
+/** Takes the door, and returns what public-read does over its own tables once a team's copy is put back: the slug, the
+ *  owners' keys and the published projects are copied again from the packages that keep them. The openings it had read
+ *  and when the domain may be asked again are made again by its consumers. The composition root registers it with the
+ *  package that puts a copy back. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const publicReadRebuild: (door: PublicRead) => OwnerRebuild = publicReadRebuildImpl;
 
 /** An op, a consumer or a producer of items could not be registered; the detail names the package that refused
  *  (`kernel`) and its code. */

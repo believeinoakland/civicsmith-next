@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { casesObject } from "../../cases.ts";
+import { differing, holding, rebuilt } from "../../copies.ts";
 import bytes from "./part.bin";
 import answer from "./part.wasm";
 
@@ -34,6 +35,27 @@ export const Cases = casesObject(
     },
     "the runtime is workerd": () => {
       assert.equal(navigator.userAgent, "Cloudflare-Workers");
+    },
+    "what a table holds is told apart whatever the order, bytes included, and a rebuild is done to its end": (
+      state,
+    ) => {
+      const { sql } = state.storage;
+      sql.exec("create table corpus__slice_a__t (a, b)");
+      sql.exec("create table store__t (a)");
+      sql.exec("insert into corpus__slice_a__t values (1, x'00ff'), (2, null)");
+      const held = holding(state);
+      assert.deepEqual(held, { corpus__slice_a__t: ['{"a":1,"b":[0,255]}', '{"a":2,"b":null}'] });
+      const table = { scope: "corpus", owner: "@civicsmith/slice-a", table: "t", exportClass: "exported", step: 1 };
+      const rows = { "corpus/slice-a/t": held.corpus__slice_a__t ?? [] };
+      const taken = { tables: [{ ...table, derivedFrom: [] }], rows: {}, markers: {}, floors: [], held: rows };
+      sql.exec("delete from corpus__slice_a__t");
+      sql.exec("insert into corpus__slice_a__t values (2, null), (1, x'00ff')");
+      assert.deepEqual(differing(state, taken), []);
+      sql.exec("update corpus__slice_a__t set b = x'00fe' where a = 1");
+      assert.deepEqual(differing(state, taken), ["corpus/slice-a/t"]);
+      const next = (after: string | null) => (after === "b" ? null : after === null ? "a" : "b");
+      assert.equal(rebuilt({ owner: "a", rebuild: next }), 3);
+      assert.throws(() => rebuilt({ owner: "a", rebuild: () => "a" }), /does not end/);
     },
     "a wasm file imported is the compiled module": () => {
       const { exports } = new WebAssembly.Instance(answer);

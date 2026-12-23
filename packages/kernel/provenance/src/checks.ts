@@ -114,7 +114,7 @@ function unstated(
 ): readonly CaptureUnstated[] | null {
   const receipts = rows(
     kernel,
-    sql`SELECT r.document AS document, r.project AS project, r.restricted_to AS restricted_to, r.hops AS hops, r.authority AS authority, g.name AS giver FROM ${RECEIPTS} AS r LEFT JOIN ${GIVERS} AS g ON g.seq = r.seq WHERE r.capture = ${capture}`,
+    sql`SELECT r.document AS document, r.project AS project, r.restricted_to AS restricted_to, r.hops AS hops, r.authority AS authority, iif(r.source ->> '$.source' IN ('stated', 'unnamed_sender'), coalesce(g.name, r.source ->> '$.source'), NULL) AS giver FROM ${RECEIPTS} AS r LEFT JOIN ${GIVERS} AS g ON g.seq = r.seq WHERE r.capture = ${capture}`,
   );
   const homes = rows(kernel, sql`SELECT document, project, restricted_to FROM ${REGISTER} WHERE capture = ${capture}`);
   const all = [...homes, ...receipts];
@@ -188,7 +188,8 @@ const isMap = (value: unknown): value is Readonly<Record<string, unknown>> =>
 
 const named = (value: unknown): boolean => typeof value === "string" && value.trim() !== "";
 
-// A stored value that cannot be read states nothing. A hop that withholds who attests it is the giver's.
+// A stored value that cannot be read states nothing. A hop that withholds who attests it is the giver's, who stated it
+// though a copy put back does not hold their name.
 function stated(
   hops: unknown,
   authority: unknown,

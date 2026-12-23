@@ -61,11 +61,12 @@ export const Cases = casesObject({
           "program.writing",
           "program.put_back",
           "program.enter_again",
+          "program.may_enter",
         ],
       ],
     );
     const { export: id, made } = JSON.parse(folder.text("manifest.json"));
-    assert.equal(ran.lines[0], `program.taken ${id}|{count}|{code}|{fingerprint}|{ends}|${made}`);
+    assert.equal(ran.lines[0], `program.taken ${id}|{count}|{code}|{fingerprint}|{ends}|${made}|{password}`);
     assert.ok(ran.lines.some((line) => line.startsWith("empty.never_leaves corpus @civicsmith/slice-probe secret")));
     assert.deepEqual(
       [VERSION, BODY].map((of) => rowsOf(w, of)),
@@ -73,6 +74,40 @@ export const Cases = casesObject({
     );
     assert.equal(rowsOf(w, SECRET).length, 0);
     assert.equal((await putBack(w, folder)).status, 0, "put back already, it is so");
+  },
+
+  // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+  "once a copy is put back it is said who may get in first, and the one named is given a one-time password": async (
+    s,
+    env,
+  ) => {
+    const { folder } = await takenIn(s, env, "tool-entry");
+    const w = await world(s, env, "tool-entry-new");
+    const letIn = (member: string, more: string[] = [], civicsmith = w.at("operator")) =>
+      program(
+        ["let-in", member, "--to", "https://harbor.example", "--reason", "She founded the team.", ...more],
+        null,
+        civicsmith,
+        w.own,
+      );
+    assert.deepEqual((await letIn("fay")).keys, ["refused.other"], "nothing was put back yet");
+    const { lines } = await putBack(w, folder);
+    assert.ok(lines.at(-1)?.startsWith("program.may_enter fay|"));
+    for (const [member, code] of [
+      ["ann", "refused.founder_first"],
+      ["mal", "refused.administrator_absent"],
+    ] as const) {
+      const ran = await letIn(member);
+      assert.deepEqual([ran.status, ran.keys], [2, [code]]);
+    }
+    assert.deepEqual(await letIn("fay"), {
+      status: 0,
+      lines: ["program.let_in fay|{count}|{code}|{fingerprint}|2026-12-29T09:30:00Z|{at}|csr_0f"],
+      keys: ["program.let_in"],
+    });
+    assert.deepEqual((await letIn("fay", [], w.at("ann"))).keys, ["refused.class_refused"]);
+    assert.deepEqual((await letIn("fay", ["--fingerprint", "0".repeat(64)])).keys, ["program.usage"]);
+    assert.deepEqual((await program(["let-in", "fay"], null, null, w.own)).keys, ["program.usage"]);
   },
 
   // canon:hv0erp — An export carries its own manifest and is checked on both sides
@@ -149,7 +184,7 @@ export const Cases = casesObject({
       assert.ok(runs < 200, "it never ends");
       w = await world(s, env, "tool-back-broken-new");
       let left = 2;
-      const looks = new Set(["restoration_progress", "read_copy", "copy_files_wanted"]);
+      const looks = new Set(["restoration_progress", "read_copy", "copy_files_wanted", "first_in_choices"]);
       const breaking: Civicsmith = async (op, args) =>
         looks.has(op) || left-- > 0 ? w.at("operator")(op, args) : { ok: false, code: "unreachable" };
       status = (await putBack(w, folder, breaking)).status;

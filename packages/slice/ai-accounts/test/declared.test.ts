@@ -9,10 +9,18 @@ import * as contract from "../contract.ts";
 const { AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS } = contract;
 const { tables } = AI_ACCOUNTS_PACKAGE;
 
-const TRAVEL = ["own_ai", "own_ai_test", "own_ai_test_text", "team_check", "team_check_answer", "team_setting"];
+const TRAVEL = [
+  "own_ai",
+  "own_ai_test",
+  "own_ai_test_text",
+  "project_setting",
+  "team_check",
+  "team_check_answer",
+  "team_setting",
+];
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-test("only the team's own settings, the checks it wrote, its own AIs and their tests travel, to administrators, and each has a reading", () => {
+test("only the team's and its projects' settings, the checks the team wrote, its own AIs and their tests travel, to administrators, and each has a reading", () => {
   const travelling = tables.filter((table) => table.exportClass !== "never");
   assert.deepEqual(travelling.map((table) => String(table.name)).sort(), TRAVEL);
   assert.ok(travelling.every((table) => table.exportClass === "administrators_only"));

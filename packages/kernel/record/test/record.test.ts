@@ -21,6 +21,7 @@ for (const cases of [
   "projector",
   "purged",
   "readings",
+  "rebuilt",
 ]) {
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));
 }

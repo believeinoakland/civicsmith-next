@@ -376,6 +376,7 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
       const open = (): boolean =>
         typeof input.oneTime === "string" &&
         input.oneTime !== "" &&
+        !isFounded(auth) &&
         auth.one(sql`SELECT slot FROM ${CLAIM} WHERE digest = ${digestOf(input.oneTime)} AND spent = 0`) !== null;
       // A wrong one-time password stays counted as the refusal it was counted as before it was judged.
       if (!open()) return refuse("claim_unusable");
@@ -603,6 +604,11 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
   );
 }
 
+/** Whether the team has its founder, who may have come with a copy put back: no claim then makes another. */
+// canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+const isFounded = (auth: Authority): boolean =>
+  auth.one(sql`SELECT 1 AS held FROM ${MEMBERS} WHERE founder = 1 LIMIT 1`) !== null;
+
 // The install act is the composition root's, for whoever installs the copy or holds the hosting account.
 const INSTALLER: Actor = (() => {
   const named = parseActor("installer");
@@ -615,7 +621,7 @@ const INSTALLER: Actor = (() => {
 export function keepClaim(auth: Authority, oneTime: unknown): Outcome<true, "claim_spent" | "claim_secret_empty"> {
   if (typeof oneTime !== "string" || oneTime.trim() === "") return refuse("claim_secret_empty");
   const held = auth.one(sql`SELECT spent FROM ${CLAIM} WHERE slot = 1`);
-  if (held !== null && Number(held.spent) === 1) return refuse("claim_spent");
+  if (isFounded(auth) || (held !== null && Number(held.spent) === 1)) return refuse("claim_spent");
   return auth.write(INSTALLER, (tx) => {
     exec(
       tx,

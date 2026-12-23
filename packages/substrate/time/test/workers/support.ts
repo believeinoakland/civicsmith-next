@@ -78,6 +78,7 @@ import {
   parseStoreName,
   purge,
   registerHoldCheck,
+  type Store,
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
@@ -273,6 +274,7 @@ export type Contexts = Readonly<
 /** Everything a case starts from. */
 export type World = {
   readonly clock: TestClock;
+  readonly store: Store;
   readonly time: Time;
   readonly entities: Entities;
   readonly caller: PackageOps;
@@ -488,6 +490,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     reader,
     traverse,
     scheduler,
+    store,
     findings: { store: findingsStore, hold: findingsHold },
     docs: { store: docsStore, hold: docsHold },
     ctx,
