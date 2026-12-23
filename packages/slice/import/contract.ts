@@ -10,7 +10,13 @@
 // had never been made. So does a flag, to a call that sees no work of the team's citing what it is on (`Flag`).
 
 import type { SshPublicKey } from "@civicsmith/found-signatures";
-import type { Capturing, InformationId } from "@civicsmith/intake-capture";
+import type {
+  Capturing,
+  DemandKindUnlisted,
+  InformationId,
+  KnownDemand,
+  RestingReader,
+} from "@civicsmith/intake-capture";
 import type { AddressCode, Fetching, FetchRefusal } from "@civicsmith/intake-fetch";
 import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
 import type {
@@ -36,7 +42,7 @@ import type {
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { Provenance } from "@civicsmith/kernel-provenance";
-import type { RecordHold } from "@civicsmith/kernel-record";
+import type { RecordHold, TeamReader } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -102,6 +108,78 @@ import type {
   StatementRef,
   Unconfirmed,
 } from "@civicsmith/tool-case-checker";
+import { acceptedFindings as acceptedFindingsImpl, acceptedWork as acceptedWorkImpl } from "./src/acceptances.ts";
+import {
+  acceptImported as acceptImportedImpl,
+  addFile as addFileImpl,
+  applyOwnStatement as applyOwnStatementImpl,
+  bringings as bringingsImpl,
+  checkAgain as checkAgainImpl,
+  clearFlag as clearFlagImpl,
+  completeWith as completeWithImpl,
+  docketSeen as docketSeenImpl,
+  docketWatch as docketWatchImpl,
+  endRerun as endRerunImpl,
+  expungeImported as expungeImportedImpl,
+  fileMaterials as fileMaterialsImpl,
+  finishFiles as finishFilesImpl,
+  flagImported as flagImportedImpl,
+  IMPORT_PACKAGE as IMPORT_PACKAGEImpl,
+  importedCalculations as importedCalculationsImpl,
+  importedCase as importedCaseImpl,
+  importedCases as importedCasesImpl,
+  importedCheck as importedCheckImpl,
+  importedEdition as importedEditionImpl,
+  importedEditions as importedEditionsImpl,
+  importedFindings as importedFindingsImpl,
+  importedGaps as importedGapsImpl,
+  importedMaterials as importedMaterialsImpl,
+  importFromAddress as importFromAddressImpl,
+  importHistory as importHistoryImpl,
+  keepAcceptance as keepAcceptanceImpl,
+  openBringing as openBringingImpl,
+  pairFinding as pairFindingImpl,
+  putPiece as putPieceImpl,
+  readDocketNow as readDocketNowImpl,
+  readRerun as readRerunImpl,
+  reruns as rerunsImpl,
+  startRerun as startRerunImpl,
+  stopBringing as stopBringingImpl,
+  stopWatching as stopWatchingImpl,
+  takeOffStatement as takeOffStatementImpl,
+  takeUpBringing as takeUpBringingImpl,
+  watchDocket as watchDocketImpl,
+  weighImported as weighImportedImpl,
+  withdrawAcceptance as withdrawAcceptanceImpl,
+} from "./src/declare.ts";
+import {
+  armImports as armImportsImpl,
+  importChangesAfter as importChangesAfterImpl,
+  importsExpungedUnderHold as importsExpungedUnderHoldImpl,
+  importsResting as importsRestingImpl,
+  importsStandingBehind as importsStandingBehindImpl,
+  registerProjects as registerProjectsImpl,
+} from "./src/handle.ts";
+import {
+  BRINGING_ID as BRINGING_IDImpl,
+  DOCKET_WATCH_ID as DOCKET_WATCH_IDImpl,
+  IMPORT_ID as IMPORT_IDImpl,
+  IMPORTED_EDITION_ID as IMPORTED_EDITION_IDImpl,
+  RERUN_ID as RERUN_IDImpl,
+} from "./src/ids.ts";
+import {
+  ACCEPTANCE_RAISED as ACCEPTANCE_RAISEDImpl,
+  BRINGING_ENDED as BRINGING_ENDEDImpl,
+  BRINGING_PAUSED as BRINGING_PAUSEDImpl,
+  DOCKET_ENTRY as DOCKET_ENTRYImpl,
+  DOCKET_UNREAD as DOCKET_UNREADImpl,
+  DOCKET_WATCH_PAUSED as DOCKET_WATCH_PAUSEDImpl,
+  IMPORT_ITEMS as IMPORT_ITEMSImpl,
+} from "./src/items.ts";
+import { IMPORT_LIMITS as IMPORT_LIMITSImpl, IMPORT_PAGE_MAX as IMPORT_PAGE_MAXImpl } from "./src/limits.ts";
+import { IMPORT_READINGS as IMPORT_READINGSImpl } from "./src/readings.ts";
+import { importedDocument as importedDocumentImpl } from "./src/reads.ts";
+import { startImport as startImportImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -112,10 +190,10 @@ import type {
  *  and where a docket was read to never are. */
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const IMPORT_PACKAGE: PackageDeclaration<MeaningScope>;
+export const IMPORT_PACKAGE: PackageDeclaration<MeaningScope> = IMPORT_PACKAGEImpl;
 /** What import's rows name, for an export: each file of an imported case, by its digest. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const IMPORT_READINGS: OwnerReadings;
+export const IMPORT_READINGS: OwnerReadings = IMPORT_READINGSImpl;
 
 /** The id kind of an imported case: prefix `IMPT`, opaque and with no slug. It names the read-only project the case is
  *  brought into, which holds every edition of it brought in, side by side. It is no project of `kernel/authority`'s: it
@@ -123,7 +201,7 @@ export declare const IMPORT_READINGS: OwnerReadings;
  *  is. */
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const IMPORT_ID: IdKind<"IMPT">;
+export const IMPORT_ID: IdKind<"IMPT"> = IMPORT_IDImpl;
 /** An imported case's id. */
 export type ImportId = Id<"IMPT">;
 /** The id kind of one edition of an imported case: prefix `IMPE`, opaque. A leg on a finding names it (`LegTarget`,
@@ -133,24 +211,24 @@ export type ImportId = Id<"IMPT">;
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 // canon:aj9ta0 — Every edge's target resolves
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const IMPORTED_EDITION_ID: IdKind<"IMPE">;
+export const IMPORTED_EDITION_ID: IdKind<"IMPE"> = IMPORTED_EDITION_IDImpl;
 /** An imported edition's id. */
 export type ImportedEditionId = Id<"IMPE">;
 /** The id kind of one bringing in: prefix `BRING`, opaque. It is the act that directs the fetches made for it. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
-export declare const BRINGING_ID: IdKind<"BRING">;
+export const BRINGING_ID: IdKind<"BRING"> = BRINGING_IDImpl;
 /** A bringing in's id. */
 export type BringingId = Id<"BRING">;
 /** The id kind of the watch of a publisher's docket: prefix `DWATCH`, opaque. It is the act that directs its reads. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
-export declare const DOCKET_WATCH_ID: IdKind<"DWATCH">;
+export const DOCKET_WATCH_ID: IdKind<"DWATCH"> = DOCKET_WATCH_IDImpl;
 /** A docket watch's id. */
 export type DocketWatchId = Id<"DWATCH">;
 /** The id kind of a project's rerun of another team's case: prefix `RERUN`, opaque, so that no gap tells of a hidden
  *  project's. */
 // canon:qgyxh3 — Rerun
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const RERUN_ID: IdKind<"RERUN">;
+export const RERUN_ID: IdKind<"RERUN"> = RERUN_IDImpl;
 /** A rerun's id. */
 export type RerunId = Id<"RERUN">;
 
@@ -160,7 +238,9 @@ export type Importing = Branded<object, "Importing">;
 /** What import is given at startup: its store handle; the files of imported cases, which no other package is given; its
  *  holds on ops, the record, the scheduler and the catalog of items, bound with `IMPORT_ITEMS`; the handles of fetch,
  *  capture, file safety, provenance, operations, inquiry, bias and the published record; the readers of the contribute
- *  capability, of active members, and of a caller's and a member's place in a project; the clock and the randomness. */
+ *  capability, of active members, and of a caller's and a member's place in a project; the reader of this team's own
+ *  slug, by which a case in its name is known; and of the lawful demands its jurisdiction profiles list; the clock and
+ *  the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ImportStart = {
   readonly store: PackageStore;
@@ -181,6 +261,8 @@ export type ImportStart = {
   readonly activeMember: ActiveMemberReader;
   readonly position: PositionReader;
   readonly joined: JoinedReader;
+  readonly team: TeamReader;
+  readonly demandKnown: KnownDemand;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -219,7 +301,9 @@ export type ImportConsumer =
   /** Checks each edition brought in, pausing and going on where it stood. */
   // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
   | "import-check"
-  /** Files the case's documents and observations with capture, where they are to be filed (`importedMaterials`). */
+  /** Files the case's documents and observations with capture, where they are to be filed (`importedMaterials`); removes
+   *  from here, by capture's feed, those that were expunged there; and removes the files that nothing here names any
+   *  longer. */
   // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
   | "import-file"
   /** Reads the dockets that are watched. It wants no wake while unattended fetching is paused. */
@@ -230,7 +314,7 @@ export type ImportConsumer =
  *  edition is, its expunging notwithstanding, and seen by every member and the assistant, so that a leg on one always
  *  resolves and a cascade starts from it; with
  *  fetch, and with provenance, what a bringing in and a docket watch cover, and that every member may see each; with
- *  inquiry the reader of accepted findings (`acceptedFindings`); with capture the forgetter of a document; registers
+ *  inquiry the reader of accepted findings (`acceptedFindings`); registers
  *  its consumers and its producer of items; provides every op below; and returns the handle, or refuses. A file store
  *  that is not of imported files is a defect and throws. Called once by the composition root, at startup, which then
  *  fills the slot of `registerProjects`.
@@ -244,13 +328,13 @@ export type ImportConsumer =
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
 // canon:97q32s — A member authors every transition that binds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export declare const startImport: (
+export const startImport: (
   start: ImportStart,
 ) => Outcome<
   Importing,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startImportImpl;
 
 // ---- shared by the ops ----
 
@@ -292,7 +376,7 @@ export type PositionMalformed = "position_malformed";
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. A page holds fewer, and at least one, where more would make it too large to answer: another team
  *  decides how long what it wrote is. */
-export declare const IMPORT_PAGE_MAX: 200;
+export const IMPORT_PAGE_MAX: 200 = IMPORT_PAGE_MAXImpl;
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` at the end. */
 export type ImportPage<T> = { readonly items: readonly T[]; readonly next: string | null };
 
@@ -304,13 +388,13 @@ export type ImportPage<T> = { readonly items: readonly T[]; readonly next: strin
  *  upload is (`CAPTURE_LIMITS`), and what a case holds to `CASE_LIMITS`. */
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 // canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
-export declare const IMPORT_LIMITS: {
+export const IMPORT_LIMITS: {
   readonly pieceBytes: 8_388_608;
   readonly files: 1_000;
   readonly heldBytes: 33_554_432;
   readonly textChars: 2_000;
   readonly waitDays: 7;
-};
+} = IMPORT_LIMITSImpl;
 
 /** One edition of an imported case, by the case and its number there. */
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
@@ -504,7 +588,7 @@ export type NoCaseThere = "no_case_there";
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
-export declare const importFromAddress: Op<
+export const importFromAddress: Op<
   {
     readonly address: string;
     readonly edition: number | null;
@@ -520,7 +604,7 @@ export declare const importFromAddress: Op<
   | ImportUnknown
   | FetchRefusal["code"],
   "authored"
->;
+> = importFromAddressImpl;
 
 /** Takes what files are to be given for, and the address of the publisher's public page or `null`, and opens a bringing
  *  in that takes them. With no address, the one the signed case gives as its point of contact is asked for the team's
@@ -529,17 +613,17 @@ export declare const importFromAddress: Op<
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
 // canon:e21jw9 — A case's point of contact is the team's public page, and its status and challenges are the docket's
-export declare const openBringing: Op<
+export const openBringing: Op<
   { readonly what: BringingFor; readonly publisher: string | null },
   Bringing,
   ArgumentsMalformed | NotASession | CapabilityMissing | AddressCode | EditionRefused,
   "authored"
->;
+> = openBringingImpl;
 
 /** Takes a bringing in of the caller's own, a file's name and its size, and gives the file its place. A file is an
  *  archive of the case, or any one document of it, known by its bytes whatever it is called. */
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
-export declare const addFile: Op<
+export const addFile: Op<
   { readonly bringing: string; readonly name: string | null; readonly bytes: number },
   FileGiven,
   | ArgumentsMalformed
@@ -551,12 +635,12 @@ export declare const addFile: Op<
   | FilesOverLimit
   | FilesUnavailable,
   "authored"
->;
+> = addFileImpl;
 /** The piece is not the next one, or not of its size. */
 export type PieceMalformed = "piece_malformed";
 /** Takes a bringing in of the caller's own, a file's place, a piece's place from 0 and its bytes, and keeps the piece.
  *  The piece last kept may be given again, and changes nothing. */
-export declare const putPiece: Op<
+export const putPiece: Op<
   { readonly bringing: string; readonly file: number; readonly index: number; readonly bytes: Uint8Array },
   FileGiven,
   | ArgumentsMalformed
@@ -567,18 +651,18 @@ export declare const putPiece: Op<
   | PieceMalformed
   | FilesUnavailable,
   "authored"
->;
+> = putPieceImpl;
 /** A file is not whole. */
 export type FilesIncomplete = "files_incomplete";
 /** Takes a bringing in of the caller's own whose files have all come, and goes on with it, answering it. An archive
  *  that is missing does not stop it: the edition is held with what came, and says what it lacks. */
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
-export declare const finishFiles: Op<
+export const finishFiles: Op<
   { readonly bringing: string },
   Bringing,
   ArgumentsMalformed | NotASession | CapabilityMissing | BringingUnknown | BringingStanding | FilesIncomplete,
   "authored"
->;
+> = finishFilesImpl;
 
 /** No released document of that id is held that the whole team may see, or its bytes are none the edition lacks or
  *  holds altered. The cases answer alike, so that nothing is told of a document limited to a project. */
@@ -590,37 +674,37 @@ export type DocumentNotWanted = "document_not_wanted";
  *  the finding. The edition is checked again. Rung: reversible. */
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
-export declare const completeWith: Op<
+export const completeWith: Op<
   { readonly at: ImportedAsked; readonly document: string },
   Bringing,
   ArgumentsMalformed | NotASession | CapabilityMissing | EditionRefused | DocumentNotWanted | FilesUnavailable,
   "authored"
->;
+> = completeWithImpl;
 
 /** Takes a position (or `null`) and a limit, and answers the bringings in, newest first, everybody's. Those done,
  *  stopped or failed are left out once thirty days have passed. */
-export declare const bringings: Op<
+export const bringings: Op<
   { readonly after: string | null; readonly limit: number },
   ImportPage<Bringing>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = bringingsImpl;
 /** Takes a bringing in from an address that failed or waits, and tries it again now as this member's own act: whoever
  *  takes it up is from then on the member it is done for. What had come is kept while it waits. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export declare const takeUpBringing: Op<
+export const takeUpBringing: Op<
   { readonly bringing: string },
   Bringing,
   ArgumentsMalformed | NotASession | CapabilityMissing | BringingUnknown | BringingStanding,
   "authored"
->;
+> = takeUpBringingImpl;
 /** Takes a bringing in under way and stops it, dropping what it had brought. An edition held already stays. */
-export declare const stopBringing: Op<
+export const stopBringing: Op<
   { readonly bringing: string },
   { readonly stopped: true },
   ArgumentsMalformed | NotASession | CapabilityMissing | BringingUnknown | BringingStanding,
   "authored"
->;
+> = stopBringingImpl;
 
 /** Takes an edition, and the address of the publisher's public page or `null` for the one asked before, and has it
  *  checked again from what is held: with the publisher's keys as that page lists them now, and by the checker this copy
@@ -628,12 +712,12 @@ export declare const stopBringing: Op<
  *  new check ends. */
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
-export declare const checkAgain: Op<
+export const checkAgain: Op<
   { readonly at: ImportedAsked; readonly publisher: string | null },
   { readonly at: ImportedRef },
   ArgumentsMalformed | NotASession | CapabilityMissing | EditionRefused | NotYetChecked | AddressCode,
   "authored"
->;
+> = checkAgainImpl;
 
 // ---- what is held ----
 
@@ -752,29 +836,25 @@ export type ImportedCase = {
 /** Takes a position (or `null`) and a limit, and answers the imported cases, the one with the latest edition brought in
  *  first. */
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
-export declare const importedCases: Op<
+export const importedCases: Op<
   { readonly after: string | null; readonly limit: number },
   ImportPage<ImportedCase>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = importedCasesImpl;
 
 /** Takes an imported case and answers it. */
-export declare const importedCase: Op<
-  { readonly imported: string },
-  ImportedCase,
-  ArgumentsMalformed | ImportUnknown,
-  "look"
->;
+export const importedCase: Op<{ readonly imported: string }, ImportedCase, ArgumentsMalformed | ImportUnknown, "look"> =
+  importedCaseImpl;
 
 /** Takes an imported case, a position (or `null`) and a limit, and answers its editions held, newest first. */
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
-export declare const importedEditions: Op<
+export const importedEditions: Op<
   { readonly imported: string; readonly after: string | null; readonly limit: number },
   ImportPage<EditionListed>,
   ArgumentsMalformed | ImportUnknown | PositionMalformed,
   "look"
->;
+> = importedEditionsImpl;
 
 /** Why a file the case lists is not here. None says anything against the case. */
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
@@ -841,22 +921,22 @@ export type EditionShown = EditionListed & {
 /** Takes an edition, or a case with `null` for its newest edition held, and answers it. */
 // canon:renb8p — Recreating is not endorsing
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
-export declare const importedEdition: Op<
+export const importedEdition: Op<
   { readonly imported: string; readonly edition: number | null },
   EditionShown,
   ArgumentsMalformed | EditionRefused,
   "look"
->;
+> = importedEditionImpl;
 
 /** Takes an edition, one of the check's lists, a position (or `null`) and a limit, and answers that list in the
  *  checker's order. */
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
-export declare const importedCheck: Op<
+export const importedCheck: Op<
   { readonly at: ImportedAsked; readonly list: CheckList; readonly after: string | null; readonly limit: number },
   ImportPage<CheckItem>,
   ArgumentsMalformed | EditionRefused | NotYetChecked | PositionMalformed,
   "look"
->;
+> = importedCheckImpl;
 
 /** What the check does not show of a finding that a member who accepts it must state, though it recreated. */
 // canon:ba6par — The partner team
@@ -869,7 +949,7 @@ export type Caveat =
   | Extract<Unconfirmed, { readonly code: "key_revoked" | "edition_not_checked" }>
   /** That the finding stands on its own: a leg of it or beneath it, by the document's key, rests on an edition this
    *  team published, so a question of ours resting on it may come to rest on itself. */
-  // canon:sbcvxz — No canonical source of truth
+  // canon:a51ta6 — Each team keeps its own accepted body of work
   // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
   | {
       readonly code: "rests_on_ours";
@@ -932,17 +1012,17 @@ export type ImportedFinding = {
 /** Takes an edition, a position (or `null`) and a limit, and answers its findings and those they rest on, in the case's
  *  order. */
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
-export declare const importedFindings: Op<
+export const importedFindings: Op<
   { readonly at: ImportedAsked; readonly after: string | null; readonly limit: number },
   ImportPage<ImportedFinding>,
   ArgumentsMalformed | EditionRefused | PositionMalformed,
   "look"
->;
+> = importedFindingsImpl;
 
 /** Takes an edition, one of its findings or `null` for any, a position (or `null`) and a limit, and answers the gaps an
  *  acceptance must state. */
 // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
-export declare const importedGaps: Op<
+export const importedGaps: Op<
   {
     readonly at: ImportedAsked;
     readonly finding: FindingAsked | null;
@@ -952,7 +1032,7 @@ export declare const importedGaps: Op<
   ImportPage<Gap>,
   ArgumentsMalformed | EditionRefused | NotYetChecked | ImportedFindingUnknown | PositionMalformed,
   "look"
->;
+> = importedGapsImpl;
 
 /** A calculation of the case: what the source states of it, said to be the source's, and what came of making it again
  *  here, `null` until it is checked. No money fact, calculation or other record of this team's is made from it. */
@@ -961,12 +1041,12 @@ export declare const importedGaps: Op<
 export type ImportedCalculation = { readonly states: AsData<CaseCalculation>; readonly check: CalculationCheck | null };
 /** Takes an edition, a position (or `null`) and a limit, and answers its calculations in the case's order. */
 // canon:bkm3w8 — Civicsmith recreates each finding and calculation from the case file
-export declare const importedCalculations: Op<
+export const importedCalculations: Op<
   { readonly at: ImportedAsked; readonly after: string | null; readonly limit: number },
   ImportPage<ImportedCalculation>,
   ArgumentsMalformed | EditionRefused | PositionMalformed,
   "look"
->;
+> = importedCalculationsImpl;
 
 /** A document or observation the case rests on: its fingerprint; its title; and where this team holds it: `filed`, the
  *  document capture keeps it as; `waits` to be filed; `held_back`, since nothing filed it yet and the edition is not
@@ -988,12 +1068,12 @@ export type ImportedMaterial = {
  *  imported case, open to the whole team, with the letter its publishers gave it, B at most, and C where they gave
  *  none. Those of any other edition are filed by a member's act alone (`fileMaterials`). */
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
-export declare const importedMaterials: Op<
+export const importedMaterials: Op<
   { readonly at: ImportedAsked; readonly after: string | null; readonly limit: number },
   ImportPage<ImportedMaterial>,
   ArgumentsMalformed | EditionRefused | PositionMalformed,
   "look"
->;
+> = importedMaterialsImpl;
 
 /** The edition's documents are filed, or being filed, already. */
 export type FiledAlready = "filed_already";
@@ -1001,12 +1081,12 @@ export type FiledAlready = "filed_already";
  *  same. Each says in its provenance that whose the edition is was not shown. Rung: reasoned. */
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
 // canon:bdshj6 — A package from another team proves integrity, not authorship
-export declare const fileMaterials: Op<
+export const fileMaterials: Op<
   { readonly at: ImportedAsked; readonly reason: string },
   { readonly at: ImportedRef },
   ArgumentsMalformed | NotASession | CapabilityMissing | EditionRefused | NotYetChecked | FiledAlready | TextMalformed,
   "authored"
->;
+> = fileMaterialsImpl;
 
 /** What is held of an edition can't be read: its signed text is gone from the file store. */
 export type TextLost = "text_lost";
@@ -1014,7 +1094,7 @@ export type TextLost = "text_lost";
  *  draws the case from the facts by the format's own page and never from bytes another team wrote. */
 // canon:hps4gm — No case file is "import-only": it always carries the complete edition
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
-export declare const importedDocument: (
+export const importedDocument: (
   importing: Importing,
   ctx: CallContext,
   at: ImportedRef,
@@ -1023,7 +1103,7 @@ export declare const importedDocument: (
     { readonly document: CaseDocument; readonly manifest: Manifest },
     EditionRefused | TextLost | FilesUnavailable
   >
->;
+> = importedDocumentImpl;
 
 // ---- against this team's own bar, and under another lens ----
 
@@ -1101,12 +1181,12 @@ export type OwnLensUnreadable = "own_lens_unreadable";
 // canon:jkcfra — How regrade and rerun work
 // canon:jx2en8 — Regrade
 // canon:p8cfbw — A team receiving another's work reruns it under its own lens
-export declare const weighImported: Op<
+export const weighImported: Op<
   { readonly at: ImportedAsked; readonly lens: Lens["is"]; readonly under: Under },
   Weighed,
   ArgumentsMalformed | EditionRefused | PositionCode | OwnLensUnreadable | TextLost | FilesUnavailable,
   "look"
->;
+> = weighImportedImpl;
 
 /** The statement is not in force on this side, or not one the case prints that this side holds too. */
 export type StatementNotHeld = "statement_not_held";
@@ -1119,7 +1199,7 @@ export type LegNotThere = "leg_not_there";
 // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
 // canon:y1wem8 — An importing team applies its own lens to an imported case
 // canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
-export declare const applyOwnStatement: Op<
+export const applyOwnStatement: Op<
   {
     readonly at: ImportedAsked;
     readonly under: Under;
@@ -1141,7 +1221,7 @@ export declare const applyOwnStatement: Op<
   | OwnLensUnreadable
   | TextMalformed,
   "authored"
->;
+> = applyOwnStatementImpl;
 
 /** No application in force has the id, or it is of a project the call may not see; the two answer alike. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -1149,12 +1229,12 @@ export type ApplicationUnknown = "application_unknown";
 /** Takes an application and a reason, and takes it off, whether or not its statement is still in force. Whoever might
  *  apply it may. Rung: reasoned. */
 // canon:y1wem8 — An importing team applies its own lens to an imported case
-export declare const takeOffStatement: Op<
+export const takeOffStatement: Op<
   { readonly application: string; readonly reason: string },
   { readonly application: ApplicationId },
   ArgumentsMalformed | NotASession | CapabilityMissing | PositionCode | ApplicationUnknown | TextMalformed,
   "authored"
->;
+> = takeOffStatementImpl;
 
 // ---- accepting ----
 
@@ -1247,7 +1327,7 @@ export type AcceptanceGiven = {
 // canon:qc8z3p — Accept or reject another team's work into our body of work
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 // canon:ba6par — The partner team
-export declare const acceptImported: Op<
+export const acceptImported: Op<
   {
     readonly at: ImportedAsked;
     readonly seen: string;
@@ -1271,7 +1351,7 @@ export declare const acceptImported: Op<
   | NothingAccepted
   | TextMalformed,
   "authored"
->;
+> = acceptImportedImpl;
 
 /** No acceptance of the finding is in force or suspended; the items name each. */
 export type NotAccepted = "not_accepted";
@@ -1282,7 +1362,7 @@ export type NotAccepted = "not_accepted";
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:czthvc — Another team's case
-export declare const withdrawAcceptance: Op<
+export const withdrawAcceptance: Op<
   { readonly at: ImportedAsked; readonly findings: "all" | readonly FindingAsked[]; readonly reason: string },
   { readonly withdrawn: readonly ImportedFindingRef[] },
   | ArgumentsMalformed
@@ -1293,7 +1373,7 @@ export declare const withdrawAcceptance: Op<
   | NotAccepted
   | TextMalformed,
   "authored"
->;
+> = withdrawAcceptanceImpl;
 
 /** Nothing stands raised on an acceptance of the edition, and no gap of one is unstated. */
 export type NothingRaised = "nothing_raised";
@@ -1302,7 +1382,7 @@ export type NothingRaised = "nothing_raised";
  *  reasoned. */
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
 // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
-export declare const keepAcceptance: Op<
+export const keepAcceptance: Op<
   {
     readonly at: ImportedAsked;
     readonly seen: string;
@@ -1319,7 +1399,7 @@ export declare const keepAcceptance: Op<
   | GapsUnstated
   | TextMalformed,
   "authored"
->;
+> = keepAcceptanceImpl;
 
 // ---- flagging an issue ----
 
@@ -1353,23 +1433,23 @@ export type Flag = {
 // canon:ba6par — The partner team
 // canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
 // canon:czthvc — Another team's case
-export declare const flagImported: Op<
+export const flagImported: Op<
   { readonly at: ImportedAsked; readonly finding: FindingAsked | null; readonly issue: string },
   Flag,
   ArgumentsMalformed | NotASession | CapabilityMissing | EditionRefused | ImportedFindingUnknown | TextMalformed,
   "authored"
->;
+> = flagImportedImpl;
 /** No open flag that the call may see has the id. */
 export type FlagNotOpen = "flag_not_open";
 /** Takes an open flag and a reason, and clears it. Any contributing member who sees it may, and it stays in the history.
  *  Rung: reasoned. */
 // canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
-export declare const clearFlag: Op<
+export const clearFlag: Op<
   { readonly flag: string; readonly reason: string },
   Flag,
   ArgumentsMalformed | NotASession | CapabilityMissing | FlagNotOpen | TextMalformed,
   "authored"
->;
+> = clearFlagImpl;
 
 /** One thing done to an imported case or found of it, for its history. No act of a project's is among them, and so none
  *  about an applied statement, its reason's expunging included: that is said where the statement is (`Weighed`). */
@@ -1396,12 +1476,12 @@ export type ImportAct = { readonly at: Instant; readonly by: Actor | null; reado
  *  A flag raised, cleared or expunged that the call may not see is left out, and nothing says so. */
 // canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
 // canon:a51ta6 — Each team keeps its own accepted body of work
-export declare const importHistory: Op<
+export const importHistory: Op<
   { readonly imported: string; readonly after: string | null; readonly limit: number },
   ImportPage<ImportAct>,
   ArgumentsMalformed | ImportUnknown | PositionMalformed,
   "look"
->;
+> = importHistoryImpl;
 
 // ---- watching the publisher's docket ----
 
@@ -1566,50 +1646,50 @@ export type PublisherUnknown = "publisher_unknown";
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 // canon:sar4ax — The member watches the publisher's docket; a new edition or a withdrawal reaches everything that relies on it
 // canon:7wqekr — Watch the publisher's docket for new editions and corrections
-export declare const watchDocket: Op<
+export const watchDocket: Op<
   { readonly imported: string; readonly publisher: string | null },
   DocketWatch,
   ArgumentsMalformed | NotASession | CapabilityMissing | ImportUnknown | AddressCode | PublisherUnknown,
   "authored"
->;
+> = watchDocketImpl;
 /** The caller set no watch of the case, and it is watched by others or by nobody. */
 export type NotWatching = "not_watching";
 /** Takes an imported case and ends the caller's own watch of it, whatever they may do otherwise; the docket is read no
  *  longer once nobody watches. What was read stays. */
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
-export declare const stopWatching: Op<
+export const stopWatching: Op<
   { readonly imported: string },
   { readonly watch: DocketWatch | null },
   ArgumentsMalformed | NotASession | ImportUnknown | NotWatching,
   "authored"
->;
+> = stopWatchingImpl;
 /** Takes an imported case, watched or not, and reads its publisher's docket now, as this member's own act, answering
  *  what came of it. A docket never watched is asked at the address the case came from, or its signed text gives. */
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
-export declare const readDocketNow: Op<
+export const readDocketNow: Op<
   { readonly imported: string },
   DocketRead,
   ArgumentsMalformed | NotASession | CapabilityMissing | ImportUnknown | PublisherUnknown,
   "authored"
->;
+> = readDocketNowImpl;
 /** Takes an imported case and answers its watch, or `null` where nobody watches it. */
-export declare const docketWatch: Op<
+export const docketWatch: Op<
   { readonly imported: string },
   { readonly watch: DocketWatch | null },
   ArgumentsMalformed | ImportUnknown,
   "look"
->;
+> = docketWatchImpl;
 /** Takes an imported case, a position (or `null`) and a limit, and answers every entry of its publisher's docket read
  *  here, oldest first, with the last reading, so that none listed is never read as none there. */
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
-export declare const docketSeen: Op<
+export const docketSeen: Op<
   { readonly imported: string; readonly after: string | null; readonly limit: number },
   ImportPage<EntrySeen> & { readonly last: DocketRead | null },
   ArgumentsMalformed | ImportUnknown | PositionMalformed,
   "look"
->;
+> = docketSeenImpl;
 
 // ---- redoing the work under one's own lens ----
 
@@ -1642,19 +1722,19 @@ export type RerunEnded = "rerun_ended";
 // canon:qgyxh3 — Rerun
 // canon:jkcfra — How regrade and rerun work
 // canon:czthvc — Another team's case
-export declare const startRerun: Op<
+export const startRerun: Op<
   { readonly project: string; readonly at: ImportedAsked },
   Rerun,
   ArgumentsMalformed | NotASession | CapabilityMissing | PositionCode | EditionRefused | RerunDeclared,
   "authored"
->;
+> = startRerunImpl;
 /** Takes a rerun and ends it: it can still be read, and nothing more is paired. An owner of the project does it. */
-export declare const endRerun: Op<
+export const endRerun: Op<
   { readonly rerun: string },
   Rerun,
   ArgumentsMalformed | NotASession | CapabilityMissing | PositionCode | RerunUnknown | RerunEnded,
   "authored"
->;
+> = endRerunImpl;
 
 /** The question is not one the project draws on, or the call may not see it. */
 export type QuestionNotDrawn = "question_not_drawn";
@@ -1664,7 +1744,7 @@ export type QuestionNotDrawn = "question_not_drawn";
  *  strength. */
 // canon:jkcfra — How regrade and rerun work
 // canon:hdsv5x — Regrade a case under another lens, or rerun another team's work
-export declare const pairFinding: Op<
+export const pairFinding: Op<
   { readonly rerun: string; readonly finding: FindingAsked; readonly question: string; readonly paired: boolean },
   { readonly rerun: RerunId },
   | ArgumentsMalformed
@@ -1676,7 +1756,7 @@ export declare const pairFinding: Op<
   | ImportedFindingUnknown
   | QuestionNotDrawn,
   "authored"
->;
+> = pairFindingImpl;
 
 /** How the statements of the two lenses differ, matched by kind, subject and text: those only the source printed; those
  *  only the project has in force; and those both hold; or that the project's lens can't be computed now. */
@@ -1730,7 +1810,7 @@ export type RerunFinding = {
 // canon:jkcfra — How regrade and rerun work
 // canon:hdsv5x — Regrade a case under another lens, or rerun another team's work
 // canon:9bwc6m — Every regrade report states its honest limit
-export declare const readRerun: Op<
+export const readRerun: Op<
   { readonly rerun: string; readonly after: string | null; readonly limit: number },
   ImportPage<RerunFinding> & {
     readonly rerun: Rerun;
@@ -1739,13 +1819,13 @@ export declare const readRerun: Op<
   },
   ArgumentsMalformed | RerunUnknown | EditionExpunged | PositionMalformed | TextLost | FilesUnavailable,
   "look"
->;
+> = readRerunImpl;
 
 /** Takes a project, or `null` for every one, an edition, or `null` for any, a position (or `null`) and a limit, and
  *  answers the reruns of projects the call sees in full. It says nothing of any other. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:m3nb22 — A count is a disclosure
-export declare const reruns: Op<
+export const reruns: Op<
   {
     readonly project: string | null;
     readonly of: ImportedAsked | null;
@@ -1755,16 +1835,18 @@ export declare const reruns: Op<
   ImportPage<Rerun>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = rerunsImpl;
 
 // ---- removing what may not be held ----
 
 /** What of an imported case is expunged: an edition, whole; what a member wrote here: an acceptance's words, a flag's
  *  issue and the reason it was cleared with, or the reason of an applied statement, by its id; or what its publisher
  *  said beside its editions: an entry of its docket, by number, with every move drawn from it, or what its page says of
- *  itself. One document of the case is expunged where it is filed (`intake/capture`), and its file and its text are
- *  gone from here in the same commit: the edition then lacks it, which its next check says, and an acceptance given
- *  before stands, that gap being raised on it. One not filed goes with its edition. */
+ *  itself. One document of the case is expunged where it is filed (`intake/capture`): from then on it is answered here as
+ *  removed, and its file and its text are gone from here a moment after, by a consumer, since no commit spans that
+ *  package's scope and this one's; where it was confidential and a litigation hold was placed in between, they wait for
+ *  its release. The edition then lacks it and is checked again, which says so, and an acceptance given before stands,
+ *  that gap being raised on it. One not filed goes with its edition. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export type ExpungedPlace =
@@ -1795,7 +1877,7 @@ export type NothingThere = "nothing_there";
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:tnxf4b — The removal of cited material is never silent
-export declare const expungeImported: Op<
+export const expungeImported: Op<
   {
     readonly at: { readonly imported: string; readonly edition: number | null };
     readonly what: ExpungedPlace;
@@ -1809,11 +1891,12 @@ export declare const expungeImported: Op<
   | EditionRefused
   | NothingThere
   | GroundIncomplete
+  | DemandKindUnlisted
   | HoldInPlace
   | HoldUnknown
   | TextMalformed,
   "authored"
->;
+> = expungeImportedImpl;
 
 /** A position in one of the feeds below. Positions only increase. */
 export type ImportFeedPosition = Branded<number, "ImportFeedPosition">;
@@ -1821,7 +1904,7 @@ export type ImportFeedPosition = Branded<number, "ImportFeedPosition">;
  *  while a litigation hold covered the case, or could not be asked, in order, for the package that keeps the holds.
  *  Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const importsExpungedUnderHold: (
+export const importsExpungedUnderHold: (
   importing: Importing,
   after: ImportFeedPosition | null,
   limit: number,
@@ -1835,7 +1918,7 @@ export declare const importsExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: ImportFeedPosition | null;
-};
+} = importsExpungedUnderHoldImpl;
 
 // ---- the slot a higher package fills ----
 
@@ -1859,10 +1942,8 @@ export type ProjectsRegistered = "projects_registered";
 /** Takes the handle and the reader `slice/projects` offers, and registers it; there is one. Until it is, every bar of
  *  this team's is undetermined, and no question can be paired. */
 // canon:962bct — An imported finding is shown against the importing team's own bar
-export declare const registerProjects: (
-  importing: Importing,
-  reader: ProjectsReader,
-) => Outcome<true, ProjectsRegistered>;
+export const registerProjects: (importing: Importing, reader: ProjectsReader) => Outcome<true, ProjectsRegistered> =
+  registerProjectsImpl;
 
 // ---- for the packages below and above ----
 
@@ -1874,7 +1955,7 @@ export declare const registerProjects: (
 // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
 // canon:fbgt6k — An accepted finding becomes read-only evidence marked as another team's, never stronger than the edition it came from
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
-export declare const acceptedFindings: (importing: Importing) => AcceptedFindingReader;
+export const acceptedFindings: (importing: Importing) => AcceptedFindingReader = acceptedFindingsImpl;
 
 /** What a case of this team's states of another team's finding it rests on, but for two things its preparer adds: how
  *  the member who accepted appears, by the level they chose, and what is missing in the case's own words. `missing` is
@@ -1890,7 +1971,10 @@ export declare const acceptedFindings: (importing: Importing) => AcceptedFinding
 // canon:fbgt6k — An accepted finding becomes read-only evidence marked as another team's, never stronger than the edition it came from
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 // canon:ba6par — The partner team
-export type AcceptedWorkFacts = Omit<AcceptedWork, "accepted" | "missing" | "openIssues"> & {
+export type AcceptedWorkFacts = Omit<
+  AcceptedWork,
+  "shownTheirs" | "accepted" | "missing" | "unconfirmed" | "openIssues"
+> & {
   readonly shown: PublisherShown;
   readonly missing: readonly { readonly is: Exclude<Gap["is"], Caveat>; readonly says: Words | null }[];
   readonly caveats: readonly { readonly is: Caveat; readonly says: Words | null }[];
@@ -1905,15 +1989,16 @@ export type AcceptedWorkFacts = Omit<AcceptedWork, "accepted" | "missing" | "ope
   readonly says: PublisherSays | null;
 };
 /** Takes the handle, the call's context and what a leg names, and returns what a case or an action resting on it says
- *  of it; or refuses where no acceptance of it is in force. For the packages that prepare cases, determine and act. */
+ *  of it; or refuses where no acceptance of it is in force. It waits, since who sees a flag turns on what the call may see
+ *  of `slice/inquiry`'s questions. For the packages that prepare cases, determine and act. */
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
 // canon:zx7qjw — A determination rests on published, held or accepted findings
-export declare const acceptedWork: (
+export const acceptedWork: (
   importing: Importing,
   ctx: CallContext,
   of: ImportedFindingRef,
-) => Outcome<AcceptedWorkFacts, NotAccepted>;
+) => Promise<Outcome<AcceptedWorkFacts, NotAccepted>> = acceptedWorkImpl;
 
 /** One thing that happened to an imported edition that work resting on it must hear of: its publisher moved, or took
  *  back a new edition it had announced, the move being told again with the entry that did; what a finding came to, what
@@ -1961,20 +2046,26 @@ export type ImportChange = {
 // canon:aef3q8 — What sets off a cascade
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const importChangesAfter: (
+export const importChangesAfter: (
   importing: Importing,
   after: ImportFeedPosition | null,
   limit: number,
-) => { readonly items: readonly ImportChange[]; readonly next: ImportFeedPosition | null };
+) => { readonly items: readonly ImportChange[]; readonly next: ImportFeedPosition | null } = importChangesAfterImpl;
 
 /** Takes the handle, and returns the reader `kernel/authority` asks what would pause if a member left: the watches that
  *  nobody else set, and what they are bringing in. The root joins it with those of the other packages. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export declare const importsStandingBehind: (importing: Importing) => PauseReader;
+export const importsStandingBehind: (importing: Importing) => PauseReader = importsStandingBehindImpl;
+
+/** Takes the handle, and returns the reader `intake/capture` asks what rests on documents about to be limited to some
+ *  projects (`registerRestingReader`): the imported editions that have one of them among what their case rests on, which
+ *  every member sees. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const importsResting: (importing: Importing) => RestingReader = importsRestingImpl;
 
 /** Takes the handle, and wakes the alarm for what is due here, answering when. The edge calls it after an act that
  *  began or went on with a bringing in, so that it starts at once. */
-export declare const armImports: (importing: Importing) => Promise<Instant | null>;
+export const armImports: (importing: Importing) => Promise<Instant | null> = armImportsImpl;
 
 // ---- what members are told ----
 
@@ -2036,18 +2127,18 @@ export type DocketUnreadCode =
 
 /** A case a member asked for is in and checked, or could not be brought in: a Noticed item told to that member alone.
  *  It offers `importedEdition`, or `takeUpBringing`. */
-export declare const BRINGING_ENDED: ItemKind<BringingEndedCode>;
+export const BRINGING_ENDED: ItemKind<BringingEndedCode> = BRINGING_ENDEDImpl;
 /** The member a bringing in is done for has left: a To-do for nobody yet. It leaves by `takeUpBringing` or
  *  `stopBringing`, or by itself once they are back or it has ended. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-export declare const BRINGING_PAUSED: ItemKind<BringingPausedCode>;
+export const BRINGING_PAUSED: ItemKind<BringingPausedCode> = BRINGING_PAUSEDImpl;
 /** An entry came on a watched docket: a Noticed item told to the members who set the watch, and to nobody else, once
  *  for each entry of whatever kind that came since it was set. Those its first reading found there are told in one item
  *  together, whatever their number. It says what the publisher states, as theirs. */
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 // canon:3f6drk — A docket entry never makes anything evidence
-export declare const DOCKET_ENTRY: ItemKind<DocketEntryCode>;
+export const DOCKET_ENTRY: ItemKind<DocketEntryCode> = DOCKET_ENTRYImpl;
 /** What was accepted moved: a To-do for each edition with an acceptance standing on which something is raised,
  *  addressed to the members who accepted, and to nobody yet once they have left. It says how many of the team's
  *  questions that the reader may see rest on it. It leaves by `keepAcceptance` or `withdrawAcceptance`; by itself once
@@ -2057,24 +2148,24 @@ export declare const DOCKET_ENTRY: ItemKind<DocketEntryCode>;
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-export declare const ACCEPTANCE_RAISED: ItemKind<AcceptanceRaisedCode>;
+export const ACCEPTANCE_RAISED: ItemKind<AcceptanceRaisedCode> = ACCEPTANCE_RAISEDImpl;
 /** Every member who set a watch has left: a To-do for nobody yet. It leaves by `watchDocket`, or by itself once one of
  *  them is back. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export declare const DOCKET_WATCH_PAUSED: ItemKind<WatchPausedCode>;
+export const DOCKET_WATCH_PAUSED: ItemKind<WatchPausedCode> = DOCKET_WATCH_PAUSEDImpl;
 /** A watched docket could not be read for more than two days together: a Status item told to the members who set the
  *  watch. It offers `readDocketNow` and `watchDocket`, by which the address is changed. None is raised while fetching
  *  is paused. */
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-export declare const DOCKET_UNREAD: ItemKind<DocketUnreadCode>;
+export const DOCKET_UNREAD: ItemKind<DocketUnreadCode> = DOCKET_UNREADImpl;
 
 /** The kinds of item import puts before members, for the composition root to bind to the catalog. */
-export declare const IMPORT_ITEMS: readonly [
+export const IMPORT_ITEMS: readonly [
   typeof BRINGING_ENDED,
   typeof BRINGING_PAUSED,
   typeof DOCKET_ENTRY,
   typeof ACCEPTANCE_RAISED,
   typeof DOCKET_WATCH_PAUSED,
   typeof DOCKET_UNREAD,
-];
+] = IMPORT_ITEMSImpl;

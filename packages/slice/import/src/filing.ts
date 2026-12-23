@@ -1,0 +1,265 @@
+// The consumer that files a case's documents with capture, one after another, as they came in that case; that removes
+// from here what was expunged there; and that removes the files nothing names any longer.
+import { admitImported, type CaptureFeedPosition, documentsGone } from "@civicsmith/intake-capture";
+import { type Instant, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import type { ImportedEdition } from "@civicsmith/kernel-provenance";
+import { arm } from "@civicsmith/kernel-scheduler";
+import { type Actor, askHold, type ExpungeGround, expunge, type Row, sql } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import {
+  type Edition,
+  editionAsked,
+  editionOf,
+  editionRead,
+  importedOf,
+  isChecking,
+  refOf,
+  shownOf,
+} from "./editions.ts";
+import { dropDue, dropOne, FilesDown, mayDrop, storedFile, streamed } from "./files.ts";
+import { doneOn } from "./flags.ts";
+import { drawn } from "./ids.ts";
+import { queueCheck } from "./keeping.ts";
+import { DAY_MS, RETRY_MS, RUN_MS, RUN_PIECES } from "./limits.ts";
+import { type Answer, accept, refuse } from "./outcome.ts";
+import { actRefused, type ImportState, runIn, setReached } from "./state.ts";
+import { EDITION, FILE, FILING, GONE, HELD, MATERIAL } from "./tables.ts";
+import { keepDone, moved } from "./telling.ts";
+import { keepWords } from "./texts.ts";
+import { json, textOrNull, wordsOf, written } from "./values.ts";
+
+// ---- filing ----
+
+/** A document of an edition that is to be filed: its file came whole, and none was filed of it. */
+type ToFile = { readonly edition: Edition; readonly row: Row; readonly due: number };
+/** The next document to file, of the editions whose filing is under way and whose member is still here. */
+// canon:t036mr — An imported case is read-only, and its findings are confirmed on import
+function nextToFile(state: ImportState): ToFile | null {
+  const editions = state.rows(sql`SELECT * FROM ${EDITION} WHERE filing = 'waits' ORDER BY n`).map(editionRead);
+  let first: ToFile | null = null;
+  for (const edition of editions) {
+    if (!state.given.activeMember(edition.filedBy)) continue;
+    const row = state.row(
+      sql`SELECT m.*, h.sha AS held, h.bytes, h.got, coalesce(t.due, 0) AS due, coalesce(t.tries, 0) AS tries
+        FROM ${MATERIAL} m
+        JOIN ${HELD} h ON h.edition = m.edition AND (h.path = m.path OR (m.path IS NULL AND h.listed = 0 AND h.sha = m.sha))
+        LEFT JOIN ${FILE} f ON f.edition = m.edition AND f.path = m.path
+        LEFT JOIN ${FILING} t ON t.edition = m.edition AND t.n = m.n
+        WHERE m.edition = ${edition.id} AND m.document IS NULL AND (f.sha IS NULL OR f.sha = h.sha) AND t.cause IS NULL
+        ORDER BY due, m.n LIMIT 1`,
+    );
+    if (row === null) return { edition, row: {}, due: 0 };
+    const due = Number(row.due);
+    if (first === null || due < first.due) first = { edition, row, due };
+    if (due <= state.now()) break;
+  }
+  return first;
+}
+
+/** Files one document, or marks the edition as filed where none is left. */
+async function fileNext(state: ImportState, ctx: CallContext): Promise<boolean> {
+  const next = nextToFile(state);
+  if (next === null || next.due > state.now()) return false;
+  const { edition, row } = next;
+  if (row.n === undefined) {
+    state.write(ctx, (tx) =>
+      runIn(tx, sql`UPDATE ${EDITION} SET filing = 'done' WHERE edition = ${edition.id} AND filing = 'waits'`),
+    );
+    return true;
+  }
+  const done = await state.claimed(`file:${edition.id}:${row.n}`, () => fileOne(state, ctx, edition, row));
+  return done !== null;
+}
+async function fileOne(state: ImportState, ctx: CallContext, edition: Edition, row: Row): Promise<true> {
+  const imported = importedOf(state, edition.imported);
+  const [n, bytes] = [Number(row.n), Number(row.bytes)];
+  const again = (cause: C.NotCome | null, wait: number) =>
+    state.write(ctx, (tx) =>
+      runIn(
+        tx,
+        sql`INSERT INTO ${FILING} (edition, n, tries, due, cause) VALUES (${edition.id}, ${n}, 1, ${state.now() + wait}, ${cause === null ? null : written(cause)}) ON CONFLICT (edition, n) DO UPDATE SET tries = tries + 1, due = excluded.due, cause = excluded.cause`,
+      ),
+    );
+  const got = textOrNull(row.got);
+  // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
+  // canon:bdshj6 — A package from another team proves integrity, not authorship
+  const observed: ImportedEdition = {
+    route: "imported",
+    locator: { locator: "address", address: got ?? edition.address },
+    fetch:
+      got === null
+        ? null
+        : {
+            retrievedFrom: got,
+            onBehalfOf: edition.by,
+            directedBy: { directed: "act", kind: "import", act: edition.bringing },
+            signedInAs: null,
+          },
+    publisher: imported?.team ?? "",
+    publisherShown: shownOf(state, edition.id) === "shown",
+    edition: edition.document,
+  };
+  const file = streamed(storedFile(state, String(row.held) as Sha256Hex), bytes);
+  let filed: Awaited<ReturnType<typeof admitImported>>;
+  try {
+    const letter = textOrNull<"A" | "B" | "C">(row.letter);
+    filed = await admitImported(
+      state.given.capturing,
+      ctx,
+      observed,
+      file,
+      textOrNull(row.title),
+      null,
+      letter,
+      edition.filedBy,
+    );
+  } catch (error) {
+    if (!(error instanceof FilesDown)) throw error;
+    again(null, RETRY_MS);
+    return true;
+  }
+  if (filed.ok) {
+    const { document } = filed.value;
+    state.write(ctx, (tx) => {
+      // Gone from here meanwhile, the document stays capture's own, and is told of by the expunging that removed it.
+      runIn(tx, sql`UPDATE ${MATERIAL} SET document = ${document} WHERE edition = ${edition.id} AND n = ${n}`);
+      runIn(tx, sql`DELETE FROM ${FILING} WHERE edition = ${edition.id} AND n = ${n}`);
+    });
+    return true;
+  }
+  // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+  if (filed.code.startsWith("over_limit_")) again({ why: "file_over_limit" }, DAY_MS);
+  else again(null, filed.code === "files_unavailable" ? RETRY_MS : DAY_MS);
+  return true;
+}
+
+/** Has the documents of an edition filed that is not shown to be its named team's, or whose filing stopped with the
+ *  member it was done for. */
+// canon:t036mr — An imported case is read-only, and its findings are confirmed on import
+export async function fileRun(
+  state: ImportState,
+  ctx: CallContext,
+  args: { readonly at: C.ImportedAsked; readonly reason: string },
+): Answer<
+  { readonly at: C.ImportedRef },
+  "not_a_session" | "capability_missing" | C.EditionRefused | C.NotYetChecked | C.FiledAlready | C.TextMalformed
+> {
+  const done = state.transact(ctx, (tx): Awaited<ReturnType<typeof fileRun>> => {
+    const refused = actRefused(state, ctx);
+    if (refused !== null) return refuse(refused);
+    const asked = editionAsked(state, args.at);
+    if (!asked.ok) return asked;
+    const edition = asked.value;
+    const reason = wordsOf(args.reason);
+    if (reason === null) return refuse("text_malformed");
+    if (isChecking(state, edition.id)) return refuse("not_yet_checked");
+    const hasStopped = edition.filing === "waits" && !state.given.activeMember(edition.filedBy);
+    if (edition.filing !== "held_back" && !hasStopped) return refuse("filed_already");
+    const act = drawn(state.given.randomness);
+    runIn(tx, sql`UPDATE ${EDITION} SET filing = 'waits', filed_by = ${ctx.caller} WHERE edition = ${edition.id}`);
+    keepWords(tx, edition.id, act, "reason", reason);
+    keepDone(tx, doneOn(edition), { did: "documents_filed", by: ctx.caller, at: state.instant(), act });
+    return accept({ at: refOf(edition) });
+  });
+  if (done.ok) await arm(state.given.scheduler);
+  return done;
+}
+
+// ---- what was expunged where it is filed ----
+
+const goneAfter = (state: ImportState, limit: number) =>
+  documentsGone(state.given.capturing, state.reached("gone") as CaptureFeedPosition | null, limit);
+/** Reads on in capture's feed of documents expunged. This package lives in another scope than the act that removed one,
+ *  so it hears of it here, and answers meanwhile that the document is removed. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+function hearGone(state: ImportState, ctx: CallContext): boolean {
+  const { gone, next } = goneAfter(state, 50);
+  if (gone.length === 0 || next === null) return false;
+  state.write(ctx, (tx) => {
+    for (const { document, ground, by } of gone)
+      if (state.has(sql`SELECT 1 AS here FROM ${MATERIAL} WHERE document = ${document} LIMIT 1`))
+        runIn(
+          tx,
+          sql`INSERT OR REPLACE INTO ${GONE} (document, ground, by_actor, due) VALUES (${document}, ${written(ground)}, ${by}, ${state.now()})`,
+        );
+    setReached(tx, "gone", next);
+  });
+  return true;
+}
+/** Removes the file and the text of one expunged document from every edition that holds them, on its ground and in its
+ *  member's name; or, where a litigation hold placed since stops that, asks again a day later. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+async function forgetOne(state: ImportState, ctx: CallContext): Promise<boolean> {
+  const row = state.row(sql`SELECT * FROM ${GONE} WHERE due <= ${state.now()} ORDER BY due LIMIT 1`);
+  if (row === null) return false;
+  const document = String(row.document);
+  const ground = json<ExpungeGround>(row.ground);
+  const by = String(row.by_actor) as Actor;
+  const removed = await askHold(state.given.store, { form: "whole" }, (hold) =>
+    state.transact(ctx, (tx) => {
+      for (const material of state.rows(sql`SELECT * FROM ${MATERIAL} WHERE document = ${document}`)) {
+        const edition = editionOf(state, String(material.edition));
+        if (edition === null) continue;
+        const paths = [material.path ?? material.sha, material.text_path].flatMap((path) =>
+          path == null ? [] : [String(path)],
+        );
+        for (const path of paths) {
+          const held = state.row(sql`SELECT sha FROM ${HELD} WHERE edition = ${edition.id} AND path = ${path}`);
+          if (held === null) continue;
+          const gone = expunge(tx, HELD, { edition: edition.id, path }, ground, by, hold);
+          if (!gone.ok && gone.code !== "nothing_to_expunge") return gone;
+          mayDrop(state, tx, [String(held.sha)]);
+          runIn(
+            tx,
+            sql`UPDATE ${FILE} SET cause = ${written({ why: "removed_here" })} WHERE edition = ${edition.id} AND path = ${path}`,
+          );
+        }
+        runIn(
+          tx,
+          sql`UPDATE ${MATERIAL} SET document = NULL WHERE edition = ${edition.id} AND n = ${material.n ?? null}`,
+        );
+        moved(tx, edition.id);
+        queueCheck(state, tx, edition.id, null);
+      }
+      runIn(tx, sql`DELETE FROM ${GONE} WHERE document = ${document}`);
+      return accept(true);
+    }),
+  );
+  if (removed.ok) return true;
+  const later = state.now() + DAY_MS;
+  state.write(ctx, (tx) => runIn(tx, sql`UPDATE ${GONE} SET due = ${later} WHERE document = ${document}`));
+  return true;
+}
+
+// ---- the consumer ----
+
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+export async function fileOn(state: ImportState, ctx: CallContext): Promise<{ readonly endedRows: boolean }> {
+  const until = state.now() + RUN_MS;
+  let pieces = 0;
+  for (let isMore = true; isMore && pieces < RUN_PIECES && state.now() < until; ) {
+    isMore = false;
+    for (const work of [
+      async () => hearGone(state, ctx),
+      () => forgetOne(state, ctx),
+      () => dropOne(state),
+      () => fileNext(state, ctx),
+    ]) {
+      if (!(await work())) continue;
+      isMore = true;
+      pieces += 1;
+    }
+  }
+  return { endedRows: pieces > 0 };
+}
+// canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
+export function fileDue(state: ImportState): Instant | null {
+  if (goneAfter(state, 1).gone.length > 0) return state.instant();
+  const gone = state.row(sql`SELECT min(due) AS due FROM ${GONE}`)?.due;
+  const dues = [nextToFile(state)?.due, gone == null ? null : Number(gone), dropDue(state)].filter(
+    (due): due is number => due != null,
+  );
+  return dues.length === 0 ? null : instantAt(Math.max(Math.min(...dues), 0), "millisecond");
+}
