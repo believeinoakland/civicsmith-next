@@ -145,7 +145,7 @@ test("a member's own device stays locked for a page opened anew, asks the passwo
   await tab.run(type("#locked-password", "right"));
   await tab.run(press(".mk-scrim button[type=submit]"));
   await tab.until("document.querySelector('main')?.dataset.screen === 'thing'");
-  assert.deepEqual(sent(NAMES.in).at(-1)?.args, { handle: "ana", password: "right" });
+  assert.deepEqual(sent(NAMES.in).at(-1)?.args, { handle: "ana", password: "right", computer: "own" });
   assert.equal(await tab.run("location.pathname"), "/app/thing/one");
 
   await tab.run(later(31));

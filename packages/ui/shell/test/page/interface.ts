@@ -47,7 +47,7 @@ const reasoned = ref<{ readonly id: string; readonly reason: string }, Made, "au
 const ending = ref<{ readonly id: string }, Made, "authored">("sign_out_everywhere");
 const signed = ref<{ readonly id: string }, Made, "authored">("release_documents");
 const sent = ref<{ readonly id: string; readonly words: string }, Made, "authored">("capture_address");
-const guarded = ref<{ readonly id: string; readonly password: string }, Made, "authored">("issue_reset_link");
+const guarded = ref<{ readonly id: string }, Made, "authored">("issue_reset_link");
 const onSet = ref<{ readonly ids: readonly string[] }, JsonValue, "authored">("set_aside_documents");
 const giving = ref<{ readonly name: string }, Made, "authored">("put_upload_part");
 
@@ -64,12 +64,12 @@ const front = defineScreen<Record<never, never>, Record<never, never>>({
       field({ name: "handle", label: "screen.shell.menu", takes: "line" }),
       field({ name: "password", label: "screen.shell.password", takes: "password" }),
       act(opRef<typeof signIn>("sign_in"), {
-        args: ({ typed }) => ({ handle: typed("handle"), password: typed("password") }),
+        args: ({ typed }) => ({ handle: typed("handle"), password: typed("password"), computer: "own" }),
         signs: "own_device",
         tone: "primary",
       }),
       act(opRef<typeof signIn>("sign_in"), {
-        args: ({ typed }) => ({ handle: typed("handle"), password: typed("password") }),
+        args: ({ typed }) => ({ handle: typed("handle"), password: typed("password"), computer: "shared" }),
         signs: "shared_device",
         label: "screen.shell.not-me",
       }),
@@ -157,7 +157,7 @@ const aThing = defineScreen<
             ? { missing: "screen.shell.reason-needed" }
             : { id: on, words: typed("words") },
       }),
-      act(guarded, { on, password: true, args: ({ password }) => ({ id: on, password }) }),
+      act(guarded, { on, args: () => ({ id: on }) }),
       field({ name: "file", label: "screen.shell.pick", takes: { file: "*/*" } }),
       act(giving, {
         args: ({ file }) => ({ name: file("file")?.name ?? "" }),

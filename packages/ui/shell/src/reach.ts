@@ -118,11 +118,12 @@ export const wasHeard = (came: Came): boolean =>
 
 export type Program = {
   readonly ask: (request: Request) => Promise<Came>;
-  /** Sends an act, once. */
+  /** Sends an act, once, with the member's password beside its arguments where one was asked for the act. */
   readonly send: (
     op: string,
     args: unknown,
     file: { readonly at: readonly string[]; readonly file: Blob } | null,
+    password?: string,
   ) => Promise<Came>;
   /** What an act would refuse, with nothing written. */
   readonly foresee: (op: string, args: unknown) => Promise<Came>;
@@ -158,9 +159,9 @@ export function program(fetching: typeof fetch): Program {
           return sent(dataForm(request.address));
       }
     },
-    send(op, args, file) {
-      if (file === null) return posted(PATHS.ask, { op, args });
-      const line = `${JSON.stringify({ op, args, bytesAt: file.at })}\n`;
+    send(op, args, file, password) {
+      if (file === null) return posted(PATHS.ask, { op, args, password });
+      const line = `${JSON.stringify({ op, args, password, bytesAt: file.at })}\n`;
       return sent(PATHS.ask, {
         method: "POST",
         headers: { "content-type": WITH_BYTES },

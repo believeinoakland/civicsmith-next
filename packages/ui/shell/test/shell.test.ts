@@ -353,9 +353,10 @@ test("a refused act says so beside it, with what to do next and that nothing was
   await done(tab);
 });
 
-test("a password is asked where the act takes one, sent once, and forgotten when refused", async () => {
-  offer([onThing("issue_reset_link", { rung: null, ground: "who_may_act" })]);
-  here.answers.set("issue_reset_link", () => no("password_unconfirmed"));
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+test("a password is asked where the op asks for one, sent once beside the arguments, and forgotten when refused", async () => {
+  offer([onThing("issue_reset_link", { rung: null, ground: "who_may_act" }, { asksPassword: "always" })]);
+  here.answers.set("issue_reset_link", () => no("password_wrong"));
   const tab = await opened("/app/thing/one");
   await tab.until(q(button("issue_reset_link")));
   await tab.run(press(button("issue_reset_link")));
@@ -364,12 +365,30 @@ test("a password is asked where the act takes one, sent once, and forgotten when
   await tab.until(shows(word("screen.shell.password-needed"), "[role=dialog]"));
   await tab.run(type("[role=dialog] input[type=password]", "a long password"));
   await tab.run(press(confirms("issue_reset_link")));
-  await tab.until(shows(word("refusal.password_unconfirmed.says"), "[role=dialog]"));
+  await tab.until(shows(word("refusal.password_wrong.says"), "[role=dialog]"));
   assert.deepEqual(
-    sent("issue_reset_link").map(({ args }) => args),
-    [{ id: "one", password: "a long password" }],
+    sent("issue_reset_link").map(({ args, password }) => [args, password]),
+    [[{ id: "one" }, "a long password"]],
   );
   assert.equal(await tab.run(`${q("[role=dialog] input[type=password]")}.value`), "");
+  await done(tab);
+});
+
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+test("an act whose op asks for the password by its arguments asks for it once the program says so", async () => {
+  offer([onThing("undoable", {}, { asksPassword: "by_arguments" })]);
+  here.answers.set("undoable", ({ password }) => (password === undefined ? no("password_required") : receipt(MADE)));
+  const tab = await opened("/app/thing/one");
+  await tab.until(q(button("undoable")));
+  await tab.run(press(button("undoable")));
+  await tab.until(q("[role=dialog] input[type=password]"));
+  await tab.run(type("[role=dialog] input[type=password]", "a long password"));
+  await tab.run(press(confirms("undoable")));
+  await tab.until(q(`${button("undoable")}[data-done]`));
+  assert.deepEqual(
+    sent("undoable").map(({ password }) => password),
+    [undefined, "a long password"],
+  );
   await done(tab);
 });
 
@@ -579,7 +598,7 @@ test("with nobody signed in an address leads to the first page, and back once so
   await tab.run(press(button("sign_in")));
   await tab.until("location.pathname === '/app/thing/one'");
   await tab.until("document.querySelector('main').dataset.screen === 'thing'");
-  assert.deepEqual(sent("sign_in")[0]?.args, { handle: "ana", password: "a long password" });
+  assert.deepEqual(sent("sign_in")[0]?.args, { handle: "ana", password: "a long password", computer: "own" });
   assert.equal(
     await tab.run("JSON.stringify([{ ...localStorage }, { ...sessionStorage }]).includes('password')"),
     false,
@@ -626,7 +645,7 @@ test("on a member's own device the page is locked after 30 minutes away and the 
   await tab.run(press(".mk-scrim button[type=submit]"));
   await tab.until(q("main textarea"));
   assert.equal(await tab.run(`${q("main textarea")}.value`), "Half a sentence");
-  assert.deepEqual(sent(NAMES.in).at(-1)?.args, { handle: "ana", password: "right" });
+  assert.deepEqual(sent(NAMES.in).at(-1)?.args, { handle: "ana", password: "right", computer: "own" });
   await tab.run(later(31));
   await tab.until(q(".mk-scrim"));
   await tab.run(later(12 * 60));
