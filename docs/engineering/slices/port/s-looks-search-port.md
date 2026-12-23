@@ -53,7 +53,7 @@ The package's tests ran once: 121 of 123 passed. The one case that failed, with 
 - **`slice/assistant`, in its code:** give each search as above, by `carryLook`, under a message id that holds no words.
 - **The composition root:** register `wordsExpungedUnderHold` with `slice/action`.
 - **`edge/words`:** `run_words`, and a search's three outcomes.
-- **`OWED.md`:** its point 3 and both rows of `slice/looks` are met.
+- **`OWED.md`:** its point 3 and both rows of `slice/looks` were met, and are taken out; what is owed above, and the fold, stand there.
 
 ## Fixes
 
@@ -76,3 +76,19 @@ From the blind verifier's nine findings (`s-looks-search-verify.md`): 8 fixed, 1
 **Owed by `slice/assistant`, besides the above:** a condition with each search that was refused or not made, and only then; no bound or detail; never a look at an address that carries the words of a search the run made.
 
 **Possible questions for Bob:** none. The fold of `7senfn`, `arfq6z` and `y120j7` is the coordinator's to decide.
+
+## What `slice/assistant` can now rely on
+
+- `carryLook` takes each search of the open web as a look whose subject is `{ kind: "web_search", engine }`, under the run's authority, at the internet's level. `engine` is a code, or `null` where the AI's provider doesn't say.
+- The state is `partial` where the search gave results, `looked_absent` where it gave none, and `looked_indeterminate` with a condition where it was refused or could not be made.
+- Every search has a look of its own, so `WebSearched.look` is always filled; two alike are never merged. The same message id handed over twice still writes one.
+- The log refuses words given with a search, or as what a run looked for (`run_words`), so nothing of a search has to be expunged from it.
+- What the log cannot check stays the assistant's to keep: no words of a search in the message id, the engine, the condition or an address.
+
+## Landing
+
+Merged with `main` at item 395, which had changed documents alone since the branch was cut. The tree type-checks; no test was run again, since no package was changed on both sides. Item 394 (the assistant searches with words from confidential material) changes nothing here: the log holds no words whatever they came from. All twelve notices were read again and none needs work.
+
+## Text for harvest map §6
+
+> **A run's web search in the log of looks, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; it builds item 383, `arfq6z`; `../engineering/slices/port/s-looks-search-port.md`, which holds every other point with its tradeoff). (a) *Each search is a look of its own, naming its engine and no words,* and no two are ever at one subject. *Tradeoff:* nobody can ask whether a run looked for a thing before. (b) *A search that gave results is recorded as "partly found", naming nothing,* since a look that found something must name it (`m8ym60`) and the results are in no log. *Tradeoff:* a screen must word it for a search. (c) *A run's look described in words is refused at every level,* not the internet's alone. *Read by the session:* `arfq6z` speaks only of the open internet. *Tradeoff:* a run's search of the record in words has no look of its own. (d) *Words put as an address or a code cannot be told by the log,* so that none is so given is a promise of whoever gives the look. *Tradeoff:* a mistake there would keep them. (e) *Whoever keeps the holds is told that words were expunged under one, by whom, when and on what ground, never of what* (`5qbxm3`). *Tradeoff:* the holder learns that there were words. (f) *"Ratification" is no longer a reason to look:* nothing used it. *Tradeoff:* until `7senfn`, `arfq6z` and `y120j7` are folded, the canon names a reason that the contract lacks.
