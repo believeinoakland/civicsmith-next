@@ -270,6 +270,41 @@ export const Cases = casesObject({
     assert.deepEqual([held.length, new Set(held).size], [50, 50]);
   },
 
+  // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+  "a reading that stopped as its member left holds no other back, and keeps nothing twice once it goes on": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    w.here.listed.push(listing());
+    let uses = 0;
+    let failing = 0;
+    w.failing(() => {
+      uses += 1;
+      return failing > 0 && uses >= failing;
+    });
+    for (let turn = 1; turn <= 5; turn += 1) {
+      const rows = many(20, turn * 100);
+      serve_(w, filed(...many(20 * turn, 1), ...rows), `"${turn}"`);
+      const { plan: id } = await plan(w, { filter: { days: { from: "2024-01-01", to: null } }, project: TIPS }, "bo");
+      uses = 0;
+      failing = turn + 2;
+      const { import: theirs } = await w.done("bo", importRegister, { plan: id });
+      await w.settle();
+      w.here.left.add("bo");
+      failing = 0;
+      const mine = await brought(w, {});
+      await w.pass(HOUR);
+      assert.equal((await importOf(w, mine.import)).last.doing, "done", `turn ${turn}`);
+      w.here.left.delete("bo");
+      await w.wake();
+      await w.pass(HOUR);
+      assert.equal((await importOf(w, theirs.import)).last.doing, "done", `turn ${turn}`);
+      const held = await rowsOf(w);
+      assert.equal(new Set(held).size, held.length, `turn ${turn}`);
+    }
+  },
+
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   "rows held from use are told of nowhere, are kept again when read again, and once let go are no second rows": async (
     state,

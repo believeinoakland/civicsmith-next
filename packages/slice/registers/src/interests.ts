@@ -11,7 +11,7 @@ import { readingRows } from "./declare.ts";
 import { describe, isGone } from "./describing.ts";
 import { importRow, readingTold } from "./importing.ts";
 import { judgeImport } from "./planning.ts";
-import { begin, goOn, isUnderWay, type Reading, readingOf, readingRow } from "./reading.ts";
+import { begin, cutReading, goOn, isUnderWay, type Reading, readingOf, readingRow } from "./reading.ts";
 import { seesRow } from "./sight.ts";
 import { RegistersState, runIn } from "./state.ts";
 import { ALERT, FILE, IMPORT, PLAN, READING } from "./tables.ts";
@@ -89,6 +89,9 @@ async function readInterest(state: RegistersState, ctx: CallContext, interest: s
   return now.because === "watched" ? ended(state, now) : { came: "unchanged" };
 }
 
+/** Why an import can't be read as it was asked for, where it could be once: what is said of its register changed. */
+const CHANGED: ReadonlySet<string> = new Set(["columns_unsaid", "part_unknown", "filter_unanswerable"]);
+
 /** Begins the reading a turn asks for, by the import's own filter. */
 function beginWatched(state: RegistersState, ctx: CallContext, row: Row): number | null {
   const filter = json<RowFilter>(row.filter);
@@ -100,16 +103,17 @@ function beginWatched(state: RegistersState, ctx: CallContext, row: Row): number
     // Whether its member takes part in the project is asked as the turn is given, not here.
     for: "team",
   });
-  if (!judged.ok) return null;
-  return state.write(null, (tx) =>
-    begin(state, tx, {
-      ...judged.value,
-      import: String(row.import),
-      filter,
-      because: "watched",
-      member: behindOf(state, row).member,
-    }),
-  );
+  const { member } = behindOf(state, row);
+  const beginning = { import: String(row.import), filter, because: "watched", member } as const;
+  if (judged.ok) return state.write(null, (tx) => begin(state, tx, { ...judged.value, ...beginning }));
+  const described = describe(state, String(row.register));
+  if (described === null || !CHANGED.has(judged.code)) return null;
+  // The register is not what the filter was made for: the reading says so, and nothing is asked of the source.
+  return state.write(null, (tx) => {
+    const reading = begin(state, tx, { described, files: [], ...beginning });
+    cutReading(state, tx, reading, { why: "register_changed" });
+    return reading;
+  });
 }
 
 /** What a reading a watch began came to, told once. */

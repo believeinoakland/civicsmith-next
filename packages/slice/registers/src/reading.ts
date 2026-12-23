@@ -47,6 +47,7 @@ import {
 } from "./matching.ts";
 import { must } from "./outcome.ts";
 import { type LeftOff, readOn } from "./reading-file.ts";
+import { homeOf } from "./rows.ts";
 import { joined, KNOWN_BYTES, utf8 } from "./segment.ts";
 import {
   candidatesIn,
@@ -391,13 +392,56 @@ const cut = ({ state, reading }: Step, why: ReadingCut): "cut" => {
 
 // ---- which rows held the import covers ----
 
+/** The kept files whose rows this reading's are set against: those of the part that are known by the same key. */
 const heldFilesOf = ({ state, reading, file }: Pick<OnFile, "state" | "reading" | "file">): readonly Segment[] =>
-  segmentsOf(state, reading.register, String(file.part));
+  segmentsOf(state, reading.register, String(file.part)).filter(
+    (segment) => keyHeadings(segment) === written(reading.described.keyed),
+  );
+const keyHeadings = ({ columns, keyed }: Pick<Segment, "columns" | "keyed">): string =>
+  written(keyed.map((n) => columns[n]?.heading ?? null));
+
+/** Has rows held be known by the key a register has now, where their cells tell it; the others are looked for no
+ *  longer. Answers whether indexes are to be made again first. */
+// canon:nnapet — The store is accretive
+// canon:8ghvb1 — Undetermined is a first-class answer
+function knowAnew({ state, reading, file }: OnFile): boolean {
+  const { keyed } = reading.described;
+  let isMade = false;
+  for (const segment of segmentsOf(state, reading.register, String(file.part))) {
+    if (keyHeadings(segment) === written(keyed)) continue;
+    const places = keyed.map((heading) => segment.columns.findIndex((column) => column.heading === heading));
+    const { seg } = segment;
+    state.write(null, (tx) => {
+      if (!places.includes(-1)) {
+        isMade = true;
+        runIn(
+          tx,
+          sql`UPDATE ${SEGMENT} SET keyed = ${written(places)}, state = 'filed', changes = 'again' WHERE seg = ${seg}`,
+        );
+        return;
+      }
+      const passed = passedIn(state, seg);
+      const marked = new Set(
+        runIn(tx, sql`SELECT home, home_n FROM ${MARK} WHERE standing = 'not_read'`).map(
+          (row) => `${row.home}:${row.home_n}`,
+        ),
+      );
+      const homes = Array.from({ length: segment.rows }, (_, n) => n)
+        .filter((n) => !passed.has(n))
+        .map((n) => homeOf(state, { seg, n }))
+        .filter((home) => !marked.has(keyOfHeld(home)));
+      for (const home of homes) markRow(state, tx, home, "not_read", reading.reading);
+      tellRows(state, tx, reading, "not_read", homes);
+    });
+  }
+  return isMade;
+}
 
 /** Finds, before a file is read, which rows held the filter meets, so that each is looked for by its key whatever it now
  *  says. */
 async function cover(on: OnFile): Promise<Next> {
   const { state, ctx, reading, n, cursor, until } = on;
+  if (reading.import !== null && knowAnew(on)) return { wait: state.now() + SETTLING };
   if (!isEverything(reading.filter) && waitsFor(on)) return { wait: state.now() + SETTLING };
   const goingOn = { ...cursor };
   if (!isEverything(reading.filter)) {
@@ -795,12 +839,6 @@ export function barredOf(state: RegistersState, register: string, part: string):
   return barred;
 }
 
-/** The first place of a row, which its id names, given the place of any version of it. */
-export function homeOf(state: RegistersState, place: { readonly seg: number; readonly n: number }) {
-  const row = state.row(sql`SELECT home, home_n FROM ${VERSION} WHERE seg = ${place.seg} AND n = ${place.n}`);
-  return row === null ? { seg: place.seg, n: place.n } : { seg: Number(row.home), n: Number(row.home_n) };
-}
-
 /** How long a reading waits for the rows of a file kept before it. */
 const SETTLING = MINUTE;
 
@@ -1161,6 +1199,9 @@ async function keepNext(on: OnFile): Promise<Next> {
   state.write(null, (tx) => {
     // The same rows may have been filed by a run that stopped before it could say so.
     const [stands] = runIn(tx, sql`SELECT seg FROM ${SEGMENT} WHERE document = ${filed}`);
+    // Or by a reading whose rows are still to be judged: this one waits for the same verdict.
+    if (stands !== undefined)
+      runIn(tx, sql`UPDATE ${SEGMENT} SET reading = ${reading.reading} WHERE document = ${filed} AND state = 'filed'`);
     if (stands === undefined) {
       const seg = RegistersState.next(tx, SEGMENT, "seg");
       runIn(

@@ -892,8 +892,8 @@ export type PlanCount =
  *
  *  Each figure says whether it was stated, counted or estimated. An estimate comes from a part of the register, and the
  *  minutes from the pace of earlier readings; neither is a promise. With a plan for a project the screen says that the
- *  rows will be the whole team's, and that which rows are kept together can show others what was asked for, though not
- *  who asked. */
+ *  rows will be the whole team's, and that which rows are kept together can show others what was asked for and by whom,
+ *  as any capture's receipt does, though never for which project. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:aqe6nw — What a consumer costs a team

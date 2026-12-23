@@ -98,6 +98,33 @@ export const Cases = casesObject({
     assert.deepEqual([second.last.rows.added, second.last.rows.held], [0, 3]);
   },
 
+  "a register given another key, or fewer columns, keeps its rows and makes none of them twice": async (state, env) => {
+    const w = await held(state, env as never);
+    const made = await brought(w, { project: TIPS });
+    const jane = await rowOf(w, "Jane");
+    w.here.listed[0] = listing({ keyed: ["last", "first"], limit: LIMIT.limit });
+    serve_(w, `${filed(...THREE)}\r\n`, '"2"');
+    await w.again(made.import);
+    await w.pass(HOUR);
+    const { rows } = (await importOf(w, made.import)).last;
+    assert.deepEqual([rows.held, rows.added, rows.gone, rows.notFound], [3, 0, 0, 0]);
+    assert.equal((await rowOf(w, "Jane")).row, jane.row);
+    // A key the rows held never had: they are looked for no longer, and what comes is held beside them.
+    const more = listing().columns.map((column) =>
+      column.heading === "phone" ? { heading: "phone", keeps: false as const, why: "phone" as const } : column,
+    );
+    const columns = [...more, { heading: "extra", keeps: true as const, role: { holds: "words" as const } }];
+    w.here.listed[0] = listing({ columns, keyed: ["extra"], limit: LIMIT.limit });
+    const [head = "", ...lines] = filed(...THREE).split("\r\n");
+    serve_(w, [`${head},extra`, ...lines.map((line, n) => `${line},k${n}`)].join("\n"), '"3"');
+    await w.again(made.import);
+    await w.pass(HOUR);
+    const now = (await importOf(w, made.import)).last.rows;
+    assert.deepEqual([now.added, now.gone, now.held], [3, 0, 0]);
+    assert.equal((await w.done("ann", readRow, { row: jane.row, ...paged })).row.standing.standing, "not_read");
+    assert.equal((await search(w, {}, { standing: true })).items.length, 3);
+  },
+
   // canon:hf5a4g — Every reference points at content, in one target vocabulary
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date

@@ -222,6 +222,17 @@ export const Cases = casesObject({
     );
   },
 
+  "a watched filter that asks a column no longer kept is cut, and asks its source nothing": async (state, env) => {
+    const w = await held(state, env as never);
+    const made = await brought(w, { project: TIPS, filter: { places: ["port"] } });
+    const columns = listing().columns.filter(({ heading }) => heading !== "city");
+    w.here.listed[0] = listing({ columns });
+    const before = times(w);
+    await w.pass(WEEK + HOUR);
+    const { last } = await importOf(w, made.import);
+    assert.deepEqual([last.cut, last.because, times(w)], [{ why: "register_changed" }, "watched", before]);
+  },
+
   // canon:00hq97 — Lawful but confidential material found on examination may be redacted or expunged
   "an import is expunged with its filter and its history, and its rows stay": async (state, env) => {
     const w = await held(state, env as never);
