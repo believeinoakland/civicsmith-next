@@ -37,7 +37,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
-import type { BundleType, EdgeKind, RecordHold } from "@civicsmith/kernel-record";
+import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type {
   Actor,
   Clock,
@@ -162,7 +162,7 @@ export type OwnHiddenReader = (ctx: CallContext, project: Id<string>) => boolean
 export type Filings = Branded<object, "Filings">;
 
 /** What filings is given at startup: its store handle; its holds on ops, the record, work, bound with `FILINGS_WORK`,
- *  and items, bound with `FILINGS_ITEMS`; the edge kind `cites`; the handles it reads by; the reader of held cases; the
+ *  and items, bound with `FILINGS_ITEMS`; the handles it reads by; the reader of held cases; the
  *  active profiles read as one; authority's readers; the kinds of lawful demand; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FilingsStart = {
@@ -171,7 +171,6 @@ export type FilingsStart = {
   readonly record: RecordHold;
   readonly work: WorkHold;
   readonly items: ItemHold;
-  readonly cites: EdgeKind;
   readonly actions: Actions;
   readonly determinations: Determinations;
   readonly inquiries: Inquiries;

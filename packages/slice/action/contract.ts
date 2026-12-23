@@ -2057,6 +2057,19 @@ export declare const linkMatter: (
   matter: Id<string>,
 ) => Outcome<true, ActRefused | EntryUnknown>;
 
+/** Takes the handle, an open transaction, an action, a day, a member and the day they asked to be reminded of what falls
+ *  due then, and keeps that reminder on the action's entry due that day, not yet settled, the first stated where several
+ *  are, as `remindMe` would; and returns the entry. A reminder they have there, or answered there with none, stands
+ *  instead, and the entry is returned all the same. It returns `null`, and keeps nothing, where no such entry stands or
+ *  that member may not see the action. It is for `slice/plans`, which then drops its own. */
+// canon:xenz0n — One date gives one reminder
+// canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
+export declare const takeReminder: (
+  actions: Actions,
+  tx: Transaction,
+  asked: { readonly action: ActionId; readonly due: string; readonly member: Actor; readonly on: string },
+) => ClockId | null;
+
 /** A position in the feed of what happened to actions. Positions only increase. */
 export type ActionPosition = Branded<number, "ActionPosition">;
 /** Something that happened to an action: what, which, its project or `null`, the entry it concerns or `null`, and
@@ -2114,7 +2127,8 @@ export declare const actionsExpungedUnderHold: (
 
 /** What is done within a member's act of recording a reply, once the reply stands: it is given that act's own context
  *  and the reply. The reply is recorded whatever comes of it: a follower that fails or throws undoes and refuses
- *  nothing, and is not called again for that reply. */
+ *  nothing, and is not called again for that reply. What it came to is told the member by its own package, by the
+ *  entry (`slice/plans`' `startedByReply`). */
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 export type ReplyFollower = (ctx: CallContext, reply: ResponseRecorded) => Promise<void>;
 /** Takes the handle and the follower, which is `slice/plans`', and registers it; there is one. Until it is, recording a

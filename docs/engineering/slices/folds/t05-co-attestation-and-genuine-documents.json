@@ -1,5 +1,6 @@
 {
  "reason": "What co-attestation is, and an off-the-record capture of a document shown to be genuine: two wordings brought to Bob's rulings.",
+ "superseded_by": "Folded as cv9c1fpfe. ckt2nwwhv corrected all three entries afterward and is what stands (harvest map §6 item 372 (6)). Not to be folded again.",
  "source": "civicsmith-copy:docs/development/DECISIONS.md DEC-81; docs/harvest/HARVEST-MAP.md §6 item 367 (a); docs/engineering/slices/port/s-case-form2-port.md, Questions",
  "ops": [
   {

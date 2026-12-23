@@ -37,7 +37,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
-import type { BundleType, EdgeKind, RecordHold } from "@civicsmith/kernel-record";
+import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type {
   Actor,
   Clock,
@@ -144,7 +144,7 @@ export declare const STAGE_EDGES: {
 export type Escalations = Branded<object, "Escalations">;
 
 /** What escalation is given at startup: its store handle; its holds on ops, the record and items, bound with
- *  `ESCALATION_ITEMS`; the edge kind `cites`; the handles it reads by; the active profiles read as one; authority's
+ *  `ESCALATION_ITEMS`; the handles it reads by; the active profiles read as one; authority's
  *  readers; the kinds of lawful demand; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type EscalationStart = {
@@ -152,7 +152,6 @@ export type EscalationStart = {
   readonly ops: PackageOps;
   readonly record: RecordHold;
   readonly items: ItemHold;
-  readonly cites: EdgeKind;
   readonly actions: Actions;
   readonly determinations: Determinations;
   readonly organisations: Organisations;
@@ -479,7 +478,11 @@ export type StillLacks =
  *    entered, finds other than `complied`.
  *  - To `sustained_attention`: something was sent, since `legal_tools` was last entered, under an action attached
  *    there.
- *  - From the last two: the office replied, on any attached action, later than the latest evaluation. */
+ *  - From the last two: the office replied, on any attached action, later than the latest evaluation.
+ *
+ *  Where the determination it now goes on with finds no breach (`BreachStands`' `no_breach`), nothing is left to press:
+ *  no edge is met, each lacking `live_determination`, and it stands where it is until a member ends or stops it. One that
+ *  reads undetermined stops only the first edge, and the page says how it reads. */
 // canon:ksjztj — Each stage: how it is entered, its acts, and the trigger to the next
 // canon:nrznn4 — A met trigger proposes the next stage, and a member advances or declines it with a reason; the protocol never advances itself
 // canon:3vfby0 — The proposal is computed from the record at the time of reading
@@ -487,6 +490,7 @@ export type StillLacks =
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 // canon:bhb6we — Every read of an escalation honors the reader's sight, withholding an unseen attached action whole
 // canon:1kkavw — Each stage has defined entry conditions, actions, timelines and trigger conditions for the next
+// canon:s0wwq3 — An escalation pursues one noncompliant determination, and each determined breach keeps its own
 export type EdgeShown = {
   readonly to: Stage;
   readonly met: boolean;

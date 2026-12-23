@@ -62,7 +62,7 @@ None found.
 ## What other packages must offer or change
 **Must change first, for part of the code**
 - **`slice/assistant`**: `ToolUse` and the fields a draft may be made for are its own lists. The root gives it `FILINGS_WORK` (`WorkTaken`) and, as `DraftField`s, the words of `prepareText`, `reviseText` and `writeTemplate`. Looking through a text fits its part `check`; looking for theories, `investigate` or `draft`, which the root settles.
-- **Who registers `cites`**: as in `escalation.md`.
+- **Who registers `cites`**: settled, as in `escalation.md`.
 - **A list of phrasings, English at least, for assertions, positions and own benefit.** `found/jurisdictions` holds only what a profile adds. *Recommend* that the lists stand in this package's `src/`, from the old `action-grammar`. Not a contract change.
 
 - **`slice/projects`** (`rdj7v6`): an op that keeps a member's own advocacy text, with the check as `checkOwnWords` answered it, in their own hidden project, never opened with it. This package lives in the team's scope and can't. Until then the check is given and not kept, and half of the entry is missing.
