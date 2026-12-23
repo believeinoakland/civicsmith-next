@@ -180,10 +180,10 @@ export const Cases = casesObject({
         const part = await rendered(w, id, format);
         for (const home of homes) assert.ok(!part.body.includes(home), `${format} ${home}`);
         assert.deepEqual(part.json.civicsmith.withheld, part.withheld);
-        assert.deepEqual(part.json.civicsmith.neverRendered.slice(0, 3), [
-          "person_address",
+        assert.deepEqual(part.json.civicsmith.neverRendered, [
           "person_contact",
           "person_locality",
+          "purchase_in_words",
         ]);
         withheld[format] = part.withheld;
       }

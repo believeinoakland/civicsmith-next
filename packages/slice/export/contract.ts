@@ -1002,11 +1002,11 @@ export type RenderingPart = {
  *  so. An event put off, whose new day is not known, is given no day in the standard's own fields; the day it held
  *  stands beside them, with that it was put off. A code stands as its code.
  *
- *  No home address or phone number is rendered: a person's address, contact and locality are never read for it; a place
+ *  No home address or phone number is rendered: a person's contact and locality are never read for it; a place
  *  or a party held only in a document's words is left out, and so is every parcel, since any of them may be a home, and
  *  every line's title that holds a digit, a title without one going out as its document words it; and an item that
  *  names one keeps its other fields. Each is named by its record and code, in the part's extension field too, so that a
- *  party withheld is told from one the source does not state; the field also says that addresses, contacts and
+ *  party withheld is told from one the source does not state; the field also says that contacts and
  *  localities of people are never rendered, whether or not the record holds any. An item that names a record in another
  *  part names it by its id, and that record may be rendered in both. A record of the subject that the standard has no
  *  form for, as a balance where the standard has payments alone, is not made into another thing: the extension field

@@ -75,8 +75,7 @@ export class Source {
     }
   }
 
-  /** Every person fact but where the person is found: the listing holds no address or contact, and a locality is passed
-   *  over here. */
+  /** Every person fact but where the person is found: the listing holds no contact, and a locality is passed over here. */
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
   *personFacts(): Generator<PersonFact> {
     for (let after: string | null = null; ; ) {

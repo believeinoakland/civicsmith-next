@@ -10,6 +10,7 @@
 // one that is not seen as absent. What the evidence shows by itself stays: that these rows are held, and which are kept
 // in one file (`ImportReading`).
 
+import type { AreaRead } from "@civicsmith/found-jurisdictions";
 import type { Extent, SheetRangeExtent } from "@civicsmith/found-passages";
 import type { ViewReader } from "@civicsmith/intake-acquisition";
 import type { Capturing, DocumentUnknown, InformationId } from "@civicsmith/intake-capture";
@@ -271,12 +272,12 @@ export type DayOrder = "year_month_day" | "month_day_year" | "day_month_year";
  *  `null`) or in part; a name that is always an organization's; a number, of what kind, and the space of the active
  *  profiles it belongs to, `null` where nobody has said; an amount, in the currency given; a day, and the order it is
  *  written in, `null` where nobody has said, when only a day that reads one way is read; a place wider than a street,
- *  the town and the postal code said to be so, `null` for any other; a street address, of which only what
+ *  the town, the state or country (`region`) and the postal code said to be so, `null` for any other; a street address, of which only what
  *  `ADDRESS_LEFT_OUT` says is kept; what kind of filing or entry the row is; or other words. */
 // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
 export type ColumnRole =
   | { readonly holds: "organization" | "address" | "entry_kind" | "words" }
-  | { readonly holds: "place"; readonly is: "town" | "postal_code" | null }
+  | { readonly holds: "place"; readonly is: "town" | "region" | "postal_code" | null }
   | { readonly holds: "name"; readonly part: NamePart | null }
   | { readonly holds: "day"; readonly order: DayOrder | null }
   | { readonly holds: "identifier"; readonly is: IdentifierIs; readonly space: string | null }
@@ -438,6 +439,10 @@ export type RegisterFound = {
   readonly rows: Figure;
   readonly columns: readonly { readonly heading: string; readonly reads: "address" | "phone" | null }[];
   readonly useLimit: UseLimit | null;
+  /** Whether street addresses can be looked for in its cells (`contactFinder`): not where the active profiles name no
+   *  language, and the screen then says that an import would keep them. */
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+  readonly readsStreets: boolean;
 };
 
 /** Takes a file, at its address or as a document the record holds, which is how one behind an account or a fee is
@@ -521,22 +526,25 @@ export declare const PHONE_LEFT_OUT: "[telephone number left out]";
 /** What stands in a kept file in place of each street address, found and counted as a telephone number is, and of every
  *  cell of a column that holds an `address`. In place of a cell that was an address and nothing else there follows, with
  *  a space before it and "; " between them, what is kept of it (`AddressKept`): the town, the postal code, the
- *  neighborhood and the council district, each `undetermined` where it can't be told. They are worked out as the cell
- *  arrives, by `localityReader` over the active profiles, with the town and the postal code of the row's own columns
+ *  neighborhood and the council district, each `undetermined` where it can't be told, a neighborhood and a district
+ *  with the code that says why in parentheses after it. They are worked out as the cell
+ *  arrives, by `localityReader` over the active profiles, with the town, the state and the postal code of the row's own columns
  *  where the cell gives none; the address is sent nowhere and stored nowhere. An address that only a person would know
  *  for one, such as "100 Broadway" in a column of other words, is not found, which the screen says. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 export declare const ADDRESS_LEFT_OUT: "[street address left out]";
-/** What is kept of an address, each `null` where it can't be told: never the house number, the unit or the street. */
+/** What is kept of an address: never the house number, the unit or the street. A town or a postal code is `null` where
+ *  it can't be told; a neighborhood and a council district are as `localityReader` answers them, each with the bases it
+ *  was worked out by, or with why it can't be told. */
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type AddressKept = {
   readonly town: string | null;
   readonly postalCode: string | null;
-  readonly neighborhood: string | null;
-  readonly district: string | null;
+  readonly neighborhood: AreaRead;
+  readonly district: AreaRead;
 };
 /** A register is listed already at that address; the detail names it. */
 export type RegisterListed = "register_listed";
