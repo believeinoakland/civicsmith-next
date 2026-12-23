@@ -11,6 +11,7 @@ import type {
   Ruling,
   SignInTicket,
   SiteName,
+  Unanswered,
 } from "@civicsmith/fleet-browser";
 import { browserLimits } from "@civicsmith/fleet-browser";
 import type { NotASession } from "@civicsmith/kernel-authority";
@@ -23,7 +24,7 @@ import {
   type Refused,
   sha256,
 } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import type { CallContext, RefusedWhy } from "@civicsmith/kernel-ops";
 import { arm, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Actor, joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
@@ -73,9 +74,21 @@ const MINUTE = 60_000;
 /** The longest statement of what a source charges, in characters. */
 const CHARGE_MAX = 2000;
 
-/** The code of a refusal, for an op, which answers no more of one. */
-type Coded<C extends string> = Refused<C>;
-const coded = <C extends string>({ code }: { readonly code: C }): Coded<C> => refuse(code);
+/** A refusal of the browser's as an op answers it, in the words `kernel/ops` passes on: what is wrong with it, or when
+ *  to ask again. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+const toMember = (
+  refusal: BrowserRefusal,
+): Refused<BrowserDown | BrowserFull, Pick<RefusedWhy, "browser" | "askAgain">> =>
+  refusal.code === "browser_down"
+    ? refuse("browser_down", { browser: refusal.fault })
+    : refuse("browser_full", { askAgain: refusal.until });
+
+/** The same of a request that carried a member's secret. */
+function secretToMember(state: FetchState, got: Unanswered): ReturnType<typeof toMember> | Refused<SecretOther> {
+  const refusal = secretRefusal(state, got);
+  return refusal.code === "secret_other" ? refusal : toMember(refusal);
+}
 
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
 export function browserOwner(fetching: Fetching, ctx: CallContext): Outcome<OwnerName, NotASession> {
@@ -136,7 +149,7 @@ export async function beginSignIn(
   // A secret is made with the browser's name, so one made before a name was drawn is of another browser.
   if (owner === null) return refuse("secret_other");
   const undone = await forgetFirst(state, owner, site, whose);
-  if (undone !== null) return coded(undone);
+  if (undone !== null) return toMember(undone);
   const presenting = presentedIn(ctx);
   const got = await state.browser.beginSignIn({ owner, secret, site, whose, page, presenting, window, told });
   if (!got.ok)
@@ -148,7 +161,7 @@ export async function beginSignIn(
       case "not-https":
         return refuse("address_not_https");
       default:
-        return coded(secretRefusal(state, got));
+        return secretToMember(state, got);
     }
   const { ticket } = got;
   const ends = state.now() + browserLimits.signInMs + browserLimits.awayMs;
@@ -281,7 +294,7 @@ export async function listLogins(
   const owner = ownerOf(state, ctx.caller);
   if (owner === null) return accept([]);
   const told = await state.browser.remembered(owner);
-  if (!told.ok) return coded(browserRefusal(state, told));
+  if (!told.ok) return toMember(browserRefusal(state, told));
   const kept = placesOf(state, ctx.caller);
   const contributes = state.contribute(ctx);
   const shown = told.places.flatMap(({ site, whose, way, since, used, asksAgain, saved }): readonly SourceLogin[] => {
@@ -336,7 +349,7 @@ export async function forgetSaved(
   const owner = ownerOf(state, ctx.caller);
   if (owner === null) return accept({ destroyed: true });
   const got = await state.browser.forgetSaved({ owner, site, whose });
-  if (!got.ok) return coded(browserRefusal(state, got));
+  if (!got.ok) return toMember(browserRefusal(state, got));
   keepBrowserOf(state, ctx);
   return accept({ destroyed: true });
 }
@@ -349,7 +362,7 @@ export async function mend(
   const owner = ownerOf(state, ctx.caller);
   if (owner !== null) {
     const got = await state.browser.changeSecret({ owner, from, to });
-    if (!got.ok) return got.code === "secret-other" ? refuse("secret_other") : coded(secretRefusal(state, got));
+    if (!got.ok) return got.code === "secret-other" ? refuse("secret_other") : secretToMember(state, got);
   }
   keepBrowserOf(state, ctx);
   return accept({ mended: true });

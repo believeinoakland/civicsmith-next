@@ -54,7 +54,6 @@ import {
   promote,
   RECORD_PACKAGE,
   type RecordHold,
-  registerEdgeKind,
   registerPassageReader,
   registerProjectReader,
   registerTeamReader,
@@ -434,7 +433,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
-  value(registerEdgeKind(intakeHold, "cites", "a member's request rests on what it names"));
   const provenance = value(
     startProvenance(
       value(bindPackage(store, PROVENANCE_PACKAGE)),

@@ -182,7 +182,8 @@ export declare const STANDING_LIMITS: {
   readonly known: 10_000;
   readonly news: 500;
 };
-/** How many days what ended is kept before its words, its search and what it told are cleared. */
+/** How many days what ended is kept before its words, its search and what it told are cleared. It is how long they are
+ *  kept, and no bound on what a member may do. */
 export declare const STANDING_KEPT_DAYS: 30;
 
 /** Where a question stands: running, with the day it is next asked, or `null` where it has no turn left by its last day,

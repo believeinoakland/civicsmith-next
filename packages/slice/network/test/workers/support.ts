@@ -48,7 +48,6 @@ import {
   RECORD_PACKAGE,
   type RecordHold,
   readBundle,
-  registerEdgeKind,
   registerFocusReader,
   registerProjectReader,
   registerTeamReader,
@@ -283,7 +282,6 @@ export async function bound(
   };
   value(registerFocusReader(paperHold, "paper" as ObjectTypeName, focus));
   value(registerFocusReader(questionHold, "question" as ObjectTypeName, focus));
-  value(registerEdgeKind(paperHold, "cites", "the dependent rests on what it names"));
   const mechanical = value(declareMechanicalOperation(noteHold, "tidy", ["title"]));
 
   const ops = createOps<never, never>(clock);

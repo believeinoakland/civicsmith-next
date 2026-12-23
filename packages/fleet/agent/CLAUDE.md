@@ -27,7 +27,7 @@ Eight rules a change must keep.
 2. A provider is named in its adapter, and in no other file but in the titles of cited entries. A new model or price is data in the list, not code here.
 3. A leave (`Leave`) is used for the call it was given for, with the statement's own before it, and dropped. A call tried again asks for another, under another id. It is not stored with a stretch, logged, or put in an error; a test plants one and looks for it everywhere.
 4. What a tool answers, a document's words among it, reaches an AI only as that tool's answer. What is asked and what was found are never joined to what an AI is told.
-5. Every request asks that the provider keep nothing. None offers a tool of the provider's own.
+5. Every request asks that the provider keep nothing. None offers a tool of the provider's own but its search of the open web, and that only where the leave allows searches. What the AI searched is told with the call, its results only as the provider handed them over as results, never an address read out of what the AI wrote.
 6. A call that may have been answered is told of before another is made, and still after its stretch is over (`Desk.toldLater`).
 7. A word changed in `RULES` or `instructionsFor`, or in a tool's form, changes `INSTRUCTIONS_VERSION`; the tests of AIs are then of an earlier one. The worker tells an AI the words the main program sent, never its own build's.
 8. A stretch survives the platform stopping it: its place is in storage before each call, and it goes on by an alarm.
