@@ -1,4 +1,4 @@
-// Case-drafts' state, which its handle is: what the composition root gave it, and the one slot filled at startup; and a
+// Case-drafts' state, which its handle is: what the composition root gave it, and the two slots filled at startup; and a
 // project's shelf, through which that project's rows are read and written. It holds nothing read from storage, so nothing
 // outlives a request.
 
@@ -19,7 +19,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { CaseDrafts, CaseDraftsStart, DraftComposer } from "../contract.ts";
+import type { CaseDrafts, CaseDraftsStart, DraftComposer, DraftHolds } from "../contract.ts";
 import { PIECE } from "./limits.ts";
 import { PRODUCED_BY } from "./names.ts";
 import { must } from "./outcome.ts";
@@ -30,6 +30,7 @@ const ITSELF = must(parseActor("slice-case-drafts"), "case-drafts' own name as a
 export class DraftsState {
   readonly given: CaseDraftsStart;
   composer: DraftComposer | null = null;
+  holds: DraftHolds | null = null;
   #inbox: InboxHold | null = null;
 
   constructor(given: CaseDraftsStart) {

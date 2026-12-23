@@ -1,11 +1,13 @@
 // The one consumer: evidence drawn into a copy is cleared once it may no longer be shown, and a finding it states is
 // marked once its question changed. Each copy keeps how far the three feeds were read for it, so a run stopped at any
 // instant begins again where a copy was last dealt with. Where it can't be told whether evidence may still be shown, the
-// copy keeps that it is to be asked again, and when, so no change is passed over.
+// copy keeps that it is to be asked again, and when, so no change is passed over. It also removes what was kept under a
+// litigation hold that was released, where the release was not told.
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type FeedName, feedPage, keptOf, positionsIn, readOn, stillStands, takeAway } from "./drawing.ts";
+import { freeKept, hasFree } from "./keeping.ts";
 import { ASK_AGAIN, COPIES_A_FIRING } from "./limits.ts";
 import { must } from "./outcome.ts";
 import { type DraftsState, runIn, type Shelf } from "./state.ts";
@@ -47,6 +49,8 @@ function reader<T>(read: (feed: FeedName, after: number | null) => T): (feed: Fe
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 function workFrom(state: DraftsState, now: Instant): Instant | null {
   const moved = reader((feed, after) => feedPage(state, feed, after, 1).count > 0);
+  // canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
+  if (state.given.projects().some((project) => hasFree(state.shelf(project)))) return now;
   let first: number | null = null;
   for (const { row } of copies(state)) {
     const at = positionsIn(row);
@@ -111,6 +115,7 @@ export const reviewCopies = (state: DraftsState): ConsumerSpec => ({
   run: async () => {
     const read = reader((feed, after) => readOn(state, feed, after));
     let dealt = 0;
+    for (const project of state.given.projects()) if (freeKept(state.shelf(project))) dealt += 1;
     for (const copy of [...copies(state)]) {
       if (dealt >= COPIES_A_FIRING) break;
       const at = positionsIn(copy.row);

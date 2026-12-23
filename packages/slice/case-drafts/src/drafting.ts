@@ -26,6 +26,7 @@ import { beginDrawing, draw, standingEvidence } from "./drawing.ts";
 import { closeFlags } from "./flags.ts";
 import { CASE_DRAFT_ID } from "./ids.ts";
 import { type Against, exclusionsOf, judgePart, type PartRefused } from "./judge.ts";
+import { keep } from "./keeping.ts";
 import { DRAFT_LIMITS } from "./limits.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { isDraftable, newStamp, PARTS, partsOf, putPart, rewritten } from "./parts.ts";
@@ -138,7 +139,9 @@ export function writeParts(
     now = { ...now, [part]: made.now };
     isReworded ||= made.isReworded;
     isChanged ||= made.isChanged;
-    if (made.isChanged) putPart(tx, shelf, draft.id, part, made.now);
+    if (!made.isChanged) continue;
+    keep(tx, shelf, draft.id, ctx.caller, { [part]: was });
+    putPart(tx, shelf, draft.id, part, made.now);
   }
   if (isPastDocument(now)) return refuse("too_many");
   if (now.account !== parts.account) closeFlags(tx, shelf, draft.id, parts.account, now.account);
@@ -197,6 +200,8 @@ export const setCaseRun: RunOf<typeof C.setDraftCase> = async (state, ctx, args)
   const grantsEnded = shelf.write(ctx.caller, (tx) => {
     const ended = endGrants(tx, shelf, draft, { how: "draft_moved", by: ctx.caller, at: state.instant() });
     const [project, id] = [shelf.project, draft.id];
+    // What it held for the case it leaves is that case's draft as it stood.
+    keep(tx, shelf, id, ctx.caller);
     runIn(tx, sql`UPDATE ${DRAFT} SET case_id = ${args.case} WHERE project = ${project} AND draft = ${id}`);
     runIn(tx, sql`DELETE FROM ${NAMING} WHERE project = ${project} AND draft = ${id}`);
     // canon:f70rm2 — An acknowledgment binds to one case, and an edited statement starts with none
