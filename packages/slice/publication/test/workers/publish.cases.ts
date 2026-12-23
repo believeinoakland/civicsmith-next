@@ -559,6 +559,7 @@ export const Cases = casesObject({
           { material: MINUTES },
           { material: LEASE },
           { material: photo },
+          { material: letter },
           { material: memo },
         ],
       );
