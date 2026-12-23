@@ -13,7 +13,7 @@ import { checkout, TURBO, write } from "./support.ts";
 const TOP = "packages/x/top";
 const SUITE = "node ../../../tools/build-cache/src/suite.ts";
 const others = (...names: string[]) => ["$TURBO_DEFAULT$", "!README.md", `!test/**/{${names}}.{test,cases}.ts`];
-const part = (...left: string[]) => ({ dependsOn: ["^code"], inputs: others(...left) });
+const part = (...left: string[]) => ({ dependsOn: ["beneath"], inputs: others(...left) });
 const TASKS = {
   test: { inputs: ["$TURBO_EXTENDS$", "!test/**/{one,two}.{test,cases}.ts"] },
   "test:one": part("two", "top"),
@@ -135,6 +135,10 @@ test("a part whose test file is gone fails, and a package all of whose files are
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 test("a part that leaves out what it may rest on is found, so its package is never kept", async (t) => {
   const one = (task: object) => ({ [`${TOP}/turbo.json`]: turbo({ ...TASKS, "test:one": task }) });
+  const declaring = {
+    "docs/a.json": "{}",
+    [`${TOP}/turbo.json`]: turbo({ ...TASKS, test: { inputs: [...TASKS.test.inputs, "$TURBO_ROOT$/docs/a.json"] } }),
+  };
   const cases: [string, Record<string, string>, RegExp | null][] = [
     ["parts that leave out each other's tests alone", {}, null],
     ["its own test file", one(part("one", "two")), /"test:one" leaves out test\/one\.test\.ts/],
@@ -145,7 +149,7 @@ test("a part that leaves out what it may rest on is found, so its package is nev
       /"test:one" leaves out test\/workers\/support\.ts/,
     ],
     ["the package's code", one({ ...part(), inputs: [...others("two"), "!contract.ts"] }), /leaves out contract\.ts/],
-    ["the packages below", one({ inputs: others("two") }), /"test:one" counts too little/],
+    ["the contracts beneath", one({ inputs: others("two") }), /"test:one" counts too little/],
     ["most of the package", one({ ...part(), inputs: ["test/one.test.ts"] }), /"test:one" counts too little/],
     [
       "cases that its own import",
@@ -202,16 +206,14 @@ test("a part that leaves out what it may rest on is found, so its package is nev
       /"test" leaves out test\/workers\/one\.cases\.ts/,
     ],
     [
-      "a file outside the package that the rest declares",
-      {
-        [`${TOP}/test/top.test.ts`]: named("../../../../docs/a.json"),
-        "docs/a.json": "{}",
-        [`${TOP}/turbo.json`]: turbo({
-          ...TASKS,
-          test: { inputs: [...TASKS.test.inputs, "$TURBO_ROOT$/docs/a.json"] },
-        }),
-      },
+      "a file outside the package that all read and the rest alone declares",
+      { [`${TOP}/test/workers/support.ts`]: named("../../../../../docs/a.json"), ...declaring },
       /in the inputs of "test:one" and "test:two"/,
+    ],
+    [
+      "a file outside the package that only the rest reads, and declares",
+      { [`${TOP}/test/top.test.ts`]: named("../../../../docs/a.json"), ...declaring },
+      null,
     ],
   ];
   for (const [what, files, found] of cases)

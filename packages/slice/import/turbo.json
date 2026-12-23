@@ -6,7 +6,7 @@
       "inputs": ["$TURBO_EXTENDS$", "!test/**/{accepting,bringing,checking,docket,files,filing}.{test,cases}.ts"]
     },
     "test:accepting": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -14,7 +14,7 @@
       ]
     },
     "test:bringing": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -22,7 +22,7 @@
       ]
     },
     "test:checking": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -30,7 +30,7 @@
       ]
     },
     "test:docket": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -38,7 +38,7 @@
       ]
     },
     "test:files": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -46,7 +46,7 @@
       ]
     },
     "test:filing": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",

@@ -6,6 +6,8 @@ import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, chmodSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { beneathOf, writeBeneath } from "../src/beneath.ts";
+import { noted } from "../src/carry.ts";
 import { startRelay } from "../src/relay.ts";
 import type { Store } from "../src/stores.ts";
 import { checkout, elsewhere, storeIn, TURBO, write } from "./support.ts";
@@ -22,6 +24,7 @@ const FREE = { barred: () => false, changed: () => false };
 
 /** Each task's hash in the checkout, by `package#task`. */
 function hashesOf(root: string, env: Record<string, string> = {}): Map<string, string> {
+  writeBeneath(root, beneathOf(root));
   const said = execFileSync(TURBO, ["--skip-infer", "run", "typecheck", "test", "--dry=json"], {
     cwd: root,
     env: { ...ENV, ...env },
@@ -37,12 +40,14 @@ const EVERY = ["low#test", "mid#test", "top#test"];
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 test("a test runs again when something it rests on changes, and only then", async (t) => {
+  const files = { "packages/x/low/src/a.ts": "export const a = 1;" };
   const cases: [string, (root: string) => void, string[]][] = [
     ["its own code", change("packages/x/top/contract.ts"), ["top#test"]],
     ["its own tests", change("packages/x/top/test/top.test.ts"), ["top#test"]],
     ["a fixture not yet committed", (root) => write(root, "packages/x/top/test/new.bin", "x"), ["top#test"]],
-    ["code far below it", change("packages/x/low/contract.ts"), EVERY],
-    ["any file of a package below it", (root) => write(root, "packages/x/low/container/Dockerfile", "x"), EVERY],
+    ["the contract beneath it, by a comment", change("packages/x/low/contract.ts"), ["low#test", "mid#test"]],
+    ["the code beneath it", (root) => write(root, "packages/x/low/src/a.ts", "export const a = 2;"), ["low#test"]],
+    ["another file beneath it", (root) => write(root, "packages/x/low/container/Dockerfile", "x"), ["low#test"]],
     ["the tests of a package below it", change("packages/x/low/test/low.test.ts"), ["low#test"]],
     ["the script that runs tests", change("tools/build-cache/src/suite.ts"), EVERY],
     ["the root's compiler settings", (root) => write(root, "tsconfig.base.json", '{"a":1}'), EVERY],
@@ -52,7 +57,7 @@ test("a test runs again when something it rests on changes, and only then", asyn
   ];
   for (const [what, act, again] of cases)
     await t.test(what, (t) => {
-      const root = checkout(t);
+      const root = checkout(t, files);
       const before = hashesOf(root);
       act(root);
       const after = hashesOf(root);
@@ -87,16 +92,19 @@ test("the toolchain counts for every test, the machine's programs for a package 
 });
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
-test("a file outside a package that its code declares counts for the packages above it too", (t) => {
+test("a file outside a package that it declares counts for its own tests", (t) => {
   const inputs = ["$TURBO_EXTENDS$", "$TURBO_ROOT$/docs/a.json"];
   const root = checkout(t, {
     "docs/a.json": "{}",
-    "packages/x/low/turbo.json": JSON.stringify({ extends: ["//"], tasks: { test: { inputs }, code: { inputs } } }),
+    "packages/x/low/turbo.json": JSON.stringify({ extends: ["//"], tasks: { test: { inputs } } }),
   });
   const before = hashesOf(root);
   write(root, "docs/a.json", "[]");
   const after = hashesOf(root);
-  for (const task of EVERY) assert.notEqual(after.get(task), before.get(task), task);
+  assert.deepEqual(
+    EVERY.filter((task) => after.get(task) !== before.get(task)),
+    ["low#test"],
+  );
 });
 
 type Outcome = { readonly code: number; readonly said: string };
@@ -125,6 +133,9 @@ test("a pass made on one machine isn't run again on another, a failure is, and t
   assert.notEqual(first.code, 0);
   assert.equal(held.size, 2, "the two that passed, the one that ended after the failure among them");
 
+  // A pass that was carried over is one, with its note.
+  const source = { task: "x", hash: "0".repeat(16), commit: "0".repeat(40) };
+  for (const [hash, pass] of held) held.set(hash, noted(pass, source));
   const second = await run(elsewhere(t, root), storeIn(held));
   assert.notEqual(second.code, 0);
   assert.match(second.said, /low:test: cache hit/);

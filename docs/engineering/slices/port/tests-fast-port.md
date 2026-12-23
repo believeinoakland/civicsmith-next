@@ -98,3 +98,38 @@ The counts of tests in the five are what they were in `ci` (84, 83, 88, 112, 137
 **Found beside this:** `biome check` refuses five casts to a handle's type in `packages/slice/registers/src/items.ts`, which is main's and untouched here. `ci` looks only at changed files, so it will refuse the next change to that file.
 
 **Contract changes:** none. **Questions for Bob:** none.
+
+## What a test rests on (harvest map §6 item 438)
+
+Bob's two sentences of 23 December are in `../../../harvest/rulings/438.md`. How it is built is in `tools/build-cache/README.md`; this says what was decided and found.
+
+**The rule.** A new task, `beneath`, takes the place of `code`. Before a run `src/beneath.ts` writes in each package a list of what counts beneath it, with a digest of each thing, and Turborepo counts that file. `src/values.ts` loads every contract in a program of its own and writes down the values it gives. All 109 load in plain Node; the whole takes 4 s a run.
+
+| A change | Whose tests run |
+|---|---|
+| the code of `kernel/store`, its contract as it was | 4 packages (`since`, dry): its own; and those of `edge/words`, `dist/bundler` and one part of `app/plane`, which read every package's code and declare it |
+| its contract, a comment too | 73 packages: its own, and those of every package that the contract reaches |
+| a profile of Oakland's (what broke `slice/following` that day) | 86 packages: those of every package that `found/jurisdictions`' contract reaches: its functions answer with that data, found by the type it is exported under |
+| the table of Oakland's addresses | `found/jurisdictions`' own: it stands behind a function, as code does |
+| `tools/workers-test` | 66 packages: those of every package that uses it |
+
+**`ci`** takes the tests whose list or own files differ from main's, and no longer all that rest on a changed package. Type checks still follow the code beneath, since the compiler reads it.
+
+**The walk** is `pnpm walk`, and every test `pnpm test:all`. `e2e/journeys` has no `test` script any more, so neither `ci` nor `pnpm check` can run it. Nothing was walked here. Both are named in the release's steps (`packages/dist/bundler/CLAUDE.md`, `../contracts/dist.md`). `dist/bundler`'s `contract.ts` has no list of steps, only that a release is cut from a passing main line (`6p2xrn`), so it is unchanged.
+
+**The passes carried over.** Each entry ends with a note of the hash and the commit it was taken from. Two things to know:
+
+- `tools/workers-test` changed on this branch, and by the rule a shared tool runs everything again. As the task asks, that didn't stop a pass from being carried; each note says so. Many packages have passed here on the changed tool.
+- Main's last commit held no pass for some packages, so the commits since the cache began were looked through too, for the same package over the same contracts.
+
+**Where it stands:** of 165 test tasks 152 now have a pass under their new hash: 125 carried over, the rest run here, once, with no failure at the end (the first run failed one new test of this tool's, which read a comment of `ci.yml` as a command). Run here were the packages whose own files this branch changes and that held no pass (`app/plane`, `slice/import`, `slice/inquiry`, `slice/steps`, `tools/build-cache`), two that read files of other packages (`edge/words`, `tool/case-checker`), and three for which no pass was held anywhere (`tools/checks`, `found/redaction`, `slice/case-document`).
+
+Of the other 13, `ui/feed` has no test, and 12 packages count the programs of the machine, so no pass made here can serve `ci`: `dist/ai-list`, `dist/bundler`, `fleet/ai-tester`, `archive-worker`, `browser`, `file-scanner`, `provider-programs`, `found/formats-container`, `found/signatures`, `slice/seal-format`, `tool/browser-capture` and `ui/shell`. `ci` carries over by itself those that its own runs of main passed on the same programs, and runs the rest; `dist/bundler` runs in any case, since it reads the code of `kernel/store`. That part has not been seen in `ci`: look at the totals of the pull request's first run.
+
+**Tests:** none dropped. Added: `beneath.test.ts` (3, one of 15 cases), `carry.test.ts` (1), `walk.test.ts` (1), two in `cli.test.ts`, one in `workflow.test.ts`, one case in `parts.test.ts`. Changed because the rule did: three cases in `passes.test.ts` (code beneath no longer runs a test, a comment in a contract does), one test there and one in `reaches.test.ts` (a file declared outside counts for its own package alone), and one case in `parts.test.ts` (a part needn't declare what only another part's test reads).
+
+**Decisions.** (1) Values are loaded and not read from the text: exact, against running the contracts' modules before each run. A first try that followed constants through the text counted hundreds of functions, and was removed. (2) A contract that doesn't load counts all of its package's code. (3) `test/names.test.ts` of `app/plane` is a part of its own, so that the rest of that package follows the rule. (4) `pnpm test:all` counts all the code beneath, so it runs again only what hasn't passed on exactly that.
+
+**Left open:** a constant that isn't exported, or is of a type the contract doesn't name, isn't seen, nor is what an op keeps in private fields.
+
+**Contract changes:** none. **The canon:** `6arkxn`, `z0v3vz` and `axb1ex` folded (`cme7x4340`, `fold-438.json`). **Notices:** the fold raised `nb4zzktph` on `e2e/journeys`, which this change meets: whoever lands it closes it. **Questions for Bob:** none.

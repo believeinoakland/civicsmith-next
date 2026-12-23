@@ -6,7 +6,7 @@
       "inputs": ["$TURBO_EXTENDS$", "!test/**/{asking,citing,handle,life,moving,versions}.{test,cases}.ts"]
     },
     "test:asking": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -14,7 +14,7 @@
       ]
     },
     "test:citing": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -22,7 +22,7 @@
       ]
     },
     "test:handle": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -30,7 +30,7 @@
       ]
     },
     "test:life": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -38,7 +38,7 @@
       ]
     },
     "test:moving": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -46,7 +46,7 @@
       ]
     },
     "test:versions": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",

@@ -6,7 +6,7 @@
       "inputs": ["$TURBO_EXTENDS$", "!test/**/{judging,looking,matching,sweeping,watching}.{test,cases}.ts"]
     },
     "test:judging": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -14,7 +14,7 @@
       ]
     },
     "test:sweeping": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -22,7 +22,7 @@
       ]
     },
     "test:looking": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -30,7 +30,7 @@
       ]
     },
     "test:matching": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -38,7 +38,7 @@
       ]
     },
     "test:watching": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",

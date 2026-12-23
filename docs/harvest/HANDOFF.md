@@ -8,11 +8,11 @@ As of 23 December 2026, kept by Port #7 for Port #8. **This is one page of about
 - **Slices:** 25 have their code. Ten have a merged contract alone: `understanding`, `projects`, `case-preparation`, `case-signing`, `determinations`, `action`, `filings`, `escalation`, `plans`, `assistant`.
 - **Edges:** built are the composition root (`app/plane`), the words, the interface's shell and look, `dist/bundler`, the list of AIs and its scorer, and the walks over the whole program. `ui/feed` and `dist/installer` are contracts. None of the fourteen packages of screens exists, nor `app/browser-tool`.
 - **Seen working:** the parts with code start as one program, in which a document is read, found and cited, a question concluded, and a copy put back. No Civicsmith was ever deployed from here.
-- **The process:** passed tests are kept in one cache and not run again (416, 435); the build refuses what was agreed (436); contracts are looked up by item (420, 437); each unit has a page of its own for what it owes.
+- **The process:** passed tests are kept in one cache and not run again (416, 435); a package's tests rest on the contracts beneath it and not on the code behind them, and the walk of the whole program waits until everything is built, merged and settled (`pnpm walk`, 438); the build refuses what was agreed (436); contracts are looked up by item (420, 437); each unit has a page of its own for what it owes.
 
 ## Running
 
-`claude/tests-fast` alone: it splits the slowest suites, for which most runs of `ci` still wait. Port #7 lands it. Until it has merged, leave alone its test files, `tools/workers-test`, `tools/build-cache` and `units.js`. It is the last of the process updates.
+None.
 
 ## Queued, in this order (Bob, item 421)
 
@@ -50,7 +50,7 @@ Held: no secret scanning (422); no search engine's results page is fetched (382)
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 438 |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 439 |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md) and [`owed/`](../engineering/slices/port/owed/README.md) |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How to run units, with lessons | [`workflows/README.md`](../engineering/substrate/workflows/README.md) |

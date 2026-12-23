@@ -3,6 +3,9 @@
 //   cli.ts check [folder ...]        typecheck and test the packages named, or those changed since main
 //   cli.ts since <commit> [flags]    typecheck and test what a change since that commit affects
 //   cli.ts part <folder> <part>      test one part of a package (parts.ts)
+//   cli.ts all                       typecheck and test every package, each on all the code beneath it as it stands
+//   cli.ts walk [--anyway]           walk the whole program, once that is due (walk.ts), or without waiting for it
+//   cli.ts carry [commit ...]        carry the passes of earlier commits over to today's hashes, and run nothing (carry.ts)
 //   cli.ts canon                     the canon tool's own tests, which aren't Turborepo's
 //   cli.ts [run] <turbo's own arguments>
 
@@ -10,6 +13,8 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { appendFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { beneathOf, writeBeneath } from "./beneath.ts";
+import { carryOver, commitsBefore, inCommit, isOfOldForm } from "./carry.ts";
 import { watchOf } from "./changes.ts";
 import { environment, hostOf, settingsChanged, toolchainOf } from "./machine.ts";
 import { hashOf, runOnce } from "./once.ts";
@@ -17,13 +22,14 @@ import { partTasks, pastTheCache, undeclaredReaches, withoutTests } from "./reac
 import { startRelay } from "./relay.ts";
 import { codeOf, type Ending, endsOf, failuresOf, isWork, type Summary, totalsOf } from "./report.ts";
 import { machineStore, storeOf } from "./stores.ts";
+import { askCanon, notYet } from "./walk.ts";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const git = (...args: string[]): string =>
   execFileSync("git", args, { cwd: ROOT, maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }).toString();
 
 const CHECKS = ["typecheck", "test", "--continue=dependencies-successful"];
-const isTest = (task: string): boolean => /^test(:|$)/.test(task);
+const isTest = (task: string): boolean => /^(test(:|$)|walk$)/.test(task);
 /** Turborepo's own commands that run no task. Any other first word but `run` names a task, as Turborepo has it. */
 const NO_TASKS =
   /^(bin|completion|daemon|devtools|docs|exec|generate|gen|g|get-mfe-port|help|hook|info|link|login|logout|ls|prune|query|setup|telemetry|unlink|--version|--help|-h)$/;
@@ -33,12 +39,27 @@ const inCi = process.env.GITHUB_ACTIONS === "true";
 const ownPasses = () =>
   machineStore(join(resolve(ROOT, git("rev-parse", "--git-common-dir").trim()), "../.turbo/passes"));
 
-/** Turborepo's arguments for `since`: what differs from the commit and what rests on it, or everything where the
- *  commit isn't here or the settings of the whole repository differ, which Turborepo can't tell. */
-function sinceArguments([base = "", ...flags]: readonly string[]): string[] {
-  const here = spawnSync("git", ["cat-file", "-e", `${base}^{commit}`], { cwd: ROOT, stdio: "ignore" }).status === 0;
-  return [...CHECKS, ...(here && !settingsChanged(ROOT, base) ? [`--filter=...[${base}]`] : []), ...flags];
+const hasCommit = (commit: string): boolean =>
+  spawnSync("git", ["cat-file", "-e", `${commit}^{commit}`], { cwd: ROOT, stdio: "ignore" }).status === 0;
+
+/** Turborepo's arguments for `since`: the tasks whose own files differ from the commit, the type checks above them, and
+ *  the packages for whose tests something beneath differs (beneath.ts), which Turborepo can't tell; or everything where
+ *  the commit isn't here or the settings of the whole repository differ, which it can't tell either. */
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+async function sinceArguments(
+  [base = "", ...flags]: readonly string[],
+  beneath: ReadonlyMap<string, string>,
+): Promise<string[]> {
+  if (!hasCommit(base) || settingsChanged(ROOT, base)) return [...CHECKS, ...flags];
+  // From an old form to this one the root's turbo.json changed, by which Turborepo takes everything.
+  const before = isOfOldForm(ROOT, base) ? beneath : await inCommit(ROOT, base, (folder) => beneathOf(folder));
+  const above = [...beneath].flatMap(([folder, list]) => (before.get(folder) === list ? [] : [nameIn(folder)]));
+  return [...CHECKS, ...[`...[${base}]`, ...above].map((filter) => `--filter=${filter}`), ...flags];
 }
+
+/** Where this branch left main, or nothing in a checkout that has no main of others. */
+const mergeBase = (): string =>
+  spawnSync("git", ["merge-base", "origin/main", "HEAD"], { cwd: ROOT }).stdout.toString().trim();
 
 /** The name of the package in a folder, given from the root, from `packages` or whole. */
 function nameIn(folder: string): string {
@@ -52,7 +73,7 @@ function nameIn(folder: string): string {
 /** Turborepo's arguments for `check`: the packages in the folders named, or those that differ from main. */
 function checkArguments(folders: readonly string[]): string[] {
   const filters = folders.map(nameIn);
-  if (filters.length === 0) filters.push(`[${git("merge-base", "origin/main", "HEAD").trim()}]`);
+  if (filters.length === 0) filters.push(`[${mergeBase()}]`);
   return [...CHECKS, ...filters.map((filter) => `--filter=${filter}`)];
 }
 
@@ -98,14 +119,29 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
     console.error("`turbo watch` would run tests past the cache's rules: use `pnpm check <folder>`.");
     return 1;
   }
+  if (verb === "walk") {
+    const lines = notYet(ROOT, askCanon(ROOT));
+    if (lines.length > 0) console.log(["The walk of the whole program isn't due yet:", ...lines].join("\n  "));
+    if (lines.length > 0 && !rest.includes("--anyway")) {
+      console.log("To walk it all the same: pnpm walk --anyway");
+      return 1;
+    }
+  }
+  // A run of everything, and the walk, are there to find what relies on more than contracts state.
+  const relyingOnNone = verb === "all" || verb === "walk";
+  const beneath = beneathOf(ROOT, relyingOnNone);
   const asked =
     verb === "check"
       ? checkArguments(rest)
       : verb === "since"
-        ? sinceArguments(rest)
+        ? await sinceArguments(rest, beneath)
         : verb === "part"
           ? [`test:${rest[1]}`, `--filter=${nameIn(rest[0] ?? "")}`]
-          : words.filter((word, at) => word !== "run" || at !== words.indexOf("run"));
+          : verb === "all" || verb === "carry"
+            ? [...CHECKS, ...(verb === "all" ? rest : [])]
+            : verb === "walk"
+              ? ["walk", ...rest.filter((word) => word !== "--anyway")]
+              : words.filter((word, at) => word !== "run" || at !== words.indexOf("run"));
   // Whoever asks for the tests, of all packages or of one by its name, asks for every part of them.
   const parts = asked.some((word) => /^(.+#)?test$/.test(word)) ? partTasks(ROOT) : new Map<string, string[]>();
   const withParts = (word: string): string[] => {
@@ -118,6 +154,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const atOnce = asked.some((word) => word.startsWith("--concurrency")) ? [] : ["--concurrency=100%"];
   const args = [...asked.flatMap(withParts), ...atOnce];
   const own = environment(ROOT, process.env);
+  const listed = writeBeneath(ROOT, beneath);
   if (args.some((arg) => /^(--dry|--graph|--help$|-h$)/.test(arg))) return bare(["run", ...args], own);
 
   // pnpm keeps a copy of the lockfile it installed from. Tests run on other modules would pass for these.
@@ -128,11 +165,28 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   }
 
   const start = Date.now();
-  const changed = watchOf(ROOT);
+  const touched = watchOf(ROOT);
+  const changed = () => touched() || !listed();
   const reaches = undeclaredReaches(ROOT);
   const planned = plannedOf(turbo, args, own);
   const barred = new Set(planned.flatMap((it) => (isTest(it.task) && reaches.has(it.package) ? [it.hash] : [])));
   const store = storeOf(process.env);
+  const tests = planned.filter((it) => isTest(it.task) && !barred.has(it.hash));
+  const base = verb === "since" ? (rest[0] ?? "") : mergeBase();
+  const commits = verb === "carry" && rest.length > 0 ? rest : hasCommit(base) ? commitsBefore(ROOT, base) : [];
+  const { carried, lacking } = await carryOver(ROOT, turbo, commits, relyingOnNone ? [] : tests, [
+    ownPasses(),
+    ...(store === null ? [] : [store]),
+  ]);
+  if (verb === "carry") {
+    for (const { task, hash, commit } of carried.values())
+      console.log(`carried: ${task}, from ${hash} at ${commit.slice(0, 8)}`);
+    for (const it of lacking) console.log(`no pass to carry: ${it.package}#${it.task}`);
+    console.log(
+      `${carried.size} passes carried over; ${lacking.length} of ${tests.length} tests have none and will run`,
+    );
+    return 0;
+  }
   const relay = await startRelay(ownPasses(), store, { barred: (hash) => barred.has(hash), changed });
 
   const log = join(ROOT, ".turbo", `check-${start}.log`);
@@ -187,6 +241,10 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const notes = store
     ? [`${kept} new passes kept for everyone, by ${store.name}`]
     : ["no shared cache here: only this machine's own passes were used"];
+  if (carried.size > 0)
+    notes.push(
+      `${carried.size} passes carried over from ${[...new Set([...carried.values()].map(({ commit }) => commit.slice(0, 8)))].join(" and ")}, each with a note that says so`,
+    );
   if (withheld > 0)
     notes.push(`${withheld} passes not kept: the code changed while they ran, or they rest on something undeclared`);
   if (relay.trouble() !== null)

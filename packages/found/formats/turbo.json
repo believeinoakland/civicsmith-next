@@ -6,7 +6,7 @@
       "inputs": ["$TURBO_EXTENDS$", "!test/**/{docx,long-bodies,many,many-sheets,pictures,stretches}.{test,cases}.ts"]
     },
     "test:docx": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -14,7 +14,7 @@
       ]
     },
     "test:long-bodies": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -22,7 +22,7 @@
       ]
     },
     "test:many": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -30,7 +30,7 @@
       ]
     },
     "test:many-sheets": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -38,7 +38,7 @@
       ]
     },
     "test:pictures": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -46,7 +46,7 @@
       ]
     },
     "test:stretches": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",

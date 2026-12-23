@@ -6,7 +6,7 @@
       "inputs": ["$TURBO_EXTENDS$", "!test/**/{pages,races,rebuilt,refusals,uploads}.{test,cases}.ts"]
     },
     "test:pages": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -14,7 +14,7 @@
       ]
     },
     "test:races": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -22,7 +22,7 @@
       ]
     },
     "test:rebuilt": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -30,7 +30,7 @@
       ]
     },
     "test:refusals": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",
@@ -38,7 +38,7 @@
       ]
     },
     "test:uploads": {
-      "dependsOn": ["^code"],
+      "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!{CLAUDE.md,README.md,biome.json}",

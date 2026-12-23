@@ -1307,6 +1307,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **435** [What a kept pass rests on, and who keeps it](rulings/435.md). 23 December, a session, under Bob's delegation
 - **436** [How the agreed checks of the build are carried out](rulings/436.md). 23 December, a session, under Bob's delegation
 - **437** [How the contract lookup reads a contract](rulings/437.md). 23 December, a session, under Bob's delegation
+- **438** [A package's tests rest on the contracts beneath it; the walk is made once everything is built](rulings/438.md). 23 December, Bob
 
 ### Leaning, not yet firm
 

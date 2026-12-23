@@ -51,3 +51,13 @@ test("a file of the output that can't be sent doesn't fail the check", () => {
   assert.equal(steps.length, 1);
   assert.match(steps[0] ?? "", /^ {8}continue-on-error: true$/m);
 });
+
+test("no step of ci walks the whole program, and the walk's package has nothing else for ci to test", () => {
+  const commands = WORKFLOW.replace(/^\s*#.*$/gm, "");
+  assert.match(commands, /cli\.ts since/);
+  assert.doesNotMatch(commands, /cli\.ts (walk|all)|pnpm (run )?(walk|test:all)/);
+  const { scripts } = JSON.parse(
+    readFileSync(new URL("../../../packages/e2e/journeys/package.json", import.meta.url), "utf8"),
+  );
+  assert.deepEqual(Object.keys(scripts).sort(), ["typecheck", "walk"]);
+});

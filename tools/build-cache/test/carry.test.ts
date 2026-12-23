@@ -1,0 +1,76 @@
+// Passes from before the present form of a hash, carried over to the hashes of now.
+
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { cpSync, mkdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { carryOver, commitsBefore } from "../src/carry.ts";
+import { checkout, storeIn, TURBO, write } from "./support.ts";
+
+const SOURCE = fileURLToPath(new URL("../src", import.meta.url));
+const INPUTS = ["$TURBO_DEFAULT$", "!CLAUDE.md", "!README.md", "!biome.json"];
+const OLD = {
+  globalEnv: ["CHECK_TOOLCHAIN"],
+  tasks: {
+    code: { dependsOn: ["^code"], inputs: [...INPUTS, "!test/**"] },
+    typecheck: {},
+    test: { dependsOn: ["^code"], inputs: INPUTS },
+  },
+};
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("a pass is carried where the package and the contracts beneath it are the same, and says what it was taken from", async (t) => {
+  const root = checkout(t);
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root }).toString().trim();
+  const commit = () => {
+    git("add", "-A");
+    git("-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-qm", "y");
+    return git("rev-parse", "HEAD");
+  };
+  cpSync(SOURCE, join(root, "tools/build-cache/src"), { recursive: true });
+  rmSync(join(root, "tools/build-cache/src/beneath.ts"));
+  write(root, "turbo.json", JSON.stringify(OLD));
+  write(root, ".node-version", process.version.slice(1));
+  const old = commit();
+  mkdirSync(join(root, "tools/build-cache/src"), { recursive: true });
+  cpSync(SOURCE, join(root, "tools/build-cache/src"), { recursive: true });
+  write(root, "packages/x/low/src/a.ts", "export const a = 1;");
+  write(root, "packages/x/top/test/top.test.ts", "// other\n");
+  assert.deepEqual(commitsBefore(root, old), [old]);
+  const now = commit();
+  assert.deepEqual(commitsBefore(root, old), [old]);
+  assert.deepEqual(commitsBefore(root, now), []);
+
+  const planned = ["low", "mid", "top"].map((name, at) => ({
+    package: `@civicsmith/${name}`,
+    task: "test",
+    hash: `${at + 1}`.repeat(16),
+  }));
+  // Whatever hash the old form had, a pass is held under it.
+  const asked: string[] = [];
+  const kept = new Map<string, Uint8Array<ArrayBuffer>>();
+  const memory = storeIn(kept);
+  const store = {
+    ...memory,
+    read: async (hash: string) => {
+      asked.push(hash);
+      return /^(\d)\1{15}$/.test(hash) ? memory.read(hash) : new TextEncoder().encode("a pass");
+    },
+  };
+  const { carried, lacking } = await carryOver(root, TURBO, [old], planned, [store]);
+  assert.deepEqual([...carried.keys()], ["2".repeat(16)], "low's own code and top's own test changed");
+  assert.deepEqual(lacking.map((each) => each.package).sort(), ["@civicsmith/low", "@civicsmith/top"]);
+  const source = carried.get("2".repeat(16));
+  assert.ok(source !== undefined && asked.includes(source.hash));
+  const said = new TextDecoder().decode(kept.get("2".repeat(16)));
+  assert.ok(said.startsWith("a pass"));
+  assert.ok(
+    said.includes(`Carried over: @civicsmith/mid#test passed under the hash ${source.hash} at the commit ${old}`),
+  );
+
+  const none = await carryOver(root, TURBO, [old], planned, [storeIn(new Map())]);
+  assert.equal(none.carried.size, 0, "nothing was held");
+  assert.equal(git("worktree", "list").split("\n").length, 1);
+});

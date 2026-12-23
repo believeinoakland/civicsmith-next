@@ -148,6 +148,9 @@ test("a change since a commit affects what rests on it, and one to the whole rep
   assert.deepEqual(await affected(), [], "a new package in the list");
   write(root, "packages/x/mid/contract.ts", "export const mid = 2;");
   assert.deepEqual(await affected(), ["mid#test", "top#test"]);
+  commit(root);
+  write(root, "packages/x/mid/src/a.ts", "export const a = 1;");
+  assert.deepEqual(await affected(), ["mid#test"], "the code beneath, and no contract");
   for (const [path, text] of [
     ["tsconfig.json", '{"files":[],"compilerOptions":{},"references":[]}'],
     [".npmrc", "node-linker=hoisted"],
@@ -158,4 +161,37 @@ test("a change since a commit affects what rests on it, and one to the whole rep
     write(root, path, text);
     assert.deepEqual(await affected(), every, path);
   }
+});
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("a run of everything counts all the code beneath, so what passed on other code beneath runs again", async (t) => {
+  const root = repository(t, {});
+  assert.match((await run(root, "all")).said, /3 ran, 0 failed|6 ran, 0 failed/);
+  write(root, "packages/x/low/src/a.ts", "export const a = 1;");
+  const planned = async (...args: string[]) => {
+    const { said } = await run(root, ...args, "--dry=json");
+    const { tasks } = JSON.parse(said.slice(said.indexOf("{"))) as { tasks: { taskId: string; hash: string }[] };
+    return new Map(tasks.flatMap(({ taskId, hash }) => (taskId.endsWith("#test") ? [[taskId, hash]] : [])));
+  };
+  const [everything, usual] = [await planned("all"), await planned("run", "test")];
+  write(root, "packages/x/low/src/a.ts", "export const a = 2;");
+  const [then, thenUsual] = [await planned("all"), await planned("run", "test")];
+  const top = "@civicsmith/top#test";
+  assert.notEqual(then.get(top), everything.get(top));
+  assert.equal(thenUsual.get(top), usual.get(top));
+});
+
+test("the walk runs only when it is asked for, and not before it is due unless told to", async (t) => {
+  const walking = (name: string) => JSON.stringify({ name: `@civicsmith/${name}`, scripts: { walk: "node -e 0" } });
+  const root = repository(t, {}, { "packages/x/walk/package.json": walking("walk") });
+  for (const args of [["run", "typecheck", "test"], ["since", "HEAD~0"], ["check", "x/walk"], ["all"]]) {
+    const { said } = await run(root, ...args, "--dry=json").catch(() => ({ said: "" }));
+    assert.doesNotMatch(said, /"@civicsmith\/walk#walk"/, args.join(" "));
+  }
+  const early = await run(root, "walk");
+  assert.equal(early.code, 1);
+  assert.match(early.said, /isn't due yet:\n {2}/);
+  const told = await run(root, "walk", "--anyway");
+  assert.equal(told.code, 0, told.said);
+  assert.match(told.said, /1 ran, 0 failed/);
 });
