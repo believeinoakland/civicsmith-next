@@ -191,7 +191,11 @@ export const Cases = casesObject({
     const proposing = { request: null, proposal: { ...about, summary: words } as never };
     const { proposal } = await w.done("run", C.suggestResponse, proposing);
     const states = reaction(edition, { from, summary: { words, drafted: null } }) as never;
-    const { filing } = await w.done("dee", C.takeUpResponse, { proposal: proposal as never, taken: { uptake: "as_proposed" }, states });
+    const { filing } = await w.done("dee", C.takeUpResponse, {
+      proposal: proposal as never,
+      taken: { uptake: "as_proposed" },
+      states,
+    });
     assert.deepEqual([...left(w)].sort(), ["stated", "suggested"]);
     assert.ok((await expunge(w, { at: "filing", filing })).ok);
     assert.deepEqual(left(w), []);
