@@ -95,14 +95,17 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | `slice/steps` | Start a step inside another package's commit | action | nothing: the screen's two acts serve | no |
 | `slice/network` | Count work kept as rows (steps, actions, preparing a case) | action, preparation | weeks of work shown whole | no |
 | `slice/looks` | The authority `ratification` has no user | signing | nothing | no |
-| `slice/looks` | A described subject whose words nobody says: some providers don't tell what their AI searched for, and the log takes no look without a subject | assistant-search | nothing: `slice/assistant` keeps such a search with its run alone | no |
+| `slice/looks` | A look that a run searched the open web, whose subject has no words (item 383, `arfq6z`): the engine and the outcome in its detail, and no two such looks at one subject | search | **every search of `slice/assistant`'s** | no |
 | `slice/ai-accounts` | The adapter belongs to a plan, not to an AI | assistant | every plan through a program or the keyholder | no |
 | `slice/ai-accounts` | Whether unattended work is allowed, on every plan (item 376), in place of `whilePresent` | item 376 | listing a plan | **yes** (`ListedPlan.unattended`, `s-ai-accounts3`) |
 | `slice/ai-accounts` | A read of a run's AI's measured false alarms | assistant | saying how often it is wrong | no |
 | `slice/ai-accounts`, `slice/assistant` (contract) | An account's use for runs at a reply, off until its owner switches it on; and `slice/plans`' `registerReplyRuns` filled | plans-fix | any run for options as a reply is recorded | no |
 | `slice/assistant` (contract) | Say `present` at each step; pass on `Chosen.door`; the run's keeper puts the opening into `request_capture` itself | ai-accounts2, fetch-browser | its code | **yes**, in its contract (`attendRun`, `s-ai-accounts3`) |
 | The composition root | Bind `AI_PROGRAM_LOAN_PURPOSE` beside `AI_PROGRAM_SIGN_IN_PURPOSE` | s-ai-accounts3 | lending an account whose key is in a provider's program | no |
-| `slice/assistant`, `fleet/agent` (contracts) | The team's and the member's search tool, an AI's own search, and addresses from held documents (items 373, 374; `nanxzarkp`) | notes | its code. **Fetch no search engine's results page** until Bob answers `qaqg367aw` | **yes**, in both contracts (`s-assistant-search`) |
+| `slice/assistant`, `fleet/agent` (contracts) | Which engine searches, an AI's own search, and addresses from held documents (items 373, 374, 382) | notes | its code | **yes** (`s-assistant-search`, `s-search`) |
+| `fleet/keyholder` | A provider row for Brave's search, as `s-search-port.md` gives it; `providers` and the package's words then speak of a service that is no AI | search | an engine reached by a key | **yes** (`s-search`) |
+| `slice/ai-accounts` | A use for runs that recording a reply starts, off until the account's owner switches it on (`AccountUses`, `UseAsked.use`) | search, plans | `slice/assistant`'s `replyRuns` | no |
+| The installation | A gateway of its own for searches, set as `slice/web-search`'s `SEARCH_GATEWAY`; its name given to `startWebSearch` with the AI binding | search | a search by Exa that leaves no words in Cloudflare's log | no |
 | `slice/find` | A read of which things a call may still see | `s-runs-standing` | standing questions' news | no: contract alone |
 | `slice/case-drafts`, `slice/docket` | Use `receiveItem`'s `counted`, `boundOfKind` and `fileItem` | sources | nothing | no: no code |
 | `slice/import` | Fill `registerAcceptedFindings`, now with `since` | inquiry | accepted findings under a question | no: contract alone |

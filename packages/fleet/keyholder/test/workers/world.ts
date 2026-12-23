@@ -309,8 +309,8 @@ export async function worldOf(
       return confirmed.held;
     },
     /** Enters a token, whole. */
-    async enter(token: string) {
-      const begun = await main.begin({ connection: NAME, provider: "huggingface" as ProviderId, way: "entered" });
+    async enter(token: string, provider = "huggingface") {
+      const begun = await main.begin({ connection: NAME, provider: provider as ProviderId, way: "entered" });
       assert.ok(begun.ok && begun.way === "entered");
       return world.confirm((await world.give(begun.give, token)).receipt);
     },
