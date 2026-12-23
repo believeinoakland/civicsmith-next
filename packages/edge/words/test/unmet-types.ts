@@ -14,6 +14,28 @@ export type WhyUnmet =
   "starting" | "between_packages" | "between_programs" | "names" | "shape" | "programs_own_words" | "quote";
 
 export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnmet, readonly string[]>>>>> = {
+  "fleet/agent": {
+    between_programs: [
+      "Adapter",
+      "AgentConfiguration",
+      "Answered",
+      "CallTold",
+      "Incoming",
+      "Metered",
+      "Next",
+      "OpeningFor",
+      "Outgoing",
+      "OwnSearchGiven",
+      "OwnSearchMade",
+      "Presents",
+      "StepCame",
+      "Trouble",
+      "Turn",
+      "Unanswered",
+      "Unread",
+    ],
+    names: ["RuleId"],
+  },
   "fleet/ai-tester": {
     between_programs: ["TestResults", "TestState", "TesterVersion"],
   },

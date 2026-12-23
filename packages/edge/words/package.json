@@ -10,6 +10,7 @@
     "test": "node --test --no-warnings \"test/**/*.test.ts\""
   },
   "dependencies": {
+    "@civicsmith/fleet-agent": "workspace:*",
     "@civicsmith/fleet-ai-tester": "workspace:*",
     "@civicsmith/fleet-browser": "workspace:*",
     "@civicsmith/fleet-file-scanner": "workspace:*",
@@ -90,7 +91,6 @@
     "@civicsmith/tool-team-copy": "workspace:*"
   },
   "devDependencies": {
-    "@civicsmith/fleet-agent": "workspace:*",
     "@civicsmith/fleet-archive-worker": "workspace:*",
     "@civicsmith/fleet-ocr-worker": "workspace:*",
     "@civicsmith/fleet-pdf-worker": "workspace:*",

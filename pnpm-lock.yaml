@@ -102,6 +102,9 @@ importers:
 
   packages/edge/words:
     dependencies:
+      '@civicsmith/fleet-agent':
+        specifier: workspace:*
+        version: link:../../fleet/agent
       '@civicsmith/fleet-ai-tester':
         specifier: workspace:*
         version: link:../../fleet/ai-tester
@@ -337,9 +340,6 @@ importers:
         specifier: workspace:*
         version: link:../../tool/team-copy
     devDependencies:
-      '@civicsmith/fleet-agent':
-        specifier: workspace:*
-        version: link:../../fleet/agent
       '@civicsmith/fleet-archive-worker':
         specifier: workspace:*
         version: link:../../fleet/archive-worker
@@ -419,6 +419,12 @@ importers:
         specifier: workspace:*
         version: link:../../found/ai-gate
     devDependencies:
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
       '@types/node':
         specifier: ^22
         version: 22.20.8
@@ -428,6 +434,9 @@ importers:
 
   packages/fleet/ai-tester:
     dependencies:
+      '@civicsmith/fleet-agent':
+        specifier: workspace:*
+        version: link:../agent
       '@civicsmith/fleet-keyholder':
         specifier: workspace:*
         version: link:../keyholder

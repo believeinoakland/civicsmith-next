@@ -1,13 +1,13 @@
 // Sends one AI its requests: within the ceiling, and tried again while it is busy. Where the AI asks for a key, each
 // goes by the keyholder, which adds the key and keeps it out of everything that comes back.
 
-import type { JsonValue, Message, Reply } from "@civicsmith/found-ai-gate";
+import type { Adapter, Answered, Turn, Unread } from "@civicsmith/fleet-agent";
+import type { Item, JsonValue, Message, Reply } from "@civicsmith/found-ai-gate";
 import type { AiTested, EndedEarly } from "../contract.ts";
 import type { AdapterName } from "../src/adapters.ts";
 import { addressOf, callsTo } from "../src/asked.ts";
 import { type Fields, isFields, KEY_SAYS, type KeySays } from "../src/wire.ts";
-import type { Adapter, Answered, Asking } from "./adapters/adapter.ts";
-import type { Purse } from "./money.ts";
+import type { Purse, Usage } from "./money.ts";
 import { errorIn, meaningOf, type Refusal } from "./refusal.ts";
 
 export type Sender = (
@@ -55,7 +55,7 @@ const UNSENT = new Set([
   "UND_ERR_CONNECT_TIMEOUT",
 ]);
 
-export type Conversation = { readonly told: string; readonly tools: Asking["tools"]; readonly history: JsonValue[] };
+export type Conversation = { readonly told: string; readonly tools: Item["tools"]; readonly history: Turn[] };
 export type Called =
   | { readonly ok: true; readonly reply: Reply }
   | { readonly ok: false; readonly why: EndedEarly | "too_long" | "unreached" | "form_refused" };
@@ -67,7 +67,42 @@ type Tried =
   | { readonly refused: Refusal; readonly wait: number | null }
   | { readonly key: KeySays };
 /** What a request asks of the AI beside the conversation, which its refusals may change. */
-type Manner = { readonly writes: number; readonly extras: boolean; readonly limit: number };
+type Manner = { readonly writes: number; readonly limit: number };
+
+/** The names the field goes by that says the most the AI may write, in the order they are tried, in the one form where
+ *  servers differ on it: the models that reason refuse the older, and older servers the newer. */
+const BOUNDS = ["max_tokens", "max_completion_tokens"] as const;
+
+/** A tool of the gate's as the assistant's adapters take one. Every argument is a text that must be given. */
+const toolOf = ({ name, does, takes }: Item["tools"][number]) => ({
+  name,
+  purpose: does,
+  takes: {
+    type: "object",
+    properties: Object.fromEntries(takes.map((one) => [one, { type: "string" }])),
+    required: takes,
+    additionalProperties: false,
+  },
+  whole: true,
+});
+
+const usageOf = ({ metered }: Answered): Usage => ({
+  input: metered.input,
+  cacheRead: metered.cache_read ?? 0,
+  cacheWrite: (metered.cache_write ?? 0) + (metered.cache_write_long ?? 0),
+  output: metered.output,
+});
+
+/** What the adapter's word for a refusal is here, for one that came within a stream. */
+const MEANS: { readonly [W in Unread["what"]]: Refusal } = {
+  credential_refused: "key_refused",
+  no_credit: "credit_spent",
+  model_gone: "model_unknown",
+  too_long: "too_long",
+  form_refused: "form_refused",
+  down: "busy",
+  limit: "busy",
+};
 
 const isDeeper = (value: JsonValue, most: number): boolean =>
   typeof value === "object" &&
@@ -97,7 +132,8 @@ function shortened(value: unknown, most: number): unknown {
   return Object.fromEntries(Object.entries(value).map(([name, within]) => [name, shortened(within, most - 1)]));
 }
 
-async function jsonOf(response: Response): Promise<unknown> {
+/** An answer's text, or `null` for one longer than is taken. */
+async function textOf(response: Response): Promise<string | null> {
   const pieces: Uint8Array[] = [];
   let size = 0;
   for await (const piece of response.body ?? []) {
@@ -105,8 +141,12 @@ async function jsonOf(response: Response): Promise<unknown> {
     if (size > ANSWER_MOST_BYTES) return null;
     pieces.push(piece);
   }
+  return new TextDecoder().decode(Buffer.concat(pieces));
+}
+
+function jsonOf(text: string | null): unknown {
   try {
-    return JSON.parse(new TextDecoder().decode(Buffer.concat(pieces)));
+    return text === null ? null : JSON.parse(text);
   } catch {
     return null;
   }
@@ -134,7 +174,6 @@ export class Caller {
   readonly #url: string;
   /** What this AI was found to take, for the rest of the test. */
   #writes: number = WRITES[0];
-  #extras = true;
   #limit = 0;
   #answered = false;
   readonly answeredAs = new Set<string>();
@@ -160,18 +199,17 @@ export class Caller {
 
   /** Says the next thing in a conversation, which grows by it and by what is answered. */
   async say(talk: Conversation, messages: readonly Message[]): Promise<Called> {
-    talk.history.push(...this.#adapter.said(messages));
-    let manner: Manner = { writes: this.#writes, extras: this.#extras, limit: this.#limit };
+    talk.history.push({ from: "us", messages });
+    let manner: Manner = { writes: this.#writes, limit: this.#limit };
     for (let tries = 0; ; ) {
-      const { writes, extras, limit } = manner;
+      const { writes, limit } = manner;
       const got = await this.#try(talk, manner);
       if (got === "ceiling") return { ok: false, why: "ceiling" };
       if (got === "closed") return { ok: false, why: "unreached" };
       if ("answered" in got) {
         this.#answered = true;
-        // Only now is it known that they were what was refused.
-        if (!extras) this.#extras = false;
-        talk.history.push(...got.answered.kept);
+        const { kept } = got.answered;
+        if (kept.length > 0) talk.history.push({ from: "ai", kept });
         return { ok: true, reply: this.#replyOf(got.answered, got.ms) };
       }
       if ("key" in got) {
@@ -198,16 +236,13 @@ export class Caller {
           manner = { ...manner, writes: lower };
           break;
         case "limit_renamed":
-          if (limit + 1 === this.#adapter.limits.length) return { ok: false, why: "form_refused" };
+          if (this.#adapter.name !== "openai-chat" || limit + 1 === BOUNDS.length)
+            return { ok: false, why: "form_refused" };
           this.#limit = Math.max(this.#limit, limit + 1);
           break;
         case "writes_less":
           if (lower === undefined) return { ok: false, why: "form_refused" };
           this.#writes = Math.min(this.#writes, lower);
-          break;
-        case "form_refused":
-          if (!extras || Object.keys(this.#adapter.extras).length === 0) return { ok: false, why: "form_refused" };
-          manner = { ...manner, extras: false };
           break;
         case "busy":
           tries += 1;
@@ -217,24 +252,27 @@ export class Caller {
         default:
           return { ok: false, why: refused };
       }
-      manner = {
-        writes: Math.min(manner.writes, this.#writes),
-        extras: manner.extras && this.#extras,
-        limit: this.#limit,
-      };
+      manner = { writes: Math.min(manner.writes, this.#writes), limit: this.#limit };
     }
   }
 
-  async #try({ told, tools, history }: Conversation, { writes, extras, limit }: Manner): Promise<Tried> {
+  async #try({ told, tools, history }: Conversation, { writes, limit }: Manner): Promise<Tried> {
     const { model } = this.#ai;
     const { now, closing, ending } = this.#deps;
-    const { body: bodyOf, extras: more, limits } = this.#adapter;
-    const body = JSON.stringify({
-      ...this.#settings,
-      ...(extras ? more : {}),
-      ...bodyOf({ model, told, tools, history }),
-      [limits[limit] ?? limits[0]]: writes,
+    const bound = limit === 0 ? {} : { bound: BOUNDS[limit] ?? null };
+    const outgoing = this.#adapter.write({
+      model,
+      settings: { ...this.#settings, ...bound },
+      told,
+      tools: tools.map(toolOf),
+      answer: null,
+      turns: history,
+      endUser: null,
+      mostWritten: writes,
+      mostSearches: 0,
     });
+    if (outgoing.by !== "request") throw new TypeError("ai-tester: a program was asked where an address is");
+    const { body } = outgoing;
     const { tokens, pictures } = weightOf(body);
     if (closing.aborted) return "closed";
     const held = await this.#purse.hold(tokens, writes);
@@ -247,7 +285,7 @@ export class Caller {
     try {
       const response = await this.#deps.send(this.#url, {
         method: "POST",
-        headers: { "content-type": "application/json", ...this.#adapter.headers },
+        headers: outgoing.headers,
         body,
         // What is sent goes to the address given and nowhere that address points.
         redirect: "manual",
@@ -260,22 +298,37 @@ export class Caller {
         this.#purse.settle(held, KEPT_BACK.has(says) ? "not_charged" : "unknown");
         return { key: says };
       }
-      const given = shortened(await jsonOf(response), ANSWER_DEEPEST);
-      const read = status === 200 && isFields(given) ? this.#adapter.read(given as Fields) : null;
-      if (read !== null && !("error" in read)) {
-        this.#purse.settle(held, read.usage);
+      const text = await textOf(response);
+      const given = shortened(jsonOf(text), ANSWER_DEEPEST);
+      const isStated = isFields(given) && isFields(given.error);
+      const came = { date: new Date(now()).toUTCString() };
+      for (const [name, value] of headers) Object.assign(came, { [name]: value });
+      const read =
+        status === 200 && text !== null && !isStated
+          ? this.#adapter.read({
+              by: "request",
+              status,
+              headers: came,
+              body: isFields(given) ? JSON.stringify(given) : text,
+            })
+          : null;
+      if (read !== null && !("what" in read)) {
+        this.#purse.settle(held, usageOf(read));
         if (read.model !== null) this.answeredAs.add(read.model);
         return { answered: read, ms: Math.max(0, Math.round(now() - began)) };
       }
       // An answer that failed or could not be read may have been charged, and so may one that a gateway lost. A server
       // that states an error of its own did not answer.
-      const isStated = isFields(given) && isFields(given.error);
       const isCharged = status === 200 || GATEWAY.has(status) || (status >= 500 && !isStated);
       this.#purse.settle(held, isCharged ? "unknown" : "not_charged");
       const isMore = this.#answered && (tools.length > 0 || pictures > 0);
       // A redirect says that the address is not the form's.
       const refused =
-        status >= 300 && status < 400 ? "model_unknown" : meaningOf(status, read?.error ?? errorIn(given), isMore);
+        status >= 300 && status < 400
+          ? "model_unknown"
+          : read !== null && !isFields(given)
+            ? MEANS[read.what]
+            : meaningOf(status, errorIn(given), isMore);
       return { refused, wait: waitOf(headers, now()) };
     } catch (failure) {
       const cause = failure instanceof Error ? (failure.cause as Fields | undefined) : undefined;
@@ -284,8 +337,9 @@ export class Caller {
     }
   }
 
-  #replyOf({ text, calls, stopped, model, usage }: Answered, ms: number): Reply {
-    const { input, cacheRead, cacheWrite, output } = usage;
+  #replyOf(answered: Answered, ms: number): Reply {
+    const { text, calls, stopped, model } = answered;
+    const { input, cacheRead, cacheWrite, output } = usageOf(answered);
     const isLong = text.length > TEXT_MOST;
     return {
       text: text.slice(0, TEXT_MOST),
@@ -294,7 +348,7 @@ export class Caller {
         tool: tool.slice(0, TEXT_MOST),
         takes: isDeeper(takes, DEEPEST) || JSON.stringify(takes).length > TEXT_MOST ? null : takes,
       })),
-      stopped: isLong && stopped === "finished" ? "length" : stopped,
+      stopped: (isLong && stopped === "finished") || stopped === "length_unknown" ? "length" : stopped,
       model,
       input: input === null ? null : input + cacheRead + cacheWrite,
       output,

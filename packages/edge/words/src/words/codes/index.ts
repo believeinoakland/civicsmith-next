@@ -1,6 +1,7 @@
 // Every vocabulary by its name, and what nobody meets of each package's codes.
 
 import type { UnmetWhy } from "../../bind.ts";
+import { agent, agentUnmet } from "./fleet-agent.ts";
 import { aiTester } from "./fleet-ai-tester.ts";
 import { browser } from "./fleet-browser.ts";
 import { fileScanner, fileScannerTargetCode, fileScannerUnmet } from "./fleet-file-scanner.ts";
@@ -174,6 +175,7 @@ import { traverse } from "./substrate-traverse.ts";
 import { caseChecker, caseCheckerUnmet } from "./tool-case-checker.ts";
 
 export const VOCABULARIES = {
+  agent,
   "ai-tester": aiTester,
   browser,
   "file-scanner": fileScanner,
@@ -357,6 +359,7 @@ export type VocabularyName = keyof typeof VOCABULARIES;
 
 /** The codes nobody meets, by package. */
 export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>> = {
+  "fleet/agent": agentUnmet,
   "fleet/file-scanner": fileScannerUnmet,
   "fleet/keyholder": keyholderUnmet,
   "found/calc": calcUnmet,

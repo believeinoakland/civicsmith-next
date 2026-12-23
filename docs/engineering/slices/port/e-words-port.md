@@ -91,11 +91,13 @@ None for Bob. Technical, decided:
 
 **Changed in other packages,** both small and already said by their contracts: `openObservation` (`slice/content`) and `expunge` (`substrate/organisations`) now publish `neverUndone`, so each opens the full dialog (`jzwjqt`) and its words are protected with the other warnings: 60 acts are. No contract's text changed. The `building` skill says that a package's words come with its code.
 
+**`fleet/agent` merged first,** without words: this package's test named its 20 types. What bounds a run and its steps now have words; the rest pass between programs.
+
 **Run here:** the type-check of the three packages with all they rest on; this package's 39 cases; `slice/content`'s test of what it declares. `ci` runs the rest.
 
 ### How many, and whose
 
-- **7,878 keys.** 1,016 refusals have words, each with what to do next, and 36 more where a package means something else by the code; 4,059 codes in the packages' answers, in 177 vocabularies; 536 acts; 46 kinds of item, with 170 sentences. The rest are the fixed terms, the programs' words, the feed's and 19 sentences of screens.
+- **7,894 keys.** 1,016 refusals have words, each with what to do next, and 36 more where a package means something else by the code; 4,075 codes in the packages' answers, in 178 vocabularies; 536 acts; 46 kinds of item, with 170 sentences. The rest are the fixed terms, the programs' words, the feed's and 19 sentences of screens.
 - **Bob's approved wording: 23 names, and no sentence.** The names stand in rulings of his: the five weights (DEC-82, DEC-295), three scales and four grades (DEC-82), the five gaps (DEC-82, DEC-86), "Machine work" (DEC-90), "Not yet evaluated", "Flagged", "Accepted by our team" and "Another team's" (DEC-92, where a team was a group), and "Noticed" (K356). *Read by the session:* what stands beside each, and every other word, is a session's. DEC-86 left the exact wording to the design, and the old list was made by the design session (DEC-179). What he approved for the rest is the voice they are held to (DEC-125). The report above first called the old terms "approved"; that was wrong, and is corrected.
 
 ### How a slice still to be built adds its own
