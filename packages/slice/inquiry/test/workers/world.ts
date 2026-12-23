@@ -94,7 +94,12 @@ import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@c
 import { CONTENT_PACKAGE, OBSERVATION, passageReader, registerCited, startContent } from "@civicsmith/slice-content";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import { PUBLICATION_PACKAGE, startPublication } from "@civicsmith/slice-publication";
-import { ANALYSIS_PACKAGE, ANALYSIS_WORK_KINDS, startAnalysis } from "@civicsmith/substrate-analysis";
+import {
+  ANALYSIS_PACKAGE,
+  ANALYSIS_WORK_KINDS,
+  registerHypothesisTest as registerAnalysisHypothesisTest,
+  startAnalysis,
+} from "@civicsmith/substrate-analysis";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import {
@@ -178,6 +183,7 @@ export const ABOVE: PackageDeclaration<"meaning"> = {
   dependsOn: [
     INQUIRY_PACKAGE,
     CONTENT_PACKAGE,
+    MONEY_PACKAGE,
     ACQUISITION_PACKAGE,
     CAPTURE_PACKAGE,
     FILE_SAFETY_PACKAGE,
@@ -771,6 +777,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       clock,
     }),
   );
+  value(registerAnalysisHypothesisTest(analysis, never));
   const biasStore = bound(BIAS_PACKAGE);
   const bias = value(
     startBias({

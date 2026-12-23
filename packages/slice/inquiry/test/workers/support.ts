@@ -163,6 +163,22 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     return document;
   }
 
+  /** Has every passage held of a document stand on another reading than its current one, as a new engine leaves them. */
+  function readOtherwise(document: string): void {
+    const { sql } = state.storage;
+    const named = (type: string, name: string) =>
+      sql.exec("SELECT name, tbl_name FROM sqlite_master WHERE type = ? AND tbl_name LIKE ?", type, name).toArray();
+    const [piece] = named("table", "%slice_content%_piece");
+    const [stale] = named("table", "%slice_content%_stale").filter((one) => !String(one.name).includes("attestation"));
+    for (const { name } of named("trigger", String(piece?.name))) sql.exec(`DROP TRIGGER "${name}"`);
+    sql.exec(`UPDATE "${piece?.name}" SET chain = replace(chain, '"text"', '"html"') WHERE document = ?`, document);
+    sql.exec(
+      `INSERT INTO "${stale?.name}" SELECT document, address, ?, rowid FROM "${piece?.name}" WHERE document = ?`,
+      at(clock.now()),
+      document,
+    );
+  }
+
   /** A statement that has what an office says read with scrutiny, in force for the team or in a project's lens. */
   async function scrutiny(
     subject: string,
@@ -294,6 +310,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     entity,
     attest,
     hold,
+    readOtherwise,
     mention,
     scrutiny,
     adopt,

@@ -23,9 +23,9 @@ Packages at and above these type-check.
 
 ## Tests
 
-**62 here** (58 in workerd over every real package below, 3 on what is declared, 1 on the shapes a model is told), 1 added to `kernel/record`, with asserts for the two new reads. *Old tests:* the 73 files of `inquiry`, `basis-versions` and `leg-earning`, triaged by name and the 17 nearest ones by title, none read line by line and none copied: they call the old wire. Dropped whole: declared ops, words, fixtures, the grammar (`slice/basis`'), listeners' failures, a project's stances (`slice/projects`'). What still stands is proved anew.
+**92 here** (88 in workerd over every real package below, 3 on what is declared, 1 on the shapes a model is told), 1 added to `kernel/record`, with asserts for the two new reads. *Old tests:* the 73 files of `inquiry`, `basis-versions` and `leg-earning`, triaged by name and the 17 nearest ones by title, none read line by line and none copied: they call the old wire. Dropped whole: declared ops, words, fixtures, the grammar (`slice/basis`'), listeners' failures, a project's stances (`slice/projects`'). What still stands is proved anew.
 
-*Not tested:* `lens_untold` and `registration_refused`; the conditions `edition_withdrawn`, `edition_deleted`, `acceptance_ended`, the three on a duty, `occurrence_moved`, `stale` and `underived`; legs on a calculation, an occurrence and a derived connection beyond their refusal; a line that gives a person a public role; origins two sets of reasons share; the order `registerWorkOrder` gives; a run cut off midway; a copy put back, but for the letters.
+*Not tested:* a line that gives a person a public role; origins two sets of reasons share; the order `registerWorkOrder` gives; a run cut off midway; a copy put back, but for the letters.
 
 ## Notices taken (to close with the pull request)
 
@@ -60,3 +60,62 @@ None for Bob, and none on the canon.
 - **A check over the whole repository** that no op name is held twice: two were, and nothing saw it.
 - **`claude/s-find`:** `INQUIRY_FIND_FIELDS` and the record type `inquiry` are there to be read.
 - **OWED.md:** rows 81 to 83 and item 1 are met for inquiry; `q990ap` is cited.
+
+## Fixes
+
+23 December 2026, from `s-inquiry-verify.md`. All 32 stand: 31 fixed whole, and V8 but for documents another program wrote. None rejected.
+
+| Finding | Outcome | Why |
+|---|---|---|
+| V1 | fixed | a letter stated counts only beside one the record sets; where it sets none, a D alone does |
+| V2 | fixed | what is gone, taken back, withdrawn or derives no more takes the member's D with it; out of use alone does not |
+| V3 | fixed | a division carries the record of each statement with the leg, so it can be taken off |
+| V4 | fixed | a statement of the project's lens comes off withdrawn legs and versions too; a version is frozen, so it is said to be off beside it, and keeps its digest |
+| V5 | fixed | nobody opens what nobody asked, but by taking it up, which warns |
+| V6 | fixed | `parent` is `null`, and each sibling left out, for who may not see it |
+| V7 | fixed | a version that is not there is read as unread; nothing stands in for it |
+| V8 | fixed here | the record is given a code, never a member's words, for a move or an opening. What an importer writes into `state_history` stays there: see below |
+| V9 | fixed | a suggestion is derived from none, and the feed forgets a name the document does not keep |
+| V10 | fixed | only what the caller sees is expunged; anything else is `nothing_there` |
+| V11 | fixed | only what the version taken up marks as limited is cited knowingly |
+| V12 | fixed | the set, and all the member did not say, is the leg's as it stands at the write; narrowing and adopting had the same fault |
+| V13 | fixed | judged in the transaction |
+| V14 | fixed | both marks are carried |
+| V15 | fixed | "taken up by nobody" no longer depends on where the question stands |
+| V16 | fixed | a look before the day is kept and leaves the wait to come due |
+| V17 | fixed | a reminder goes as its wait ends |
+| V18 | fixed | one item for one leg, document and reading, however many versions hold the leg |
+| V19 | fixed | versions hidden or rejected are paired too, and told of once they are back; a pairing answered stays answered for a version written after |
+| V20 | fixed | a comparison refused is told of as undetermined, and read again each time |
+| V21 | fixed | names members choose are looked up as the record's own keys alone |
+| V22 | fixed | sight of a leg now takes the event that started its occurrence at every caller, or does not compile |
+| V23 | fixed | a statement on the claim is passed over |
+| V24 | fixed | `words` is told too |
+| V25 | fixed | judged against the letter the leg takes from its finding |
+| V26 | fixed | the portion is kept by its path as read |
+| V27 | fixed | said only where it came in the leg's own second or after, which is all the document tells |
+| V28 | fixed | what the machine wrote is marked as its draft when a member takes it up, so every later copy carries the mark |
+| V29 | fixed | the longest waiting first, then what each serves |
+| V30 | fixed | `kinds.cases.ts`, and one case in `published.cases.ts`; each condition named is asserted |
+| V31 | fixed | a case for each. It found a defect: a refused start answered the other package's code in place of `registration_refused` |
+| V32 | fixed | removed |
+
+One assertion was changed because the contract says otherwise: `leaving.cases.ts` had the feed name an expunged version whose name went with it (V9).
+
+**Contract changes.** No other package's contract uses the types changed; they are for screens and the composition root.
+
+| Item | Change | Why |
+|---|---|---|
+| `QuestionOrigin` | `parent: QuestionId \| null` | V6 |
+| `newerCopiesNoticed` | `survives: Survival \| null`; none for a version hidden or rejected | V19, V20 |
+| `startInquiry` | the detail is `packageCode`, as in `intake/capture` and `slice/content` | a detail named `code` replaced the refusal's own |
+| Notes | `makeTeamQuestion`, `acceptSuggestedVersion`, `QuestionChanged` | V4, V5, V9, V11, V28. `slice/projects` and `slice/case-drafts` read that feed: `version_expunged` may name no version, and they then read again what they stand on |
+
+**Tests.** 30 cases added, and four widened. Two run two members' acts at once. A passage read otherwise is set by hand in `slice/content`'s table, since no second engine is in these cases.
+
+**A possible question for Bob.** Reopening a question the machine raised and nobody took up asks it in the member's name, and warns of no person it names, though taking it up does (`q7x94s`). `reopenQuestion` has no way to acknowledge one. Built as the contract says. Recommendation: let it warn as `takeUpQuestion` does, at the cost of one more argument.
+
+**Left for others.**
+
+- **`kernel/record`, or the importer of old records:** `state_history` can only grow, so a reason an earlier document holds there cannot be expunged.
+- **`cited.version` of a leg on another question** still gives the name of a version expunged from that one since. To clear it, an expunging would write rows of questions its member may not see.

@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { publish, seal } from "./editions.ts";
-import { ABOVE, actor, inDocument, onQuestion, PARA, TIPS, text, value, type World, world } from "./support.ts";
+import { place, publish, seal } from "./editions.ts";
+import { ABOVE, actor, citing, inDocument, onQuestion, PARA, TIPS, text, value, type World, world } from "./support.ts";
 
 const LEASE = "Was the harbor lease put to a vote?";
 const reason = "The record changed.";
@@ -151,4 +151,43 @@ export const Cases = casesObject({
       assert.deepEqual(await read("team", "none"), { ok: false, code: "version_unknown" });
       assert.equal((await read("public")).ok, true);
     },
+
+  // canon:q990ap — A leg on an edition since deleted is undetermined until a member cites something else
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "a leg on an edition counts as that froze it once withdrawn, and is undetermined once withheld or deleted": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { paper, question } = await asked(w);
+    await w.attest(paper, PARA(0));
+    const read = async (on: string) => {
+      const [leg] = (await w.shown(on)).basis.legs;
+      const { axes } = await w.done("ann", C.strengthOf, { question: on, version: null, asPublished: false });
+      return [leg?.conditions.map((one) => [one.what, one.since !== null]), axes.capture.letter ?? axes.capture.state];
+    };
+    const cited = async (above: string) => {
+      const edition = await publish(w, { project: TIPS, question, papers: [paper] });
+      const { question: on } = await w.open(above);
+      const target = { kind: "published_case", ...edition, finding: question };
+      await w.cite(on, { target });
+      assert.deepEqual(await read(on), [[], "B"]);
+      return { of: edition.case, on, target };
+    };
+    const withdrawn = await cited("Is the lease void?");
+    await place(w, withdrawn.of, { kind: "withdrawal", shelf: "listed", reason });
+    assert.deepEqual(await read(withdrawn.on), [[["edition_withdrawn", true]], "B"]);
+    const withheld = await cited("Must the pier be given back?");
+    await seal(w, withheld.of, [{ part: "edition" }]);
+    assert.deepEqual(await read(withheld.on), [[["edition_withheld", true]], "undetermined"]);
+    const deleted = await cited("Who signed the lease?");
+    await place(w, deleted.of, { kind: "deletion", shelf: "listed", ground: { is: "unlawful_to_hold" }, reason });
+    assert.deepEqual(await read(deleted.on), [[["edition_deleted", true]], "undetermined"]);
+    const { question: other } = await w.open("Who else signed?");
+    const args = citing(other, { target: deleted.target });
+    assert.equal(await w.refused("ann", C.citeLeg, args), "target_retired");
+    // The question itself can be cited in the edition's place, and counts as it stands.
+    await w.cite(other, onQuestion(question));
+    assert.deepEqual(await read(other), [[], "B"]);
+  },
 });
