@@ -90,7 +90,7 @@ After the blind verifier's report (`build-checks-verify.md`), 23 December 2026. 
 
 ## At the landing
 
-23 December 2026. `main` moved while `ci` ran (#305, #320, #324) and was merged in; `ci.yml` keeps both sides' steps. The casts of `intake/acquisition` and `app/plane/src/door.ts` were taken out, since both were small, settled and in no open branch. The whole tree type-checks, and the tests of those two packages passed, as did those of the packages that both sides had changed: `e2e/journeys` 11, `slice/case-drafts` 83, `docket` 88, `import` 93 and `inquiry` 103, and `tools/checks` 12, whose `turbo.json` now declares the programs it starts.
+23 December 2026. `main` moved while `ci` ran (#305, #320, #324, then #321, #326, #327) and was merged in twice; `ci.yml` and the canon tool keep what both sides added, and the tool's 72 tests pass. The casts of `intake/acquisition` and `app/plane/src/door.ts` were taken out, since both were small, settled and in no open branch. The whole tree type-checks, and the tests of those two packages passed, as did those of the packages that both sides had changed: `e2e/journeys` 11, `slice/case-drafts` 83, `docket` 88, `import` 93 and `inquiry` 103, and `tools/checks` 12, whose `turbo.json` now declares the programs it starts.
 
 **Each requirement, and a fault planted in a scratch copy to see it refused:**
 

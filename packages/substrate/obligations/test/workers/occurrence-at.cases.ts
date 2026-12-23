@@ -30,6 +30,7 @@ import {
   page,
   portion,
   refusedWith,
+  staleWhen,
   value,
   type World,
   world,
@@ -60,16 +61,6 @@ async function stated(w: World, kind: string, date: string, concerns: readonly s
   const [fact] = await wrote(w, recordDatedFacts, { ...asking, facts: [one] });
   const attestation = { datedFact: fact?.id, passage: null };
   return wrote(w, holdEvent, { kind, status: "scheduled", attestation, where: null, concerns, within: null });
-}
-
-/** Makes the day held for an event other than its attestations give, as a purge of the document stating it does until
- *  the rebuild has run. */
-function staleWhen(state: DurableObjectState, event: string): void {
-  const db = state.storage.sql;
-  const named = "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%time%\\_event\\_when' ESCAPE '\\'";
-  const [table] = db.exec(named).toArray();
-  if (table === undefined) assert.fail("no table of whens is held");
-  db.exec(`UPDATE "${table.name}" SET value = 'null' WHERE event = ?`, event);
 }
 
 const bare = ({ document, extent }: ReturnType<typeof page>) => ({ document, extent });

@@ -77,7 +77,11 @@ export const EVENT = table(
   created((t) => [
     sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, kind TEXT NOT NULL, within TEXT, within_by TEXT, absorbed_into TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_within ON ${t} (within)`,
-  ]),
+  ]).concat({
+    step: 2,
+    // Every read of an event asks for those absorbed into it, which without an index reads them all.
+    statements: (t) => [sql`CREATE INDEX ${t}_by_absorbed ON ${t} (absorbed_into) WHERE absorbed_into IS NOT NULL`],
+  }),
 );
 
 /** Every attestation, numbered in the order held: the event it attests (or, for a relation's citation, `null`), its
@@ -174,7 +178,9 @@ export const STATED = table(
 );
 
 /** Every participant: its id, event, entity, role, the attestation stating it, a vote's value, who added it and when,
- *  and, once corrected, the participant that replaced it with who, when and why. */
+ *  and, once corrected, the participant that replaced it with who, when and why (no reason where the source's own later
+ *  row did). `stated` is whom its attestation names there, which a member's correction leaves as it was: a source's
+ *  later row is matched by it. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export const PARTICIPANT = table(
   "participant",
@@ -186,7 +192,15 @@ export const PARTICIPANT = table(
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, event TEXT NOT NULL, entity TEXT NOT NULL, role TEXT NOT NULL, attestation TEXT NOT NULL, vote TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, replaced_by TEXT, replaced_author TEXT, replaced_at TEXT, replaced_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_event ON ${t} (event, seq)`,
     sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, event)`,
-  ]),
+  ]).concat({
+    step: 2,
+    statements: (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN stated TEXT NOT NULL DEFAULT ''`,
+      // Until this step a member alone corrected a participant, so each one's attestation names the first of its line.
+      sql`WITH RECURSIVE line (id, stated) AS (SELECT id, entity FROM ${t} WHERE id NOT IN (SELECT replaced_by FROM ${t} WHERE replaced_by IS NOT NULL) UNION ALL SELECT p.replaced_by, line.stated FROM line JOIN ${t} p ON p.id = line.id WHERE p.replaced_by IS NOT NULL) UPDATE ${t} SET stated = (SELECT line.stated FROM line WHERE line.id = ${t}.id)`,
+      sql`CREATE INDEX ${t}_by_attestation ON ${t} (attestation, role)`,
+    ],
+  }),
 );
 
 /** Every relation between events: its id, kind, ends, the attestation it rests on, who related them and when, and

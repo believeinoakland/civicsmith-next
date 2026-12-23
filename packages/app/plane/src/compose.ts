@@ -109,6 +109,7 @@ import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenan
 import {
   type BundleType,
   heldAndVisible,
+  type OutsideReader,
   openProjector,
   readPassage,
   registerNewerDocumentsReader,
@@ -116,6 +117,7 @@ import {
   registerProjectReader as registerRecordProjects,
   registerTeamReader,
   registerUseReader,
+  standsOutside,
 } from "@civicsmith/kernel-record";
 import { arm, bindSchedulerPackage, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { fileKey, nameExporter, nameRestorer, type PackageDeclaration } from "@civicsmith/kernel-store";
@@ -270,8 +272,10 @@ import { startWebSearch, WEB_SEARCH_PACKAGE } from "@civicsmith/slice-web-search
 import {
   ANALYSIS_PACKAGE,
   ANALYSIS_WORK_KINDS,
+  analysesResting,
   registerHypothesisTest as analysisHypotheses,
   bindingResolver,
+  calculationsOutside,
   occurrenceEvidence,
   registerSuggestionsReader,
   rosterSource,
@@ -280,15 +284,23 @@ import {
 import {
   CONTRACT_BUNDLE,
   CONTRACTS_PACKAGE,
+  contractsResting,
   registerMoneyReader,
   registerPartyReader,
   startContracts,
 } from "@civicsmith/substrate-contracts";
-import { ENTITIES_PACKAGE, entityOf, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
-import { JUDGMENTS_PACKAGE, proceedingOf, startJudgments } from "@civicsmith/substrate-judgments";
+import {
+  ENTITIES_PACKAGE,
+  entitiesResting,
+  entityOf,
+  registerPassageJudge,
+  startEntities,
+} from "@civicsmith/substrate-entities";
+import { JUDGMENTS_PACKAGE, proceedingOf, proceedingsResting, startJudgments } from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE, startLaw } from "@civicsmith/substrate-law";
 import {
   contractMoneyReader,
+  factsOutside,
   factsResting,
   MONEY_PACKAGE,
   MONEY_WORK_KINDS,
@@ -311,6 +323,7 @@ import {
 import {
   bindingReader,
   commitmentsReader,
+  dutiesOutside,
   dutiesResting,
   liveDeadlines,
   OBLIGATIONS_PACKAGE,
@@ -323,6 +336,7 @@ import {
 import {
   lineKinds,
   lineReader,
+  linesOutside,
   linesResting,
   ORGANISATIONS_PACKAGE,
   ORGANISATIONS_WORK_KINDS,
@@ -338,6 +352,7 @@ import {
 import { POLICIES_PACKAGE, registerTextOriginCheck, startPolicies } from "@civicsmith/substrate-policies";
 import { STANDARDS_PACKAGE, startStandards } from "@civicsmith/substrate-standards";
 import {
+  connectionsResting,
   linksTo,
   registerOverlapKinds,
   registerTextReader,
@@ -349,6 +364,7 @@ import {
 import {
   eventKinds,
   registerHypothesisTest as eventsHypotheses,
+  eventsOutside,
   eventsResting,
   registerGoverningLines,
   registerLiveDeadlines,
@@ -364,7 +380,7 @@ import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse"
 import type { Installed, Release } from "../contract.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
-import { isHypothesis, PACKAGES, PLANE_PACKAGE, READINGS, RESTING, RESTING_UNREAD, rebuildsOf } from "./own.ts";
+import { isHypothesis, PACKAGES, PLANE_PACKAGE, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { jurisdictionOf } from "./profiles.ts";
 
 export type Instance = Awaited<ReturnType<typeof compose>>;
@@ -619,7 +635,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         FIND_PACKAGE,
         STANDING_PACKAGE,
       ].map(({ name }) => name),
-      resting: [...RESTING, ...RESTING_UNREAD].map(({ name }) => name),
+      resting: RESTING.map(({ name }) => name),
     }),
   );
   capturingMade = capturing;
@@ -1034,12 +1050,35 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         : heldDocuments(capturing, common.whole(), documents.slice(at, at + 200)).map((one) => one?.capture ?? null),
     );
   const { whole: wholeNow } = common;
+  // How whatever the record names stands once documents are limited. A norm's fact and a published case are told of by
+  // their own readers, and a theme names no document. A slice's rows are given no reader, so they can't be told.
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  const apart = () => () => "apart" as const;
+  const stands: OutsideReader = (asked) =>
+    standsOutside(own, {
+      EVT: (some) => eventsOutside(time, some),
+      PAR: (some) => eventsOutside(time, some),
+      MNY: (some) => factsOutside(money, wholeNow, some),
+      LIN: linesOutside(organisations),
+      IDC: linesOutside(organisations),
+      PFA: linesOutside(organisations),
+      DUT: dutiesOutside(obligations, wholeNow),
+      CALC: calculationsOutside(analysis, common.hidden, stands),
+      NRF: apart,
+      CASE: apart,
+      THEME: apart,
+    })(asked);
   const resting: Readonly<Record<string, RestingReader>> = {
+    [ENTITIES_PACKAGE.name]: entitiesResting(entities),
+    [TIES_PACKAGE.name]: connectionsResting(ties, stands),
     [TIME_PACKAGE.name]: eventsResting(time),
     [MONEY_PACKAGE.name]: factsResting(money, wholeNow),
     [ORGANISATIONS_PACKAGE.name]: linesResting(organisations, wholeNow),
     [NORMS_PACKAGE.name]: normsResting(norms),
+    [JUDGMENTS_PACKAGE.name]: proceedingsResting(judgments),
+    [CONTRACTS_PACKAGE.name]: contractsResting(contracts, wholeNow),
     [OBLIGATIONS_PACKAGE.name]: dutiesResting(obligations, wholeNow),
+    [ANALYSIS_PACKAGE.name]: analysesResting(analysis, common.hidden, stands),
     [PUBLICATION_PACKAGE.name]: casesResting(publication, digests),
     [OPERATIONS_PACKAGE.name]: actsResting(operating),
     [FOLLOWING_PACKAGE.name]: followsResting(following),

@@ -116,8 +116,9 @@ export const PROPOSAL = table(
   ]),
 );
 
-/** Where the transitions' consumer stands: the obligation its pass last finished (`NULL` between passes), whether an
- *  act marked another pass due, and when the last pass ended. One row. */
+/** Where the transitions' consumer stands: the obligation its pass last finished (`NULL` between passes); the one it has
+ *  taken a part of (`under`) and the last instance of its trigger in that part, both `NULL` where it stands between
+ *  two; whether an act marked another pass due; and when the last pass ended. One row. */
 export const RUN = table(
   "run",
   "exported",
@@ -125,12 +126,15 @@ export const RUN = table(
   [],
   created((t) => [
     sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), cursor TEXT, due INTEGER NOT NULL, last_ms INTEGER NOT NULL)`,
-  ]),
+  ]).concat({
+    step: 2,
+    statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN under TEXT`, sql`ALTER TABLE ${t} ADD COLUMN instance TEXT`],
+  }),
 );
 
-/** Where the transitions' consumer last could not read an event trigger's events whole, by obligation: why (the read
- *  was cut, or refused, with the refusal's code) and the instant of the pass. Set by each pass that could not, cleared
- *  by each that could, so members' reads state that the recorded changes may be missing. */
+/** Where the transitions' consumer has not read an obligation's trigger whole: why (it has gone through a part so far, or
+ *  an event could not be read, with the refusal's code) and the instant of the firing. Each pass sets it anew, and
+ *  clears it once it has gone through the last, so members' reads state that the recorded changes may be missing. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const EVENTS_UNREAD = table(
   "events_unread",

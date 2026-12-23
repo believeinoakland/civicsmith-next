@@ -37,7 +37,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { RecordHold, RestingReader } from "@civicsmith/kernel-record";
+import type { OutsideReader, RecordHold, RestingReader } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -159,7 +159,7 @@ import {
 } from "./src/handle.ts";
 import { linesListed as linesListedImpl, personFactsListed as personFactsListedImpl } from "./src/listed.ts";
 import { ORGANISATIONS_READINGS as ORGANISATIONS_READINGSImpl } from "./src/readings.ts";
-import { linesResting as linesRestingImpl } from "./src/resting.ts";
+import { linesOutside as linesOutsideImpl, linesResting as linesRestingImpl } from "./src/resting.ts";
 import { startOrganisations as startOrganisationsImpl } from "./src/start.ts";
 
 // ---- ids ----
@@ -553,7 +553,9 @@ export type Attribution = "team" | "project" | "cover" | "name";
  *  that event is put off and its new day not known, or is canceled (`substrate/time`'s `dateGiven`), a missing end "not
  *  stated" and never "current"; its basis; its grade in two parts, who asserts it and how each end resolved, never
  *  combined; for a member's declared tie, the attribution its disclosure takes; who recorded it and when, marked
- *  machine-written where a rule wrote it; and its withdrawal, or `null`. It holds no amount. */
+ *  machine-written where a rule wrote it; and its withdrawal, or `null`: its reason in the words of whoever withdrew it,
+ *  or `null` where the source's own later row corrected the line, when `replacedBy` is the line that took its place, if
+ *  the call may see that. It holds no amount. */
 // canon:8b4704 — Line
 // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
 // canon:xw2sj3 — Two-part grade
@@ -576,7 +578,12 @@ export type Line = {
   readonly machineWritten: boolean;
   readonly by: Actor;
   readonly at: Instant;
-  readonly withdrawn: { readonly by: Actor; readonly at: Instant; readonly reason: string } | null;
+  readonly withdrawn: {
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly reason: string | null;
+    readonly replacedBy?: LineId;
+  } | null;
 };
 
 // ---- codes ----
@@ -588,7 +595,7 @@ export type TextMalformed = "text_malformed";
 /** What is said of a person, or a line's title, holds what `found/jurisdictions`' `contactFinder` reads as a telephone
  *  number or a street address. Neither is taken into the record, whoever's it is; the document cited keeps it. A street
  *  is told only by the words of the active profiles' language. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 export type ContactInText = "phone_in_text" | "street_address_in_text";
 /** A kind, capacity, role, sector, attribution, claim kind, fact kind or selector is not one of its list; the detail
  *  names which. */
@@ -741,14 +748,22 @@ export type SourceRowRefusal =
   | HypothesesUnreadable;
 
 /** Takes rows a source system holds (at most 500; seats and their holders from a legislative system's own records),
- *  and records a line from each row an identifier backs, asserted by a system rule and marked machine-written; a row
- *  already held is listed, not written twice. Pushed down by the slice that reads the source. */
+ *  and records a line from each row an identifier backs, asserted by a system rule and marked machine-written. A row
+ *  already held that states the same is listed, not written twice. One that now states another end, role, capacity or
+ *  period than the line standing from it corrects that line: a new line takes its place (`corrected`), the one before
+ *  (`before`) is kept as withdrawn, naming what replaced it, and `kernel/record`'s cascade flags what cites it, its
+ *  source having said something new; a row refused leaves the line as it stands. A line a source no longer lists stays.
+ *  The days of a period are compared as the source writes them, whatever zone the caller reads them in. A line a member
+ *  withdrew stays withdrawn while its row states the same, and is listed as `held`; a row that then states otherwise is
+ *  written as a new line. Rows two of which carry one system and key are refused (`arguments_malformed`), since neither
+ *  is the later. Pushed down by the slice that reads the source. */
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
 export const importSourceLines: Op<
   { readonly rows: readonly unknown[] },
   readonly (
     | { readonly key: string; readonly written: LineId }
     | { readonly key: string; readonly held: LineId }
+    | { readonly key: string; readonly corrected: LineId; readonly before: LineId }
     | { readonly key: string; readonly refused: SourceRowRefusal; readonly detail: string | null }
   )[],
   ArgumentsMalformed | RowsOver,
@@ -1543,6 +1558,13 @@ export const ORGANISATIONS_READINGS: OwnerReadings = ORGANISATIONS_READINGSImpl;
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const linesResting: (organisations: Organisations, whole: () => CallContext) => RestingReader = linesRestingImpl;
+
+/** Takes the handle, and returns the reader of how a line, an identity claim or a person fact stands with whoever sees
+ *  none of the projects named once the documents asked are limited to them: a withdrawn one as a standing one, and one
+ *  not held `apart`, as is a member's declared tie, which names no document. For the packages above, whose own records
+ *  name them. Internal: it applies no sight. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const linesOutside: (organisations: Organisations) => OutsideReader = linesOutsideImpl;
 
 /** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
  *  answers a page of the standing lines the call may see, in the order of their ids as text, whatever the call's class:

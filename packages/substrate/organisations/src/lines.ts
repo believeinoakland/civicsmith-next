@@ -4,6 +4,7 @@
 import { type EndGrades, type Grade, weakerGrade } from "@civicsmith/kernel-dimension";
 import type { Instant, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { cascade } from "@civicsmith/kernel-record";
 import { type Actor, allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Entity, type EntityId, entityOf, strongestByDocument } from "@civicsmith/substrate-entities";
 import type {
@@ -306,15 +307,25 @@ export function lineRow(state: OrgState, id: unknown): Row | null {
 export const isTie = (row: Row): boolean => row.from_member !== undefined;
 
 /** A line's withdrawal, by its row, or `null`. */
-export function withdrawalOf(
-  state: OrgState,
-  line: Row,
-): { readonly by: Actor; readonly at: Instant; readonly reason: string } | null {
+export function withdrawalOf(state: OrgState, line: Row): Line["withdrawn"] {
   const table = isTie(line) ? MEMBER_TIE_WITHDRAWAL : LINE_WITHDRAWAL;
   const [row] = state.rows(sql`SELECT * FROM ${table} WHERE line = ${text(line.id)}`);
-  return row === undefined
-    ? null
-    : { by: text(row.author) as Actor, at: text(row.made_at) as Instant, reason: text(row.reason) };
+  if (row === undefined) return null;
+  const by = { by: text(row.author) as Actor, at: text(row.made_at) as Instant };
+  const replacedBy = textOrNull(row.replaced_by) as LineId | null;
+  return replacedBy === null ? { ...by, reason: text(row.reason) } : { ...by, reason: null, replacedBy };
+}
+
+/** A line's withdrawal as the call reads it, naming the line that took its place only where the call may see that one: a
+ *  source's row cites no document, so by the events that bound it. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function withdrawalSeen(state: OrgState, ctx: CallContext, line: Row): Line["withdrawn"] {
+  const withdrawal = withdrawalOf(state, line);
+  if (withdrawal?.replacedBy === undefined) return withdrawal;
+  const [row] = state.rows(sql`SELECT valid FROM ${LINE} WHERE id = ${withdrawal.replacedBy}`);
+  if (row !== undefined && resolveValidity(state, ctx, json<HeldValidity>(row.valid)) !== null) return withdrawal;
+  const { replacedBy: _, ...rest } = withdrawal;
+  return rest;
 }
 
 /** A line as the call reads it, or `null` where the call may not see it: a declared tie only to its member and
@@ -346,7 +357,7 @@ export function lineView(state: OrgState, ctx: CallContext, row: Row, ties: "tie
     machineWritten: Number(row.machine) === 1,
     by: text(row.author) as Actor,
     at: text(row.made_at) as Instant,
-    withdrawn: withdrawalOf(state, row),
+    withdrawn: withdrawalSeen(state, ctx, row),
   } as Line;
 }
 
@@ -389,4 +400,32 @@ export function holdWithdrawal(state: OrgState, tx: Transaction, row: Row, reaso
   const table = isTie(row) ? MEMBER_TIE_WITHDRAWAL : LINE_WITHDRAWAL;
   must(append(tx, table, { line: text(row.id), reason, author: by, made_at: state.now() }), "a line's withdrawal");
   markDue(tx, state.nowMs(), isTie(row) ? ["tie-matches"] : ["interest-checks"]);
+}
+
+/** Holds a line in the place of the one its source's row stated before, which stays as withdrawn, naming what took its
+ *  place; and flags what cites it, whose source has said something new. Answers the new line's id. */
+// canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
+// canon:tnxf4b — The removal of cited material is never silent
+export function correctLine(
+  state: OrgState,
+  tx: Transaction,
+  ctx: CallContext,
+  held: Row,
+  line: Holding,
+  by: Actor,
+): LineId {
+  const id = holdLine(state, tx, line, by);
+  const before = text(held.id) as LineId;
+  must(
+    append(tx, LINE_WITHDRAWAL, {
+      line: before,
+      reason: "",
+      author: by,
+      made_at: state.now(),
+      replaced_by: id,
+    }),
+    "a corrected line",
+  );
+  must(cascade(state.record, tx, ctx, { cause: "source_status", source: before }), "the cascade over a corrected line");
+  return id;
 }
