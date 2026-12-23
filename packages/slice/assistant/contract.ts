@@ -349,7 +349,7 @@ export declare const startAssistant: (
 ) => Outcome<
   Assistant,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
-  { readonly of?: string; readonly code?: string }
+  { readonly of?: string; readonly packageCode?: string }
 >;
 
 // ---- what a member asks for ----

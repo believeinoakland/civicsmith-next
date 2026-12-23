@@ -12,6 +12,7 @@ import {
   editionsOfFinding,
   findingAt,
   hasPublished,
+  isPublished,
   linkPublished,
   movesAfter,
   type PublishedList,
@@ -135,6 +136,9 @@ export const Cases = casesObject({
     assert.deepEqual(publishedCases(w.publication, NEITHER, null, 10), nothing);
     assert.deepEqual([hasPublished(w.publication, PROJECT), hasPublished(w.publication, NEITHER)], [true, false]);
     assert.deepEqual(editionsOf(w.publication, newCase(w)), []);
+    const published = (of: Id<"CASE">, edition: number) => isPublished(w.publication, { case: of, edition });
+    assert.deepEqual([published(one, 1), published(one, 2), published(one, 3)], [true, true, false]);
+    assert.equal(published(newCase(w), 1), false);
   },
 
   "a page holds what is asked and no more, and a position is only good in its own list": async (state, env) => {
