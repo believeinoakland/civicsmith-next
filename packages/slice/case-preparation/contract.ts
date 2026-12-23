@@ -284,7 +284,7 @@ export type CreditChosen = { readonly level: CreditLevel };
  *  **What is in force** is what its member chose for this edition. Until they do, it is what the last published edition
  *  of the same case showed for the very same observation, or for that member's word for the very same document, and
  *  `kept` is that edition's number: the same level, under the same cover or handle, whether or not they have since left
- *  the team or changed either. It is never kept from an edition before that one, from another case, or for anything
+ *  the team or changed their cover. It is never kept from an edition before that one, from another case, or for anything
  *  else: not for an observation that edition didn't state, which is where a departed member's can no longer be used,
  *  nor for the publisher's own, which is asked each time. It holds a place and answers nothing: the case waits until
  *  its member has been asked again (the want `credit_asked`), and for no answer.
