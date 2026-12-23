@@ -43,6 +43,7 @@ import type { CatalogEntry } from "./catalog.ts";
 import { OperationValue } from "./operations.ts";
 import { accept, refuse } from "./outcome.ts";
 import { ownChecks } from "./own-checks.ts";
+import { RECORD_PACKAGE } from "./tables.ts";
 import { TypeValue } from "./types.ts";
 import { isLowerWords, isStated } from "./words.ts";
 
@@ -59,6 +60,9 @@ export type PackageEntry = {
 
 /** A row kind registered by its owner: the kind, the owner, and the owner's resolver of its ids. */
 export type RowKind = { readonly kind: IdKind<string>; readonly owner: PackageName; readonly resolve: RowResolver };
+
+// canon:x3ec1n — The relationship vocabulary
+export const CITES = "cites" as EdgeKind;
 
 /** The record kernel at run time. Everything it holds lives as long as the composition root holds it. */
 export class Kernel {
@@ -85,8 +89,10 @@ export class Kernel {
   readonly packages = new Map<string, PackageEntry>();
   /** Every bundle type, by name, with the package that owns it. */
   readonly types = new Map<string, { readonly type: TypeValue; readonly owner: PackageName }>();
-  /** The closed vocabulary of edge kinds, by name. */
-  readonly edgeKinds = new Map<string, { readonly owner: PackageName; readonly meaning: string }>();
+  /** The closed vocabulary of edge kinds, by name: the record's own from the first, then what packages register. */
+  readonly edgeKinds = new Map<string, { readonly owner: PackageName; readonly meaning: string }>([
+    [CITES, { owner: RECORD_PACKAGE.name, meaning: "the citing object depends on the target as evidence" }],
+  ]);
   /** The check catalog, in the order checks were added: the record's own first. */
   readonly catalog: CatalogEntry[];
   /** The record's handle in each scope a package was bound in. */

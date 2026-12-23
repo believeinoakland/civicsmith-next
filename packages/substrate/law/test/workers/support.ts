@@ -58,7 +58,6 @@ import {
   RECORD_PACKAGE,
   type RecordHold,
   readBundle,
-  registerEdgeKind,
   registerPassageReader,
   registerProjectReader,
   registerTeamReader,
@@ -359,7 +358,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
   const inquiryStore = value(bindPackage(store, INQUIRY));
   const inquiryHold = value(bindRecordPackage(kernel, stores.meaning, INQUIRY, [inquiryType]));
-  value(registerEdgeKind(inquiryHold, "cites", "the inquiry rests on what it names"));
   const provenance = value(
     startProvenance(
       value(bindPackage(store, PROVENANCE_PACKAGE)),

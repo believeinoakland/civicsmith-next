@@ -549,10 +549,19 @@ export type OutsideBound = {
 };
 
 /** Why an item is refused, beyond its code: `heldFor`, the code for which a document the caller may see is held out of
- *  use, or cannot be cited now, as `kernel/record` answers it; and `outside`, the bound a cited passage lies outside.
- *  They are of the one document `items` names; an op whose refusal names several states neither. */
+ *  use, or cannot be cited now, as `kernel/record` answers it; `outside`, the bound a cited passage lies outside;
+ *  `browser`, the code for what is wrong with the team's own browser, as `intake/fetch` answers it (`BrowserFault`),
+ *  where that is why nothing was carried; and `askAgain`, the instant from which the same may be asked again, where the
+ *  op knows one, which promises no answer then. The first two are of the one document `items` names; an op whose
+ *  refusal names several states neither. The last two are of the call, whatever it names, and an op states them only
+ *  where the caller may know them. */
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-export type RefusedWhy = { readonly heldFor?: string; readonly outside?: OutsideBound };
+export type RefusedWhy = {
+  readonly heldFor?: string;
+  readonly outside?: OutsideBound;
+  readonly browser?: string;
+  readonly askAgain?: Instant;
+};
 
 /** A refusal's detail: the items of the set it was given that the refusal concerns, named so none is left unsaid, and
  *  why. Whatever else a handler's refusal carries goes no further. */

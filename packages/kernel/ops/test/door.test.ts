@@ -1,7 +1,7 @@
 // The door: a request from outside, read, admitted and answered by the same path as a package's call.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import {
   createOps,
   type DoorRequest,
@@ -40,6 +40,8 @@ const request = (parts: Partial<DoorRequest>): DoorRequest => ({
   ...parts,
 });
 
+const AGAIN = "2026-12-21T09:45:00Z" as Instant;
+
 /** A kernel whose `notes` provides a look, an authored op with a dry run and a target, and an attested op. */
 function world() {
   const { ops, clock } = readyOps();
@@ -64,7 +66,14 @@ function world() {
       async (_ctx, args) => {
         runs.push(args);
         return args.text === "locked"
-          ? { ok: false, code: "note_locked", items: [id("N-1")], heldFor: "scanner_down" }
+          ? {
+              ok: false,
+              code: "note_locked",
+              items: [id("N-1")],
+              heldFor: "scanner_down",
+              browser: "stopped",
+              askAgain: AGAIN,
+            }
           : { ok: true, value: { edited: args.text } };
       },
       async (_ctx, args) => (args.text === "locked" ? [{ code: "note_locked", items: [id("N-1")] }] : []),
@@ -209,6 +218,8 @@ test("an op's own refusal reaches the door with its code, the items it names and
       code: "note_locked",
       items: ["N-1"],
       heldFor: "scanner_down",
+      browser: "stopped",
+      askAgain: AGAIN,
     },
   );
 });

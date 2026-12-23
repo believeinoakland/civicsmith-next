@@ -68,6 +68,7 @@ import {
 } from "./src/held.ts";
 import {
   bindRecordPackage as bindRecordPackageImpl,
+  CITES as CITESImpl,
   createRecord as createRecordImpl,
   declareMechanicalOperation as declareMechanicalOperationImpl,
   onProject as onProjectImpl,
@@ -120,7 +121,7 @@ export type RecordKernel = Branded<object, "RecordKernel">;
 
 /** Takes the clock every write's instant is read from and the randomness it draws from (only for the key under which
  *  the change feed's positions read under a context are made opaque), and returns a record kernel holding no package
- *  yet and only the record's own checks, which the gate runs on every write and the audit on every held bundle: ids and
+ *  yet, the one kind of edge the record registers itself (`CITES`) and only the record's own checks, which the gate runs on every write and the audit on every held bundle: ids and
  *  front matter readable; state and transitions legal for the type at the bundle's stamp, each transition with a
  *  state-history entry the write adds, giving one sentence why and naming the write's author and instant; retirement
  *  refused while a live edge the record reads cites the bundle; a binding transition authored by a member; every edge's
@@ -522,9 +523,16 @@ export const declareBundleType: (
 // ---- edges ----
 
 /** A kind of edge, registered by the reviewed package that adds it, with its meaning: lower-case words of `[a-z0-9]`
- *  joined by underscores, such as `cites`. Made only by `registerEdgeKind`. */
+ *  joined by underscores. Made only by `registerEdgeKind`, but for the record's own (`CITES`). */
 // canon:8cyw13 — The vocabulary of edge kinds is closed
 export type EdgeKind = Branded<string, "EdgeKind">;
+
+/** The kind `cites`: the citing object depends on the target as evidence. It is the one kind the record registers itself,
+ *  as `createRecord` makes it, since bundles of many owners cite and none of them could own it. An owner writes it with
+ *  no registration of its own; one that registers a kind of that name is refused `edge_kind_taken`. */
+// canon:8cyw13 — The vocabulary of edge kinds is closed
+// canon:x3ec1n — The relationship vocabulary
+export const CITES: EdgeKind = CITESImpl;
 
 /** An edge's status. A severed edge discharges support and keeps the connection. */
 // canon:axwz0e — Edge
@@ -549,7 +557,7 @@ export type DerivedEdge = { readonly from: Id<string>; readonly edge: Edge };
 
 /** The kind's name is not lower-case words of `[a-z0-9]` joined by underscores, or its meaning is empty. */
 export type EdgeKindMalformed = "edge_kind_malformed";
-/** Another package already registered a kind of that name; the detail names it. */
+/** Another package, or the record itself, already registered a kind of that name; the detail names it. */
 export type EdgeKindTaken = "edge_kind_taken";
 
 /** Takes a package's hold, a kind's name and its meaning, and registers the kind, returning it; or refuses. Called at
