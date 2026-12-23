@@ -33,9 +33,11 @@ Only the composition root and `slice/content`'s slot use what changed in registe
 | `intake/acquisition`, `slice/find` | `registerRegisterFiles`; the state `register_rows` | a register is not text of the record |
 | `slice/looks` | `ActAuthorityKind` gains `register` | the log says what directed a look |
 
+`edge/words` landed meanwhile and asks for the words with the code, so every act, refusal, item and code of registers has its words there, with those the changed packages gained. They are a first draft nobody has reviewed.
+
 ## Tests
 
-**74 here:** 56 cases in workerd over the real packages, 17 in plain Node (4 on what is declared, 6 on the index and the matching, 7 on reading files), 1 on the shapes a model is told. Every refusal code is met. Added below: 3 cases in `intake/capture`, 1 in `intake/acquisition`. All pass, with the whole tests of the five other packages changed (686); `biome check` is clean, no citation is stale, and every package over a changed contract type-checks.
+**74 here:** 56 cases in workerd over the real packages, 17 in plain Node (4 on what is declared, 6 on the index and the matching, 7 on reading files), 1 on the shapes a model is told. Every refusal code is met. Added below: 3 cases in `intake/capture`, 1 in `intake/acquisition`. All pass, with the whole tests of the five other packages changed (686) and of `edge/words` (39); `biome check` is clean, no citation is stale, and every package over a changed contract type-checks.
 
 *Old tests:* none; the old T52 was never built. *Not tested:* a real register's file; a register of millions of rows; CourtListener itself; a real copy put back (its tables are emptied by hand).
 

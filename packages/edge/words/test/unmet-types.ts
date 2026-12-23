@@ -566,6 +566,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: [
       "PurposeWordsRegistered",
       "ReadingListenerRegistered",
+      "RegisterFilesRegistered",
       "RegistrationRefused",
       "TextIndexRegistered",
       "TextLookBound",
@@ -1237,6 +1238,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "WordsUnderOrder",
     ],
     names: ["PublishedList"],
+  },
+  "slice/registers": {
+    starting: ["RegistrationRefused"],
+    names: ["RegistersConsumer"],
+    between_packages: ["NotARow", "RowExtract", "RowMoved"],
   },
   "slice/restore": {
     starting: ["RebuildRegistered"],

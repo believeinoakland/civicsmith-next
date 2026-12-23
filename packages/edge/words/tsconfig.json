@@ -181,6 +181,9 @@
       "path": "../../slice/publication"
     },
     {
+      "path": "../../slice/registers"
+    },
+    {
       "path": "../../slice/restore"
     },
     {

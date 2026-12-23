@@ -218,6 +218,7 @@ export const READ_AS: Readonly<
  *  says (`src/words/refusals.ts`). A package not named here means something else by it, and has words of its own there. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
+  act_required: ["slice/following", "slice/registers"],
   act_standing: ["slice/operations", "substrate/money", "substrate/obligations"],
   arguments_malformed: [
     "kernel/authority",
@@ -321,6 +322,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/ties",
     "substrate/time",
   ],
+  identifier_unnamed: ["slice/following"],
   ids_over: ["substrate/entities"],
   inquiry_unseen: ["substrate/money", "substrate/norms"],
   instance_unknown: ["slice/inquiry", "substrate/money"],
@@ -423,6 +425,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/following",
     "slice/guides",
     "slice/operations",
+    "slice/registers",
     "slice/steps",
     "substrate/analysis",
     "substrate/money",
@@ -434,6 +437,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   ],
   question_unknown: ["slice/case-drafts", "slice/inquiry"],
   quote_absent: ["slice/content", "slice/contradiction"],
+  reading_under_way: ["intake/acquisition"],
   reading_unknown: ["slice/case-drafts"],
   reason_malformed: ["kernel/instance", "slice/export", "slice/operations"],
   reason_missing: ["slice/ai-accounts", "slice/bias", "substrate/analysis"],
@@ -446,6 +450,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   set_unknown: ["slice/bias"],
   sign_in_paused: ["kernel/authority", "kernel/credentials"],
   source_unknown: ["intake/sources", "substrate/organisations"],
+  standing_unknown: ["slice/standing"],
   street_address_in_text: ["substrate/entities", "substrate/money", "substrate/organisations"],
   suggestion_unknown: ["intake/capture", "slice/inquiry"],
   term_malformed: ["kernel/authority", "kernel/credentials"],

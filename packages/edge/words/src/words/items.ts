@@ -243,6 +243,43 @@ export const ITEMS = {
       address_closed: "A document at this address was removed from the record, so it is not asked for.",
     },
   },
+  register_import_ended: {
+    name: "The reading of a register has ended",
+    says: {
+      ready: "The rows are in, and you can search them.",
+      counted: "Every row was counted. You can bring them in now.",
+      cut: "It ended before all of it was read. What came in by then stays.",
+      source: "Its site refused, failed or could not be reached.",
+      file_changed: "The file changed while it was being read.",
+      headings_changed: "The headings of the file are not the ones this register had.",
+      register_changed: "What is said of the register has changed since.",
+      source_whole: "Its site gives the file only as a whole, and it is too large to be read that way.",
+      held_from_use: "What came is being held back.",
+      stopped: "A member stopped it.",
+    },
+  },
+  register_standing_paused: {
+    name: "Something watched in a register waits for somebody",
+    says: {
+      import: "This register is no longer being read.",
+      alert: "The service is no longer asked about this.",
+      member_gone: "The member behind it has left. It goes on once another member takes it over.",
+    },
+  },
+  register_alert_came: {
+    name: "An alert service has something new",
+    says: {
+      new_entries: "The service lists entries that it did not list before.",
+      by_the_service: "This is the service's own word, and nothing to cite. Look at the docket itself.",
+    },
+  },
+  register_alerts_unread: {
+    name: "An alert service gives no answer",
+    says: {
+      key_refused: "It refuses your team's key. Give it a new one.",
+      unreachable: "It could not be reached for some days.",
+    },
+  },
   question_surfaced: {
     name: "The assistant raised a question",
     says: {

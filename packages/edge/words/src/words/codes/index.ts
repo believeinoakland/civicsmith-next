@@ -153,6 +153,16 @@ import {
 } from "./slice-operations.ts";
 import { publicRead, publicReadUnmet } from "./slice-public-read.ts";
 import { publication, publicationEntryBodyKind, publicationUnmet } from "./slice-publication.ts";
+import {
+  registers,
+  registersAlertNotRunning,
+  registersNamePart,
+  registersPlanCount,
+  registersReadingCut,
+  registersRegisterForm,
+  registersRegisterKind,
+  registersUnmet,
+} from "./slice-registers.ts";
 import { restore } from "./slice-restore.ts";
 import { sealFormat, sealFormatUnmet } from "./slice-seal-format.ts";
 import { standing } from "./slice-standing.ts";
@@ -325,6 +335,13 @@ export const VOCABULARIES = {
   "public-read": publicRead,
   publication,
   "publication.entry-body.kind": publicationEntryBodyKind,
+  registers,
+  "registers.alert-not-running": registersAlertNotRunning,
+  "registers.name-part": registersNamePart,
+  "registers.plan-count": registersPlanCount,
+  "registers.reading-cut": registersReadingCut,
+  "registers.register-form": registersRegisterForm,
+  "registers.register-kind": registersRegisterKind,
   restore,
   "seal-format": sealFormat,
   standing,
@@ -381,6 +398,7 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "slice/looks": looksUnmet,
   "slice/public-read": publicReadUnmet,
   "slice/publication": publicationUnmet,
+  "slice/registers": registersUnmet,
   "slice/seal-format": sealFormatUnmet,
   "tool/case-checker": caseCheckerUnmet,
 };
