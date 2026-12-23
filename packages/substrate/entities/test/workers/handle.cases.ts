@@ -14,6 +14,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   declareRelation,
   ENTITIES_PACKAGE,
+  entitiesNamed,
   entityKinds,
   entityOf,
   markReferencesStale,
@@ -297,6 +298,10 @@ export const Cases = casesObject({
     const w = await world(s);
     const a = await entity(w, "person", "Pat");
     assert.equal(value(entityOf(w.entities, w.ctx.ann, a)).label, "Pat");
+    assert.deepEqual(
+      entitiesNamed(w.entities, w.ctx.ann, ["nobody at all", "PAT", "Pat", "!"]).map((one) => one.id),
+      [a],
+    );
     refusedWith(entityOf(w.entities, w.ctx.ann, 3), "arguments_malformed");
     refusedWith(entityOf(w.entities, w.ctx.ann, "ENT-2026-0404"), "entity_unknown");
   },

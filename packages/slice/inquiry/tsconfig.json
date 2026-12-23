@@ -13,6 +13,12 @@
       "path": "../../found/passages"
     },
     {
+      "path": "../../found/query"
+    },
+    {
+      "path": "../../found/text-chain"
+    },
+    {
       "path": "../../intake/acquisition"
     },
     {
@@ -41,9 +47,6 @@
     },
     {
       "path": "../../kernel/ops"
-    },
-    {
-      "path": "../../kernel/provenance"
     },
     {
       "path": "../../kernel/record"

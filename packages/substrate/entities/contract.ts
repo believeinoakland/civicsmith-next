@@ -51,6 +51,7 @@ import {
 } from "./src/declare.ts";
 import {
   entitiesListed as entitiesListedImpl,
+  entitiesNamed as entitiesNamedImpl,
   entityKinds as entityKindsImpl,
   entityOf as entityOfImpl,
   mentionAt as mentionAtImpl,
@@ -658,6 +659,12 @@ export const entityOf: (
   ctx: CallContext,
   id: unknown,
 ) => Outcome<Entity, ArgumentsMalformed | EntityUnknown> = entityOfImpl;
+
+/** Takes the handle, the call's context and up to 1,000 texts, and answers every entity one of whose standing aliases
+ *  folds as one of them, each once, in id order, as `entitiesByAlias` finds them for one; within the act that asks.
+ *  More texts are a defect and throw. */
+export const entitiesNamed: (entities: Entities, ctx: CallContext, aliases: readonly string[]) => readonly Entity[] =
+  entitiesNamedImpl;
 
 /** Takes the handle, the call's context and an id from outside, and answers what `declaredReach` answers, within the
  *  act that asks; or refuses. */
