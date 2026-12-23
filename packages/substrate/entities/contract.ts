@@ -61,6 +61,7 @@ import {
   strongestByDocument as strongestByDocumentImpl,
 } from "./src/handle-reads.ts";
 import { ENTITIES_READINGS as ENTITIES_READINGSImpl } from "./src/readings.ts";
+import { referencesIn as referencesInImpl } from "./src/resolve.ts";
 import { startEntities as startEntitiesImpl } from "./src/start.ts";
 
 // ---- shapes as they cross the door ----
@@ -733,6 +734,14 @@ export const mentionAt: (
   entity: EntityId,
   reference: Reference,
 ) => Resolution | null = mentionAtImpl;
+
+/** Takes the handle, the call's context and a document, and answers every resolution and unresolved reference held for
+ *  it, as `resolutionsFor` does; none where the call may not see the document. */
+export const referencesIn: (
+  entities: Entities,
+  ctx: CallContext,
+  document: DocumentId,
+) => readonly (Resolution | Unresolved)[] = referencesInImpl;
 
 /** A position in the feed of entities whose resolutions changed. Made only by `resolutionsChangedAfter`. Positions only
  *  increase, and are no count: what lies between two of them tells nothing of how many changes were made. */

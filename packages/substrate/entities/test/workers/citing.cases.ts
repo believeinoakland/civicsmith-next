@@ -8,6 +8,7 @@ import {
   declareRelation,
   entitiesByAlias,
   readEntity,
+  referencesIn,
   registerPassageJudge,
   relationsOf,
   reportWrongResolution,
@@ -132,7 +133,13 @@ export const Cases = casesObject({
     const acts = await citing(w);
     value(await acts.resolved());
     w.judged.set(DOC, "held");
-    assert.equal(value(await act(w, resolutionsFor, { document: DOC })).length, 2);
+    const held = value(await act(w, resolutionsFor, { document: DOC }));
+    assert.equal(held.length, 2);
+    // The same through the handle, and nothing to a call that may not see the document.
+    assert.deepEqual(referencesIn(w.entities, w.ctx.ann, DOC as never), held);
+    w.hidden.add(DOC);
+    assert.deepEqual(referencesIn(w.entities, w.ctx.bo, DOC as never), []);
+    w.hidden.delete(DOC);
     assert.equal(value(await act(w, concerns, { entity: acts.person, after: null, limit: 10 })).items.length, 1);
     value(
       await act(w, reportWrongResolution, {

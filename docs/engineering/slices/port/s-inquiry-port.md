@@ -57,8 +57,8 @@ None for Bob, so none was raised, and none on the canon. The one this report had
 - **An importer of old records:** a question written by the record alone is read and worked on, but is in no list, search or reverse read until an act writes it once.
 - **`slice/sources` or case preparation:** where "shown to be genuine" is kept (8).
 - **`intake/capture`, `slice/content`:** an instant for "read again" and "out of use" (10).
-- **A check over the whole repository** that no op name is held twice: two were, and nothing saw it. Looked at by hand on landing: 749 names in every package with code, none held twice.
-- **`claude/s-find`:** `INQUIRY_FIND_FIELDS` and the record type `inquiry` are there to be read.
+- **A check over the whole repository** that no op name is held twice: two were, and nothing saw it. Looked at by hand on landing: 761 names in every package with code, none held twice.
+- **`slice/find`,** which landed first, asked two things of this package, and both are here: `citedReader` for content's `registerCited`, by the composition root, and the dimension, registered at start with its fields for a search.
 - **OWED.md** is brought up to date in this pull request.
 
 ## Fixes
@@ -131,7 +131,7 @@ One assertion was changed because the contract says otherwise: `leaving.cases.ts
 | `slice/case-drafts` | yes, whole | nothing. A copy holds words alone until `slice/case-preparation` fills `registerDraftComposer` |
 | `slice/import` | in part: opening files, checking, acceptance, flags | four contracts below it lack what it needs to file or fetch a case: `kernel/provenance`, `intake/fetch`, `intake/capture`, `slice/public-read` (`OWED.md`, "Intake" and "Slices") |
 | `slice/understanding` | in part: aspirations, goals, notes | the code of steps, contradiction, import and docket |
-| `slice/projects` | in part: the objective, the bar, the selection, milestones on questions, reports, the interview | the code of steps, understanding, case-drafts and find |
+| `slice/projects` | in part: the objective, the bar, the selection, milestones on questions, reports, the interview | the code of steps, understanding and case-drafts |
 
 So steps, contradiction and case-drafts can be built side by side, with the four changes below import.
 

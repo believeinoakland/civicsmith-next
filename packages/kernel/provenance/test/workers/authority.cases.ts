@@ -4,7 +4,14 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { call, describeOp, dryRun } from "@civicsmith/kernel-ops";
 import type { Edge, EdgeKind } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { awaitingDetermination, type CorroboratingEdge, determineAuthority, weightOf } from "../../contract.ts";
+import {
+  authoritiesDetermined,
+  authoritiesHeld,
+  awaitingDetermination,
+  type CorroboratingEdge,
+  determineAuthority,
+  weightOf,
+} from "../../contract.ts";
 import {
   capture,
   digest,
@@ -30,6 +37,30 @@ const edge = (record: string, status: Edge["status"] = "confirmed"): Corroborati
 });
 
 export const Cases = casesObject({
+  // canon:421g38 — A source's address and authority are searchable
+  "a document's own authority is told by itself, and a member's determination is followed by its position": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const bytes = digest("letter");
+    const held = capture(w, bytes, uploaded());
+    const other = capture(w, digest("other"), uploaded());
+    const document = id(held.document);
+    const issuer = () => {
+      const [one] = authoritiesHeld(w.provenance, [{ document, capture: bytes }]);
+      return one?.status === "determined" ? one.issuer : (one?.status ?? null);
+    };
+    assert.equal(issuer(), "undetermined");
+    assert.deepEqual(authoritiesHeld(w.provenance, [{ document: id(other.document), capture: bytes }]), [null]);
+    assert.deepEqual(authoritiesDetermined(w.provenance, null, 10), { documents: [], next: null });
+
+    value(await determine(w, { capture: bytes, document, outcome: { status: "determined", issuer: "The Clerk" } }));
+    assert.equal(issuer(), "The Clerk");
+    const { documents, next } = authoritiesDetermined(w.provenance, null, 10);
+    assert.deepEqual(documents, [document]);
+    assert.deepEqual(authoritiesDetermined(w.provenance, next, 10), { documents: [], next });
+  },
+
   // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
   "what awaits a member is every undetermined receipt the context sees, oldest first, page by page": async (s) => {
     const w = await world(s);
