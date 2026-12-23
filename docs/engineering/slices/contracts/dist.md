@@ -56,18 +56,18 @@ The contracts are `packages/dist/bundler/contract.ts` and `packages/dist/install
 
 ## What others must do
 
+Met as this landed: the AI tester's image is sent all that its Dockerfile copies; the keyholder's build stops at a link among its images' files; the copy program names its two variables when it has no connection.
+
 | Who | What |
 |---|---|
 | `kernel/credentials`, `kernel/ops`, `app/plane` | The credential the canon calls the probe's (`r39y0h`): a binding (`PROBE_TOKEN`) whose bearer may ask `own_facts` and nothing else: two bindings of it, the founder's, drawn once and kept, and the work's own, which each install and update draws and takes away again. Without it no installer can read which release each part serves (`5msw7y`), since a stranger is refused and an update holds no other credential. Then two rows in `src/programs.ts` and two names in `InstalledSecret` |
-| `fleet/ai-tester` | `container/Dockerfile.dockerignore` lets in neither `fleet/provider-programs` nor `fleet/agent`, which its Dockerfile copies: read, the image can't be built as it is, and it must be before any release |
-| `fleet/keyholder` | `imageFiles` in `build/release.mts` passes over a symbolic link in silence, as this package did (V5); and its script could be ASCII by its own build |
+| `fleet/keyholder` | Its script could be ASCII by its own build |
 | `kernel/store`, `app/plane` | A place in a jurisdiction (`0gq1va`): the namespace restricted to `eu` or `us` before the object is obtained, by a setting beside `STORE_LOCATION`. Until then `keptIn` is empty |
 | Nobody's yet | Level 2, Institution (`aw62az`): the record split over several objects |
 | Nobody's yet | The daily look for a newer release (`feywyd`): fetch `notice.json` and `signatures/notice.sig` from where releases are published, `verifyReleaseNotice`, and hold each administrator's decision. No package implements it, and the screen `x9nkj5` waits for it |
 | `app/plane` | A binding for the archive worker, for whoever reads such archives (`intake/acquisition` hands none over today); and for the agent, with `AssistantDesk`, when `slice/assistant` has code. Both then come into a release by themselves, once `src/programs.ts` compiles again |
 | `fleet/ai-tester`, `archive-worker`, `file-scanner`, `ocr-worker`, `pdf-worker` | A configuration in their contract, as the others have: classes, limits, schedule, machine, how many at once; and `fleet/agent` and `fleet/browser` their compatibility date and flags. The release runs all under the date and the flag their tests run under |
 | `ui/*` | `ui/interface`, to be bundled here from its source; until then a folder, committed, with `index.html` at its root, nothing under `api/`, `public/` or `release/`, no hidden file, source map or link, names of letters, digits and `._@$+~()[]-`, files of 25 MiB at most; and whether an unknown address shows the first page (`InterfaceSettings.unknown`) |
-| `edge/words` | `program.unconnected` of the copy program should name the variable the credential is read from |
 | `fleet/provider-programs` | A program's source (package, image, file) in `ProgramFacts`; here it is worked out from the locks |
 | Whoever writes the release workflow | A fresh checkout and a fresh install from the lock; fetch; the whole battery on the main line; `images` published, by the commands as they are, which label each; `assemble`, which reads them back; the locked environment, where Bob approves, signs with stock `ssh-keygen`; `complete`; `ssh-keygen -Y verify` with its controls; `check`; a deploy to scratch and its walk; the installer built by `releaseToEmbed` (`6p2xrn`) |
 
@@ -75,19 +75,19 @@ The contracts are `packages/dist/bundler/contract.ts` and `packages/dist/install
 
 - *Settled:* the three choices for an account that holds a copy (`w0ey46`); typing the short name to remove one (`3xrp5p`); a permission that is asked again when it ends (the old installer's F6); all accounts offered by name when there are several (the old G149).
 - *Decided by the session:* Workers Paid and a payment method are found by trying, and what was tried is taken away or named; a decline of the logging permission leaves that line undetermined and stops nothing; a member that fails is left out, the work goes on, and its end says that it is not complete (`r5n5sz`); an update can add AI providers' programs; whoever holds the hosting account sets their own credential at Cloudflare when they need one, and the installer neither draws nor shows it (`r39y0h` lets it show only three things).
-- *Truly Bob's, one:* **which AI providers' programs are put into a new copy.** Each image takes minutes to make and up to 2 GB of the account's 50 GB, for a program that perhaps nobody in the team will use, and all of them may not fit. (A) none at the install, each offered by name there and at any later update: an administrator who wants one runs the installer again. (B) a set of Bob's choosing at every install: a longer first install, and storage paid for by every team. (C) made when a member first asks: the copy would need leave to change the hosting account, which it must not have. *Recommend* A; the contract has it (`Plan.aiPrograms`). What is built keeps a program off until its installation names it (§6 item 369 (h)), and nothing says who chooses.
+- *Truly Bob's, one (`qftqhb5as`, on `wrnn3d`):* **which AI providers' programs are put into a new copy.** Each image takes minutes to make and up to 2 GB of the account's 50 GB, for a program that perhaps nobody in the team will use, and all of them may not fit. (A) none at the install, each offered by name there and at any later update: an administrator who wants one runs the installer again. (B) a set of Bob's choosing at every install: a longer first install, and storage paid for by every team. (C) made when a member first asks: the copy would need leave to change the hosting account, which it must not have. *Recommend* A; the contract has it (`Plan.aiPrograms`). What is built keeps a program off until its installation names it (§6 item 369 (h)), and nothing says who chooses.
 
 ## A trial installation: exactly what it would do
 
-For Bob to allow; nothing of it was done. In the one account of §6 item 97 (or a throwaway account of his), under a short name of its own, say `trial1`:
+For Bob to allow (`qr6wf6m4y`, on `cye777`); nothing of it was done. In the one account of §6 item 97 (or a throwaway account of his), under a short name of its own, say `trial1`:
 
-1. **Publishes four images** to Docker Hub, `civicsmith/ai-tester`, `archive-worker`, `file-scanner-scanner`, `file-scanner-renderer`. They are public from then on. It needs that organization's credential, and a machine with Docker.
+1. **Puts three images** in the account's own registry: the AI tester's and the file scanner's two. Nothing is made public. It needs a machine with Docker and `registry.cloudflare.com` allowed. The release names Docker Hub's addresses, so the direct deploy puts the account's own in their place. A first release publishes four on Docker Hub, the archive worker's with them; that isn't part of the trial.
 2. **Makes a release without a signature** (`assemble --trial`), so that no key is used, and puts it up by a direct deploy (`cye777`).
 3. **Creates in the account:** Workers `trial1` and one for each of the seven members it calls; their Durable Object classes; two R2 buckets, `trial1-captured` and `trial1-published`; two AI gateways with their logs off; container applications for the scanner, the renderer, the AI tester and the browser; and, for the browser's image, the helper Worker, which is removed. The agent and the archive worker are left out.
 4. **Draws secrets** there: three for the main program, a signing key, one each for the browser and the keyholder, and a one-time password.
 5. **Turns on two public addresses** under the account's `workers.dev` name: the copy's and the keyholder's.
-6. **Checks:** the build each part serves; that a container's direct request names nobody (`measurements/container-headers`); that a container reaches the keyholder with its `props`; that the shell is refused; memory and first start on Cloudflare's machines; one file given, scanned, read and found again; the images pulled from Docker Hub.
+6. **Checks:** the build each part serves; that a container's direct request names nobody (`measurements/container-headers`); that a container reaches the keyholder with its `props`; that the shell is refused; memory and first start on Cloudflare's machines; one file given, scanned, read and found again.
 7. **Costs** cents while idle: containers are paid by use, and the account is on Workers Paid already.
-8. **Removes all of it** at the end but the four published images, and lists what the account then holds against what it held before.
+8. **Removes all of it** at the end, images too, and lists what the account then holds against what it held before.
 
 It touches no other Worker, bucket or team's site, and enters no person's data.

@@ -47,8 +47,8 @@ Eighteen for the bundler and seven for the installer, each with its tradeoff, in
 
 ## Questions
 
-- **For Bob, one:** which AI providers' programs are put into a new copy (28, up to 2 GB each, of 50 GB in an account). *Recommend* none beforehand, each offered by name at the install and at any update. `dist.md`, "Truly Bob's". The contract follows the recommendation; not raised in the viewer by this session.
-- **For Bob, a leave:** a trial installation, as `dist.md` lists it.
+- **For Bob, one:** which AI providers' programs are put into a new copy (28, up to 2 GB each, of 50 GB in an account). *Recommend* none beforehand, each offered by name at the install and at any update. `dist.md`, "Truly Bob's". The contract follows the recommendation; raised on landing: `qftqhb5as`, on `wrnn3d`.
+- **For Bob, a leave:** a trial installation, as `dist.md` lists it: raised on landing, `qr6wf6m4y`, on `cye777`.
 - *Technical, `r39y0h`:* build the probe's credential, or let the canon name another. *Recommend* building it: replaced by every install and update, and good for one question alone.
 - *Technical, `a98yf5`:* whether a release lists others' packages and their known weaknesses, as the old one did. *Recommend* an entry.
 - *Technical, `q4ey8r`:* "each entry is copied from the member's own manifest": five members have none. *Recommend* a configuration in each contract.
@@ -92,3 +92,39 @@ The table "What others must do" in `dist.md`. The rows there on `dist/bundler` a
 **Found on the way:** the AI tester's image can't be built as its `.dockerignore` stands (`dist.md`, "What others must do"). Read, not tried, as this machine builds no image.
 
 **Questions for Bob:** none new. *Technical, `r39y0h` and `t3j48v`:* the canon has the probe's credential shown on the final panel and an update change no credential; the contract now has two, which keeps both. It replaces the recommendation above, under which one was replaced by every update.
+
+
+## On landing
+
+`main` merged in at pull request 319 (the interface's shell); the one conflict was the list in `tsconfig.json`. No package was changed on both sides. Three small things others owed were done here:
+
+- `fleet/ai-tester`: its image is now sent every file its Dockerfile copies, with the test the archive worker's image has. Still not built.
+- `fleet/keyholder`: a link among its images' files stops its build, where it was left out in silence. Nothing given brings it about, so it has no test.
+- `edge/words`: with no connection, the copy program names the two variables a credential is read from, and `https://`.
+
+The tree type-checks (110 packages), and those three packages' tests pass (119, 102 and 39). The bundler's own were not run again.
+
+## What a first trial installation needs, in order
+
+1. **Bob:** his word, and in which account (`qr6wf6m4y`). Only he can.
+2. **Bob:** `registry.cloudflare.com` allowed in the environment. Only he can. In a throwaway account, also the account, its paid plan and a token.
+3. *A session:* the three images of a trial built with Docker, for the first time (the AI tester's and the file scanner's two), and the browser's unless the helper of step 6 makes it.
+4. *A session:* the direct deploy (`cye777`): it puts a release made with `--trial` in the account, fills in what each setting names, draws the secrets, puts the account's own images in the place of Docker Hub's, reads the bytes back, and removes it all. Nobody has written it.
+5. *A session:* a folder for the interface. Until `ui/interface` is there, one plain page serves: what is tried is asked at `/api/`.
+6. *A session:* the trial, as `dist.md` lists it. A small thing apart in the same trial: the helper that makes an image inside the account, which decides how the installer is written.
+
+It does not need the installer, the probe's credential (the trial holds the hosting account's own), a signature, Docker Hub or the OAuth client. An installation **by the installer** needs also: the probe's credential, the installer's code, a signed release with `ui/interface` in it, and from Bob the OAuth client, the installer's address, two more repositories at Docker Hub, and his approval where the release key is.
+
+## Decided on landing
+
+- **Two credentials ask which release each part serves:** the founder's, drawn once and never changed (`t3j48v`), and the work's own, taken away at the end (`r39y0h`). *Tradeoff:* one more secret to bind.
+- **A trial's images go to the account's own registry,** not to Docker Hub. *Tradeoff:* the pull from Docker Hub stays untried until a first release; nothing unproved is made public.
+- **A release should be checked for known weaknesses in the packages it holds** (an entry under `a98yf5`, to fold). *Tradeoff:* a release can be stopped by a weakness that doesn't touch us.
+- **Each member's settings belong in its own contract** (`q4ey8r`); five have none, and the bundler states them until they do. *Tradeoff:* two places until then.
+- Read, not decided anew: "each copied from the member's own manifest" holds for the main program's line too.
+
+The canon's entries are not folded here; `OWED.md` lists them.
+
+## Text for harvest map §6
+
+> **How a release is made, and what installs it** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; carries out part of item 415; `../../engineering/slices/port/e-dist-port.md` and `../../engineering/slices/contracts/dist.md`, which holds every other point with its tradeoff). `dist/bundler` is built; `dist/installer` is a contract. (a) *One signed statement covers all, the main program with a line among the nine members* (`ppg605`). *Tradeoff:* ten names for nine members. (b) *An image is held by its digest and by what it was built from, not claimed to be reproducible.* *Tradeoff:* a stranger can't rebuild it byte for byte. (c) *A release from a source `main` doesn't hold can be made for a trial and never completed.* *Tradeoff:* the interface's built folder must be committed until it is bundled from source. (d) *The installer does one step for each request, and the account is its only memory.* *Tradeoff:* it reads the account each time. (e) *An update never goes back.* *Tradeoff:* only a newer release mends a bad one. (f) *Two credentials ask which release serves, the founder's and the work's own* (`r39y0h`, `t3j48v`). *Tradeoff:* one more secret. (g) *Read by the session:* `q4ey8r`'s "manifest" is the member's contract. Open with Bob: AI providers' programs in a new copy (`qftqhb5as`), and a trial installation (`qr6wf6m4y`). Not proved: anything on Cloudflare.
