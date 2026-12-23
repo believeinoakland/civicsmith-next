@@ -303,6 +303,9 @@
     },
     {
       "path": "packages/slice/plans/test"
+    },
+    {
+      "path": "packages/edge/words/test"
     }
   ]
 }
