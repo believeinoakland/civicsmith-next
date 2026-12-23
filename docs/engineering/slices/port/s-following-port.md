@@ -111,6 +111,8 @@ In `OWED.md`: the composition root; `slice/registers` (`InterestSource`); the Oa
 
 Merged with `main` at pull request 296 (`slice/standing`), 23 December 2026. The one conflict was in `OWED.md`. The whole tree type-checks. Both sides had changed `intake/acquisition` alone, so its tests alone were run again: 110 pass. `ci` runs the rest. None of this package's op names is another's.
 
+The first run of `ci` failed in one case, a register's page of 9 MB: made to happen here with every processor busy. The cases' clock lets a wait end once nothing real goes on, and it did not count the reading of a stored file's bytes, so on a slow machine file safety's 8 seconds ran out while the file was still read. The clock counts it now, here and in `slice/operations`, which has the same one. No assertion and no code outside the tests changed. Both packages' tests pass again, this one's with three processors of four kept busy.
+
 Nothing left for others was both small and settled: the Oakland words each need a source read, `InterestSource` belongs to the contract of `slice/registers`, and a correction of a line or a vote is a new promise of two dimensions. **Questions for Bob:** none.
 
 ## Text for harvest map §6
