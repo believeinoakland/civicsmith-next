@@ -98,13 +98,15 @@ export const FILES = published("files", ["case_id", "edition", "path"], (t) => [
   sql`CREATE INDEX ${t}_by_sha256 ON ${t} (sha256)`,
 ]);
 
-/** Each public docket entry. `target` is the entry it grants, ends or takes back by, or the newer edition it is of;
+/** Each public docket entry. `target` is the entry it grants, ends or takes back by, or whose copy it deletes, or the
+ *  newer edition it is of;
  *  `captured_bytes` is `null` where the captured copy is not published. */
 // canon:13rwhh — After publication the world responds without changing the case, on a docket that grows beside it
 export const ENTRIES = published("entries", ["case_id", "entry"], (t) => [
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, text_sha256 TEXT NOT NULL, text_bytes INTEGER NOT NULL, signature TEXT NOT NULL, signing_key TEXT NOT NULL, date TEXT NOT NULL, kind TEXT NOT NULL, target INTEGER, published_at TEXT NOT NULL, delivered TEXT NOT NULL, captured_sha256 TEXT, captured_bytes INTEGER)`,
   sql`CREATE INDEX ${t}_by_text ON ${t} (text_sha256)`,
   sql`CREATE INDEX ${t}_by_captured ON ${t} (captured_sha256)`,
+  sql`CREATE INDEX ${t}_by_target ON ${t} (case_id, target, kind)`,
 ]);
 
 /** What an entry put on an edition: a withdrawal; a deletion; or an order, whose parts are named by their places among its
@@ -178,6 +180,13 @@ export const DESTROYED = published("destroyed", ["case_id", "edition"], (t) => [
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, at TEXT NOT NULL)`,
 ]);
 
+/** That the copy an entry carried, deleted for cause by the entry named here, is destroyed. A deletion of one with no row
+ *  here is still owed it. */
+// canon:18rb1g — The marker that says a piece of work is complete is written last
+export const COPIES_DESTROYED = published("copies_destroyed", ["case_id", "entry"], (t) => [
+  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, at TEXT NOT NULL)`,
+]);
+
 /** That a deleted edition was destroyed while a litigation hold stood, or could not be asked: which, `in_place` or
  *  `unknown`; the ground; the key that signed the deletion; and when the first of it went so. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -216,6 +225,12 @@ export const DESTROYING = derived("destroying", ["stamps", "destroyed"], (t) => 
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, due TEXT NOT NULL, failures INTEGER NOT NULL, after TEXT NOT NULL, PRIMARY KEY (case_id, edition))`,
 ]);
 
+/** When a copy still to be destroyed, by the entry that deleted it, is tried next, and its failures in a row. Without a row
+ *  it is tried at once. */
+export const DESTROYING_COPIES = derived("destroying_copies", ["entries", "copies_destroyed"], (t) => [
+  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, due TEXT NOT NULL, failures INTEGER NOT NULL, PRIMARY KEY (case_id, entry))`,
+]);
+
 // canon:3a0xv6 — Published: signed editions, pinned by hash and read-only, all the public door reads
 export const PUBLICATION_PACKAGE: PackageDeclaration<PublishedScope> = Object.freeze({
   name: PACKAGE_NAME,
@@ -237,12 +252,14 @@ export const PUBLICATION_PACKAGE: PackageDeclaration<PublishedScope> = Object.fr
     ARCHIVES,
     ARCHIVED,
     DESTROYED,
+    COPIES_DESTROYED,
     REMOVED_UNDER_HOLD,
     NAMINGS,
     RESTS,
     WORDS,
     ARCHIVING,
     DESTROYING,
+    DESTROYING_COPIES,
   ]),
   idKinds: Object.freeze([CASE_KIND]),
   dependsOn: Object.freeze([CREDENTIALS_PACKAGE.name]),

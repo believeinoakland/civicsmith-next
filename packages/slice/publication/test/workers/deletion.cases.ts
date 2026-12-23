@@ -16,7 +16,11 @@ import {
   anyFindingWithheld,
   armCaseFiles,
   caseFileOf,
+  type DeletionGround,
+  destroyedAt,
+  docketEntryAt,
   docketOf,
+  type EntryBody,
   type EntryRef,
   editionAsSigned,
   editionsNaming,
@@ -24,12 +28,14 @@ import {
   editionsOfFinding,
   findingAt,
   findingEdition,
+  foreseeEntry,
   hasPublished,
   linkPublished,
   movesAfter,
   nextEdition,
   PUBLICATION_PACKAGE,
   PUBLICATION_READINGS,
+  placesCarrying,
   publishEdition,
   publishedCases,
   publishedEdition,
@@ -562,5 +568,99 @@ export const Cases = casesObject({
     for (const one of named)
       if (one.held === "text") assert.ok(texts.has(one.sha256) || accounted.has(one.sha256), one.sha256);
     assert.ok(!json(markers).includes("harbor"), "a marker holds no word of it");
+  },
+
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+  "the copy an entry carried is deleted by an entry of its own, and the entry stays whole and says so": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [one, two] = [newCase(w), newCase(w)];
+    await publish(w, caseOf(one));
+    await publish(w, caseOf(two, { title: "The same lease again" }));
+    const words = "a letter that shows what nobody may hold";
+    const copy = file(words);
+    const carried = await place(w, one, response(words));
+    const elsewhere = await place(w, two, response(words));
+    const without = await place(w, one, { kind: "withdrawal", shelf: "listed", reason: "We were wrong." });
+    const copyDeletion = (entry: number, ground: DeletionGround = { is: "unlawful_to_hold" }): EntryBody => ({
+      kind: "copy_deletion",
+      shelf: "listed",
+      entry,
+      ground,
+      reason: REASON,
+    });
+    const before = value(docketEntryAt(w.publication, one, carried));
+    refused(await clearingEntry(w, entryOf(w, one, copyDeletion(without))), "entry_unknown");
+    assert.deepEqual(
+      placesCarrying(w.publication, [copy, MINUTES_TEXT]).map(({ at: places }) => places.length),
+      [2, 2],
+    );
+
+    const by = { case: one, entry: await place(w, one, copyDeletion(carried)) };
+    refused(await clearingEntry(w, entryOf(w, one, copyDeletion(carried))), "already_deleted");
+    refused(
+      await clearingEntry(w, entryOf(w, one, { kind: "take_back", shelf: "listed", entry: by.entry, reason: "No." })),
+      "entry_final",
+    );
+    const after = value(docketEntryAt(w.publication, one, carried));
+    assert.deepEqual(after, { ...before, copyDeleted: { by: by.entry, date: now(w).slice(0, 10) } });
+    // Another case's docket carries the same letter, which stays there until its own is deleted.
+    assert.deepEqual(value(whereIs(w.publication, copy)), [
+      { docket: { case: one, entry: carried }, as: "captured_copy", deletedBy: by },
+      { docket: { case: two, entry: elsewhere }, as: "captured_copy" },
+    ]);
+    assert.equal(destroyedAt(w.publication, by), null);
+    await armCaseFiles(w.publication);
+    await runCaseFiles(w);
+    assert.ok(destroyedAt(w.publication, by) !== null, "nothing of its own is left");
+    assert.ok((await readPublishedFile(w.publication, copy, range)).ok);
+
+    // An order to seal is no ground; one to delete those bytes is, on whichever docket it stands.
+    const material = [{ part: "material", material: copy }] as const;
+    const seal = { case: one, entry: await place(w, one, order("seal", material)) };
+    const ground = (by: EntryRef): DeletionGround => ({ is: "court_order", order: by });
+    refused(await clearingEntry(w, entryOf(w, two, copyDeletion(elsewhere, ground(seal)))), "order_unmatched");
+    const ordered = { case: one, entry: await place(w, one, order("delete", material)) };
+    const last = { case: two, entry: await place(w, two, copyDeletion(elsewhere, ground(ordered))) };
+    refused(await readPublishedFile(w.publication, copy, range), "file_deleted", { order: by });
+    refused(await clearingEntry(w, entryOf(w, two, response(words))), "material_under_order", {
+      file: copy,
+      order: seal,
+    });
+    await armCaseFiles(w.publication);
+    await runCaseFiles(w);
+    assert.ok(!(await held(w)).has(copy));
+    assert.ok(destroyedAt(w.publication, last) !== null);
+    assert.deepEqual(placesCarrying(w.publication, [copy]), [{ file: copy, at: [] }]);
+    assert.equal(await armCaseFiles(w.publication), null);
+  },
+
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "an entry is foreseen before anyone signs it: what it would stamp and reach, or what would refuse it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [one, two] = [newCase(w), newCase(w)];
+    await publish(w, caseOf(one));
+    await publish(w, caseOf(two, { title: "The same lease again" }));
+    const foreseen = (body: EntryBody, over: object = {}) =>
+      foreseeEntry(w.publication, entryOf(w, one, body, over), ANA_M);
+    assert.deepEqual(value(foreseen(response())), { stamps: [], reaches: [] });
+    const minutes = [{ part: "material", material: MINUTES }] as const;
+    const { stamps, reaches } = value(foreseen(order("seal", minutes)));
+    assert.deepEqual(stamps, [at(one)]);
+    assert.deepEqual(new Set(reaches.map(({ case: of }) => of)), new Set([one, two]));
+    assert.deepEqual(value(foreseen(deletion())), { stamps: [at(one)], reaches: [] });
+    refused(foreseen(deletion({ is: "court_order", order: { case: one, entry: 1 } })), "order_unmatched");
+    refused(foreseen(response(), { edition: 2 }), "edition_unknown");
+    refused(foreseen(response(), { team: "another-team" }), "team_differs");
+    refused(foreseen({ kind: "withdrawal", shelf: "listed", reason: "x".repeat(70_000) }), "entry_malformed", {
+      at: null,
+    });
+    assert.equal(value(docketOf(w.publication, one, null, 10)).items.length, 0, "nothing is placed");
   },
 });
