@@ -51,15 +51,11 @@ None is Bob's, and none was raised. On items 399 and 400: this package takes not
 
 ## Left for others, for `OWED.md`
 
-- **`substrate/entities`:** register its ids with the record as a kind of row. `heldAndVisible` knows none, so the log withholds from everybody a look that names an entity, and here such a look is refused (`subject_refused`). It works with no change here once they are registered.
+- **`substrate/entities`** (looked at on landing, and left: it isn't small, since every package that asks `heldAndVisible` of a document or a question would then be answered of an entity)**:** register its ids with the record as a kind of row. `heldAndVisible` knows none, so the log withholds from everybody a look that names an entity, and here such a look is refused (`subject_refused`). It works with no change here once they are registered.
 - **The composition root:** `fence`, `demandKinds`; `restingReader` to capture's `registerRestingReader`, and this package's name among `CaptureStart.resting`; `stepTimeline` to time as `steps`; `registerStepOrder`; `STEP_WORK`, `STEPS_ITEMS`, `STEPS_READINGS`. `startSteps` fills the log's authority `step` itself.
 - **`slice/network`:** count weeks of work kept as rows (`stepsChangedAfter`), as `OWED.md` says.
 - **`slice/action`:** the slot. Starting a step inside its commit is still not offered, and blocks nothing.
 - **Whoever keeps the holds:** `stepsExpungedUnderHold` may name no step.
-
-## Text for harvest map §6
-
-> **Steps, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-steps-port.md`, which holds every point with its tradeoff). (a) *A shared cost that stopped standing never comes back;* the owners are told anew, without what they wrote before. *Tradeoff:* a conversation is lost. (b) *An owner who comes to share later is not shown earlier messages.* (c) *Expunging words of a step takes the same words from every act on it, and from the proposal it came from.* *Tradeoff:* more goes than was named. (d) *A member's word that something awaited came counts for a document alone;* any other wait is taken off. (e) *A document a member tied by hand to a step others see is not limited afterward;* one an act brought is. *Tradeoff:* the step then shows it to fewer.
 
 ## Fixes
 
@@ -105,6 +101,22 @@ None is Bob's, and none was raised. On items 399 and 400: this package takes not
 5. **The log judges who sees a find by what it names,** not by who is limited, so it may answer a look once more than anybody needs; no member is told twice of a look by it.
 6. **A look on a lead is still answered once,** since whoever reads the lead reads its looks, but for a find in a limited document.
 
-**Possible questions for Bob:** none that the canon leaves open. Point 2 is the one nearest to his: whether the reason for an expunging should be kept where a member could read it, which would need a read that no contract has.
+**Possible questions for Bob:** none, and none was raised. Point 2 was looked at again on landing: `9vk4q9` asks for a named member, one of four grounds and, where that is an order or a demand, which one, and all of these are kept. No rule asks that a free reason be kept, and one that nobody can read or expunge is worse than none. The screen says that it isn't kept (`OWED.md`).
 
 *Tests:* 8 cases new in `slice/steps` (90 in workerd now), 1 in `slice/looks`, and more asked of 11 cases that stood. One expectation of `slice/looks` now names two more answers, as V13 has it; none was loosened. `slice/looks`, `slice/inquiry` and `slice/steps` were each run whole, and pass; the four packages that import this contract type-check.
+
+## What others can now rely on
+
+- **Everybody above:** `stepOf` and `readStep` answer a step under the call's own sight, and `step_unknown` alike for one that isn't there and one the call may not see. `stepReader` says who sees a step, for whoever keeps something under one.
+- **`slice/understanding`:** `toldOfFinds` says whether the member whose call it is is told of finds on a question, their own choice included. It gives no list of who follows, on purpose: ask it for one member at a time.
+- **`slice/projects`:** `planStep` for what an interview answer leads to; `stepOf` and `stepsChangedAfter` for a milestone, by a step's state: only one that ended is done, and one set aside is not (`psdvea`). `stepsChangedAfter` applies no sight and names hidden projects. `workLeft` says whether anything is still open or awaited, of what the call may see. A project's own steps are seen by whoever sees its thinking. A purge of the project takes the steps placed in it; one on questions goes once its last question is purged.
+- **`slice/action`:** `registerActionReader` takes its `actionReader`; until then no step can wait for an action, and every step's day is its own to report. `recordProduct` ties what came back to the step it was started for, and may be called again with the same thing. A step is started by its own act, not inside action's commit. `stepsExpungedUnderHold` gives `registerRemovedUnderHold` what went, with no step named where it was a proposal's words.
+- **`slice/assistant`:** `handToRun`, `recordRunLook`, `runLeft` and `proposeStep`. `recordRunLook` throws for a member who is away.
+
+## Landing
+
+23 December 2026. `main` was merged in without a conflict; no package was changed on both sides, so no test was run again here, and `ci` runs them all. The whole tree type-checks. No change to another package was made: the only one asked for is that of `substrate/entities`, above.
+
+## Text for harvest map §6
+
+> **Steps, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-steps-port.md`, which holds every other point with its tradeoff). (a) *A shared cost that stopped standing never comes back;* the owners are told anew, without what was written before, and an owner who comes later isn't shown it either. *Tradeoff:* a conversation is lost. (b) *Expunging words of a step takes the same words from every act on it, and from the proposal it came from.* *Tradeoff:* more goes than was named. (c) *Why a proposal's words, or an owner's message, were expunged is asked and not kept;* who, when and on what ground are. *Tradeoff:* the member may think that it is, so the screen says so. (d) *Read by the session, from `psdvea`:* a member's word that something awaited came counts for a document alone; any other wait is taken off. *Tradeoff:* that wait is then only in the history. (e) *A document a member tied by hand to a step that others see can't be limited to projects until it is untied;* one that an act brought can be. *Tradeoff:* limiting that one takes it from the step for those outside. (f) *An earlier look is answered again when a later find may be seen by somebody who couldn't see the first.* *Tradeoff:* the log answers more often than some need; no member is told twice of a look.
