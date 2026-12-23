@@ -14,8 +14,12 @@ export const REMEDIES = {
   },
   begin_upload: { files_unavailable: "Keep your file, and send it again in a few minutes." },
   cite_leg: { document_not_in_use: "Cite it once it has been released, or cite another copy." },
+  comment_on_case_draft: {
+    draft_published: "Read the published case. A comment belongs to the draft of its next edition.",
+  },
   conclude_question: { question_aside: "Reopen the question, then conclude it." },
   disclose_tie: { line_withdrawn: "Declare the tie again first, if you still have it." },
+  dismiss_lead: { candidate_closed: "There is nothing more to do." },
   divide_question: { question_aside: "Reopen the question, then divide it." },
   enroll: { handle_taken: "Choose another handle. Your invitation still works." },
   expunge_document: {
@@ -23,7 +27,10 @@ export const REMEDIES = {
   },
   expunge_guide_words: { guide_is_civicsmiths: "There is nothing here for your team to remove." },
   forget_saved_password: { browser_down: "Try again once it works. An administrator can see what is wrong with it." },
-  grant_review: { too_many: "End one of the invitations to this draft first." },
+  grant_review: {
+    draft_published: "The case can be read by everyone now. Give them its address.",
+    too_many: "End one of the invitations to this draft first.",
+  },
   join_project: { not_a_participant: "Ask to join it; one of its owners answers." },
   knock: { files_unavailable: "Keep what you wanted to send, and try again in a few minutes." },
   mend_source_sign_ins: { browser_down: "Try again once it works. An administrator can see what is wrong with it." },
@@ -39,6 +46,10 @@ export const REMEDIES = {
   retire_guide: {
     guide_is_teams: "Take it back from the team first, then retire it.",
     guide_retired: "There is nothing more to do.",
+  },
+  set_case_draft_aside: {
+    draft_aside: "There is nothing more to do.",
+    draft_published: "There is nothing more to do.",
   },
   set_aside_norms_proposal: { proposal_set_aside: "There is nothing more to do." },
   sign_in: { sign_in_paused: "Wait a while, then try again." },

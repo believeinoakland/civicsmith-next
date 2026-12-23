@@ -43,3 +43,46 @@ No contract was changed. There were no open notices.
 None for Bob. Technical, decided:
 - `bectt8` asks for each act's own recommendation. Built as one for each condition, with an act's own where that one doesn't fit (notes, 5). If each act should have one of its own for every code, the place is `remedies.ts`.
 - `0f6gbg` lists "every interface word": `words()` gives the programs' and the feed's too, by their prefix.
+
+## Fixes
+
+23 December 2026, after the blind verification (`e-words-verify.md`). 26 findings: 26 fixed, V14 in part; none rejected. This section corrects what is said above where the two differ.
+
+| Id | | |
+| --- | --- | --- |
+| V1 | fixed | Both warnings say that what the question rests on keeps its own sight, and that the steps are opened |
+| V2 | fixed | The copy is a document of its own, still to be released; whether it opens is said, and that the original stays |
+| V3 | fixed | "What bias it was made under, as its publisher states" |
+| V4 | fixed | That somebody read it, not agreed, in both places |
+| V5 | fixed | "Stated in a source" (the approved name), and "Two documents name the same person, body or thing" |
+| V6 | fixed | "Counted toward this contract" |
+| V7 | fixed | Both are said as claimed; the test of avoided words refuses "is the same person" |
+| V8 | fixed | Sends the member back to the list, and promises nothing of who holds the sides |
+| V9 | fixed | Says that nothing may be named, and whom to ask then |
+| V10 | fixed | Covers both what happens where others use the step and where nobody does, with its wait |
+| V11 | fixed | `app`, `dist`, `e2e`, `edge` and `ui` are the edges; `dist/ai-list` and `dist/ai-scorer` left the dependencies with them |
+| V12 | fixed | Each type and each op's answer is judged by itself. The verifier's probe is a test. It found two answers a person meets that had no words, now written: why work moved to another account (`ai-accounts.moved-from.why`), and why a policy has no watch (`following.policy-watches.none`) |
+| V13 | fixed | A remedy is held to its act's codes, an owner's refusal to that package's ops by the type-check, and a refusal several packages declare to a list of where it was read (88 codes, 291 declarations, all read: the general sentence fits each) |
+| V14 | in part | Every pair of act and code was gone through (notes, 5) and 23 more recommendations written where the general one didn't fit. Where one thing is to be done after any of the acts, its sentence stays held once. Whether `bectt8` should say so is the coordinator's |
+| V15 | fixed | The canon settles it: `w872jp` gives the names as members read them, `21ce86` what terminal means. The wording Bob approved earlier is in the notes as possibly his |
+| V16 | fixed | The hint, with its approved wording, and strength, due, band and the dots, whose approved meanings had no name |
+| V17 | fixed | The canon's words in all three packages, with `{holder}` and `{body}` to fill |
+| V18 | fixed | One key for each fixed term; a package's code leads to it |
+| V19 | fixed here | The weight is owed by the two packages (notes). A test finds any other act said to be beyond undoing that isn't protected |
+| V20 | fixed | All five say the whole |
+| V21 | fixed | "with your reason if you give one" |
+| V22 | fixed | The test covers the list, with ten named exceptions, each with why; the 32 words are rewritten. "Most", "largest" and capitals are not tested: they need a reader |
+| V23 | fixed | "A license plate", and words beside spellings in the test |
+| V24 | fixed | 18 sentences; a test holds them |
+| V25 | fixed | The list is a constant made as the module loads |
+| V26 | fixed | The comments wrap; the empty case is gone |
+
+**Beside the findings:** `text-chain.ai` said the wrong thing (a step that puts text in order, not one that reads); three refusals of putting a copy back told the member to take the page again, where it has to be given again; a refused capture request reads "Nothing was brought in".
+
+**Tests:** 39 cases, all passing. Words are checked by key, so V1 to V10, V20, V21 and V23 are held by nothing but reading.
+
+**No contract item changed;** two comments of `contract.ts` say more.
+
+**Not done:** the verifier read about half of the 4,049 words of answers, and only some beside their types. The other half still has nobody's eyes but its writer's.
+
+**A possible question for Bob:** whether the weights keep the names he approved in the old list ("Asks for a reason", "Ends something", "You sign this") or the canon's ("Reasoned", "Terminal", "Signed"). Built as the canon's.
