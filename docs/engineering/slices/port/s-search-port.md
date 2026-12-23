@@ -10,11 +10,11 @@ A new package, `slice/web-search` (canon `rygkds`, fold `csjz60qxa`, `fold-web-s
 
 ## What was done
 1. **Contracts.** `slice/assistant` asks `slice/web-search` for each search; its slot for engines and its three settings ops are gone. `72p2gr`: `replyRuns` starts a run for options within a member's act of recording a reply. By item 383, which reached `main` while this was under way, the log keeps that a search was made and never its words. The notes and the older reports are corrected by `ARCH7-SEARCH.md` 1 to 5.
-2. **Engines, with code.** Exa through the team's Cloudflare account, always by name. Brave through the keyholder: this package names a connection and never sees the key. Refusals: `search_no_credit`, `engine_unready`, `search_refused`, `search_unreached`, each with when to ask again where known and the other engines that are ready. A 400 is asked once more. `ownBrowserSearch` gives the Google address for a member's own browser.
+2. **Engines, with code.** Exa through the team's Cloudflare account, always by name. Brave through the keyholder: this package names a connection and never sees the key. Refusals: `search_no_credit`, `engine_unready`, `search_refused`, `search_unreached`, each with when to ask again where known and the other engines that are ready. The 400 an account's first request meets is asked once more. `ownBrowserSearch` gives the Google address for a member's own browser.
 3. **Settings, with code.** `searchSettings`, `setTeamSearch` (an administrator), `chooseSearch` (a member), and `beginSearchKey`, `finishSearchKey`, `removeSearchKey` (an administrator). Each engine carries what it keeps of a search, with its own words, for the screen.
 
 ## Tests
-33 cases in `slice/web-search`, all new and passing; 26 of them run in workerd. None kept or dropped: the old code searched no web engine. Both services are stand-ins written from their pages and the trial. `slice/assistant` and `fleet/agent` have type tests only: 6 checks dropped with the items they were of (cases in `slice/web-search` now show four of them), 6 added. All three packages type-check, and Biome is clean on them.
+45 cases in `slice/web-search`, all new and passing; 38 of them run in workerd. None kept or dropped: the old code searched no web engine. Both services are stand-ins written from their pages and the trial. `slice/assistant` and `fleet/agent` have type tests only: 6 checks dropped with the items they were of (cases in `slice/web-search` now show four of them), 6 added. All three packages type-check, and Biome is clean on them.
 
 ## Contract changes (no other package uses any of these items)
 | Item | Why |
@@ -37,9 +37,9 @@ A new package, `slice/web-search` (canon `rygkds`, fold `csjz60qxa`, `fold-web-s
 - **`slice/looks`, and it blocks every search of the assistant's:** a look that a run searched the open web, whose subject has no words (its notice `n9aedn38v`, on `arfq6z`), with no two such looks at one subject.
 
 ## Decisions, each with its tradeoff
-- *A search is at most 20 words and 200 characters, and no question.* The trial's longest keywords were under half of either. *Against:* an AI that writes a sentence is refused and tries again. That the words don't repeat the member's is told to the AI, not checked.
+- *A search is at most 20 words and 200 characters, and no question.* The trial's longest keywords were under half of either. *Against:* an AI that writes a sentence is refused and tries again. That the words aren't the member's own sentence is checked (V8 below).
 - *An engine with no credit is still asked each time,* since credit is added without our hearing of it. *Against:* a wasted request.
-- *Any 400 is asked once more,* not only the one the trial met, since no page documents its wording. *Against:* a request truly malformed is sent twice.
+- *Only the 400 that says "configure AI Gateway" is asked once more.* *Against:* no page documents that wording, so if Cloudflare changes it, an account's very first search fails and the member must ask again.
 - *Brave's spelling correction is off,* so that what is searched is what is recorded. *Against:* a misspelled name finds less.
 - *Only the administrator who began giving a key can finish it.* *Against:* a colleague must begin again. No password is asked, unlike for an AI account; that may be wanted.
 - *A removed key leaves the choice of its engine standing,* and searches say it isn't set up. *Against:* they fail until somebody chooses.
@@ -52,4 +52,45 @@ A new package, `slice/web-search` (canon `rygkds`, fold `csjz60qxa`, `fold-web-s
 - "Queries never shared or trained on" (Brave) is from the survey of 22 December; the other quotations were read again on 23 December.
 
 ## Questions
-None for Bob: `qy34gepym` is answered (item 383).
+One possible, below under Fixes (V9). Otherwise none for Bob: `qy34gepym` is answered (item 383).
+
+## Fixes, after the blind verification (`s-search-verify.md`)
+14 fixed, 0 rejected, 2 handed over (V9, V13).
+
+- **V1, fixed.** 403 with "Insufficient balance" is told as no credit; every other 403 stays a matter of set-up.
+- **V2, fixed.** Each giving of a key has a number, kept with the key in use. What an engine says is kept only if the key asked with is still the one in use.
+- **V3, fixed.** A begin takes the place of an earlier one only once the keyholder has answered it.
+- **V4, fixed.** One 30 seconds covers the search and what is asked of the keyholder after it. The settings wait no longer than that for it either.
+- **V5, fixed.** A `Retry-After` that can't be written as an instant is read as none.
+- **V6, fixed.** A removal erases here only what was begun when it was asked; a key begun since keeps its row.
+- **V7, fixed.** Nothing is sent once the term is over.
+- **V8, fixed.** A question mark, or a full stop of a script that ends no abbreviation with one, is refused anywhere in the words. `searchWords` now takes what the member wrote and refuses their own sentence, and the assistant's contract says that `searchWeb` gives it that. The refusal is `words_not_keywords`, which `searchWeb` already declared.
+- **V9, not fixed: possibly Bob's** (below).
+- **V10, fixed.** Only the refusal an account's first request meets is asked again.
+- **V11, fixed.** A new standing, `set_up_refused`. Such an engine isn't offered in place of another, but can still be chosen: it may have been mended in Cloudflare without our hearing, and only asking tells.
+- **V12, fixed.** Code 2044 is told as `engine_unready`.
+- **V13, real, and the canon's to change.** The code stands. The change to `y830vm` is written and not folded: `docs/canon-index/population/rulings/fold-web-search-key.json`. If `y830vm` changes first, its text must be taken anew.
+- **V14, fixed.** Addresses are judged by `intake/fetch`'s `readPublicAddress`, so what is kept is what could be fetched.
+- **V15, fixed.** A case for each promise listed.
+- **V16, fixed.** The comments are wrapped at 120.
+
+**Contract changes**
+| Item | Why | Contracts that use it |
+|---|---|---|
+| web-search: `searchWords` takes `asked` | V8 | none by import; `slice/assistant`'s words for `searchWeb` name it |
+| web-search: `EngineStanding` gains `set_up_refused` | V11 | none |
+| web-search: words of `EngineUnready`, `WordsNotKeywords`, `searchFor` | V8, V10, V11, V14 | `slice/assistant` (both codes) |
+| assistant: words of `searchWeb` | V8 | none |
+
+`slice/web-search` now depends on `intake/fetch`, for that one pure function.
+
+**Decisions**
+- *A member's own words are refused as a whole sentence of 4 words or more, or as any 6 words together.* So a short name they typed can be searched for. *Against:* a longer name typed alone must be searched with another word beside it, and a question the AI rewords passes, unless it has a question mark.
+- *An engine that isn't set up can be chosen after it once said so.* *Against:* the choice may fail at the next search, which then says why.
+
+**Possible question for Bob (V9), on `e0k0v5`:** may the assistant search the web with words it took from confidential material? A run that read a confidential document or a project limited to some members may put a name from it into a search. The engine sees it; Exa keeps it for good and trains on it. `rf0e22` bars visiting an address that only a confidential document holds, for a like reason, but no entry speaks of a search's words. Code can't tell reliably where a word came from, so the choices are:
+- **A.** Once a run has read confidential material, it makes no search by itself: it names the search, and the member makes it or allows it. *Cost:* slower work on just those projects. Recommended, as the nearest to what he ruled on addresses (item 374).
+- **B.** It searches, but is told never to use such words. *Cost:* nothing enforces it.
+- **C.** It searches freely, and the screen says so. *Cost:* a name could reach an outside company.
+
+The contract of `searchWeb` says nothing on this until it is answered. An AI's own search raises the same question.

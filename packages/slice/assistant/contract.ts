@@ -430,8 +430,8 @@ export declare const ASKED_PARTS: {
 };
 
 /** The most characters of one text asked or typed, of a conversation given back, and of the words held of one search an
- *  AI made by itself; and the most runs one member may have open
- *  at once, those that wait included and those that read for a standing question not. */
+ *  AI made by itself; and the most runs one member may have open at once, those that wait included and those that read
+ *  for a standing question not. */
 export declare const ASSISTANT_LIMITS: {
   readonly words: 20_000;
   readonly before: 200_000;
@@ -996,9 +996,9 @@ export declare const answersJudged: Op<
 /** Nothing of that id is kept with words in it, or the call may not see it. */
 export type NothingThere = "nothing_there";
 /** Takes a run of the caller's own, or a find, with the ground and why, and removes its words for good: what was asked,
- *  searched for, found and answered, or how the find was judged and why it was set aside. It leaves a tombstone, and a verdict on an
- *  answer, which holds no words, still counts. A run under way goes on with nothing of what it had found. What runs
- *  hold of a document goes with the document (`startAssistant`).
+ *  searched for, found and answered, or how the find was judged and why it was set aside. It leaves a tombstone, and a
+ *  verdict on an answer, which holds no words, still counts. A run under way goes on with nothing of what it had found.
+ *  What runs hold of a document goes with the document (`startAssistant`).
  *
  *  The confidential ground waits, and the other three go on, while a litigation hold covers the project that the run is
  *  over; for a find, which belongs to no project, while any stands; and for either where that cannot be asked. Admitted
@@ -1109,15 +1109,17 @@ export type AddressUndirected = "address_undirected";
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
 export type AddressInConfidence = "address_in_confidence";
 
-/** Takes the words of a search, a few keywords that the AI wrote and never the member's question as they put it, as what
- *  this op tells an AI of itself says and `slice/web-search`'s `searchWords` holds it to, and answers what a search of the open web gives for them, and by which engine,
- *  each address as the service gave it. The words go to that service, and nothing else does; the search is the act of
- *  the run's member. The engine is the one that serves that member, or the team's for a run of no one member's
- *  (`searchFor`). Where it refuses, or could not search, no other is tried in its place: the refusal says why by its own
- *  code, and when to ask again where the service said (`askAgain`), and the member is told and offered another
- *  (`WebSearched`). An AI that has a search of its own is not offered this one, unless that was refused or failed in the
- *  run and the member has chosen an engine since (`searchServing`). Admitted to the assistant alone, in a run whose part
- *  has the use `web`. */
+/** Takes the words of a search, a few keywords that the AI wrote, and answers what a search of the open web gives for
+ *  them, and by which engine, each address as the service gave it. They are never a question as the member put it: what
+ *  this op says of itself tells an AI so, and it gives `slice/web-search`'s `searchWords` the question that the run was
+ *  asked and all that its member wrote in the conversation, so that words of the member's own are refused with
+ *  `words_not_keywords`. The words go to that service, and nothing else does; the search is the act of the run's
+ *  member. The engine is the one that serves that member, or the team's for a run of no one member's (`searchFor`).
+ *  Where it refuses, or could not search, no other is tried in its place: the refusal says why by its own code, and
+ *  when to ask again where the service said (`askAgain`), and the member is told and offered another (`WebSearched`).
+ *  An AI that has a search of its own is not offered this one, unless that was refused or failed in the run and the
+ *  member has chosen an engine since (`searchServing`). Admitted to the assistant alone, in a run whose part has the
+ *  use `web`. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:sepgak — The assistant may read any public site to plan research, and nothing it reads that way enters the record
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party

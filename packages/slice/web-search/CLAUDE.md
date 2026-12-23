@@ -22,9 +22,9 @@ Seven rules a change must keep.
 1. An engine is named in its adapter alone (`src/engines/`), and which engines there are, and which is usual, in `src/engines.ts` alone. The page a member's own browser opens is in `own-browser.ts`; no program of ours asks for it.
 2. An engine is told the words of a search and nothing else.
 3. Nothing of a search is stored or logged, and what a failing call throws is dropped, since it may quote the words.
-4. Where an engine refuses or fails, that is said by its own code and no other is asked. The one thing asked twice is a request the hosting platform's search calls malformed, which is how it meets an account's first.
+4. Where an engine refuses or fails, that is said by its own code and no other is asked. The one thing asked twice is a request the hosting platform's search refuses with "configure AI Gateway", which is how it meets an account's first; and never once the 30 seconds are over.
 5. The hosting platform's search is always told the engine: its own default is another.
-6. No key comes here: `fleet/keyholder` takes it from the browser, holds it and adds it. A connection is recorded before the keyholder hears of it.
+6. No key comes here: `fleet/keyholder` takes it from the browser, holds it and adds it. A connection is recorded before the keyholder hears of it. Givings of a key are numbered, and what is learned while the keyholder or an engine was waited for is written only against the giving it is of.
 7. The binding's search takes no word on logging, so the gateway it passes must be set as `SEARCH_GATEWAY` says.
 
 ## Where things are
@@ -43,4 +43,4 @@ The adapters are written from the engines' own pages, named at the head of each,
 
 ## Dependencies
 
-`fleet/keyholder` (its client, and the limits whoever gives a key is told); `kernel/grammar`, `store`, `ops` and `authority` (codes). No third-party dependency.
+`fleet/keyholder` (its client, and the limits whoever gives a key is told); `intake/fetch` (which addresses are public); `kernel/grammar`, `store`, `ops` and `authority` (codes). No third-party dependency.

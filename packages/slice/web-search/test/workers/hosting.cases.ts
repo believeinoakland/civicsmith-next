@@ -2,8 +2,9 @@
 // refusal tells.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { searchSettings } from "../../contract.ts";
-import { ANA, fakeHosting, found, ITEM, json, MINUTE, PLANTED, value, world } from "./support.ts";
+import { chooseSearch, searchSettings } from "../../contract.ts";
+import { givenKey } from "./giving.ts";
+import { ANA, FAY, fakeHosting, found, held, ITEM, json, MINUTE, PLANTED, value, wait, world } from "./support.ts";
 
 const refused = (engine: string, code: string, askAgain: string | null = null, others: readonly string[] = []) => ({
   ok: false,
@@ -15,6 +16,14 @@ const refused = (engine: string, code: string, askAgain: string | null = null, o
 const NOT_READIED = () =>
   json(400, { success: false, errors: [{ code: 7003, message: "Please configure AI Gateway" }] });
 const UNPAID = () => json(402, { success: false, errors: [{ code: "web_search_payment_required", message: "…" }] });
+
+const NOT_ENABLED = () =>
+  json(403, { errors: [{ code: 2042, message: "AI Gateway is not enabled for this account" }] });
+const standingOf = async ({ ask }: ReturnType<typeof world>) => {
+  const settings = await ask(ANA, searchSettings, {});
+  assert.ok(typeof settings === "object");
+  return settings.engines[0]?.standing;
+};
 
 export const Cases = casesObject({
   // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
@@ -31,6 +40,33 @@ export const Cases = casesObject({
       ],
     });
     assert.deepEqual(asked, [{ gatewayId: "searches", query: PLANTED, provider: "exa", limit: 10 }]);
+  },
+  // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+  "a result whose address is not public is left out": async (state) => {
+    const addresses = [
+      "http://localhost/x",
+      "http://192.168.1.1/admin",
+      "http://169.254.169.254/",
+      "http://[::1]/",
+      "https://intranet/",
+      "https://user:pw@example.org/",
+      "https://?q",
+      "https://example.org/a b",
+      "https://example.org/a#part",
+    ];
+    const { searched } = world(state, { hosting: fakeHosting(found(...addresses.map((url) => ({ url })))).hosting });
+    assert.deepEqual(
+      value(await searched(ANA)).results.map(({ address }) => address),
+      ["https://example.org/a#part"],
+    );
+  },
+  "of more results than were asked for the first ten are given": async (state) => {
+    const items = Array.from({ length: 14 }, (_, at) => ({ url: `https://example.org/${at}` }));
+    const { searched } = world(state, { hosting: fakeHosting(found(...items)).hosting });
+    assert.deepEqual(
+      value(await searched(ANA)).results.map(({ address }) => address),
+      items.slice(0, 10).map(({ url }) => url),
+    );
   },
   "a search that finds nothing is an answer": async (state) => {
     const { searched } = world(state, { hosting: fakeHosting(found()).hosting });
@@ -57,6 +93,54 @@ export const Cases = casesObject({
     assert.deepEqual(await searched(ANA), refused("exa", "engine_unready"));
     assert.equal(asked.length, 2);
   },
+  // canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
+  "words the engine refuses are not sent again": async (state) => {
+    const { asked, hosting } = fakeHosting(
+      () => json(400, { errors: [{ code: 7003, message: "Model execution failed (User Input Error): not allowed" }] }),
+      found(ITEM),
+    );
+    const { searched } = world(state, { hosting });
+    assert.deepEqual(await searched(ANA), refused("exa", "search_refused"));
+    assert.equal(asked.length, 1);
+  },
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  "once it was told that no answer came, the words are not sent again": async (state) => {
+    const late = held();
+    const { asked, hosting } = fakeHosting(async () => {
+      await late.until;
+      return NOT_READIED();
+    });
+    const { searched } = world(state, { hosting, term: 5 });
+    assert.deepEqual(await searched(ANA), refused("exa", "search_unreached"));
+    late.letGo();
+    await wait(20);
+    assert.equal(asked.length, 1);
+  },
+  // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
+  "an engine that said it is not set up stands so, is offered to nobody, and is ready once it answers": async (
+    state,
+  ) => {
+    const w = world(state, { hosting: fakeHosting(NOT_ENABLED, found(ITEM)).hosting });
+    assert.deepEqual(await w.searched(ANA), refused("exa", "engine_unready"));
+    assert.equal(await standingOf(w), "set_up_refused");
+    await givenKey(w);
+    assert.equal(typeof (await w.ask(ANA, chooseSearch, { engine: "brave" })), "object");
+    w.keyholder.does.answer = () => json(500, {});
+    assert.deepEqual(await w.searched(ANA), refused("brave", "search_unreached"));
+    // It may have been mended without a word to us, so it can still be chosen.
+    assert.equal(typeof (await w.ask(ANA, chooseSearch, { engine: "exa" })), "object");
+    value(await w.searched(ANA));
+    assert.equal(await standingOf(w), "ready");
+  },
+  // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
+  "a credit used up is told whichever status it is said with": async (state) => {
+    const { hosting } = fakeHosting(() =>
+      json(403, { errors: [{ code: 2049, message: "Insufficient balance; add money to your gateway or use BYOK" }] }),
+    );
+    const w = world(state, { hosting });
+    assert.deepEqual(await w.searched(ANA), refused("exa", "search_no_credit"));
+    assert.equal(await standingOf(w), "no_credit");
+  },
   // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
   "with no credit that is said, and it is asked again once credit was added": async (state) => {
     const { hosting } = fakeHosting(UNPAID, found(ITEM));
@@ -77,10 +161,13 @@ export const Cases = casesObject({
       () => json(429, {}, { "retry-after": "60" }),
       () => json(429, {}, { "retry-after": "Wed, 23 Dec 2026 18:02:00 GMT" }),
       () => json(429, {}),
+      () => json(429, {}, { "retry-after": "Wed, 23 Dec 12026 18:02:00 GMT" }),
     );
     const { searched } = world(state, { hosting });
     assert.deepEqual(await searched(ANA), refused("exa", "search_refused", "2026-12-23T18:01:00.000Z"));
     assert.deepEqual(await searched(ANA), refused("exa", "search_refused", "2026-12-23T18:02:00.000Z"));
+    assert.deepEqual(await searched(ANA), refused("exa", "search_refused"));
+    // A moment that no instant can be written for says nothing.
     assert.deepEqual(await searched(ANA), refused("exa", "search_refused"));
   },
   "each other answer comes to its own code": async (state) => {
@@ -96,7 +183,12 @@ export const Cases = casesObject({
       ["search_unreached", () => json(200, { items: "none" })],
       ["search_unreached", () => new Response(null, { status: 302 })],
       ["search_unreached", () => Promise.reject(new Error(`the way there broke on ${PLANTED}`))],
-      ["engine_unready", () => json(403, { errors: [{ code: 2042, message: "AI Gateway is not enabled" }] })],
+      ["engine_unready", NOT_ENABLED],
+      ["engine_unready", () => json(403, { errors: [{ code: 2049, message: "Gateway authentication is required" }] })],
+      [
+        "engine_unready",
+        () => json(400, { errors: [{ code: 2044, message: "Customer-provided provider credentials are required" }] }),
+      ],
       ["engine_unready", () => json(404, {})],
     ];
     let at = 0;
@@ -111,6 +203,14 @@ export const Cases = casesObject({
     const { hosting } = fakeHosting(() => new Promise<Response>(() => {}));
     const { searched } = world(state, { hosting, term: 5 });
     assert.deepEqual(await searched(ANA), refused("exa", "search_unreached"));
+  },
+  "a keyholder that never answers holds up neither the refusal of another engine nor the settings": async (state) => {
+    const w = world(state, { hosting: fakeHosting(() => json(503, {}), NOT_READIED).hosting, term: 5 });
+    await givenKey(w, FAY);
+    w.keyholder.holds.version = held().until;
+    const soon = <T>(work: Promise<T>) => Promise.race([work, wait(1000).then(() => "still waiting" as const)]);
+    assert.deepEqual(await soon(w.searched(ANA)), refused("exa", "search_unreached", null, ["brave"]));
+    assert.equal(typeof (await soon(w.ask(ANA, searchSettings, {}))), "object");
   },
   // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
   "a copy with no search of its host's says that no engine is set up": async (state) => {

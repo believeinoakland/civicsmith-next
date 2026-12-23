@@ -12,14 +12,18 @@ import { ENGINE_KEY, ENGINE_TROUBLE, MEMBER_CHOICE, TEAM_CHOICE } from "./tables
 /** Who a change is recorded under that no member made: what an engine said when it was asked. */
 const MACHINE: Actor = must(parseActor("machine:slice-web-search"), "the machine's actor");
 
-export type Trouble = "no_credit" | "key_refused";
-/** An engine's key as this package knows it: the name of its connection, and who last began giving one. */
+export type Trouble = "no_credit" | "key_refused" | "set_up_refused";
+/** An engine's key as this package knows it: the name of its connection; how many times the giving of
+ *  one was asked for; the last that began, by whom and when; and the one that gave the key in use. Givings are numbered
+ *  from 1 for each connection, and 0 is none, so a connection with a number is one key and no other. */
 export type EngineKey = {
   readonly engine: EngineId;
   readonly connection: ConnectionName;
+  readonly asked: number;
+  readonly begun: number;
   readonly begunBy: Actor | null;
   readonly begunMs: number;
-  readonly isHeld: boolean;
+  readonly held: number;
 };
 
 export class SearchState {
@@ -93,9 +97,11 @@ export class SearchState {
       : {
           engine: row.engine as EngineId,
           connection: row.connection as ConnectionName,
+          asked: Number(row.asked),
+          begun: Number(row.begun),
           begunBy: row.begun_by as Actor | null,
           begunMs: Number(row.begun_ms ?? 0),
-          isHeld: row.is_held === 1,
+          held: Number(row.held),
         };
   }
 

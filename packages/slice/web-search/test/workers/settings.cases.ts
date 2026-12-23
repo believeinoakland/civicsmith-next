@@ -83,6 +83,19 @@ export const Cases = casesObject({
       assert.equal(await ask(ANA, chooseSearch, { engine }), code);
     }
   },
+  "a choice of an engine that this release has not still serves, and its searches say so": async (state) => {
+    const w = world(state, { hosting: fakeHosting(found(ITEM)).hosting });
+    await w.ask(FAY, setTeamSearch, { engine: "exa" });
+    const [table] = [...state.storage.sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%team_choice'")];
+    state.storage.sql.exec(`UPDATE "${table?.name}" SET engine = 'ceramic'`);
+    assert.deepEqual(await w.searched(ANA), {
+      ok: false,
+      code: "engine_unready",
+      engine: "ceramic",
+      askAgain: null,
+      others: ["exa"],
+    });
+  },
   "with no session of a member's own nothing is told or set": async (state) => {
     const { ask } = world(state, { hosting: fakeHosting(found()).hosting });
     const codes = [

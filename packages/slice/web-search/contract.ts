@@ -143,10 +143,11 @@ export const startWebSearch: (start: WebSearchStart) => Outcome<WebSearch, OpNot
 // ---- which engine serves ----
 
 /** How an engine stands. `ready`: it can be asked. `no_credit`: when last asked it said that what pays for it is used
- *  up; it is asked all the same, since credit may have been added, and is `ready` again once it answers. `key_needed`:
- *  no key was given. `key_refused`: it no longer honors the key held, or the key held no longer opens. `not_set_up`:
- *  this copy has not what reaches it. */
-export type EngineStanding = "ready" | "no_credit" | "key_needed" | "key_refused" | "not_set_up";
+ *  up. `set_up_refused`: when last asked it, or what reaches it, said that it is not set up as it must be, in the
+ *  team's hosting account or with the keyholder. Either can still be chosen and is asked all the same, since it may
+ *  have been mended, and is `ready` again once it answers. `key_needed`: no key was given. `key_refused`: it no longer
+ *  honors the key held, or the key held no longer opens. `not_set_up`: this copy has not what reaches it. */
+export type EngineStanding = "ready" | "no_credit" | "set_up_refused" | "key_needed" | "key_refused" | "not_set_up";
 /** The engines, with how each stands; the one an administrator chose for the team, and the one the caller chose for
  *  themselves, each `null` for none; and the one that serves the caller: their own, else the team's, else the usual. A
  *  choice that no longer stands ready still serves, and the search then says why it could not be made. */
@@ -165,7 +166,8 @@ export const searchSettings: Op<Record<never, never>, SearchSettings, ArgumentsM
 
 /** This release has no engine of that name. */
 export type EngineUnknown = "engine_unknown";
-/** The engine is not set up: this copy has not what reaches it, no key was given, or the one held is not honored. */
+/** The engine is not set up: this copy has not what reaches it, or what reaches it says that it is not set up as it
+ *  must be; no key was given; or the one held is not honored. */
 export type EngineUnready = "engine_unready";
 /** Takes an engine, or `null` for the usual one, and sets it as the team's, for every search made for a member who chose
  *  none and for work of no one member's. Admitted to an administrator's session. Rung: reversible. */
@@ -250,12 +252,16 @@ export const removeSearchKey: Op<
 export const SEARCH_WORDS: { readonly characters: 200; readonly words: 20 } = SEARCH_WORDSImpl;
 /** Words that may go to an engine. Made only by `searchWords`. */
 export type SearchWords = Branded<string, "SearchWords">;
-/** The words are blank, over `SEARCH_WORDS`, hold what is no text, or are put as a question. */
+/** The words are blank, over `SEARCH_WORDS`, hold what is no text, are put as a question, or are a member's own. */
 export type WordsNotKeywords = "words_not_keywords";
-/** Takes words and returns them as a search's, with each run of spaces made one, or refuses them. Whether they repeat
- *  what a member asked is for whoever knows that to judge. */
+/** Takes words, and all that a member wrote of what is asked, and returns the words as a search's, with each run of
+ *  spaces made one, or refuses them. They are the member's own where, marks, spaces and capitals aside, they are a
+ *  whole sentence of theirs of 4 words or more, or stand together in what they wrote and are 6 or more: a name or a few
+ *  keywords of theirs may be searched for as they wrote them. A question put in other words is not told from keywords
+ *  here, but by the mark of a question. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
-export const searchWords: (words: string) => Outcome<SearchWords, WordsNotKeywords> = searchWordsImpl;
+export const searchWords: (words: string, asked: readonly string[]) => Outcome<SearchWords, WordsNotKeywords> =
+  searchWordsImpl;
 
 /** One result, as the engine gave it, word for word: its address, title and words, a title or words it gave none of
  *  being empty. */
@@ -283,12 +289,12 @@ export type NotSearched = {
 };
 /** Takes the handle, the member the search is made for, `null` for work of no one member's, and the words; asks the
  *  engine that serves them (`searchServing`), and answers which it was and its results, 10 at most and as many as none,
- *  in its own order. A result with no address of the open web is left out.
+ *  in its own order. A result whose address is not public (`readPublicAddress`) is left out.
  *
  *  Where it refuses or fails no other engine is asked in its place. Nothing is asked twice but one thing: the hosting
- *  platform's search refuses the first request an account ever makes while it readies itself, so a request refused as
- *  malformed is made once more. It judges neither the member nor the question: that a search may be made for them is
- *  settled before it is asked. Internal: it is `slice/assistant`'s to call. */
+ *  platform's search refuses the first request an account ever makes while it readies itself, so a request refused in
+ *  those words is made once more, within the same 30 seconds. It judges neither the member nor the question: that a
+ *  search may be made for them is settled before it is asked. Internal: it is `slice/assistant`'s to call. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
 // canon:sepgak — The assistant may read any public site to plan research, and nothing it reads that way enters the record

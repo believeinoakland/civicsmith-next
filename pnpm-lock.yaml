@@ -3517,6 +3517,9 @@ importers:
       '@civicsmith/fleet-keyholder':
         specifier: workspace:*
         version: link:../../fleet/keyholder
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../../intake/fetch
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority

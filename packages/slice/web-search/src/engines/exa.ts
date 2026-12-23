@@ -6,14 +6,15 @@
 import type { EngineId, HttpAnswer } from "../../contract.ts";
 import { deepFreeze } from "../freeze.ts";
 import {
+  ABSENT,
   type Came,
   type EngineAdapter,
   jsonOf,
   NO_CREDIT,
-  NOT_SET_UP,
   RESULTS_MOST,
   resultsOf,
   retryAfter,
+  SET_UP_REFUSED,
   UNREACHED,
   under,
 } from "./adapter.ts";
@@ -33,6 +34,12 @@ export const SEARCH_GATEWAY = Object.freeze({
 const PROVIDER = "exa";
 /** The gateway's code for an engine that gave it no answer, which it answers with 400. */
 const NOT_ANSWERED = "2005";
+/** Its code for a gateway set to take only the team's own key with the engine, which it answers with 400. */
+const OWN_KEY_REQUIRED = "2044";
+/** What it says to an account's first request, while it readies itself. */
+const UNREADIED = /configure AI Gateway/iu;
+/** What it says where the credit is used up, answered with 402 or, by a code it has for other things too, 403. */
+const UNPAID = /Insufficient balance/iu;
 
 const row = deepFreeze({
   engine: "exa" as EngineId,
@@ -65,16 +72,16 @@ const row = deepFreeze({
   },
 } as const);
 
-/** What an answer that is no list of results means. */
-async function notAnswered(response: HttpAnswer, now: number): Promise<Came> {
-  const { status } = response;
+/** What an answer that is no list of results means, `said` being its words. */
+function notAnswered({ status, headers }: HttpAnswer, said: string, now: number): Came {
   if (status >= 500 || status === 408) return UNREACHED;
-  if (status === 429) return { came: "refused", askAgain: retryAfter(response.headers.get("retry-after"), now) };
-  const said = JSON.stringify(jsonOf(await response.text()) ?? "");
-  if (status === 402 || said.includes("web_search_payment_required")) return NO_CREDIT;
-  if (new RegExp(`"code":"?${NOT_ANSWERED}\\b`, "u").test(said)) return UNREACHED;
-  // The gateway named is not there, the account may not use one, or it was never readied.
-  if ([401, 403, 404].includes(status) || /configure AI Gateway/iu.test(said)) return NOT_SET_UP;
+  if (status === 429) return { came: "refused", askAgain: retryAfter(headers.get("retry-after"), now) };
+  if (status === 402 || said.includes("web_search_payment_required") || (status === 403 && UNPAID.test(said)))
+    return NO_CREDIT;
+  const isCode = (code: string) => new RegExp(`"code":"?${code}\\b`, "u").test(said);
+  if (isCode(NOT_ANSWERED)) return UNREACHED;
+  // The gateway named is not there or not set as it must be, the account may not use one, or it was never readied.
+  if ([401, 403, 404].includes(status) || isCode(OWN_KEY_REQUIRED) || UNREADIED.test(said)) return SET_UP_REFUSED;
   return status >= 400 ? { came: "refused", askAgain: null } : UNREACHED;
 }
 
@@ -82,8 +89,8 @@ async function notAnswered(response: HttpAnswer, now: number): Promise<Came> {
 export const exa: EngineAdapter = Object.freeze<EngineAdapter>({
   row,
   keyProvider: null,
-  search: async ({ hosting }, words, _connection, now) => {
-    if (hosting === null) return NOT_SET_UP;
+  search: async ({ hosting }, words, _connection, now, isOver) => {
+    if (hosting === null) return ABSENT;
     const ask = () =>
       hosting.search.websearch({
         gatewayId: hosting.gateway,
@@ -92,9 +99,14 @@ export const exa: EngineAdapter = Object.freeze<EngineAdapter>({
         limit: RESULTS_MOST,
       });
     let response = await ask();
-    if (response.status === 400) response = await ask();
-    return response.status === 200
-      ? resultsOf(under(jsonOf(await response.text()), "items"))
-      : notAnswered(response, now);
+    let body = jsonOf(await response.text());
+    const said = () => JSON.stringify(body ?? "");
+    if (response.status === 400 && UNREADIED.test(said())) {
+      // Whoever asked was told that no answer came, so the words are not sent again.
+      if (isOver()) return UNREACHED;
+      response = await ask();
+      body = jsonOf(await response.text());
+    }
+    return response.status === 200 ? resultsOf(under(body, "items")) : notAnswered(response, said(), now);
   },
 });

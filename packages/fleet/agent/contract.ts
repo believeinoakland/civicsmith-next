@@ -198,14 +198,15 @@ export type OwnSearchGiven = "none" | "results_given" | "results_not_given";
 /** One form in which AIs are asked, and nothing of how a call is paid for, sent or tried again. `settings` says whether
  *  it can be asked under those settings; one that cannot is a list this release does not read. `search` says, under
  *  settings it can be asked by, whether the AI has a search of the open web of its own in this form, and whether its
- *  provider hands the results over. What the provider says of that is data in the settings: one whose words bar visiting
- *  by program the pages its search finds is listed there as having none, with whatever way of connecting those words
- *  are of, so that the search is passed over and the system's serves in its place. `engines` are its codes for the engines
- *  such a search is known to use, each lower-case words of `[a-z0-9]` joined by underscores, and `read` puts the code
- *  in place of the provider's name for one. `write` always asks that nothing be kept with the provider. It offers the AI's own search where `mostSearches` is over zero, with that as its limit where the
- *  form takes one, asking for the results where the form gives them on request; and never any other tool of the
- *  provider's own, since what one of those brings was not fetched by the system. To a program that takes no model by
- *  name (`modelTaken`) it names none. `read` never throws, whatever came. */
+ *  provider hands the results over. What the provider says of that is data in the settings: one whose words bar
+ *  visiting by program the pages its search finds is listed there as having none, with whatever way of connecting those
+ *  words are of, so that the search is passed over and the system's serves in its place. `engines` are its codes for
+ *  the engines such a search is known to use, each lower-case words of `[a-z0-9]` joined by underscores, and `read`
+ *  puts the code in place of the provider's name for one. `write` always asks that nothing be kept with the provider.
+ *  It offers the AI's own search where `mostSearches` is over zero, with that as its limit where the form takes one,
+ *  asking for the results where the form gives them on request; and never any other tool of the provider's own, since
+ *  what one of those brings was not fetched by the system. To a program that takes no model by name (`modelTaken`) it
+ *  names none. `read` never throws, whatever came. */
 // canon:251ejq — One adapter per provider, with plans, prices and models held as data
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question

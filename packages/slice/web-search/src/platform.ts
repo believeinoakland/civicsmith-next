@@ -12,14 +12,28 @@ const platform = (): Platform => globalThis as unknown as Platform;
 /** The text of a stream, read whole; a stream that breaks throws. */
 export const textOf = (body: unknown): Promise<string> => new (platform().Response)(body).text();
 
-/** What the work came to, or `late` once so many milliseconds passed; the work may still end, and is then dropped. */
-export async function within<T>(milliseconds: number, work: Promise<T>, late: T): Promise<T> {
+/** So long as an engine and all that is asked with it are waited for together. */
+export type Term = {
+  readonly isOver: () => boolean;
+  /** What the work came to, or `late` once the term is over. The work may still end, and is then dropped. */
+  readonly within: <T>(work: Promise<T>, late: T) => Promise<T>;
+};
+
+/** Does the work given a term of so many milliseconds. */
+export async function inTerm<T>(milliseconds: number, work: (term: Term) => Promise<T>): Promise<T> {
+  let isOver = false;
   let timer: unknown;
-  const over = new Promise<T>((resolve) => {
-    timer = platform().setTimeout(() => resolve(late), milliseconds);
+  const over = new Promise<void>((resolve) => {
+    timer = platform().setTimeout(() => {
+      isOver = true;
+      resolve();
+    }, milliseconds);
   });
   try {
-    return await Promise.race([work, over]);
+    return await work({
+      isOver: () => isOver,
+      within: (asked, late) => Promise.race([asked, over.then(() => late)]),
+    });
   } finally {
     platform().clearTimeout(timer);
   }

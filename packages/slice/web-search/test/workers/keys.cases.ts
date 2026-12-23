@@ -11,7 +11,21 @@ import {
   setTeamSearch,
 } from "../../contract.ts";
 import { givenKey } from "./giving.ts";
-import { ANA, FAY, fakeHosting, found, GIL, ITEM, json, LIMITS, MINUTE, PLANTED, value, world } from "./support.ts";
+import {
+  ANA,
+  FAY,
+  fakeHosting,
+  found,
+  GIL,
+  held,
+  ITEM,
+  json,
+  LIMITS,
+  MINUTE,
+  PLANTED,
+  value,
+  world,
+} from "./support.ts";
 
 type World = ReturnType<typeof world>;
 const braveOf = async ({ ask }: World) => {
@@ -98,6 +112,53 @@ export const Cases = casesObject({
       "key_not_given",
     );
   },
+  "a refusal of the key replaced says nothing of the one put in use meanwhile": async (state) => {
+    const { w } = await byKey(state);
+    const begun = await w.ask(GIL, beginSearchKey, { engine: "brave", limitsTold: LIMITS });
+    assert.ok(typeof begun === "object");
+    const answer = held();
+    w.keyholder.holds.call = answer.until;
+    w.keyholder.does.answer = error(422, "SUBSCRIPTION_TOKEN_INVALID");
+    const searching = w.searched(ANA);
+    assert.equal(typeof (await w.ask(GIL, finishSearchKey, w.keyholder.gave(begun.give.ticket))), "object");
+    answer.letGo();
+    const outcome = await searching;
+    assert.equal(outcome.ok ? "" : outcome.code, "engine_unready");
+    assert.equal(await braveOf(w), "ready");
+    // The same words of the new key are kept, though its giver finishes it again.
+    await w.searched(ANA);
+    assert.equal(await braveOf(w), "key_refused");
+    const again = { connection: begun.give.ticket as never, receipt: "receipt-9" as never };
+    assert.equal(typeof (await w.ask(GIL, finishSearchKey, again)), "object");
+    assert.equal(await braveOf(w), "key_refused");
+  },
+  "a begin that the keyholder did not answer leaves another administrator's to be finished": async (state) => {
+    const w = world(state);
+    const begun = await w.ask(FAY, beginSearchKey, { engine: "brave", limitsTold: LIMITS });
+    assert.ok(typeof begun === "object");
+    const brought = w.keyholder.gave(begun.give.ticket);
+    w.keyholder.does.begin = { ok: false, code: "keyholder-unreachable", status: null };
+    assert.equal(await w.ask(GIL, beginSearchKey, { engine: "brave", limitsTold: LIMITS }), "keyholder_unreachable");
+    assert.equal(typeof (await w.ask(FAY, finishSearchKey, brought)), "object");
+    assert.equal(await braveOf(w), "ready");
+  },
+  "a key given while another is being removed stays, and one only begun is still to be finished": async (state) => {
+    const { w } = await byKey(state);
+    for (const isFinishedFirst of [true, false]) {
+      const answer = held();
+      w.keyholder.holds.disconnect = answer.until;
+      const removing = w.ask(FAY, removeSearchKey, { engine: "brave" });
+      const begun = await w.ask(GIL, beginSearchKey, { engine: "brave", limitsTold: LIMITS });
+      assert.ok(typeof begun === "object");
+      const finish = () => w.ask(GIL, finishSearchKey, w.keyholder.gave(begun.give.ticket));
+      if (isFinishedFirst) assert.equal(typeof (await finish()), "object");
+      answer.letGo();
+      assert.equal(typeof (await removing), "object");
+      assert.equal(await braveOf(w), isFinishedFirst ? "ready" : "key_needed");
+      if (!isFinishedFirst) assert.equal(typeof (await finish()), "object");
+      value(await w.searched(ANA));
+    }
+  },
   // canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
   "what the service refuses is told by its own code, with the engines that could serve in its place": async (state) => {
     const { w } = await byKey(state);
@@ -129,12 +190,23 @@ export const Cases = casesObject({
     await givenKey(w);
     assert.equal(await braveOf(w), "ready");
   },
+  "a key refused by the status of the answer alone is refused": async (state) => {
+    const { w } = await byKey(state);
+    for (const status of [401, 403]) {
+      w.keyholder.does.answer = error(status, "UNKNOWN");
+      const outcome = await w.searched(ANA);
+      assert.equal(outcome.ok ? "" : outcome.code, "engine_unready");
+      assert.equal(await braveOf(w), "key_refused");
+      await givenKey(w);
+      assert.equal(await braveOf(w), "ready");
+    }
+  },
   "a keyholder that does not answer, or has not the key, is told apart": async (state) => {
     const { w } = await byKey(state);
     for (const [code, comes, standing] of [
       ["keyholder-unreachable", "search_unreached", "ready"],
       ["provider-unavailable", "search_unreached", "ready"],
-      ["route-not-offered", "engine_unready", "ready"],
+      ["route-not-offered", "engine_unready", "set_up_refused"],
       ["token-unreadable", "engine_unready", "key_refused"],
     ] as const) {
       w.keyholder.does.call = { ok: false, code };
@@ -147,6 +219,8 @@ export const Cases = casesObject({
   "a key removed leaves the choice standing, and the search says that its engine is not set up": async (state) => {
     const { w, connection } = await byKey(state);
     assert.equal(await w.ask(ANA, removeSearchKey, { engine: "brave" }), "not_an_administrator");
+    assert.equal(await w.ask(FAY, removeSearchKey, { engine: "kagi" }), "engine_unknown");
+    assert.equal(await w.ask(FAY, removeSearchKey, { engine: "exa" }), "engine_takes_no_key");
     w.keyholder.does.disconnect = { ok: false, code: "keyholder-unreachable", status: 500 };
     assert.equal(await w.ask(FAY, removeSearchKey, { engine: "brave" }), "keyholder_unreachable");
     value(await w.searched(ANA));
@@ -185,5 +259,8 @@ export const Cases = casesObject({
     const w = world(state, { withKeyholder: false });
     assert.equal(await braveOf(w), "not_set_up");
     assert.equal(await w.ask(FAY, beginSearchKey, { engine: "brave", limitsTold: LIMITS }), "engine_unready");
+    assert.equal(await w.ask(FAY, removeSearchKey, { engine: "brave" }), "engine_unready");
+    const brought = { connection: "c" as never, receipt: "r" as never };
+    assert.equal(await w.ask(FAY, finishSearchKey, brought), "engine_unready");
   },
 });

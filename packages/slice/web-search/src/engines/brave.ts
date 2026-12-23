@@ -8,14 +8,15 @@ import type { EngineId } from "../../contract.ts";
 import { deepFreeze } from "../freeze.ts";
 import { textOf } from "../platform.ts";
 import {
+  ABSENT,
   type Came,
   type EngineAdapter,
   jsonOf,
   KEY_REFUSED,
   NO_CREDIT,
-  NOT_SET_UP,
   RESULTS_MOST,
   resultsOf,
+  SET_UP_REFUSED,
   UNREACHED,
   under,
 } from "./adapter.ts";
@@ -79,7 +80,7 @@ export const brave: EngineAdapter = Object.freeze<EngineAdapter>({
   row,
   keyProvider: KEY_PROVIDER,
   search: async ({ keyholder }, words, connection, now) => {
-    if (keyholder === null || connection === null) return NOT_SET_UP;
+    if (keyholder === null || connection === null) return ABSENT;
     const answer = await keyholder.call({
       connection,
       route: ROUTE,
@@ -105,7 +106,7 @@ export const brave: EngineAdapter = Object.freeze<EngineAdapter>({
         case "provider-redirected":
           return UNREACHED;
         default:
-          return NOT_SET_UP;
+          return SET_UP_REFUSED;
       }
     const said = jsonOf(await textOf(answer.body));
     if (answer.status !== 200) return notAnswered(answer.status, answer.headers, said, now);

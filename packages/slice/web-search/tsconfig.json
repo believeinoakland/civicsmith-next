@@ -10,6 +10,9 @@
       "path": "../../fleet/keyholder"
     },
     {
+      "path": "../../intake/fetch"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {

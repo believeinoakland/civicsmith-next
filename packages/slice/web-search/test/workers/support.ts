@@ -38,7 +38,7 @@ export function value<T, C extends string, D extends object>(outcome: Outcome<T,
   return outcome.value;
 }
 export const actor = (name: string): Actor => value(parseActor(name));
-export const words = (said: string): SearchWords => value(searchWords(said));
+export const words = (said: string): SearchWords => value(searchWords(said, []));
 export const LIMITS = keyholderLimits;
 export const MINUTE = 60_000;
 /** What no table may hold. */
@@ -56,6 +56,16 @@ const json = (status: number, body: unknown, headers: Record<string, string> = {
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 
 export { json };
+
+/** What holds an answer back until it is let go. */
+export function held() {
+  let letGo = () => {};
+  const until = new Promise<void>((resolve) => {
+    letGo = resolve;
+  });
+  return { until, letGo: () => letGo() };
+}
+export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** The hosting platform's search: each request is answered by the next answer given, the last again and again. */
 export function fakeHosting(...answers: readonly (() => Response | Promise<Response>)[]) {
@@ -81,7 +91,8 @@ export const found =
 
 type Refusing = { readonly ok: false; readonly code: string } & { readonly [detail: string]: unknown };
 
-/** The keyholder, with one service behind it. `does` says what it, or the service, answers in place of what it would. */
+/** The keyholder, with one service behind it. `does` says what it, or the service, answers in place of what it would,
+ *  and `holds` what each of its answers waits for once the request is carried out. */
 export function fakeKeyholder(clock: { readonly now: () => number }) {
   const held = new Map<string, { waiting: string | null; connectedAt: number | null }>();
   const calls: Parameters<Keyholder["call"]>[0][] = [];
@@ -94,16 +105,21 @@ export function fakeKeyholder(clock: { readonly now: () => number }) {
     disconnect: null as Refusing | null,
     answer: () => json(200, { type: "search", web: { type: "search", results: [ITEM] } }),
   };
+  const holds: { version?: Promise<void>; call?: Promise<void>; disconnect?: Promise<void> } = {};
   const iso = (ms: number) => new Date(ms).toISOString();
   let receipts = 0;
   const client: Pick<Keyholder, "version" | "begin" | "confirm" | "state" | "call" | "disconnect"> = {
-    version: async () =>
-      (does.version as never) ?? {
-        ok: true,
-        build: "1",
-        keyStore: true,
-        providers: does.providers.map((id) => ({ id: id as ProviderId, ways: ["entered"] })),
-      },
+    version: async () => {
+      await holds.version;
+      return (
+        (does.version as never) ?? {
+          ok: true,
+          build: "1",
+          keyStore: true,
+          providers: does.providers.map((id) => ({ id: id as ProviderId, ways: ["entered"] })),
+        }
+      );
+    },
     begin: async ({ connection, provider, way }) => {
       if (does.begin !== null) return does.begin as never;
       assert.deepEqual([provider, way], ["brave-search", "entered"]);
@@ -147,11 +163,14 @@ export function fakeKeyholder(clock: { readonly now: () => number }) {
       if (does.call !== null) return does.call as never;
       if (typeof held.get(request.connection)?.connectedAt !== "number") return { ok: false, code: "not-connected" };
       const { status, headers, body } = does.answer();
+      await holds.call;
       return { ok: true, status, headers: Object.fromEntries(headers), body };
     },
     disconnect: async (connection) => {
       if (does.disconnect !== null) return does.disconnect as never;
-      return { ok: true, withdrawn: held.delete(connection) ? "not-offered" : "nothing-held" };
+      const withdrawn = held.delete(connection) ? "not-offered" : "nothing-held";
+      await holds.disconnect;
+      return { ok: true, withdrawn };
     },
   };
   /** The administrator's browser sends the key to the form's address, and comes back with this. */
@@ -162,7 +181,7 @@ export function fakeKeyholder(clock: { readonly now: () => number }) {
     one.waiting = `receipt-${receipts}`;
     return { connection: ticket as ConnectionName, receipt: one.waiting as Receipt };
   };
-  return { client, calls, does, gave };
+  return { client, calls, does, holds, gave };
 }
 
 export function world(
