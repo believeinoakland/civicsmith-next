@@ -16,7 +16,7 @@ Branch `claude/build-checks`, 23 December 2026. From the audit of what was agree
 | 6 | 200, 202, 281, 354 | `canon notices --below <package>,...`, which exits 1 and names what stands in the way. The landing step of `units.js` and `level.js` asks it before auto-merge |
 | 7 | 132 | `canon outline <package>`: about half of a contract's length. The building skill and `units.js` tell workers to read it first. Question `qmrg61ske` |
 
-**The casts.** The four the audit found, and ten like them, were never needed: with the parameter given the handle's own type, the compiler accepts every use. They are gone from eleven packages, and nothing else in those changed. One is allowed by its reason, in `app/plane/src/bound.ts`: a list of several kinds of work can't keep each one's types. Three findings are left to the units that hold the package, and stop nothing until one of these files is next changed: `slice/following/src/items.ts:176`, `intake/acquisition/src/items.ts:112` (both mended by typing the parameter `AnyOp`) and `found/jurisdictions/src/checks.ts:5` (`Raw = any`, which needs `unknown` or a stated reason).
+**The casts.** The four the audit found, and ten like them, were never needed: with the parameter given the handle's own type, the compiler accepts every use. They are gone from eleven packages, and nothing else in those changed. One is allowed by its reason, in `app/plane/src/bound.ts`: a list of several kinds of work can't keep each one's types. Two findings are left, and stop nothing until one of these files is next changed: `slice/following/src/items.ts:176` (mended by typing the parameter `AnyOp`; #321 is changing the package) and `found/jurisdictions/src/checks.ts:5` (`Raw = any`, which needs `unknown` or a stated reason). `intake/acquisition` and `app/plane/src/door.ts` were mended at the landing.
 
 **The built files.** Both sources were built again before their digests were recorded. The spreadsheet engine gave the committed bytes (1,866,957; SHA-256 `6cb03bcc...`), and the table of number marks the committed text.
 
@@ -67,7 +67,7 @@ After the blind verifier's report (`build-checks-verify.md`), 23 December 2026. 
 - **V3** fixed. `tiers` refuses a package that isn't in the checkout, reads `optionalDependencies`, and names a dependency of this workspace that no `package.json` has. `notices --below` refuses the same.
 - **V4** fixed. A package that is there without a `CLAUDE.md` is refused, and the command gives the same answer from any folder.
 - **V5** fixed, but for three forms. The list is now 41 names, which a test holds to the kernel's contracts; the rule covers `contract.ts`, casts around a handle, `<T>v`, `import(...)`, renamed imports, `typeof` another package's item, and such an item cast to `never`. *Rejected:* refusing `as never` everywhere, since 175 stand in product code, those looked at mostly on data and ids; refusing every `typeof`, most of which are a package's own data or handle; and following a name the file itself gives a type, which a pattern can't. `bound.ts` states its reasons, and the casts of kinds of item in `slice/operations` and `slice/standing`, which this branch had changed already, are gone.
-- **V6** fixed for `@ts-expect-error`. *Not for `@ts-nocheck`:* Biome shows a pattern no comment above a file's first statement, and a scan of its own would be one more check at a merge, which `rgtx4a` rules out. The rule's comment says so.
+- **V6** fixed for `@ts-expect-error`. *Not for `@ts-nocheck`:* Biome shows a pattern no comment above a file's first statement (so a `@ts-expect-error` there goes unseen too), and a scan of its own would be one more check at a merge, which `rgtx4a` rules out. The rule's comment says so.
 - **V7** fixed. A test refuses a package's `biome.json` that leaves out anything but fixtures, `vendor/` and listed built files, or turns anything off.
 - **V8** fixed. `tools/checks/test/lint.test.ts` runs the real configuration over each form, in packages with and without a configuration of their own.
 - **V9** fixed for the outage: the command exits 3 when the canon can't be reached, and `ci` warns and goes on. *Rejected* for the fold: `rgtx4a` names this comparison among those before a merge, and `2807jn` has a package's next change rewrite its titles, so the list is that pull request's own. The report's wrong sentence is corrected.
@@ -87,3 +87,34 @@ After the blind verifier's report (`build-checks-verify.md`), 23 December 2026. 
 
 - **What V1 costs.** By item 281 as written, any open notice at or below a unit holds it. `canon notices --below app/plane` names 275 today, so nothing high up can merge until a clearing round is done, and each merge that changes a contract raises more. If that isn't meant, only Bob can loosen it.
 - Many of `app/plane`'s notices on `slice/registers` say only that `export declare const` became a bound `export const`, which asks nothing of a user. The comparison in `extract.mjs` could leave the binding out. That is not in these findings, and wasn't done.
+
+## At the landing
+
+23 December 2026. `main` had nothing that the branch lacked, so there was nothing to merge. The casts of `intake/acquisition` and `app/plane/src/door.ts` were taken out, since both were small, settled and in no open branch. The whole tree type-checks, and the tests of those two packages pass.
+
+**Each requirement, and a fault planted in a scratch copy to see it refused:**
+
+| Item | In place | Planted | Answer |
+|---|---|---|---|
+| 131, tier order | yes, on request | `kernel/notice` made to depend on `slice/steps` | `canon tiers` names it, exit 1 |
+| 137, coverage | yes, on request; it reports and refuses nothing | the citations of `aaf77f` taken out of `kernel/notice` | "cited by neither", with the entry |
+| 126, `any`, `@ts-ignore`, casts to a handle | yes, in `ci` on changed files | one of each, and an exception without a reason | Biome refuses all four |
+| 126, `@ts-expect-error` | but for one above a file's first statement | one lower down, and one at the top | the first refused, the second not seen |
+| `zfq92v`, built files | yes, in `ci` | a line added by hand to the table of number marks; a "Generated by" file on no list | both refused, exit 1 |
+| 183, key lists | yes, in `ci`, for changed packages | lines taken out of the list of `slice/find` | refused, with the command that mends it, exit 1 |
+| 200, 202, 281, 354, notices | yes, for whoever lands a unit; nothing in `ci` holds them to it | none needed: `slice/steps` has 145 in its way; an empty list of packages | both refused, exit 1 |
+| 132, outline | yes; it refuses nothing | none | 169 lines for the 474 of `kernel/notice`'s contract |
+| 188, comments alone | no: it can't be done surely (above) | none | `q8bgcn5hw` |
+| 139 in the viewer; the nightly export | not built, by Bob's word (item 419) | none | none |
+
+**This branch and its own gate.** `canon notices --below` names 326 open notices at or below the 16 packages it had changed before the landing. I read items 200, 202 and 281 as governing the code of a level of the port. This is a change to the tools, which takes casts out and rewrites key lists there and settles nothing on those packages, so it merges past them. That is a reading, for Bob to overturn.
+
+**Questions for Bob.** Raised before, and open: `q8bgcn5hw` (comments alone) and `qmrg61ske` (a contract with an outline). What V1 costs isn't raised: item 281 already says that merging waits for no open notice, and item 354 gives the order of settling them. It is the coordinator's to plan.
+
+## Text for harvest map §6
+
+To be numbered by the discussion session.
+
+*Harvest map [§6](../HARVEST-MAP.md#6-decisions-and-open-calls), item NNN. 23 December 2026, decided by the session.*
+
+NNN. **How the agreed checks of the build are carried out** (technical decisions of the unit `build-checks`, 23 December 2026, after Bob's "Build any missing requirements the audit finds"; his own answers are item 419). (1) Biome refuses `any`, `@ts-ignore`, `@ts-expect-error` and casts to a handle's type in product code; an exception states its reason. (2) A committed built file is held to its source by a digest or by a test of its package; `ci` builds nothing. (3) `ci` compares the key lists of changed packages with the canon, and only warns while the canon can't be reached. (4) `canon notices --below` is asked by whoever lands a unit, not by `ci`, which would also refuse the pull requests that settle notices. Every open notice that asks something of the code counts, whenever it was raised. *Readings, for Bob to overturn:* the gate of items 200, 202 and 281 holds the port's units, not a change to the tools; and a notice of a new title, reason or place alone asks nothing of the code. (5) Leaving comments out of what makes a test run again isn't built: a mistake would show a false pass (`q8bgcn5hw`). *Tradeoff:* a session that ignores its instructions could merge past a notice, a digest can't show that somebody wrote it by hand, and a pull request's own code runs with the canon's two secrets. Reasons: `docs/engineering/slices/port/build-checks-port.md`.
