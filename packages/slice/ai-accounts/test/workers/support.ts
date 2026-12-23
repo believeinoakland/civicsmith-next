@@ -83,6 +83,7 @@ import {
 } from "@civicsmith/kernel-store";
 import {
   AI_ACCOUNTS_PACKAGE,
+  AI_PROGRAM_LOAN_PURPOSE,
   AI_PROGRAM_SIGN_IN_PURPOSE,
   type AiAccount,
   type AiAccountsReach,
@@ -317,7 +318,11 @@ export async function world(
       : await (options.signedBy ?? key).sign(options.list ?? listOf());
   const own = value(bindPackage(store, AI_ACCOUNTS_PACKAGE));
   const secrets = value(
-    bindSecretsPackage(credentials.sealed, AI_ACCOUNTS_PACKAGE.name, options.purposes ?? [AI_PROGRAM_SIGN_IN_PURPOSE]),
+    bindSecretsPackage(
+      credentials.sealed,
+      AI_ACCOUNTS_PACKAGE.name,
+      options.purposes ?? [AI_PROGRAM_SIGN_IN_PURPOSE, AI_PROGRAM_LOAN_PURPOSE],
+    ),
   );
   const root = value(
     startAiAccounts({

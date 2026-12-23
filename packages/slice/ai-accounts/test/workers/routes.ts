@@ -23,10 +23,15 @@ const giveForm = (name: string) => ({
 
 type FinishCode = Extract<Awaited<ReturnType<ProviderPrograms["finishSignIn"]>>, { readonly ok: false }>;
 type OpenCode = Extract<Awaited<ReturnType<ProviderPrograms["openSignIn"]>>, { readonly ok: false }>;
+type OpenKeyCode = Extract<Awaited<ReturnType<ProviderPrograms["openKey"]>>, { readonly ok: false }>;
 type OutCode = Extract<Awaited<ReturnType<ProviderPrograms["signOut"]>>, { readonly ok: false }>;
 
 export function fakePrograms(clock: Clock) {
-  const signIns = new Map<string, { member: string; holder: string; program: string; waits: boolean; isIn: boolean }>();
+  /** The sign-ins there are, and the keys given; `keyed` says which. */
+  const signIns = new Map<
+    string,
+    { member: string; holder: string; program: string; waits: boolean; isIn: boolean; keyed: boolean }
+  >();
   const does = {
     opens: null as OpenCode | null,
     finishes: null as FinishCode | null,
@@ -36,29 +41,41 @@ export function fakePrograms(clock: Clock) {
     codeToType: null as string | null,
   };
   const endsByCode = (program: string) =>
-    programCatalog.find((one) => one.program === program)?.signInEnds === "code-pasted";
+    /-pasted$/.test(programCatalog.find((one) => one.program === program)?.signInEnds ?? "");
   let made = 0;
   const of = (ref: { readonly signIn: string; readonly member: string; readonly holder: string }) => {
     const held = signIns.get(ref.signIn);
     return held?.member === ref.member && held.holder === ref.holder ? held : undefined;
   };
+  const begin = (program: string, member: string, keyed: boolean) => {
+    made += 1;
+    const [signIn, holder] = [`sign-in-${made}`.padEnd(22, "0"), `${PLANTED}-holder-${made}`.padEnd(43, "0")];
+    const waits = keyed || endsByCode(program);
+    signIns.set(signIn, { member, holder, program, waits, isIn: false, keyed });
+    return {
+      ok: true,
+      signIn: signIn as SignInId,
+      holder: holder as Holder,
+      lapses: iso(clock.now() + 10 * MINUTE),
+    } as const;
+  };
   const client: ProviderPrograms = {
     version: async () => ({ ok: false, code: "worker-absent" }),
     openSignIn: async ({ program, member }) => {
       if (does.opens !== null) return does.opens;
-      made += 1;
-      const [signIn, holder] = [`sign-in-${made}`.padEnd(22, "0"), `${PLANTED}-holder-${made}`.padEnd(43, "0")];
-      const waits = endsByCode(program);
-      signIns.set(signIn, { member, holder, program, waits, isIn: false });
+      const begun = begin(program, member, false);
       return {
-        ok: true,
-        signIn: signIn as SignInId,
-        holder: holder as Holder,
+        ...begun,
         page: "https://north.example.com/sign-in",
         codeToType: does.codeToType,
-        give: waits ? giveForm(signIn) : null,
-        lapses: iso(clock.now() + 10 * MINUTE),
+        give: endsByCode(program) ? giveForm(begun.signIn) : null,
       };
+    },
+    openKey: async ({ program, member }) => {
+      if (does.opens !== null)
+        return does.opens.code === "no-sign-in-page" ? neverAsked() : (does.opens as OpenKeyCode);
+      const begun = begin(program, member, true);
+      return { ...begun, give: giveForm(begun.signIn) };
     },
     finishSignIn: async ({ code, ...ref }) => {
       if (typeof code === "string") return { ok: false, code: "code-by-form" };

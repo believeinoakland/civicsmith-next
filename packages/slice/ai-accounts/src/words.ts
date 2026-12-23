@@ -31,6 +31,7 @@ export const WAYS: readonly C.ConnectWay[] = Object.freeze([
   "key_at_gateway",
   "federated",
   "program",
+  "program_key",
   "keyholder",
   "keyholder_token",
   "reference",
@@ -42,7 +43,13 @@ const AT_GATEWAY = Object.freeze(["key", "key_at_gateway"] as const);
 export type KeyWay = (typeof AT_GATEWAY)[number];
 export const isAtGateway = (way: C.ConnectWay): way is KeyWay => (AT_GATEWAY as readonly C.ConnectWay[]).includes(way);
 /** The ways by which what a person signs in with, or enters, passes a small program of Civicsmith's. */
-const BY_OUR_PROGRAMS: readonly C.ConnectWay[] = Object.freeze(["key", "program", "keyholder", "keyholder_token"]);
+const BY_OUR_PROGRAMS: readonly C.ConnectWay[] = Object.freeze([
+  "key",
+  "program",
+  "program_key",
+  "keyholder",
+  "keyholder_token",
+]);
 
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export const wayLimits = (way: C.ConnectWay): readonly KeyholderLimit[] =>
@@ -56,6 +63,10 @@ export const doubtfulWords = (signIn: C.PlanSignIn | null): readonly ProviderWor
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export const isTold = (way: C.ConnectWay, told: readonly KeyholderLimit[]): boolean =>
   wayLimits(way).every((limit) => told.includes(limit));
+
+/** What is said of unattended work where no terms were read. */
+// canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
+export const NOT_READ = { answer: "not_clear", because: "not_read", words: [] } as const satisfies C.Unattended;
 
 /** The longest id, name or address this package takes from outside where the contract states no limit of its own. */
 export const ID_MAX = 200;

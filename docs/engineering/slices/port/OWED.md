@@ -54,15 +54,16 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 |---|---|---|---|---|
 | `fleet/archive-worker`, `fleet/file-scanner` | "Ten" fleet members reads nine (`sppjdb`) | keyholder | nothing | no; `s-small-fixes` |
 | `fleet/browser` | A signed-in body over its bound says so, not "broken off" | fetch-browser | nothing | no |
-| `fleet/provider-programs` | A way to give a key to a program (Amp, Cursor, Devin, Tabnine); Factory and Warp; the own programs of DeepSeek, JetBrains, Kimi Code, OpenCode, Poe, StepFun and Xiaomi | ai-accounts2, item 313 | "full AI provider support" in the first build | no; `s-ai-accounts3` |
+| `fleet/provider-programs` | A way to give a key to a program (Amp, Cursor, Devin, Tabnine); Factory and Warp; the own programs of DeepSeek, JetBrains, Kimi Code, OpenCode, Poe, StepFun and Xiaomi | ai-accounts2, item 313 | "full AI provider support" in the first build | **yes** (`s-ai-accounts3`) |
+| `fleet/provider-programs` | Run Step Code, MiMo Code and Oz against the stand-in, and Cursor's program with a key: their adapters were written from what was read alone | s-ai-accounts3 | offering StepFun, Xiaomi and Warp, and a key for Cursor | no; the hosts that give the first three (`static-openapi.stepfun.com`, `mimo.xiaomi.com`, `app.warp.dev`) are blocked in a session |
 | `fleet/agent` | Name no model where `modelTaken` is false | provider-programs | nothing | **yes**, in its contract |
-| `fleet/agent` | Take `Chosen.door`; name its adapters as `CallForm` does | ai-accounts2 | a call by key | no |
+| `fleet/agent` | Take `Chosen.door`; name its adapters as `CallForm` does | ai-accounts2 | a call by key | **yes**, in its contract (`AiAsked.door`, `s-ai-accounts3`) |
 | `fleet/provider-programs`, `fleet/keyholder` | `Ask` lets a program use its own search, up to a number, and its events give each search's words and results as the program states them | assistant-search | an AI's own search on a plan | no |
 | `slice/ai-accounts`, `dist/ai-list` | The adapter's settings say whether the AI searches by itself in that form, and whether its results are handed over | assistant-search | an AI's own search | no |
 | `fleet/ai-tester`, `dist/ai-scorer` | Use `fleet/agent`'s `ADAPTERS` and `instructionsFor` | assistant | testing the AI that members will meet | no |
 | `found/ai-gate` | Items for judging pairs and for hypotheses; `drawSet` takes the words an AI is told | assistant | what the assistant may propose there | no |
 | `found/jurisdictions`, data | In the Oakland profile: a kind that thanks, templates and phrasings | action | filings' texts | no |
-| `dist/ai-list`, data | Each plan's `keyDoor`, and whether it allows unattended work, with the provider's words (item 376) | ai-accounts2 | a plan connected by key; refusing Kimi Code's unattended use | no; `s-ai-accounts3`, then the new judging |
+| `dist/ai-list`, data | Each plan's `keyDoor`, and whether it allows unattended work, with the provider's words (item 376) | ai-accounts2 | a plan connected by key; listing a plan: a list that leaves the answer out is refused whole | no; the form is there (`ListedPlan.unattended`), and the values are `UNATTENDED-RESULT.md`'s, whose "silent" rows still lack the pages read |
 | `dist/ai-list` | Tell Bob of marks inside Civicsmith (`nfq5styyf`) | leaks2 | nothing yet | no; its means is undesigned |
 
 ## Substrate
@@ -96,10 +97,11 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | `slice/looks` | The authority `ratification` has no user | signing | nothing | no |
 | `slice/looks` | A described subject whose words nobody says: some providers don't tell what their AI searched for, and the log takes no look without a subject | assistant-search | nothing: `slice/assistant` keeps such a search with its run alone | no |
 | `slice/ai-accounts` | The adapter belongs to a plan, not to an AI | assistant | every plan through a program or the keyholder | no |
-| `slice/ai-accounts` | Whether unattended work is allowed, on every plan (item 376), in place of `whilePresent` | item 376 | listing a plan | no; `s-ai-accounts3` |
+| `slice/ai-accounts` | Whether unattended work is allowed, on every plan (item 376), in place of `whilePresent` | item 376 | listing a plan | **yes** (`ListedPlan.unattended`, `s-ai-accounts3`) |
 | `slice/ai-accounts` | A read of a run's AI's measured false alarms | assistant | saying how often it is wrong | no |
 | `slice/ai-accounts`, `slice/assistant` (contract) | An account's use for runs at a reply, off until its owner switches it on; and `slice/plans`' `registerReplyRuns` filled | plans-fix | any run for options as a reply is recorded | no |
-| `slice/assistant` (contract) | Say `present` at each step; pass on `Chosen.door`; the run's keeper puts the opening into `request_capture` itself | ai-accounts2, fetch-browser | its code | part: the opening is in the contract; the rest is `s-ai-accounts3`'s |
+| `slice/assistant` (contract) | Say `present` at each step; pass on `Chosen.door`; the run's keeper puts the opening into `request_capture` itself | ai-accounts2, fetch-browser | its code | **yes**, in its contract (`attendRun`, `s-ai-accounts3`) |
+| The composition root | Bind `AI_PROGRAM_LOAN_PURPOSE` beside `AI_PROGRAM_SIGN_IN_PURPOSE` | s-ai-accounts3 | lending an account whose key is in a provider's program | no |
 | `slice/assistant`, `fleet/agent` (contracts) | The team's and the member's search tool, an AI's own search, and addresses from held documents (items 373, 374; `nanxzarkp`) | notes | its code. **Fetch no search engine's results page** until Bob answers `qaqg367aw` | **yes**, in both contracts (`s-assistant-search`) |
 | `slice/find` | A read of which things a call may still see | `s-runs-standing` | standing questions' news | no: contract alone |
 | `slice/case-drafts`, `slice/docket` | Use `receiveItem`'s `counted`, `boundOfKind` and `fileItem` | sources | nothing | no: no code |

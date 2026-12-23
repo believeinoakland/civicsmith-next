@@ -108,6 +108,7 @@ export const plan = (given: Partial<PlanFacts> = {}): PlanFacts => ({
   freeEachDay: null,
   trainsOnContent: null,
   terms: [],
+  unattended: [{ ways: ["key"], answer: "not_clear", because: "not_read", words: [] }],
   ...given,
 });
 export const ai = (given: Partial<AiFacts> = {}): AiFacts => ({

@@ -119,6 +119,7 @@ export const ACCOUNT = table(
     sql`UPDATE ${t} SET way = 'keyholder', secret = NULL, connection = 'refused', refused_at = COALESCE(refused_at, connected_at) WHERE way = 'sign_in'`,
   ],
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN pays_past_free TEXT`],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN lent_secret TEXT`],
 );
 
 /** Which accounts stand on an owner's list, and in what place; another owner's that left it keeps its row, so that the
