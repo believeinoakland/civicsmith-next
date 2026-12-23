@@ -720,9 +720,9 @@ export type AiAccountsStart = {
  *  project. Each is found from the rows as they stand, and repeated or cut short leaves the same state. A place
  *  whose form may still bring a key is emptied again once it lapsed. Once a day it asks the keyholder how the
  *  connections it holds stand, and an account whose sign-in ended is `refused` from then, though no call was made.
- *  One thing it cannot end: a deactivated member's sign-in in a provider's program. What opens it is destroyed as
- *  they are deactivated, so it stays with that program, sealed and closed to everyone, until the member ends it with
- *  the provider. Called once, at startup. */
+ *  A deactivated member's sign-in in a provider's program is destroyed there without what opened it, which went as
+ *  they were deactivated; the provider may hold it as good until they end it with the provider. Called once, at
+ *  startup. */
 // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
 // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
 // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided

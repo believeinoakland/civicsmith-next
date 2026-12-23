@@ -59,7 +59,7 @@ Consumers: `ai-list` (daily) and `ai-accounts-upkeep`.
 What a contributor must keep:
 
 - Whatever judges and then writes does both with nothing awaited between: `choose` waits for all it must first (`ready`), then judges and holds in one go.
-- A place in the key store, and a connection's name, is recorded before anything is asked for by it; what opens a sign-in in a program is sealed as soon as there is one. What an act leaves outside the tables is found again from the rows (`upkeep.ts`), never remembered.
+- A place in the key store, and a connection's name, is recorded before anything is asked for by it; what opens a sign-in in a program is sealed as soon as there is one. Beside it stand the names of the sign-in and of its member (`program_sign_in`), which open nothing and by which it is ended once its secret is gone (`closedSignIns`), as a deactivation leaves it. What an act leaves outside the tables is found again from the rows (`upkeep.ts`), never remembered.
 - No argument, answer, row or log holds a key or a provider's token. A new way of connecting hands its secret from the browser to whoever keeps it.
 - A connection of the keyholder's is kept when its account signs in again, since only the keyholder knows whether the old token can be withdrawn beside the new.
 - An account another member or a hidden project owns answers as one that is not there, and an account that left a list is told of without its name, cause or time.

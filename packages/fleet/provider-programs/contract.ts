@@ -430,6 +430,14 @@ export interface ProviderPrograms {
    *  destroyed whatever becomes of the program's own sign-out. */
   // canon:9wkf8f — The member can disconnect at any time
   signOut(ref: SignInRef): Promise<SignedOut | Refused<RefCode> | Unanswered>;
+
+  /** Ends a sign-in whose holder is gone, as once the member it served was deactivated: an answer under way ends, and
+   *  what was kept of the sign-in is destroyed, with the promise `SignedOut` makes of when. It takes what names the
+   *  sign-in and the member it served, which open nothing. The program's own sign-out is not run, since without the
+   *  holder nothing can show it the sign-in, so the provider may hold it as good until the member ends it there. While
+   *  the holder is kept, `signOut` is what is asked. */
+  // canon:szpcqh — A member is never deleted
+  forget(named: Pick<SignInRef, "signIn" | "member">): Promise<{ readonly ok: true } | Refused<RefCode> | Unanswered>;
 }
 
 /** The programs behind `binding`. An instance without a keyholder has no binding: every method then answers
