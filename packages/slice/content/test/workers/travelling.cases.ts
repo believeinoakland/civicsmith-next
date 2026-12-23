@@ -216,6 +216,24 @@ export const Cases = casesObject({
     assert.equal(left.length, 1);
     assert.ok(!left[0]?.includes(digest));
   },
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "two members marking a photo at once end with one copy that covers what both marked": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(await photo(40, 20));
+    await Promise.all([
+      mark(w, "ann", document, [face([0, 0, 10, 20])]),
+      mark(w, "bo", document, [face([30, 0, 40, 20])]),
+    ]);
+    await w.settle();
+    const shown = await w.done("ann", photoMarks, { document });
+    assert.equal(shown.marks.length, 2);
+    const read = await decodePng(await copyBytes(w, document, madeOf(shown).digest));
+    if (!read.ok) throw new Error(read.code);
+    assert.deepEqual(
+      [5, 20, 35].map((x) => read.samples[x * read.comps]),
+      [0, 120, 0],
+    );
+  },
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "what a prepared case states lapses once a mark is made or withdrawn, though the copy is again the same": async (
     state,

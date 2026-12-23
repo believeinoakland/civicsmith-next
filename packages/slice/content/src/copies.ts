@@ -48,7 +48,7 @@ function madeOf(state: ContentState, document: Id<string>, is: FileIs): string |
   return marks.length === 0 ? null : written(marks.map(({ mark }) => mark));
 }
 
-export type Copied =
+type Copied =
   | { readonly is: "photo"; readonly copy: PhotoCopy }
   | { readonly is: "clean"; readonly copy: Omit<CleanedCopy, "as"> }
   | Extract<PhotoCopyStands, { is: "cannot" }>;
@@ -200,7 +200,7 @@ export async function makeCopy(
   await state.arm();
 }
 
-export async function makeClaimed(
+async function makeClaimed(
   state: ContentState,
   ctx: CallContext,
   holder: DocumentHolder,

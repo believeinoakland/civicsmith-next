@@ -3,7 +3,7 @@ import type { Id, Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import { instantAt } from "@civicsmith/kernel-grammar";
 
 export const MINUTE = 60_000;
-export const HOUR = 60 * MINUTE;
+const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 
 export const CONTENT_PAGE_MAX = 200;
@@ -31,8 +31,6 @@ export const jsonOrNull = <T>(value: unknown): T | null =>
   value === null || value === undefined ? null : json<T>(value);
 export const textOrNull = <T extends string = string>(value: unknown): T | null =>
   value === null || value === undefined ? null : (String(value) as T);
-export const numberOrNull = (value: unknown): number | null =>
-  value === null || value === undefined ? null : Number(value);
 export const written = (value: unknown): string => JSON.stringify(value);
 export const writtenOrNull = (value: unknown): string | null =>
   value === null || value === undefined ? null : JSON.stringify(value);

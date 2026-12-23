@@ -193,7 +193,7 @@ function wordsToFind(viewer: Viewer, piece: Piece): Outcome<string, "no_words" |
 // canon:mvv1h5 — The relation between a cited passage and a newer capture is graded A, B, C, not found or undetermined
 // canon:rqrw41 — The grade is computed from the text held for both captures, never from whether the extent still exists
 // canon:xcncd6 — "Unaffected" is said only on positive evidence, and "not found" only where the newer text is held whole
-export async function survivalOf(viewer: Viewer, piece: Piece, document: Id<string>): Promise<Survival> {
+async function survivalOf(viewer: Viewer, piece: Piece, document: Id<string>): Promise<Survival> {
   if (piece.rests === "bytes" || piece.digest === null) return untold("no_words");
   const read = await otherOf(viewer, document, piece.place);
   if (!read.ok) return untold(read.code);

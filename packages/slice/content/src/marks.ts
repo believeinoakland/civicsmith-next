@@ -32,7 +32,7 @@ type DocumentHolder = Extract<Holder, { is: "document" }>;
 
 // ---- marks as they are held ----
 
-export interface Marked {
+interface Marked {
   readonly mark: MarkId;
   readonly document: Id<string>;
   readonly by: Actor;
@@ -56,14 +56,14 @@ const markedOf = (row: Row): Marked => ({
 });
 
 /** Every mark on a photo, oldest first, the withdrawn ones too. */
-export const marksOn = (state: ContentState, document: string): readonly Marked[] =>
+const marksOn = (state: ContentState, document: string): readonly Marked[] =>
   state
     .rows(
       sql`SELECT m.*, w.by_member AS withdrawn_by, w.at AS withdrawn_at, w.reason AS withdrawn_reason FROM ${MARK} m LEFT JOIN ${MARK_WITHDRAWN} w ON w.mark = m.mark WHERE m.document = ${document} ORDER BY m.write_order`,
     )
     .map(markedOf);
 
-export const markNamed = (state: ContentState, mark: string): Marked | null => {
+const markNamed = (state: ContentState, mark: string): Marked | null => {
   const row = state.row(
     sql`SELECT m.*, w.by_member AS withdrawn_by, w.at AS withdrawn_at, w.reason AS withdrawn_reason FROM ${MARK} m LEFT JOIN ${MARK_WITHDRAWN} w ON w.mark = m.mark WHERE m.mark = ${mark}`,
   );

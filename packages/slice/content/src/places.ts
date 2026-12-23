@@ -35,7 +35,7 @@ export const NO_FACTS: DocumentFacts = Object.freeze({
   pageImages: null,
 });
 
-export type PlaceRead = Outcome<Extent, PlaceMalformed, PlaceFinding>;
+type PlaceRead = Outcome<Extent, PlaceMalformed, PlaceFinding>;
 
 /** An extent given from outside, `null` being the whole, or why it is none. */
 // canon:wz9xm7 — An extent of an unknown or unreadable kind covers nothing
@@ -119,7 +119,7 @@ export function orderOf(place: Extent, facts: DocumentFacts): string {
 // ---- a member's own account ----
 
 /** The paragraphs of an account: what stands between its blank lines. */
-export const paragraphsOf = (words: string): readonly string[] =>
+const paragraphsOf = (words: string): readonly string[] =>
   words.split(/\r?\n(?:[ \t\f\v\u00a0]*\r?\n)+/).filter((text) => text.trim() !== "");
 
 /** What is known of an account's places: the paragraphs its words are of. */
