@@ -47,7 +47,6 @@ import {
   promote,
   RECORD_PACKAGE,
   type RecordHold,
-  registerEdgeKind,
   registerPassageReader,
   registerProjectReader,
   registerTeamReader,
@@ -378,7 +377,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const docsStore = value(bindPackage(store, DOCS));
   const docsHold = value(bindRecordPackage(record, stores.corpus, DOCS, [DOC_TYPE]));
-  value(registerEdgeKind(docsHold, "cites", "the document rests on what it names"));
   const schedulerStore = value(bindPackage(store, SCHEDULER_PACKAGE));
   const { time_zone: _zone, ...zoneless } = HARBOR;
   const current = jurisdiction(options.zone === false ? zoneless : HARBOR);

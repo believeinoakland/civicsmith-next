@@ -16,10 +16,10 @@ import type { AiPart, JsonValue, Message } from "@civicsmith/found-ai-gate";
 // ---- how much a run may do ----
 
 /** What bounds a run, a closed list. `minutes`: from its start, but for the time it waits. `passes`: times through the
- *  table's loop. `calls`: to its AI. `tokens`: sent and answered. `sent`: bytes sent to the AI in all, the
- *  conversation again with each call, which is what the worker's own time goes on. `looks`: searches and reads.
- *  `pages`: of held documents. `web`: searches and pages of the open web. `captures`: requested. `people`: persons
- *  something is gathered about. `proposals`: made. */
+ *  table's loop. `calls`: to its AI. `tokens`: sent and answered. `sent`: bytes sent to the AI in all, the conversation
+ *  again with each call, which is what the worker's own time goes on. `looks`: searches and reads. `pages`: of held
+ *  documents. `web`: searches, an AI's own among them, and pages of the open web. `captures`: requested. `people`:
+ *  persons something is gathered about. `proposals`: made. */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 // canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
 export type Bound =
@@ -106,7 +106,8 @@ export type Turn =
 
 /** What an AI is asked in one call: the model by its provider's name; the settings the list of AIs hands the adapter;
  *  what it is told; its tools; the form its answer must have, as a JSON Schema, or `null` for plain words; the turns so
- *  far; an opaque name for the member, or `null`; and the most tokens it may write. */
+ *  far; an opaque name for the member, or `null`; the most tokens it may write; and the most searches of the open web
+ *  it may make by a search of its own, zero for none. */
 export type Asking = {
   readonly model: string;
   readonly settings: JsonValue;
@@ -116,6 +117,7 @@ export type Asking = {
   readonly turns: readonly Turn[];
   readonly endUser: string | null;
   readonly mostWritten: number;
+  readonly mostSearches: number;
 };
 
 /** What goes out for one call: a request to the provider, by the path under its address, the headers its form asks for,
@@ -144,13 +146,31 @@ export type Incoming =
  *  zero. */
 export type Metered = "input" | "output" | "cache_read" | "cache_write" | "cache_write_long" | "search";
 
+/** That an AI made a search of the open web by a search of its own: the words it asked, `null` where the provider does
+ *  not say them; the engine it used, by one of its adapter's own codes (`Adapter.engines`), `null` where the provider
+ *  names none, or one the adapter has no code for; and how it came out. Of its results it holds nothing. */
+// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
+export type OwnSearchMade = {
+  readonly words: string | null;
+  readonly engine: string | null;
+  readonly came: "answered" | "refused" | "failed";
+};
+/** Such a search with the results as the provider handed them over as results, word for word, or `null` where it hands
+ *  none over. An address that stands only in what the AI wrote is never among them. */
+// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
+// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+export type OwnSearch = OwnSearchMade & {
+  readonly results: readonly { readonly address: string; readonly title: string; readonly says: string }[] | null;
+};
+
 /** An AI's answer, in the one form all providers' are read into: its words; the tools it calls, a call's `takes` being
- *  `null` where what it sent could not be read; why it stopped; the model its provider says answered; what was metered;
- *  and its own turn, to be sent back. An answer cut at its length is never taken for a whole one, and one of a program
- *  that does not say is `length_unknown`. */
+ *  `null` where what it sent could not be read; the searches it made of its own; why it stopped; the model its provider
+ *  says answered; what was metered; and its own turn, to be sent back. An answer cut at its length is never taken for a
+ *  whole one, and one of a program that does not say is `length_unknown`. */
 export type Answered = {
   readonly text: string;
   readonly calls: readonly { readonly id: string; readonly tool: string; readonly takes: JsonValue }[];
+  readonly searched: readonly OwnSearch[];
   readonly stopped: "finished" | "calls" | "length" | "length_unknown" | "refused";
   readonly model: string | null;
   readonly metered: { readonly [M in Metered]: number | null };
@@ -169,13 +189,26 @@ export type Trouble =
  *  take the request's form, which is a fault of the adapter or its settings, and is no trouble of the account's. */
 export type Unread = Trouble | { readonly what: "too_long" | "form_refused" };
 
+/** Whether an AI searches the open web by itself in one form: it has no such search; it has one, whose results its
+ *  provider hands over; or it has one whose results are kept from us, so that no address it names was found in a
+ *  search's results, and none can be captured at the assistant's request on that ground. */
+// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
+export type OwnSearchGiven = "none" | "results_given" | "results_not_given";
+
 /** One form in which AIs are asked, and nothing of how a call is paid for, sent or tried again. `name` is the form's own
  *  where it is a `CallForm` of `fleet/keyholder`, by which a door says what it takes. `settings` says whether
- *  it can be asked under those settings; one that cannot is a list this release does not read. `write` always asks that
- *  nothing be kept with the provider, and offers no tool of the provider's own: what one of those brings was not
- *  fetched by the system. To a program that takes no model by name (`modelTaken`) it names none. `read` never throws,
- *  whatever came. */
+ *  it can be asked under those settings; one that cannot is a list this release does not read. `search` says, under
+ *  settings it can be asked by, whether the AI has a search of the open web of its own in this form, and whether its
+ *  provider hands the results over; what the provider says of that is data in the settings, so that an AI whose
+ *  provider's terms keep its search from this use is listed as having none. `engines` are its codes for the engines
+ *  such a search is known to use, each lower-case words of `[a-z0-9]` joined by underscores, and `read` puts the code
+ *  in place of the provider's name for one. `write` always asks that nothing be kept
+ *  with the provider. It offers the AI's own search where `mostSearches` is over zero, with that as its limit where the
+ *  form takes one, asking for the results where the form gives them on request; and never any other tool of the
+ *  provider's own, since what one of those brings was not fetched by the system. To a program that takes no model by
+ *  name (`modelTaken`) it names none. `read` never throws, whatever came. */
 // canon:251ejq — One adapter per provider, with plans, prices and models held as data
+// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
 export type Adapter = {
   readonly name: string;
@@ -183,6 +216,8 @@ export type Adapter = {
   readonly by: "request" | "program";
   readonly pictures: boolean;
   readonly settings: (settings: JsonValue) => boolean;
+  readonly search: (settings: JsonValue) => OwnSearchGiven;
+  readonly engines: readonly string[];
   readonly write: (asking: Asking) => Outgoing;
   readonly read: (came: Incoming) => Answered | Unread;
 };
@@ -228,9 +263,10 @@ export type Presents =
 export type OpeningFor = "one_member" | "group_of_members";
 
 /** Leave for one call: what it presents; the number of the connecting that is, handed back with whatever comes of the
- *  call; the statement to be said first, or `null`; and the most tokens it may write. It is for that one call, and for
- *  the statement's own just before it, whose id is the call's with `:opening` after it. A call tried again is another
- *  call, with an id and a leave of its own. It is kept nowhere: neither stored, logged nor given to an AI. */
+ *  call; the statement to be said first, or `null`; the most tokens it may write; and the most searches of its own the
+ *  AI may make, zero where it is to make none. It is for that one call, and for the statement's own just before it,
+ *  whose id is the call's with `:opening` after it. A call tried again is another call, with an id and a leave of its
+ *  own. It is kept nowhere: neither stored, logged nor given to an AI. */
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
 // canon:50n2r8 — Keep-away binds every account
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
@@ -239,6 +275,7 @@ export type Leave = {
   readonly connecting: number;
   readonly opening: { readonly for: OpeningFor; readonly statement: string } | null;
   readonly mostWritten: number;
+  readonly mostSearches: number;
 };
 
 /** The AI a call goes to: the model, the adapter and its settings, its address where the adapter does not know it, the
@@ -257,9 +294,10 @@ export type AiAsked = {
 
 /** One call as it is told of: its own id, by which a later telling is known for the same; the connecting it presented;
  *  when, as an ISO 8601 instant in UTC; what was metered; the cost its provider or gateway stated; the name that
- *  answered; how it ended; who was charged; what came of the statement, where the call carried it; and why it brought
- *  no answer, or `null`. A call through the gateway is told of again (`Desk.toldLater`) once the gateway's own record
- *  says who was charged. */
+ *  answered; how it ended; who was charged; what came of the statement, where the call carried it; the searches the AI
+ *  made of its own, with none of their results, which are told whatever became of the call; and why it brought no
+ *  answer, or `null`. A call through the gateway is told of again (`Desk.toldLater`) once the gateway's own record says
+ *  who was charged. */
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export type CallTold = {
@@ -272,8 +310,12 @@ export type CallTold = {
   readonly ended: "answered" | "cut_short" | "refused" | "failed";
   readonly charged: "account" | "gateway_credits" | "not_said";
   readonly opening: { readonly for: OpeningFor; readonly reply: string | null; readonly objected: boolean } | null;
+  readonly searched: readonly OwnSearchMade[];
   readonly trouble: Unread | null;
 };
+/** A call as it is told of while its stretch goes on: what its AI's searches brought is there too. */
+// canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
+export type CallToldNow = Omit<CallTold, "searched"> & { readonly searched: readonly OwnSearch[] };
 
 // ---- the main program's door ----
 
@@ -284,15 +326,16 @@ export type CallTold = {
 // canon:8nygg5 — The assistant never travels on a member's token
 export type Held = { readonly run: string; readonly segment: string; readonly bearer: string };
 
-/** The run does not go on now. The worker drops all it has of it but what its calls took, which it still tells
- *  (`Desk.toldLater`). Why, and whether it goes on later, the main program knows. */
+/** The run does not go on now. The worker drops all it has of it, the results of searches among it, but what its calls
+ *  took, which it still tells (`Desk.toldLater`). Why, and whether it goes on later, the main program knows. */
 export type Halt = { readonly halt: true };
 
 /** One step, as the main program orders it: its id; what it is; the AI; what the AI is told, word for word, being the
  *  main program's own `instructionsFor` or what the asking package has its AI told in its place; what is asked; what
- *  the run found and made so far, less what may no longer be read; the tools; and the form of its answer, `null` for
- *  plain words. What is asked and what was found hold words of the record and of others: they go to an AI as what was
- *  said or found, and never among what it is told. */
+ *  the run found and made so far, less what may no longer be read; the tools, the system's search of the open web not
+ *  among them where the AI is to use one of its own; and the form of its answer, `null` for plain words. What is asked
+ *  and what was found hold words of the record and of others: they go to an AI as what was said or found, and never
+ *  among what it is told. */
 // canon:trqgam — Partial results survive, and a resumed run continues from its own log
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 export type StepOrder = {
@@ -324,10 +367,12 @@ export type Desk = {
     held: Held,
     call: { readonly id: string; readonly step: string; readonly sends: number },
   ) => Promise<Leave | Halt>;
-  /** Tells of a call. It is counted before anything is judged, the bearer and the run among it, so that `Halt` says
-   *  only that the run does not go on, and never that the call was not counted. */
+  /** Tells of a call, what its AI searched by itself among it, with the results. It is counted before anything is
+   *  judged, the bearer and the run among it, so that `Halt` says only that the run does not go on, and never that the
+   *  call was not counted; where it halts, the results were dropped unread. This is the one way by which results reach
+   *  the main program, and it is asked only while the stretch goes on. */
   // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
-  readonly told: (held: Held, step: string, call: CallTold) => Promise<{ readonly go: true } | Halt>;
+  readonly told: (held: Held, step: string, call: CallToldNow) => Promise<{ readonly go: true } | Halt>;
   /** Uses one of the step's tools, as the AI called it, at the op it stands for, and answers what is said back to the
    *  AI: the op's answer, or its refusal by its code. */
   // canon:6bge7t — Every refusal the assistant relays carries the system's named code and a prepared translation
@@ -337,7 +382,8 @@ export type Desk = {
     call: { readonly id: string; readonly tool: string; readonly takes: JsonValue },
   ) => Promise<{ readonly said: string } | Halt>;
   /** Tells of a call by its id alone, whether of a run or of `askOnce`: one that ended after its stretch did, or one
-   *  told of before of which more is known since, such as who was charged. No bearer is asked, since nothing is
+   *  told of before of which more is known since, such as who was charged. Of a search it says that it was made, and
+   *  nothing of what it brought, which the worker no longer has. No bearer is asked, since nothing is
    *  answered but whether leave was ever given for a call of that id. */
   // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
   // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
@@ -378,9 +424,9 @@ export type AgentVersion = {
   };
 };
 
-/** One question to an AI outside any run, with no tool, answered in the one call: a page's picture, a passage to
- *  translate, or the harmless question that tests a connection. `call` is the id its call bears, which the asker draws
- *  and keeps before it asks. */
+/** One question to an AI outside any run, with no tool and no search, whatever its leave says, answered in the one
+ *  call: a page's picture, a passage to translate, or the harmless question that tests a connection. `call` is the id
+ *  its call bears, which the asker draws and keeps before it asks. */
 export type OneAsk = {
   readonly call: string;
   readonly ai: AiAsked;
@@ -413,8 +459,9 @@ export type Agent = {
    *  answer not in its form is asked for once more. One call at a time goes to a sign-in, and a busy one is waited for.
    *
    *  What a tool answers goes to the AI as that tool's answer, whatever it says; nothing in it is obeyed here. The
-   *  conversation is dropped when the stretch ends, and is never given to the main program: neither it nor a bearer nor
-   *  a leave is ever logged. */
+   *  conversation is dropped when the stretch ends, and is never given to the main program. The results of the AI's own
+   *  searches are dropped with it, having been given there with the call that brought them (`Desk.told`) and in no
+   *  other way. None of these, nor a bearer nor a leave, is ever logged. */
   // canon:7z23py — Transcripts are internal notes, never in the record
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
