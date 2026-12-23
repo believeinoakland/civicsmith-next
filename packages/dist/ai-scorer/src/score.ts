@@ -34,6 +34,8 @@ export const isName = (value: unknown): value is string =>
 export type Scoring = {
   readonly at: string;
   readonly model: string;
+  /** The adapter the AI was asked through. */
+  readonly adapter: string;
   /** The team's name, where the results give one that can be shown. */
   readonly team: string | null;
   readonly challenge: string | null;
@@ -113,13 +115,15 @@ export function scored(
   const { gate } = held;
   if (!older.sets.includes(gate)) return refused("other_version");
   const { ai, team, challenge, each, set: name, secret, started, ended } = held;
-  const [at, model] = isObject(ai) ? [ai.at, ai.model] : [];
+  const [at, model, by] = isObject(ai) ? [ai.at, ai.model, ai.adapter] : [];
+  const adapter = isObject(by) ? by.name : null;
   const [begun, over] = [parseInstant(started), parseInstant(ended)];
   const stated = readMeasure(held.measure);
   const asked = readRuns(held.runs);
   if (
     !isHost(at) ||
     !isName(model) ||
+    !isName(adapter) ||
     !(team === null || typeof team === "string") ||
     !(challenge === null || typeof challenge === "string") ||
     typeof secret !== "string" ||
@@ -157,6 +161,7 @@ export function scored(
     scoring: {
       at,
       model,
+      adapter,
       team: isName(team) ? team : null,
       challenge,
       day,

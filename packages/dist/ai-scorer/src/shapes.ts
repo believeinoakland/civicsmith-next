@@ -62,6 +62,7 @@ export const byRun = record<{ run: string }>({ run: text });
 export const runAsked = record<RunAsked>({
   ai: text,
   plan: text,
+  adapter: text,
   address: text,
   withKey: bool,
   parts,

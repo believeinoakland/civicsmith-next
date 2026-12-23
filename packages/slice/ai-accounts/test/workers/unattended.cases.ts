@@ -20,7 +20,22 @@ import {
   type Unattended,
   type UseAsked,
 } from "../../contract.ts";
-import { ai, from, KEYS, LARGE, listOf, NORTH, PRICES, plan, reached, SEAT, SMALL, stated, withPlan } from "./lists.ts";
+import {
+  adapter,
+  ai,
+  from,
+  KEYS,
+  LARGE,
+  listOf,
+  NORTH,
+  PRICES,
+  plan,
+  reached,
+  SEAT,
+  SMALL,
+  stated,
+  withPlan,
+} from "./lists.ts";
 import { Away, actor, LIMITS, PASSWORD, QUESTION, refusedWith, value, type World, world } from "./support.ts";
 
 const OWN: OwnerGiven = { kind: "own" };
@@ -55,7 +70,7 @@ const SILENT: Unattended = {
 const DOOR = "kimi-code" as KeyDoorId;
 
 /** A form that door takes, in which the AI is asked. */
-const CHAT = { name: "openai-chat", atLeast: 1, settings: null };
+const CHAT = adapter("openai-chat");
 const kept = (account: AiAccount) => ({ account: account.account, words: WORDS });
 
 /** A list with that plan beside one of keys, both of which reach one AI; by a key kept elsewhere it says nothing. */
@@ -80,7 +95,7 @@ const list = (given: Partial<AiList> = {}, byKey: Unattended = RULED_OUT) =>
   });
 const NO_CHANGE = {
   ...{ ask: null, draft: null, transcribe: null, check: null, interview: null, case_account: null },
-  ...{ explain_rule: null, investigate: null, extract: null, standing: null, suggestion: null },
+  ...{ explain_rule: null, investigate: null, extract: null, standing: null, suggestion: null, reply: null },
 };
 
 /** A member with an account on that plan that pays for standing questions too. */

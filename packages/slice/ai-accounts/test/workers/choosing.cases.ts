@@ -64,6 +64,7 @@ const USES = {
   extract: null,
   standing: null,
   suggestion: null,
+  reply: null,
 };
 
 /** The founder and ann, who joined the project ann owns, with an account of each level. */
@@ -240,7 +241,7 @@ export const Cases = casesObject({
     const w = await world(state, {
       list: withAi(LARGE, {
         typical: {
-          ...listOf().ais[0]?.typical,
+          ...listOf().ais[0]?.forms[0]?.typical,
           ask: {
             calls: { low: 1, high: 3 },
             tokens: { low: 100, high: 900 },

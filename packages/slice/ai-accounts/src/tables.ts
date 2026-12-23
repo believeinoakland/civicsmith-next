@@ -223,6 +223,8 @@ export const USE_HOLD = table(
   (t) => [sql`ALTER TABLE ${t} DROP COLUMN generation`],
   // Whether the step was chosen with nobody there, which each call under it is judged by again.
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN unattended INTEGER NOT NULL DEFAULT 0`],
+  // The adapter and the door the step was given, `NULL` for one held before they were kept.
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN asked_by TEXT`],
 );
 
 /** Each call made. `tokens` and `cost` are `NULL` where nobody has said; `cost_by` says whether the cost was stated or

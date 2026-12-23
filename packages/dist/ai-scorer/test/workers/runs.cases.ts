@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { AI_PARTS, FULL_SET, GATE_VERSION } from "@civicsmith/found-ai-gate";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type { OwnTest } from "../../contract.ts";
-import { type Bench, bench, FORM, fact, foundOf, MODEL, NORTH, results, runAsked, value } from "./support.ts";
+import { askedBy, type Bench, bench, FORM, fact, foundOf, MODEL, NORTH, results, runAsked, value } from "./support.ts";
 
 const NAMES = [MODEL, "north-large-1001"];
 const NOTHING = { calls: 0, tokens: 0, callsWithoutTokens: 0, money: [], callsWithoutMoney: 0 };
@@ -47,9 +47,9 @@ export const Cases = casesObject({
     };
     await refused("ai_unknown", { ai: "nobody" });
     await refused("plan_unknown", { plan: "other" });
-    await refused("adapter_unknown", {}, { adapter: { name: "north", atLeast: 1, settings: null } });
-    await refused("adapter_too_old", {}, { adapter: { name: "openai-chat", atLeast: 2, settings: null } });
-    await refused("test_malformed", {}, { adapter: { name: "openai-chat", atLeast: 1, settings: "low" } });
+    await refused("adapter_not_asked", { adapter: "openai-chat" });
+    await refused("adapter_unknown", { adapter: "north" }, askedBy({ name: "north" }));
+    await refused("adapter_too_old", {}, askedBy({ atLeast: 2 }));
     for (const address of [
       "not an address",
       "https://api.north.example/v1?key=sk-1",
@@ -99,8 +99,16 @@ export const Cases = casesObject({
     const [recorded] = made.list.recorded;
     assert.deepEqual(recorded?.source, { kind: "civicsmith", run });
     assert.deepEqual(
-      [recorded?.ai, recorded?.name, recorded?.provider, recorded?.host, recorded?.model, recorded?.team],
-      [NORTH, "North Large", "north", "north-cloud", MODEL, null],
+      [
+        recorded?.ai,
+        recorded?.name,
+        recorded?.provider,
+        recorded?.host,
+        recorded?.model,
+        recorded?.team,
+        recorded?.adapter,
+      ],
+      [NORTH, "North Large", "north", "north-cloud", MODEL, null, "openai-responses"],
     );
     assert.deepEqual([recorded?.measure, recorded?.answeredAs], [holds.measure, [MODEL]]);
     // A reply sends 1,000 tokens at $2 for a million and writes 100 at $10.

@@ -32,7 +32,7 @@ import type {
   Receipt,
 } from "@civicsmith/fleet-keyholder";
 import type { ProgramId, ProviderPrograms, ProviderWords, SignInRef } from "@civicsmith/fleet-provider-programs";
-import type { Ability, AiPart, NotRated, PartResult, PassMarks } from "@civicsmith/found-ai-gate";
+import type { Ability, AiPart, Figure, NotRated, PartResult, PassMarks } from "@civicsmith/found-ai-gate";
 import type {
   CustodyReader,
   KeepAwayReader,
@@ -119,9 +119,11 @@ export type Money = { readonly amount: string; readonly currency: string };
 // ---- what AI is used for ----
 
 /** A type of use, by which use is switched, limited and counted: a part a member asked for; a member's standing
- *  question run without their act; a suggestion nobody asked for; or a connection's test. */
+ *  question run without their act; a suggestion nobody asked for; a run that a member's recording a reply to an action
+ *  starts; or a connection's test. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
-export type AiUse = AiPart | "standing" | "suggestion" | "connection_test";
+// canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
+export type AiUse = AiPart | "standing" | "suggestion" | "reply" | "connection_test";
 
 // ---- who owns an account ----
 
@@ -349,14 +351,49 @@ export type ListedStanding = {
     | null;
 };
 
+/** Whether an AI searches the open web by itself: it does not, or its provider's words bar visiting by program the pages
+ *  its search finds; it does, and its provider hands the results over; or it does, and the results are kept from us, so
+ *  that no address it names was found in a search's results. */
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
+export type OwnSearchGiven = "none" | "results_given" | "results_not_given";
+
+/** What an adapter is handed with each call, as data: `search`, whether the AI searches by itself when it is asked so,
+ *  which where it is not known is taken as no search; and whatever else the adapter's form takes, by the adapter's own
+ *  names. */
+// canon:251ejq — One adapter per provider, with plans, prices and models held as data
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
+export type AdapterSettings = {
+  readonly search: Fact<OwnSearchGiven>;
+  readonly [setting: string]: JsonValue;
+};
+
+/** How an AI is asked where an account on a plan is connected in any of these ways: the adapter that writes the
+ *  request, by its name, the least version of it needed, and the settings it is handed. It goes by the way as well as
+ *  the plan, since one plan may take a key at a door and be signed in to in its provider's program, whose forms are not
+ *  the same. */
+// canon:251ejq — One adapter per provider, with plans, prices and models held as data
+export type AskedBy = {
+  readonly ways: readonly ConnectWay[];
+  readonly adapter: { readonly name: string; readonly atLeast: number; readonly settings: AdapterSettings };
+};
+
+/** What Civicsmith's own tests found of an AI asked through one adapter: each part's result, and the measured cost of a
+ *  typical piece of work for each. An AI that does a part well in one form may not in another, so none of it is said of
+ *  the AI asked otherwise. */
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+export type ListedForm = {
+  readonly adapter: string;
+  readonly parts: { readonly [P in AiPart]: PartResult };
+  readonly typical: { readonly [P in AiPart]: TypicalUse | null };
+};
+
 /** One AI as the list holds it: its name as people read it; its provider and the host that serves it, which together
  *  receive what is sent; its developer and where the developer is; the exact version asked for, whether its provider
  *  says that name moves from one version to the next, and the names under which the version answers; the plans that
- *  reach it, each with its prices and its answers to the seven checks; the announced day it ends; the adapter that
- *  speaks to it, with the least version needed and the settings it is handed; each part's result; and the measured
- *  cost of a typical piece of work for each part. An answer a provider states has the provider's words. The answers
- *  are the plan's, since one provider answers otherwise for a key, a subscription and an organization with terms of
- *  its own, each of which is a plan. */
+ *  reach it, each with how the AI is asked by each of the plan's ways, once, its prices and its answers to the seven
+ *  checks; the announced day it ends; and what was found of it in each form its plans ask it in, once. An answer a
+ *  provider states has the provider's words. The answers are the plan's, since one provider answers otherwise for a
+ *  key, a subscription and an organization with terms of its own, each of which is a plan. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
 // canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
@@ -372,13 +409,12 @@ export type ListedAi = {
   readonly answersAs: readonly string[];
   readonly plans: readonly {
     readonly plan: AiPlanId;
+    readonly asked: readonly AskedBy[];
     readonly prices: Fact<readonly PriceLine[]>;
     readonly checks: { readonly [C in PrivacyCheck]: Fact<CheckAnswer> };
   }[];
   readonly endsOn: Fact<Day>;
-  readonly adapter: { readonly name: string; readonly atLeast: number; readonly settings: JsonValue };
-  readonly parts: { readonly [P in AiPart]: PartResult };
-  readonly typical: { readonly [P in AiPart]: TypicalUse | null };
+  readonly forms: readonly ListedForm[];
   readonly standing: ListedStanding;
 };
 
@@ -398,7 +434,8 @@ export type MoneySpan = { readonly low: Money; readonly high: Money };
 /** A range of whole numbers, both ends included. */
 export type Span = { readonly low: number; readonly high: number };
 
-/** What teams' tests found of one AI, listed or not: each part's result; the speed and cost of standard jobs; and each
+/** What teams' tests found of one AI, listed or not, asked through one adapter, another's tests being a result apart:
+ *  each part's result; the speed and cost of standard jobs; and each
  *  test counted, by the day it was made and the grade it carries, with the team named where the service publishes it.
  *  `nameUnchecked` says that a team asked to be named and has not been checked with, so that no name is given. A test
  *  counts for six months. No test's conversation is ever here. */
@@ -407,6 +444,7 @@ export type Span = { readonly low: number; readonly high: number };
 export type SharedResult = {
   readonly ai: AiId | null;
   readonly name: string;
+  readonly adapter: string;
   readonly parts: { readonly [P in AiPart]: PartResult };
   readonly jobs: readonly { readonly job: string; readonly seconds: Span; readonly typical: TypicalUse }[];
   readonly tests: readonly {
@@ -448,17 +486,19 @@ export type AiList = {
  *  match; a part has a verdict and no test, or the other way round; a built-in plan does not state its free amount
  *  or a way to know its money, or another plan states one; a plan names a door where no way is a key the gateway
  *  holds, names a way twice, or doesn't say once for each of its ways whether it may do unattended work, in words of its provider's
- *  where the answer rests on some; or an AI names a plan or provider the list lacks. The detail names the
- *  first place found. */
+ *  where the answer rests on some; an AI names a plan or provider the list lacks, doesn't say once for each way of a plan
+ *  that reaches it how it is asked, or has not one result for each adapter it is asked through; or an adapter's settings
+ *  don't say whether the AI searches by itself. The detail names the first place found. */
 export type ListMalformed = "list_malformed";
 /** The list is written in a format this copy does not read; it needs a newer release. */
 export type ListFormatUnknown = "list_format_unknown";
 
 /** Takes a list's text, from outside, and returns the list, or refuses it. What a later list adds never cuts an
- *  older release off from the rest of it: a field, a part or a check the release does not know is passed over; a
+ *  older release off from the rest of it: a field, a part or a check the release does not know is passed over, and so is, of how an AI is asked, a way
+ *  it does not know, whose plan it leaves out; a
  *  trigger it does not know reads as `other`; of a part's result, a figure of an ability it does not know, or one
  *  the part fell below, is passed over, and a reason it is not rated reads as `null`; and a plan or an AI holding
- *  any other word it does not know, a program, a provider or a door of the keyholder's that this release lacks and a
+ *  any other word it does not know, a program, a provider of AIs or a door of the keyholder's that this release lacks and a
  *  limit a part passed with among them, is left out and named in `unread`. Pure, and the one reader: the service that
  *  publishes the list reads its own by it before signing, and signs none with anything unread. It judges no
  *  signature. Never throws. */
@@ -747,15 +787,17 @@ export type AccountCode = ArgumentsMalformed | NotASession | AccountAbsent | Not
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export type Connection = "held" | "awaited" | "refused" | "not_needed";
 
-/** Which uses an account pays for: every part but exploring; standing questions; and suggestions, to members who
- *  have switched them on (`switchSuggestions`). A use switched off is refused, and never moves on to another
- *  account. One switched on is served only as far as the plan's provider does not rule it out: an account whose
- *  `AiAccount.unattended` is `ruled_out` serves no standing question. A new account pays for every part and for suggestions,
- *  and for no standing question. */
+/** Which uses an account pays for: every part but exploring; standing questions; suggestions, to members who have
+ *  switched them on (`switchSuggestions`); and `reply`, the runs for options on a plan that begin as a member records a
+ *  reply to an action, which they start without having accepted an estimate. A use switched off is refused, and never
+ *  moves on to another account. One switched on is served only as far as the plan's provider does not rule it out: an
+ *  account whose `AiAccount.unattended` is `ruled_out` serves no standing question. A new account pays for every part
+ *  and for suggestions, and for no standing question and no run a reply starts, until its owner switches each on. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 // canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
 // canon:1kt4pe — Choose what your account pays for, and whether the assistant may suggest things without being asked
-export type AccountUses = { readonly [U in Exclude<AiPart, "explore"> | "standing" | "suggestion"]: boolean };
+// canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
+export type AccountUses = { readonly [U in Exclude<AiPart, "explore"> | "standing" | "suggestion" | "reply"]: boolean };
 
 /** Whether an account pays for exploring: no; at most one item a day put before its owners, silence meaning no; or yes,
  *  within its limits. A new account's is no, and no account takes another's. One whose `AiAccount.unattended` is
@@ -1684,8 +1726,10 @@ export type ListState = {
 /** Why an AI is not offered for a piece of work, every reason that holds: not allowed by the team or the project; a
  *  required check it does not meet, meets with exceptions that a level requiring it does not accept, or that nobody
  *  has answered for it; it has not passed the test for the part, was tested and not rated, for the gate's reason, or
- *  was not tested for it; it lapsed or was retired, or its plan was; its provider answered that it no longer serves
- *  it on a plan; or it needs a newer release, as where the plan's door takes no form this release has for it. */
+ *  was not tested for it; it lapsed or was retired, or its plan was; the list says no more how
+ *  it is asked by the way an account is connected (`way_ended`), so that its owner connects it again by another; its
+ *  provider answered that it no longer serves it on a plan; or it needs a newer release, as where the plan's door takes
+ *  no form this release has for it. A part's test is of the AI in the form the account's way asks it in. */
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
 // canon:qqzcdd — The team's administrator sets which listed AIs members may use; a project only narrows; a member adds accounts, not entries
 export type NotOffered =
@@ -1694,7 +1738,7 @@ export type NotOffered =
   | { readonly why: "part_not_passed" | "part_not_tested"; readonly part: AiPart }
   | { readonly why: "part_not_rated"; readonly part: AiPart; readonly because: NotRated | null }
   | { readonly why: "model_gone"; readonly plan: AiPlanId }
-  | { readonly why: "lapsed" | "retired" | "plan_ended" | "needs_newer_release" };
+  | { readonly why: "lapsed" | "retired" | "plan_ended" | "way_ended" | "needs_newer_release" };
 
 /** One AI in the list as a caller may use it: the AI as listed, or as the team's own; and, by part, why it is not
  *  offered to them there, empty where it is. `model_gone` stands here only where no other plan reaches the AI. */
@@ -2244,7 +2288,9 @@ export type Room = { readonly tokens: number; readonly calls: number; readonly m
  *  team; in a member's own session it is that member. `act` is one id for every step of one act, chosen by the caller,
  *  under which the act's cost is added up and by which `choose` knows who paid for it so far. `project` is the project
  *  the work is done directly in, or `null`. `use` is the part itself, or `standing` or `suggestion` where nobody asked
- *  at that moment, and then both that use and the part must be one the account pays for. `present` is whether the member
+ *  at that moment, or `reply` for each step of a run that began as a member recorded a reply, and then both that use
+ *  and the part must be one the account pays for: whether such runs are switched on where a reply is recorded is what
+ *  `estimate` answers of their steps, `use_switched_off` being that they are not. `present` is whether the member
  *  is there now, waiting for the work, or, for the team, whoever asked: the caller says so at each step, since nothing
  *  here can tell, and a run that goes on after its member left says `false`. A step is unattended where `present` is
  *  `false`, its `use` is `standing` or it is chosen in a call of the scheduler's, whatever is said. `agreed` names the
@@ -2253,11 +2299,12 @@ export type Room = { readonly tokens: number; readonly calls: number; readonly m
 // canon:fhxaxx — The paying account is the project's if it has one, else the member's own, else the team's
 // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
+// canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 export type UseAsked = {
   readonly for: Actor | ForTeam;
   readonly act: string;
   readonly part: Exclude<AiPart, "explore">;
-  readonly use: Exclude<AiPart, "explore"> | "standing" | "suggestion";
+  readonly use: Exclude<AiPart, "explore"> | "standing" | "suggestion" | "reply";
   readonly project: ProjectId | null;
   readonly present: boolean;
   readonly agreed: readonly AccountOwner[];
@@ -2269,10 +2316,24 @@ export type UseAsked = {
  *  person's use from another's and never whose it is. It is no handle and leads to none. */
 export type EndUserId = Branded<string, "EndUserId">;
 
-/** The account and AI a step may use, until `lapses`: who pays; the AI, by the name to send, the adapter to send it
- *  through and the address, `null` for a listed AI, which `door` or its adapter knows; the door at which its provider
+/** How often what an AI raised was not there, as the test its part passed by measured it: the share of false alarms
+ *  among all it raised, on the gate's invented items and, apart, on real public matters, each `null` where nothing it
+ *  raised was counted there; and which test that was. */
+// canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
+// canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
+export type FalseAlarms = {
+  readonly invented: Figure | null;
+  readonly matters: Figure | null;
+  readonly tested: NonNullable<PartResult["tested"]>;
+};
+
+/** The account and AI a step may use, until `lapses`: who pays; the AI, by the name to send, the adapter that asks it
+ *  where the account is connected as it is, with the settings to hand it, by which whoever asks knows whether the AI
+ *  searches by itself, and the address, `null` for a listed AI, which `door` or its adapter knows; the door at which its provider
  *  takes the account's key, `null` where the gateway holds none for it, whatever else its plan takes, or the list names
- *  no door; who receives it; the name the member goes by with that provider, `null` for work of no one member's; the
+ *  no door; who receives it; the name the member goes by with that provider, `null` for work of no one member's; what
+ *  the part passed without, and how often the AI raised a false alarm at that part asked in that form, `null` where no
+ *  test counted any, both to be kept with what the step makes, since a later test measures anew; the
  *  room the step may take, at most what was asked and what the limits leave; and, where this is not the account the
  *  work, or the act's step before, was first given, which one it moved from and why, to be shown and stoppable: that
  *  one was at a limit, had used its free amount, had no credit, served no AI offered, may not serve while its person is
@@ -2286,12 +2347,13 @@ export type Chosen = {
   readonly ai: AiId;
   readonly aiName: string;
   readonly model: string;
-  readonly adapter: { readonly name: string; readonly settings: JsonValue };
+  readonly adapter: { readonly name: string; readonly settings: AdapterSettings };
   readonly address: string | null;
   readonly door: KeyDoorId | null;
   readonly recipient: Recipient;
   readonly endUser: EndUserId | null;
   readonly partLimits: readonly Ability[];
+  readonly falseAlarms: FalseAlarms | null;
   readonly room: Room;
   readonly lapses: Instant;
   readonly movedFrom: {
@@ -2660,8 +2722,9 @@ export type AccountsForWork = {
   /** Takes the call's context, an open hold and whether the member is there now, as `UseAsked.present` has it, and
    *  answers what its account presents for one call, and what its AI is to be told first. It judges again what may have
    *  changed since the hold was given: a stop, the team's or the project's keeping away, the account's removal, the end
-   *  of its loan to the project, a plan or an AI that a newer list says something of that this release cannot read
-   *  (`no_ai_offered`) and, for an account whose provider rules unattended work out, the member's being gone each refuse the very next call, save that a connection's test, which sends no material, is not refused for
+   *  of its loan to the project, a plan or an AI that a newer list says something of that this release cannot read,
+   *  or an AI that is asked now through another adapter or at another door than the hold was given for, as once its
+   *  account is connected in another way (`no_ai_offered`), and, for an account whose provider rules unattended work out, the member's being gone each refuse the very next call, save that a connection's test, which sends no material, is not refused for
    *  keeping away. A hold given for an unattended step stays one, and any presented in the scheduler's call is. A
    *  member's step answers `hold_absent` to a session or a run that does not act for that member. Its holder passes it
    *  to the assistant's worker and to nothing else. */

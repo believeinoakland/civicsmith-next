@@ -3,7 +3,7 @@
 import type { AiPart } from "@civicsmith/found-ai-gate";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import type { AiView, Catalog } from "./catalog.ts";
+import type { Catalog, ServingView } from "./catalog.ts";
 import { type Decimal, decimal, isAbove, moneyOf, plus, product, ZERO } from "./money.ts";
 import type { AiState } from "./state.ts";
 import { AI_CALL, USE_HOLD } from "./tables.ts";
@@ -67,13 +67,13 @@ const extreme = (sums: readonly Decimal[], end: "low" | "high"): Decimal =>
 export function estimateFor(
   state: AiState,
   catalog: Catalog,
-  view: AiView,
+  view: ServingView,
   plan: C.AiPlanId,
   part: AiPart,
 ): C.Estimate {
   const own = fromSteps(state, view.ai, plan, part);
   if (own !== null) return own;
-  const typical = view.typical(part);
+  const typical = view.form.typical(part);
   if (typical === null) return { known: false };
   const money = catalog.plan(plan)?.money === "none" ? null : typical.money;
   return {
@@ -91,13 +91,13 @@ export function estimateFor(
 export function typicalCost(
   state: AiState,
   catalog: Catalog,
-  view: AiView,
+  view: ServingView,
   plan: C.AiPlanId,
   part: AiPart,
   currency: string | null,
 ): C.Money | null {
   if (catalog.plan(plan)?.money === "none") return null;
-  const listed = view.typical(part)?.money ?? null;
+  const listed = view.form.typical(part)?.money ?? null;
   const own = fromSteps(state, view.ai, plan, part)?.money ?? [];
   const span = [...own, ...(listed === null ? [] : [listed])].find(
     ({ high }) => (currency === null || high.currency === currency) && isAbove(decimal(high.amount), ZERO),

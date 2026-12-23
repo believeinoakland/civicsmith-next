@@ -7,13 +7,14 @@ import {
   type AiPlanId,
   type AiProviderId,
   type ListedAi,
+  type ListedForm,
   type ListedPlan,
   type ListedStanding,
   readAiList,
 } from "@civicsmith/slice-ai-accounts";
 import type * as C from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isSame, ownTests, teamsTests } from "./results.ts";
+import { formsOf, inForm, isSame, ownTests, teamsTests } from "./results.ts";
 import { byPart, bytesOf, isObject, misshapen, oneOf, type Reader, record, said } from "./shapes.ts";
 import { HOUR_MS, json, type Maker, type Put, type ServiceState, type Told } from "./state.ts";
 import { FACT, ISSUE, MOVE, SETTLED, UNTOLD } from "./tables.ts";
@@ -28,12 +29,18 @@ const isNarrower = (next: Standing, held: Standing): boolean => ORDER.indexOf(ne
 
 const LISTED: ListedStanding = { standing: "listed", from: "2026-01-01T00:00:00Z" as Instant, because: null };
 /** What the service adds to an entry's facts, so that a whole entry can be read by the list's one reader. */
-const UNTESTED = {
-  standing: LISTED,
-  parts: NOT_TESTED,
-  typical: byPart(() => null),
-} as const;
-const ADDED = { plans: ["standing"], ais: Object.keys(UNTESTED) } as const;
+const ADDED = { plans: ["standing"], ais: ["standing", "forms"] } as const;
+
+/** What is found of an AI in each form its facts name, before any test; none where they don't read, which the reader
+ *  tells of. */
+function untested({ plans }: { readonly [name: string]: unknown }): readonly ListedForm[] {
+  const names = itemsIn(plans)
+    .flatMap((plan) => itemsIn(isObject(plan) ? plan.asked : null))
+    .flatMap((asked) => (isObject(asked) && isObject(asked.adapter) ? [asked.adapter.name] : []))
+    .filter((name) => typeof name === "string");
+  return [...new Set(names)].map((adapter) => ({ adapter, parts: NOT_TESTED, typical: byPart(() => null) }));
+}
+const itemsIn = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
 
 /** Reads facts by filling in what the service adds and reading the whole as a list, so that facts are held to exactly
  *  what a list is. */
@@ -49,7 +56,7 @@ export const listFacts: Reader<C.ListFacts> = (value) => {
       if (!isObject(entry)) return misshapen(`${of}[${index}]`);
       const added = ADDED[of].find((name) => Object.hasOwn(entry, name));
       if (added !== undefined) return misshapen(`${of}[${index}].${added}`);
-      return { ...entry, ...(of === "plans" ? { standing: LISTED } : UNTESTED) };
+      return { ...entry, standing: LISTED, ...(of === "ais" && { forms: untested(entry) }) };
     });
   };
   const text = JSON.stringify({
@@ -68,7 +75,7 @@ export const listFacts: Reader<C.ListFacts> = (value) => {
   return {
     providers: read.value.providers,
     plans: read.value.plans.map(({ standing: _, ...plan }) => plan),
-    ais: read.value.ais.map(({ standing: _, parts: __, typical: ___, ...ai }) => ai),
+    ais: read.value.ais.map(({ standing: _, forms: __, ...ai }) => ai),
   };
 };
 
@@ -236,15 +243,19 @@ function findingsOn(state: ServiceState, ai: C.AiFacts): readonly Finding[] {
       found.push({ standing: "watch", because: "another_model_answered", evidence: `answered:${source}` });
 
   const { marks } = state.given;
-  const isAnyPassed = Object.values(ownVerdicts(tests, marks)).some(isPass);
-  for (const { part, by } of failedParts(tests, marks))
-    found.push({
-      standing: isAnyPassed ? "watch" : "lapsed",
-      because: "failed_retest",
-      evidence: `retest:${by.source}:${part}`,
-    });
-  for (const { part, by } of apartFromTeams(tests, teamsTests(state, ai), marks))
-    found.push({ standing: "watch", because: "team_results_differ", evidence: `differ:${by.source}:${part}` });
+  const teams = teamsTests(state, ai);
+  const forms = formsOf(ai).map((adapter) => ({ own: inForm(tests, adapter), teams: inForm(teams, adapter) }));
+  const isAnyPassed = forms.some(({ own }) => Object.values(ownVerdicts(own, marks)).some(isPass));
+  for (const form of forms) {
+    for (const { part, by } of failedParts(form.own, marks))
+      found.push({
+        standing: isAnyPassed ? "watch" : "lapsed",
+        because: "failed_retest",
+        evidence: `retest:${by.source}:${part}`,
+      });
+    for (const { part, by } of apartFromTeams(form.own, form.teams, marks))
+      found.push({ standing: "watch", because: "team_results_differ", evidence: `differ:${by.source}:${part}` });
+  }
   return found;
 }
 

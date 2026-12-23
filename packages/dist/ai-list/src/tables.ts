@@ -58,6 +58,8 @@ export const RESULT = table(
   [],
   // What was found was once groups of items passed, which no figure of the gate's can be made of: it is scored again.
   (t) => [sql`DELETE FROM ${t}`],
+  // Which adapter the AI was asked through was not kept, and nothing found is said of an AI without it: scored again.
+  (t) => [sql`DELETE FROM ${t}`, sql`ALTER TABLE ${t} ADD COLUMN adapter TEXT NOT NULL DEFAULT ''`],
 );
 
 /** Each challenge a result was recorded for, and the receipt it was recorded with. */
@@ -77,7 +79,8 @@ export const SEALED = table(
     sql`CREATE INDEX ${t}_by_state ON ${t} (state, received_ms)`,
   ],
   [],
-  // Those whose result went with `RESULT`'s earlier form wait to be opened again.
+  // Those whose result went with one of `RESULT`'s earlier forms wait to be opened again.
+  (t) => [sql`UPDATE ${t} SET state = 'waiting' WHERE state = 'recorded'`],
   (t) => [sql`UPDATE ${t} SET state = 'waiting' WHERE state = 'recorded'`],
 );
 

@@ -1,7 +1,7 @@
 // Tests of the AIs the list states, by the tester on Civicsmith's own account.
 import type { ListFacts, ResultGiven } from "@civicsmith/dist-ai-list";
 import { type PriceLine, TEST_ADAPTERS, type TestFound, type TestResults } from "@civicsmith/fleet-ai-tester";
-import { FULL_SET, GATE_VERSION, type JsonValue } from "@civicsmith/found-ai-gate";
+import { FULL_SET, GATE_VERSION } from "@civicsmith/found-ai-gate";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { Day } from "@civicsmith/slice-ai-accounts";
@@ -66,6 +66,7 @@ type StartCode =
   | C.ListUnavailable
   | C.AiUnknown
   | C.PlanUnknown
+  | C.AdapterNotAsked
   | C.AdapterTooOld
   | Extract<Awaited<ReturnType<ScorerState["given"]["tester"]["start"]>>, { readonly ok: false }>["code"];
 
@@ -96,13 +97,15 @@ export async function startRun(
   if (ai === undefined) return refuse("ai_unknown");
   const plan = ai.plans.find((one) => one.plan === asked.plan);
   if (plan === undefined) return refuse("plan_unknown");
-  const adapter = TEST_ADAPTERS.find(({ name }) => name === ai.adapter.name);
+  const by = plan.asked.find((one) => one.adapter.name === asked.adapter)?.adapter;
+  if (by === undefined) return refuse("adapter_not_asked");
+  const adapter = TEST_ADAPTERS.find(({ name }) => name === by.name);
   if (adapter === undefined) return refuse("adapter_unknown");
-  if (adapter.version < ai.adapter.atLeast) return refuse("adapter_too_old");
+  if (adapter.version < by.atLeast) return refuse("adapter_too_old");
   const address = addressOf(asked.address);
   if (address === null) return refuse("address_refused");
-  const { settings } = ai.adapter;
-  if (settings !== null && (typeof settings !== "object" || Array.isArray(settings))) return refuse("test_malformed");
+  // Whether the AI searches by itself is told to the adapter, and is no field of a request; a test has no such search.
+  const { search: _, ...settings } = by.settings;
 
   const drawn = new Uint8Array(16);
   randomness.fill(drawn);
@@ -134,7 +137,7 @@ export async function startRun(
       secret: null,
       each: FULL_SET,
       answersAs: namesOf(ai),
-      settings: settings as { readonly [field: string]: JsonValue } | null,
+      settings,
     },
   });
   if (started.ok) {
@@ -159,7 +162,7 @@ function resultOf(
   const day = found.day as Day;
   const common = {
     source: { kind: "civicsmith", run },
-    ...{ ai: asked.ai, name, provider, host, model, day, team: null },
+    ...{ ai: asked.ai, name, provider, host, model, adapter: asked.adapter, day, team: null },
   } as const;
   if (found.holds === null) {
     // Too long to be handed on, so the tester's own figures are taken: it is Civicsmith's, on Civicsmith's account.

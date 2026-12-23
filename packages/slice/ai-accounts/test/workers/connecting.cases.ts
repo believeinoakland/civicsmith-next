@@ -88,6 +88,7 @@ export const Cases = casesObject({
             extract: true,
             standing: false,
             suggestion: true,
+            reply: false,
           },
           exploring: "no",
           unattended: { answer: "allowed", condition: null, words: ALLOWED },

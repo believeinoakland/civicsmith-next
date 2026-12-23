@@ -173,7 +173,7 @@ async function scoreOne(state: ScorerState, key: ResultsKey, facts: ListFacts, t
         : discard(state, receipt, code);
     }
     const { scoring } = read;
-    const { challenge, model, day, team, answeredAs, set } = scoring;
+    const { challenge, model, adapter, day, team, answeredAs, set } = scoring;
     // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
     if (state.row(sql`SELECT 1 FROM ${RUN} WHERE set_name = ${set.name}`) !== null)
       return discard(state, receipt, "set_given_out");
@@ -183,7 +183,7 @@ async function scoreOne(state: ScorerState, key: ResultsKey, facts: ListFacts, t
     const source = { kind: "team", receipt, challenge } as const;
     const uses = usesOf(tested.measure, null, null);
     recording(state, receipt, scoring, tested.ai);
-    const recorded = await list.recordResult({ source, ...tested, model, day, team, answeredAs, ...uses });
+    const recorded = await list.recordResult({ source, ...tested, model, adapter, day, team, answeredAs, ...uses });
     if (recorded.ok) return { came: "recorded", ai: tested.ai, model };
     switch (recorded.code) {
       case "receipt_unknown":
