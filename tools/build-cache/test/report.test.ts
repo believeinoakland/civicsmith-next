@@ -32,6 +32,10 @@ test("the totals say what had passed before, what ran, what failed and what was 
   ]);
 });
 
+test("a run of one task says so in the singular", () => {
+  assert.equal(totalsOf({ ...SUMMARY, tasks: [task("a#test", "HIT", "LOCAL", 0)] }, 0)[0], "Passed: 1 task in 1.5 minutes");
+});
+
 test("of a failed task only the failures are shown, or the log's end where it lists none", () => {
   const listed = failuresOf(SUMMARY, (path) => `${path}\n✔ fine\n✖ failing tests:\n\n✖ it breaks\n`);
   assert.equal(listed, "--- @civicsmith/d#test\n✖ failing tests:\n\n✖ it breaks\n\n");

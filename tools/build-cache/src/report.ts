@@ -37,7 +37,7 @@ export function totalsOf(summary: Summary, code: number): string[] {
     .sort((a, b) => seconds(b) - seconds(a))
     .slice(0, SLOWEST);
   return [
-    `${code === 0 ? "Passed" : "FAILED"}: ${tasks.length} tasks in ${minutes.toFixed(1)} minutes`,
+    `${code === 0 ? "Passed" : "FAILED"}: ${tasks.length} ${tasks.length === 1 ? "task" : "tasks"} in ${minutes.toFixed(1)} minutes`,
     `  ${hits.length} had passed before (${shared} from the shared cache, ${hits.length - shared} from this machine's)`,
     `  ${ran.length} ran, ${failures.length} failed${notRun > 0 ? `, ${notRun} not reached` : ""}`,
     ...failures.map((task) => `  failed: ${task.taskId}`),
