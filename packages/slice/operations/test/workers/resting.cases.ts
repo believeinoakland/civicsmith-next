@@ -1,0 +1,214 @@
+// Sources that a project's objective or finding rests on, proposed to its owners; and the watches that stand for a
+// watched investigation.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  actHistory,
+  declineWatch,
+  proposedWatches,
+  registerAlsoWatched,
+  registerProjectStanding,
+  registerRestingSources,
+  registerWorkOrder,
+  stopAct,
+  type Watch,
+  watchDocument,
+  watchInvestigation,
+} from "../../contract.ts";
+import { looks, watchOf } from "./looking.cases.ts";
+import { plant } from "./requesting.cases.ts";
+import { type CallerName, DAY, DUES, from, HUSH, id, MINUTE, SITE, TIPS, WEEK, type World, world } from "./support.ts";
+import { list } from "./watching.cases.ts";
+
+const TEXT = "The council met on 4 May.\n";
+const asked = { page: "as_served", archiveSave: "declined", until: null } as const;
+const proposed = async (w: World, who: CallerName, project: string | null = null) =>
+  await w.done(who, proposedWatches, { project, after: null, limit: 50 });
+const source = (w: World, name: string) => w.fetched("ann", `${SITE}/${name}.txt`, `${TEXT}${name}\n`);
+const unwatched = async (w: World, who: CallerName) =>
+  (await w.items(who)).filter(({ kind }) => String(kind.name) === "source_unwatched");
+
+export const Cases = casesObject({
+  // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
+  // canon:prrfbf — Watch the sources a finding rests on
+  "a source something rests on is proposed to its project's owners until it is watched or they decline it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [a, b, c] = [await source(w, "a"), await source(w, "b"), await source(w, "c")];
+    const given = await w.read("A letter with no address.\n");
+    w.here.objectives = [
+      { document: a, project: TIPS },
+      { document: b, project: TIPS },
+      { document: given, project: TIPS },
+    ];
+    w.here.findings = [
+      { document: a, project: TIPS },
+      { document: c, project: HUSH },
+    ];
+    const both = await proposed(w, "ann");
+    assert.deepEqual(both.unread, []);
+    assert.deepEqual(
+      both.items.map((one) => [one.document, one.project, [...one.rests]]).sort(),
+      [
+        [a, TIPS, ["objective", "finding"]],
+        [b, TIPS, ["objective"]],
+      ].sort(),
+    );
+    assert.deepEqual((await proposed(w, "cy")).items, []);
+    assert.deepEqual(
+      (await proposed(w, "sam")).items.map(({ document }) => document),
+      [c],
+    );
+    assert.deepEqual(
+      (await unwatched(w, "ann")).map((one) => [one.subject.id, one.summary.code, one.addressed]).sort(),
+      [
+        [a, "rests_finding", [{ to: "owners", project: TIPS }]],
+        [b, "rests_objective", [{ to: "owners", project: TIPS }]],
+      ].sort(),
+    );
+    const first = await w.done("ann", proposedWatches, { project: TIPS, after: null, limit: 1 });
+    const rest = await w.done("ann", proposedWatches, { project: TIPS, after: first.next, limit: 5 });
+    assert.deepEqual([...first.items, ...rest.items], both.items);
+    assert.equal(await w.refused("ann", proposedWatches, { project: HUSH, after: null, limit: 5 }), "project_unknown");
+    assert.equal(
+      await w.refused("ann", proposedWatches, { project: null, after: "?", limit: 5 }),
+      "position_malformed",
+    );
+
+    // Another project's watch of the address neither counts nor is told of.
+    await watchOf(w, "sam", a, HUSH);
+    assert.equal((await proposed(w, "ann")).items.length, 2);
+    const { watch } = await w.done("ann", watchDocument, { document: a, project: TIPS, ...asked });
+    assert.equal(watch.basis, "proposed");
+    const decline = { document: b, project: TIPS, reason: "It never changes." };
+    assert.equal(await w.refused("bo", declineWatch, decline), "not_an_owner");
+    assert.equal(await w.refused("ann", declineWatch, { ...decline, reason: " " }), "reason_malformed");
+    assert.equal(await w.refused("ann", declineWatch, { ...decline, project: HUSH }), "project_unknown");
+    assert.equal(await w.refused("ann", declineWatch, { ...decline, document: "INFO-1" }), "document_unknown");
+    await w.done("ann", declineWatch, decline);
+    assert.deepEqual((await proposed(w, "ann")).items, []);
+    assert.deepEqual(await unwatched(w, "ann"), []);
+    assert.equal(await w.refused("bo", watchDocument, { document: b, project: TIPS, ...asked }), "accepted");
+    w.here.also.add(c);
+    assert.deepEqual((await proposed(w, "sam")).items, []);
+  },
+  "what cannot be read is said to be unread, and an unfilled slot is": async (state, env) => {
+    const w = await world(state, env, { bare: true });
+    assert.deepEqual((await proposed(w, "ann")).unread, ["objective", "finding"]);
+    const none = () => ({ sources: [], next: null });
+    assert.deepEqual(registerRestingSources(w.operating, "objective", none), { ok: true, value: true });
+    assert.deepEqual(registerRestingSources(w.operating, "objective", none), { ok: false, code: "slot_filled" });
+    registerRestingSources(w.operating, "finding", () => {
+      throw new Error("it cannot be read");
+    });
+    assert.deepEqual((await proposed(w, "ann")).unread, ["finding"]);
+    for (const register of [
+      () => registerAlsoWatched(w.operating, () => false),
+      () => registerProjectStanding(w.operating, () => "open"),
+      () => registerWorkOrder(w.operating, () => null),
+    ]) {
+      assert.deepEqual(register(), { ok: true, value: true });
+      assert.deepEqual(register(), { ok: false, code: "slot_filled" });
+    }
+  },
+  // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
+  // canon:0k5j2t — Only a member asks that a document be monitored, or no longer monitored
+  "an investigation's sources are watched for as long as it names them, and what members did to a watch stands": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [a, b, c] = [await source(w, "a"), await source(w, "b"), await source(w, "c")];
+    const given = await w.read("A letter with no address.\n");
+    const own = await watchOf(w, "bo", a, TIPS);
+    const ctx = await w.as("ann");
+    const fit = (documents: readonly string[]) => {
+      const done = watchInvestigation(w.operating, null, ctx, TIPS, documents.map(id));
+      return done.ok ? done.value : assert.fail(done.code);
+    };
+    const first = fit([a, b, c, given]);
+    assert.deepEqual(first[0], { document: a, watch: own.watch });
+    assert.deepEqual(first[3], { document: given, why: "no_public_address" });
+    assert.deepEqual(fit([a, b, c, given]), first, "asked again, it answers the same");
+    const all = async (): Promise<ReadonlyMap<string, Watch>> =>
+      new Map((await list(w, "ann", { project: TIPS })).items.map((one) => [String(one.against), one]));
+    const made = await all();
+    assert.deepEqual(
+      [a, b, c].map((one) => made.get(one)?.basis),
+      ["asked", "investigation", "investigation"],
+    );
+    assert.deepEqual([made.get(b)?.behind.member, made.get(b)?.archiveSave], ["ann", "team_setting"]);
+
+    // It waits while its project is closed; a watch a member asked for does not.
+    w.here.standing.set(TIPS, "closed");
+    await w.settle();
+    assert.equal((await looks(w, "ann", String(own.watch))).length, 1);
+    const [closed] = [(await all()).get(b)];
+    assert.ok(closed !== undefined && !closed.running.runs && closed.running.why.includes("project_closed"));
+    w.here.standing.set(TIPS, "open");
+
+    // One a member stopped stays stopped; one a member asked for since is theirs.
+    const stopped = String(made.get(b)?.watch);
+    await w.done("bo", stopAct, { act: stopped, reason: null });
+    assert.deepEqual(fit([a, b, c])[1], { document: b, why: "stopped_by_member" });
+    const { stood, watch } = await w.done("bo", watchDocument, { document: c, project: TIPS, ...asked });
+    assert.deepEqual([stood, watch.basis, watch.behind.member], [true, "asked", "ann"]);
+    const more = await source(w, "d");
+    const [added] = fit([more]);
+    assert.ok(added !== undefined && "watch" in added);
+    fit([]);
+    const left = await all();
+    assert.equal(left.get(a)?.running.runs, true);
+    assert.equal(left.get(c)?.running.runs, true);
+    assert.equal(left.get(more)?.running.runs, false);
+    const [entry] = (await w.done("ann", actHistory, { act: String(added.watch), after: null, limit: 1 })).items;
+    assert.ok(entry?.did === "stopped" && entry.by === null && String(entry.code) === "no_longer_named");
+    assert.deepEqual(fit([more]), [added], "named again, it stands again");
+
+    for (const [who, project, code] of [
+      ["scheduler", TIPS, "not_a_session"],
+      ["away", TIPS, "not_a_session"],
+      ["ann", HUSH, "project_unknown"],
+      ["ada", TIPS, "not_joined"],
+    ] as const)
+      assert.deepEqual(watchInvestigation(w.operating, null, await w.as(who), project, []), { ok: false, code });
+    const limited = await w.read("A page from the tip.\n", from(`${SITE}/tip.txt`));
+    await w.limit("ann", limited, [DUES]);
+    assert.deepEqual(fit([limited, "INFO-2026-aaaaaaaaaaaaaaaa"]), [
+      { document: limited, why: "document_limited" },
+      { document: "INFO-2026-aaaaaaaaaaaaaaaa", why: "document_unknown" },
+    ]);
+    const joined = w.transact((tx) => watchInvestigation(w.operating, tx, ctx, TIPS, [more]));
+    assert.deepEqual(joined, { ok: true, value: [added] });
+  },
+  // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+  // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+  "past a batch, what is overdue goes first, then what serves a gap, then an aspiration, then what waited longest":
+    async (state, env) => {
+      const w = await world(state, env);
+      w.here.left.add("cy");
+      const late = await plant(w, "cy", { addresses: [`${SITE}/late.txt`], cadence: "hourly" });
+      await w.pass(2 * DAY);
+      const names: string[] = [];
+      for (let n = 0; n < 27; n += 1) {
+        names.push((await plant(w, "ann", { addresses: [`${SITE}/${n}.txt`], cadence: "weekly" })).request);
+        w.clock.advance(MINUTE);
+      }
+      w.here.serves.set(String(names[26]), "objective_gap");
+      w.here.serves.set(String(names[25]), "aspiration");
+      w.here.left.delete("cy");
+      const before = w.asked.length;
+      // The same moment for all, however the alarm stands.
+      while (w.asked.length === before) await w.fire();
+      const order = w.asked
+        .slice(before)
+        .filter((address) => address.startsWith(SITE))
+        .map((address) => address.slice(SITE.length + 1));
+      assert.deepEqual(order.slice(0, 4), ["late.txt", "26.txt", "25.txt", "0.txt"]);
+      assert.ok(order.length <= 25);
+      assert.ok(late.request !== names[0]);
+      await w.pass(WEEK);
+    },
+});

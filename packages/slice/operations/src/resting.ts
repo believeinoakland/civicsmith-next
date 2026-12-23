@@ -1,0 +1,222 @@
+// The sources that a project's live objective or published finding rests on: which nobody the project sees watches, and
+// so are proposed to its owners; which an owner declined; and the watches that stand for a watched investigation.
+
+import { type DocumentUnknown, documentFacts, type InformationId } from "@civicsmith/intake-capture";
+import { keepBrowser } from "@civicsmith/intake-fetch";
+import type { NotAnOwner, NotASession, NotJoined } from "@civicsmith/kernel-authority";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type {
+  AlsoWatchedReader,
+  InvestigationSource,
+  Operating,
+  OperationsPage,
+  PositionMalformed,
+  ProjectUnknown,
+  ProposedWatch,
+  ReasonMalformed,
+  RestingReader,
+  RestsOn,
+  SlotFilled,
+  WatchId,
+} from "../contract.ts";
+import { isOwner, mayJoinIn, stop } from "./acting.ts";
+import { isClosed, isPublic, keyOf } from "./address.ts";
+import { accept, refuse } from "./outcome.ts";
+import { pauseNow } from "./pausing.ts";
+import { isLimitedFrom, ownSession, seesDocument, seesHeldProject, seesProject } from "./sight.ts";
+import { add, asked, fill, OperationsState } from "./state.ts";
+import { ACT, ADDRESS, DECLINED, ENTRY } from "./tables.ts";
+import { idOf, json, pageOf, REASON_MAX, said } from "./values.ts";
+import { isLive, standUp, watchAt, watchable } from "./watching.ts";
+
+const KINDS: readonly RestsOn[] = ["objective", "finding"];
+
+export const registerRestingSources = (
+  operating: Operating,
+  rests: RestsOn,
+  reader: RestingReader,
+): Outcome<true, SlotFilled> => fill(operating, rests, reader);
+
+export const registerAlsoWatched = (operating: Operating, reader: AlsoWatchedReader): Outcome<true, SlotFilled> =>
+  fill(operating, "also", reader);
+
+const PAGE = 200;
+
+/** Everything that something of one kind rests on now, or `null` where any of it cannot be read. */
+function restingOn(state: OperationsState, rests: RestsOn): readonly { document: string; project: string }[] | null {
+  const reader = state.slots[rests];
+  if (reader === null) return null;
+  const all: { document: string; project: string }[] = [];
+  for (let after: string | null = null; ; ) {
+    const page = asked(() => reader(after, PAGE));
+    if (page === null) return null;
+    all.push(...page.sources);
+    if (page.next === null || page.next === after) return all;
+    after = page.next;
+  }
+}
+
+/** Whether something the project sees watches an address: a live watch of its own or of the team's, or what another
+ *  package watches for everyone. */
+// canon:m3nb22 — A count is a disclosure
+function isWatched(state: OperationsState, project: string, document: string, key: string): boolean {
+  const own = [watchAt(state, project, key), watchAt(state, null, key)];
+  if (own.some((watch) => watch !== null && isLive(state, watch))) return true;
+  return asked(() => state.slots.also?.(document as Id<string>)) === true;
+}
+
+const isDeclined = (state: OperationsState, project: string, document: string): boolean =>
+  state.row(sql`SELECT 1 AS declined FROM ${DECLINED} WHERE document = ${document} AND project = ${project}`) !== null;
+
+/** The address a document would be watched at for a project, or `null` where it could not be, is already, or an owner
+ *  declined it. */
+function proposable(state: OperationsState, project: string, document: string): string | null {
+  const [facts = null] = documentFacts(state.given.capturing, [document as Id<string>]);
+  if (facts === null || facts.address === null || facts.addressCut || !isPublic(facts.address)) return null;
+  if (isDeclined(state, project, document) || isLimitedFrom(state, document, project)) return null;
+  if (isClosed(state, facts.address) || isWatched(state, project, document, keyOf(facts.address))) return null;
+  return facts.address;
+}
+
+/** Whether the document is proposed for watching to the project's owners now. */
+export const isProposed = (state: OperationsState, project: string, document: string): boolean =>
+  proposable(state, project, document) !== null &&
+  KINDS.some((rests) => restingOn(state, rests)?.some((one) => one.document === document && one.project === project));
+
+/** What is proposed for watching, to the call, and the kinds that could not be read. */
+// canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
+export function proposedTo(
+  state: OperationsState,
+  ctx: CallContext,
+  project: string | null,
+): { readonly watches: readonly ProposedWatch[]; readonly unread: readonly RestsOn[] } {
+  const unread: RestsOn[] = [];
+  const found = new Map<string, { document: string; project: string; rests: RestsOn[] }>();
+  for (const rests of KINDS) {
+    const all = restingOn(state, rests);
+    if (all === null) unread.push(rests);
+    for (const one of all ?? []) {
+      if ((project !== null && one.project !== project) || !seesProject(ctx, one.project)) continue;
+      const key = placeOf(one);
+      const held = found.get(key) ?? { ...one, rests: [] };
+      if (!held.rests.includes(rests)) held.rests.push(rests);
+      found.set(key, held);
+    }
+  }
+  const watches = [...found.keys()].sort().flatMap((key): readonly ProposedWatch[] => {
+    const one = found.get(key) as { document: string; project: string; rests: RestsOn[] };
+    if (!seesDocument(state, ctx, one.document)) return [];
+    const address = proposable(state, one.project, one.document);
+    return address === null
+      ? []
+      : [{ document: idOf<"INFO">(one.document), address, project: idOf(one.project), rests: one.rests }];
+  });
+  return { watches, unread };
+}
+
+const placeOf = ({ project, document }: { readonly project: string; readonly document: string }): string =>
+  `${project} ${document}`;
+
+type ProposedAsked = { readonly project: string | null; readonly after: string | null; readonly limit: number };
+
+// canon:prrfbf — Watch the sources a finding rests on
+export async function proposedWatches(
+  state: OperationsState,
+  ctx: CallContext,
+  { project, after, limit }: ProposedAsked,
+): Promise<
+  Outcome<OperationsPage<ProposedWatch> & { readonly unread: readonly RestsOn[] }, ProjectUnknown | PositionMalformed>
+> {
+  if (project !== null && !seesHeldProject(state, ctx, project)) return refuse("project_unknown");
+  if (after !== null && !/^PROJ-\S+ INFO-\S+$/.test(after)) return refuse("position_malformed");
+  const { watches, unread } = proposedTo(state, ctx, project);
+  const page = pageOf(
+    watches.filter((one) => after === null || placeOf(one) > after),
+    limit,
+    (one) => one,
+    placeOf,
+  );
+  return accept({ ...page, paused: pauseNow(state), unread });
+}
+
+export async function declineWatch(
+  state: OperationsState,
+  ctx: CallContext,
+  { document, project, reason }: { readonly document: string; readonly project: string; readonly reason: string },
+): Promise<
+  Outcome<
+    { readonly document: InformationId; readonly project: Id<string> },
+    DocumentUnknown | ProjectUnknown | NotAnOwner | ReasonMalformed
+  >
+> {
+  if (!seesDocument(state, ctx, document)) return refuse("document_unknown");
+  if (!seesHeldProject(state, ctx, project)) return refuse("project_unknown");
+  if (!isOwner(state, ctx, project)) return refuse("not_an_owner");
+  if (!said(reason, REASON_MAX)) return refuse("reason_malformed");
+  if (!isDeclined(state, project, document))
+    state.write(ctx.caller, (tx) =>
+      add(tx, DECLINED, { document, project, by: ctx.caller, at: state.instant(), reason }),
+    );
+  return accept({ document: document as InformationId, project: project as Id<string> });
+}
+
+// ---- a watched investigation ----
+
+/** The code a watch is stopped with once its investigation names its document no longer, or is watched no longer. */
+const UNNAMED = "no_longer_named";
+
+/** Whether a watch that does not look was put away by the project's members, and not by the system for an
+ *  investigation's sake. */
+function isTheirStop(state: OperationsState, watch: Row): boolean {
+  if (watch.state === "standing") return true;
+  const last = state.row(
+    sql`SELECT detail FROM ${ENTRY} WHERE act = ${String(watch.act)} AND did = 'stopped' ORDER BY n DESC LIMIT 1`,
+  );
+  return last !== null && json<{ readonly code: string | null }>(last.detail).code === null;
+}
+
+/** Makes a project's watches fit what its investigation names, in the member's own act. */
+// canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
+// canon:0k5j2t — Only a member asks that a document be monitored, or no longer monitored
+export function watchInvestigation(
+  operating: Operating,
+  given: Transaction | null,
+  ctx: CallContext,
+  project: Id<string>,
+  documents: readonly Id<string>[],
+): Outcome<readonly InvestigationSource[], NotASession | ProjectUnknown | NotJoined> {
+  const state = OperationsState.of(operating);
+  if (ctx.away || !ownSession(ctx)) return refuse("not_a_session");
+  const joined = mayJoinIn(state, ctx, project);
+  if (joined !== null) return refuse(joined);
+  if (given === null) keepBrowser(state.given.fetching, ctx);
+  const work = (tx: Transaction): readonly InvestigationSource[] => {
+    const named = new Set<string>();
+    const sources = documents.map((document): InvestigationSource => {
+      const watched = watchable(state, ctx, document, project);
+      if (!watched.ok) return { document, why: watched.code };
+      const { key } = watched.value;
+      named.add(key);
+      const stood = watchAt(state, project, key);
+      if (stood !== null && isLive(state, stood)) return { document, watch: String(stood.act) as WatchId };
+      if (stood !== null && isTheirStop(state, stood)) return { document, why: "stopped_by_member" };
+      const watch = standUp(
+        state,
+        tx,
+        ctx,
+        watched.value,
+        { document, project, page: "as_served", archiveSave: "team_setting", until: null, basis: "investigation" },
+        null,
+      );
+      return { document, watch: watch as WatchId };
+    });
+    for (const watch of state.rows(
+      sql`SELECT a.*, d.address_key FROM ${ACT} a JOIN ${ADDRESS} d ON d.act = a.act WHERE a.kind = 'watch' AND a.project = ${project} AND a.basis = 'investigation' AND a.state = 'standing'`,
+    ))
+      if (!named.has(String(watch.address_key))) stop(state, tx, ctx, watch, { by: null, reason: null, code: UNNAMED });
+    return sources;
+  };
+  return accept(given === null ? state.write(ctx.caller, work) : work(state.join(given)));
+}
