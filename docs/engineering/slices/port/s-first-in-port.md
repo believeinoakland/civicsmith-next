@@ -41,11 +41,11 @@ Read against the code of each package. None needed a change here:
 
 ## What `s-restore-owners-port.md` leaves
 Nothing else in it falls to these three packages. Still owed:
-- **`intake/capture`:** its rebuild, without which no copy can be put back (`OWED.md`, item 4).
+- **`intake/capture`:** its rebuild, without which no copy can be put back (`OWED.md`).
 - **The composition root:** `firstEntry` to `slice/restore` alone, the rebuilds, the two inputs of export and restore, and no other call while `restorationUnderway`.
 - **The edge:** the words. `program.founder_first` says to name the founder where they can be reached; `program.may_enter`, that another may be named instead, with a reason every administrator is told, the founder included; there is no `refused.founder_first`. And `letInNotices` in every administrator's queue.
 - **`dist/installer`:** a copy meant to be put back may have its claim installed.
-- **To fold, not folded here:** `implements` links from `a2h1hd` (`kernel/credentials`) and `rv86d1` (`slice/restore`) to `9w0rm1`, then `canon package-keys` on both. I recommend `54qf6s` (`tool/team-copy`) too, which prints the one-time password.
+- **Folded since, as `cpv4aygtb`, with `54qf6s` too:** `implements` links from `a2h1hd` (`kernel/credentials`) and `rv86d1` (`slice/restore`) to `9w0rm1`, then `canon package-keys` on both. I recommend `54qf6s` (`tool/team-copy`) too, which prints the one-time password.
 
 ## Questions
 None for Bob, and none technical left open.
@@ -65,8 +65,10 @@ No contract changed, and there is no question for Bob.
 
 - `main` had not moved since the branch was cut, so nothing was merged in and no test was run again. The whole tree type-checks.
 - **Item 368** speaks of how members are credited in a case; no word here is about credit, so the two agree.
-- The links from the three packages to `9w0rm1` are still to fold, by a session in the architecture role. The rest under "What `s-restore-owners-port.md` leaves" stays owed by the packages named there.
+- The links from the three packages to `9w0rm1` were folded afterward (`cpv4aygtb`). The rest under "What `s-restore-owners-port.md` leaves" stays owed by the packages named there.
 
 ## Text for harvest map §6
 
-**How a team's copy put back asks who gets in first** (decided by the session under Bob's delegation, items 208 and 243, to carry out item 381). (a) *Naming the founder takes a reason too,* as `bw2r6f` asks of any act with no rung. *Tradeoff:* one more thing to type in the plain case. (b) *Passing over the founder is not stopped and confirmed:* the program prints the founder first and apart, and the reason is always asked. *Tradeoff:* whoever runs `let-in` without reading what `put-back` printed isn't told that they pass over the founder; the administrators learn it from the notice. (c) *The founder is a field apart in the answer, not the first of a list,* so that no reader must know what the order means; `founder_first` is no longer a refusal. *Tradeoff:* a changed contract, which only `tool/team-copy` reads yet.
+Recorded as item 389.
+
+**How a team's copy put back asks who gets in first** (23 December 2026; `../engineering/slices/port/s-first-in-port.md`; decided by the session under Bob's delegation, items 208 and 243, to carry out item 381). (a) *Naming the founder takes a reason too,* as `bw2r6f` asks of any act with no rung. *Tradeoff:* one more thing to type in the plain case. (b) *Passing over the founder is not stopped and confirmed:* the program prints the founder first and apart, and the reason is always asked. *Tradeoff:* whoever runs `let-in` without reading what `put-back` printed isn't told that they pass over the founder; the administrators learn it from the notice. (c) *The founder is a field apart in the answer, not the first of a list,* so that no reader must know what the order means; `founder_first` is no longer a refusal. *Tradeoff:* a changed contract, which only `tool/team-copy` reads yet.

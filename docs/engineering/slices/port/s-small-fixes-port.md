@@ -90,10 +90,12 @@ A look's `detail` from capture gains the value `unprotected` beside `status`; `s
 23 December 2026: `main` merged in with no conflict. It had changed neither fetch, capture nor the two fleet packages, so no test was run again here; the whole tree type-checks, and Biome is clean. Item 368's words on credit touch nothing here: neither package speaks of credit.
 
 ## Text for harvest map §6
+Recorded as item 375 (5). (a) and (f) are marked there and here as readings, as the discussion session asked (`../workflows/rulings-read/ARCH7-SEARCH.md`, 6).
+
 **Fetching over `http`, and forgetting a sign-in** (23 December 2026; decided by the session under Bob's delegation, items 208 and 243; carries out item 348 (b)):
-- (a) An address is asked over `https` first, and over `http` only where its site can't be reached over `https`, however it was typed or led to; the copy says that it came unprotected and is held at C. *Tradeoff:* a site that is down gets one more request, and one whose `https` alone is down for a while gives a C copy until a later fetch raises it.
+- (a) An address is asked over `https` first, and over `http` only where its site can't be reached over `https`, however it was typed or led to; the copy says that it came unprotected and is held at C. *A session's reading of item 348 (b),* whose words are of sites that offer only `http`: one that is only down for a while counts too. *Tradeoff:* a site that is down gets one more request, and one whose `https` alone is down for a while gives a C copy until a later fetch raises it.
 - (b) Google Drive and the web archive are asked over `https` alone. *Tradeoff:* while they can't be reached the fetch fails, against a copy that anyone on the way could have changed.
 - (c) A page that came over `https` takes no part over `http`, and a sign-in never goes over it. *Tradeoff:* a missing picture, and a site with only `http` can't be read signed in.
 - (d) On a page that came over `http`, what it names over `https` is asked for so first. *Tradeoff:* one more request for each such part.
 - (e) A site's refusal that came over `http` says so, and still counts as the site's answer. *Tradeoff:* someone on the way could have forged it; whoever reads it is told that it came unprotected.
-- (f) Removing a document forgets every sign-in its source was asked through, whether or not that one brought the document, and a part forgets all its page's. *Tradeoff:* now and then a member signs in again for nothing, against a source's copy of the words left in a browser nobody can open.
+- (f) Removing a document forgets every sign-in its source was asked through, whether or not that one brought the document, and a part forgets all its page's. *A session's reading, which widens item 345 (i).* *Tradeoff:* now and then a member signs in again for nothing, against a source's copy of the words left in a browser nobody can open.

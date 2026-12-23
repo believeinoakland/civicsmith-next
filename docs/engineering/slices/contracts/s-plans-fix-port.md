@@ -14,7 +14,7 @@
 Rule 16 and its approval (K2775) were read in the old repository. The words of D21 and D25a were not found there: its lane's `DECISIONS.md` isn't in the clone. They are quoted as ARCH7-PLANS gives them.
 
 ## Folds
-Each entry's history was read first; none had been folded. Every title stands. The files are `folds/t01` to `t06`; `t07` and `t08` wait to be folded (Fixes, V7 and V9).
+Each entry's history was read first; none had been folded. Every title stands. The files are `folds/t01` to `t06`; `t07` and `t08` (Fixes, V7 and V9) were folded after the landing, as `cjk6bkqc6` and `cwgvsytgb`.
 1. `cqwrjhana`: `ksjztj` (stage 4 "since stage 4 was last entered"; 5 to 6 counts what was sent since stage 5 was), `jd70fs`, `s0wwq3` (another determination taking its place).
 2. `cw3rns2g5`: `gnxwr1`, `72p2gr`.
 3. `cykcvnnbx`: `g137f4` linked to the templates' nine entries in place of their group, to the nine of filings T2, and `rdj7v6` to `slice/projects` too; `xnx12s` gains a sentence.
@@ -83,9 +83,9 @@ After the blind check (`s-plans-fix-verify.md`), 23 December 2026. Thirteen find
 | V4 | fixed | The plan's own project's AI settings and every keep-away bind, whoever pays; the choice of payer is recorded against the old one (`plans.md` 41). |
 | V5 | fixed | One run at a time for a plan: `run_going`, judged again as the run opens (`plans.md` 40). Type test. |
 | V6 | fixed | `startedByReply`, a receipt for each plan. In `slice/plans`, since `slice/action` can't name plans; `ReplyFollower` points to it. Type tests. |
-| V7 | fixed in a file, to be folded | `folds/t07-why-a-run-may-start.json`: the reason of `72p2gr`, and links to `fxg4qc` from it and `gnxwr1`. `fxg4qc` agrees as it stands: recording a reply is a member's act. |
+| V7 | fixed, folded as `cjk6bkqc6` | `folds/t07-why-a-run-may-start.json`: the reason of `72p2gr`, and links to `fxg4qc` from it and `gnxwr1`. `fxg4qc` agrees as it stands: recording a reply is a member's act. |
 | V8 | fixed | `ckt2nwwhv` is named here, in `folds/t05` and in the text for §6. |
-| V9 | fixed; the entry's sentence to be folded | `EdgeShown`: where the new determination finds no breach, no edge is met until a member ends or stops it; an undetermined one stops only the first, as before. `folds/t08-escalation-with-no-breach-left.json`. A promise in words, which no type test can hold: the code's tests must. |
+| V9 | fixed, folded as `cwgvsytgb` | `EdgeShown`: where the new determination finds no breach, no edge is met until a member ends or stops it; an undetermined one stops only the first, as before. `folds/t08-escalation-with-no-breach-left.json`. A promise in words, which no type test can hold: the code's tests must. |
 | V10 | fixed | All are listed under Notices read; `cites` is gone from the three starts. |
 | V11 | fixed | Raised: `qqfsqahk1`, `qbw1qkf89`. |
 | V12 | fixed | The starter templates, 4. |
@@ -94,6 +94,6 @@ After the blind check (`s-plans-fix-verify.md`), 23 December 2026. Thirteen find
 **Contract changes.** `slice/action`: `takeReminder` added, a sentence in `ReplyFollower`. `slice/plans`: `PLAN_WORK`, `ReplyRuns`, `beforeReply`, `remindMeOfOption`, `decideOptions`, `PlansStart`; new `startedByReply`, `ReplyRun`, `ReplyRunsOff`, `RunGoing`, `DateOnClock`. `EscalationStart`, `FilingsStart`: `cites` gone. No other contract names a changed item but `slice/plans`, which uses action's. The four packages type-check with their type tests, and Biome is clean.
 
 ## Technical decisions, for harvest map §6
-The text for the item, with this unit's decisions in it ((d), (g), (h), (j), (k) and the folds), stands at the end of `contract-plans-port.md`, and isn't in the harvest map yet. Copy it whole as one item, adding at its end:
+The text for the item, with this unit's decisions in it ((d), (g), (h), (j), (k) and the folds), stands at the end of `contract-plans-port.md`, and is recorded, condensed, as item 372 (12). It lacked:
 
-> `cites`, which `kernel/record` registers itself, is given at start to none of `slice/determinations`, `slice/escalation`, `slice/plans` and `slice/filings`. Two folds wait: `t07-why-a-run-may-start.json` (the reason of `72p2gr`) and `t08-escalation-with-no-breach-left.json` (`s0wwq3`: where the new determination finds no breach, no further stage is proposed).
+> `cites`, which `kernel/record` registers itself, is given at start to none of `slice/determinations`, `slice/escalation`, `slice/plans` and `slice/filings`. Two folds followed: `t07-why-a-run-may-start.json` (the reason of `72p2gr`) and `t08-escalation-with-no-breach-left.json` (`s0wwq3`: where the new determination finds no breach, no further stage is proposed).
