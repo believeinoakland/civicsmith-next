@@ -60,3 +60,13 @@ After the blind verification (`s-first-in-verify.md`): five fixed, none rejected
 - **V5, fixed.** The older case is dropped. `entered` being `null` for the one passed over is now in the case where Ann is named over Fay, and two others offered with no founder in the case where the founder has stepped down.
 
 No contract changed, and there is no question for Bob.
+
+## The landing (23 December 2026)
+
+- `main` had not moved since the branch was cut, so nothing was merged in and no test was run again. The whole tree type-checks.
+- **Item 368** speaks of how members are credited in a case; no word here is about credit, so the two agree.
+- The links from the three packages to `9w0rm1` are still to fold, by a session in the architecture role. The rest under "What `s-restore-owners-port.md` leaves" stays owed by the packages named there.
+
+## Text for harvest map §6
+
+**How a team's copy put back asks who gets in first** (decided by the session under Bob's delegation, items 208 and 243, to carry out item 381). (a) *Naming the founder takes a reason too,* as `bw2r6f` asks of any act with no rung. *Tradeoff:* one more thing to type in the plain case. (b) *Passing over the founder is not stopped and confirmed:* the program prints the founder first and apart, and the reason is always asked. *Tradeoff:* whoever runs `let-in` without reading what `put-back` printed isn't told that they pass over the founder; the administrators learn it from the notice. (c) *The founder is a field apart in the answer, not the first of a list,* so that no reader must know what the order means; `founder_first` is no longer a refusal. *Tradeoff:* a changed contract, which only `tool/team-copy` reads yet.
