@@ -80,7 +80,7 @@ export const Cases = casesObject({
     assert.equal(new TextDecoder().decode(value(await readMinutes()).bytes), "the minutes");
     assert.equal(await w.why(bad), badly);
     assert.equal(await w.why(late), "awaiting_scan");
-    assert.deepEqual(w.scanner.calls, [], "nothing is scanned yet");
+    assert.equal(w.scanner.calls.length, 0, "nothing is scanned yet");
     await arm(w.start.scheduler);
     await w.settle();
 

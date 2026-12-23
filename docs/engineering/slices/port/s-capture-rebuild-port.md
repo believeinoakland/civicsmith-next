@@ -1,6 +1,6 @@
 # `intake/capture`: a team's copy can be put back
 
-23 December 2026, branch `claude/s-capture-rebuild`, over `main` at `eed33713`. The four packages changed (`intake/capture`, `intake/fetch`, `intake/file-safety`'s tests, `kernel/provenance`) type-check, Biome is clean, and their tests were run once and pass. One change came after that run (co-attestation, below); only the three case files that reach it were run again, and pass (58 cases). **Not run:** the ops of `slice/export` and `slice/restore` over capture. The cases take and put back a copy with the store's own calls that those ops use.
+23 December 2026, branch `claude/s-capture-rebuild`, over `main` at `eed33713`. The four packages changed (`intake/capture`, `intake/fetch`, `intake/file-safety`'s tests, `kernel/provenance`) type-check, Biome is clean, and their tests were run once and pass. One change came after that run (co-attestation, below); only the three case files that reach it were run again, and pass (58 cases). The cases of the four packages take and put back a copy with the store's own calls that the ops of `slice/export` and `slice/restore` use; those ops themselves were run over capture at landing ("Landing", below).
 
 ## What the reports claimed, checked against the code
 | Claim | Found |
@@ -48,9 +48,9 @@ The old program put no copy back: kept 0, dropped 0. **Added 9:** capture 6 (`re
 
 ## Owed by others
 - **The composition root:** register `captureRebuild`, and arm the alarm once a restoration is completed, since neither the rebuild nor `slice/restore` does.
-- **`slice/restore`:** its `whole.cases.ts` still leaves out the packages of intake; capture can now be among them.
+- **`slice/restore`:** met in part at landing. Its `whole.cases.ts` now has capture and fetch started; file safety started, sources and acquisition are still left out of it.
 - **Files still in parts when a copy is taken** aren't listed for an export by capture, so they are taken as `absent_at_source`, which the copy says. In the new copy they read as not sound until brought in again. *Recommend* that a copy meant to be put back is taken once nothing is still being made whole.
-- **`OWED.md`:** item 2 of its first list, and the rows for capture's rebuild, are met by this.
+- **`OWED.md`:** item 2 of its first list, and the row for capture's rebuild, were met by this and are taken out.
 - **`s-content`, `s-looks-search`:** nothing.
 
 ## Questions
@@ -76,3 +76,22 @@ After the blind verification (`s-capture-rebuild-verify.md`): five findings, fiv
 - What only a lost stylesheet named is not planned. Its files stay held and listed, but a link of the page to one of them reads as a link to an address and not to a part held.
 
 **Questions for Bob:** none.
+
+## Landing
+23 December 2026. `main` had not moved, so nothing was merged in.
+
+- **Made for another package:** `slice/restore`'s `whole.cases.ts` now holds a page somebody handed over, brought in through capture's own ops, and puts it back by the real ops of export and restore. `restoreUnready` names no table of capture's or fetch's. After one firing of the clock, its companion, digests and link read as before. What differs is as designed: its files are given again under the next number, and a timestamp service is asked again. That case was run and passes; the package's other cases were not run.
+- **Fixed:** one assertion in file safety's `rebuilt.cases.ts` did not type-check. It checks the same thing, in other words. All 102 type-check tasks pass.
+- **Notices.** Each of the 30 above was read. Those under "Notices taken" are closed with the pull request; none needs work. `slice/restore`'s three (`n8s9vjb3q`, `nz08c48ym`, `n1j60hgjs`) stay open: this unit changed its tests alone.
+- **Questions for Bob:** none raised. The report lists none, and the decisions above are technical.
+
+## What still stands before a copy can be put back
+**Every package with code now offers its rebuild.** The declared tables of every contract were listed by a script: eight declare a table made from others (`kernel/record`, `substrate/time`, `slice/guides`, `network`, `public-read` and `publication`, `intake/capture` and `intake/acquisition`), and each offers a rebuild; `slice/looks` and `slice/bias` offer one for what they need besides. A package that has only a contract today must offer its own when it is built.
+
+A team still can't put a copy back, because:
+1. **There is no composition root.** Nothing starts the packages together in a Civicsmith a team can install, registers the rebuilds, or refuses other calls while a restoration is under way. It must also arm the clock once the restoration is completed. Until the clock fires, no file is scanned and nothing derived is made.
+2. **There is no installer or screens** for the new and empty Civicsmith the copy goes into.
+3. **Not shown together:** file safety, sources and acquisition through the real ops of export and restore. Each was shown only by the store's own calls, or not at all in the case of sources, of which nothing leaves.
+
+## For harvest map §6
+**A copy of a team's documents is made usable again by capture itself, and tells what it can't carry** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-capture-rebuild-port.md`). (a) *Every file is given to file safety again and scanned in the new copy.* One whose verdict travelled is in use before that scan, on the verdict it has. *Read by the session:* a verdict is of a digest, and the bytes go back under the same digest, so `81qzj2` is met. *Tradeoff:* holding everything until a new scan would be safer, and would close a large team's whole record for as long as the scans take. (b) *Where bytes were removed on one of the three grounds everyone is told of, and another document still holds them, the ground, the day and that holder travel, for administrators only.* *Tradeoff:* an administrator could guess which removal it was. (c) *A confidential removal does not travel at all.* *Tradeoff:* nobody in the new copy is reminded that another document holds those bytes; a copy that carried it would tell of the confidence. (d) *A page whose parts were still coming is asked for no more, and says which it lacks,* since requests never travel. (e) *The last number of each numbered table travels, for administrators only,* so none is given twice. *Tradeoff:* an export tells them how many requests and attempts there were.
