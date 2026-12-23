@@ -109,7 +109,7 @@ None found. The nearest are 27, which the requirements he approved had (K102; th
 - `slice/projects`: `causesOn` for its stance; `adoptedInto` beside its gaps; `noteToShare`, with the warning of `11mkkm`; the objective, condition, progress and gaps.
 - `slice/action`: a pursuit source for requests. `slice/case-preparation`: `causesOn`. `slice/determinations`: the feed.
 - Whoever keeps the holds: `understandingExpungedUnderHold`. Whoever orders a member's list: `servesMine`.
-- The root: `isHypothesis` to the six; `workServes` to acquisition, bias, operations, following, inquiry and steps; this package in `CaptureStart.forgetters`; `HYPOTHESIS_WORK`, `UNDERSTANDING_ITEMS`, `bindQuestionOpener`.
+- The root: `isHypothesis` to the six; `workServes` to acquisition, bias, operations, following, inquiry and steps; this package **not** in `CaptureStart.forgetters`, since it reads `documentsGone` (`../port/s-contradiction-port.md`); `HYPOTHESIS_WORK`, `UNDERSTANDING_ITEMS`, `bindQuestionOpener`.
 - The screens: the matrix from `weighSideBySide`; beside "nothing moved", what `slice/inquiry` says of newer copies and readings.
 
 **What blocks the code:** the code of `slice/inquiry`, `contradiction`, `steps`, `import` and the intake below them. Aspirations, goals and notes wait on none of these but inquiry's `personsNamedIn`.
