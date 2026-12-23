@@ -2,7 +2,7 @@
 
 22 December 2026, for Bob; second version, the same day. Prices and terms were read that day unless marked *reported*, which means known only from a search summary. Ceramic and Exa were tried on 23 December; no other engine has been.
 
-**What you need to do:** answer the question on `e0k0v5` in the viewer, which now rests on the trial below.
+**Decided.** Bob chose Exa, through Cloudflare, on 23 December (harvest map §6 item 382). Nothing here needs you.
 
 ## The short answer
 
