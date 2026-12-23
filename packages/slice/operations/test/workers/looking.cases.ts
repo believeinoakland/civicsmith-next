@@ -4,17 +4,15 @@ import { heldDocument, observationsOf } from "@civicsmith/intake-capture";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   checkNow,
-  type Look,
   looksFor,
   newsAfter,
   plantRequest,
   resumeRequest,
   stopAct,
   takeVersion,
-  type Watch,
-  watchDocument,
   watches,
 } from "../../contract.ts";
+import { looks, watchOf } from "./acts.ts";
 import {
   type CallerName,
   DAY,
@@ -34,16 +32,6 @@ const MINUTES = `${SITE}/minutes.txt`;
 const FIRST = "The council met on 4 May.\n\nThe fee is 40 dollars.\n";
 const SECOND = "The council met on 4 May.\n\nThe fee is 55 dollars, and the parade is off.\n";
 
-export const watchOf = async (
-  w: World,
-  who: CallerName,
-  document: string,
-  project: string | null = null,
-): Promise<Watch> =>
-  (await w.done(who, watchDocument, { document, project, page: "as_served", archiveSave: "declined", until: null }))
-    .watch;
-export const looks = async (w: World, who: CallerName, act: string): Promise<readonly Look[]> =>
-  (await w.done(who, looksFor, { act, after: null, limit: 50 })).items;
 const news = (w: World) => newsAfter(w.operating, null, 100).news.map(({ news: what, document }) => [what, document]);
 const source = async (w: World, document: string) =>
   (await w.done("ann", heldDocument, { document })).source?.status ?? null;

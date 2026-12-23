@@ -1,0 +1,49 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": ["$TURBO_EXTENDS$", "!test/**/{judging,looking,matching,sweeping,watching}.{test,cases}.ts"]
+    },
+    "test:judging": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{closing,declared,enduring,explaining,expunging,looking,matching,operations,proposing,rebuilt,requesting,resting,schedule,shapes,standing,sweeping,telling,term,watching}.{test,cases}.ts"
+      ]
+    },
+    "test:sweeping": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{closing,declared,enduring,explaining,expunging,judging,looking,matching,operations,proposing,rebuilt,requesting,resting,schedule,shapes,standing,telling,term,watching}.{test,cases}.ts"
+      ]
+    },
+    "test:looking": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{closing,declared,enduring,explaining,expunging,judging,matching,operations,proposing,rebuilt,requesting,resting,schedule,shapes,standing,sweeping,telling,term,watching}.{test,cases}.ts"
+      ]
+    },
+    "test:matching": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{closing,declared,enduring,explaining,expunging,judging,looking,operations,proposing,rebuilt,requesting,resting,schedule,shapes,standing,sweeping,telling,term,watching}.{test,cases}.ts"
+      ]
+    },
+    "test:watching": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{closing,declared,enduring,explaining,expunging,judging,looking,matching,operations,proposing,rebuilt,requesting,resting,schedule,shapes,standing,sweeping,telling,term}.{test,cases}.ts"
+      ]
+    }
+  }
+}

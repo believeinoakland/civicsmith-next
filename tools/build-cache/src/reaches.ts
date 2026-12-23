@@ -72,20 +72,39 @@ function packagesOf(root: string): Package[] {
 
 const TESTS = /\.(test|cases)\.ts$/;
 
+/** A text in quotes that ends as a code file's name does, with the sign before it that joins it to another. */
+const FILE_NAMES = /(\+\s*)?(?:"([^"\n]*\.ts)"|'([^'\n]*\.ts)'|`([^`]*\.ts)`)/g;
+
+// Whether the text makes a file's name out of values: it holds the end of one that is no whole name.
+const makesNames = (written: string): boolean =>
+  [...written.matchAll(FILE_NAMES)].some(([, joins, ...texts]) => {
+    const text = texts.find((each) => each !== undefined) ?? "";
+    return joins !== undefined || text.includes("${") || /^\.(?:(?:test|cases)\.)?ts$/.test(posix.basename(text));
+  });
+
 // What is wrong with what a package's parts count. A part may leave out the tests of the others and nothing else, so
 // that a mended test runs its own part alone. A test file is another's only if nothing this part runs could name it:
 // not its own test file nor the cases that names, and not what all of them share.
 function wrongParts(root: string, { folder, tasks, files, parts }: Package): string[] {
   const own = files.map((file) => file.slice(folder.length + 1));
+  const tests = own.filter((file) => TESTS.test(file));
   const text = (file: string): string => readFileSync(join(root, folder, file), "utf8").replace(/^\s*\/\/.*$/gm, "");
   const nameOf = (file: string): string => posix.basename(file).replace(TESTS, "");
   const shared = own.filter((file) => file.startsWith("test/") && CODE.test(file) && !TESTS.test(file));
-  const names = (from: string, file: string): boolean => {
+  const namedIn = (from: string): string[] => {
     const written = text(from);
-    if (written.includes(posix.basename(file))) return true;
-    // A path made with a value in it: the value is one of the words in quotes beside it.
-    if (/\b(readdir|glob)(Sync)?\(/.test(written)) return true;
-    return /\$\{[^}]*\}\.(test|cases)\.ts/.test(written) && new RegExp(`["'\`]${nameOf(file)}["'\`]`).test(written);
+    if (/\b(readdir|glob)(Sync)?\(/.test(written)) return tests;
+    const whole = tests.filter((file) => written.includes(posix.basename(file)));
+    if (!makesNames(written)) return whole;
+    // The values are words beside it, in quotes or not. Where none is a test's name they come from elsewhere: any may be.
+    const words = new Set(written.match(/[\w-]+/g));
+    const made = tests.filter((file) => file !== from && words.has(nameOf(file)));
+    return made.length === 0 ? tests : [...whole, ...made];
+  };
+  // Turborepo takes a pattern from the package's folder or from the root, and one for a folder as all that is in it.
+  const matches = (file: string, pattern: string): boolean => {
+    const place = pattern.startsWith(ROOT) ? pattern.slice(ROOT.length) : posix.join(folder, pattern);
+    return [place, posix.join(place, "**")].some((each) => matchesGlob(`${folder}/${file}`, each));
   };
   return ["test", ...parts.map((part) => `test:${part}`)].flatMap((name) => {
     const { inputs = [], dependsOn = [] } = tasks[name] ?? {};
@@ -93,19 +112,15 @@ function wrongParts(root: string, { folder, tasks, files, parts }: Package): str
     if (name !== "test" && !(inputs.includes("$TURBO_DEFAULT$") && dependsOn.includes("^code")))
       lines.push(`"${name}" counts too little: "^code" in its dependsOn and "$TURBO_DEFAULT$" in its inputs`);
     const left = inputs.flatMap((input) => (input.startsWith("!") ? [input.slice(1)] : []));
-    const out = own.filter((file) => left.some((pattern) => matchesGlob(file, pattern)));
+    const out = own.filter((file) => left.some((pattern) => matches(file, pattern)));
     const its = new Set(
       name === "test"
-        ? own.filter((file) => /\.test\.ts$/.test(file) && !parts.includes(nameOf(file)))
+        ? own.filter((file) => /\.test\.ts$/.test(file) && !parts.some((part) => file === `test/${part}.test.ts`))
         : [`test/${name.slice("test:".length)}.test.ts`],
     );
-    const more = [...its, ...shared].filter((file) => own.includes(file));
-    for (const file of more)
-      for (const other of own) if (TESTS.test(other) && !its.has(other) && names(file, other)) its.add(other);
+    for (const file of shared) for (const other of namedIn(file)) its.add(other);
     // What a case imports of another's file counts for it too.
-    for (const file of its)
-      for (const other of own)
-        if (own.includes(file) && TESTS.test(other) && !its.has(other) && names(file, other)) its.add(other);
+    for (const file of its) if (own.includes(file)) for (const other of namedIn(file)) its.add(other);
     for (const file of out)
       if (its.has(file) || !(TESTS.test(file) || /^(CLAUDE\.md|README\.md|biome\.json)$/.test(file)))
         lines.push(`"${name}" leaves out ${file}, on which it rests`);
@@ -227,10 +242,9 @@ export const withoutTests = (root: string): string[] =>
       : [name],
   );
 
-/** The tasks that run the parts of the packages of the checkout at `root`, by name. */
-export const partTasks = (root: string): string[] => [
-  ...new Set(packagesOf(root).flatMap(({ parts }) => parts.map((part) => `test:${part}`))),
-];
+/** The tasks that run the parts of the packages of the checkout at `root`, by the package's name. */
+export const partTasks = (root: string): Map<string, string[]> =>
+  new Map(packagesOf(root).map(({ manifest, parts }) => [manifest.name, parts.map((part) => `test:${part}`)]));
 
 /** What the packages of the checkout at `root` declare outside themselves, as patterns from the root. */
 export function declaredOutside(root: string): string[] {

@@ -50,7 +50,7 @@ Every form a shape allows (each word, each alternative, null, an empty list, eac
 
 ## What a case costs
 
-Measured on 23 December 2026: nearly all the time of the slow suites went to making the store's hundreds of tables again for each case, inside `kernel/store` and not here; that is mended there. To find what a slow case spends its time on, profile it before changing it: the cause is seldom in the case.
+Each case starts in an empty object, so a case that binds the store's packages first makes their hundreds of tables, inside `kernel/store`. To find what a slow case spends its time on, profile it before changing it: the cause is seldom in the case.
 
 The platform ends one storage operation at 30 seconds. A case that never yields to a timer is one operation, however many acts it does: `await` a `setTimeout` of 0 between them, as requests in production are apart.
 

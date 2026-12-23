@@ -1,0 +1,41 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": ["$TURBO_EXTENDS$", "!test/**/{filing,going-on,placing,sending}.{test,cases}.ts"]
+    },
+    "test:placing": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{declared,docket,expunging,filing,going-on,orders,owing,sending,shapes,starting,suggesting,told}.{test,cases}.ts"
+      ]
+    },
+    "test:filing": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{declared,docket,expunging,going-on,orders,owing,placing,sending,shapes,starting,suggesting,told}.{test,cases}.ts"
+      ]
+    },
+    "test:going-on": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{declared,docket,expunging,filing,orders,owing,placing,sending,shapes,starting,suggesting,told}.{test,cases}.ts"
+      ]
+    },
+    "test:sending": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{declared,docket,expunging,filing,going-on,orders,owing,placing,shapes,starting,suggesting,told}.{test,cases}.ts"
+      ]
+    }
+  }
+}

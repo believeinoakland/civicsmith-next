@@ -4,12 +4,12 @@ import { test } from "node:test";
 import type * as C from "../contract.ts";
 import { odf } from "./support/odf.ts";
 import { docx, NAMED, remark, run, times, within } from "./support/pieces.ts";
+import { manyWithin } from "./support/small-heap.ts";
 import { ods, REL, rels, sheet, xlsx } from "./support/zip.ts";
 
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-// One test for each format, each with a time limit of its own, there to end one that hangs: far past the minutes that the
-// longest takes on a machine doing other work.
+// One test for each format: each takes minutes.
 {
   const stated = (unread: readonly C.Unread[]): number =>
     unread.reduce((n, { code, count }) => n + (code === "picture-unread" ? (count ?? 1) : 0), 0);
@@ -89,11 +89,16 @@ import { ods, REL, rels, sheet, xlsx } from "./support/zip.ts";
     ["xlsx", xlsxBytes, PICS],
   ] as const) {
     const name = `the pictures of a document read by stretches are each stated, and each once: ${format}`;
-    test(name, { timeout: 900_000 }, async () => {
+    test(name, async () => {
       const { unread, kinds } = await within(bytes(), format);
       assert.equal(stated(unread), pictures, format);
       // A comment on deleted words is given once too, with their change.
       if (format === "odt") assert.equal(kinds.comment, 2 * COUNT + 1);
     });
   }
+
+  // canon:56px7a — No test depends on load, and load on a copy never causes an error
+  test("a reading that takes more of the processor's time than it is given is ended, and says so", async () => {
+    await assert.rejects(manyWithin(128, { bytes: docxBytes(), format: "docx" }, 1), /more than 1 seconds of the proc/);
+  });
 }

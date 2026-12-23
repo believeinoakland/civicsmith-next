@@ -19,8 +19,7 @@ import {
   watchedReader,
   watchReader,
 } from "../../contract.ts";
-import { looks, watchOf } from "./looking.cases.ts";
-import { plant } from "./requesting.cases.ts";
+import { list, looks, plant, watchOf } from "./acts.ts";
 import {
   DAY,
   DUES,
@@ -38,7 +37,6 @@ import {
   WEEK,
   world,
 } from "./support.ts";
-import { list } from "./watching.cases.ts";
 
 const MINUTES = `${SITE}/council/minutes.txt`;
 const TEXT = "The council met on 4 May.\n\nThe fee is 40 dollars.\n";

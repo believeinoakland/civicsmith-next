@@ -14,8 +14,7 @@ import {
   takeOverAct,
   watches,
 } from "../../contract.ts";
-import { looks, watchOf } from "./looking.cases.ts";
-import { plant } from "./requesting.cases.ts";
+import { looks, plant, watchOf } from "./acts.ts";
 import {
   bytesOf,
   type CallerName,

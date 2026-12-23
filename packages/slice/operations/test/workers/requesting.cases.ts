@@ -10,25 +10,18 @@ import {
   namedRequests,
   newsAfter,
   plantRequest,
-  type RequestFields,
   resumeRequest,
   STANDING_LIMITS,
   stopAct,
   takeVersion,
 } from "../../contract.ts";
-import { looks } from "./looking.cases.ts";
-import { type CallerName, DAY, HOUR, HUSH, id, page, request, SITE, TIPS, WEEK, type World, world } from "./support.ts";
+import { looks, plant } from "./acts.ts";
+import { DAY, HOUR, HUSH, id, page, request, SITE, TIPS, WEEK, type World, world } from "./support.ts";
 
 const BUDGET = `${SITE}/budget.txt`;
 const MIRROR = "https://mirror.example.net/budget.txt";
 const TEXT = "The budget of 2027 is 40 million dollars.\n";
 
-export const plant = (
-  w: World,
-  who: CallerName,
-  fields: Partial<RequestFields> = {},
-  project: string | null = null,
-): Promise<NamedRequest> => w.done(who, plantRequest, { fields: request(fields), project });
 const now = async (w: World, name: string): Promise<NamedRequest> =>
   (await w.done("ann", namedRequests, page())).items.find((one) => one.request === name) ??
   assert.fail("the request is not listed");

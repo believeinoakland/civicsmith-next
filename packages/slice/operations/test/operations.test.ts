@@ -2,10 +2,7 @@
 import { workersSuite } from "@civicsmith/workers-test";
 
 for (const cases of [
-  "looking",
-  "watching",
   "requesting",
-  "sweeping",
   "standing",
   "proposing",
   "expunging",
@@ -13,9 +10,7 @@ for (const cases of [
   "resting",
   "telling",
   "enduring",
-  "judging",
   "explaining",
-  "matching",
   "rebuilt",
 ])
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));

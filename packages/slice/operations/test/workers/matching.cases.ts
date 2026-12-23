@@ -13,8 +13,8 @@ import {
   sweeps,
   takeOverAct,
 } from "../../contract.ts";
+import { draft } from "./acts.ts";
 import { DAY, HOUR, linksPage, page, SITE, sweep, type World, world } from "./support.ts";
-import { draft } from "./sweeping.cases.ts";
 
 const LIST = `${SITE}/council/list`;
 const at = (name: string) => `${SITE}/council/${name}`;

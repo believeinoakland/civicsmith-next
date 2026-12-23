@@ -125,7 +125,7 @@ class Stream implements Sha256Stream {
   }
 
   // Written for speed, since it reads every byte of every file held: the turns are written out and the state is read
-  // and written word by word, as a call for each turn and an array for each block took half its time.
+  // and written word by word, since a call for each turn and an array for each block cost as much again as the sums do.
   #compress(bytes: Uint8Array, offset: number): void {
     const w = this.#w;
     const h = this.#h;

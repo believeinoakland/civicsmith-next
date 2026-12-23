@@ -102,8 +102,10 @@ jobs:
             pnpm exec biome ci --no-errors-on-unmatched
           fi
       # The log above holds a line for each suite and the failures; every test's own line is in this file.
+      # The check says whether the tests passed, so a file that can't be sent doesn't fail it.
       - uses: actions/upload-artifact@v4
         if: always() && steps.changed.outputs.packages == 'true'
+        continue-on-error: true
         with:
           name: output
           path: .turbo/check-*.log

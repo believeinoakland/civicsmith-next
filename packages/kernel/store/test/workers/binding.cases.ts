@@ -225,6 +225,27 @@ export const Cases = casesObject({
   },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "the migrations that make an append-only table may write its first rows by the places of its declared columns": (
+    state,
+  ) => {
+    const made: Migration = { step: 1, statements: (t) => [sql`CREATE TABLE ${t} (id TEXT NOT NULL, body TEXT)`] };
+    const filled: Migration = { step: 2, statements: (t) => [sql`INSERT INTO ${t} VALUES ('a', 'said')`] };
+    const both: Migration = { step: 1, statements: (t) => [...made.statements(t), ...filled.statements(t)] };
+    const tables = Object.entries({ apart: [made, filled], at_once: [both] }).map(([name, migrations]) =>
+      value(declareTable({ ...entriesTable(), name, key: ["id"], migrations })),
+    );
+    const name = pkg("app-log");
+    const store = value(bindPackage(storeOver(state), { name, scope: "corpus", tables, idKinds: [], dependsOn: [] }));
+    for (const log of tables) {
+      value(transact(store, attribution(), (tx) => append(tx, log, { id: "b", body: "added" })));
+      assert.deepEqual(value(read(store, sql`SELECT id, body, write_order FROM ${log} ORDER BY write_order`)), [
+        { id: "a", body: "said", write_order: null },
+        { id: "b", body: "added", write_order: 1 },
+      ]);
+    }
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
   // canon:mxqax7 — No package issues SQL directly; storage is reached only through the store's handle
   "a migration changes only its own table, its indexes and its triggers": (state) => {
     const side = notesTable("side");

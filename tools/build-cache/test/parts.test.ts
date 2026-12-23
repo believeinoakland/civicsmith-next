@@ -94,6 +94,8 @@ test("each part is run and kept by itself: what is mended or changed runs its ow
   }
   change("test/two.test.ts");
   assert.deepEqual(run(root, "part", "x/top", "two"), { passed: true, ran: ["two"] });
+  change("contract.ts");
+  assert.deepEqual(run(root, "run", "@civicsmith/top#test"), { passed: true, ran: ["one", "top", "two"] });
 });
 
 test("a test file that no part names, or whose part lacks its script or its task, is run with the rest", (t) => {
@@ -111,6 +113,15 @@ test("a test file that no part names, or whose part lacks its script or its task
     assert.deepEqual(partsOf(folder), ["one"], two);
   }
   assert.deepEqual(run(root, "check", "x/top").ran, ["new", "one", "top", "two"]);
+});
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("a test file in a deeper folder that has a part's name is run with the rest, and no pass of it is kept", (t) => {
+  const root = inParts(t, { [`${TOP}/test/deep/one.test.ts`]: noting("deep") });
+  assert.deepEqual(run(root, "check", "x/top"), { passed: true, ran: ["deep", "one", "top", "two"] });
+  write(root, `${TOP}/test/deep/one.test.ts`, noting("deep", "process.exitCode = 1;"));
+  const { passed, ran } = run(root, "check", "x/top");
+  assert.deepEqual([passed, ran.includes("deep")], [false, true]);
 });
 
 test("a part whose test file is gone fails, and a package all of whose files are in parts passes", (t) => {
@@ -149,6 +160,40 @@ test("a part that leaves out what it may rest on is found, so its package is nev
     [
       "cases the rest names by a word",
       { [`${TOP}/test/top.test.ts`]: 'for (const n of ["one"]) new URL(`./workers/${n}.cases.ts`, import.meta.url);' },
+      /"test" leaves out test\/workers\/one\.cases\.ts/,
+    ],
+    [
+      "its own cases, by a pattern from the root",
+      one({ ...part("two"), inputs: [...others("two"), `!$TURBO_ROOT$/${TOP}/test/workers/one.cases.ts`] }),
+      /"test:one" leaves out test\/workers\/one\.cases\.ts/,
+    ],
+    [
+      "a folder",
+      one({ ...part("two"), inputs: [...others("two"), "!./test/workers"] }),
+      /"test:one" leaves out test\/workers\/support\.ts/,
+    ],
+    [
+      "cases the rest names by a key that isn't in quotes",
+      {
+        [`${TOP}/test/top.test.ts`]:
+          "const c = { one: 3 };\nfor (const n in c) new URL(`./workers/${n}.cases.ts`, import.meta.url);",
+      },
+      /"test" leaves out test\/workers\/one\.cases\.ts/,
+    ],
+    [
+      "cases the rest names by a path joined with a sign",
+      {
+        [`${TOP}/test/top.test.ts`]:
+          'for (const n of ["one"]) new URL("./workers/" + n + ".cases.ts", import.meta.url);',
+      },
+      /"test" leaves out test\/workers\/one\.cases\.ts/,
+    ],
+    [
+      "cases the rest names by values from another file",
+      {
+        [`${TOP}/test/top.test.ts`]:
+          'import { NAMES } from "../contract.ts";\nfor (const n of NAMES) new URL(`./workers/${n}.cases.ts`, import.meta.url);',
+      },
       /"test" leaves out test\/workers\/one\.cases\.ts/,
     ],
     [

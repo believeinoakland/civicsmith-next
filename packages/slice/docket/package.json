@@ -7,7 +7,11 @@
   },
   "scripts": {
     "typecheck": "tsc -b test test/workers",
-    "test": "node ../../../tools/build-cache/src/suite.ts"
+    "test": "node ../../../tools/build-cache/src/suite.ts",
+    "test:placing": "node ../../../tools/build-cache/src/suite.ts placing",
+    "test:filing": "node ../../../tools/build-cache/src/suite.ts filing",
+    "test:going-on": "node ../../../tools/build-cache/src/suite.ts going-on",
+    "test:sending": "node ../../../tools/build-cache/src/suite.ts sending"
   },
   "dependencies": {
     "@civicsmith/found-civil-time": "workspace:*",

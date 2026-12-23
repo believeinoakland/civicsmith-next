@@ -59,12 +59,12 @@ test("a run that was stopped, or whose summary leaves out a task it was to do, h
 });
 
 test("of a failed task only the failures are shown, or the log's end where it lists none", () => {
-  const listed = failuresOf(SUMMARY, (path) => `${path}\n✔ fine\n✖ failing tests:\n\n✖ it breaks\n`);
+  const listed = failuresOf(SUMMARY, (path) => `${path}\n✔ fine\n✖ failing tests:\n\n✖ it breaks\n`, "all.log");
   assert.equal(listed, "--- @civicsmith/d#test\n✖ failing tests:\n\n✖ it breaks\n\n");
   const long = Array.from({ length: 200 }, (_, n) => `line ${n}`).join("\n");
-  const end = failuresOf(SUMMARY, () => long).split("\n");
+  const end = failuresOf(SUMMARY, () => long, "all.log").split("\n");
   assert.equal(end[1], "line 50");
-  assert.equal(end.at(-3), "(50 more lines in d#test.log)");
+  assert.equal(end.at(-3), "(50 more lines in all.log)");
 });
 
 test("a suite that ends says one line, with its failures counted, and nothing else is said of it", () => {
@@ -78,9 +78,13 @@ test("a suite that ends says one line, with its failures counted, and nothing el
     "@civicsmith/a:test:one: ℹ duration_ms 17321.4",
     "@civicsmith/b:test: ℹ duration_ms 900",
     "@civicsmith/b:test: ✖ failing tests:",
+    "@civicsmith/c:test: ℹ tests 1",
+    "@civicsmith/c:test: ℹ fail 0",
+    "@civicsmith/c:test: ℹ cancelled 1",
+    "@civicsmith/c:test: ℹ duration_ms 104",
   ];
   assert.deepEqual(
     log.map(ended).filter((line) => line !== null),
-    ["passed: a test:one, 12 tests, 17 s", "FAILED (2): b test, 3 tests, 1 s"],
+    ["passed: a test:one, 12 tests, 17 s", "FAILED (2): b test, 3 tests, 1 s", "FAILED (1): c test, 1 tests, 0 s"],
   );
 });

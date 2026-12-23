@@ -106,12 +106,17 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
         : verb === "part"
           ? [`test:${rest[1]}`, `--filter=${nameIn(rest[0] ?? "")}`]
           : words.filter((word, at) => word !== "run" || at !== words.indexOf("run"));
-  // Whoever asks for the tests asks for every part of them.
-  const parts = asked.includes("test") ? partTasks(ROOT) : [];
+  // Whoever asks for the tests, of all packages or of one by its name, asks for every part of them.
+  const parts = asked.some((word) => /^(.+#)?test$/.test(word)) ? partTasks(ROOT) : new Map<string, string[]>();
+  const withParts = (word: string): string[] => {
+    if (word === "test") return [word, ...new Set([...parts.values()].flat())];
+    const [name = "", task] = word.split("#");
+    return task === "test" ? [word, ...(parts.get(name) ?? []).map((part) => `${name}#${part}`)] : [word];
+  };
   // One task for each processor: Turborepo's own ten at once, each running several files, slow a single step of a test
   // past the 30 seconds the platform allows one storage operation.
   const atOnce = asked.some((word) => word.startsWith("--concurrency")) ? [] : ["--concurrency=100%"];
-  const args = [...asked.flatMap((word) => (word === "test" ? [word, ...parts] : [word])), ...atOnce];
+  const args = [...asked.flatMap(withParts), ...atOnce];
   const own = environment(ROOT, process.env);
   if (args.some((arg) => /^(--dry|--graph|--help$|-h$)/.test(arg))) return bare(["run", ...args], own);
 
@@ -202,9 +207,10 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   for (const [name, lines] of reaches)
     notes.push(warned(`${name} is never kept, since it reads what it doesn't declare: ${lines.join("; ")}`));
   const totals = [...totalsOf(summary, ending), ...notes.map((line) => (line.startsWith("::") ? line : `  ${line}`))];
-  process.stdout.write(failuresOf(summary, (path) => readFileSync(join(ROOT, path), "utf8")));
+  const whole = inCi ? "the run's file `output`" : relative(process.cwd(), log) || log;
+  process.stdout.write(failuresOf(summary, (path) => readFileSync(join(ROOT, path), "utf8"), whole));
   console.log(totals.join("\n"));
-  console.log(`  the whole output: ${inCi ? "the run's file `output`" : relative(process.cwd(), log) || log}`);
+  console.log(`  the whole output: ${whole}`);
   if (inCi && relay.trouble() !== null) console.log(`::warning::The build cache failed: ${relay.trouble()}`);
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\`\`\`\n${totals.join("\n")}\n\`\`\`\n`);

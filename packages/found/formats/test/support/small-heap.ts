@@ -1,10 +1,13 @@
 // Reads a document to its end in a program of its own, whose heap is held to what the test allows, and answers what it
 // came to. A reading that holds too much ends the program. It is a program and no thread, since a heap named in
-// NODE_OPTIONS stands over a thread's own and not over one named as a program starts.
+// NODE_OPTIONS stands over a thread's own and not over one named as a program starts. A reading that hangs is ended by
+// the processor's time it has taken and not by the clock, which goes as fast for one that waits for other work to be done.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
+import { writeSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { deserialize, getHeapStatistics, serialize } from "node:v8";
+import { isMainThread, Worker, workerData } from "node:worker_threads";
 import * as C from "../../contract.ts";
 
 /** What came of reading every piece of a document's structure: how many items each list has, how many of the envelope's
@@ -28,9 +31,10 @@ export type Many = {
   readonly beside: Beside;
 };
 
-/** Reads all of `bytes` and all that is beside its text, in a heap of `megabytes`. */
-export const manyWithin = (megabytes: number, asked: Asked): Promise<Many | C.DocumentRefusal> =>
-  within(megabytes, { ...asked, many: true });
+/** Reads all of `bytes` and all that is beside its text, in a heap of `megabytes`, and in so many `seconds` of the
+ * processor's time. */
+export const manyWithin = (megabytes: number, asked: Asked, seconds?: number): Promise<Many | C.DocumentRefusal> =>
+  within(megabytes, { ...asked, many: true }, seconds);
 
 /** A document read: its units, their characters and the last line's row, and what was not read; or its refusal. */
 export type Came =
@@ -51,9 +55,12 @@ export const analysedWithin = (megabytes: number, asked: AskedOf): Promise<C.Cel
 
 const OWN = fileURLToPath(import.meta.url);
 
-const within = <T>(megabytes: number, asked: Asked | AskedOf): Promise<T> =>
+/** Some five times what the longest reading takes. */
+const PROCESSOR_SECONDS = 900;
+
+const within = <T>(megabytes: number, asked: Asked | AskedOf, seconds = PROCESSOR_SECONDS): Promise<T> =>
   new Promise((answer, fail) => {
-    const args = ["--no-warnings", `--max-old-space-size=${megabytes}`, OWN, String(megabytes)];
+    const args = ["--no-warnings", `--max-old-space-size=${megabytes}`, OWN, String(megabytes), String(seconds)];
     const reading = spawn(process.execPath, args, { stdio: ["pipe", "pipe", "pipe"] });
     const said: Buffer[] = [];
     let why = "";
@@ -187,7 +194,16 @@ async function analysed(asked: AskedOf): Promise<C.CellsRefusal | C.WorkbookRefu
   return r.ok ? null : r;
 }
 
-if (process.argv[1] === OWN) {
+if (!isMainThread) {
+  // Beside the reading, on a thread of its own, since a reading that hangs gives its own thread no turn.
+  setInterval(() => {
+    const { user, system } = process.cpuUsage();
+    if (user + system < workerData * 1e6) return;
+    writeSync(2, `it took more than ${workerData} seconds of the processor's time`);
+    process.kill(process.pid, "SIGKILL");
+  }, 100);
+} else if (process.argv[1] === OWN) {
+  new Worker(new URL(import.meta.url), { workerData: Number(process.argv[3]) }).unref();
   // What the heap may be beyond its old space is the young one's.
   const given = getHeapStatistics().heap_size_limit / 2 ** 20;
   const own = Number(process.argv[2]);

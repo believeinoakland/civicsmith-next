@@ -13,10 +13,8 @@ import {
   type SweepRun,
   sweepRuns,
 } from "../../contract.ts";
-import { looks, watchOf } from "./looking.cases.ts";
-import { plant } from "./requesting.cases.ts";
+import { draft, looks, plant, watchOf } from "./acts.ts";
 import { DAY, HOUR, linksPage, SITE, TIPS, type World, world } from "./support.ts";
-import { draft } from "./sweeping.cases.ts";
 
 const MINUTES = `${SITE}/minutes.txt`;
 const BUDGET = `${SITE}/budget.txt`;

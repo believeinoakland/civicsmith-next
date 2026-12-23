@@ -18,6 +18,7 @@ import type {
   Randomness,
   Scope,
   SourceUndeclared,
+  Statement,
   Store,
   StoreName,
   TableDuplicated,
@@ -40,7 +41,7 @@ import {
   StoreState,
   Unopened,
 } from "./state.ts";
-import { dropExposureViews, execute, MigratingToken, write } from "./statements.ts";
+import { dropExposureViews, execute, MigratingToken, StatementState, write } from "./statements.ts";
 import { TableDecl } from "./tables.ts";
 
 export function openStore(
@@ -148,18 +149,25 @@ function schemaOf(store: StoreState, after: number): ReadonlyMap<string, SchemaO
 
 // The schema's row after which a statement can change what is not its table's. One that creates only adds rows, each
 // numbered after the last, and one that adds a column to the table changes that table's row alone, so what stood before
-// is not read again: a start makes hundreds of tables, and reading all of them for each took most of its time. Any other
-// statement may change every object.
+// is not read again: a start makes hundreds of tables, and reading all of them for each costs more the more there are.
+// Any other statement may change every object.
 function changesAfter(store: StoreState, text: string, physical: string): number {
   const adds = new RegExp(`^\\s*(?:CREATE|ALTER\\s+TABLE\\s+${physical}\\s+ADD)\\s`, "i");
   if (!adds.test(text)) return 0;
   return Number(store.exec("SELECT max(rowid) AS last FROM sqlite_master")[0]?.last ?? 0);
 }
 
+// Whether migrations only make their table and give it columns. One that writes rows may give a row's values by the
+// columns' places, so the table must have none but its declared columns while it runs.
+const onlyShapes = (statements: readonly Statement[]): boolean =>
+  statements.every((statement) => {
+    const text = StatementState.of(statement).text.join(" ");
+    return /^\s*(?:CREATE|ALTER)\s/i.test(text) && !/\bwrite_order\b/i.test(text);
+  });
+
 // The statement that makes an append-only table, given its `write_order` column at once. Added to a table that stands,
 // a column makes the engine read its whole schema again, which grows with every table a start has made.
 function withWriteOrder(text: string, physical: string): string {
-  if (/\bwrite_order\b/i.test(text)) return text;
   const opening = new RegExp(`^\\s*CREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?${physical}\\s*\\(`, "i");
   return text.replace(opening, (found) => `${found}write_order INTEGER, `);
 }
@@ -218,13 +226,17 @@ export function migrateTable(
   const done = stepsRun(store, entry, scope, table.name);
   if (done > table.migrations.length) throw new MigrationRefused();
   if (done > 0 && done < to) dropExposureViews(store, physical);
-  for (const migration of table.migrations.slice(done, to)) {
-    const migrating = new MigratingToken(physical);
-    try {
-      for (const statement of migration.statements(migrating as unknown as MigratingTable)) {
+  const migrating = new MigratingToken(physical);
+  try {
+    const steps = table.migrations
+      .slice(done, to)
+      .map(({ step, statements }) => ({ step, statements: statements(migrating as unknown as MigratingTable) }));
+    const ordered = appendOnly && onlyShapes(steps.flatMap(({ statements }) => statements));
+    for (const { step, statements } of steps) {
+      for (const statement of statements) {
         const asked = write(statement, { store, owner: entry, scope, migrating }, "migrate");
         if (typeof asked === "string") throw new MigrationRefused();
-        const written = appendOnly ? { ...asked, text: withWriteOrder(asked.text, physical) } : asked;
+        const written = ordered ? { ...asked, text: withWriteOrder(asked.text, physical) } : asked;
         const unchanged = changesAfter(store, written.text, physical);
         const before = schemaOf(store, unchanged);
         const columns = appendOnly ? columnsOf(store, physical) : [];
@@ -234,16 +246,16 @@ export function migrateTable(
         if (!changedOnlyItsTable(store, before, schemaOf(store, unchanged), physical, views, shape))
           throw new MigrationRefused();
       }
-    } finally {
-      migrating.isOpen = false;
+      store.exec(
+        `INSERT INTO ${MIGRATIONS} (package, scope, table_name, step) VALUES (?, ?, ?, ?) ON CONFLICT (package, scope, table_name) DO UPDATE SET step = excluded.step`,
+        entry.name,
+        scope,
+        table.name,
+        step,
+      );
     }
-    store.exec(
-      `INSERT INTO ${MIGRATIONS} (package, scope, table_name, step) VALUES (?, ?, ?, ?) ON CONFLICT (package, scope, table_name) DO UPDATE SET step = excluded.step`,
-      entry.name,
-      scope,
-      table.name,
-      migration.step,
-    );
+  } finally {
+    migrating.isOpen = false;
   }
   if (appendOnly) {
     if (isVirtual(store, physical)) throw new MigrationRefused();
