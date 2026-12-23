@@ -57,7 +57,6 @@ None. Notices taken: none, since no package changed.
 - **Question `qmrg61ske`** (what "short" means for a contract, item 132, on `pg6v0z`) is still open with Bob, raised by build-checks. Its text describes `canon outline` as it was before this change (types printed, about half a contract's length). Item 420 answers most of it, close to its option A: a contract is read by lookup, so its length costs a builder little. I left it for you to put to him or close.
 - **Item 420's record** has Bob's words as my task gave them. I did not see the discussion session's own text, and the record says so: replace that part if you have it.
 - **Technical, a recommendation:** fold into `xh1y8s` that an item's comment stands on its own or names the rule it depends on. It is in the building skill alone now.
-- **Before landing,** merge `main` in once `claude/build-checks` is there. Its own handoff edit and this one touch the same line (`next free`), and `claude/ci-once` and `claude/tests-fast` touch `units.js`: three sentences changed here.
 - A new worktree needs `npm ci` in `tools/canon` before `outline` or `item`; without it they say so. The building skill says it too.
 
 ## Fixes
@@ -92,6 +91,8 @@ None. Notices taken: none, since no package changed.
 
 23 December 2026.
 
+- **After `claude/build-checks`** (pull request 325), on which this stands. Its own fixes to `canon outline` came meanwhile: that a first sentence ends at neither a colon nor an abbreviation is taken over, with its cases; its print of each item's type is replaced, since `canon item` gives the type, and so are its two tests of that print.
+- **Checked:** `main` merged in, the tree type-checks, and `tools/canon`'s 91 tests pass, run once since both sides had changed it.
 - **Decided:** what an item's comment must say stays in the building skill, and its fold into `xh1y8s` is left to the architecture role. The lists of `kernel/store` and `found/jurisdictions` exported without a type wait until those packages are next changed, as neither is wrong today.
 - **Questions for Bob:** none new. `qmrg61ske`, above, was already raised.
 - **Contract notices:** none met. No contract changed, and the lookup answers no open notice.
