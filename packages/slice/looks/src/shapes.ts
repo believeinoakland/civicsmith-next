@@ -35,6 +35,9 @@ export const saidWithin = (value: unknown, most: number): value is string =>
 export const isCode = (value: unknown): value is string =>
   typeof value === "string" && /^[a-z0-9_.:-]{1,100}$/.test(value);
 
+/** Whether a value has the shape of an engine's code: words of `[a-z0-9]` joined by underscores. */
+const isEngine = (value: unknown): value is ForeignCode => isCode(value) && /^[a-z0-9]+(_[a-z0-9]+)*$/.test(value);
+
 /** A value from outside as plain JSON, or `undefined` where it holds anything JSON cannot or nests too deep. */
 export function asJson(value: unknown, depth = 0): JsonValue | undefined {
   if (depth > DEPTH_MAX) return undefined;
@@ -118,7 +121,7 @@ function subjectRead(value: unknown): LookSubject | null {
 export function webSearchOf(value: unknown): WebSearchSubject | null {
   if (!isObject(value) || value.kind !== "web_search") return null;
   const { engine } = value;
-  return engine === null || isCode(engine) ? { kind: "web_search", engine: engine as ForeignCode | null } : null;
+  return engine === null || isEngine(engine) ? { kind: "web_search", engine } : null;
 }
 
 /** A subject as a row of the log holds it, and the words kept apart from it, `null` for a subject that has none. */

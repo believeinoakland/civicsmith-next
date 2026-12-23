@@ -92,7 +92,8 @@ import { startLooks as startLooksImpl } from "./src/start.ts";
  *  with no export, and nothing exported tells that one is held. Neither the last position of the feed of answered looks
  *  is exported, nor when looks was first started here until a row that is exported is written: starting looks leaves
  *  every table that is exported empty, so that a team's copy can be put back; nor what `wordsExpungedUnderHold` tells.
- *  Everything else is exported. No table holds the words a run searched with. */
+ *  Everything else is exported. No table holds the words a run searched with: the log refuses a look that gives them as
+ *  words (`run_words`), and whoever gives one promises that nothing else of it carries them (`WebSearchSubject`). */
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 // canon:j617gs — The record and the observation log are separate, with different lifetimes
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
@@ -178,7 +179,8 @@ export const startLooks: (
 
 /** What a look found of its subject. `present`: it is there. `partial`: part of it was got. `looked_absent`: the look
  *  was made and it is not there, at the look's level and for its subject alone. `looked_indeterminate`: the look was
- *  made and could not tell. A subject nobody looked at has no state: that is read (`MissingLook`), never recorded. */
+ *  tried and could not tell, one that our own pacing held back, or that met what kept it from being made, included. A
+ *  subject nobody tried to look at has no state: that is read (`MissingLook`), never recorded. */
 // canon:rrzspw — "Never looked" is never stored; it is read
 // canon:q6he54 — An absence is never generalized without an authority for the generalization
 export type LookState = "present" | "partial" | "looked_absent" | "looked_indeterminate";
@@ -257,11 +259,18 @@ export type LookSubject =
   AddressSubject | CaptureSubject | PassageSubject | ReferenceSubject | EntitySubject | DescribedSubject;
 
 /** The open web, as one search of a run's went over it: by which engine, by the code its owner has for it, or `null`
- *  where that is not known, as of an AI's own search whose provider does not say. The look that has it says when the
- *  search was made and how it came out: `partial` where it gave results, which the look does not name;
- *  `looked_absent` where it gave none; `looked_indeterminate`, with the condition, where it was refused or could not be
- *  made. It holds no words of the search, and neither does anything given with it. A member who wants a search on the
- *  record with its words states it as a lead and records a look on it (`recordLead`, `recordLeadLook`).
+ *  where that is not known, as of an AI's own search whose provider does not say. The code is lower-case words of
+ *  `[a-z0-9]` joined by underscores. The look that has it says when the search was made and how it came out: `partial`
+ *  where it gave results, which the look does not name; `looked_absent` where it gave none; `looked_indeterminate`,
+ *  and only then with a condition, which says why, where it was refused or, though the run tried it, could not be made,
+ *  as where its engine was not set up.
+ *
+ *  It holds no words of the search. The log takes no result, change, bound or detail with it. That the engine and the
+ *  condition are codes from closed lists, and never words of the search put as one, is the promise of whoever gives
+ *  the look, since the log cannot tell; so is it that a run's search is always given as this subject, and never as a
+ *  look at an address or another thing whose name carries the search's words, such as the address of an engine's page
+ *  of results. A member who wants a search on the record with its words states it as a lead and records a look on it
+ *  (`recordLead`, `recordLeadLook`).
  *
  *  Nothing says what two such searches were for, so no two are ever at one subject, those of one run by one engine
  *  included: each is a row of its own, is a revisit of none, and neither answers another look nor is answered by one;
@@ -458,7 +467,8 @@ export type LookRefused =
    *  not a positive number, an instant later than now; a condition's or a bound's code, or a detail's code, text or
    *  value's name, that is not 1 to 100 characters of `a-z`, `0-9`, `_`, `-`, `.` and `:` (a value's name may hold
    *  capitals); the condition is `nothing_named`, which only the log
-   *  sets; or a search of the open web is at another level than the internet's, or gives a result or a change. */
+   *  sets; or a search of the open web is at another level than the internet's, names its engine by what is no code of
+   *  an engine's (`WebSearchSubject`), or gives a result, a change, a bound or a detail. */
   | "look_malformed"
   /** The look names no authority, or one with a blank id. */
   // canon:7mz2pk — An absence with no authority behind it is not recordable
@@ -471,8 +481,9 @@ export type LookRefused =
    *  once pacing allows. */
   // canon:x2ecqv — A member's own search, view or read is not an observation
   | "run_not_theirs"
-  /** The look is under a run, and its subject is described in words: those a run looked for something in are never kept.
-   *  A search of the open web is given as `WebSearchSubject`. */
+  /** The look is under a run, and its subject is described in words, or is a reference and the look is at the internet's
+   *  level: the words a run looked for something in are never kept. A search of the open web is given as
+   *  `WebSearchSubject`. */
   // canon:arfq6z — What each level's looks record
   // canon:d7c9f2 — The observation log records where a search went, and is never a transcript
   | "run_words"
@@ -485,7 +496,8 @@ export type LookRefused =
   // canon:k02as2 — A shell's match never reads "unchanged"
   | "shell_misread"
   /** The condition says the look could not tell and the look claims that it could: `source_unreachable` or `no_reader`
-   *  on any state but indeterminate, or `text_undetermined` on present or absent. */
+   *  on any state but indeterminate, or `text_undetermined` on present or absent. Or the look is a search of the open
+   *  web, and has a condition on any state but indeterminate, or none on that one. */
   // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
   // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
   | "condition_misread"
@@ -499,7 +511,8 @@ export type LookRefused =
   | "absent_named";
 
 /** The look was recorded as a row: its id and the state recorded, which is `looked_indeterminate`, with the condition
- *  `nothing_named`, where the assistant gave it as present and named nothing. */
+ *  `nothing_named`, where the assistant gave it as present and named nothing. A search of the open web given so is
+ *  refused instead (`present_unnamed`). */
 // canon:xsbbax — A machine's look for a run is recorded under the run, and its "present" with nothing named is indeterminate
 export type LookLogged = { readonly logged: "row"; readonly look: LookId; readonly state: LookState };
 /** The look was a routine revisit: no row was written; the count of revisits and the last-seen instant moved. */
@@ -515,9 +528,9 @@ export type LookCounted = { readonly logged: "counted"; readonly lastSeen: Insta
  *  thing only while a document that was its home then is its home still: a revisit is then told of to everyone who sees
  *  the row it is counted on, and nobody is told, by a new row, that the bytes gained or lost a home they may not see.
  *  Someone who sees only a home gained since is not told of the revisit. A search of the open web always writes a row
- *  of its own (`WebSearchSubject`). A look never taken is not
- *  given. Whether what it names is held is not asked: a look naming a document the record does not hold is recorded and
- *  seen by no one. A look under a run is taken after the run was summed up too, since what a run asked for may be done
+ *  of its own (`WebSearchSubject`). A look that was never tried is not given; one tried that could not be made is, as
+ *  `looked_indeterminate`. Whether what it names is held is not asked: a look naming a document the record does not
+ *  hold is recorded and seen by no one. A look under a run is taken after the run was summed up too, since what a run asked for may be done
  *  after it ends. It works only when the caller's transaction is open in the corpus scope: passing any other is a
  *  defect and throws, as is passing the context of a call made for a member who is away, which only reads. */
 // canon:cxrek2 — One log, one shape for every level, and one place where a row is appended
@@ -1138,9 +1151,9 @@ export type FrontierPart = "looked" | "candidates" | "not_looked";
 
 /** A subject that was looked at. It is a `candidate` when its latest look did not find it present, or it could now be
  *  read better (`repair`). How it came to be looked at is its latest look's authority; `known` is each channel of the
- *  level that knows of it, in the channels' order, and how, empty when none does; a subject whose words are expunged is
- *  not asked about, and one whose address was cut back, or a run's search of the open web, is neither asked about nor
- *  ever a `candidate`: what is held of it names nothing to look at again. */
+ *  level that knows of it, in the channels' order, and how, empty when none does. Neither a channel nor the repair
+ *  reader is asked about a subject whose words are expunged. One whose address was cut back, or a run's search of the
+ *  open web, is neither asked about nor ever a `candidate`: what is held of it names nothing to look at again. */
 // canon:9bva5m — Frontier
 // canon:wcnrqy — The frontier is the list of the next repairs
 // canon:d8fea6 — A proposed area to explore is never indistinguishable from a member's lead

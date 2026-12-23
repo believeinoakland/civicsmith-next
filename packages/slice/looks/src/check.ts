@@ -146,6 +146,8 @@ export function checkLook(given: unknown, looker: Looker, nowMs: number): Outcom
   const result = optional(given.result, resultOf);
   const change = optional(given.change, (one) => (oneOf(CHANGES, one) ? one : null));
   const detail = optional(given.detail, detailOf);
+  // canon:arfq6z — What each level's looks record
+  const overtold = search !== null && [result, change, bound, detail].some((part) => part !== null);
   if (
     !at.ok ||
     msOf(at.value) > nowMs ||
@@ -158,7 +160,8 @@ export function checkLook(given: unknown, looker: Looker, nowMs: number): Outcom
     result === undefined ||
     change === undefined ||
     detail === undefined ||
-    (search !== null && (level.value !== "internet" || result !== null || change !== null))
+    overtold ||
+    (search !== null && level.value !== "internet")
   )
     return refuse("look_malformed");
   const authority = authorityOf(given.authority);
@@ -172,10 +175,15 @@ export function checkLook(given: unknown, looker: Looker, nowMs: number): Outcom
   if (run !== null && !machine && looker.class !== "scheduler") return refuse("run_not_theirs");
   // canon:arfq6z — What each level's looks record
   // canon:d7c9f2 — The observation log records where a search went, and is never a transcript
-  if (run !== null && subject.kind === "described") return refuse("run_words");
+  if (run !== null && (subject.kind === "described" || (subject.kind === "reference" && level.value === "internet")))
+    return refuse("run_words");
   const claimed = { state: given.state, governed: given.governed, condition, change, result };
   const refused = claimRefused(claimed, machine && search === null);
   if (refused !== null) return refuse(refused);
+  // A search that was refused is not one that found nothing, and one that could not tell says why.
+  // canon:arfq6z — What each level's looks record
+  if (search !== null && (condition !== null) !== (given.state === "looked_indeterminate"))
+    return refuse("condition_misread");
   const unnamed = given.state === "present" && result === null;
   return accept({
     ...claimed,

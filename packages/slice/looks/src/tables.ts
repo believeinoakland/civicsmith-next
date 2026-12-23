@@ -77,8 +77,8 @@ export const SEEN = table(
 );
 
 /** The words of a look's subject, by the look: those a described one was looked for in, or a reference's own; none once
- *  they are expunged, and never those a run searched with. `subject` is the subject as its row holds it, without them, so two looks are at one subject when
- *  both columns agree. */
+ *  they are expunged, and never those a run searched with (`run_words`). `subject` is the subject as its row holds it,
+ *  without them, so two looks are at one subject when both columns agree. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export const LOOK_WORDS = table(
   "look_words",

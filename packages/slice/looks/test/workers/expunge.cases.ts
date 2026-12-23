@@ -318,6 +318,26 @@ export const Cases = casesObject({
       assert.deepEqual(wordsExpungedUnderHold(w.looks, next, 10), { expunged: [], next });
     },
 
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "words expunged by naming something purged, whose answer says nothing, are told of once where a hold stands": async (
+    s,
+  ) => {
+    let stands = false;
+    const w = await sweeping(s, async () => stands);
+    const held = capture(w, "minutes");
+    const look = described(w, held);
+    await purgeDocument(w, held);
+    stands = true;
+    value(await wipe(w, { purged: held.document }, CONFIDENTIAL));
+    assert.deepEqual(wordsExpungedUnderHold(w.looks, null, 10).expunged, [], "the hold kept them");
+    for (const _again of [1, 2]) value(await wipe(w, { purged: held.document }));
+    assert.equal(wordsOf(w, look), null);
+    assert.deepEqual(
+      wordsExpungedUnderHold(w.looks, null, 10).expunged.map(({ position: _, ...told }) => told),
+      [{ ground: "unlawful_to_hold", by: "ann", at: instant(OPENED), hold: "in_place" }],
+    );
+  },
+
   // canon:arfq6z — What each level's looks record
   "a run's search of the open web keeps no words to expunge": async (s) => {
     const w = await world(s);

@@ -267,14 +267,32 @@ export const Cases = casesObject({
         for (const who of ["run1", "scheduler"] as const)
           refusedWith(append(w, absent(w, { level, authority: RUN, subject }), who), "run_words", level);
       const held = capture(w, "minutes");
+      const reference = { kind: "reference", reference: "the towing contract", document: held.document } as const;
+      for (const who of ["run1", "scheduler"] as const)
+        refusedWith(
+          append(w, absent(w, { level: "internet", authority: RUN, subject: reference }), who),
+          "run_words",
+          "a reference",
+        );
+      value(append(w, absent(w, { level: "meaning", authority: RUN, subject: reference }), "run1"));
       const result = { kind: "capture", capture: held.capture } as const;
       const table: readonly [string, Partial<LookGiven>, LookRefused][] = [
         ["another level", { level: "documents" }, "look_malformed"],
         ["a result", { state: "partial", result }, "look_malformed"],
         ["a change", { state: "partial", change: "first" }, "look_malformed"],
         ["an engine in words", { subject: { kind: "web_search", engine: code("the towing one") } }, "look_malformed"],
+        [
+          "an engine in words joined by dots",
+          { subject: { kind: "web_search", engine: code("a.b") } },
+          "look_malformed",
+        ],
+        ["a bound", { bound: { bound: code("results"), limit: 10 } }, "look_malformed"],
+        ["a detail", { detail: { code: code("searched"), values: {} } }, "look_malformed"],
         ["no engine said", { subject: { kind: "web_search" } as LookGiven["subject"] }, "look_malformed"],
         ["present", { state: "present" }, "present_unnamed"],
+        ["refused, as nothing found", { condition: code("search_refused") }, "condition_misread"],
+        ["refused, as found", { state: "partial", condition: code("search_refused") }, "condition_misread"],
+        ["failed, without why", { state: "looked_indeterminate" }, "condition_misread"],
       ];
       for (const [label, given, refused] of table) refusedWith(append(w, searched(w, given), "run1"), refused, label);
       refusedWith(append(w, searched(w, { authority: { kind: "step", act: id("STP-1") } }), "ann"), "run_owed");

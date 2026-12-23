@@ -54,3 +54,25 @@ The package's tests ran once: 121 of 123 passed. The one case that failed, with 
 - **The composition root:** register `wordsExpungedUnderHold` with `slice/action`.
 - **`edge/words`:** `run_words`, and a search's three outcomes.
 - **`OWED.md`:** its point 3 and both rows of `slice/looks` are met.
+
+## Fixes
+
+From the blind verifier's nine findings (`s-looks-search-verify.md`): 8 fixed, 1 rejected as no fault of this package.
+
+- **V1, fixed.** A search has a condition exactly when it is `looked_indeterminate`; else `condition_misread`. Three rows added to the case of what is refused.
+- **V2, fixed.** The repair reader is asked of no search and of no address cut back, and its answers are put back beside the subjects it was asked of. The sentence it broke also says that a subject whose words are expunged is not asked about, and the reader was asked of those too: it no longer is. The cases of the frontier, of a cut address and of expunged words now look at what the reader is given.
+- **V3, fixed.** A bound or a detail given with a search is refused, and its engine is held to the form of `EngineId` (`look_malformed`). A form cannot tell a code from words put as one (`towing_contract`), so the contract states the rest, for the engine and the condition, as the promise of whoever gives the look.
+- **V4, fixed.** A reference under a run at the internet's level is refused (`run_words`); at the other levels it is a mention that a document's reading holds, and is taken. An address cannot be judged here: the contract states, as the giver's promise, that a run's search is never given as a look at an address that carries its words.
+- **V5, fixed.** The two agree now: a look that was tried and could not be made is recorded as `looked_indeterminate`, as one held back by pacing always was; one never tried is not given. `y120j7` turns on "not attempted", so a search whose engine was not set up has its look, as `slice/assistant` expects.
+- **V6, fixed.** A case added: words expunged by naming something purged are told of once under a hold, not when the confidential ground is refused, and not again.
+- **V7, rejected here.** The code is right, as the verifier says; `7senfn` and `y120j7` are the canon's to mend, by the fold asked for under "Questions". `appendLook` keeps its citation of `y120j7` until then: that a look not attempted writes no row still holds.
+- **V8, fixed.** `LookLogged` says that a search given as present is refused.
+- **V9, fixed.** D18's reason names what it still holds of: a described subject or a reference under another authority than a lead.
+
+**Contract changes.** No type changed. What is taken or promised did, for `LookRefused` (`look_malformed`, `run_words`, `condition_misread`), `WebSearchSubject`, `LookState`, `appendLook`, `FrontierLooked`, `LookLogged` and `LOOKS_PACKAGE`. Of the packages whose contracts use looks (`intake/acquisition`, `intake/capture`, `slice/assistant`, `slice/case-preparation`, `slice/following`, `slice/operations`, `slice/registers`, `slice/steps`), only `slice/assistant` gives searches; its contract already fits.
+
+**Tests.** The package's tests ran once: all passed but the new case for V6, whose setup purged a document while the hold it had set stood, which the store refuses. The case was corrected and its file run again, all passing.
+
+**Owed by `slice/assistant`, besides the above:** a condition with each search that was refused or not made, and only then; no bound or detail; never a look at an address that carries the words of a search the run made.
+
+**Possible questions for Bob:** none. The fold of `7senfn`, `arfq6z` and `y120j7` is the coordinator's to decide.
