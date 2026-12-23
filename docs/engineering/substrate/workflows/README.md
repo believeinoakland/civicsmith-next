@@ -22,3 +22,8 @@ To run one: put your scratchpad path, commit trailer and session link in a copy 
 - **`then` in `units.js` starts its chains once all of `chains` have merged,** and their first builders make their own worktrees; if any unit failed, none starts.
 - **A worker once sent requests under a browser's name after a site refused it** (V12 in `s-place-data-port.md`), so the prompt now forbids it.
 - Two sessions number §6 items: ask the discussion session for the number first.
+- **Pull requests land one at a time,** the one the most packages rest on first, and `main` stands still meanwhile. On 23 December several landed side by side: each merge put the others in conflict or behind, and each then went through `ci` again, for hours.
+- **Whoever lands never cancels a run,** which loses the tasks under way, and merges by the API as soon as `ci` has passed: auto-merge often doesn't fire.
+- **A test that depends on a random gap, the order of random ids or a clock is mended at its cause,** with the bad draw held fixed to show it. Running it again until it passes only hands it to the next unit.
+- **What a unit met, owes or is owed goes in a file of its own,** `../../slices/port/owed/<unit>.md`. `OWED.md` is the records worker's alone: while every unit edited it, every merge made a conflict.
+- **No unit's code merges past an open notice** on its packages or below (`canon notices --below`). Settle the notices first, the lowest tier first, or the unit waits at the door.

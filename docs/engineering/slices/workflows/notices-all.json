@@ -1,0 +1,82 @@
+{
+ "plan": "the port of Civicsmith; and Bob's order of 23 December 2026 (harvest map §6 item 421): once the process updates are in place, the open notices of every tier are settled, lowest tier first, before any new package is built.",
+ "scratch": "SCRATCHPAD",
+ "trailer": "TRAILER",
+ "session": "SESSION",
+ "chains": [
+  [
+   {
+    "name": "the open notices of the kernel, the foundations and the fleet",
+    "short": "notices-1",
+    "wt": "/home/user/wt/notices-1",
+    "branch": "claude/notices-1",
+    "dir": "packages/kernel/scheduler",
+    "npm": "@civicsmith/kernel-scheduler",
+    "docs": "docs/engineering/slices/port",
+    "old": "/home/user/neobobkrause/civicsmith-copy",
+    "mode": "changes to merged packages",
+    "workers": true,
+    "read": "docs/engineering/slices/contracts/RULES.md, docs/harvest/rulings/354.md, 421.md and 436.md, docs/engineering/slices/port/OWED.md, and .claude/skills/building/SKILL.md on taking update notices",
+    "task": "Bob ruled that a tier is stable before what rests on it is built (harvest map §6 items 200, 202, 281, 354 and 421), and that wasn't kept: open notices stand on packages that others are built on, and the gate `canon notices --below` now holds every unit until they are settled. Go through every open notice on kernel/*, found/* and fleet/* (`canon notices` lists the packages, lowest tier first; `canon notices <package>` gives each with its before and after), lowest tier first. Read each against the package's contract and code, never by its title and never in bulk, and either make the change it asks for, contract first, with a test that fails before; or close it as asking nothing, with the line that shows why. Many come from one change: read that change once, whole, and check each package against it. Group the changes by package, and run only the tests of packages whose code changed, once each. A notice that needs work too large for this unit, or that seems to move a ruling of Bob's, stays open and is listed with what it needs. Keep in the report a table with a row for each notice: its id, its package, changed, nothing or left, and the reason in a few words. Among them: `nzwv1dknx` (`Raw = any` in found/jurisdictions' src/checks.ts, which the lint refuses at the next change to that file). `nzx6vp71g` and `ng32r1xsp` ask for the new title of `vkn739` where it is cited. Also the audit's small lapses there: comments that carry old ids or item numbers (item 165).",
+    "notes": "Port #8 coordinates. Nothing else is to run beside this unit but what the handoff names under \"Running\" (docs/harvest/HANDOFF.md): change none of its files. Bob's open questions are in the canon viewer (`canon questions`): build what the contract says now, in one place easy to change, and do not raise them again. A change to a contract's words raises notices for all its users, so gather a package's changes in one pull request. No test is run unless code it covers changed. Anything that needs a new service, an account, a stored secret or money isn't done but listed. CLAUDE.md at the root and .claude/settings.json are only merged by Bob. NODE_OPTIONS=--max-old-space-size=8192 is set on this machine, which hides failures a small heap would show. Commit and push in parts. Do not close notices yourself: whoever lands the branch does.",
+    "probes": "a notice closed as asking nothing where the code or a contract's words are now wrong (open every such row that names behavior, a refusal, a limit, a right or a count, and a sample of the rest); a change made that no notice or entry asks for; a user of a changed contract item left out; a citation given a new title while the code still follows the old text; an assertion weakened to fit",
+    "title": "The open notices of the kernel, the foundations and the fleet are settled",
+    "land": "Say how many were read, how many asked for a change, and which are left and with whom. In place of reading each again, check that the blind check's findings on the table were answered. Close every notice of the rows changed and nothing with `notices-done <ids> --by <pr>`; those that ask nothing may be closed before the merge, so that the gate opens. Raise the contract notices for users of changed items, as the building skill says."
+   },
+   {
+    "name": "the open notices of the substrate and intake",
+    "short": "notices-2",
+    "wt": "/home/user/wt/notices-2",
+    "branch": "claude/notices-2",
+    "dir": "packages/substrate/law",
+    "npm": "@civicsmith/substrate-law",
+    "docs": "docs/engineering/slices/port",
+    "old": "/home/user/neobobkrause/civicsmith-copy",
+    "mode": "changes to merged packages",
+    "workers": true,
+    "read": "docs/engineering/slices/contracts/RULES.md, docs/harvest/rulings/354.md, 421.md and 436.md, docs/engineering/slices/port/OWED.md, and .claude/skills/building/SKILL.md on taking update notices",
+    "task": "Bob ruled that a tier is stable before what rests on it is built (harvest map §6 items 200, 202, 281, 354 and 421), and that wasn't kept: open notices stand on packages that others are built on, and the gate `canon notices --below` now holds every unit until they are settled. Go through every open notice on substrate/* and intake/* (`canon notices` lists the packages, lowest tier first; `canon notices <package>` gives each with its before and after), lowest tier first. Read each against the package's contract and code, never by its title and never in bulk, and either make the change it asks for, contract first, with a test that fails before; or close it as asking nothing, with the line that shows why. Many come from one change: read that change once, whole, and check each package against it. Group the changes by package, and run only the tests of packages whose code changed, once each. A notice that needs work too large for this unit, or that seems to move a ruling of Bob's, stays open and is listed with what it needs. Keep in the report a table with a row for each notice: its id, its package, changed, nothing or left, and the reason in a few words. Also comments there that carry old ids or item numbers (item 165).",
+    "notes": "Port #8 coordinates. Nothing else is to run beside this unit but what the handoff names under \"Running\" (docs/harvest/HANDOFF.md): change none of its files. Bob's open questions are in the canon viewer (`canon questions`): build what the contract says now, in one place easy to change, and do not raise them again. A change to a contract's words raises notices for all its users, so gather a package's changes in one pull request. No test is run unless code it covers changed. Anything that needs a new service, an account, a stored secret or money isn't done but listed. CLAUDE.md at the root and .claude/settings.json are only merged by Bob. NODE_OPTIONS=--max-old-space-size=8192 is set on this machine, which hides failures a small heap would show. Commit and push in parts. Do not close notices yourself: whoever lands the branch does.",
+    "probes": "a notice closed as asking nothing where the code or a contract's words are now wrong (open every such row that names behavior, a refusal, a limit, a right or a count, and a sample of the rest); a change made that no notice or entry asks for; a user of a changed contract item left out; a citation given a new title while the code still follows the old text; an assertion weakened to fit",
+    "title": "The open notices of the substrate and intake are settled",
+    "land": "Say how many were read, how many asked for a change, and which are left and with whom. In place of reading each again, check that the blind check's findings on the table were answered. Close every notice of the rows changed and nothing with `notices-done <ids> --by <pr>`; those that ask nothing may be closed before the merge, so that the gate opens. Raise the contract notices for users of changed items, as the building skill says."
+   },
+   {
+    "name": "the open notices of the slices and the tools beside them",
+    "short": "notices-3",
+    "wt": "/home/user/wt/notices-3",
+    "branch": "claude/notices-3",
+    "dir": "packages/slice/network",
+    "npm": "@civicsmith/slice-network",
+    "docs": "docs/engineering/slices/port",
+    "old": "/home/user/neobobkrause/civicsmith-copy",
+    "mode": "changes to merged packages",
+    "workers": true,
+    "read": "docs/engineering/slices/contracts/RULES.md, docs/harvest/rulings/354.md, 421.md and 436.md, docs/engineering/slices/port/OWED.md, and .claude/skills/building/SKILL.md on taking update notices",
+    "task": "Bob ruled that a tier is stable before what rests on it is built (harvest map §6 items 200, 202, 281, 354 and 421), and that wasn't kept: open notices stand on packages that others are built on, and the gate `canon notices --below` now holds every unit until they are settled. Go through every open notice on slice/* and tool/*, those with a contract alone among them (`canon notices` lists the packages, lowest tier first; `canon notices <package>` gives each with its before and after), lowest tier first. Read each against the package's contract and code, never by its title and never in bulk, and either make the change it asks for, contract first, with a test that fails before; or close it as asking nothing, with the line that shows why. Many come from one change: read that change once, whole, and check each package against it. Group the changes by package, and run only the tests of packages whose code changed, once each. A notice that needs work too large for this unit, or that seems to move a ruling of Bob's, stays open and is listed with what it needs. Keep in the report a table with a row for each notice: its id, its package, changed, nothing or left, and the reason in a few words. Among them: `nxfyrwjhc` (slice/following) and `nvrftwxxf` (slice/registers), casts the lint refuses at the next change to those files; type the parameter of `option` as `AnyOp`. Of slice/registers, `n35rjxwsv` and `nadktwnef` (found/jurisdictions' localityReader and AreaRead) looked met on 23 December: check, then close. For a package with no code, bring its contract and its notes into line, so that its builder starts from what holds.",
+    "notes": "Port #8 coordinates. Nothing else is to run beside this unit but what the handoff names under \"Running\" (docs/harvest/HANDOFF.md): change none of its files. Bob's open questions are in the canon viewer (`canon questions`): build what the contract says now, in one place easy to change, and do not raise them again. A change to a contract's words raises notices for all its users, so gather a package's changes in one pull request. No test is run unless code it covers changed. Anything that needs a new service, an account, a stored secret or money isn't done but listed. CLAUDE.md at the root and .claude/settings.json are only merged by Bob. NODE_OPTIONS=--max-old-space-size=8192 is set on this machine, which hides failures a small heap would show. Commit and push in parts. Do not close notices yourself: whoever lands the branch does.",
+    "probes": "a notice closed as asking nothing where the code or a contract's words are now wrong (open every such row that names behavior, a refusal, a limit, a right or a count, and a sample of the rest); a change made that no notice or entry asks for; a user of a changed contract item left out; a citation given a new title while the code still follows the old text; an assertion weakened to fit",
+    "title": "The open notices of the slices and the tools beside them are settled",
+    "land": "Say how many were read, how many asked for a change, and which are left and with whom. In place of reading each again, check that the blind check's findings on the table were answered. Close every notice of the rows changed and nothing with `notices-done <ids> --by <pr>`; those that ask nothing may be closed before the merge, so that the gate opens. Raise the contract notices for users of changed items, as the building skill says."
+   },
+   {
+    "name": "the open notices of the edges",
+    "short": "notices-4",
+    "wt": "/home/user/wt/notices-4",
+    "branch": "claude/notices-4",
+    "dir": "packages/edge/words",
+    "npm": "@civicsmith/edge-words",
+    "docs": "docs/engineering/slices/port",
+    "old": "/home/user/neobobkrause/civicsmith-copy",
+    "mode": "changes to merged packages",
+    "workers": true,
+    "read": "docs/engineering/slices/contracts/RULES.md, docs/harvest/rulings/354.md, 421.md and 436.md, docs/engineering/slices/port/OWED.md, and .claude/skills/building/SKILL.md on taking update notices",
+    "task": "Bob ruled that a tier is stable before what rests on it is built (harvest map §6 items 200, 202, 281, 354 and 421), and that wasn't kept: open notices stand on packages that others are built on, and the gate `canon notices --below` now holds every unit until they are settled. Go through every open notice on edge/words, app/plane, dist/*, ui/* and e2e/* (`canon notices` lists the packages, lowest tier first; `canon notices <package>` gives each with its before and after), lowest tier first. Read each against the package's contract and code, never by its title and never in bulk, and either make the change it asks for, contract first, with a test that fails before; or close it as asking nothing, with the line that shows why. Many come from one change: read that change once, whole, and check each package against it. Group the changes by package, and run only the tests of packages whose code changed, once each. A notice that needs work too large for this unit, or that seems to move a ruling of Bob's, stays open and is listed with what it needs. Keep in the report a table with a row for each notice: its id, its package, changed, nothing or left, and the reason in a few words. Most stand on edge/words, each telling of a contract item that changed: its type-check and `test/bound.test.ts` already refuse a missing code, so what is left to look at is whether the words still say what the item now does. Go by the changed contract, not by the notice.",
+    "notes": "Port #8 coordinates. Nothing else is to run beside this unit but what the handoff names under \"Running\" (docs/harvest/HANDOFF.md): change none of its files. Bob's open questions are in the canon viewer (`canon questions`): build what the contract says now, in one place easy to change, and do not raise them again. A change to a contract's words raises notices for all its users, so gather a package's changes in one pull request. No test is run unless code it covers changed. Anything that needs a new service, an account, a stored secret or money isn't done but listed. CLAUDE.md at the root and .claude/settings.json are only merged by Bob. NODE_OPTIONS=--max-old-space-size=8192 is set on this machine, which hides failures a small heap would show. Commit and push in parts. Do not close notices yourself: whoever lands the branch does.",
+    "probes": "a notice closed as asking nothing where the code or a contract's words are now wrong (open every such row that names behavior, a refusal, a limit, a right or a count, and a sample of the rest); a change made that no notice or entry asks for; a user of a changed contract item left out; a citation given a new title while the code still follows the old text; an assertion weakened to fit",
+    "title": "The open notices of the edges are settled",
+    "land": "Say how many were read, how many asked for a change, and which are left and with whom. In place of reading each again, check that the blind check's findings on the table were answered. Close every notice of the rows changed and nothing with `notices-done <ids> --by <pr>`; those that ask nothing may be closed before the merge, so that the gate opens. Raise the contract notices for users of changed items, as the building skill says."
+   }
+  ]
+ ]
+}

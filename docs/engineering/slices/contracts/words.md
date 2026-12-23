@@ -34,7 +34,7 @@ Written with the package, 23 December 2026. What it is and how a word is added: 
 
 **Settled**
 - A refusal of something held that the caller may not see reads as one of something that never was: "There is no such document that you can see" (`2bsz3c`).
-- A starter letter says that it needs competent review before filing until a lawyer has reviewed it (`mnvwe4`; `q5epdvcbv` is open on when the label goes, and the words are in one place, `filings.starter`).
+- A starter letter says that it needs competent review before filing until a lawyer has reviewed it (`mnvwe4`; `q5epdvcbv` settles when the label goes, and the words are in one place, `filings.starter`).
 - "Machine work", never "AI", labels what the assistant made (`wjc65w`). "AI" is said only of an AI a member chooses, connects, tests or keeps material from.
 
 **Decided by the session**
