@@ -379,7 +379,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         value:
           caller.actsFor === null
             ? { projects: caller.class === "stranger" ? [] : "all", skeleton: [], administers: false }
-            : (SIGHTS[String(caller.actsFor)] ?? { projects: [], skeleton: [], administers: false }),
+            : caller.run?.context.kind === "project"
+              ? { projects: [caller.run.context.item], skeleton: [], administers: false }
+              : (SIGHTS[String(caller.actsFor)] ?? { projects: [], skeleton: [], administers: false }),
       }),
     ),
   );

@@ -25,8 +25,11 @@ type Said =
 
 const keep = (tx: Transaction, shelf: Shelf, id: string, words: string) =>
   runIn(tx, sql`INSERT INTO ${SAID} (project, said, words) VALUES (${shelf.project}, ${id}, ${words})`);
+/** The columns that say who said it and how it came, and the member whose act it is. */
 const placed = (by: Said) =>
-  "member" in by ? { member: by.member, grant: null, recordedBy: null, item: null, at: null } : { member: null, ...by };
+  "member" in by
+    ? { actor: by.member, member: by.member, grant: null, recordedBy: null, item: null, at: null }
+    : { actor: by.recordedBy, member: null, ...by };
 const after = (row: Row | undefined): number => Number(row?.n ?? 0) + 1;
 
 function addComment(
@@ -38,7 +41,7 @@ function addComment(
   by: Said,
 ): C.CommentId {
   const id = `comment-${shelf.state.draw(16)}` as C.CommentId;
-  const { member, grant, recordedBy, item, at } = placed(by);
+  const { actor, member, grant, recordedBy, item, at } = placed(by);
   const now = shelf.state.instant();
   const [last] = runIn(tx, sql`SELECT max(n) AS n FROM ${COMMENT} WHERE project = ${shelf.project}`);
   runIn(
@@ -46,7 +49,7 @@ function addComment(
     sql`INSERT INTO ${COMMENT} (project, comment, draft, n, on_part, member, grant_id, recorded_by, at, joined, item) VALUES (${shelf.project}, ${id}, ${draft}, ${after(last)}, ${on}, ${member}, ${grant}, ${recordedBy}, ${at ?? now}, ${now}, ${item})`,
   );
   keep(tx, shelf, id, text);
-  touch(tx, shelf, draft, "comment", member ?? recordedBy ?? shelfless(), grant);
+  touch(tx, shelf, draft, "comment", actor, grant);
   return id;
 }
 
@@ -60,7 +63,7 @@ function addReading(
   by: Said,
 ): Instant {
   const id = `reading-${shelf.state.draw(16)}`;
-  const { member, grant, recordedBy, item, at } = placed(by);
+  const { actor, member, grant, recordedBy, item, at } = placed(by);
   const when = at ?? shelf.state.instant();
   const [last] = runIn(tx, sql`SELECT max(n) AS n FROM ${READING} WHERE project = ${shelf.project}`);
   runIn(
@@ -70,11 +73,8 @@ function addReading(
   keep(tx, shelf, id, words);
   // One that is of an earlier statement joins nothing, so it moves no date.
   // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
-  if (counts) touch(tx, shelf, draft, "acknowledgment", member ?? recordedBy ?? shelfless(), grant);
+  if (counts) touch(tx, shelf, draft, "acknowledgment", actor, grant);
   return when;
-}
-function shelfless(): never {
-  throw new TypeError("case-drafts: something was said by nobody");
 }
 
 // ---- members ----

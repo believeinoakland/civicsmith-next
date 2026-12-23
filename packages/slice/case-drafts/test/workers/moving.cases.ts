@@ -1,10 +1,24 @@
 // What a draft stands for: moved to another case, set aside, begun from a published one, and closed by the edition
 // published from it.
 import assert from "node:assert/strict";
+import { needs } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { type About, newCase, place, publish, seal } from "./editions.ts";
-import { DUES, id, LEAVES, leftOut, onFinding, SECOND, says, TIPS, value, type World, world } from "./support.ts";
+import {
+  type CallerName,
+  DUES,
+  id,
+  LEAVES,
+  leftOut,
+  onFinding,
+  SECOND,
+  says,
+  TIPS,
+  value,
+  type World,
+  world,
+} from "./support.ts";
 
 const PAPER = id("INFO-2026-aaaaaaaaaaaaaaaa");
 const about = async (w: World): Promise<About> => ({
@@ -331,6 +345,39 @@ export const Cases = casesObject({
     await w.done("ann", C.setDraftCase, { project: TIPS, draft, case: null, from: stands });
     await publish(w, it, of);
     assert.equal(publishing(draft, third), "draft_named_elsewhere");
+  },
+
+  // canon:d4my3b — What an act needs is published as the refusals its own checks find on the object as it stands
+  "what each act on a draft, a link or a thing sent needs is published for whoever asks": async (state, env) => {
+    const w = await world(state, env);
+    const draft = await w.start();
+    const link = await w.link(draft);
+    const item = await w.send(link, { is: "comment", on: null, text: "So." });
+    const of = async (who: CallerName, kind: string, on: string) => {
+      const answered = await needs(w.above, await w.as(who), { kind: kind as never, id: id(on) });
+      const mine = answered.filter(({ op }) => op.owner === C.CASE_DRAFTS_PACKAGE.name);
+      return Object.fromEntries(mine.map(({ op, refusals }) => [op.name, refusals.map((one) => String(one.code))]));
+    };
+    const free = { write_case_draft: [], grant_review: ["not_an_owner"], comment_on_case_draft: [] };
+    const some = (all: Record<string, readonly string[]>) =>
+      Object.fromEntries(Object.keys(free).map((name) => [name, all[name]]));
+    assert.deepEqual(some(await of("bo", "case_draft", draft)), free);
+    assert.ok(Object.values(await of("cy", "case_draft", draft)).every(([code]) => code === "draft_unknown"));
+    await w.done("ann", C.setDraftAside, { project: TIPS, draft });
+    w.here.idle.add("bo");
+    assert.deepEqual(some(await of("bo", "case_draft", draft)), {
+      write_case_draft: ["capability_missing", "draft_aside"],
+      grant_review: ["not_an_owner", "draft_aside"],
+      comment_on_case_draft: ["draft_aside"],
+    });
+    assert.deepEqual(await of("bo", "review_grant", link.grant), { revoke_review: ["not_an_owner"] });
+    assert.deepEqual(await of("ann", "review_grant", link.grant), { revoke_review: [] });
+    assert.deepEqual(await of("cy", "review_grant", link.grant), { revoke_review: ["grant_unknown"] });
+    assert.deepEqual(await of("bo", "inbox_item", item), { record_review_reading: ["capability_missing"] });
+    assert.deepEqual(await of("cy", "inbox_item", item), { record_review_reading: ["reading_unknown"] });
+    assert.deepEqual(await of("dee", "inbox_item", item), { record_review_reading: [] });
+    await w.discard(item);
+    assert.deepEqual(await of("dee", "inbox_item", item), { record_review_reading: ["reading_gone"] });
   },
 
   // canon:mgt8j7 — A second person's check of the statement is disclosed, never enforced

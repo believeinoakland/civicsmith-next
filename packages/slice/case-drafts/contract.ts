@@ -754,7 +754,8 @@ export const readDraft: Op<
 // ---- what is missing, and the evidence drawn into a copy ----
 
 /** What a publication would refuse the draft for, in the publication checks' own codes; or `not_factual`: the draft
- *  holds commentary or narrative, which this package judges, since a case document has no form for either. */
+ *  holds commentary or narrative, which this package judges, since a case document has no form for either. It judges
+ *  one of the checks' own too, `framing_carried`, since which sentences are framed is the draft's to say. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
 export type MissingCheck = DocumentCheck | RecordCheck | "not_factual";
@@ -1118,8 +1119,9 @@ export const grants: Op<
 /** A reader's link as it is presented: the project's id, the grant's and the secret. */
 // canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
 export type LinkPresented = { readonly project: string; readonly grant: string; readonly secret: string };
-/** The link opens nothing. A secret that never existed, one that ended, however it did, and a project or a grant that
- *  is not held answer the same, after the same work, and nothing else of the request is answered first. */
+/** The link opens nothing. A secret that never existed, one that ended, however it did, a project or a grant that is not
+ *  held, and one whose project is a counsel matter since, answer the same, after the same work, and nothing else of the
+ *  request is answered first. */
 // canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 export type LinkUnknown = "link_unknown";
@@ -1337,7 +1339,8 @@ export type ProposedSentence = Omit<DraftSentenceAsked, "cites"> & { readonly ci
  *  - `what_changed`: what changed in this edition and, as far as can be told, why; a description and no list of
  *    differences. It is refused of a draft that would be a first edition;
  *  - `flags`: sentences of the account, as it stood at `over`, that what they cite does not support, by place from
- *    zero, each with why. It proposes no words, and is closed for a sentence whose words or cites change.
+ *    zero, each with why. It proposes no words, and is closed for a sentence whose words or cites change; while any is
+ *    left, `over` and the places it is read with are those of the account as it now stands.
  *  A drafted sentence is a fact, an opinion or a question; never a reason, which is a member's, nor commentary,
  *  narrative or framing. */
 // canon:m115rj — The system may draft a case's account in more than one framing; the member writes the account, and it is published as theirs
@@ -1423,7 +1426,8 @@ export type DraftingUnknown = "drafting_unknown";
  *  proposed, edited, or in the member's own words in its place. The part is this member's from then on. Where the
  *  proposal was machine work, the part keeps that it began as a machine's draft and whether it was edited, save where
  *  they wrote their own; where a member wrote it, it has no mark. Words given in the proposal's place are of the same
- *  draft and the same part, or malformed, and are judged as `writeDraft` judges them; then the evidence is drawn again.
+ *  draft and the same part, or malformed, and are judged as `writeDraft` judges them; but words edited are the draft
+ *  proposed still, so each is stated as a proposal may state one. Then the evidence is drawn again.
  *  Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:m115rj — The system may draft a case's account in more than one framing; the member writes the account, and it is published as theirs
@@ -1708,8 +1712,8 @@ export type StatementAsked = {
  *    draft (`StatementReadings`), where that draft's current words are the statement's; else none. One of the statement
  *    at an earlier stamp, or before the draft was moved, has ended, and is neither listed nor counted anywhere here.
  *  - `leftOut`: how many were not listed, by why: the writer's own, the publisher's own, and those that cannot be
- *    bound, with any by a reader whose name was expunged. With no draft named, every acknowledgment that stands in the
- *    project's drafts of the same words is one of these, since words do not bind a reading to a case. With the writer
+ *    bound, with any by a reader whose name was expunged. With no draft named, or one that does not hold these words,
+ *    every acknowledgment that stands in the project's drafts of the same words is one of these, since words do not bind a reading to a case. With the writer
  *    undetermined, every member's is, and no reader's.
  *  - `draft`: who named the draft and when. */
 // canon:8rjp59 — Where no draft holds the published sentence, the publisher is named as its writer

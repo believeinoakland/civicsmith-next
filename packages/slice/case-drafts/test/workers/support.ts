@@ -144,9 +144,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     const made = await done("ann", C.grantReview, { project: TIPS, draft, recipient, lastDay });
     return { project: TIPS as string, grant: made.grant.grant as string, secret: made.secret as string };
   }
-  /** Has a reader send something, and answers its receipt. */
-  const send = async (through: C.LinkPresented, sent: C.ReadingSent, who: CallerName = "stranger") =>
-    (await done(who, C.sendReading, { ...through, sent })).receipt;
+  /** Has a reader send something, a second later, and answers its receipt. */
+  const send = async (through: C.LinkPresented, sent: C.ReadingSent, who: CallerName = "stranger") => {
+    clock.advance(SECOND);
+    return (await done(who, C.sendReading, { ...through, sent })).receipt;
+  };
   const record = (item: string, who: CallerName = "bo") => done(who, C.recordReading, { project: TIPS, item });
 
   /** Runs work in a transaction of the package above, in the first project's scope. */

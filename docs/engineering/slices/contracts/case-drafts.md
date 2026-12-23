@@ -41,7 +41,7 @@ Written 22 December 2026 (harvest map §6 items 36, 69, 141, 231, 243, 309-348; 
 28. **A copy whose evidence isn't drawn can't be saved as a file,** since the stamp states the project's bar. *Against:* draw it first.
 29. **A member may discard what a reader sent,** by name and with a reason, as with a knock. *Against:* a critical comment can be put away; whoever did it is shown.
 30. **A comment, once made, isn't changed or taken back.** What may not be held is expunged. *Against:* a slip stays.
-31. **Limits:** 500 sentences a part, 2,000 characters a sentence or a comment, 50 cites a sentence, 200 findings, 50 live links a draft, 100 open proposals a draft; from readers, 20 an hour from one sender and 100 in all. *Against:* arbitrary until measured. The last is a protective limit under K1881, to be reported to Bob as done. A reader over either bound is told only to try later, not which.
+31. **Limits:** 500 sentences a part, 2,000 characters a sentence or a comment, 50 cites a sentence, 200 findings, 50 live links a draft, 100 open proposals a draft; from readers, 20 an hour through one link and 100 on one draft. *Against:* arbitrary until measured. The last is a protective limit under K1881, to be reported to Bob as done. A reader over either bound is told only to try later, not which.
 32. **A reviewer whose comment was left out isn't told so.** The old code told them once; the canon says only that they may add it on the docket (`nw5e3w`). *Against:* they must look.
 33. **A member who has joined can't comment or acknowledge through a reader's link while signed in,** nor can whoever wrote the statement acknowledge it there. *Against:* one who opens the link signed out can't be told from the reader it was made for.
 34. **The file lists what is missing as an outside reader is told it,** even when an owner saves it (`t404bk`). *Against:* the owner's file says less than their screen.
@@ -69,9 +69,7 @@ None found. 17 and 26 are the nearest: both follow later words of his, and eithe
 **Blocks part of the implementation**
 - **`slice/case-preparation`** (its contract is written): fills `registerDraftComposer`. Until then a copy holds words alone. It says for each check who may be told, runs every check and not the first alone, and calls `draftFor`, `nameDraft` in the transaction that records the prepared case, and `statementFacts`. It keeps no exclusions of its own.
 
-- **`intake/sources`**, for one promise only: an `InboxKindSpec` counts by network source and once for the whole team. So one holder of a link who changes address can fill the bound and keep every other project's readers out for up to an hour. It should let the owner of a kind name what an item is counted by (`receiveItem` given the grant as the sender and the draft as the whole), after which the bounds here are 20 for each link and 100 for each draft. Until then `READING_BOUNDS` says what is true today, and an owner's remedy is to end the link.
-
-Nothing has to change before the code can start: the reader's door, writing, grants, comments and proposals rest on what is merged. `intake/sources` and `slice/inquiry` have contracts and no code on this branch, so tests need stand-ins for `bindInboxKind`, `receiveItem`, `itemRecorded` and `questionOf`.
+`intake/sources` counts by what the owner of a kind names now, so the bounds are 20 for each link and 100 for each draft.
 
 **Smaller**
 - **`slice/network`** (or `kernel/record`): a way for a package that keeps rows to say in which weeks a member worked on a project, so that drafting counts (`mdtadz`).
