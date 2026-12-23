@@ -7,6 +7,7 @@ import { dirname, join, posix } from "node:path";
 
 type Manifest = {
   readonly name: string;
+  readonly scripts?: { readonly test?: string };
   readonly dependencies?: Record<string, string>;
   readonly devDependencies?: Record<string, string>;
 };
@@ -120,3 +121,9 @@ export function undeclaredReaches(root: string): Map<string, string[]> {
   }
   return found;
 }
+
+/** The packages of the checkout at `root` whose own `test` script would run their tests past the cache. */
+export const pastTheCache = (root: string): string[] =>
+  packagesOf(root).flatMap(({ manifest: { name, scripts } }) =>
+    scripts?.test === undefined || scripts.test.includes("build-cache/src/suite.ts") ? [] : [name],
+  );

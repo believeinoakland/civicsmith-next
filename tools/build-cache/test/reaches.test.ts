@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { undeclaredReaches } from "../src/reaches.ts";
+import { pastTheCache, undeclaredReaches } from "../src/reaches.ts";
 import { checkout, write } from "./support.ts";
 
 const TEST = "packages/x/top/test/top.test.ts";
@@ -66,4 +66,12 @@ test("a test that starts a program of the machine must count the machine's progr
   assert.deepEqual([...undeclaredReaches(root).keys()], ["@civicsmith/top"]);
   write(root, "packages/x/top/turbo.json", declaring({ env: ["CHECK_HOST"] }));
   assert.equal(undeclaredReaches(root).size, 0);
+});
+
+test("a package whose own test script goes past the cache is named", (t) => {
+  const root = checkout(t);
+  assert.deepEqual(pastTheCache(root).sort(), ["@civicsmith/low", "@civicsmith/mid", "@civicsmith/top"]);
+  const script = { name: "@civicsmith/low", scripts: { test: "node ../../../tools/build-cache/src/suite.ts" } };
+  write(root, "packages/x/low/package.json", JSON.stringify(script));
+  assert.deepEqual(pastTheCache(root).sort(), ["@civicsmith/mid", "@civicsmith/top"]);
 });

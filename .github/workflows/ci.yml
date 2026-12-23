@@ -59,19 +59,6 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm test
-      # Temporary, for the first run: the cache as a stranger finds it.
-      - name: A stranger at the build cache
-        if: github.event_name == 'pull_request'
-        run: |
-          at=https://civicsmith-build-cache.believeinoakland.workers.dev/v8/artifacts
-          other=$(curl -sS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=another" | jq -r .value)
-          mine=$(curl -sS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=civicsmith-build-cache" | jq -r .value)
-          for hash in 3ae497187eebbe55 0123456789abcdef; do
-            echo "$hash none:    GET $(curl -sS "$at/$hash" -w ' %{http_code}')  PUT $(curl -sS -X PUT -d x "$at/$hash" -w ' %{http_code}')"
-            echo "$hash another: GET $(curl -sS -H "Authorization: Bearer $other" "$at/$hash" -w ' %{http_code}')  PUT $(curl -sS -X PUT -d x -H "Authorization: Bearer $other" "$at/$hash" -w ' %{http_code}')"
-            echo "$hash altered: GET $(curl -sS -H "Authorization: Bearer ${mine%?????}AAAAA" "$at/$hash" -w ' %{http_code}')"
-            echo "$hash mine:    GET $(curl -sS -o /dev/null -H "Authorization: Bearer $mine" "$at/$hash" -w '%{http_code}')"
-          done
       # The packages: only the tasks whose inputs the pull request changed, and those that rest on them, and of these
       # only what hasn't passed before, here or on a worker's machine (canon 6arkxn; tools/build-cache). Each pass is kept
       # as it is made, and a failure stops only what rests on it. Nothing runs again after a merge: what is on main

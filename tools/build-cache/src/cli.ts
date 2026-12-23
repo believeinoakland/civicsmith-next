@@ -9,7 +9,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { watchOf } from "./changes.ts";
 import { environment } from "./machine.ts";
-import { undeclaredReaches } from "./reaches.ts";
+import { pastTheCache, undeclaredReaches } from "./reaches.ts";
 import { startRelay } from "./relay.ts";
 import { failuresOf, type Summary, totalsOf } from "./report.ts";
 import { storeOf } from "./stores.ts";
@@ -122,6 +122,10 @@ async function main([verb, ...rest]: readonly string[]): Promise<number> {
       ]
     : ["no shared cache here: only this machine's own passes were used"];
   if (changed.length > 0) shared.push(`${changed.length} passes forgotten: the code changed while they ran`);
+  for (const name of pastTheCache(ROOT))
+    shared.push(
+      `${inCi ? "::warning::" : ""}${name}'s own test script goes past the cache: make it "node ../../../tools/build-cache/src/suite.ts"`,
+    );
   const expected = `v${readFileSync(join(ROOT, ".node-version"), "utf8").trim()}`;
   if (process.version !== expected)
     shared.push(
