@@ -40,7 +40,8 @@ const STATES = Object.keys(MOVES) as readonly QuestionState[];
 // canon:1zq178 — A retired object is not citable by any path
 export const RETIRED: readonly QuestionState[] = ["dismissed", "divided"];
 
-/** A type's machine: its word for `open`, and what an earlier vocabulary held that is read and never entered. */
+/** A type's machine: its word for `open`, and the states an earlier vocabulary held, which a question leaves and no move
+ *  enters. The record lets no move begin at a state it knows as a legacy one, so each is listed among the rest. */
 // canon:c9dcdt — State and its transitions are legal for the type
 // canon:97q32s — A member authors every transition that binds
 function typeOf(name: ObjectTypeName, open: string, legacy: Readonly<Record<string, readonly QuestionState[]>>) {
@@ -55,8 +56,8 @@ function typeOf(name: ObjectTypeName, open: string, legacy: Readonly<Record<stri
         version: 1,
         headings: [],
         machine: {
-          states: STATES.map(word),
-          legacyStates: Object.keys(legacy),
+          states: [...STATES.map(word), ...Object.keys(legacy)],
+          legacyStates: [],
           transitions: moves.flatMap(([from, to]) =>
             to.map((one) => ({ from, to: word(one), binds: !(from === "surfaced" && one === "deferred") })),
           ),

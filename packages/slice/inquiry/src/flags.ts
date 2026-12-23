@@ -40,16 +40,15 @@ export function flagOf(
   const events = eventsOf(state, ctx, id);
   if (events === null) return accept(null);
   const eyes = new Eyes(state, ctx);
-  const passed = new Map<string, number>();
+  // The cascades set off here for one case at one instant are told apart by their order, which both lists keep, counted
+  // from the newest: whatever was answered before this flag was set came first.
+  const nth = (event: CascadeEvent, at: Instant, place: number): number =>
+    events.slice(place + 1).filter((one) => one.at === at && one.event.source === event.source).length;
   return accept({
     stamp: stampOf(state, id, events),
-    events: events.map(({ at, event }) => {
+    events: events.map(({ at, event }, place) => {
       const { cause, source } = event;
-      // The cascades set off here for one case at one instant are told apart by their order, which both lists keep.
-      const key = `${source} ${at}`;
-      const nth = passed.get(key) ?? 0;
-      passed.set(key, nth + 1);
-      const edition = cause === "upstream_retraction" ? movedAt(state, source, at, nth) : null;
+      const edition = cause === "upstream_retraction" ? movedAt(state, source, at, nth(event, at, place)) : null;
       return {
         cause,
         source,
@@ -67,7 +66,7 @@ export function flagOf(
 function movedAt(state: InquiryState, source: string, at: Instant, nth: number): C.FlagEvent["edition"] {
   if (!source.startsWith("CASE-")) return null;
   const row = state.row(
-    sql`SELECT * FROM ${EDITION_MOVED} WHERE case_id = ${source} AND at = ${at} ORDER BY n LIMIT 1 OFFSET ${nth}`,
+    sql`SELECT * FROM ${EDITION_MOVED} WHERE case_id = ${source} AND at = ${at} ORDER BY n DESC LIMIT 1 OFFSET ${nth}`,
   );
   if (row === null) return null;
   const became = String(row.became) as NonNullable<C.FlagEvent["edition"]>["became"];
