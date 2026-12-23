@@ -1,10 +1,12 @@
 // Who has standing on a case's docket: whom an edition names, and those the team gave the subject's rights by an entry.
+import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { caseOf, editionOf, entriesOf, entryAt, subjectsIn } from "./cases.ts";
 import { DOCKET_PAGE_MAX } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import type { RunOf } from "./runs.ts";
 import type { DocketState } from "./state.ts";
+import { PLACED } from "./tables.ts";
 import { limitOf } from "./values.ts";
 
 export const subjectsRun: RunOf<typeof C.subjectsOf> = async (state, _ctx, args) => {
@@ -13,19 +15,25 @@ export const subjectsRun: RunOf<typeof C.subjectsOf> = async (state, _ctx, args)
   return accept({ subjects: subjectsIn(state, args.case, args.edition) });
 };
 
-/** The standing given on a case's docket, oldest first, leaving out what an order withholds. */
+/** The grant an entry ended, where an order withholds what the entry says; `null` for one that ended none. */
+const endedBy = (state: DocketState, of: string, entry: number): number | null => {
+  const row = state.row(sql`SELECT ends FROM ${PLACED} WHERE case_id = ${of} AND entry = ${entry}`);
+  return row === null || row.ends === null ? null : Number(row.ends);
+};
+
+/** The standing given on a case's docket, oldest first, leaving out what an order withholds. Standing ended by an entry
+ *  that an order withholds since is ended all the same. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export function standingGiven(state: DocketState, of: string): readonly C.StandingGiven[] {
   const given = new Map<number, C.StandingGiven>();
   for (const { entry: number, date, says } of entriesOf(state, of)) {
-    if (!("entry" in says)) continue;
-    const { body } = says.entry;
-    if (body.kind === "standing_granted")
+    const body = "entry" in says ? says.entry.body : null;
+    if (body?.kind === "standing_granted")
       given.set(number, { grant: number, holder: body.holder, reason: body.reason, from: date, ended: null });
-    if (body.kind !== "standing_withdrawn") continue;
-    const grant = given.get(body.grant);
+    const ends = body === null ? endedBy(state, of, number) : body.kind === "standing_withdrawn" ? body.grant : null;
+    const grant = ends === null ? undefined : given.get(ends);
     if (grant !== undefined && grant.ended === null)
-      given.set(body.grant, { ...grant, ended: { by: number, day: date } });
+      given.set(grant.grant, { ...grant, ended: { by: number, day: date } });
   }
   return [...given.values()];
 }

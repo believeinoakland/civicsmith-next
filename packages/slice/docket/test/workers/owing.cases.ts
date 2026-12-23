@@ -57,6 +57,7 @@ export const Cases = casesObject({
     assert.deepEqual(said, owed);
     await w.settle();
     assert.deepEqual(await conflicts(w, of), [{ ...owed, since }]);
+    assert.deepEqual(await w.told(), [["docket_owes", "contradiction_found"]]);
 
     const answers = { finding: finding.question, candidate };
     const elsewhere = { finding: other.question, candidate };
@@ -71,6 +72,29 @@ export const Cases = casesObject({
     assert.deepEqual(await conflicts(w, of), [{ ...owed, since }], "what it answered is owed again");
     await w.done("ann", sayOneIsWrong, { candidate, wrong: "b", reason: "The note is of another lease." });
     assert.deepEqual(await conflicts(w, of), []);
+  },
+
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  // canon:h8z6wy — A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
+  "a conflict found while an order withholds the edition is owed once a later order ends that": async (state, env) => {
+    const w = await world(state, env);
+    const { case: of, finding } = await published(w);
+    const document = await w.fetched("order", "It is ordered.\n");
+    const enter = async (order: C.OrderAsked["order"], says: string) => {
+      const asked = { place: "court_order", case: of, editions: 1, document, origin: null, carries: false } as const;
+      const signed = await w.signed({ ...asked, order, says, drafted: null, filing: null });
+      return (await w.done("bo", C.enterCourtOrder, signed)).entry;
+    };
+    w.clock.advance(DAY);
+    const sealed = await enter({ effect: "seal", parts: [{ part: "edition" }] }, "A judge ordered it withheld.");
+    const { candidate } = await conflicting(w, finding.question);
+    await w.settle();
+    assert.deepEqual(await conflicts(w, of), []);
+    await enter({ effect: "unseal", order: sealed, parts: null }, "The judge ended it.");
+    assert.deepEqual(
+      (await conflicts(w, of)).map((one) => one.owes === "contradiction" && one.candidate),
+      [candidate],
+    );
   },
 
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it

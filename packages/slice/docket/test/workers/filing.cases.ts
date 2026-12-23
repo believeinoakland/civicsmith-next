@@ -283,6 +283,11 @@ export const Cases = casesObject({
       ];
       assert.deepEqual(unseen, absent);
       assert.deepEqual(await w.done(who, C.filings, { case: null, stands: null, ...PAGE }), { items: [], next: null });
+      for (const after of [filing, "DFIL-2026-0a1b2c3d4e5f6a7b"])
+        assert.equal(
+          await w.refused(who, C.filings, { case: null, stands: null, after, limit: 5 }),
+          "position_malformed",
+        );
       const args = { filing, seen: read.seen, reason: REASON };
       assert.equal(await w.refused(who, C.takeBackFiling, args), "filing_unknown");
       assert.equal(await w.refused(who, C.markPressure, { filing, pressure: null, note: "x" }), "filing_unknown");

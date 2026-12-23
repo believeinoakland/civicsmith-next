@@ -1,7 +1,8 @@
 // Removing for good what may not be held: all a filing states and every reason given on it, the note of a mark of
-// pressure, or a suggestion; leaving what was done, on what ground, by whom and when.
+// pressure, a suggestion, or why a claim was set aside; leaving what was done, on what ground, by whom and when.
 import { type InboxId, type InboxItem, inboxItem } from "@civicsmith/intake-sources";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { arm } from "@civicsmith/kernel-scheduler";
 import {
   askHold,
   type ExpungeGround,
@@ -23,7 +24,18 @@ import { stop } from "./placing.ts";
 import type { RunOf } from "./runs.ts";
 import { actRefused, type DocketState, nextPosition, runIn, seesProject } from "./state.ts";
 import { openSuggestion } from "./suggestions.ts";
-import { ACT, DECIDED, FILING, NOTE, REASON, STATED, SUGGESTED, UNDER_HOLD, UNDER_WAY } from "./tables.ts";
+import {
+  ACT,
+  CLAIM_REASON,
+  DECIDED,
+  FILING,
+  NOTE,
+  REASON,
+  STATED,
+  SUGGESTED,
+  UNDER_HOLD,
+  UNDER_WAY,
+} from "./tables.ts";
 import { keyOf } from "./values.ts";
 
 type GroundRefused = GroundIncomplete | C.DemandKindUnlisted;
@@ -40,6 +52,9 @@ function groundRefused(state: DocketState, ground: ExpungeGround): GroundRefused
 type Going = { readonly table: TableDeclaration; readonly key: Row };
 type Named = { readonly place: C.ExpungedPlace; readonly filing: Filing | null; readonly going: readonly Going[] };
 
+const nameOf = (place: C.ExpungedPlace): string =>
+  place.at === "suggestion" ? place.suggestion : place.at === "claim" ? place.item : place.filing;
+
 /** What a place named holds, `null` where that is nothing or the call may not see it. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function namedAt(state: DocketState, ctx: CallContext, place: C.ExpungedPlace): Named | null {
@@ -48,6 +63,12 @@ function namedAt(state: DocketState, ctx: CallContext, place: C.ExpungedPlace): 
       openSuggestion(state, ctx, place.suggestion) !== null || decidedSeen(state, ctx, place.suggestion) !== null;
     const key = { suggestion: place.suggestion };
     return known ? { place, filing: null, going: [SUGGESTED, DECIDED].map((table) => ({ table, key })) } : null;
+  }
+  if (place.at === "claim") {
+    // Every member sees the docket's items, handled ones too.
+    const { item } = place;
+    const isHeld = state.row(sql`SELECT 1 AS held FROM ${CLAIM_REASON} WHERE item = ${item}`) !== null;
+    return isHeld ? { place, filing: null, going: [{ table: CLAIM_REASON, key: { item } }] } : null;
   }
   const filing = filingSeen(state, ctx, place.filing);
   if (filing === null) return null;
@@ -60,7 +81,13 @@ function namedAt(state: DocketState, ctx: CallContext, place: C.ExpungedPlace): 
       sql`SELECT r.act FROM ${REASON} r JOIN ${ACT} a ON a.act = r.act WHERE r.filing = ${filing.id} AND a.did <> 'expunged' ORDER BY r.act`,
     )
     .map(({ act }): Going => ({ table: REASON, key: { ...key, act: act ?? null } }));
-  const going = place.at === "pressure" ? holding(NOTE) : [...holding(STATED), ...reasons];
+  // One taken up from a suggestion says again what that held, which no read gives any more.
+  const suggested = state
+    .rows(
+      sql`SELECT s.suggestion FROM ${SUGGESTED} s JOIN ${DECIDED} d ON d.suggestion = s.suggestion WHERE d.filing = ${filing.id}`,
+    )
+    .map(({ suggestion }): Going => ({ table: SUGGESTED, key: { suggestion: suggestion ?? null } }));
+  const going = place.at === "pressure" ? holding(NOTE) : [...holding(STATED), ...reasons, ...suggested];
   return going.length === 0 ? null : { place, filing, going };
 }
 /** A suggestion a member decided on, whose words are held still, as the call may see it. */
@@ -124,11 +151,7 @@ export const expungeRun: RunOf<typeof C.expungeFromDocket> = async (state, ctx, 
     if (refused !== null) return refuse(refused);
     const found = args.places.map((place) => namedAt(state, ctx, place));
     const absent = args.places.filter((_, i) => found[i] === null);
-    if (absent.length > 0)
-      return refuseOf(
-        "nothing_there",
-        absent.map((place) => (place.at === "suggestion" ? place.suggestion : place.filing)),
-      );
+    if (absent.length > 0) return refuseOf("nothing_there", absent.map(nameOf));
     const ground = groundRefused(state, args.ground);
     if (ground !== null) return refuse(ground);
     const why = state.words(args.reason, "reason");
@@ -150,16 +173,18 @@ export const expungeRun: RunOf<typeof C.expungeFromDocket> = async (state, ctx, 
         if (filing !== null && place.at === "pressure")
           keepAct(state, tx, ctx, filing.id, { did: "expunged", reason: why });
         if (hold.stands === false) continue;
-        const [what, id] = place.at === "suggestion" ? ["suggestion", place.suggestion] : ["filing", place.filing];
+        const what = place.at === "pressure" ? "filing" : place.at;
         runIn(
           tx,
-          sql`INSERT INTO ${UNDER_HOLD} (position, what, named, ground, by_actor, at, hold) VALUES (${nextPosition(state, tx, UNDER_HOLD)}, ${what}, ${id}, ${args.ground.ground}, ${ctx.caller}, ${state.instant()}, ${hold.stands === null ? "unknown" : "in_place"})`,
+          sql`INSERT INTO ${UNDER_HOLD} (position, what, named, ground, by_actor, at, hold) VALUES (${nextPosition(state, tx, UNDER_HOLD)}, ${what}, ${nameOf(place)}, ${args.ground.ground}, ${ctx.caller}, ${state.instant()}, ${hold.stands === null ? "unknown" : "in_place"})`,
         );
       }
       return accept(named);
     }),
   );
   if (!done.ok) return done;
+  // What a placing it stopped had put of a file is dropped by the consumer.
+  await arm(state.given.scheduler);
   return accept({ stillInInbox: await inInbox(state, ctx, done.value) });
 };
 

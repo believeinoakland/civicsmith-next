@@ -83,6 +83,32 @@ export const Cases = casesObject({
     assert.deepEqual([await cited(w), await moved(w, of)], [[], []]);
   },
 
+  // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
+  // canon:h8z6wy — A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
+  "a newer copy that came while an order withheld the edition is told once a later order ends that": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { edition } = await quoting(w);
+    const document = await w.fetched("order", "It is ordered.\n");
+    const enter = async (order: C.OrderAsked["order"], says: string) => {
+      const asking = { place: "court_order", case: edition.case, editions: 1, document, origin: null } as const;
+      const asked = { ...asking, carries: false, order, says, drafted: null, filing: null } as const;
+      return (await w.done("bo", C.enterCourtOrder, await w.signed(asked))).entry;
+    };
+    const sealed = await enter({ effect: "seal", parts: [{ part: "edition" }] }, "A judge ordered it withheld.");
+    w.clock.advance(HOUR);
+    await w.fetched("minutes", "The page has moved.\n");
+    await w.pass(HOUR);
+    assert.deepEqual(await cited(w), []);
+    await enter({ effect: "unseal", order: sealed, parts: null }, "The judge ended it.");
+    assert.deepEqual(
+      (await cited(w)).map((one) => one.summary.code),
+      ["not_found"],
+    );
+  },
+
   // canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
   // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
   "a newer copy an owner may not see is left out, and one that can't be compared is told as undetermined": async (

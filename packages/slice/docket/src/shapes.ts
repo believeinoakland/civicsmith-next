@@ -157,6 +157,7 @@ export const signed = (what: Check) => ({ asked: what, text, signature: text });
 export const place = either(
   record({ at: word("filing", "pressure"), filing: text }),
   record({ at: word("suggestion"), suggestion: text }),
+  record({ at: word("claim"), item: text }),
 );
 export const ground = either(
   record({ ground: word("unlawful_to_hold", "confidential") }),

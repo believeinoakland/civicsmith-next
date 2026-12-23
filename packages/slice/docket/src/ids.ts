@@ -1,4 +1,4 @@
-// The kinds of id a filing and a placing have, drawn at random so that neither tells how many there are.
+// The kinds of id the docket gives, drawn at random so that none tells how many there are.
 import { declareIdKind, type IdKind, parseId } from "@civicsmith/kernel-grammar";
 import type { FilingId, PlacingId } from "../contract.ts";
 import { must } from "./outcome.ts";
@@ -9,6 +9,12 @@ export const FILING_ID: IdKind<"DFIL"> = must(declareIdKind("DFIL", "opaque", nu
 export const PLACING_ID: IdKind<"DPLC"> = must(
   declareIdKind("DPLC", "opaque", null, false),
   "the id kind of a placing",
+);
+/** What a To-do about something still held is known by. It says nothing of what was removed, nor how many others hold it. */
+// canon:m3nb22 — A count is a disclosure
+export const STILL_ID: IdKind<"DSTL"> = must(
+  declareIdKind("DSTL", "opaque", null, false),
+  "the id kind of something still held",
 );
 
 export const filingId = (value: unknown): FilingId | null => {

@@ -23,7 +23,7 @@ import { quotedBy, standsIn } from "./cited.ts";
 import * as D from "./declare.ts";
 import { copyCarried } from "./deleting.ts";
 import { heldNow } from "./documents.ts";
-import { type Filing, filingRead, isPlaceable, seesFiling, standsOf } from "./filing.ts";
+import { type Filing, filingRead, isPlaceable, seesFiling, seesPlacing, standsOf } from "./filing.ts";
 import { aboutRead, CLAIMED, UNCLAIMED } from "./inbox.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -258,14 +258,16 @@ function chosenItem(state: DocketState, one: Case, { id, kind, at, states }: Fil
   });
 }
 
-/** The placings that stopped and that nothing has placed since, to who signed each and the case's owners. */
+/** The placings that stopped and that nothing has placed since, to who signed each and the case's owners, where they see
+ *  what it was to list: of any other they could sign nothing. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 const stopped: Stage = async (state, ctx) =>
   state.rows(sql`SELECT * FROM ${UNDER_WAY} WHERE stopped_at IS NOT NULL ORDER BY n`).flatMap((row) => {
     const one = caseOf(state, String(row.case_id));
     const signer = String(row.by_actor) as Actor;
     if (one === null) return [];
     const isOwner = owns(state, ctx.caller, one.project);
-    if (signer !== ctx.caller && !isOwner) return [];
+    if ((signer !== ctx.caller && !isOwner) || !seesPlacing(state, ctx, row)) return [];
     const id = String(row.placing);
     const words = { code: "sign_again", values: { why: String(row.why), place: String(row.place) } } as const;
     // Whoever signed it may own the project no longer, and is then told of the entry and of no project.
@@ -346,7 +348,7 @@ const dayOf = (at: string): string => at.slice(0, 10);
 /** What a published edition or entry still carries of what was removed elsewhere, to the owners of its case. */
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 function publishedStill(state: DocketState, ctx: CallContext, still: StillHeld): readonly Made[] {
-  const { n, case: of, edition, entry, ground, at } = still;
+  const { item, case: of, edition, entry, ground, at } = still;
   const one = of === null ? null : caseOf(state, of);
   if (of === null || one === null || !owns(state, ctx.caller, one.project)) return [];
   const isLeft =
@@ -357,9 +359,9 @@ function publishedStill(state: DocketState, ctx: CallContext, still: StillHeld):
   const values = { on: dayOf(at), ...(edition === null ? { entry } : { edition }) };
   const words = { code: PUBLISHED_CODE[ground], values };
   return [
-    made<C.StillPublishedCode>([String(n).padStart(12, "0")], {
+    made<C.StillPublishedCode>([item], {
       kind: PUBLISHED,
-      key: `still-${n}`,
+      key: item,
       ...toOwners(state, one),
       summary: words,
       detail: words,
@@ -381,7 +383,7 @@ function holderTold(state: DocketState, ctx: CallContext, tell: HolderTold): Add
     .map((project: Id<string>) => ({ to: "owners", project }) as const);
   return first === undefined ? null : [first, ...rest];
 }
-function heldStill(state: DocketState, ctx: CallContext, { n, document, ground, at }: StillHeld): readonly Made[] {
+function heldStill(state: DocketState, ctx: CallContext, { item, document, ground, at }: StillHeld): readonly Made[] {
   const held = document === null || ground === "lawful_demand" ? null : heldNow(state, ctx, document);
   if (held === null || held.capture === null) return [];
   const holder = holdersOf(state.given.capturing, held.capture).find((one) => one.document === held.document);
@@ -391,9 +393,9 @@ function heldStill(state: DocketState, ctx: CallContext, { n, document, ground, 
   const code = ground === "court_order" ? "ordered_still_held" : "unlawful_still_held";
   const words = { code, values: { on: dayOf(at) } } as const;
   return [
-    made<C.StillHeldCode>([String(n).padStart(12, "0")], {
+    made<C.StillHeldCode>([item], {
       kind: HELD,
-      key: `held-${n}`,
+      key: item,
       subject: { ...ref, title: held.name === null || held.name.trim() === "" ? null : held.name },
       case: null,
       addressed,

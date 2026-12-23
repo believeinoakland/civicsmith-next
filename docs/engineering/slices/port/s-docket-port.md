@@ -22,7 +22,7 @@
 
 ## Tests
 
-**67 here:** 63 cases in workerd over the real packages, 3 on what is declared, 1 on the shapes a model is told; 2 more in `slice/publication`.
+**At first, 67 here:** 63 cases in workerd over the real packages, 3 on what is declared, 1 on the shapes a model is told; 2 more in `slice/publication`.
 
 *Old tests:* 94 in 11 files, triaged by title, none copied, since they call the old door. *Dropped (45):* `declared-ops`, `fixtures`, `formats`, `words`, `t47` (20); of `reads`, the public answers, feed, refusal tables and addresses (12); of `t45`, migrations, stamps, paging of marks and the unreadable table (8); of `lane`, `court` and `file`, what other packages now do (5). *Changed,* as the contract rules: a member files without joining the project; a counsel matter still files, and lists nothing more. *The other 49* are proved anew.
 
@@ -56,3 +56,38 @@ None raised. `qnjk2s07v` (Bob's, open, on `vkn739`): whether an address in a pub
 - **`slice/case-preparation`:** `registerLateDisclosures`; until then every answer says `other_disclosures` is untold. **`slice/action`:** `fileFor`, `docketMovedAfter`, `docketExpungedUnderHold`. **`slice/understanding`:** `docketMovedAfter`.
 - **The composition root:** the four fields above; `restingReader` and the name in `CaptureStart.resting`; `publishedLane` as `published`; `DOCKET_ITEMS`, `RESPONSE_WORK`, `DOCKET_READINGS`.
 - **`edge/words`:** `entry.copy_deletion`, the codes of the items, what a sender is told. **The screens:** the dialogs of `placeEntry`, `withdrawEditions`, `enterCourtOrder` and `deleteForCause`, and point 8.
+
+## Fixes
+
+23 December 2026, after the blind verifier's report (`s-docket-verify.md`). All 14 findings are real: **14 fixed, none rejected.**
+
+| Finding | | Why, and what was done |
+|---|---|---|
+| V1 | fixed | `stop` asks first whether the public docket took the entry, and leaves such a placing to be marked. Every stop goes through it |
+| V2 | fixed | The same signed text is looked for again where a call is refused, and just before it is kept. A call forgets a placing only where nobody has done it |
+| V3 | fixed | The item goes only to who sees the filing, as `placings` does (`seesPlacing`). *Against:* a signer who may no longer see the document isn't told; they could sign nothing |
+| V4 | fixed | `PLACED.ends` keeps which grant an entry ended. The sealed entry's number, kind and day are public already |
+| V5 | fixed | Conflicts are marked for the newest edition unless it is withdrawn or deleted, both for good. `docket-cited` had the same defect and is fixed too |
+| V6 | fixed | Each is known by an id drawn at random (kind `DSTL`), in its place on a page too |
+| V7 | fixed | `same` is a digest |
+| V8 | fixed | A position the call may not see, or of another case, is refused as one that names nothing. `openSuggestedResponses` had it too: fixed |
+| V9 | fixed | The words are in a table of their own, `claim_reason`, and `{ at: "claim", item }` expunges them. The claim stays set aside |
+| V10 | fixed | Expunging a filing takes the words of the suggestion it came from; how it was taken up is kept |
+| V11 | fixed | `stop` leaves the parts in `parts_left`, and `docket-placing` drops them, asking again until the bucket answers |
+| V12 | fixed | A digest of what was asked is kept and compared: another ask of the same text is `entry_differs`. Which files a deletion calls unlawful is left out of it, since it changes nothing of the text and only members are told |
+| V13 | fixed | A case limits the document and asks who may not see it, going on and stopped |
+| V14 | fixed | Each code named has a case, and so have a placing stopped with parts put, and two calls at once |
+
+**Contract changes,** all in `slice/docket`. No package's contract uses the items; `slice/action`, `case-preparation` and `understanding` import only `Docket`, `FilingId` and `PressureKind`.
+
+| Item | Change | Why |
+|---|---|---|
+| `ExpungedPlace` | `{ at: "claim", item }` new; its comment names the suggestion | V9, V10 |
+| `docketExpungedUnderHold` | `what` may be `{ claim }` | a hold is recorded on that expunging too |
+| `standingOf` | comment: standing ended by a withheld entry is ended | V4 |
+
+**Tests.** 78 here, 11 of them new cases.
+
+**Seen beside, not changed.** *A grant of standing whose own entry is sealed* is left out, as the contract says, so a later response of that holder's is refused as `no_standing` and can be filed only as somebody else's. `ta9082` gives the holder the subject's rights whatever is sealed. *Recommend:* leave it; the entry naming them would be refused as `words_under_order`. A technical reading, for the coordinator. *A large file made whole just before its entry is refused* stays in the published bucket, where no entry names it and nobody is served it: `slice/publication` offers nothing that removes a file never published, and would have to.
+
+**Questions for Bob:** none.

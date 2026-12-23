@@ -998,7 +998,7 @@ export type StandingGiven = {
   readonly ended: { readonly by: number; readonly day: EntryDay } | null;
 };
 /** Takes a case, a position (or `null`) and a limit, and answers the standing given on its docket, oldest first, save
- *  an entry a court order withholds. */
+ *  what an entry that a court order withholds gave; what one it withholds ended is ended. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export const standingOf: Op<
   { readonly case: string; readonly after: string | null; readonly limit: number },
@@ -1628,13 +1628,15 @@ export const DOCKET_ITEMS: readonly [
 
 // ---- removing what may not be held ----
 
-/** Something held here that may be expunged: all that a filing states and stated, and every reason given on it; the
- *  note of a mark of pressure; or a suggestion. */
+/** Something held here that may be expunged: all that a filing states and stated, every reason given on it, and the
+ *  suggestion it was taken up from; the note of a mark of pressure; a suggestion; or why a claim was set aside
+ *  (`setClaimAside`), by its inbox item. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungedPlace =
   | { readonly at: "filing"; readonly filing: string }
   | { readonly at: "pressure"; readonly filing: string }
-  | { readonly at: "suggestion"; readonly suggestion: string };
+  | { readonly at: "suggestion"; readonly suggestion: string }
+  | { readonly at: "claim"; readonly item: string };
 /** Nothing is held at a place named, or the call may not see it. */
 export type NothingThere = "nothing_there";
 /** No active profile lists a lawful demand of the kind named. */
@@ -1720,7 +1722,8 @@ export const docketExpungedUnderHold: (
     readonly what:
       | { readonly filing: FilingId }
       | { readonly suggestion: WorkProposalId }
-      | { readonly placing: PlacingId };
+      | { readonly placing: PlacingId }
+      | { readonly claim: InboxId };
     readonly ground: ExpungeGround["ground"];
     readonly by: Actor;
     readonly at: Instant;

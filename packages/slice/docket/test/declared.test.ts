@@ -13,8 +13,8 @@ const named = (exportClass: string) =>
 test("sessions travel for administrators alone, what is not placed yet never, and every other table is read", () => {
   assert.deepEqual(named("administrators_only"), ["session"]);
   // What is still being placed, and what no member has decided on, are nothing of the record's.
-  for (const table of ["under_way", "suggested"]) assert.ok(named("never").includes(table), table);
-  for (const table of ["filing", "stated", "act", "reason", "note", "placed", "decided"])
+  for (const table of ["under_way", "parts_left", "suggested"]) assert.ok(named("never").includes(table), table);
+  for (const table of ["filing", "stated", "act", "reason", "note", "claim_reason", "placed", "decided"])
     assert.ok(named("exported").includes(table), table);
   const travels = tables.filter(({ exportClass }) => exportClass !== "never").map(({ name }) => String(name));
   assert.deepEqual(Object.keys(contract.DOCKET_READINGS.tables).sort(), travels.sort());

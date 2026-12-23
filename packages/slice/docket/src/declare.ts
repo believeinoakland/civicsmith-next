@@ -20,7 +20,7 @@ import {
   parseSettingAside,
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
-import { FILING_ID, PLACING_ID } from "./ids.ts";
+import { FILING_ID, PLACING_ID, STILL_ID } from "./ids.ts";
 import { modelUse } from "./model-uses.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -42,7 +42,7 @@ export const DOCKET_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
   tables: TABLES,
-  idKinds: Object.freeze([FILING_ID, PLACING_ID]),
+  idKinds: Object.freeze([FILING_ID, PLACING_ID, STILL_ID]),
   dependsOn: Object.freeze(DEPENDENCIES.map((name) => must(parsePackageName(`@civicsmith/${name}`), name))),
 }) as PackageDeclaration<MeaningScope>;
 

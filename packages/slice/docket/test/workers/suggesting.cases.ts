@@ -146,8 +146,17 @@ export const Cases = casesObject({
         [secret],
       );
       // Suggested by anybody else, it is one of its own, so that nothing tells of the other.
+      const other = await suggest("dee", { from: { who: "other", name: "Lee" } });
       const plain = await suggest("dee");
       assert.notEqual(plain, secret);
+      const after = async (from: string) =>
+        (await w.done("dee", C.openSuggestedResponses, { request: null, after: from as never, limit: 9 })).map(
+          (one) => one.id,
+        );
+      assert.deepEqual(await after(other), [plain]);
+      await w.done("dee", C.setResponseAside, { proposal: other as never, reason: null });
+      const last = await suggest("hidden", { from: { who: "other", name: "Lee" } });
+      assert.deepEqual(await after(last), await after(`proposal-${"0".repeat(32)}`), "its id tells nothing");
       assert.deepEqual(
         (await open(w, "dee")).map((one) => [one.id, one.machine]),
         [[plain, false]],

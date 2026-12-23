@@ -59,6 +59,13 @@ export function newestStanding(state: DocketState, { id, newest }: Case): Publis
   if (edition === null || edition.standing.withdrawn) return null;
   return edition.document.shown === "deleted" || edition.document.shown === "withheld" ? null : edition;
 }
+/** A case's newest edition that stands or may again: neither withdrawn nor deleted, which are for good, though an order
+ *  withhold it, since a later one may end that. What is read once and not again is kept for it. */
+// canon:h8z6wy — A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
+export function newestToStand(state: DocketState, { id, newest }: Case): PublishedEdition | null {
+  const edition = editionOf(state, id, newest);
+  return edition === null || edition.standing.withdrawn || edition.document.shown === "deleted" ? null : edition;
+}
 /** The facts of an edition as it was signed, `null` for one deleted. Nothing of them is shown as they stand. */
 export function signedFacts(state: DocketState, ref: EditionRef): CaseDocument | null {
   const read = editionAsSigned(state.given.publication, ref);

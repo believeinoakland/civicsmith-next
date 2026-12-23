@@ -215,6 +215,11 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", C.fileToDocket, { states: other as never, rests }), "submission_standing");
     assert.deepEqual(await waiting(w), []);
 
+    // Each reason a claim is set aside for is taken.
+    const same = await send();
+    const before = { item: same, because: "sent_before", reason: REASON } as const;
+    assert.equal((await w.done("bo", C.setClaimAside, before)).item, same);
+
     // An owner may file it as anyone else's.
     const second = { item: await send({ handed: { text: "Another letter." } }), stated: WEIGHED };
     const { filing } = await w.done("bo", C.fileToDocket, { states: other as never, rests: second });

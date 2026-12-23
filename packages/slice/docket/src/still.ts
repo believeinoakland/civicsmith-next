@@ -6,7 +6,7 @@ import { type CaptureFeedPosition, documentsGone } from "@civicsmith/intake-capt
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
+import { allocateId, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   type EditionRef,
   editionsNaming,
@@ -20,6 +20,7 @@ import {
 import { signedFacts } from "./cases.ts";
 import { CONFLICTS, conflictsAfter, findingsOf, markedBy } from "./conflicts.ts";
 import { type Cause, copyCarried, documentsHolding } from "./deleting.ts";
+import { STILL_ID } from "./ids.ts";
 import { must } from "./outcome.ts";
 import { type DocketState, runIn, setReached } from "./state.ts";
 import { CONFLICT, FINDING, PLACED, STILL } from "./tables.ts";
@@ -39,9 +40,11 @@ function keepStill(tx: Transaction, target: Target, removal: string, ground: Gro
     "document" in target
       ? [null, null, null, target.document]
       : [target.case, "edition" in target ? target.edition : null, "entry" in target ? target.entry : null, null];
+  if (runIn(tx, sql`SELECT 1 AS held FROM ${STILL} WHERE still = ${key}`).length > 0) return;
+  const item = must(allocateId(tx, STILL_ID, Number(at.slice(0, 4)), null), "an id for something still held");
   runIn(
     tx,
-    sql`INSERT OR IGNORE INTO ${STILL} (still, case_id, edition, entry, document, cause, ground, at) VALUES (${key}, ${of}, ${edition}, ${entry}, ${document}, ${removal}, ${ground}, ${at})`,
+    sql`INSERT INTO ${STILL} (still, item, case_id, edition, entry, document, cause, ground, at) VALUES (${key}, ${item}, ${of}, ${edition}, ${entry}, ${document}, ${removal}, ${ground}, ${at})`,
   );
 }
 
@@ -177,7 +180,7 @@ export function questionsAnswered(state: DocketState): ReadonlyMap<string, reado
 
 /** What one removal left elsewhere, as it is kept. */
 export type StillHeld = {
-  readonly n: number;
+  readonly item: string;
   readonly case: string | null;
   readonly edition: number | null;
   readonly entry: number | null;
@@ -187,7 +190,7 @@ export type StillHeld = {
 };
 export const stillHeld = (state: DocketState): readonly StillHeld[] =>
   state.rows(sql`SELECT * FROM ${STILL} ORDER BY n`).map((row) => ({
-    n: Number(row.n),
+    item: String(row.item),
     case: textOrNull(row.case_id),
     edition: row.edition === null ? null : Number(row.edition),
     entry: row.entry === null ? null : Number(row.entry),

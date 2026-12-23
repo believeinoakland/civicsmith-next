@@ -10,6 +10,7 @@ import {
   outcome,
   PAGE,
   published,
+  reaction,
   response,
   UNLAWFUL,
   WEIGHED,
@@ -150,6 +151,52 @@ export const Cases = casesObject({
       const gone = await w.ask("ann", expungeItem, { item, ground: UNLAWFUL, reason: WHY });
       assert.ok(gone.ok, JSON.stringify(gone));
     },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "why a claim was set aside goes, and the claim stays set aside": async (state, env) => {
+    const w = await world(state, env);
+    const edition = await published(w);
+    const sent = { case: edition.case, edition: 1, as: "subject", name: OFFICE, contact: null } as const;
+    const handed = { text: "We voted on it." };
+    const { receipt: item } = await w.done("stranger", C.sendToDocket, { ...sent, handed });
+    const place = { at: "claim", item } as const;
+    const nothing = await expunge(w, place);
+    assert.deepEqual(nothing.ok ? null : [nothing.code, nothing.items], ["nothing_there", [item]]);
+    const reason = `${PRIVATE} wrote it, not the Port.`;
+    await w.done("bo", C.setClaimAside, { item, because: "not_from_them", reason });
+    assert.deepEqual(left(w), ["claim_reason"]);
+    w.here.hold = true;
+    assert.deepEqual(await expunge(w, place), { ok: true, value: { stillInInbox: [] } });
+    assert.deepEqual(left(w), []);
+    assert.deepEqual(
+      C.docketExpungedUnderHold(w.docket, null, 10).expunged.map(({ what }) => what),
+      [{ claim: item }],
+    );
+    const args = { states: response(edition) as never, rests: { item, stated: WEIGHED } };
+    assert.equal(await w.refused("bo", C.fileToDocket, args), "submission_standing");
+    assert.equal(
+      await w.atDoor("dee", "expunge_from_docket", { places: [place], ground: UNLAWFUL }),
+      "arguments_malformed",
+    );
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a filing taken up from a suggestion takes the suggestion's words with it": async (state, env) => {
+    const w = await world(state, env);
+    const edition = await published(w);
+    const document = await w.read("The Gazette on the lease.\n");
+    const from = { who: "other", name: "The Gazette" } as const;
+    const words = `It quoted ${PRIVATE}.`;
+    const about = { case: edition.case, edition: 1, document, kind: "reaction", from, why: "It is on it." } as const;
+    const proposing = { request: null, proposal: { ...about, summary: words } as never };
+    const { proposal } = await w.done("run", C.suggestResponse, proposing);
+    const states = reaction(edition, { from, summary: { words, drafted: null } }) as never;
+    const { filing } = await w.done("dee", C.takeUpResponse, { proposal: proposal as never, taken: { uptake: "as_proposed" }, states });
+    assert.deepEqual([...left(w)].sort(), ["stated", "suggested"]);
+    assert.ok((await expunge(w, { at: "filing", filing })).ok);
+    assert.deepEqual(left(w), []);
+    assert.equal((await w.shown(filing)).found, "assistant", "how it was taken up is kept");
+  },
 
   "a suggestion's words go whether it is open or was decided": async (state, env) => {
     const w = await world(state, env);

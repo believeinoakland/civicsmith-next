@@ -21,7 +21,7 @@ import { SUBMISSION_BOUNDS, SUBMISSION_BYTES_MAX } from "./limits.ts";
 import { accept, type Judged, refuse } from "./outcome.ts";
 import type { RunOf } from "./runs.ts";
 import { type DocketState, isSession, owns, runIn } from "./state.ts";
-import { CLAIM_ASIDE, FILING, SESSION } from "./tables.ts";
+import { CLAIM_ASIDE, CLAIM_REASON, FILING, SESSION } from "./tables.ts";
 import { isObject, keyOf, utf8 } from "./values.ts";
 
 /** The names of the two kinds of inbox item. */
@@ -164,8 +164,9 @@ export const claimAsideRun: RunOf<typeof C.setClaimAside> = async (state, ctx, {
     const at = state.instant();
     runIn(
       tx,
-      sql`INSERT INTO ${CLAIM_ASIDE} (item, because, reason, by_actor, at) VALUES (${held.item}, ${because}, ${words}, ${ctx.caller}, ${at})`,
+      sql`INSERT INTO ${CLAIM_ASIDE} (item, because, by_actor, at) VALUES (${held.item}, ${because}, ${ctx.caller}, ${at})`,
     );
+    runIn(tx, sql`INSERT INTO ${CLAIM_REASON} (item, reason) VALUES (${held.item}, ${words})`);
     if (ctx.session !== null)
       runIn(tx, sql`INSERT INTO ${SESSION} (thing, session) VALUES (${held.item}, ${ctx.session})`);
     return accept(at);

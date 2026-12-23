@@ -93,6 +93,13 @@ export function filingHeld(state: DocketState, id: unknown): Filing | null {
 export const seesFiling = (state: DocketState, ctx: CallContext, { document }: Pick<Filing, "document">): boolean =>
   document === null || seesDocument(state, ctx, document);
 
+/** Whether the call may see what a placing not public yet is to list. */
+export function seesPlacing(state: DocketState, ctx: CallContext, { filing }: Row): boolean {
+  if (filing == null) return true;
+  const one = filingHeld(state, filing);
+  return one !== null && seesFiling(state, ctx, one);
+}
+
 export function filingSeen(state: DocketState, ctx: CallContext, id: unknown): Filing | null {
   const one = filingHeld(state, id);
   return one !== null && seesFiling(state, ctx, one) ? one : null;
@@ -283,9 +290,10 @@ export const columnsOf = (states: Stated) => ({
 // canon:cn9keg — The docket has three shelves
 export const listRun: RunOf<typeof C.filings> = async (state, ctx, args) => {
   if (args.case !== null && caseOf(state, args.case) === null) return refuse("case_unknown");
-  // A position is the id of a filing answered before, which nobody could name otherwise.
-  const from = args.after === null ? null : filingHeld(state, args.after);
-  if (args.after !== null && from === null) return refuse("position_malformed");
+  // A position is the id of a filing answered before. One the call may not see is refused as one that names nothing.
+  const from = args.after === null ? null : filingSeen(state, ctx, args.after);
+  const isOther = from !== null && args.case !== null && from.case !== args.case;
+  if (args.after !== null && (from === null || isOther)) return refuse("position_malformed");
   const most = limitOf(args.limit, DOCKET_PAGE_MAX);
   const items: C.FilingShown[] = [];
   for (let n = from?.n ?? Number.MAX_SAFE_INTEGER; ; ) {

@@ -10,6 +10,7 @@ import {
   type Actor,
   allocateId,
   askHold,
+  type FileUpload,
   type HoldAnswer,
   parseFileUpload,
   type Row,
@@ -37,7 +38,7 @@ import { caseOf, entryAt, signedFacts } from "./cases.ts";
 import { findingsOf } from "./conflicts.ts";
 import { type Cause, causeOf, toldOf } from "./deleting.ts";
 import { heldNow } from "./documents.ts";
-import { barsOf, filingHeld, keepAct, seesFiling } from "./filing.ts";
+import { barsOf, filingHeld, keepAct, seesPlacing } from "./filing.ts";
 import { PLACING_ID, placingId } from "./ids.ts";
 import { CARRIED_AT_ONCE, DOCKET_PAGE_MAX } from "./limits.ts";
 import { type Answer, accept, type Judged, must, refuse } from "./outcome.ts";
@@ -45,7 +46,7 @@ import { isAtOnce, isCarrying, type Prepared, prepare } from "./prepare.ts";
 import type { RunOf } from "./runs.ts";
 import { type DocketState, isSession, nextPosition, runIn } from "./state.ts";
 import { keepCause, keepFindings } from "./still.ts";
-import { PLACED, SESSION, UNDER_HOLD, UNDER_WAY } from "./tables.ts";
+import { PARTS_LEFT, PLACED, SESSION, UNDER_HOLD, UNDER_WAY } from "./tables.ts";
 import { bit, caseId, dayBefore, json, jsonOrNull, keyOf, limitOf, textOrNull } from "./values.ts";
 
 type Refused = "arguments_malformed" | NotASession | NotAnOwner | C.PlaceRefused;
@@ -65,6 +66,8 @@ type UnderWay = {
   readonly by: Actor;
   readonly signedAt: Instant;
   readonly sha256: Sha256Hex;
+  readonly asked: Sha256Hex;
+  readonly ends: number | null;
   readonly text: string;
   readonly signature: string;
   readonly cause: Cause | null;
@@ -84,6 +87,8 @@ const read = (row: Row): UnderWay => ({
   by: String(row.by_actor) as Actor,
   signedAt: String(row.signed_at) as Instant,
   sha256: String(row.sha256) as Sha256Hex,
+  asked: String(row.asked) as Sha256Hex,
+  ends: row.ends === null ? null : Number(row.ends),
   text: String(row.text),
   signature: String(row.signature),
   cause: jsonOrNull<Cause>(row.cause),
@@ -97,20 +102,29 @@ const underWay = (state: DocketState, placing: string): UnderWay | null => {
 
 // ---- keeping what was signed ----
 
+/** The digest by which the same asked again is known. Which files a deletion is for is told to members alone and changes
+ *  nothing of its text, so it is left out. */
+const askedKey = (asked: C.EntryAsked): Sha256Hex =>
+  sha256(keyOf(asked.place === "deletion" && "unlawful" in asked.ground ? { ...asked, ground: "unlawful" } : asked));
+
 /** Keeps a signed entry before anything of it is carried, so that whatever stops the instance it is found and finished.
- *  One that never waits stops every other on its docket. */
+ *  One that never waits stops every other on its docket that is not public yet. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
 function keep(
   state: DocketState,
   ctx: CallContext,
   { one, entry, text, sha256: digest, filing, document, answers, drafted, same }: Prepared,
-  place: C.EntryAsked["place"],
+  asked: C.EntryAsked,
   signature: string,
   cause: Cause | null,
-): Judged<C.PlacingId, C.PlacingGoesOn> {
+): Judged<C.PlacingId, C.PlacingGoesOn | "entry_stale"> {
+  const { place } = asked;
   const captured = "captured" in entry.body ? entry.body.captured : null;
+  const ends = entry.body.kind === "standing_withdrawn" ? entry.body.grant : null;
   return state.transact(ctx.caller, (tx) => {
+    // Another owner's of the very same text would else be taken for this one.
+    if (entryAt(state, one.id, entry.entry) !== null) return refuse("entry_stale");
     if (isCarrying(state, one.id)) {
       if (!isAtOnce(place)) return refuse("placing_goes_on");
       for (const { placing } of runIn(
@@ -127,7 +141,7 @@ function keep(
     );
     runIn(
       tx,
-      sql`INSERT INTO ${UNDER_WAY} (n, placing, case_id, entry, place, same, filing, document, copy, carried, answers, drafted, by_actor, signed_at, sha256, text, signature, cause, due, failures) VALUES (${Number(last?.n ?? 0) + 1}, ${id}, ${one.id}, ${entry.entry}, ${place}, ${keyOf(same)}, ${filing}, ${document}, ${captured?.sha256 ?? null}, ${captured?.carried === true ? 1 : 0}, ${answers === null ? null : keyOf(answers)}, ${drafted === null ? null : keyOf(drafted)}, ${ctx.caller}, ${at}, ${digest}, ${text}, ${signature}, ${cause === null ? null : keyOf(cause)}, ${state.now() + IN_CALL}, 0)`,
+      sql`INSERT INTO ${UNDER_WAY} (n, placing, case_id, entry, place, same, filing, document, copy, carried, answers, drafted, by_actor, signed_at, sha256, asked, ends, text, signature, cause, due, failures) VALUES (${Number(last?.n ?? 0) + 1}, ${id}, ${one.id}, ${entry.entry}, ${place}, ${sha256(keyOf(same))}, ${filing}, ${document}, ${captured?.sha256 ?? null}, ${captured?.carried === true ? 1 : 0}, ${answers === null ? null : keyOf(answers)}, ${drafted === null ? null : keyOf(drafted)}, ${ctx.caller}, ${at}, ${digest}, ${askedKey(asked)}, ${ends}, ${text}, ${signature}, ${cause === null ? null : keyOf(cause)}, ${state.now() + IN_CALL}, 0)`,
     );
     if (ctx.session !== null) runIn(tx, sql`INSERT INTO ${SESSION} (thing, session) VALUES (${id}, ${ctx.session})`);
     return accept(id);
@@ -136,16 +150,27 @@ function keep(
 /** How long the call that signed an entry has it to itself before the consumer takes it up. */
 const IN_CALL = 60_000;
 
-/** Ends a placing that cannot be done: why is kept, and nothing of what the entry said. */
+/** Ends a placing that cannot be done: why is kept, and nothing of what the entry said; what was put of its file is left
+ *  to be dropped. One the public docket took is done, and is left to be marked so. */
+// canon:18rb1g — The marker that says a piece of work is complete is written last
 export function stop(state: DocketState, tx: Transaction, placing: string, why: string): void {
+  const one = underWay(state, placing);
+  if (one === null || takenAt(state, one) !== null) return;
+  leaveParts(state, tx, one.upload);
   runIn(
     tx,
     sql`UPDATE ${UNDER_WAY} SET stopped_at = ${state.instant()}, why = ${why}, text = NULL, signature = NULL, cause = NULL, upload = NULL, due = NULL WHERE placing = ${placing} AND stopped_at IS NULL`,
   );
 }
+/** Leaves the parts put of a file that will not be finished for the consumer to drop. */
+function leaveParts(state: DocketState, tx: Transaction, upload: string | null): void {
+  if (upload !== null)
+    runIn(tx, sql`INSERT INTO ${PARTS_LEFT} (upload, due, failures) VALUES (${upload}, ${state.now()}, 0)`);
+}
 /** Forgets a placing the call that signed it could not do and says so itself. */
 const drop = (state: DocketState, placing: string): void =>
   state.write(null, (tx) => {
+    leaveParts(state, tx, underWay(state, placing)?.upload ?? null);
     runIn(tx, sql`DELETE FROM ${UNDER_WAY} WHERE placing = ${placing}`);
     runIn(tx, sql`DELETE FROM ${SESSION} WHERE thing = ${placing}`);
   });
@@ -180,7 +205,7 @@ async function settle(state: DocketState, one: UnderWay, at: Instant): Promise<v
       }
       runIn(
         tx,
-        sql`INSERT INTO ${PLACED} (n, placing, case_id, entry, place, filing, document, copy, carried, answers, drafted, by_actor, signed_at, at, sha256) VALUES (${n}, ${one.placing}, ${one.case}, ${one.entry}, ${one.place}, ${one.filing}, ${one.document}, ${one.copy}, ${one.carried ? 1 : 0}, ${answers}, ${drafted}, ${one.by}, ${one.signedAt}, ${at}, ${one.sha256})`,
+        sql`INSERT INTO ${PLACED} (n, placing, case_id, entry, place, filing, document, copy, carried, answers, drafted, by_actor, signed_at, at, sha256, asked, ends) VALUES (${n}, ${one.placing}, ${one.case}, ${one.entry}, ${one.place}, ${one.filing}, ${one.document}, ${one.copy}, ${one.carried ? 1 : 0}, ${answers}, ${drafted}, ${one.by}, ${one.signedAt}, ${at}, ${one.sha256}, ${one.asked}, ${one.ends})`,
       );
       runIn(tx, sql`DELETE FROM ${UNDER_WAY} WHERE placing = ${one.placing} OR same = ${one.same}`);
     });
@@ -201,6 +226,13 @@ function deletionGround({ text }: UnderWay): "court_order" | "unlawful_to_hold" 
 function takenAt(state: DocketState, { case: of, entry, sha256: digest }: UnderWay): Instant | null {
   const found = entryAt(state, of, entry);
   return found !== null && found.sha256 === digest ? found.publishedAt : null;
+}
+
+/** When a placing was done, by whichever call or run did it, `null` where it was not. */
+function doneAt(state: DocketState, one: UnderWay): Instant | null {
+  const placed = state.row(sql`SELECT at FROM ${PLACED} WHERE placing = ${one.placing}`);
+  if (placed !== null) return String(placed.at) as Instant;
+  return underWay(state, one.placing) === null ? null : takenAt(state, one);
 }
 
 // ---- finishing it ----
@@ -256,6 +288,7 @@ async function carry(
     if (!begun.ok) return refuse(begun.code === "files_unavailable" ? begun.code : "file_not_carried");
     if (begun.value === null) return accept(true);
     upload = begun.value;
+    if (!setUpload(state, one, upload)) return refuse("entry_stale");
   }
   for (let i = 0; i < parts; i += 1) {
     const got = await rangeAt(upload.size);
@@ -264,27 +297,33 @@ async function carry(
     if (!put.ok) {
       if (put.code === "files_unavailable") return refuse(put.code);
       // What was put is lost, so the file is carried again from its start.
-      setUpload(state, one, null);
-      return accept(false);
+      return setUpload(state, one, null) ? accept(false) : refuse("entry_stale");
     }
     upload = put.value;
     if (upload.size >= got.value.size) {
+      // Stopped meanwhile, it is not made whole.
+      if (underWay(state, one.placing) === null) return refuse("entry_stale");
       const whole = await finishCarrying(publication, cleared, upload);
       if (whole.ok) return accept(true);
       setUpload(state, one, null);
       if (whole.code === "files_unavailable") return refuse(whole.code);
       return whole.code === "upload_lost" ? accept(false) : refuse("file_not_carried");
     }
-    setUpload(state, one, upload);
+    if (!setUpload(state, one, upload)) return refuse("entry_stale");
   }
   return accept(false);
 }
-const setUpload = (state: DocketState, { placing }: UnderWay, upload: unknown): void =>
+/** Keeps how far a file was put, and says whether its placing is still under way. Where it is not, the parts go. */
+const setUpload = (state: DocketState, { placing }: UnderWay, upload: FileUpload | null): boolean =>
   state.write(null, (tx) => {
-    runIn(
-      tx,
-      sql`UPDATE ${UNDER_WAY} SET upload = ${upload === null ? null : JSON.stringify(upload)} WHERE placing = ${placing}`,
-    );
+    const kept = upload === null ? null : JSON.stringify(upload);
+    const isUnderWay =
+      runIn(
+        tx,
+        sql`UPDATE ${UNDER_WAY} SET upload = ${kept} WHERE placing = ${placing} AND stopped_at IS NULL RETURNING placing`,
+      ).length > 0;
+    if (!isUnderWay) leaveParts(state, tx, kept);
+    return isUnderWay;
   });
 
 /** Takes a kept entry as far as it goes: verified again, its signature, its key and the ownership; its copy carried; and
@@ -292,7 +331,7 @@ const setUpload = (state: DocketState, { placing }: UnderWay, upload: unknown): 
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 // canon:5x14zt — The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
 async function finish(state: DocketState, ctx: CallContext, one: UnderWay, parts: number): Answer<Came, Cannot> {
-  const before = takenAt(state, one);
+  const before = doneAt(state, one);
   if (before !== null) {
     await settle(state, one, before);
     return accept({ is: "placed", at: before });
@@ -322,23 +361,45 @@ async function finish(state: DocketState, ctx: CallContext, one: UnderWay, parts
 
 // ---- the acts ----
 
-/** How the same signed entry stands, sent before, or `null` where it was not, or stopped. */
-function sentBefore(state: DocketState, ctx: CallContext, digest: string): C.Placed | null {
+/** How the same signed entry stands, sent before; `null` where it was not, or stopped; or a refusal where the text was
+ *  sent before as what was asked otherwise. */
+function sentBefore(
+  state: DocketState,
+  ctx: CallContext,
+  digest: string,
+  asked: C.EntryAsked,
+): Judged<C.Placed, C.EntryDiffers> | null {
+  const isAsked = (row: Row): boolean => row.asked === askedKey(asked);
   const placed = state.row(sql`SELECT * FROM ${PLACED} WHERE sha256 = ${digest} AND by_actor = ${ctx.caller}`);
+  if (placed !== null && !isAsked(placed)) return refuse("entry_differs");
   if (placed !== null)
-    return {
+    return accept({
       placing: String(placed.placing) as C.PlacingId,
       case: caseId(placed.case_id),
       entry: Number(placed.entry),
       state: "placed",
       at: String(placed.at) as Instant,
-    };
+    });
   const going = state.row(
     sql`SELECT * FROM ${UNDER_WAY} WHERE sha256 = ${digest} AND by_actor = ${ctx.caller} AND stopped_at IS NULL`,
   );
   if (going === null) return null;
+  if (!isAsked(going)) return refuse("entry_differs");
   const { placing, case: of, entry } = read(going);
-  return { placing, case: of, entry, state: "going_on" };
+  return accept({ placing, case: of, entry, state: "going_on" });
+}
+/** The answer to the same signed entry sent before, `null` where it was not. */
+async function answeredBefore(
+  state: DocketState,
+  ctx: CallContext,
+  digest: string,
+  asked: C.EntryAsked,
+): Promise<Judged<C.Placed, Cannot> | null> {
+  const before = sentBefore(state, ctx, digest, asked);
+  if (before === null || !before.ok || before.value.state === "placed") return before;
+  // What never waits is finished here where the call that signed it was stopped.
+  const one = isAtOnce(asked.place) ? underWay(state, before.value.placing) : null;
+  return one === null ? before : ended(state, ctx, one);
 }
 
 /** Places what an owner signed, or refuses, keeping nothing of what could not be. */
@@ -346,24 +407,30 @@ function sentBefore(state: DocketState, ctx: CallContext, digest: string): C.Pla
 async function placeSigned(
   state: DocketState,
   ctx: CallContext,
-  { asked, text, signature }: AnySigned,
+  signed: AnySigned,
   seen: string | null = null,
 ): Answer<C.Placed, Refused | C.DeletionMoved> {
   if (!isSession(ctx)) return refuse("not_a_session");
-  const entry = readDocketEntry(text);
+  const entry = readDocketEntry(signed.text);
   if (!entry.ok) return refuse("entry_differs");
-  const digest = sha256(text);
-  const before = sentBefore(state, ctx, digest);
-  if (before?.state === "placed") return accept(before);
-  if (before !== null) {
-    // What never waits is finished here where the call that signed it was stopped.
-    const one = isAtOnce(asked.place) ? underWay(state, before.placing) : null;
-    return one === null ? accept(before) : ended(state, ctx, one);
-  }
+  const digest = sha256(signed.text);
+  const before = await answeredBefore(state, ctx, digest, signed.asked);
+  if (before !== null) return before;
+  const placed = await placeNew(state, ctx, signed, entry.value.date, seen);
+  // Sent twice at once, it may have been placed by the other call while this one judged it.
+  return placed.ok ? placed : ((await answeredBefore(state, ctx, digest, signed.asked)) ?? placed);
+}
+async function placeNew(
+  state: DocketState,
+  ctx: CallContext,
+  { asked, text, signature }: AnySigned,
+  date: string,
+  seen: string | null,
+): Answer<C.Placed, Refused | C.DeletionMoved> {
   // The day is the text's own, which may have ended while the owner signed, and is none further back.
   const today = state.given.today();
-  if (entry.value.date !== today && entry.value.date !== dayBefore(today)) return refuse("entry_differs");
-  const prepared = await prepare(state, ctx, asked, entry.value.date);
+  if (date !== today && date !== dayBefore(today)) return refuse("entry_differs");
+  const prepared = await prepare(state, ctx, asked, date);
   if (!prepared.ok) return prepared;
   if (prepared.value.text !== text) return refuse("entry_differs");
   const { one, document } = prepared.value;
@@ -371,9 +438,11 @@ async function placeSigned(
     return refuse("deletion_moved");
   const verified = await verifyDocketEntry(state.given.publication, ctx, { text, signature }, ctx.caller);
   if (!verified.ok) return refuse(recode(verified.code));
+  // Nothing is waited for from here until it is kept, so the same sent twice at once is kept once, and answered as it is.
+  if (sentBefore(state, ctx, prepared.value.sha256, asked) !== null) return refuse("entry_stale");
   const cause = asked.place === "deletion" ? causeOf(state, one, asked) : null;
   if (asked.place === "deletion" && "edition" in asked.what) keepFindingsOf(state, one.id, asked.what.edition);
-  const kept = keep(state, ctx, prepared.value, asked.place, signature, cause);
+  const kept = keep(state, ctx, prepared.value, asked, signature, cause);
   if (!kept.ok) return kept;
   const row = underWay(state, kept.value);
   if (row === null) throw new TypeError("docket: a placing just kept is not held");
@@ -390,12 +459,16 @@ async function placeSigned(
 /** Finishes a placing in the call that asked for it, and forgets one that cannot be done, which the call answers. */
 async function ended(state: DocketState, ctx: CallContext, row: UnderWay): Answer<C.Placed, Cannot> {
   const came = await finish(state, ctx, row, 1);
+  const { placing, case: of, entry } = row;
   if (!came.ok) {
-    drop(state, row.placing);
-    return came;
+    // The same call sent at once, or the consumer, may have done it since.
+    const at = doneAt(state, row);
+    if (at === null) drop(state, placing);
+    else await settle(state, row, at);
+    await arm(state.given.scheduler);
+    return at === null ? came : accept({ placing, case: of, entry, state: "placed", at });
   }
   await arm(state.given.scheduler);
-  const { placing, case: of, entry } = row;
   if (came.value.is === "going_on") return accept({ placing, case: of, entry, state: "going_on" });
   return accept({ placing, case: of, entry, state: "placed", at: came.value.at });
 }
@@ -443,22 +516,15 @@ export const placingsRun: RunOf<typeof C.placings> = async (state, ctx, args) =>
   if (!isSession(ctx)) return refuse("not_a_session");
   if (caseOf(state, args.case) === null) return refuse("case_unknown");
   const known = args.after === null ? null : placingId(args.after);
-  const from =
-    known === null
-      ? null
-      : state.row(
-          sql`SELECT n FROM ${PLACED} WHERE placing = ${known} UNION SELECT n FROM ${UNDER_WAY} WHERE placing = ${known}`,
-        );
-  if (args.after !== null && from === null) return refuse("position_malformed");
   const most = limitOf(args.limit, DOCKET_PAGE_MAX);
   const rows = state.rows(
-    sql`SELECT n, placing, case_id, entry, place, filing, drafted, by_actor, signed_at, at, NULL AS why, NULL AS stopped_at FROM ${PLACED} WHERE case_id = ${args.case} AND n < ${Number(from?.n ?? Number.MAX_SAFE_INTEGER)} UNION ALL SELECT n, placing, case_id, entry, place, filing, drafted, by_actor, signed_at, NULL, why, stopped_at FROM ${UNDER_WAY} WHERE case_id = ${args.case} AND n < ${Number(from?.n ?? Number.MAX_SAFE_INTEGER)} ORDER BY n DESC`,
+    sql`SELECT n, placing, case_id, entry, place, filing, drafted, by_actor, signed_at, at, NULL AS why, NULL AS stopped_at FROM ${PLACED} WHERE case_id = ${args.case} UNION ALL SELECT n, placing, case_id, entry, place, filing, drafted, by_actor, signed_at, NULL, why, stopped_at FROM ${UNDER_WAY} WHERE case_id = ${args.case} ORDER BY n DESC`,
   );
-  const seen = rows.filter((row) => {
-    if (row.at !== null || row.filing === null) return true;
-    const filing = filingHeld(state, row.filing);
-    return filing !== null && seesFiling(state, ctx, filing);
-  });
+  const shown = rows.filter((row) => row.at !== null || seesPlacing(state, ctx, row));
+  // A position is one of what is answered here: any other is refused as one that names nothing.
+  const from = known === null ? -1 : shown.findIndex((row) => row.placing === known);
+  if (args.after !== null && from === -1) return refuse("position_malformed");
+  const seen = shown.slice(from + 1);
   const items = seen.slice(0, most).map((row): C.PlacingShown => {
     const [of, entry] = [caseId(row.case_id), Number(row.entry)];
     const place = String(row.place) as C.EntryAsked["place"];
@@ -499,7 +565,9 @@ const PASSES: ReadonlySet<string> = new Set(["files_unavailable", "file_being_de
 const TRIES_MOST = 50;
 
 const nextDue = (state: DocketState): Instant | null => {
-  const due = state.row(sql`SELECT min(due) AS due FROM ${UNDER_WAY} WHERE stopped_at IS NULL`)?.due;
+  const due = state.row(
+    sql`SELECT min(due) AS due FROM (SELECT due FROM ${UNDER_WAY} WHERE stopped_at IS NULL UNION ALL SELECT due FROM ${PARTS_LEFT})`,
+  )?.due;
   return due == null ? null : instantAt(Number(due), "millisecond");
 };
 
@@ -529,9 +597,9 @@ export const placingConsumer = (state: DocketState): ConsumerSpec => ({
         continue;
       }
       if (PASSES.has(came.code) && failures < TRIES_MOST) continue;
-      await letGo(state, one);
       state.write(null, (tx) => stop(state, tx, one.placing, came.code));
     }
+    if (await dropParts(state)) endedRows = true;
     return { endedRows };
   },
 });
@@ -539,9 +607,20 @@ const setDue = (state: DocketState, { placing }: UnderWay, due: number, failures
   state.write(null, (tx) => {
     runIn(tx, sql`UPDATE ${UNDER_WAY} SET due = ${due}, failures = ${failures} WHERE placing = ${placing}`);
   });
-/** Drops the parts of a file that will not be finished. */
-async function letGo(state: DocketState, { placing }: UnderWay): Promise<void> {
-  const row = state.row(sql`SELECT upload FROM ${UNDER_WAY} WHERE placing = ${placing}`);
-  const upload = row === null || row.upload === null ? null : parseFileUpload(json(row.upload));
-  if (upload?.ok === true) await abandonCarrying(state.given.publication, upload.value);
+/** Drops the parts of files that will not be finished, and says whether any were left. */
+async function dropParts(state: DocketState): Promise<boolean> {
+  const rows = state.rows(
+    sql`SELECT * FROM ${PARTS_LEFT} WHERE due <= ${state.now()} ORDER BY due, n LIMIT ${PLACINGS_A_RUN}`,
+  );
+  for (const { n = null, upload: kept = null, failures: failed } of rows) {
+    const failures = Number(failed) + 1;
+    const again = state.now() + Math.min(FIRST_RETRY * 2 ** failures, LAST_RETRY);
+    state.write(null, (tx) =>
+      runIn(tx, sql`UPDATE ${PARTS_LEFT} SET due = ${again}, failures = ${failures} WHERE n = ${n}`),
+    );
+    const upload = parseFileUpload(json(kept));
+    if (upload.ok && !(await abandonCarrying(state.given.publication, upload.value)).ok) continue;
+    state.write(null, (tx) => runIn(tx, sql`DELETE FROM ${PARTS_LEFT} WHERE n = ${n}`));
+  }
+  return rows.length > 0;
 }

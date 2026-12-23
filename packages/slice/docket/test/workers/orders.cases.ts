@@ -213,6 +213,12 @@ export const Cases = casesObject({
       // The owners of what carries it still, and whoever brought in the document that holds it.
       const still = async (who: "ann" | "bo" | "cy" | "dee") =>
         (await w.items(who)).filter((item) => /still/.test(item.kind.name)).map((item) => item.summary);
+      // What an item is known by tells nobody how many others there are.
+      for (const who of ["ann", "bo", "cy"] as const)
+        for (const { id, kind } of await w.items(who))
+          if (/still/.test(kind.name)) assert.match(id, /^docket-[56]:DSTL-2026-[0-9a-z]{16}$/);
+      const { next } = await w.itemsAfter("bo", null, 1);
+      assert.ok(next === null || !/"0+\d+"/.test(next));
       const on = "2026-12-23";
       assert.deepEqual(await still("bo"), [{ code: "unlawful_still_published", values: { on, edition: 1 } }]);
       assert.deepEqual(await still("cy"), [{ code: "unlawful_still_published", values: { on, edition: 1 } }]);
@@ -294,6 +300,70 @@ export const Cases = casesObject({
       const rest = (await w.done("bo", C.beforeDeletion, on(last.entry))) as unknown as C.DeletionTold;
       assert.deepEqual(rest.whole, { edition: 1, materials: [], findings: [] });
     },
+
+  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  "nothing an order withholds, nor a file being destroyed, is said or carried again by a new entry": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { case: of, finding } = await published(w);
+    const other = await publish(w, { project: TIPS, title: "Another", findings: [{ ...finding, office: OFFICE }] });
+    const [paper] = finding.papers;
+    const filing = await w.filed(response({ case: of, edition: 1 }), { document: String(paper?.document) });
+    const again = { place: "filing", filing } as const;
+    const signed = await w.signed(again);
+    const says = `We said this: ${finding.claim}`;
+    const disclosure = {
+      place: "disclosure",
+      case: of,
+      edition: 1,
+      drafted: null,
+      document: null,
+      answers: null,
+    } as const;
+    const document = await w.fetched("order", ORDER);
+    const claim = { effect: "redact", parts: [{ part: "field", edition: 1, at: "chain[0].claim" }] } as const;
+    await enter(w, ordering(of, document, { order: claim }));
+    assert.equal(await w.refused("bo", C.prepareEntry, { ...disclosure, says: finding.claim }), "words_under_order");
+    assert.equal(await w.refused("bo", C.prepareEntry, { ...disclosure, says }), "accepted", "words are matched whole");
+    const { entry } = await enter(w, ordering(of, document));
+    assert.equal(await w.refused("bo", C.prepareEntry, again), "material_under_order");
+    assert.equal(await w.refused("bo", C.placeEntry, signed), "material_under_order");
+    await enter(
+      w,
+      ordering(of, document, { order: { effect: "unseal", order: entry, parts: null }, says: "It ended." }),
+    );
+    assert.equal(await w.refused("bo", C.prepareEntry, again), "accepted");
+    for (const on of [of, other.case]) await remove(w, deletion(on));
+    assert.equal(await w.refused("bo", C.prepareEntry, again), "file_being_destroyed");
+    await w.settle();
+    assert.equal(await w.refused("bo", C.prepareEntry, again), "accepted", "once it is gone it is carried anew");
+  },
+
+  // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+  "standing ended by an entry that an order withholds since is ended all the same": async (state, env) => {
+    const w = await world(state, env);
+    const edition = await published(w);
+    const { case: of } = edition;
+    const [holder, reason] = ["Bo Chen", "It is about his berth."];
+    await w.place({ place: "standing_granted", case: of, edition: 1, holder, reason });
+    await w.place({ place: "standing_withdrawn", case: of, grant: 1, reason: "He sold the berth." });
+    const given = async () => (await w.done("dee", C.standingOf, { case: of, after: null, limit: 5 })).items;
+    const before = await given();
+    assert.deepEqual(before[0]?.ended, { by: 2, day: "2026-12-22" });
+    const document = await w.fetched("order", ORDER);
+    await enter(w, ordering(of, document, { order: { effect: "seal", parts: [{ part: "entry", entry: 2 }] } }));
+    assert.deepEqual(await given(), before);
+    w.clock.advance(3 * DAY);
+    const from = { who: "holder", name: holder, grant: 1 } as const;
+    const states = response(edition, { from, received: "2026-12-25" }) as never;
+    const rests = { document: await w.read("A word from Bo Chen.\n") };
+    assert.equal(await w.refused("dee", C.fileToDocket, { states, rests }), "no_standing");
+    const again = { place: "standing_withdrawn", case: of, grant: 1, reason: "Again." } as const;
+    assert.equal(await w.refused("bo", C.prepareEntry, again), "entry_final");
+  },
 
   // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
   // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted

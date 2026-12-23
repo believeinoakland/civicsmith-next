@@ -1,4 +1,4 @@
-// The findings of a newest standing edition on which a conflict may have been found since it was signed: kept as the
+// The findings of a case's newest edition on which a conflict may have been found since it was signed: kept as the
 // feed of conflicts is read, and, for what is not read yet, worked out from it at once, so that nothing owed waits for a
 // consumer.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
@@ -11,7 +11,7 @@ import {
   type Side,
 } from "@civicsmith/slice-contradiction";
 import type { EditionRef } from "@civicsmith/slice-publication";
-import { everyCase, newestStanding, signedFacts } from "./cases.ts";
+import { everyCase, newestToStand, signedFacts } from "./cases.ts";
 import type { DocketState } from "./state.ts";
 import { CONFLICT } from "./tables.ts";
 
@@ -48,7 +48,7 @@ type Standing = EditionRef & {
 };
 function standingFindings(state: DocketState): readonly Standing[] {
   return [...everyCase(state)].flatMap((one): readonly Standing[] => {
-    const edition = newestStanding(state, one);
+    const edition = newestToStand(state, one);
     const document = edition === null ? null : signedFacts(state, edition);
     if (edition === null || document === null) return [];
     const findings = findingsOf(document).map((finding) => [finding.inquiry, heldBy(finding)] as const);

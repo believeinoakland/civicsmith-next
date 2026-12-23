@@ -2,13 +2,14 @@
 // what overtakes it, and found again wherever the instance was stopped.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { docketEntryAt, docketOf, publishedFileSize } from "@civicsmith/slice-publication";
+import { carryPart, docketEntryAt, docketOf, publishedFileSize } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { publish } from "./editions.ts";
+import { fileOf, publish } from "./editions.ts";
 import {
   DAY,
   HOUR,
+  MINUTES,
   OFFICE,
   outcome,
   PAGE,
@@ -39,11 +40,40 @@ async function begun(w: World) {
   const signed = await w.signed({ place: "filing", filing });
   const placed = await w.done("bo", C.placeEntry, signed);
   assert.equal(placed.state, "going_on");
-  return { edition, digest: sha256(body), filing, signed, placing: placed.placing };
+  return { edition, document, digest: sha256(body), filing, signed, placing: placed.placing };
 }
 const entries = (w: World, of: string) => value(docketOf(w.publication, of as never, null, 50)).items.length;
 const standsOf = async (w: World, of: string, placing: string) =>
   (await w.done("bo", C.placings, { case: of, ...PAGE })).items.find((one) => one.placing === placing)?.stands;
+
+const REPLY = "Our own words on what was left out.";
+/** The name of a table of the docket's. */
+const tableOf = ({ state }: World, name: string): string => {
+  const { sql } = state.storage;
+  const [row] = sql.exec(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE ?",
+    `%slice_docket%${name}`,
+  );
+  assert.ok(row !== undefined, name);
+  return String(row.name);
+};
+const rowsOf = (w: World, name: string) => w.state.storage.sql.exec(`SELECT * FROM "${tableOf(w, name)}"`).toArray();
+
+/** A placing as it stands where the instance was stopped after the public docket took its entry and before it was marked. */
+async function unmarked(w: World) {
+  const made = await begun(w);
+  const { sql } = w.state.storage;
+  const [row = {}] = rowsOf(w, "under_way");
+  await w.settle();
+  assert.equal(entries(w, made.edition.case), 1);
+  sql.exec(`DELETE FROM "${tableOf(w, "placed")}"`);
+  const columns = Object.keys(row);
+  sql.exec(
+    `INSERT INTO "${tableOf(w, "under_way")}" (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
+    ...Object.values(row),
+  );
+  return made;
+}
 
 export const Cases = casesObject({
   // canon:5x14zt — The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
@@ -176,30 +206,181 @@ export const Cases = casesObject({
   "stopped after the public docket had it and before it was marked, a placing is found done, whatever became of the key":
     async (state, env) => {
       const w = await world(state, env);
-      const { edition, filing, placing } = await begun(w);
-      const { sql } = state.storage;
-      const [under, placed] = ["under_way", "placed"].map((name) =>
-        String(
-          sql
-            .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE ?", `%slice_docket%${name}`)
-            .toArray()[0]?.name,
-        ),
-      );
-      const [row = {}] = sql.exec(`SELECT * FROM "${under}"`).toArray();
-      await w.settle();
-      assert.equal(entries(w, edition.case), 1);
+      const { edition, filing, placing } = await unmarked(w);
       const at = value(docketEntryAt(w.publication, edition.case, 1)).publishedAt;
-      // As it stood when the instance was stopped: the entry public, and the placing still under way.
-      sql.exec(`DELETE FROM "${placed}"`);
-      const columns = Object.keys(row);
-      sql.exec(
-        `INSERT INTO "${under}" (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
-        ...Object.values(row),
-      );
       w.here.revoked.add("bo");
       await w.settle();
       assert.deepEqual(await standsOf(w, edition.case, placing), { is: "placed", at, destroyed: null });
       assert.equal(entries(w, edition.case), 1);
       assert.deepEqual((await w.shown(filing)).stands, { is: "placed", entry: 1, takenBackBy: null });
+    },
+
+  // canon:18rb1g — The marker that says a piece of work is complete is written last
+  // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
+  "a placing the public docket has taken is stopped by nothing, though it is not marked yet: it is marked, and once":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { edition, filing, placing } = await unmarked(w);
+      const { case: of } = edition;
+      const place = { at: "filing", filing } as const;
+      await w.done("dee", C.expungeFromDocket, { places: [place], ground: UNLAWFUL, reason: "It shows a child." });
+      const asked = { place: "withdrawal", case: of, editions: 1, reason: "We were wrong." } as const;
+      assert.equal((await w.done("bo", C.withdrawEditions, await w.signed(asked))).entry, 2);
+      await w.pass(HOUR);
+      assert.equal(entries(w, of), 2, "it is placed once");
+      assert.deepEqual((await w.shown(filing)).stands, { is: "placed", entry: 1, takenBackBy: null });
+      const { items } = await w.done("dee", C.placings, { case: of, ...PAGE });
+      assert.deepEqual(
+        items.map(({ placing: named, entry, by, stands }) => [named === placing, entry, by, stands.is]),
+        [
+          [false, 2, "bo", "placed"],
+          [true, 1, "bo", "placed"],
+        ],
+      );
+      assert.deepEqual((await w.owed(of)).items, []);
+    },
+
+  // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "the same withdrawal or deletion sent twice at once is placed once, answered alike to both, and its session kept":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { case: of, finding } = await published(w);
+      const other = await publish(w, { project: TIPS, title: "Another", findings: [{ ...finding, office: OFFICE }] });
+      const third = await publish(w, { project: TIPS, title: "A third", findings: [{ ...finding, office: OFFICE }] });
+      const reason = "We were wrong.";
+      const withdrawal = (on: string) =>
+        w.signed({ place: "withdrawal", case: on, editions: 1, reason } as C.WithdrawalAsked);
+      const alike = async (send: () => ReturnType<typeof w.ask>) => {
+        const [one, two] = await Promise.all([send(), send()]);
+        assert.ok(one.ok && two.ok, JSON.stringify([one, two]));
+        assert.deepEqual(one.value, two.value);
+        const { placing } = one.value as C.Placed;
+        assert.deepEqual(
+          rowsOf(w, "session")
+            .filter(({ thing }) => thing === placing)
+            .map(({ session }) => session),
+          ["s-bo"],
+        );
+      };
+      const first = await withdrawal(of);
+      await alike(() => w.ask("bo", C.withdrawEditions, first));
+      assert.equal(entries(w, of), 1);
+
+      // The call that signed it was stopped, and two find it going on.
+      const left = await withdrawal(other.case);
+      w.here.asked = 0;
+      w.here.stopsAt = 2;
+      await assert.rejects(w.ask("bo", C.withdrawEditions, left), /stopped/);
+      w.here.stopsAt = null;
+      await alike(() => w.ask("bo", C.withdrawEditions, left));
+      assert.equal(entries(w, other.case), 1);
+
+      const ground = { unlawful: [fileOf(MINUTES)] } as const;
+      const asked: C.DeletionAsked = { place: "deletion", case: third.case, what: { edition: 1 }, ground, reason };
+      const { seen } = await w.done("bo", C.beforeDeletion, asked);
+      const deleting = { ...(await w.signed(asked)), seen };
+      await alike(() => w.ask("bo", C.deleteForCause, deleting));
+      assert.equal(entries(w, third.case), 1);
+      await w.pass(HOUR);
+      assert.deepEqual([entries(w, of), entries(w, other.case), entries(w, third.case)], [1, 1, 1]);
+    },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "the parts put of a file whose placing is stopped are dropped, asked again until the bucket answers": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { edition, filing, placing } = await begun(w);
+    const upload = () => {
+      const kept = rowsOf(w, "under_way")[0]?.upload;
+      return kept == null ? null : (JSON.parse(String(kept)) as { readonly parts: readonly unknown[] });
+    };
+    // The bucket stops answering once it holds a part.
+    Object.defineProperty(w.here, "publishedDown", {
+      configurable: true,
+      get: () => (upload()?.parts.length ?? 0) > 0,
+    });
+    await w.settle();
+    const put = upload();
+    assert.equal(put?.parts.length, 1);
+    Object.defineProperty(w.here, "publishedDown", { configurable: true, writable: true, value: true });
+    const place = { at: "filing", filing } as const;
+    await w.done("dee", C.expungeFromDocket, { places: [place], ground: UNLAWFUL, reason: "It shows a child." });
+    const stands = await standsOf(w, edition.case, placing);
+    assert.ok(stands?.is === "stopped" && stands.why === "filing_barred");
+    await w.settle();
+    assert.equal(rowsOf(w, "parts_left").length, 1, "the bucket does not answer");
+    w.here.publishedDown = false;
+    await w.pass(HOUR);
+    assert.deepEqual(rowsOf(w, "parts_left"), []);
+    const more = await carryPart(w.publication, put as never, new Uint8Array(10));
+    assert.equal(more.ok ? "accepted" : more.code, "upload_lost");
+    assert.equal(w.alarm() === null || Number(w.alarm()) > w.clock.now(), true, "nothing is left to do");
+  },
+
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a text sent before is answered only for what it was signed for, and the words of one stopped are kept nowhere":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { case: of } = await published(w);
+      const document = await w.fetched("scan", "A scan of the ledger. ".repeat(450_000));
+      const asked: C.ListingAsked = {
+        place: "disclosure",
+        case: of,
+        edition: 1,
+        says: REPLY,
+        drafted: null,
+        document: { document, origin: null },
+        answers: null,
+      };
+      const withdrawal = { place: "withdrawal", case: of, editions: 1, reason: "We were wrong." } as const;
+      const signed = await w.signed(asked);
+      const { placing, state: is } = await w.done("bo", C.placeEntry, signed);
+      assert.equal(is, "going_on");
+      const other = () => w.refused("bo", C.withdrawEditions, { ...signed, asked: withdrawal });
+      const elsewhere = { ...signed, asked: { ...asked, says: "Something else." } };
+      assert.deepEqual(
+        [await other(), await w.refused("bo", C.placeEntry, elsewhere)],
+        ["entry_differs", "entry_differs"],
+      );
+      assert.deepEqual(w.keeps(REPLY), ["under_way"]);
+      await w.done("bo", C.withdrawEditions, await w.signed(withdrawal));
+      assert.equal((await standsOf(w, of, placing))?.is, "stopped");
+      assert.deepEqual(w.keeps(REPLY), []);
+
+      const again = await w.signed(asked);
+      await w.done("bo", C.placeEntry, again);
+      await w.pass(HOUR);
+      assert.equal((await w.done("bo", C.placeEntry, again)).state, "placed");
+      assert.equal(await w.refused("bo", C.withdrawEditions, { ...again, asked: withdrawal }), "entry_differs");
+      assert.equal(await standsOf(w, of, placing), undefined, "the one placed takes the place of the one stopped");
+    },
+
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a placing of a filing on what only some may see is told to them alone, going on or stopped, and its id is no position to others":
+    async (state, env) => {
+      const w = await world(state, env);
+      w.here.owners.set(TIPS, ["bo", "cy"]);
+      const { edition, placing, document } = await begun(w);
+      const { case: of } = edition;
+      const told = async (who: "bo" | "cy" | "dee") => [
+        (await w.done(who, C.placings, { case: of, ...PAGE })).items.map((one) => one.stands.is),
+        (await w.items(who)).filter((one) => one.kind.name === "docket_placing_stopped").length,
+      ];
+      const from = (who: "bo" | "cy" | "dee") => w.refused(who, C.placings, { case: of, after: placing, limit: 5 });
+      assert.deepEqual([await told("dee"), await from("dee")], [[["going_on"], 0], "accepted"]);
+      await w.limit(document, [TIPS]);
+      for (const who of ["cy", "dee"] as const)
+        assert.deepEqual([await told(who), await from(who)], [[[], 0], "position_malformed"], who);
+      assert.deepEqual([await told("bo"), await from("bo")], [[["going_on"], 0], "accepted"]);
+      await w.settle();
+      assert.deepEqual(await told("bo"), [["stopped"], 1]);
+      for (const who of ["cy", "dee"] as const) {
+        assert.deepEqual([await told(who), await from(who)], [[[], 0], "position_malformed"], who);
+        assert.ok(!JSON.stringify(await w.items(who)).includes(placing));
+      }
     },
 });

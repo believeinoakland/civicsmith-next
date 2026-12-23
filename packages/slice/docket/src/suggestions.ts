@@ -132,8 +132,10 @@ export const suggestRun: RunOf<typeof C.suggestResponse> = async (state, ctx, { 
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export const openRun: RunOf<typeof C.openSuggestedResponses> = async (state, ctx, args) => {
   const after =
-    args.after === null ? null : state.row(sql`SELECT n FROM ${SUGGESTED} WHERE suggestion = ${args.after}`);
-  const open = undecided(state, Number(after?.n ?? 0))
+    args.after === null ? null : state.row(sql`SELECT * FROM ${SUGGESTED} WHERE suggestion = ${args.after}`);
+  // One the call may not see is read as an id that names nothing.
+  const from = after !== null && isSeen(state, ctx, after) ? Number(after.n) : 0;
+  const open = undecided(state, from)
     .filter((row) => (args.request === null || row.request === args.request) && isSeen(state, ctx, row))
     .slice(0, limitOf(args.limit, 200))
     .map(read);

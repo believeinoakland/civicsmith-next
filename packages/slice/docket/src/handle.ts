@@ -2,6 +2,7 @@
 // what rests on a document, and the published lane of the timeline.
 import { type DateTime, localDay } from "@civicsmith/found-civil-time";
 import { documentFacts, type RestingReader } from "@civicsmith/intake-capture";
+import type { InboxId } from "@civicsmith/intake-sources";
 import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type ExpungeGround, sql } from "@civicsmith/kernel-store";
@@ -49,12 +50,11 @@ export const docketExpungedUnderHold: typeof C.docketExpungedUnderHold = (docket
   const rows = DocketState.of(docket).rows(
     sql`SELECT * FROM ${UNDER_HOLD} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${limitOf(limit, FEED_MOST)}`,
   );
-  const whatOf = (what: unknown, named: string) =>
-    what === "filing"
-      ? { filing: named as C.FilingId }
-      : what === "placing"
-        ? { placing: named as C.PlacingId }
-        : { suggestion: named as WorkProposalId };
+  const whatOf = (what: unknown, named: string) => {
+    if (what === "filing") return { filing: named as C.FilingId };
+    if (what === "placing") return { placing: named as C.PlacingId };
+    return what === "claim" ? { claim: named as InboxId } : { suggestion: named as WorkProposalId };
+  };
   const expunged = rows.map((row) => ({
     position: Number(row.position) as C.DocketPosition,
     what: whatOf(row.what, String(row.named)),

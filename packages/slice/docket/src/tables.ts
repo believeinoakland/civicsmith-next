@@ -1,5 +1,6 @@
 // The docket's tables in the meaning scope. No statement applies a call's sight, so every read does. No row holds words
-// that an expunging must reach but those of `STATED`, `REASON`, `NOTE` and `SUGGESTED`, and what is still being placed.
+// that an expunging must reach but those of `STATED`, `REASON`, `NOTE`, `CLAIM_REASON`, `SUGGESTED` and `DECIDED`, and what
+// is still being placed.
 import { declareTable, type ExportClass, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -67,32 +68,50 @@ export const SESSION = table(
   (t) => [sql`CREATE TABLE ${t} (thing TEXT PRIMARY KEY, session TEXT NOT NULL)`],
   "administrators_only",
 );
-/** The claims of standing an owner set aside, by the inbox item. */
+/** The claims of standing an owner set aside, by the inbox item. Why, in the owner's words, is in `CLAIM_REASON`. */
 export const CLAIM_ASIDE = table("claim_aside", ["item"], (t) => [
-  sql`CREATE TABLE ${t} (item TEXT PRIMARY KEY, because TEXT NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (item TEXT PRIMARY KEY, because TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+]);
+/** What an owner wrote as they set a claim aside, apart from the row that says it was, which outlives these words. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const CLAIM_REASON = table("claim_reason", ["item"], (t) => [
+  sql`CREATE TABLE ${t} (item TEXT PRIMARY KEY, reason TEXT NOT NULL)`,
 ]);
 
 /** Who signed each public entry, and what it was placed for: the filing it lists; what it answers of what the docket
- *  owes; and the document it rests on with its copy's digest, `carried` saying whether that copy went with it. It holds
- *  nothing of what the entry says, which the published record has. */
+ *  owes; the document it rests on with its copy's digest, `carried` saying whether that copy went with it; and `ends`, the
+ *  grant of standing it ended, which an order that withholds the entry would leave untold. `asked` is the digest of what
+ *  the owner asked, by which the same sent again is known. It holds nothing else of what the entry says, which the
+ *  published record has. */
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 export const PLACED = table("placed", ["placing"], (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, placing TEXT NOT NULL UNIQUE, case_id TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, document TEXT, copy TEXT, carried INTEGER NOT NULL, answers TEXT, drafted TEXT, by_actor TEXT NOT NULL, signed_at TEXT NOT NULL, at TEXT NOT NULL, sha256 TEXT NOT NULL, UNIQUE (case_id, entry))`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, placing TEXT NOT NULL UNIQUE, case_id TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, document TEXT, copy TEXT, carried INTEGER NOT NULL, answers TEXT, drafted TEXT, by_actor TEXT NOT NULL, signed_at TEXT NOT NULL, at TEXT NOT NULL, sha256 TEXT NOT NULL, asked TEXT NOT NULL, ends INTEGER, UNIQUE (case_id, entry))`,
   sql`CREATE INDEX ${t}_by_filing ON ${t} (filing)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   sql`CREATE INDEX ${t}_by_sha256 ON ${t} (sha256)`,
 ]);
 /** A signed entry whose placing is not done, with all that is needed to finish it; or, once it stopped, what is left to
- *  say of it: `why`, and `same`, which an entry that places the same thing shares. `cause` is which files a deletion is
- *  for, found while they were held. Its words go as it stops. */
+ *  say of it: `why`, and `same`, a digest that an entry which places the same thing shares. `cause` is which files a
+ *  deletion is for, found while they were held; `asked` and `ends` are as in `PLACED`. Its words go as it stops. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 export const UNDER_WAY = table(
   "under_way",
   ["placing"],
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, placing TEXT NOT NULL UNIQUE, case_id TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, same TEXT NOT NULL, filing TEXT, document TEXT, copy TEXT, carried INTEGER NOT NULL, answers TEXT, drafted TEXT, by_actor TEXT NOT NULL, signed_at TEXT NOT NULL, sha256 TEXT NOT NULL, text TEXT, signature TEXT, cause TEXT, upload TEXT, due INTEGER, failures INTEGER NOT NULL, why TEXT, stopped_at TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, placing TEXT NOT NULL UNIQUE, case_id TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, same TEXT NOT NULL, filing TEXT, document TEXT, copy TEXT, carried INTEGER NOT NULL, answers TEXT, drafted TEXT, by_actor TEXT NOT NULL, signed_at TEXT NOT NULL, sha256 TEXT NOT NULL, asked TEXT NOT NULL, ends INTEGER, text TEXT, signature TEXT, cause TEXT, upload TEXT, due INTEGER, failures INTEGER NOT NULL, why TEXT, stopped_at TEXT)`,
     sql`CREATE INDEX ${t}_by_case ON ${t} (case_id)`,
     sql`CREATE INDEX ${t}_by_filing ON ${t} (filing)`,
+  ],
+  "never",
+);
+
+/** The parts of files put for placings that stopped, until the bucket has dropped them. */
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+export const PARTS_LEFT = table(
+  "parts_left",
+  ["n"],
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, upload TEXT NOT NULL, due INTEGER NOT NULL, failures INTEGER NOT NULL)`,
   ],
   "never",
 );
@@ -115,7 +134,8 @@ export const DECIDED = table("decided", ["suggestion"], (t) => [
   sql`CREATE TABLE ${t} (suggestion TEXT PRIMARY KEY, uptake TEXT, filing TEXT, reason TEXT, machine INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
 ]);
 
-/** The findings of an edition that a conflict may have been found on since it was signed, by the conflict. */
+/** The findings of an edition that a conflict may have been found on since it was signed, by the conflict. One that an
+ *  order withholds is marked all the same, since a later order may end that. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 export const CONFLICT = table("conflict", ["case_id", "edition", "finding", "candidate"], (t) => [
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, finding TEXT NOT NULL, candidate TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (case_id, edition, finding, candidate))`,
@@ -128,10 +148,11 @@ export const CITED_TOLD = table("cited_told", ["case_id", "edition", "document",
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, document TEXT NOT NULL, address TEXT NOT NULL, newer TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (case_id, edition, document, address, newer))`,
 ]);
 /** What still holds something removed on a ground other than confidence: a published edition, an entry, or a document of
- *  the record. `cause` is the document the record gave up, or the file deleted here, which no item tells. */
+ *  the record. `cause` is the document the record gave up, or the file deleted here, which no item tells; `item`, what an item about it is known
+ *  by. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const STILL = table("still", ["still"], (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, still TEXT NOT NULL UNIQUE, case_id TEXT, edition INTEGER, entry INTEGER, document TEXT, cause TEXT NOT NULL, ground TEXT NOT NULL, at TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, still TEXT NOT NULL UNIQUE, item TEXT NOT NULL, case_id TEXT, edition INTEGER, entry INTEGER, document TEXT, cause TEXT NOT NULL, ground TEXT NOT NULL, at TEXT NOT NULL)`,
 ]);
 /** The questions each published edition had as its findings, kept since a deleted one no longer says. */
 export const FINDING = table("finding", ["case_id", "edition", "question"], (t) => [
@@ -166,6 +187,6 @@ export const REACHED = table(
 );
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  ...[FILING, STATED, ACT, REASON, NOTE, SESSION, CLAIM_ASIDE, PLACED, UNDER_WAY, SUGGESTED, DECIDED],
-  ...[CONFLICT, CITED_TOLD, STILL, FINDING, MOVED, UNDER_HOLD, COMPARING, REACHED],
+  ...[FILING, STATED, ACT, REASON, NOTE, SESSION, CLAIM_ASIDE, CLAIM_REASON, PLACED, UNDER_WAY, PARTS_LEFT],
+  ...[SUGGESTED, DECIDED, CONFLICT, CITED_TOLD, STILL, FINDING, MOVED, UNDER_HOLD, COMPARING, REACHED],
 ]);

@@ -15,9 +15,9 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { affectedBy, type PieceNamed, type Survival, survivesIn } from "@civicsmith/slice-content";
-import type { EditionRef } from "@civicsmith/slice-publication";
+import type { EditionRef, PublishedEdition } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { type Case, caseOf, everyCase, newestStanding, signedFacts } from "./cases.ts";
+import { type Case, caseOf, everyCase, newestStanding, newestToStand, signedFacts } from "./cases.ts";
 import { heldNow } from "./documents.ts";
 import { DOCKET_PAGE_MAX, NEWER_MOST } from "./limits.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -44,12 +44,12 @@ function passagesOf(document: CaseDocument): readonly Quoted[] {
   return [...found.values()];
 }
 /** A case's newest standing edition with the passages it quotes, `null` for a case that has none. */
-export function quotedBy(state: DocketState, one: Case): Edition | null {
-  const edition = newestStanding(state, one);
+export const quotedBy = (state: DocketState, one: Case): Edition | null => quoting(state, newestStanding(state, one));
+function quoting(state: DocketState, edition: PublishedEdition | null): Edition | null {
   const document = edition === null ? null : signedFacts(state, edition);
   if (edition === null || document === null) return null;
   return {
-    case: one.id,
+    case: edition.case,
     edition: edition.edition,
     preparedAt: String(document.preparedAt),
     passages: passagesOf(document),
@@ -111,9 +111,10 @@ const [ARRIVED, FACTS, PUBLISHED] = ["files arrived", "document facts", "edition
 const asPosition = (reached: string | null): CaptureFeedPosition | null =>
   reached === null ? null : (Number(reached) as CaptureFeedPosition);
 
+/** The editions a newer copy is compared for, one that an order withholds among them: a feed is read once. */
 const editionsNow = (state: DocketState): readonly Edition[] =>
   [...everyCase(state)].flatMap((one) => {
-    const edition = quotedBy(state, one);
+    const edition = quoting(state, newestToStand(state, one));
     return edition === null ? [] : [edition];
   });
 

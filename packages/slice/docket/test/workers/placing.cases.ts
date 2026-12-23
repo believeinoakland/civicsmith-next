@@ -1,6 +1,7 @@
 // What an owner signs is placed on the public docket: each kind of listing as it would be public, what keeps one from
 // it, who signed it, standing given and ended, and an entry taken back, which leaves what it answered owed.
 import assert from "node:assert/strict";
+import { expungeDocument } from "@civicsmith/intake-capture";
 import {
   docketEntryAt,
   docketOf,
@@ -21,6 +22,7 @@ import {
   reaction,
   response,
   TIPS,
+  UNLAWFUL,
   value,
   type World,
   world,
@@ -135,6 +137,13 @@ export const Cases = casesObject({
     w.here.team = "oakland-team" as never;
     assert.equal(await w.refused("bo", C.withdrawEditions, signed as never), "arguments_malformed");
 
+    // Restated to a day after the one its text bears, it could not have been signed then.
+    const early = await w.signed({ place: "filing", filing: other });
+    w.clock.advance(DAY);
+    const states = outcome(edition, { on: "2026-12-23" }) as never;
+    await w.done("dee", C.restateFiling, { filing: other, seen: await w.seen(other), states, why: "It was the 23rd." });
+    assert.equal(await code(early), "entry_misdated");
+
     await w.place({ place: "filing", filing: other });
     assert.equal(await code(signed), "entry_differs", "another entry took its number");
     // Signed before midnight and placed after, it is the day it was signed.
@@ -142,7 +151,7 @@ export const Cases = casesObject({
     w.clock.advance(DAY);
     const placed = await w.done("bo", C.placeEntry, late);
     assert.equal(placed.state, "placed");
-    assert.equal(value(docketEntryAt(w.publication, edition.case, placed.entry)).date, "2026-12-22");
+    assert.equal(value(docketEntryAt(w.publication, edition.case, placed.entry)).date, "2026-12-23");
     assert.deepEqual((await w.done("bo", C.placings, { case: edition.case, ...PAGE })).items.length, 2);
   },
 
@@ -263,6 +272,8 @@ export const Cases = casesObject({
       assert.equal((await w.shown(second)).owed, true, "and it is owed all the same");
       const kept = await w.filed(response(edition, { origin: null }), { document: paper });
       assert.deepEqual(await bars(kept), ["origin_missing"]);
+      await w.done("ann", expungeDocument, { document: paper, ground: UNLAWFUL, reason: "It shows a child." });
+      assert.deepEqual([await bars(kept), await barred(kept)], [["document_gone"], "filing_barred"]);
     },
 
   // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
@@ -387,6 +398,7 @@ export const Cases = casesObject({
       w.clock.advance(DAY);
       await next(["We corrected the date.", "We added a paper."]);
       const asked = { place: "new_edition", case: of, newer: 2 } as const;
+      assert.deepEqual(await w.told(), [["docket_owes", "edition_owed"]]);
       assert.equal(await w.refused("bo", C.prepareEntry, { ...asked, newer: 3 }), "edition_unknown");
       assert.equal(await w.refused("bo", C.prepareEntry, { ...asked, newer: 1 }), "edition_unknown");
       await w.place(asked);
@@ -429,8 +441,7 @@ export const Cases = casesObject({
     await w.place(asked as C.ListingAsked);
   },
 
-  // canon:yw3b6b — A hidden project answers as an id that names nothing
-  "a placing on what only some may see is told to them alone, and a page of placings goes on where one ended": async (
+  "a page of placings goes on where the one before ended, and a position of another case's is refused": async (
     state,
     env,
   ) => {
@@ -449,5 +460,9 @@ export const Cases = casesObject({
       "position_malformed",
     );
     assert.equal(await w.refused("dee", C.placings, { case: "CASE-x", ...PAGE }), "case_unknown");
+    const findings = [{ ...edition.finding, office: OFFICE }] as const;
+    const other = await publish(w, { project: TIPS, title: "Another", findings });
+    const elsewhere = { case: other.case, after: first.next, limit: 2 };
+    assert.equal(await w.refused("dee", C.placings, elsewhere), "position_malformed");
   },
 });
