@@ -7,6 +7,7 @@
 
 import type { BoundKey } from "@civicsmith/found-runtime-limits";
 import * as archive from "./src/archive.ts";
+import * as byRanges from "./src/by-ranges.ts";
 import * as decode from "./src/decode.ts";
 import * as guard from "./src/guard.ts";
 import * as images from "./src/images.ts";
@@ -124,6 +125,17 @@ export const crc32: (bytes: ByteInput) => number = zip.crc32;
  */
 export const readContainer: (bytes: ByteInput) => Container | StructureUnreadable | OverLimit<ContainerLimitKey> =
   zip.readContainer;
+
+/**
+ * Reads a container's directory as `readContainer` does, from the end of a file by ranges and never the whole file. The
+ * reader given answers the bytes at an offset, cut at the file's end, or `null` where they could not be read, and then
+ * this answers `null` too.
+ */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+export const readContainerByRanges: (file: {
+  readonly size: number;
+  read(offset: number, length: number): Promise<Uint8Array | null>;
+}) => Promise<ReturnType<typeof readContainer> | null> = byRanges.containerByRanges;
 
 // ---- members ----
 

@@ -236,6 +236,9 @@ importers:
 
   packages/fleet/ocr-worker:
     dependencies:
+      '@civicsmith/found-formats-container':
+        specifier: workspace:*
+        version: link:../../found/formats-container
       '@civicsmith/found-formats-pdf':
         specifier: workspace:*
         version: link:../../found/formats-pdf
