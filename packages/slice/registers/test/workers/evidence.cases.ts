@@ -388,6 +388,10 @@ export const Cases = casesObject({
     assert.equal(refusedCode(await w.planned({ document: "INFO-none" })), "document_unknown");
     const other = await w.read("a,b\n1,2\n");
     assert.equal(refusedCode(await w.planned({ document: other })), "not_that_register");
+    w.here.scanning = false;
+    const unjudged = await w.read(`${filed(...THREE)}\n\n`);
+    assert.equal(refusedCode(await w.planned({ document: unjudged })), "document_not_in_use");
+    w.here.scanning = true;
     const made = await brought(w, { document, project: TIPS });
     assert.deepEqual(made.watched, { watched: false, why: "act_required" });
     const [file] = made.last.files;

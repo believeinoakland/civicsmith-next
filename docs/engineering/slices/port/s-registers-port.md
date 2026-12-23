@@ -37,7 +37,7 @@ Only the composition root and `slice/content`'s slot use what changed in registe
 
 ## Tests
 
-**74 here:** 56 cases in workerd over the real packages, 17 in plain Node (4 on what is declared, 6 on the index and the matching, 7 on reading files), 1 on the shapes a model is told. Every refusal code is met. Added below: 3 cases in `intake/capture`, 1 in `intake/acquisition`. All pass, with the whole tests of the five other packages changed (686) and of `edge/words` (39); `biome check` is clean, no citation is stale, and every package over a changed contract type-checks.
+**75 here:** 57 cases in workerd over the real packages, 17 in plain Node (4 on what is declared, 6 on the index and the matching, 7 on reading files), 1 on the shapes a model is told. Every refusal code is met but two that the layers below give first: `not_a_session` (the door says `session_required`) and `address_not_https` (`intake/fetch`'s, passed on). Added below: 3 cases in `intake/capture`, 1 in `intake/acquisition`. All pass, with the whole tests of the five other packages changed (686) and of `edge/words` (39); `biome check` is clean, no citation is stale, and every package over a changed contract type-checks.
 
 *Old tests:* none; the old T52 was never built. *Not tested:* a real register's file; a register of millions of rows; CourtListener itself; a real copy put back (its tables are emptied by hand).
 

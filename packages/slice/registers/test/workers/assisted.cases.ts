@@ -140,4 +140,13 @@ export const Cases = casesObject({
       assert.equal((await w.done("run", registers, { which: "all", ...paged })).items.length, 1);
     });
   },
+
+  "work nobody can take to the assistant is refused, and is asked for nowhere": async (state, env) => {
+    const w = await held(state, env as never, { routeless: true });
+    await lifted(async () => {
+      const work = { want: "search", words: "Who gave?", registers: null } as const;
+      assert.equal(await w.refused("ann", askForRegisters, work), "route_absent");
+      assert.ok(!everyRow(w).includes("Who gave?"));
+    });
+  },
 });

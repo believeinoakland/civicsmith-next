@@ -144,6 +144,11 @@ export const Cases = casesObject({
     assert.equal(await refused({}, { columns: spaced, key: [] }), "space_unknown");
     assert.equal(await refused({ address: "not an address" }), "address_malformed");
     assert.equal(await refused({ address: "https://team.example.org/x" }), "own_host");
+    const files = (address: string) => refused({}, { files: [{ name: "all", address, inside: null }] });
+    assert.equal(await files("http://10.0.0.8/all.csv"), "address_not_public");
+    const look = (address: string) => w.refused("ann", lookAtRegister, { file: { address }, inside: null, form: null });
+    assert.equal(await look("https://team.example.org/x"), "own_host");
+    assert.equal(await w.refused("away", nameRegister, LICENSES), "session_required");
     assert.equal(await refused({ address: "https://filings.example.gov/about" }), "register_listed");
     assert.equal(
       await refused({ access: "account" }, { files: [{ name: "all", address: null, inside: null }] }),
