@@ -11,7 +11,7 @@ Arch #6 and Arch #7 each filled half their context in about an hour and a half. 
 - **For a conflict**, read only the lines that quote the two sides, under 40.
 - **Batch.** One pull request holds everything recorded in an hour or so. Each one brings several long notices.
 - **Allow network hosts in one request**, at most 20: each answer prints the whole list.
-- **Limit every command's output.** Never print an entry list, a session list, a file or a map item whole.
+- **Limit every command's output.** Never print an entry list, a session list or a long file whole; the older map items are long too (`wc -c` first).
 - **Say a thing to Bob once.** Don't repeat what waits for him after each notice.
 - **Offer Bob a refresh at 40%**, with nothing unpushed. Write a prompt of a page at most, pointing here.
 
@@ -26,8 +26,8 @@ Arch #6 and Arch #7 each filled half their context in about an hour and a half. 
 
 ## Recording
 
-- A ruling goes in harvest map §6 under the next number, in his exact words, then readings marked as readings. Aim for 1,200 characters. This session gives out the numbers.
-- Insert it after the last item. Two sessions often add items at once: after a merge, check that each number stands once.
+- A ruling is one new file, `rulings/NNN.md`, and one line in the index, harvest map §6, whose head gives the form: his exact words, what he was asked, readings marked as such, the main tradeoff, about 1,200 characters. This session gives out the numbers.
+- Two sessions often add items at once: after a merge, check that each number stands once in the index.
 - Fold it in the architecture role with a note on every edit, mark the question applied, and change `SUMMARY.md` where members would see a difference.
 - Say that something is on main only after looking at main.
 - Re-run the maps that name the changed keys, by file path, one at a time in the background: `OLD_REPO=/home/user/civicsmith-copy/ node docs/canon-index/population/check.mjs docs/canon-index/population/map/<name>.tsv`. Known and left alone: `k45v2e` has 13 children; `17-shared`, `wave6-doctrine`, `wave7-leftovers` and `wave7-s6oq` name rows that are missing.
