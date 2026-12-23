@@ -1,6 +1,6 @@
 # `slice/operations`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound.
+The contract is `contract.ts`; it is this package's only export.
 
 ## Keys this package implements
 
@@ -38,12 +38,23 @@ Three acts by which the system fetches on its own, each a bundle of the corpus, 
 
 **The pause**: `pauseFetching`, `resumeFetching`, `fetchingPauses`, `fetchingPause`; fetch's gate stops every unattended fetch, whoever keeps the act. `dueSlate` lists what is due. **Proposals**: `STANDING_WORK`, `askForStanding`, `proposeStanding`, `openStandingProposals`, `acceptStanding`, `declineStanding`. **Unwatched sources**: `proposedWatches`, `declineWatch`.
 
-Slots, filled by the composition root: `registerRestingSources`, `registerAlsoWatched`, `registerProjectStanding` (unfilled, no sweep runs), `registerMeetingClock`, `registerWorkOrder`. For the packages above and below: `newsAfter`, `addressClosed` and the `standing` of `watchReader` (internal, no sight), `standingBehind`, `actsResting` (what holds back limiting a document), `OPERATIONS_TEAM_TEXTS` (words for a search), `takeOutOfForce`, `watchInvestigation` (in the member's own act), and `watchedReader`, which reads the team's own watches alone and which the root joins with that of `slice/following`. Items: `OPERATIONS_ITEMS`.
+Slots, filled by the composition root: `registerRestingSources`, `registerAlsoWatched`, `registerProjectStanding` (unfilled, no sweep runs), `registerMeetingClock`, `registerWorkOrder`. For the packages above and below: `newsAfter`, `addressClosed` and the `standing` of `watchReader` (internal, no sight), `standingBehind`, `actsResting` (what holds back limiting a document), `OPERATIONS_READINGS` and `operationsRebuild` (the export, and a copy put back), `OPERATIONS_TEAM_TEXTS` (words for a search), `takeOutOfForce`, `watchInvestigation` (in the member's own act), and `watchedReader`, which reads the team's own watches alone and which the root joins with that of `slice/following`. Items: `OPERATIONS_ITEMS`.
 
 Consumers: `monitoring-cadence`, `named-requests`, `gathering-sweep`, `archive-fallback`, and `standing-findings`, which fetches nothing.
 
 A term of a sweep is matched by a matcher whose time is linear in the text, never by the runtime's own regular expressions, which backtrack: refusing backreferences and lookaround does not make those linear.
 
+## How it is built
+
+An act is a bundle, which holds what a member asked in every version (`bundles.ts`), and a row of `act`, which holds where it stands now: what is due, and whom it stands behind, are read from the row. The one thing the row knows first is a stop the system makes in a call that may not see the act, as an expunging's (`forget.ts`): `recorded` is then 0 until `standing-findings` writes the stop to the bundle.
+
+- **When it runs:** `schedule.ts`. `plan` works out an act's next turn whenever something moves it; `whyNot` says at each read why it does not run. No consumer wants a wake for an act that does not run.
+- **A look:** `fetching.ts` asks one address through capture; `looking.ts` takes a turn over an act's addresses and takes up what capture finished by itself; `judging.ts` says what was found, and `settle` writes all it sets off, the look's own mark last.
+- **A sweep's run:** `running.ts`, a step at a time, each written as it is done; `term.ts` matches a term in linear time.
+- **What waits:** a look on its safety check or reading is asked about again as `intake/file-safety` and `intake/acquisition` tell of a change, and otherwise ever less often, since a file found unfit that never was in use is told of by no feed. A capture that goes on by itself stands in `open`, which never leaves.
+
+Whoever gives `watchInvestigation` a transaction, calls `intake/fetch`'s `keepBrowser` before it: it cannot be called within one.
+
 ## Dependencies
 
-`found/formats`, `found/recognisers`, `intake/fetch`, `intake/capture`, `intake/file-safety`, `intake/acquisition`, `slice/looks`, `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/provenance`, `kernel/authority`, `kernel/scheduler`, `kernel/work`, `kernel/notice`. No third-party dependency.
+`found/civil-time`, `found/formats`, `found/formats-container`, `found/html-capture`, `found/recognisers`, `intake/fetch`, `intake/capture`, `intake/file-safety`, `intake/acquisition`, `slice/looks`, `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/provenance`, `kernel/authority`, `kernel/scheduler`, `kernel/work`, `kernel/notice`. No third-party dependency.

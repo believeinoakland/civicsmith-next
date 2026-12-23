@@ -192,8 +192,9 @@ function projectStops(state: OperationsState, act: Row): NotRunning | null {
   }
 }
 
-/** Every reason an act does not run now. */
-export function whyNot(state: OperationsState, act: Row): readonly NotRunning[] {
+/** Every reason an act does not run now; but whether a sweep's backlog holds it, where `counting` is `false`, since that
+ *  is counted over every document it brought in. */
+export function whyNot(state: OperationsState, act: Row, counting = true): readonly NotRunning[] {
   const why: NotRunning[] = [];
   const paused = pauseNow(state);
   if (paused !== null) why.push(paused === "pause_unread" ? paused : "fetching_paused");
@@ -210,7 +211,7 @@ export function whyNot(state: OperationsState, act: Row): readonly NotRunning[] 
   if (isDone(act)) why.push("done");
   const project = projectStops(state, act);
   if (project !== null) why.push(project);
-  if (act.kind === "sweep" && stands(act)) {
+  if (counting && act.kind === "sweep" && stands(act)) {
     // canon:4r17eb — A sweep at or over its backlog ceiling is held, and an unreadable backlog counts as over it
     const waiting = backlogOf(state, String(act.act));
     if (waiting === null) why.push("backlog_unread");

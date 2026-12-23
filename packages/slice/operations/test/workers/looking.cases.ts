@@ -7,12 +7,28 @@ import {
   type Look,
   looksFor,
   newsAfter,
+  plantRequest,
+  resumeRequest,
+  stopAct,
   takeVersion,
   type Watch,
   watchDocument,
   watches,
 } from "../../contract.ts";
-import { type CallerName, DAY, HOUR, HUSH, id, MINUTE, SITE, TIPS, WEEK, type World, world } from "./support.ts";
+import {
+  type CallerName,
+  DAY,
+  HOUR,
+  HUSH,
+  id,
+  MINUTE,
+  request,
+  SITE,
+  TIPS,
+  WEEK,
+  type World,
+  world,
+} from "./support.ts";
 
 const MINUTES = `${SITE}/minutes.txt`;
 const FIRST = "The council met on 4 May.\n\nThe fee is 40 dollars.\n";
@@ -243,6 +259,50 @@ export const Cases = casesObject({
     assert.deepEqual(look?.found, { found: "indeterminate", why: "held_from_use" });
     assert.equal(look?.flagged, false);
     assert.deepEqual(news(w), []);
+  },
+  // canon:2x3pt2 — When only machinery moved the answer is "unchanged", when only furniture moved "restyled", and both are confirmations
+  "a page of which only the surroundings moved is unchanged, and says by what": async (state, env) => {
+    const w = await world(state, env);
+    const address = `${SITE}/2026/05/notice/`;
+    // Only of a site whose program is recognized can it be told what of a page is its surroundings.
+    const pageWith = (menu: string) =>
+      `<html><head><meta name="generator" content="WordPress 6.5" /><title>Notice</title></head><body><nav>${menu}</nav><article><h1>Notice</h1><p>The council will meet on 4 May at six in the evening, in the great hall.</p></article></body></html>`;
+    const document = await w.fetched("ann", address, pageWith("Home"), "text/html");
+    const { watch } = await watchOf(w, "ann", document);
+    w.pages.set(address, { type: "text/html", body: pageWith("Start") });
+    await w.settle();
+    const [look] = await looks(w, "ann", watch);
+    assert.ok(look?.document !== document);
+    assert.equal(look?.flagged, false, JSON.stringify(look));
+    assert.deepEqual(look?.found, { found: "unchanged", by: "only_surroundings" });
+  },
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "no act is judged against a document limited away from it: neither set going again nor moved to one": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const address = `${SITE}/budget.txt`;
+    w.pages.set(address, { type: "text/plain", body: FIRST });
+    const { request: name } = await w.done("ann", plantRequest, { fields: request(), project: null });
+    await w.settle();
+    w.pages.set(address, { type: "text/plain", body: SECOND });
+    await w.done("ann", checkNow, { act: name });
+    await w.settle();
+    const [later] = await looks(w, "ann", name);
+    const [document, first] = [String(later?.document), String(later?.against)];
+    await w.limit("ann", document, [TIPS]);
+    assert.equal(await w.refused("ann", takeVersion, { act: name, document }), "document_limited");
+    assert.equal(await w.refused("cy", takeVersion, { act: name, document }), "version_unknown");
+    assert.deepEqual(
+      (await looks(w, "cy", name)).map(({ found }) => found.found),
+      ["first"],
+      "the look that names it is left out",
+    );
+    await w.done("ann", stopAct, { act: name, reason: null });
+    await w.limit("ann", first, [TIPS]);
+    assert.equal(await w.refused("ann", resumeRequest, { request: name }), "document_limited");
+    assert.equal(await w.refused("cy", resumeRequest, { request: name }), "act_unknown");
   },
   "looks are read a page at a time, by a place that counts nothing, and no other place is taken": async (
     state,

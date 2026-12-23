@@ -55,21 +55,21 @@ function turns(
   if (pauseNow(state) !== null) return { due: [], next: null };
   const now = state.now();
   const due: Row[] = [];
-  let next: number | null = null;
   for (let [turn, seq] = [-1, 0]; ; ) {
     const rows = state.rows(
       sql`SELECT * FROM ${ACT} WHERE kind IN (SELECT value FROM json_each(${kinds})) AND due IS NOT NULL AND (due > ${turn} OR (due = ${turn} AND seq > ${seq})) ORDER BY due, seq LIMIT 100`,
     );
     for (const row of rows) {
-      if (whyNot(state, row).length > 0) continue;
-      if (Number(row.due) > now) return { due, next: Number(row.due) };
+      const isDue = Number(row.due) <= now;
+      // Whether a sweep is held at its ceiling is asked once its turn has come.
+      if (whyNot(state, row, isDue).length > 0) continue;
+      if (!isDue) return { due, next: Number(row.due) };
       due.push(row);
       if (due.length >= most) return { due, next: now };
     }
     const last = rows.at(-1);
-    if (last === undefined || rows.length < 100) return { due, next };
+    if (last === undefined || rows.length < 100) return { due, next: null };
     [turn, seq] = [Number(last.due), Number(last.seq)];
-    next = null;
   }
 }
 

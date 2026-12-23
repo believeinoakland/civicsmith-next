@@ -1786,6 +1786,9 @@ export type InvestigationSource = { readonly document: Id<string> } & (
  *  `null`, and the two writes are made one after the other. Called again with the same documents, as after a write cut
  *  short, it changes nothing and answers the same.
  *
+ *  With `null`, it keeps what the member's browser presents (`intake/fetch`'s `keepBrowser`), without which their watches
+ *  don't run (`browser_unread`). That cannot be done inside a transaction, so whoever gives one does it before.
+ *
  *  The member is behind each watch it stands up, and stays so until another takes that watch over; a later call moves
  *  no watch that stands. A watch the project had already, by a member's asking, stands as it was and is never stopped
  *  here. One stood up captures a page `as_served` and asks an archive by the team's setting (`changeWatch`), and has
