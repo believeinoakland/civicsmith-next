@@ -1997,10 +1997,11 @@ export const newsAfter: (
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const actsResting: (operating: Operating) => LimitReader = actsRestingImpl;
 
-/** The words of requests and sweeps as a search is told of them, one for each of the two types, in the shape
+/** The words of what operations holds as a search is told of them, one for each of its three types, in the shape
  *  `slice/find` asks (its `TeamText`), for the composition root to register there: the title, and as parts the title
  *  again and a request's description, each with whether it stands as a machine proposed it. Nothing else of either is
- *  found by its words: an address, a term or a document it names is not, and a watch has none.
+ *  found by its words: an address, a term or a document it names is not. A watch has no words, so that of its type gives
+ *  `null` for every one, which says to a check of the index that none is missing.
  *
  *  Of a stopped request `read` gives `null`. A search applies the act's own sight and is told of no document, and only
  *  a stopped request may be judged against one that some who see the act may not (`DocumentLimited`, `actsResting`),

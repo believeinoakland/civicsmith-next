@@ -8,7 +8,7 @@
 // published differently because a lens exists: only a set's own structure is refused.
 
 import type { CapabilityMissing, ContributeReader, PositionCode, PositionReader } from "@civicsmith/kernel-authority";
-import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, IdKind, Instant, ObjectTypeName, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
   DryRunMismatch,
@@ -19,7 +19,7 @@ import type {
   PackageOps,
   RefusedWhy,
 } from "@civicsmith/kernel-ops";
-import type { BundleType, ProjectReader, RecordHold } from "@civicsmith/kernel-record";
+import type { BundleType, BundleView, ProjectReader, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -120,6 +120,7 @@ import { lensMovedAfter as lensMovedAfterImpl } from "./src/lens-feed.ts";
 import { BIAS_READINGS as BIAS_READINGSImpl } from "./src/readings.ts";
 import { biasRebuild as biasRebuildImpl } from "./src/rebuild.ts";
 import { startBias as startBiasImpl } from "./src/start.ts";
+import { biasSetText as biasSetTextImpl } from "./src/team-text.ts";
 
 // ---- binding ----
 
@@ -160,6 +161,35 @@ export type Bias = Branded<object, "Bias">;
  *  the start. The composition root registers it with the package that puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const biasRebuild: (bias: Bias) => OwnerRebuild = biasRebuildImpl;
+
+/** What a search is told of a bias set, in the shape `slice/find` asks (its `TeamText`): of the revision that stands, its
+ *  title, and as parts the title again, its opening, each statement's text and justification, what it does not enforce,
+ *  and the name of the outside policy it was drawn from, each marked as a machine's where it began as a machine's draft,
+ *  edited since or not; and the entities its statements are about. It has no fields, and no state that awaits a review.
+ *
+ *  Whoever may see the set may see all of that (`Statement`). What a search doesn't find is what the set has beside it:
+ *  a passage it cites, a revision offered or gone by, a reason in its history, an address, and that any project adopted
+ *  it, which is not the set's to tell. `read` gives `null` for a set whose words are no longer held. */
+// canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
+// canon:67za9c — A project the viewer may not see answers as a project with no lens
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export type BiasSetText = {
+  readonly type: ObjectTypeName;
+  readonly fields: readonly [];
+  readonly awaitsReview: readonly [];
+  readonly read: (set: BundleView) => {
+    readonly title: string;
+    readonly parts: readonly {
+      readonly part: "title" | "opening" | "statement" | "justification" | "not_enforced" | "source";
+      readonly text: string;
+      readonly machineWritten: boolean;
+    }[];
+    readonly about: readonly EntityId[];
+    readonly values: Readonly<Record<never, never>>;
+  } | null;
+};
+/** Takes the handle, and returns that. The composition root registers it with the search. */
+export const biasSetText: (bias: Bias) => BiasSetText = biasSetTextImpl;
 
 /** Answers whether a member is active now. Read at each use, never kept. */
 export type ActiveReader = (member: Actor) => boolean;

@@ -43,7 +43,7 @@ import type {
   PositionReader,
   ProjectReader,
 } from "@civicsmith/kernel-authority";
-import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, IdKind, Instant, JsonValue, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
 import type { AnyOp, ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
   CallContext,
@@ -56,7 +56,7 @@ import type {
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { Provenance } from "@civicsmith/kernel-provenance";
-import type { BundleType, RecordHold, VersionKey } from "@civicsmith/kernel-record";
+import type { BundleType, BundleView, RecordHold, VersionKey } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -106,6 +106,7 @@ import type { Entities } from "@civicsmith/substrate-entities";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { FollowReader, Time } from "@civicsmith/substrate-time";
+import { FOLLOW_TEAM_TEXT as FOLLOW_TEAM_TEXTImpl } from "./src/bundles.ts";
 import {
   acceptFollow as acceptFollowImpl,
   answerWatchQuestion as answerWatchQuestionImpl,
@@ -230,6 +231,25 @@ export const FOLLOW_BUNDLE: BundleType = FOLLOW_BUNDLEImpl;
 
 /** Following's handle, given by the composition root to the packages that fill its slots or read by it. */
 export type Following = Branded<object, "Following">;
+
+/** What a search is told of a follow, in the shape `slice/find` asks (its `TeamText`), for the composition root to
+ *  register there: the entity it is about, such as the body followed or the one an identifier belongs to, and as its one
+ *  part the identifier a register is asked for, marked as a machine's where the follow was taken up from a machine's
+ *  proposal. A follow has no title and no fields. Whoever may see the follow may see that. Nothing else of it is found by
+ *  its words: an address, a key and the standard a register is about are not. */
+// canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export const FOLLOW_TEAM_TEXT: {
+  readonly type: ObjectTypeName;
+  readonly fields: readonly [];
+  readonly awaitsReview: readonly [];
+  readonly read: (follow: BundleView) => {
+    readonly title: null;
+    readonly parts: readonly { readonly part: "identifier"; readonly text: string; readonly machineWritten: boolean }[];
+    readonly about: readonly Id<string>[];
+    readonly values: Readonly<Record<never, never>>;
+  } | null;
+} = FOLLOW_TEAM_TEXTImpl;
 
 /** What following's exported rows name, for an export: nothing a check follows. The composition root registers it with
  *  the package that exports the record. */
