@@ -16,7 +16,7 @@ Since 23:00 UTC on 23 December, with the worktrees in `/home/user/wt/`:
 - one workflow with two units: `access` (the browser repairs, below, with items 451 and 452; branch `claude/access`), then `intake-left` (`claude/notices-2-intake`);
 - beside them the notices' batches 3a, 3b and 3c (`claude/notices-3a`, `-3b`, `-3c`), then batch 4 (`claude/notices-4`), which also takes whatever is left open on any tier. Batches 1 and 2 have merged. The arguments are `notices-all.json`.
 
-## Queued, in this order (Bob, items 421, 457 and 458)
+## Queued, in this order (Bob, items 421 and 457 to 459)
 
 Arguments are in `docs/engineering/slices/workflows/`; each unit says there whether it has a blind check.
 
@@ -27,6 +27,7 @@ Arguments are in `docs/engineering/slices/workflows/`; each unit says there whet
 5. The other screens in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md), once he has seen the first. Then the installer. Notices are cleared as they come, here as in 3 and 4.
 6. **The trial installation, and its walks** (454, 457), once everything is built and every notice settled: in the account of item 97, within the limits 454 lists. A complete walk; each flaw becomes a notice or two; they are settled; the journeys a mend could have changed are walked again; and so on until one complete walk finds nothing new. Then it is removed whole. It needs the direct deploy, which nobody has written, images never built yet, and `registry.cloudflare.com`, which only Bob can allow (`OWED.md`).
 7. **The full development release** on Cloudflare, after the clean walk (457).
+8. **Real AI providers** (459), once that installation stands and its walk is clean: Bob registers two to five himself, in Civicsmith's own screens; then a representative AI-assisted investigation is walked, its scenarios and their estimated cost shown to him first. Until then a stand-in answers every AI step. It needs the 23 rules approved (`qev7wr4yc`), and the programs of the providers he names ticked at the installation (453).
 
 ## Blocked or held
 
@@ -49,7 +50,7 @@ Held: no secret scanning (422); no search engine's results page is fetched (382)
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 459 |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 460 |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md) and [`owed/`](../engineering/slices/port/owed/README.md) |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How to run units, with lessons | [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
