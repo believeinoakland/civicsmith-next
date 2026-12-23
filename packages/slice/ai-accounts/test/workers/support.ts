@@ -414,7 +414,8 @@ export async function world(
     return value(await act(credential, op, args)) as T;
   }
 
-  const signedIn = async (handle: string) => (await done(undefined, signIn, { handle, password: PASSWORD })).session;
+  const signedIn = async (handle: string) =>
+    (await done(undefined, signIn, { handle, password: PASSWORD, computer: "own" })).session;
   if (options.session === undefined) {
     value(installClaim(authority.root, ONE_TIME));
     await done(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD });

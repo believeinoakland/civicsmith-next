@@ -38,11 +38,11 @@ async function team(
   const ann = await old.member("ann", fay);
   await old.member("bea", fay);
   const endorse = (by: string, member: string) =>
-    old.done(by, endorseAdministrator, { candidate: { member: actor(member) }, password: PASSWORD });
+    old.done(by, endorseAdministrator, { candidate: { member: actor(member) } });
   await endorse(fay, "ann");
   if (steppedDown) {
     for (const by of [fay, ann]) await endorse(by, "bea");
-    await old.done(fay, stepDown, { password: PASSWORD });
+    await old.done(fay, stepDown, {});
   }
   const copy = takeCopy(kernelStore, state, old.store, BY);
   await state.storage.deleteAll();
@@ -72,7 +72,7 @@ export const Cases = casesObject({
       refusedWith(await letIn(w, "fay"), "already_entered");
 
       const fay = await w.signedIn("fay", OTHER_PASSWORD);
-      const made = await w.done(fay, issueResetLink, { member: actor("bea"), password: OTHER_PASSWORD });
+      const made = await w.done(fay, issueResetLink, { member: actor("bea") });
       await w.done(undefined, resetPassword, { link: made.link, password: PASSWORD });
       await w.signedIn("bea");
     },
@@ -93,7 +93,7 @@ export const Cases = casesObject({
     refusedWith(await letIn(w, "fay"), "already_entered");
     assert.equal(entryOf(w).entered(actor("fay")), null);
     const ann = await w.signedIn("ann", OTHER_PASSWORD);
-    const made = await w.done(ann, issueResetLink, { member: actor("fay"), password: OTHER_PASSWORD });
+    const made = await w.done(ann, issueResetLink, { member: actor("fay") });
     await w.done(undefined, resetPassword, { link: made.link, password: PASSWORD });
     await w.signedIn("fay");
   },

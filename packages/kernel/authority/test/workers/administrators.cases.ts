@@ -5,22 +5,18 @@ import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type Cover,
-  claim,
   createWebsiteKey,
   deactivateMember,
   endorseAdministrator,
   enroll,
-  installClaim,
   invitations,
   inviteMember,
   inviteThroughJoinLink,
   inviteThroughWebsite,
-  type MemberSecrets,
   memberFacts,
   ownFacts,
   proposeAdministrator,
   type Remark,
-  registerMemberSecrets,
   roster,
   setJoinLink,
   stepDown,
@@ -29,7 +25,7 @@ import {
   withdrawWebsiteKey,
 } from "../../contract.ts";
 import { MEMBER_EVENTS, REMOVAL_VOTES } from "../../src/tables.ts";
-import { actor, DAY, ONE_TIME, PASSWORD, refusedWith, UNCOUNTED, world } from "./support.ts";
+import { actor, DAY, PASSWORD, refusedWith, world } from "./support.ts";
 
 const reason = (text: string) => text as Remark;
 
@@ -43,7 +39,6 @@ async function administered(state: DurableObjectState, others: readonly string[]
     for (const admin of admins)
       await w.done(`session:${admin}`, endorseAdministrator, {
         candidate: { member: actor(handle) },
-        password: PASSWORD,
       });
     admins.push(handle);
   }
@@ -57,23 +52,15 @@ export const Cases = casesObject({
   // canon:xr00fe — A later administrator needs the endorsement of every existing one
   // canon:t7ttpj — An administrator's proposal is their endorsement
   // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
-  // canon:0ww3af — Changing administrators always asks for the member's password again
   "the first administrator adds a second alone; every later addition needs every administrator": async (state) => {
     const w = await administered(state, ["ann"]);
     await w.member("bea");
     const candidate = { member: actor("bea") };
-    refusedWith(
-      await w.act("session:fay", endorseAdministrator, { candidate, password: "wrong" }),
-      "password_unconfirmed",
-    );
-    const first = await w.done("session:fay", endorseAdministrator, { candidate, password: PASSWORD });
+    const first = await w.done("session:fay", endorseAdministrator, { candidate });
     assert.deepEqual(first, { outstanding: ["ann"], added: null, invitation: null });
     assert.equal(await isAdministrator(w, "bea"), false);
-    refusedWith(
-      await w.act("session:fay", endorseAdministrator, { candidate, password: PASSWORD }),
-      "already_endorsed",
-    );
-    const last = await w.done("session:ann", endorseAdministrator, { candidate, password: PASSWORD });
+    refusedWith(await w.act("session:fay", endorseAdministrator, { candidate }), "already_endorsed");
+    const last = await w.done("session:ann", endorseAdministrator, { candidate });
     assert.deepEqual(last, { outstanding: [], added: "bea", invitation: null });
     assert.deepEqual((await w.look("session:bea", ownFacts, {})).capabilities, [
       "contribute",
@@ -81,10 +68,7 @@ export const Cases = casesObject({
       "create_projects",
       "administer",
     ]);
-    refusedWith(
-      await w.act("session:fay", endorseAdministrator, { candidate, password: PASSWORD }),
-      "already_administrator",
-    );
+    refusedWith(await w.act("session:fay", endorseAdministrator, { candidate }), "already_administrator");
     const events = w.rows(sql`SELECT event, deciders FROM ${MEMBER_EVENTS} WHERE member = 'bea' ORDER BY write_order`);
     assert.deepEqual(events.at(-1), { event: "administrator_added", deciders: '["ann","fay"]' });
   },
@@ -93,9 +77,9 @@ export const Cases = casesObject({
   "a new person is invited as an administrator only once every endorsement is in": async (state) => {
     const w = await administered(state, ["ann"]);
     const candidate = { cover: "Green" as Cover };
-    const first = await w.done("session:ann", endorseAdministrator, { candidate, password: PASSWORD });
+    const first = await w.done("session:ann", endorseAdministrator, { candidate });
     assert.deepEqual(first, { outstanding: ["fay"], added: null, invitation: null });
-    const last = await w.done("session:fay", endorseAdministrator, { candidate, password: PASSWORD });
+    const last = await w.done("session:fay", endorseAdministrator, { candidate });
     assert.equal(last.added, null);
     assert.ok(last.invitation !== null);
     await w.done(undefined, enroll, { invitation: last.invitation.secret, handle: "gus", password: PASSWORD });
@@ -109,8 +93,8 @@ export const Cases = casesObject({
     await w.member("ann");
     await w.member("cy");
     await w.done("operator", deactivateMember, { member: actor("cy"), reason: null });
-    const endorse = (by: string, member: string, password = PASSWORD) =>
-      w.act(by, endorseAdministrator, { candidate: { member: actor(member) }, password });
+    const endorse = (by: string, member: string) =>
+      w.act(by, endorseAdministrator, { candidate: { member: actor(member) } });
     refusedWith(await endorse("session:fay", "zed"), "member_absent");
     refusedWith(await endorse("session:fay", "cy"), "member_inactive");
     refusedWith(await endorse("session:ann", "cy"), "not_an_administrator");
@@ -119,7 +103,7 @@ export const Cases = casesObject({
     assert.deepEqual(
       await w.door({
         op: "endorse_administrator",
-        args: { candidate: { member: "ann" }, password: PASSWORD },
+        args: { candidate: { member: "ann" } },
         credential: "operator",
       }),
       { ok: false, code: "class_refused", refusedClass: "operator" },
@@ -154,7 +138,7 @@ export const Cases = casesObject({
       await w.act("operator", proposeAdministrator, { candidate: { member: actor("fay") } }),
       "already_administrator",
     );
-    const last = await w.done("session:fay", endorseAdministrator, { candidate, password: PASSWORD });
+    const last = await w.done("session:fay", endorseAdministrator, { candidate });
     assert.equal(last.added, "ann");
   },
 
@@ -174,14 +158,12 @@ export const Cases = casesObject({
   // canon:2jsg1h — The system names the voter from the session
   "removal takes a majority of all administrators, the target counted and not voting": async (state) => {
     const w = await administered(state, ["ann", "bea", "cy"]);
-    const vote = (by: string, password = PASSWORD) =>
+    const vote = (by: string) =>
       w.act(`session:${by}`, voteAdministratorRemoval, {
         member: actor("cy"),
         reason: reason(`${by}'s reason`),
-        password,
       });
     refusedWith(await vote("cy"), "target_cannot_vote");
-    refusedWith(await vote("fay", "wrong"), "password_unconfirmed");
     assert.deepEqual(value(await vote("fay")), { votes: 1, needed: 3, removed: false });
     refusedWith(await vote("fay"), "already_voted");
     assert.deepEqual(value(await vote("ann")), { votes: 2, needed: 3, removed: false });
@@ -201,7 +183,6 @@ export const Cases = casesObject({
       await w.act("session:fay", voteAdministratorRemoval, {
         member: actor("zed"),
         reason: reason("r"),
-        password: PASSWORD,
       }),
       "member_absent",
     );
@@ -214,79 +195,24 @@ export const Cases = casesObject({
     const standing = await w.done("session:fay", voteAdministratorRemoval, {
       member: actor("ann"),
       reason: reason("r"),
-      password: PASSWORD,
     });
     assert.deepEqual(standing, { votes: 1, needed: 2, removed: false });
     refusedWith(
       await w.act("session:ann", voteAdministratorRemoval, {
         member: actor("ann"),
         reason: reason("r"),
-        password: PASSWORD,
       }),
       "target_cannot_vote",
     );
   },
 
-  // canon:0ww3af — Changing administrators always asks for the member's password again
-  "a password asked again is refused while the seam of member secrets is unregistered": async (state) => {
-    const w = world(state, { register: false });
-    w.seedAdministrator("fay");
-    w.seedAdministrator("ann");
-    refusedWith(
-      await w.act("session:fay", endorseAdministrator, { candidate: { cover: "C" as Cover }, password: PASSWORD }),
-      "secrets_unready",
-    );
-    refusedWith(
-      await w.act("session:fay", voteAdministratorRemoval, {
-        member: actor("ann"),
-        reason: reason("r"),
-        password: PASSWORD,
-      }),
-      "secrets_unready",
-    );
-    refusedWith(await w.act("session:fay", stepDown, { password: PASSWORD }), "secrets_unready");
-  },
-
-  // canon:0ww3af — Changing administrators always asks for the member's password again
-  // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
-  "a change of administrators the seam pauses, or whose voter was removed while it confirmed, writes nothing": async (
-    state,
-  ) => {
-    const w = world(state, { register: false });
-    let confirm: MemberSecrets["confirm"] = async () => ({ ok: false, code: "sign_in_paused" });
-    registerMemberSecrets(w.root, {
-      keep: async () => ({ ok: true, value: true }),
-      confirm: (ctx, presented) => confirm(ctx, presented),
-      claiming: UNCOUNTED,
-    });
-    installClaim(w.root, ONE_TIME);
-    await w.done(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD });
-    w.seedAdministrator("ann");
-    w.seedAdministrator("bob");
-    const endorse = { candidate: { cover: "C" as Cover }, password: PASSWORD };
-    const vote = { member: actor("ann"), reason: reason("r"), password: PASSWORD };
-    refusedWith(await w.act("session:fay", endorseAdministrator, endorse), "sign_in_paused");
-    refusedWith(await w.act("session:fay", voteAdministratorRemoval, vote), "sign_in_paused");
-    refusedWith(await w.act("session:fay", stepDown, { password: PASSWORD }), "sign_in_paused");
-
-    confirm = async () => {
-      confirm = async () => ({ ok: true, value: true });
-      await w.done("session:bob", stepDown, { password: PASSWORD });
-      return { ok: true, value: true };
-    };
-    refusedWith(await w.act("session:bob", voteAdministratorRemoval, vote), "not_an_administrator");
-    assert.deepEqual(w.rows(sql`SELECT voter FROM ${REMOVAL_VOTES}`), []);
-    assert.equal((await w.look("session:fay", ownFacts, {})).administrator, true);
-  },
-
   // canon:2yqzb2 — Only the last administrator may not step down
   "an administrator steps down and stays a member, save the last": async (state) => {
     const w = await administered(state, ["ann"]);
-    refusedWith(await w.act("session:ann", stepDown, { password: "wrong" }), "password_unconfirmed");
-    assert.deepEqual(await w.done("session:ann", stepDown, { password: PASSWORD }), { member: "ann" });
+    assert.deepEqual(await w.done("session:ann", stepDown, {}), { member: "ann" });
     assert.equal(await isAdministrator(w, "ann"), false);
-    refusedWith(await w.act("session:fay", stepDown, { password: PASSWORD }), "last_administrator");
-    refusedWith(await w.act("session:ann", stepDown, { password: PASSWORD }), "not_an_administrator");
+    refusedWith(await w.act("session:fay", stepDown, {}), "last_administrator");
+    refusedWith(await w.act("session:ann", stepDown, {}), "not_an_administrator");
   },
 
   // canon:waw3dw — An administrator may create a website key
@@ -337,10 +263,10 @@ export const Cases = casesObject({
   "a removal counts only the votes of administrators as they stand": async (state) => {
     const w = await administered(state, ["a1", "a2", "a3", "a4"]);
     const vote = (by: string) =>
-      w.act(`session:${by}`, voteAdministratorRemoval, { member: actor("a4"), reason: reason(by), password: PASSWORD });
+      w.act(`session:${by}`, voteAdministratorRemoval, { member: actor("a4"), reason: reason(by) });
     assert.deepEqual(value(await vote("a1")), { votes: 1, needed: 3, removed: false });
     assert.deepEqual(value(await vote("a2")), { votes: 2, needed: 3, removed: false });
-    await w.done("session:a1", stepDown, { password: PASSWORD });
+    await w.done("session:a1", stepDown, {});
     assert.deepEqual(value(await vote("a3")), { votes: 2, needed: 3, removed: false }, "a1's vote no longer counts");
     assert.equal(await isAdministrator(w, "a4"), true);
     assert.deepEqual(value(await vote("fay")), { votes: 3, needed: 3, removed: true });
@@ -355,7 +281,6 @@ export const Cases = casesObject({
       w.act(`session:${by}`, voteAdministratorRemoval, {
         member: actor(target),
         reason: reason(by),
-        password: PASSWORD,
       });
     await vote("a1", "a2");
     for (const by of ["fay", "a2", "a3"]) await vote(by, "a1");
@@ -370,10 +295,10 @@ export const Cases = casesObject({
     const w = await administered(state, ["a1"]);
     await w.member("xx");
     const endorse = (by: string) =>
-      w.act(`session:${by}`, endorseAdministrator, { candidate: { member: actor("xx") }, password: PASSWORD });
+      w.act(`session:${by}`, endorseAdministrator, { candidate: { member: actor("xx") } });
     assert.deepEqual(value(await endorse("fay")), { outstanding: ["a1"], added: null, invitation: null });
     refusedWith(await endorse("fay"), "already_endorsed", "while another must still endorse");
-    await w.done("session:a1", stepDown, { password: PASSWORD });
+    await w.done("session:a1", stepDown, {});
     assert.deepEqual(value(await endorse("fay")), { outstanding: [], added: "xx", invitation: null });
     assert.equal(await isAdministrator(w, "xx"), true);
     const added = w.rows(sql`SELECT deciders FROM ${MEMBER_EVENTS} WHERE event = 'administrator_added'`).at(-1);

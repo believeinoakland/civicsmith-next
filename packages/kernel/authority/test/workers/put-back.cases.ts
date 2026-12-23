@@ -77,7 +77,6 @@ export const Cases = casesObject({
         w.done(`session:${by}`, voteAdministratorRemoval, {
           member: actor("cy"),
           reason: remark(by),
-          password: PASSWORD,
         });
       for (const handle of ["flo", "eli", "dan", "gus"]) old.kept.set(handle, PASSWORD);
       // The clock stands still, so every vote is of one instant, and each table's own key sorts the first one last.

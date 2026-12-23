@@ -590,7 +590,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     value(installClaim(authority.root, "the one-time password of the install"));
     const password = "a long enough password";
     await done(stranger, claim, { oneTime: "the one-time password of the install", handle: "fay", password });
-    return as((await done(stranger, signIn, { handle: "fay", password })) as { readonly session: string });
+    return as(
+      (await done(stranger, signIn, { handle: "fay", password, computer: "own" })) as { readonly session: string },
+    );
   }
 
   /** Opens a run of the assistant's for the member signed in, answering its id and its own call. */

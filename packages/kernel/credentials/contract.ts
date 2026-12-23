@@ -52,6 +52,7 @@ import {
   aiCredentials as aiCredentialsImpl,
   changePassword as changePasswordImpl,
   closeRun as closeRunImpl,
+  endSignIn as endSignInImpl,
   issueRecoveryCodes as issueRecoveryCodesImpl,
   issueResetLink as issueResetLinkImpl,
   keyRoster as keyRosterImpl,
@@ -69,6 +70,7 @@ import {
   securityPeriod as securityPeriodImpl,
   setKeyStatus as setKeyStatusImpl,
   signIn as signInImpl,
+  signIns as signInsImpl,
   signOutEverywhere as signOutEverywhereImpl,
   signOut as signOutImpl,
   withdrawResetLink as withdrawResetLinkImpl,
@@ -108,6 +110,11 @@ import { liveToken as liveTokenImpl, PUBLISHED_TOKENS as PUBLISHED_TOKENSImpl } 
 
 /** A session's secret, as the interface presents it on every call. Answered once, at sign-in. */
 export type SessionSecret = Branded<string, "SessionSecret">;
+
+/** What a browser holds so that a later sign-in there is known to be from it: random, saying nothing of its member or
+ *  itself, and good for nothing else. One a browser gives that was never issued is replaced. */
+// canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
+export type BrowserMark = Branded<string, "BrowserMark">;
 
 /** A session's id: what the record names the session by when it states which session delivered an attested act. Never
  *  the secret. */
@@ -292,23 +299,68 @@ export type SignInPaused = "sign_in_paused";
 
 // ---- sessions and passwords ----
 
-/** A session issued: its secret, answered this once, its id, and when it ends unless renewed by use. */
+/** Whose computer a session is on, as whoever signs in says: their own, or one that others use too. */
+export type Computer = "own" | "shared";
+
+/** A session issued: its secret, answered this once, its id, whose computer it is on, when it ends unless renewed by
+ *  use, and what the browser is to hold and give at the next sign-in there. */
 export type SessionIssued = {
   readonly session: SessionSecret;
   readonly id: SessionId;
   readonly member: Actor;
+  readonly computer: Computer;
   readonly ends: Instant;
+  readonly browser: BrowserMark;
 };
 
-/** Takes a handle and a password, and issues a session for the active member they name, or refuses alike whatever did
- *  not match; paused after too many refusals (`sign_in_paused`). Admitted to a caller with no credential. */
+/** Takes a handle and a password, whose computer it is (`computer`; a shared one where it is left out), and what the
+ *  browser holds from an earlier sign-in (`browser`; `BrowserMark`), and issues a session for the active member they
+ *  name, or refuses alike whatever did not match; paused after too many refusals (`sign_in_paused`). A session ends when
+ *  it was not used for 15 minutes on a shared computer, and for 12 hours on the member's own; and 30 days after sign-in,
+ *  however much it is used. A member is told once, and nobody else is, of a browser they never signed in from
+ *  (`SECURITY_ITEMS`), but not of the first of all. Admitted to a caller with no credential. */
 // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
+// canon:cagrsg — Your team's page
+// canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
 export const signIn: Op<
-  { readonly handle: unknown; readonly password: unknown },
+  {
+    readonly handle: unknown;
+    readonly password: unknown;
+    readonly computer?: unknown;
+    readonly browser?: unknown;
+  },
   SessionIssued,
   ArgumentsMalformed | SignInRefused | SignInPaused,
   "authored"
 > = signInImpl;
+
+/** One place where the caller is signed in: its session's id, whose computer it is, since when, when it was last used,
+ *  to the minute, and whether it is the one that asks. It says no place, address or browser. */
+// canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
+export type SignedIn = {
+  readonly session: SessionId;
+  readonly computer: Computer;
+  readonly since: Instant;
+  readonly used: Instant;
+  readonly here: boolean;
+};
+
+/** Takes nothing, and answers every live session of the caller's member, the last used first. Admitted to a session. */
+// canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
+export const signIns: Op<Record<never, never>, readonly SignedIn[], NotASession, "look"> = signInsImpl;
+
+/** No live session of the caller's member has that id. */
+export type SignInAbsent = "sign_in_absent";
+
+/** Takes the id of one of the caller's member's live sessions, the one that asks among them, and ends it. Admitted to a
+ *  session. */
+// canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
+export const endSignIn: Op<
+  { readonly session: SessionId },
+  { readonly session: SessionId },
+  ArgumentsMalformed | NotASession | SignInAbsent,
+  "authored"
+> = endSignInImpl;
 
 /** Takes nothing, and ends the caller's own session. Admitted to a session. */
 export const signOut: Op<Record<never, never>, { readonly ended: number }, NotASession, "authored"> = signOutImpl;
@@ -337,19 +389,18 @@ export const changePassword: Op<
 // canon:rj5yxh — Civicsmith sends no email
 export type ResetIssued = { readonly link: ResetSecret; readonly lapses: Instant };
 
-/** Takes an active member and the caller's own password, and issues a one-time link with which that member chooses a
- *  new password, withdrawing any earlier link of theirs. The caller's password is asked because a link, the caller's
+/** Takes an active member, and issues a one-time link with which that member chooses a new password, withdrawing any
+ *  earlier link of theirs. It asks for the caller's password (`kernel/ops`' `asksPassword`), because a link, the caller's
  *  own or another administrator's, sets a password that then confirms anything: without it a session left open could
- *  change who administers. A wrong one is counted and paused as `changePassword`'s is, and a session ended, or a
- *  password replaced, meanwhile issues nothing. Admitted to an administrator's session. */
+ *  change who administers. Admitted to an administrator's session. */
 // canon:rj5yxh — Civicsmith sends no email
-// canon:0ww3af — Changing administrators always asks for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 // canon:4bdaaa — Forgot your password
 // canon:2dn2ej — An administrator's powers over membership
 export const issueResetLink: Op<
-  { readonly member: Actor; readonly password: unknown },
+  { readonly member: Actor },
   ResetIssued,
-  ArgumentsMalformed | NotASession | NotAnAdministrator | MemberAbsent | PasswordWrong | SignInPaused,
+  ArgumentsMalformed | NotASession | NotAnAdministrator | MemberAbsent,
   "authored"
 > = issueResetLinkImpl;
 
@@ -413,16 +464,15 @@ export type FirstEntry = {
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
 export const firstEntry: (root: CredentialsRoot, custody: CustodyReader) => FirstEntry = firstEntryImpl;
 
-/** Takes the caller's password, and issues them a new set of recovery codes, answered this once, voiding any earlier
- *  set. The password is asked because a code sets a new one, which then confirms anything: without it a session left
- *  open could change who administers. A wrong one is counted and paused as `changePassword`'s is, and a session ended,
- *  or a password replaced, meanwhile issues nothing. Admitted to a session. */
+/** Takes nothing, and issues the caller a new set of recovery codes, answered this once, voiding any earlier set. It asks
+ *  for their password (`kernel/ops`' `asksPassword`), because a code sets a new one, which then confirms anything:
+ *  without it a session left open could change who administers. Admitted to a session. */
 // canon:btggfk — Recovery codes
-// canon:0ww3af — Changing administrators always asks for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 export const issueRecoveryCodes: Op<
-  { readonly password: unknown },
+  Record<never, never>,
   { readonly codes: readonly RecoveryCode[] },
-  ArgumentsMalformed | NotASession | PasswordWrong | SignInPaused,
+  NotASession,
   "authored"
 > = issueRecoveryCodesImpl;
 
@@ -453,7 +503,9 @@ export const recover: Op<
  *  password replaced meanwhile. A wrong password counts among the refused attempts to sign in, on the member's account
  *  and from the caller, and while those are paused nothing is confirmed (`sign_in_paused`), so whoever holds an open
  *  session tries no more passwords than whoever holds none. It commits by itself, so it is not called inside a
- *  transaction. Given by the composition root to the packages that need it; a package not given it refuses the act. */
+ *  transaction. The composition root registers it with ops (`registerPasswordCheck`), whose door asks it of every act
+ *  declared to ask for the password; and gives it to the packages whose act takes the password among its arguments, one
+ *  of which not given it refuses the act. */
 // canon:7gsw18 — Connect an AI
 // canon:5fms5n — Choose when it becomes public, enter your password again, and sign
 // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
@@ -591,26 +643,36 @@ export const attemptFigures: (root: CredentialsRoot) => AttemptFiguresReader = a
 /** What an item about the security level says: that it is high; that attempts are above the team's usual, or that one
  *  got through; and that it has been high for longer than the counts go back. */
 export type SecurityItemCode = "level_high" | "above_usual" | "got_through" | "since_before_counts";
+/** What an item about a signing key says: that it was approved, and what to do where that wasn't meant. */
+export type KeyItemCode = "key_approved" | "if_not_meant";
+/** What an item about a browser says: that the member's account was used from one not seen before, and what to do where
+ *  that was somebody else. */
+export type BrowserItemCode = "new_browser" | "if_not_you";
 /** The kinds of item credentials puts before members. */
-export type SecurityItemKinds = readonly [ItemKind<SecurityItemCode>];
+export type SecurityItemKinds = readonly [ItemKind<SecurityItemCode>, ItemKind<KeyItemCode>, ItemKind<BrowserItemCode>];
 
-/** The kinds of item credentials puts before members, for the composition root to bind to the catalog: one, a Noticed
- *  item to the administrators, seen by them alone, once for each unbroken run of hours at the end of which the level of
- *  the day just past was high. It keeps its id while the level lasts, says since when and, once over, until when, and
- *  is answered for a week after, so that a night's attempts are not missed. It offers `securityPeriod`. It is worked
- *  out when it is read. */
+/** The kinds of item credentials puts before members, for the composition root to bind to the catalog, each Noticed and
+ *  worked out when it is read. The first goes to the administrators, seen by them alone, once for each unbroken run of
+ *  hours at the end of which the level of the day just past was high. It keeps its id while the level lasts, says since
+ *  when and, once over, until when, and is answered for a week after, so that a night's attempts are not missed. It
+ *  offers `securityPeriod`. The second goes to the administrators too, for each signing key approved, by whom (`by`) and
+ *  whose (`member`), for 30 days or until it is revoked. The third goes to one member alone, once for each browser their
+ *  account was signed in to from that they had never used, but the first: it says when, and never where, for 30 days,
+ *  and offers to end that sign-in while it lasts, and to change the password. */
 // canon:a2kr29 — When the team's security level becomes high, administrators are told once, as Noticed
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
 // canon:zxe8k8 — An item about the team's own installation sits under "Your team's Civicsmith", never under "no case"
 export const SECURITY_ITEMS: SecurityItemKinds = SECURITY_ITEMSImpl;
 
 /** Takes credentials' hold and its hold on the catalog of items, bound with `SECURITY_ITEMS`, and registers the
- *  producer that raises them; or refuses as `registerItemProducer` does. Called by the composition root, at startup. */
+ *  producers that raise them, one for each kind in its order; or refuses as `registerItemProducer` does. Called by the composition root, at startup. */
 // canon:a2kr29 — When the team's security level becomes high, administrators are told once, as Noticed
 export const registerSecurityItems: (
   root: CredentialsRoot,
   items: ItemHold,
 ) => Outcome<
-  ItemProducerName,
+  readonly ItemProducerName[],
   ItemProducerMalformed | ItemProducerTaken | ItemKindUnbound | ItemKindRaised,
   { readonly heldBy?: PackageName }
 > = registerSecurityItemsImpl;
@@ -679,7 +741,10 @@ export const revokeOwnKey: Op<
 
 /** Takes a member's key and the status it is to have, approved or revoked, and sets it. Admitted to an administrator's
  *  session, and to the operator's class, which may only revoke: an approval it asks for is refused
- *  `not_an_administrator`. The operator's revocation is recorded as the operator's. */
+ *  `not_an_administrator`. The operator's revocation is recorded as the operator's. Approving, the caller's own key
+ *  included, asks for their password (`kernel/ops`' `asksPassword`) and is told to every administrator
+ *  (`SECURITY_ITEMS`); revoking does neither. */
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 // canon:2dn2ej — An administrator's powers over membership
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
 export const setKeyStatus: Op<

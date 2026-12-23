@@ -422,7 +422,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
   ): Promise<Readonly<Record<Name | "fay", { readonly session: string }>>> {
     const stranger = await admitted(undefined);
     const enter = async (handle: string) => ({
-      session: (await done(stranger, signIn, { handle, password: PASSWORD })).session as string,
+      session: (await done(stranger, signIn, { handle, password: PASSWORD, computer: "own" })).session as string,
     });
     value(installClaim(authority.root, ONE_TIME));
     await done(stranger, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD });

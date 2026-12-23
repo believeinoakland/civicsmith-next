@@ -11,7 +11,7 @@ import {
   registerConfidentialReader,
   registerPauseReader,
 } from "../../contract.ts";
-import { actor, PASSWORD, refusedWith, value, world } from "./support.ts";
+import { actor, refusedWith, value, world } from "./support.ts";
 
 const WATCH = "WTCH-2026-aaaaaaaaaaaaaaaa" as Id<string>;
 const SWEEP = "SWEP-2026-bbbbbbbbbbbbbbbb" as Id<string>;
@@ -172,7 +172,7 @@ export const Cases = casesObject({
     const { w, deactivate, active } = await team(state);
     w.behind.watch = async () => {
       w.behind.watch = async () => [];
-      await w.done("session:fay", endorseAdministrator, { candidate: { member }, password: PASSWORD });
+      await w.done("session:fay", endorseAdministrator, { candidate: { member } });
       return [];
     };
     refusedWith(await deactivate(), "administrator_needs_vote");

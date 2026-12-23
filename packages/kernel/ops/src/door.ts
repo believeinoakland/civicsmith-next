@@ -113,6 +113,7 @@ export async function serve<R extends string, P extends string>(
   });
   if (!admitted.ok) return refuse(admitted.code as R | P);
   const ctx = admitted.value;
+  kernel.atDoor(ctx);
   if (asked.form === "needs" && ctx.class === "assistant" && kernel.gate === null)
     return refuse("assistant_gate_unready", { refusedClass: ctx.class });
   if (asked.form === "needs") return accept((await needsOver(kernel, ctx, asked.target, () => true)) as JsonValue);
@@ -127,6 +128,10 @@ export async function serve<R extends string, P extends string>(
   if (asked.dryRun) {
     const foreseen = await preview(kernel, provided, ctx, args.value);
     return foreseen.ok ? accept(foreseen.value as JsonValue) : foreseen;
+  }
+  if (ctx.session !== null && DeclaredOp.asksPassword(provided.op, args.value)) {
+    const confirmed = await kernel.confirm(ctx, own(request, "password"));
+    if (!confirmed.ok) return foreign(confirmed.code);
   }
   return (await dispatch(kernel, provided, ctx, args.value)) as Outcome<JsonValue, ForeignCode, OffendingItems>;
 }

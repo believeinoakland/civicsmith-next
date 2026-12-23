@@ -1694,6 +1694,9 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../grammar
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../notice
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../ops

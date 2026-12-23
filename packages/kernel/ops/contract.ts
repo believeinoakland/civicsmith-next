@@ -21,6 +21,7 @@ import {
   createOps as createOpsImpl,
   registerAssistantGate as registerAssistantGateImpl,
   registerClassResolver as registerClassResolverImpl,
+  registerPasswordCheck as registerPasswordCheckImpl,
   registerSightProducer as registerSightProducerImpl,
   registerSourceKey as registerSourceKeyImpl,
 } from "./src/kernel.ts";
@@ -273,8 +274,26 @@ export const registerSourceKey: <R extends string, P extends string>(
   key: unknown,
 ) => Outcome<true, SourceKeyRegistered | SourceKeyMalformed> = registerSourceKeyImpl;
 
-/** The class resolver or the sight producer is not registered yet, or, at the door, the key of caller sources;
- *  nothing was asked. */
+/** The password given is judged: takes the call's context and the password as presented, and accepts it where it is that
+ *  of the member whose own session makes the call, or refuses with one of its owner's codes `K`. It answers for the
+ *  caller alone and for this once, and counts and pauses wrong ones as its owner states. */
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+export type PasswordCheck<K extends string> = (ctx: CallContext, password: unknown) => Promise<Outcome<true, K>>;
+
+/** A check of passwords is already registered. */
+export type PasswordCheckRegistered = "password_check_registered";
+
+/** Takes the ops kernel and the check of a member's own password, which the package that holds passwords gives, and
+ *  registers it; there is one. Until it is registered, an act that asks for the password is refused at the door
+ *  `admission_unready`. */
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+export const registerPasswordCheck: <R extends string, P extends string, K extends string>(
+  ops: Ops<R, P>,
+  check: PasswordCheck<K>,
+) => Outcome<true, PasswordCheckRegistered> = registerPasswordCheckImpl;
+
+/** The class resolver or the sight producer is not registered yet, or, at the door, the key of caller sources, or the
+ *  check of the password an act asks for; nothing was asked. */
 export type AdmissionUnready = "admission_unready";
 
 /** Takes the ops kernel and a credential as presented, and returns the call's context: the resolver names the caller
@@ -435,6 +454,13 @@ export const shapes: {
 // canon:4j877t — Every capability is an op, and the interface and the assistant are two clients of the same ops
 export type ModelUse = { readonly purpose: string; readonly args: RecordShape };
 
+/** Whether an act asks for the password of the member whose session makes the call: always, never, or by its arguments,
+ *  as one that lets somebody in and also shuts them out does. The door asks it, once for each call and before the act
+ *  runs; no handler sees it. */
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:t6q5xx — Friction is as low as it can be, and rises with the rung
+export type AsksPassword = "always" | "by_arguments" | "never";
+
 /** What a declaration states, whatever its nature: its owner and name; the classes it admits; what it applies to;
  *  the kind of object it acts on, or `null` when it acts on no object; whether it has a dry run; the parser its
  *  arguments enter by, from outside, giving their type or one of the op's own codes; and, for an op that admits the
@@ -450,18 +476,30 @@ type SpecBase<A, C extends string, M extends Applies> = {
   readonly model?: ModelUse | undefined;
 };
 
-/** A declaration of an op of nature `N`: an authored op also states its weight. */
+/** A declaration of an op of nature `N`: an authored op also states its weight, and `asksPassword` where the act changes
+ *  who administers the team or gives someone access: `true`, or, where only some of its arguments do, which. An act that
+ *  can never be undone, by its weight's `neverUndone` or its rung, always asks, and states nothing for it. */
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:t6q5xx — Friction is as low as it can be, and rises with the rung
 export type OpSpec<A, C extends string, N extends Nature, M extends Applies> = SpecBase<A, C, M> &
-  (N extends AuthoredNature ? { readonly nature: N; readonly weight: Weight } : { readonly nature: N });
+  (N extends AuthoredNature
+    ? {
+        readonly nature: N;
+        readonly weight: Weight;
+        readonly asksPassword?: true | ((args: A) => boolean);
+      }
+    : { readonly nature: N });
 
 /** An op as every client and package reads it: what its declaration states, short of its parser. `model` is what it
- *  tells a model, `null` for an op that states none; an op that admits the assistant's class always states it. */
+ *  tells a model, `null` for an op that states none; an op that admits the assistant's class always states it. An
+ *  `asksPassword` of `never` is every look's and proposal's. */
 export type OpDescription = {
   readonly name: OpName;
   readonly owner: PackageName;
   readonly classes: readonly CallerClass[];
   readonly nature: Nature;
   readonly weight: Weight | null;
+  readonly asksPassword: AsksPassword;
   readonly applies: Applies;
   readonly target: TargetKind | null;
   readonly dryRun: boolean;
@@ -649,6 +687,9 @@ export type AssistantFenced = "assistant_fenced";
 export type SessionRequired = "session_required";
 /** The op does not admit the caller's class; the detail names the class. */
 export type ClassRefused = "class_refused";
+/** The act asks for the member's password again, and none was given: nothing was judged, counted or done. */
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+export type PasswordRequired = "password_required";
 
 /** The caller is the assistant and no gate is registered to judge its call. */
 export type AssistantGateUnready = "assistant_gate_unready";
@@ -663,14 +704,23 @@ export type RefusedClass = { readonly refusedClass?: CallerClass; readonly gateC
 
 /** What admission refuses with, before an op runs. */
 export type AdmissionCode =
-  OpUnprovided | AssistantFenced | SessionRequired | ClassRefused | AssistantGateUnready | AssistantGateRefused;
+  | OpUnprovided
+  | AssistantFenced
+  | SessionRequired
+  | ClassRefused
+  | AssistantGateUnready
+  | AssistantGateRefused
+  | PasswordRequired;
 
 /** Takes the calling package's hold, the call's context, an op of a package it depends on and the arguments; admits
  *  the context's class to the op, the fences first, then runs the op's handler in its owner's scope; and returns the
  *  answer, an authored op's with its receipt stamped by the context's caller and the clock, or a refusal. Nothing runs
  *  when admission refuses. The door and a package's call reach the same ops through the same admission. A call of the
  *  assistant's class is judged by its gate last, once for the op called: what that op's own handler, dry run or
- *  standing check calls under the context it was given is part of the same call, and is not judged again. */
+ *  standing check calls under the context it was given is part of the same call, and is not judged again. The password
+ *  is asked once for a request too, at the door: an act that asks for it, called to answer a request that gave none, is
+ *  refused `password_required`. Of a context that came through no door, made by `admitCaller`, none is asked. An act
+ *  whose handler calls such a one therefore says itself that it asks (`asksPassword`). */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
 export const call: <A, T extends JsonValue, C extends string, N extends Nature>(
   pkg: PackageOps,
@@ -724,7 +774,8 @@ export const needs: (pkg: PackageOps, ctx: CallContext, target: Target) => Promi
 
 /** A request as the door receives it, every part from outside: the op's name, its arguments, the credential presented,
  *  whether a dry run is asked, the object whose acts' needs are asked (`undefined` for a call; when given, the op, its
- *  arguments and the dry-run flag are `undefined`), the address the request came from, as the platform reports it to
+ *  arguments and the dry-run flag are `undefined`), the member's own password, where the act asks for it (absent when none
+ *  is given; read for nothing else, and handed to no op), the address the request came from, as the platform reports it to
  *  the composition root (absent when it reports none), the browser identification the request itself carried (absent
  *  when it carried none), the headers it carried that `BrowserHint` names, as an object by those names (absent when it
  *  carried none), and the platform's label for the country it came from (absent when it gives none). The address is
@@ -737,6 +788,7 @@ export type DoorRequest = {
   readonly credential: unknown;
   readonly dryRun: unknown;
   readonly target: unknown;
+  readonly password?: unknown;
   readonly source?: unknown;
   readonly browser?: unknown;
   readonly browserHints?: unknown;
@@ -750,7 +802,7 @@ export type OpUnknown = "op_unknown";
 
 /** What the door answers: the op's answer (a receipt, a value or a dry run's foreseen refusals), or an object's acts
  *  and what each needs, as JSON; or a refusal carrying a code of ops', of the resolver's (`R`) or the producer's (`P`),
- *  or of the op's own contract (foreign, as the op is found by name), with the offending items and why where the op
+ *  or of the op's own contract or the check of passwords (foreign, as the op is found by name), with the offending items and why where the op
  *  says them and the class where admission refused it. One shape serves every op. */
 export type DoorAnswer<R extends string, P extends string> = Outcome<
   JsonValue,
@@ -762,9 +814,10 @@ export type DoorAnswer<R extends string, P extends string> = Outcome<
  *  caller sources is registered; makes the call's context from its credential (`admitCaller`), carrying the source
  *  derived from the request's address under that key; then either finds the op by name, admits the context's class to
  *  it as `call` does, the assistant's gate included, parses the arguments by the op's parser (after admission, so a
- *  caller the op refuses learns nothing of them) and runs it as `call` (or `dryRun`) does, or, for an object, answers
- *  what `needs` answers over every package's ops, refusing the assistant while no gate is registered; and returns the
- *  answer. The interface and the assistant reach the ops only through here, by the same path. */
+ *  caller the op refuses learns nothing of them), has the password judged and runs it as `call` (or `dryRun`) does, or,
+ *  for an object, answers what `needs` answers over every package's ops, refusing the assistant while no gate is
+ *  registered; and returns the answer. The password is judged only of an act that asks for it, called by a member's own
+ *  session, no other class having one, and not of a dry run, which writes nothing. The interface and the assistant reach the ops only through here, by the same path. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
 export const serve: <R extends string, P extends string>(
   ops: Ops<R, P>,

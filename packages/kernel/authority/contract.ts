@@ -4,6 +4,15 @@
 
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type {
+  ItemHold,
+  ItemKind,
+  ItemKindRaised,
+  ItemKindUnbound,
+  ItemProducerMalformed,
+  ItemProducerName,
+  ItemProducerTaken,
+} from "@civicsmith/kernel-notice";
+import type {
   CallContext,
   DryRunMismatch,
   Op,
@@ -19,9 +28,11 @@ import type {
   HeadScope,
   OwnerReadings,
   PackageDeclaration,
+  PackageName,
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
+import { ACCESS_ITEMS as ACCESS_ITEMSImpl, registerAccessItems as registerAccessItemsImpl } from "./src/access.ts";
 import {
   agreeOwner as agreeOwnerImpl,
   answerRequest as answerRequestImpl,
@@ -114,6 +125,12 @@ import {
   PROJECT_ID as PROJECT_IDImpl,
 } from "./src/tables.ts";
 import { parseHandle as parseHandleImpl } from "./src/values.ts";
+
+// Rule: giving access. An act that gives someone access (inviting a member, bringing one back, setting what one may do,
+// creating the website key and switching the join link on) asks at the door for the password of the administrator whose
+// session makes it (`kernel/ops`' `asksPassword`), and is told to every administrator by an item of `ACCESS_ITEMS`. The
+// operator's class has no password, and its invitation is told all the same. Administrators' additions, removals and
+// stepping down ask for the password too, and are told by no item: an addition is endorsed by every administrator.
 
 // ---- ids and names ----
 
@@ -230,11 +247,8 @@ export type MemberInactive = "member_inactive";
 /** The handle is held by a member already. */
 // canon:a6c3f3 — A member chooses a handle, unique across the copy
 export type HandleTaken = "handle_taken";
-/** The password given to confirm the act is not the caller's. */
-// canon:0ww3af — Changing administrators always asks for the member's password again
-export type PasswordUnconfirmed = "password_unconfirmed";
-/** Too many attempts on the member's account, or on the founder's claim, or from the same caller, were refused lately,
- *  wrong passwords given to confirm an act among them, so the password given was not judged and nothing was written. */
+/** Too many attempts on the founder's claim, or from the same caller, were refused lately, so the password given was not
+ *  judged and nothing was written. */
 // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 // canon:vb18n4 — A paused attempt is told only that signing in is paused, never when it ends, which count was full, or whether the handle exists
 export type SignInPaused = "sign_in_paused";
@@ -717,22 +731,15 @@ export type PasswordWeak = "password_weak";
 // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 export type ClaimAttempt = { readonly accepted: () => void; readonly unjudged: () => void };
 
-/** What enrollment, the claim and the acts that confirm a password ask of the package that holds passwords: `keep`
- *  takes a handle about to become a member's and the password as presented, and keeps it for that handle, replacing
- *  any kept for a handle no member holds, or refuses a weak password; `confirm` takes the context of the call that asks
- *  and a password as presented, and accepts it where it is the password of the member whose session makes the call. It
- *  refuses a wrong one, which counts as a refused attempt to sign in to that member's account; any at all while those
- *  attempts are paused; and a call whose session has ended since it was admitted; `claiming` takes the context of a
- *  founder's claim before its one-time password is judged, and counts it with the refused attempts to sign in, from the
- *  same caller and on the claim, which counts as an account of its own; or refuses it while those are paused. None is
- *  called inside a transaction. Authority never holds a password. */
+/** What enrollment and the claim ask of the package that holds passwords: `keep` takes a handle about to become a
+ *  member's and the password as presented, and keeps it for that handle, replacing any kept for a handle no member
+ *  holds, or refuses a weak password; `claiming` takes the context of a founder's claim before its one-time password is
+ *  judged, and counts it with the refused attempts to sign in, from the same caller and on the claim, which counts as an
+ *  account of its own; or refuses it while those are paused. Neither is called inside a transaction. Authority never
+ *  holds a password. */
 // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 export type MemberSecrets = {
   readonly keep: (member: Actor, presented: unknown) => Promise<Outcome<true, PasswordWeak>>;
-  readonly confirm: (
-    ctx: CallContext,
-    presented: unknown,
-  ) => Promise<Outcome<true, NotASession | PasswordUnconfirmed | SignInPaused>>;
   readonly claiming: (ctx: CallContext) => Outcome<ClaimAttempt, SignInPaused>;
 };
 
@@ -740,12 +747,45 @@ export type MemberSecrets = {
 export type SecretsRegistered = "secrets_registered";
 
 /** Takes authority's hold and the seam of member secrets, and registers it; there is one. Until it is registered,
- *  every op that keeps or confirms a password refuses with `secrets_unready`. */
+ *  every op that keeps a password refuses with `secrets_unready`. */
 export const registerMemberSecrets: (root: AuthorityRoot, secrets: MemberSecrets) => Outcome<true, SecretsRegistered> =
   registerMemberSecretsImpl;
 
 /** The seam of member secrets is not registered yet; nothing was written. */
 export type SecretsUnready = "secrets_unready";
+
+/** What an item about access given says: who was invited, by an administrator or by the operator; who was brought back;
+ *  whose capabilities were set; that the join link was opened, or a website key created; and what to do where it wasn't
+ *  meant. */
+export type AccessItemCode =
+  | "member_invited"
+  | "member_invited_by_operator"
+  | "member_brought_back"
+  | "capabilities_set"
+  | "join_link_opened"
+  | "website_key_created"
+  | "if_not_meant";
+/** The kinds of item authority puts before members. */
+export type AccessItemKinds = readonly [ItemKind<AccessItemCode>];
+
+/** The kinds of item authority puts before members, for the composition root to bind to the catalog: one, a Noticed item
+ *  to the administrators, seen by them alone, for each act that gave someone access. Its values are `by`, who did it, and
+ *  `who`, the member or the cover of who was invited. It is told for 30 days, offers the act that takes the access back
+ *  where that is still open, and is worked out when it is read. */
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+export const ACCESS_ITEMS: AccessItemKinds = ACCESS_ITEMSImpl;
+
+/** Takes authority's hold and its hold on the catalog of items, bound with `ACCESS_ITEMS`, and registers the producer
+ *  that raises them; or refuses as `registerItemProducer` does. Called by the composition root, at startup. */
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+export const registerAccessItems: (
+  root: AuthorityRoot,
+  items: ItemHold,
+) => Outcome<
+  ItemProducerName,
+  ItemProducerMalformed | ItemProducerTaken | ItemKindUnbound | ItemKindRaised,
+  { readonly heldBy?: PackageName }
+> = registerAccessItemsImpl;
 
 /** The founder's claim is already spent, or the team has its founder already, as in a copy put back, where none is
  *  claimed; a lost one-time password is replaced only while the claim is unspent. */
@@ -801,7 +841,9 @@ export type InvitationUnusable = "invitation_unusable";
 
 /** Takes a cover and the working capabilities, and makes a one-time invitation for an ordinary member, answering its
  *  secret once. Admitted to an administrator's session and to the operator's class, whose invitation is recorded as
- *  the operator's. */
+ *  the operator's. It asks for the
+ *  password, and tells every administrator (rule: giving access). */
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 // canon:x29w33 — A cover is required and assigned at invitation
 // canon:nymgbb — An administrator sets capabilities at invitation and may change them
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
@@ -912,7 +954,9 @@ export const claim: Op<
 export type CapabilitiesFixed = "capabilities_fixed";
 
 /** Takes a member and the working capabilities they are to hold, and sets them. Admitted to an administrator's
- *  session; the operator's class is refused, by name. */
+ *  session; the operator's class is refused, by name. It asks for the
+ *  password, and tells every administrator (rule: giving access). */
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:nymgbb — An administrator sets capabilities at invitation and may change them
 export const setCapabilities: Op<
@@ -971,7 +1015,9 @@ export const deactivateMember: Op<
 > = deactivateMemberImpl;
 
 /** Takes a member and reactivates them as an ordinary member: the same person, handle and history. Admitted to an
- *  administrator's session. */
+ *  administrator's session. It asks for the
+ *  password, and tells every administrator (rule: giving access). */
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 // canon:szpcqh — A member is never deleted
 // canon:gxq6jx — Deactivating an administrator needs the removal vote
 export const reactivateMember: Op<
@@ -1074,26 +1120,23 @@ export type AdditionStanding = {
   readonly invitation: InvitationMade | null;
 };
 
-/** Takes a candidate (a member, or a cover for a new invitee) and the caller's password; records the caller's
+/** Takes a candidate (a member, or a cover for a new invitee); records the caller's
  *  endorsement, a proposal being its proposer's; and, once every existing administrator has endorsed (the first
  *  administrator's addition of a second needing only theirs), makes the member an administrator or issues the
  *  invitation. Only the endorsements of administrators as they stand count; one who endorsed already carries an
- *  addition nobody must still endorse by endorsing again. The voter is the session's member. Admitted to an administrator's session; the operator's class is
- *  refused, by name. */
+ *  addition nobody must still endorse by endorsing again. The voter is the session's member. Admitted to an
+ *  administrator's session, whose password it asks for; the operator's class is refused, by name. */
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:xr00fe — A later administrator needs the endorsement of every existing one
 // canon:t7ttpj — An administrator's proposal is their endorsement
 // canon:2jsg1h — The system names the voter from the session
-// canon:0ww3af — Changing administrators always asks for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 export const endorseAdministrator: Op<
-  { readonly candidate: MemberCandidate | InviteeCandidate; readonly password: unknown },
+  { readonly candidate: MemberCandidate | InviteeCandidate },
   AdditionStanding,
   | ArgumentsMalformed
   | NotASession
   | NotAnAdministrator
-  | SecretsUnready
-  | PasswordUnconfirmed
-  | SignInPaused
   | MemberAbsent
   | MemberInactive
   | AlreadyAdministrator
@@ -1134,23 +1177,21 @@ export type RemovalStanding = {
   readonly removed: boolean;
 };
 
-/** Takes the administrator to remove, a reason and the caller's password; records the caller's vote, and removes the
- *  target once a majority of all administrators has voted, counting only the votes of administrators as they stand, recording the deciders and the reason. Admitted to an
- *  administrator's session; the operator's class is refused, by name. */
+/** Takes the administrator to remove and a reason; records the caller's vote, and removes the
+ *  target once a majority of all administrators has voted, counting only the votes of administrators as they stand,
+ *  recording the deciders and the reason. Admitted to an administrator's session, whose password it asks for; the
+ *  operator's class is refused, by name. */
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
 // canon:xnd1m9 — A removal is recorded with the deciders and a reason
 // canon:2jsg1h — The system names the voter from the session
-// canon:0ww3af — Changing administrators always asks for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 export const voteAdministratorRemoval: Op<
-  { readonly member: Actor; readonly reason: Remark; readonly password: unknown },
+  { readonly member: Actor; readonly reason: Remark },
   RemovalStanding,
   | ArgumentsMalformed
   | NotASession
   | NotAnAdministrator
-  | SecretsUnready
-  | PasswordUnconfirmed
-  | SignInPaused
   | MemberAbsent
   | NotAdministrator
   | TargetCannotVote
@@ -1162,20 +1203,14 @@ export const voteAdministratorRemoval: Op<
 // canon:2yqzb2 — Only the last administrator may not step down
 export type LastAdministrator = "last_administrator";
 
-/** Takes the caller's password, and steps the caller down from administering; they stay a member. Admitted to an
- *  administrator's session. */
+/** Takes nothing, and steps the caller down from administering; they stay a member. Admitted to an administrator's
+ *  session. It asks for the caller's password. */
 // canon:2yqzb2 — Only the last administrator may not step down
-// canon:0ww3af — Changing administrators always asks for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 export const stepDown: Op<
-  { readonly password: unknown },
+  Record<never, never>,
   { readonly member: Actor },
-  | ArgumentsMalformed
-  | NotASession
-  | NotAnAdministrator
-  | SecretsUnready
-  | PasswordUnconfirmed
-  | SignInPaused
-  | LastAdministrator,
+  ArgumentsMalformed | NotASession | NotAnAdministrator | LastAdministrator,
   "authored"
 > = stepDownImpl;
 
@@ -1189,7 +1224,9 @@ export type TermMalformed = "term_malformed";
 /** Takes the working capabilities its invitations carry, a daily cap, and the days an invitation it issues stays
  *  usable (`null` for seven); creates a website key, replacing any live one, and answers its secret once; it invites
  *  ordinary members only, and an unused invitation it issued can be withdrawn as any other. Admitted to an
- *  administrator's session. */
+ *  administrator's session. It asks for the
+ *  password, and tells every administrator (rule: giving access). */
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 // canon:waw3dw — An administrator may create a website key
 // canon:rykj8f — The key and the link invite only ordinary members, under a daily cap
 // canon:xegkes — A website invitation expires after seven days and can be withdrawn
@@ -1215,7 +1252,9 @@ export const withdrawWebsiteKey: Op<
 > = withdrawWebsiteKeyImpl;
 
 /** Takes whether the one reusable join link is on, and, when on, its capabilities and daily cap; switches it off, or
- *  on with a new secret replacing any earlier, answered once. Admitted to an administrator's session. */
+ *  on with a new secret replacing any earlier, answered once. Admitted to an administrator's session. Switching it on
+ *  asks for the password, and tells every administrator (rule: giving access); switching it off does neither. */
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 // canon:je0x6v — An administrator may enable one reusable join link
 // canon:rykj8f — The key and the link invite only ordinary members, under a daily cap
 export const setJoinLink: Op<
