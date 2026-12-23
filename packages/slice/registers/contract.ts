@@ -10,17 +10,19 @@
 // one that is not seen as absent. What the evidence shows by itself stays: that these rows are held, and which are kept
 // in one file (`ImportReading`).
 
-import type { AreaRead } from "@civicsmith/found-jurisdictions";
+import type { AreaRead, View } from "@civicsmith/found-jurisdictions";
 import type { Extent, SheetRangeExtent } from "@civicsmith/found-passages";
 import type { ViewReader } from "@civicsmith/intake-acquisition";
-import type { Capturing, DocumentUnknown, InformationId } from "@civicsmith/intake-capture";
+import type { Capturing, DocumentUnknown, InformationId, RestingReader } from "@civicsmith/intake-capture";
 import type { AddressCode, Fetching, OwnHost } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
 import type {
   ActiveMemberReader,
+  ActiveProjectReader,
   ArgumentsMalformed,
   CapabilityMissing,
   ContributeReader,
+  JoinedReader,
   NotASession,
   NotJoined,
   PauseReader,
@@ -48,9 +50,12 @@ import type {
   Clock,
   CorpusScope,
   ExpungeGround,
+  FileStore,
   GroundIncomplete,
   HoldInPlace,
   HoldUnknown,
+  OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageStore,
   Randomness,
@@ -68,14 +73,24 @@ import type {
   WorkKind,
   WorkRequestId,
 } from "@civicsmith/kernel-work";
-import type { Contents, PieceNamed } from "@civicsmith/slice-content";
-import type { FollowId, Following, FollowSubject, IdentifierIs } from "@civicsmith/slice-following";
-import type { Looks } from "@civicsmith/slice-looks";
+import type { Contents, PieceNamed, RowPlaces, UseLimit } from "@civicsmith/slice-content";
+import type {
+  FollowId,
+  Following,
+  FollowSubject,
+  IdentifierIs,
+  InterestNotRead,
+  InterestSource,
+  InterestTurn,
+  InterestTurns,
+} from "@civicsmith/slice-following";
+import type { DemandKindUnlisted, KnownDemand, Looks } from "@civicsmith/slice-looks";
 import type {
   ActStanding,
   Behind,
   DayRefused,
   NotRunning,
+  Operating,
   OperationsPage,
   PositionMalformed,
   ProjectUnknown,
@@ -132,14 +147,62 @@ export declare const ALERT_KEY: SecretPurpose;
 /** Registers' handle, given by the composition root to the packages that fill its slots or read by it. */
 export type Registers = Branded<object, "Registers">;
 
-/** What registers is given at startup: its store handle; its holds on ops, the record (with `REGISTERS_BUNDLES`), the
+/** What the active profiles say of one public register, as last read at its source (`read`): the key it is listed under; what it is of, its name, who
+ *  publishes it, the address a person reads it at, who may read it, and on what basis they say so; its files, each a
+ *  part, with the sizes its source states; how they are written; what each column holds, or why it is left out; the
+ *  columns that together tell one row from another; the key of the limit on its use, `null` for none; the addresses it
+ *  answers at for one number of a kind, `{value}` standing where the number goes, for a member to follow; and those at
+ *  which it gives the rows with one number, written as its files are, by which a filter that asks for numbers alone is
+ *  read in place of the whole. */
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+export type ListedRegister = {
+  readonly key: string;
+  readonly kind: RegisterKind;
+  readonly name: string;
+  readonly source: string;
+  readonly address: string;
+  readonly access: RegisterAccess;
+  readonly basis: string;
+  readonly read: Instant;
+  readonly files: readonly (RegisterFile & { readonly bytes: number | null; readonly rows: number | null })[];
+  readonly form: RegisterForm;
+  readonly columns: readonly RegisterColumn[];
+  readonly keyed: readonly string[];
+  readonly limit: string | null;
+  readonly answers: readonly { readonly is: IdentifierIs; readonly address: string }[];
+  readonly rowsFor: readonly {
+    readonly is: IdentifierIs;
+    readonly space: string | null;
+    readonly address: string;
+  }[];
+};
+/** A limit on use as the profiles give it, with the hosts, and the headings that together, tell a register under it. */
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+export type ListedLimit = UseLimit & {
+  readonly limit: string;
+  readonly hosts: readonly string[];
+  readonly headings: readonly string[];
+};
+/** Takes the view of the active profiles, and answers the registers they list and the limits they know. It is given by
+ *  the package that keeps the profiles (`found/jurisdictions`). */
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+export type ListedReader = (view: View) => {
+  readonly registers: readonly ListedRegister[];
+  readonly limits: readonly ListedLimit[];
+};
+
+/** What registers is given at startup: its store handle; its own space of derived files, where the indexes of its rows
+ *  and what a reading sets aside are held; its holds on ops, the record (with `REGISTERS_BUNDLES`), the
  *  scheduler, work (with `REGISTER_WORK`), the catalog of items (with `REGISTERS_ITEMS`) and sealed secrets (with
- *  `ALERT_KEY`); the handles of fetch, capture, file safety, provenance, the log of looks, content, following and
- *  entities; the reader of the active profiles' view; the readers of the contribute capability, of a caller's position
- *  in a project, of a project's owners and of who is active; the clock and the randomness. */
+ *  `ALERT_KEY`); the handles of fetch, capture, file safety, provenance, the log of looks, operations, content,
+ *  following and entities; the reader of the active profiles' view, and of the registers they list; the team's time
+ *  zone, `null` for none, when days are read in UTC; the readers of the contribute capability, of a caller's position in
+ *  a project, of whether a member has joined one, of a project's owners, of whether it is active and of who is active;
+ *  whether a kind of lawful demand is one the profiles list; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type RegistersStart = {
   readonly store: PackageStore;
+  readonly derived: FileStore;
   readonly ops: PackageOps;
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
@@ -151,13 +214,19 @@ export type RegistersStart = {
   readonly safety: FileSafety;
   readonly provenance: Provenance;
   readonly looks: Looks;
+  readonly operating: Operating;
   readonly contents: Contents;
   readonly following: Following;
   readonly entities: Entities;
   readonly view: ViewReader;
+  readonly listed: ListedReader;
+  readonly zone: () => string | null;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
+  readonly joined: JoinedReader;
   readonly owners: ProjectReader;
+  readonly activeProject: ActiveProjectReader;
+  readonly demandKnown: KnownDemand;
   readonly activeMember: ActiveMemberReader;
   readonly clock: Clock;
   readonly randomness: Randomness;
@@ -217,6 +286,15 @@ export declare const startRegisters: (
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
 >;
+
+/** What registers' exported rows say to whoever checks an export of the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export declare const REGISTERS_READINGS: OwnerReadings;
+/** Takes the handle, and returns what registers does once a team's copy is put back: the indexes of its rows, which never
+ *  travel, are made again from the kept files as each comes into use, and a reading that was under way begins its file
+ *  anew. */
+// canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
+export declare const registersRebuild: (registers: Registers) => OwnerRebuild;
 
 // ---- what waits ----
 
@@ -302,20 +380,14 @@ export type RegisterPart = {
   readonly rows: Figure;
 };
 
-/** A limit on how a register's rows are used: its key in the profiles, `null` for one a member stated; the law or the
- *  terms it comes from, and their own words, which go with every row wherever it is shown. It is information for the
- *  reader: nothing is left out of an export or a case for it.
+/** A limit on how a register's rows are used, as `slice/content` declares it, which shows it beside a row it cites.
  *
  *  **A limit the profiles give cannot be escaped by another name.** The profiles say by which hosts and which headings
- *  a register under one is known. A register a member names whose address or file is at such a host, or whose headings
- *  are those, has that limit whatever was said of it, from the moment either is known. */
+ *  a register under one is known (`ListedLimit`). A register a member names whose address or file is at such a host, or
+ *  whose headings are those, has that limit whatever was said of it, from the moment either is known. */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 // canon:qcvbre — Never deception, fake accounts or automated collection against a platform's terms; the law's limits on using a source are kept
-export type UseLimit = {
-  readonly limit: string | null;
-  readonly law: string;
-  readonly words: string;
-};
+export type { UseLimit };
 
 /** Where a register comes to be listed: from the active profiles, with the basis they give; from profiles that listed
  *  it once and no longer do, which is told as it last stood while the team holds rows of it, and otherwise only to a
@@ -1380,6 +1452,37 @@ export declare const removeRow: Op<
   | CapabilityMissing
   | RowUnknown
   | RowRemovedAlready
+  | DemandKindUnlisted
+  | GroundIncomplete
+  | ReasonMalformed
+  | HoldInPlace
+  | HoldUnknown,
+  "authored"
+>;
+
+/** What members wrote here that may be removed: what was said of a register they named, or the filter of an import. */
+export type RegisterWordsItem = { readonly register: string } | { readonly import: string };
+/** The register holds no words but those that stand now, which are corrected first (`correctRegister`); or nothing of
+ *  that id is held that the call may see. The cases are not told apart. */
+export type NothingToExpunge = "nothing_to_expunge";
+/** Takes words members wrote here, a ground and a reason, and removes them. Of a register: every version of what was said
+ *  of it before the one that stands. Of an import: the import itself, with its filter, its history and its turns, which
+ *  no answer then tells of; the rows it brought in stay. A mark stays, with the ground, by whom and when, and the reason
+ *  is kept for good, so it never holds what was removed. Under a litigation hold the confidential ground is refused, and
+ *  the others proceed; a lawful demand only of a kind an active profile lists. Admitted to a session of a member who
+ *  holds contribute and, for an import of a project, has joined it; it cannot be taken back. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:00hq97 — Lawful but confidential material found on examination may be redacted or expunged
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export declare const expungeRegisterWords: Op<
+  { readonly of: RegisterWordsItem; readonly ground: ExpungeGround; readonly reason: string },
+  { readonly expunged: RegisterWordsItem; readonly underHold: boolean },
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | NothingToExpunge
+  | NotJoined
+  | DemandKindUnlisted
   | GroundIncomplete
   | ReasonMalformed
   | HoldInPlace
@@ -1741,62 +1844,20 @@ export declare const declineForRegisters: Op<
 
 // ---- for the packages below and above ----
 
-/** How the turns of a watched import stand, as `slice/following` keeps them: when it is next read, `null` where no turn
- *  is to come; and whether it is read, or why not. */
+/** How the turns of a watched import stand, and why one is not read, as `slice/following` keeps and tells them. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
-export type InterestTurn = { readonly next: Instant | null } & (
-  | { readonly runs: true }
-  | {
-      readonly runs: false;
-      readonly why: readonly [InterestNotRead, ...InterestNotRead[]];
-    }
-);
-/** Why a watched import is not read, in operations' words. */
-export type InterestNotRead = Extract<
-  NotRunning,
-  "fetching_paused" | "pause_unread" | "member_gone" | "browser_unread" | "ended" | "project_deactivated"
->;
-/** Answers how an interest's turns stand. */
-export type InterestTurns = (interest: ImportId) => InterestTurn;
+export type { InterestNotRead, InterestTurn, InterestTurns };
 /** Takes the handle and the reader of turns `slice/following` offers, and registers it; there is one. Until it is, a
  *  watched import is told as having no turn to come, and is read only when a member reads it again. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 export declare const registerInterestTurns: (registers: Registers, turns: InterestTurns) => Outcome<true, SlotFilled>;
 
-/** One stated interest as following takes it: the import, its project, the member behind it, how often it is read, and
- *  its last day. */
-export type StatedInterest = {
-  readonly interest: ImportId;
-  readonly project: Id<string>;
-  readonly behind: Behind;
-  readonly every: "weekly";
-  readonly until: string | null;
-};
-
-/** What reading an interest came to: it goes on, and is asked of again; it was read whole, with the
- *  counts; the source served nothing new; or it was cut, and why. */
-export type InterestRead =
-  | { readonly came: "going_on" }
-  | { readonly came: "read"; readonly reading: ReadingId; readonly rows: ImportReading["rows"] }
-  | { readonly came: "unchanged" }
-  | { readonly came: "cut"; readonly reading: ReadingId; readonly cut: ReadingCut };
-
-/** The interests projects have stated, and how each is read. `standing` answers a page of those watched whose last day
- *  has not passed, in the order of their ids. `read` begins a reading in the scheduler's call by the import's own
- *  filter, or says how the one under way stands: one call asks of the source no more than one stretch.
- *
- *  Following keeps the turns, asks the pause, orders what is due and tells the project once for each reading that found
- *  rows added, changed, gone or not found, with the counts, as it tells of a register it follows. Neither writes a
- *  follow. */
+/** Takes the handle, and returns the source for the slot `slice/following` declares, by which the interests projects have
+ *  stated are read: those watched whose last day has not passed. One call of its `read` asks of the source no more than
+ *  one stretch; `covers` answers only while a reading a watch began is under way; and `rowsOf` is `readingRows`. Until
+ *  following is given it nothing is read by itself. Internal: it applies no sight. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
-// canon:k96jgc — Following watches and captures, and never says what a change means
-export type InterestSource = {
-  readonly standing: (after: ImportId | null, limit: number) => readonly StatedInterest[];
-  readonly read: (ctx: CallContext, interest: ImportId) => Promise<InterestRead>;
-};
-/** Takes the handle, and returns the source for the slot `slice/following` declares. Until following is given it
- *  nothing is read by itself. Internal: it applies no sight. */
 export declare const interestSource: (registers: Registers) => InterestSource;
 
 /** Takes the handle, and returns the reader `kernel/authority` asks what would pause if a member left: the readings
@@ -1805,28 +1866,10 @@ export declare const interestSource: (registers: Registers) => InterestSource;
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export declare const standingBehind: (registers: Registers) => PauseReader;
 
-/** What content asks of a document that is a register's kept file, in place of a reading of it: whether it is one; how
- *  many rows and columns it has, the headings' row counted, `null` until that is known; the cells of a stretch of
- *  rows, at most 1,000 and `ROWS_ANSWER_MAX` bytes, as the file has them, from the first asked on and always at least
- *  one, so that fewer than asked means only that the rest is to be asked for; and the limit on the use of what stands
- *  in a document, `null` for none, for a kept file and for a document rows were taken from. Whatever shows any of such
- *  a document shows the limit's words with it. Its text is no machine's, so its chain is that of a delimited file read
- *  by its own bytes. */
-// canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
+/** Takes the handle, and returns what `slice/content` asks of a document that is a register's kept file, at most
+ *  `ROWS_ANSWER_MAX` bytes of cells at a time. Given to `intake/acquisition` too, as its `registerRegisterFiles`,
+ *  `holds` tells it that the document is not to be read into the text of the record. */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
-export type RowPlaces = {
-  readonly holds: (document: Id<string>) => boolean;
-  readonly size: (document: Id<string>) => { readonly rows: number; readonly columns: number } | null;
-  readonly cells: (
-    ctx: CallContext,
-    document: Id<string>,
-    first: number,
-    last: number,
-  ) => Promise<Outcome<readonly (readonly string[])[], DocumentUnknown | NotARow | RowHeld>>;
-  readonly limitOn: (document: Id<string>) => UseLimit | null;
-};
-/** Takes the handle, and returns those answers. Given to `intake/acquisition` too, `holds` tells it that the document
- *  is not to be read into the text of the record. */
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
 export declare const rowPlaces: (registers: Registers) => RowPlaces;
 
@@ -1840,6 +1883,12 @@ export declare const rowsNamed: (
   ctx: CallContext,
   rows: readonly RowId[],
 ) => Promise<readonly (RegisterRow | null)[]>;
+
+/** Takes the handle, and returns what capture asks before a document is limited to projects (`registerRestingReader`):
+ *  what rests on each document that is no edge of the record, which is the rows of the whole team's taken from it, and a
+ *  reading under way that takes them. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export declare const registersResting: (registers: Registers) => RestingReader;
 
 /** Takes the handle, and returns whether rows the whole team holds were taken from a document. While they are,
  *  something outside any project rests on it, so it is not limited to projects afterward: the package that limits a
