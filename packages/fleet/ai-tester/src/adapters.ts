@@ -1,38 +1,24 @@
+import { ADAPTERS, type Adapter } from "@civicsmith/fleet-agent";
 import type { TestCredential } from "@civicsmith/fleet-keyholder";
 import type { TestAdapter } from "../contract.ts";
 
-export const TEST_ADAPTERS = Object.freeze([
-  Object.freeze({ name: "openai-responses", version: 1 }),
-  Object.freeze({ name: "openai-chat", version: 1 }),
-  Object.freeze({ name: "anthropic-messages", version: 1 }),
-] as const satisfies readonly TestAdapter[]);
-
-export type AdapterName = (typeof TEST_ADAPTERS)[number]["name"];
-
-/** Where each form's calls go after the AI's address, and how they carry a key. */
-export const CALLS: { readonly [N in AdapterName]: { readonly path: string; readonly credential: TestCredential } } = {
+/** The forms an AI is asked in at an address of its own, each with where its calls go after that address and how they
+ *  carry a key. The assistant's other forms are of an account that is signed in to, or of the hosting platform's own AI,
+ *  and no test reaches those. */
+export const CALLS = {
   "openai-responses": { path: "/responses", credential: "bearer" },
   "openai-chat": { path: "/chat/completions", credential: "bearer" },
   "anthropic-messages": { path: "/messages", credential: "x-api-key" },
-};
+} as const satisfies { readonly [name: string]: { readonly path: string; readonly credential: TestCredential } };
 
-/** The settings an own run may add, in each adapter's form: those known to change nothing of what a call may cost at
- *  most, and those the test itself always sets, which change nothing. */
-export const SETTINGS: { readonly [N in AdapterName]: readonly string[] } = {
-  "openai-responses": [
-    ...["model", "stream", "store"],
-    ...["reasoning", "text", "temperature", "top_p", "parallel_tool_calls", "tool_choice", "truncation"],
-    ...["metadata", "user", "safety_identifier", "prompt_cache_key"],
-  ],
-  "openai-chat": [
-    ...["model", "stream"],
-    ...["reasoning", "reasoning_effort", "verbosity", "thinking", "enable_thinking", "chat_template_kwargs"],
-    ...["temperature", "top_p", "top_k", "min_p", "seed", "stop", "logit_bias"],
-    ...["presence_penalty", "frequency_penalty", "repetition_penalty", "parallel_tool_calls", "tool_choice"],
-    ...["metadata", "user", "safety_identifier", "prompt_cache_key"],
-  ],
-  "anthropic-messages": [
-    ...["model", "stream"],
-    ...["thinking", "output_config", "temperature", "top_p", "top_k", "stop_sequences", "tool_choice", "metadata"],
-  ],
-};
+export type AdapterName = keyof typeof CALLS;
+
+/** The adapters the assistant asks these AIs by, so that what is tested is what members meet. */
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+const TESTED: readonly Adapter[] = ADAPTERS.filter(({ name }) => Object.hasOwn(CALLS, name));
+
+export const TEST_ADAPTERS: readonly TestAdapter[] = Object.freeze(
+  TESTED.map(({ name, version }) => Object.freeze({ name, version })),
+);
+
+export const adapterOf = (name: string): Adapter | undefined => TESTED.find((one) => one.name === name);

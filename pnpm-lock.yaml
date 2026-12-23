@@ -127,6 +127,9 @@ importers:
 
   packages/fleet/ai-tester:
     dependencies:
+      '@civicsmith/fleet-agent':
+        specifier: workspace:*
+        version: link:../agent
       '@civicsmith/fleet-keyholder':
         specifier: workspace:*
         version: link:../keyholder
