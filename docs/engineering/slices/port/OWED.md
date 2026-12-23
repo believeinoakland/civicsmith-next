@@ -93,6 +93,7 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | `slice/ai-accounts` | The adapter belongs to a plan, not to an AI | assistant | every plan through a program or the keyholder | no |
 | `slice/ai-accounts` | Whether unattended work is allowed, on every plan (item 376), in place of `whilePresent` | item 376 | listing a plan | no; `s-ai-accounts3` |
 | `slice/ai-accounts` | A read of a run's AI's measured false alarms | assistant | saying how often it is wrong | no |
+| `slice/ai-accounts`, `slice/assistant` (contract) | An account's use for runs at a reply, off until its owner switches it on; and `slice/plans`' `registerReplyRuns` filled | plans-fix | any run for options as a reply is recorded | no |
 | `slice/assistant` (contract) | Say `present` at each step; pass on `Chosen.door`; the run's keeper puts the opening into `request_capture` itself | ai-accounts2, fetch-browser | its code | no |
 | `slice/assistant`, `fleet/agent` (contracts) | The team's and the member's search tool, an AI's own search, and addresses from held documents (items 373, 374; `nanxzarkp`) | notes | its code. **Fetch no search engine's results page** until Bob answers `q6nsnkavv` | no; the next unit |
 | `slice/find` | A read of which things a call may still see | `s-runs-standing` | standing questions' news | no: contract alone |
@@ -109,12 +110,10 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | The installer and `dist/bundler` | The keyholder built by `releaseOf` and nothing else; the images made in the team's account, with the shell off; hashes for programs given only as a file; 16 providers told to Cloudflare's gateway | keyholder, ai-accounts2 |
 | `app/browser-tool` | The tool's entry, pages and store packages. In no store until Bob says so (item 377) | browser-tool |
 | `hgsrwd`'s monthly figure of the larger machines | A package or op of its own | inquiry |
-| A check of a member's own advocacy text (`rdj7v6`) | A home; `slice/filings`' notes recommend `slice/projects` | action |
+| A member's own advocacy text and its check (`rdj7v6`) | In the first build. `slice/filings` checks it (`checkOwnWords`); keeping it is `slice/projects`', whose contract lacks the op: worded in `contracts/s-plans-fix-port.md` | action, plans-fix |
+| The starter templates, with their phrasings, evidence standards and legal organizations | In the first build. The list, with where the old repository holds each, is in `contracts/s-plans-fix-port.md` | plans-fix |
 | Trials on real things | Providers' programs on Cloudflare; the tool in Firefox, Safari and Edge; the team's browser with `intake/fetch` | keyholder, browser-tool, fetch-browser |
 
 ## The canon, still to fold
 
-- "A leg on an edition since deleted is undetermined until a member cites something else", beside `t5sg25` (item 372 (2) (a)).
-- One rule beside `qpt20g` on what the browser tool asks for, keeps, takes and leaves; an entry for `app/browser-tool`.
 - `pcrrbz`'s `why`, and `7z23py`'s `body` once Bob has answered `FOR-BOB-s-runs-standing.md`, if it is put to him (`s-runs-standing`'s report).
-- From `contract-plans`, when it merges: filings T1 and T2, plans T1.

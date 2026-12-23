@@ -25,8 +25,8 @@ Written 22 December 2026 (harvest map §6 items 36, 49, 201, 208, 243, 309-371; 
 ### Decided by the session, with the tradeoff
 13. **A filing that claims a breach waits for a member to state its risk.** "Undetermined is never tier 1" (`bdt86h`). One that claims none asks, seeks evidence or enforces the team's own request, and never waits (`v54d2e`). *Against:* a filing that claims nothing can go out with nobody having judged its risk; the page says so.
 14. **Whether a text is a filing goes by its action's kind having a venue.** *Against:* a cover letter to a venue is a filing too.
-15. **Everything pointed out is settled before approval, the assistant's pointings too** (`v0sc9r`, `fbybmj`, which settle it). *Against:* a poor pointing costs the member a line.
-16. **A policy position and an ask for the team's own benefit can be settled by the member's own words** that it is neither. The old code refused the second outright; `v0sc9r` is later. *Against:* a member may let a real one stand, by name.
+15. **Everything pointed out is settled before approval, the assistant's pointings too** (`v0sc9r`, `fbybmj`, for what reads as an assertion; for the rest, a choice made here). *Against:* a poor pointing costs the member a line.
+16. **A policy position and an ask for the team's own benefit can be settled by the member's own words** that it is neither. The old code refused the second outright. This holds by Design Requirement 12 as Bob approved it on 17 December (item 36, `kd939c`): no tool gates a member's work. `v0sc9r` speaks only of sentences that read as assertions. *Against:* a member may let a real one stand, by name.
 17. **Without AI, only a name the record holds among those who acted is found as staff.** *Against:* other names aren't, and the page says so.
 18. **A language with no list is written in all the same,** and the text says that its sentences weren't looked through. *Against:* nothing is pointed out there but what the check of facts, which reads English, finds.
 19. **A sentence's support is a finding, a determination or the team's own dated correspondence** (`ens6rx`). A document alone isn't. *Against:* a quotation from a document the team hasn't found anything on is pointed out as unsupported.
@@ -69,7 +69,7 @@ None found.
 - **`slice/action`**: `registerBundleAction`, added when this landed, takes `actionOfFiling`, so that `holdCheck` counts a hold on a text's action. Until its code stands a hold on the action alone stops an expunging here but not a purge of the draft by itself.
 
 **Smaller**
-- `found/jurisdictions`, data: the Oakland profile has no templates, phrasings, evidence standards or legal organizations to show (survey C6). Until it has, a team there writes its own words.
+- `found/jurisdictions`, data: the Oakland profile has no templates, phrasings or evidence standards, and two legal organizations. Owed in the first build (item 313), and listed with where the old repository holds each in `s-plans-fix-port.md`. Until it has them, a team there writes its own words.
 - `edge/words`: each `FaceLine` in the text's language, and the packet's marking.
 - `slice/case-signing`: `registerOpened`.
 - `slice/case-document`: `caseEvidence` is for a case; this package makes its own `SentenceEvidence`. No change.
@@ -79,10 +79,10 @@ None found.
 **What blocks the code.** `slice/action`, `slice/determinations`, `slice/content` and `slice/import`. Templates and their reviews can be written first, on merged packages.
 
 ## Technical questions
-- **T1. `6r4a3r`** as a group brings `0g18m6` and `vh1bas`, which are `slice/guides`'. *Recommend* linking `g137f4` to the templates' entries one by one.
-- **T2. `g137f4` lacks** `fbybmj`, `v0sc9r`, `n32n8k`, `y8zgab`, `mvz62j`, `1qqb0q`, `9sq2hv`'s first half, `tanrdb` and `rdj7v6`, met here and implemented by `w16ang` alone. *Recommend* links, so that a notice reaches this package.
+- **T1. `6r4a3r`** as a group brings `0g18m6` and `vh1bas`, which are `slice/guides`'. *Folded 23 December 2026 (`cykcvnnbx`):* `g137f4` is linked to the templates' nine entries one by one.
+- **T2. `g137f4` lacks** `fbybmj`, `v0sc9r`, `n32n8k`, `y8zgab`, `mvz62j`, `1qqb0q`, `9sq2hv`'s first half, `tanrdb` and `rdj7v6`, met here and implemented by `w16ang` alone. *Folded with T1;* `rdj7v6` to `slice/projects` too, which keeps the text.
 - **T3. `7j4qch`** (provisional). *Recommend* settling it as written.
-- **T4. `xnx12s`:** "asks only for" what the rule requires, and 16. *Recommend* "a sentence that reads otherwise is pointed out".
+- **T4. `xnx12s`:** "asks only for" what the rule requires, and 16. *Folded with T1,* added to what it says and in place of none of it: "A sentence that reads as asking for that is pointed out, and the member settles it in their own words."
 - **T5. `5zt4ar`** (open): nothing here waits on it. Each team's text says its own strength.
 
 ## For the build: where a fault is likeliest

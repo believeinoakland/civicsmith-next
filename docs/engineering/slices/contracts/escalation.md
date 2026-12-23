@@ -23,7 +23,7 @@ Written 22 December 2026 (harvest map §6 items 65, 68, 143, 208, 235, 243, 309-
 ### Decided by the session, with the tradeoff
 11. **When a determination takes the escalated one's place, the escalation goes on with it.** `slice/determinations` already carries the harm and the cures over. *Against:* "one determination" (`s0wwq3`) becomes one line of them.
 12. **While the determination reads undetermined, the page says so and nothing stops.** Only the first edge needs a live one, as the canon has it. *Against:* a team can press on something that is being looked at again; an action's own gate still judges what is claimed.
-13. **An evaluation is in force for the reply it judged.** Once stage 4 is entered again, none is until a member judges, and the page says so; stage 5 likewise looks at something sent since it was entered. Otherwise a new reply would find the next stage proposed already, on the old reading (old code did the same for stage 4). *Against:* one more evaluation for a second reply that says the same; and T2 to fold.
+13. **An evaluation is in force for the reply it judged.** Once stage 4 is entered again, none is until a member judges, and the page says so; stage 5 likewise looks at something sent since it was entered. Otherwise a new reply would find the next stage proposed already, on the old reading (old code did the same for stage 4). *Against:* one more evaluation for a second reply that says the same.
 14. **Only the office's own words are a reply here,** as `slice/action` tells them apart. *Against:* a reply whose speaker can't be told meets no condition until a member settles it.
 15. **Only a date the other side owes, and that has passed for certain, meets the clock stage.** *Against:* an uncertain date proposes a few days later.
 16. **At stage 2 the action must speak to the office that acted.** *Against:* notice to its parent body doesn't count.
@@ -59,8 +59,8 @@ None found.
 
 ## Technical questions
 - **T1. `vgb53y`** and **`62dj9f`** are provisional. *Recommend* settling both as written; the contract follows them.
-- **T2. `jd70fs`,** "the latest is the one in force", and 13. *To fold before the merge, for the coordinator.* In `ksjztj`, stage 4: "To 5 and to 7: the evaluation in force, made since the stage was last entered, reads denied, partial or none." In `jd70fs`: "the latest is the one in force, until the stage is entered again on a new reply."
-- **T3. `s0wwq3`** and 11. *Recommend* adding "and whichever takes its place".
+- **T2. `jd70fs`,** "the latest is the one in force", and 13. *Folded 23 December 2026 (`cqwrjhana`).* In `ksjztj`, stage 4: "To 5 and to 7: the evaluation in force, made since stage 4 was last entered, reads denied, partial or none." In stage 5: "To 6: an attached action is sent, counting only what was sent since stage 5 was last entered." In `jd70fs`: "the latest is the one in force, until stage 4 is entered again on a new reply."
+- **T3. `s0wwq3`** and 11. *Folded with it:* "Where another determination takes that one's place, the escalation goes on with it."
 - **T4. `8ja2qh`:** the stages as questions are words, at the edge. Nothing here.
 
 ## For the build: where a fault is likeliest
