@@ -2,7 +2,7 @@
 
 23 December 2026, branch `claude/s-find`. Written to the contract as merged, over the real packages below it. The spine is in the package's `CLAUDE.md`.
 
-**Done.** Every item of the contract is bound: the vocabulary; a search in lanes, its counts and the values of a field; browse; "find in this"; the two reads for a standing question; selections; the slots; the index, its two consumers, the operator's check and its making again; and removal. Its text index is registered with `intake/acquisition`, so with `slice/content`'s listener a running team reads documents: the first case of `passages.cases.ts` goes from a file a member brings to a passage found and cited. Added: `stillSeen`, which things a call may still see (`s-runs-standing`), and `findRebuild` (`restore-port.md`).
+**Done.** Every item of the contract is bound: the vocabulary; a search in lanes, its counts and the values of a field; browse; "find in this"; the two reads for a standing question; selections; the slots; the index, its two consumers, the operator's check and its making again; and removal. Its text index is registered with `intake/acquisition`, so with `slice/content`'s listener the last piece between the packages is there ("Can a running team read a document?", below): the first case of `passages.cases.ts` goes from a file a member brings to a passage found and cited. Added: `stillSeen`, which things a call may still see (`s-runs-standing`), and `findRebuild` (`restore-port.md`).
 
 **Resting reader.** Find needs none: its index is derived and shown by each document's own sight, and a note's documents are edges, which the record judges.
 
@@ -57,7 +57,7 @@ None for Bob. Technical, followed as recommended: `rebuild` runs after its sourc
 
 - **The composition root:** the projector on the corpus and on every scope with team text, given with `scopes`; find among capture's `forgetters`; `findRebuild`; started after every dimension; `observationText` and every other `TeamText` registered before the first search; `registerFocus`, `registerMarks`.
 - **`slice/inquiry`:** `registerCited` of content, without which `content:cited` reads as unreadable; its legs to `kernel/dimension`. **`slice/projects`, `slice/following`:** the two slots.
-- **`slice/bias`, `operations`, `publication`, `guides`:** say which of their bundles have text a search may find. Until then `checkIndex` names them.
+- **`slice/bias`, `publication`, `guides`:** say which of their bundles have text a search may find, leaving out what fewer may see. Until then `checkIndex` names them. `slice/operations` says so (`OPERATIONS_TEAM_TEXTS`), and its type is the one `registerTeamText` takes.
 - **`slice/standing`:** `stillSeen` takes its `Held` things.
 - **The edge:** words for the codes, among them `index_being_made`.
 
@@ -105,3 +105,25 @@ From the blind verification (`s-find-verify.md`), 23 December 2026. **24 fixed, 
 **Owed by others:** `slice/content`: `contentWhere` refuses its own position once the document it ended in is closed to the caller, so the next page of the content lane says `unreadable`, `position_malformed`. `substrate/entities`: names found by their words, which would spare find the whole registry.
 
 **Questions:** none for Bob.
+
+## Can a running team read a document?
+
+**Between the packages, yes; in a deployed copy, not yet.** Capture, file safety, acquisition, content and find now have their code and the registrations that join them. A file a member brings is read, and a passage of it is found, opened and cited. A case shows it over the real packages in workerd, with stand-ins for what lies outside the store.
+
+What is missing is what makes a copy run at all, and nobody holds it:
+
+1. **The composition root,** which starts the packages in order, fills their slots and gives them the fleet's workers and the clock ("Left for others", and `OWED.md`, "Nobody's yet").
+2. **`edge` and the screens,** through which a member brings a file, asks and reads the answer.
+3. **The installer,** with the images of the fleet's workers built in the team's account.
+
+Not known until it is deployed: memory and time in a real Worker, and a record of real size.
+
+## Landing
+
+Merged with `main` at pull request 290 (`slice/operations`), 23 December 2026: no conflict, no package that both sides changed, and the whole tree type-checks. So no test was run again here; `ci` runs them.
+
+Of what is left for others, nothing was small and settled. What a search may find of bias, publications and guides is each owner's to judge by its own sight. `contentWhere` refuses the position of a document since closed, on purpose, exactly as it does one that never was. To resume past it without telling the two apart, its positions must be read by order, not looked up.
+
+## Text for harvest map §6
+
+> **Finding what the record holds, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-find-port.md`, which holds every other point with its tradeoff). (a) *Relevance is worked out over what one look goes through, never over the whole index,* whose ranks would tell of hidden rows (`m3nb22`). *Tradeoff:* past 2,000 matches the order holds within each look, the newest first. (b) *Work is bounded, and what was not reached is said:* a page makes 3 looks, a count 10, a selection of everything 40. *Tradeoff:* a rare condition over a large record gives short or empty pages with a next one. (c) *Read by the session:* conditions on one owner's records are met by one record of its: a waiver under $500 is one toll. *Tradeoff:* two facts of one document are not joined. (d) *A person is found among the registry's names by a whole name.* *Tradeoff:* a surname alone finds nobody there, though it finds the documents that say it. (e) *A search's place is sealed under a secret no export carries.* *Tradeoff:* one given before a restore is refused. (f) *A grade and above now means that grade and stronger* (`0ych53`; Bob, item 351), which the code went against. (g) *A type of the team's writing whose owner declares no text is found by no search,* and the operator's check names it.
