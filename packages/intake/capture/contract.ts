@@ -639,7 +639,9 @@ export type FormatNotTaken = "format_not_taken";
  *  the host's hold, the redirect's or the rendering's; its status, until when to wait, the size stated
  *  and the limit, the format of a file that is not taken (`null` beside `format_not_taken` for one that can't be told),
  *  and where a refused redirect led, `null` where the browser stopped it without saying, or where the page that asks for
- *  a password was served; each route tried; and what could be done next, the lightest first.
+ *  a password was served; for a source's refusal, whether it came over an unprotected connection, so that anyone on the
+ *  way could have made it in the source's name, which its look says too; each route tried; and what could be done next,
+ *  the lightest first.
  *
  *  A page that asks for a password where another was asked for is what the source refused with: `source_refused`,
  *  `login`. It is one a redirect led to from another page, or one built in the browser that sent nothing but a shell; a
@@ -652,6 +654,7 @@ export type FormatNotTaken = "format_not_taken";
 // canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
 // canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
 // canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export type NotCaptured = {
   readonly outcome: "not_captured";
   readonly why:
@@ -674,6 +677,7 @@ export type NotCaptured = {
   readonly limitBytes: number | null;
   readonly format: FormatKey | null;
   readonly target: string | null;
+  readonly unprotected: boolean | null;
   readonly tried: readonly Tried[];
   readonly next: readonly NextStep[];
 };

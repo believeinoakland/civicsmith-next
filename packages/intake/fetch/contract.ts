@@ -798,6 +798,9 @@ export type FetchRefusal =
          *  it tells it (`asksPassword` of `found/html-capture`, or `Rendered`), and signing in answers it alike. */
         readonly takesLogin: boolean;
         readonly until: Instant | null;
+        /** Whether the refusal came over an unprotected connection, as `Observed` has it, so that anyone on the way
+         *  could have made it in the source's name. */
+        readonly unprotected: boolean;
       }
     >
   | Refused<SourceFailed, { readonly reason: FailureReason; readonly status: number | null }>
@@ -981,8 +984,8 @@ export type PartServed = {
  *
  *  A part that a page names over http is asked for over https alone where the page itself came over a protected
  *  connection, as a browser asks for it, or is signed in to; and where it did not, each part, in whichever scheme it is
- *  named, is asked for as `fetchAddress` asks, but that the page's own host, which offers no https, is not asked for it
- *  again.
+ *  named, is asked for as `fetchAddress` asks, but that one named over http at the page's own host and port, or at one
+ *  that led to it over http, is not asked for over https again.
  *
  *  The parts of a page an archive served are asked of that archive alone, as it held them nearest the page's own
  *  instant, and never of the publisher, whose parts of today are not that page's; a part it copied over `http` is
@@ -1057,10 +1060,11 @@ export type RenderEmpty = "render_empty";
  *  browser, a page fetched ahead) it is kept from. The visit's admission covers the page and what it loads, and a host
  *  that is held is asked nothing. A page served over a protected connection is shown over one, with every part it names
  *  over http asked for over https, as a browser asks. Of any other page, each address goes over https too unless its
- *  site offers none: the page's own host, and those that led to it over http, are known not to, and each other host that
- *  the page names over http, or moves itself to, is asked once, by a request with no browser, before the first of its
- *  parts. A part it names over https at such a host is asked for so, as a browser asks. Loads are handed over one at a time, none after the answer, and
- *  never kept here. The document's bound is `found/runtime-limits`' for a rendered page.
+ *  site offers none: the page's own host and port, and those that led to it over http, are known not to for what is
+ *  named over http; and each other that the page names over http or moves itself to, and those same ones for what is
+ *  named over https, is asked once, by a request with no browser, before the first of its parts. A part named over https
+ *  at any other host is asked for so, as a browser asks. Loads are handed over one at a time, none after the answer,
+ *  and never kept here. The document's bound is `found/runtime-limits`' for a rendered page.
  *
  *  A page that moves itself to another address, by its code or its markup, is held to all that a redirect is: the act
  *  is asked of the address first, and one it does not cover is not followed and refuses the render, as

@@ -18,8 +18,18 @@ import type {
   SourceReason,
   Validators,
 } from "../contract.ts";
-import { hostOf, isUnprotected, overHttp, overHttps, shownAddress, withoutLogins } from "./address.ts";
+import {
+  hostOf,
+  isOfSite,
+  isUnprotected,
+  overHttp,
+  overHttps,
+  shownAddress,
+  siteOf,
+  withoutLogins,
+} from "./address.ts";
 import { Arriving, type BodyEnd, dropBody } from "./body.ts";
+import { servesDrive } from "./drive.ts";
 import { headerOf, presentingHeaders } from "./headers.ts";
 import { replayed } from "./memento.ts";
 import { refuse } from "./outcome.ts";
@@ -128,9 +138,9 @@ export type Request = {
   readonly answerWithinMs: number;
   readonly pacing: Pacing;
   readonly leads: Leads;
-  /** Hosts found already to offer no https, which are asked over http at once. */
-  readonly open?: readonly string[];
-  /** Whether nothing is asked over http: of a host known to offer https, and of a page that came over it. */
+  /** Addresses found already to be served over http alone: one given over http at a site of theirs is asked so at once. */
+  readonly open?: readonly PublicAddress[];
+  /** Whether nothing is asked over http, as for a page that came over https. */
   readonly secureOnly?: boolean;
 };
 
@@ -187,6 +197,11 @@ const validatorsOf = (headers: readonly Header[]): Validators => ({
  *  still stands for http; whether it was asked over http; and what came of https where no connection could be made. */
 type Tried = { readonly stands: boolean; readonly open: boolean; readonly none: Unasked | null };
 
+/** Whether an address is asked over https alone: Drive's hosts are known to offer it, so one that can't be reached so is
+ *  unreachable for now. */
+const isSecureOnly = ({ secureOnly }: Request, address: PublicAddress): boolean =>
+  secureOnly === true || servesDrive(address);
+
 /** Whether what came of asking an address over https is that no connection could be made. */
 const isUnconnected = (asked: Asked | Unasked): asked is Unasked =>
   "ok" in asked && asked.code === "source_failed" && asked.reason === "unreachable";
@@ -223,11 +238,13 @@ async function askOffered(
     return overOpen(before.stands ? "visit" : request.pacing, before.none);
   const isLedBack = before?.open === true;
   if (isLedBack && before.none !== null) return { asked: before.none, address: secure };
-  if (!isLedBack && request.open?.includes(hostOf(address))) return overOpen(request.pacing, null);
+  const isHeld = isSecureOnly(request, address);
+  if (!isHeld && !isLedBack && isUnprotected(address) && isOfSite(address, request.open ?? []))
+    return overOpen(request.pacing, null);
   const first = await over(secure, request.pacing);
   const none = isUnconnected(first.asked) ? first.asked : null;
   tried.set(secure, { stands: true, open: isLedBack, none });
-  return none === null || isLedBack || request.secureOnly === true ? first : overOpen("visit", none);
+  return none === null || isLedBack || isHeld ? first : overOpen("visit", none);
 }
 
 /** How long a site may take to answer over https when it is asked only whether it does. */
@@ -236,21 +253,22 @@ const OFFERS_WAIT_MS = 5000;
 /** Whether the site an address is of offers https, found by asking the address over it on the visit's admission. */
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export async function offersHttps(state: FetchState, presenting: Presenting, address: PublicAddress): Promise<boolean> {
+  if (servesDrive(address)) return true;
   const secure = overHttps(address);
   const headers = [...presentingHeaders(presenting), ANYTHING];
   const asked = await ask(state, { address: secure, method: "GET", headers, body: null }, OFFERS_WAIT_MS, "visit");
   if ("ok" in asked) return !isUnconnected(asked);
   await dropBody(asked.answer.body);
   const target = redirectOf(asked.answer, secure);
-  return target === null || !isUnprotected(target) || hostOf(target) !== hostOf(address);
+  return target === null || !isUnprotected(target) || siteOf(target as PublicAddress) !== siteOf(address);
 }
 
-/** The hosts an answer was reached at, or led on by, over http: they offer no https. */
-export const openHostsOf = ({
+/** The addresses an answer was reached at, or led on by, over http: each is served over it alone. */
+export const openOf = ({
   servedFrom,
   redirects,
-}: Pick<Observed, "servedFrom" | "redirects">): readonly string[] => [
-  ...new Set([servedFrom, ...redirects.map(({ from }) => from)].filter(isUnprotected).map(hostOf)),
+}: Pick<Observed, "servedFrom" | "redirects">): readonly PublicAddress[] => [
+  ...new Set([servedFrom, ...redirects.map(({ from }) => from)].filter(isUnprotected)),
 ];
 
 const ANYTHING: Header = { name: "accept", value: "*/*" };
@@ -293,7 +311,7 @@ export async function reach(state: FetchState, request: Request): Promise<Reache
     await dropBody(answer.body);
     const led = redirects.length >= REDIRECTS_MOST ? "too_many" : ledTo(state, target, request.leads);
     if (!isAddress(led)) return astray(target, led);
-    if (request.secureOnly === true && isUnprotected(led) && tried.has(overHttps(led)))
+    if (isSecureOnly(request, led) && isUnprotected(led) && tried.has(overHttps(led)))
       return astray(target, "address_not_https");
     redirects.push({ from: shown(address), to: shown(led), status: answer.status });
     next = led;
@@ -427,13 +445,18 @@ const REASONS: Readonly<Record<number, SourceReason>> = {
 // canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
 // canon:jdn93k — A refusal by a source is recorded as a refusal
 export function refusalOf(
-  { status, until }: { readonly status: number; readonly until: Instant | null },
+  {
+    status,
+    until,
+    unprotected,
+  }: { readonly status: number; readonly until: Instant | null; readonly unprotected: boolean },
   signedIn: boolean,
 ): Extract<FetchRefusal, { readonly code: "source_refused" | "source_failed" }> | null {
   if (status >= 200 && status < 300) return null;
   const reason = REASONS[status];
   if (reason === undefined && status >= 500) return failed("source_error", status);
-  return refuse("source_refused", { reason: reason ?? "other", status, signedIn, takesLogin: status === 401, until });
+  const takesLogin = status === 401;
+  return refuse("source_refused", { reason: reason ?? "other", status, signedIn, takesLogin, until, unprotected });
 }
 
 /** The body of an answer that is no refusal, its first bytes arrived; or why there is none to hand on: over its bound

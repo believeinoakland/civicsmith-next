@@ -78,6 +78,16 @@ export const inBothSchemes = (address: PublicAddress): readonly PublicAddress[] 
 /** The name of the host an address is on. */
 export const hostOf = (address: string): string => undotted(parseAddress(address)?.hostname ?? "");
 
+/** The site an address is of, the same in either scheme: its host, with the port where one is named. */
+export function siteOf(address: PublicAddress): string {
+  const url = parseAddress(overHttps(address));
+  return url === null ? "" : `${undotted(url.hostname)}:${url.port}`;
+}
+
+/** Whether an address is of the same site as one of those given. */
+export const isOfSite = (address: PublicAddress, addresses: readonly PublicAddress[]): boolean =>
+  addresses.some((one) => siteOf(one) === siteOf(address));
+
 /** A value from outside as a public host's name, in the one form hosts have here; `null` for anything else. */
 export function hostName(value: unknown): string | null {
   if (typeof value !== "string" || value.trim() !== value || /[/:@?#\\]/.test(value)) return null;

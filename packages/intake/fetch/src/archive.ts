@@ -345,7 +345,7 @@ export async function fetchCopy(
     await dropBody(answer.body);
     // Only an answer that is no copy speaks for the archive itself.
     if (memento !== null || answer.status === 404 || answer.status === 200) return "nothing_held";
-    return refusalOf({ status: answer.status, until: reached.until }, false) ?? "nothing_held";
+    return refusalOf({ ...reached.observed, until: reached.until }, false) ?? "nothing_held";
   }
   if (asked.part !== true && !mayBring(state, asked.judged, asked.of, memento.original)) {
     await dropBody(answer.body);

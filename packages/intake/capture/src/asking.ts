@@ -208,7 +208,7 @@ export async function askForRun(
 }
 
 /** Goes on with a request in this call, signed in. Where the order is refused the request stands as it did, but for the
- *  document and the parts that came first. */
+ *  document and the parts that came first, and for the sign-ins its source was asked through by then. */
 async function goOnSigned(
   state: CaptureState,
   ctx: CallContext,
@@ -227,7 +227,7 @@ async function goOnSigned(
     nameFiles(tx, forRequest(request), work === null || work === undefined ? [] : filesOf(json<Work>(work)));
     runIn(
       tx,
-      sql`UPDATE ${REQUEST} SET state = ${before.state ?? null}, work = ${work ?? null}, expires = ${before.expires ?? null}, signed = ${before.signed ?? null}, refusal = ${before.refusal ?? null}, tries = ${before.tries ?? null}, due = ${before.due ?? null}, mark = ${before.mark ?? null}, answered = ${before.answered ?? null}, stood_at = ${before.stood_at ?? null}, browser_said = ${before.browser_said ?? null}, through = ${before.through ?? null} WHERE request = ${request}`,
+      sql`UPDATE ${REQUEST} SET state = ${before.state ?? null}, work = ${work ?? null}, expires = ${before.expires ?? null}, signed = ${before.signed ?? null}, refusal = ${before.refusal ?? null}, tries = ${before.tries ?? null}, due = ${before.due ?? null}, mark = ${before.mark ?? null}, answered = ${before.answered ?? null}, stood_at = ${before.stood_at ?? null}, browser_said = ${before.browser_said ?? null} WHERE request = ${request}`,
     );
   });
   return refused;

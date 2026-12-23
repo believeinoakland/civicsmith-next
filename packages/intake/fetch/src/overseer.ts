@@ -4,7 +4,17 @@
 import type { Leaving, Oversight, Ruling } from "@civicsmith/fleet-browser";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { AddressCode, AddressNotCovered, FetchRefusal, OwnHost, PublicAddress } from "../contract.ts";
-import { heldOwn, hostOf, isUnprotected, overHttp, overHttps, readPublicAddress, shownAddress } from "./address.ts";
+import {
+  heldOwn,
+  hostOf,
+  isOfSite,
+  isUnprotected,
+  overHttp,
+  overHttps,
+  readPublicAddress,
+  shownAddress,
+  siteOf,
+} from "./address.ts";
 import { ARCHIVE, type Copy, copyAt, rawCopy } from "./memento.ts";
 import { refuse } from "./outcome.ts";
 import { admit, cooling, type Held, heard, heldRefusal } from "./pace.ts";
@@ -47,8 +57,8 @@ export type Rules = {
     /** Whether the page came over a protected connection, so that what it names and where it moves itself goes over one,
      *  as a browser asks for it. */
     readonly secures: boolean;
-    /** The hosts found already to offer no https. */
-    readonly open: readonly string[];
+    /** The addresses found already to be served over http alone. */
+    readonly open: readonly PublicAddress[];
     /** Whether the site of an address offers https, found by asking it. */
     readonly offers: (address: PublicAddress) => Promise<boolean>;
   } | null;
@@ -71,7 +81,7 @@ export class Overseer implements Oversight {
   readonly #open = new Set<string>();
   /** Where the document's own requests went, by the address each was for, where that was another. */
   readonly #over = new Map<string, string>();
-  /** Whether each host asked about offers https. */
+  /** Whether each site asked about offers https. */
   readonly #offered = new Map<string, Promise<boolean>>();
   #moves = 0;
   /** The address the document was last let go to. */
@@ -145,7 +155,8 @@ export class Overseer implements Oversight {
       this.landed = copyAt(address)?.original ?? address;
     }
     if (archive !== null) return this.#fromArchive(address, true);
-    const to = await this.#schemed(address, by === "page" ? "moved" : "led");
+    // The first request goes as the fetch found that address served.
+    const to = begins ? null : await this.#schemed(address, by === "page" ? "moved" : "led");
     const host = hostOf(address);
     const held = !begins && led === "admits" ? await admit(this.#state, host) : cooling(this.#state, host);
     if (held !== null) {
@@ -159,24 +170,30 @@ export class Overseer implements Oversight {
   /** The address one is asked at in its place, or `null` for one that goes as it is: over http where its site was found
    *  to offer no https, and the page is not one that came over it and names the address itself, and over https else.
    *  An address is one a source or the caller `led` to, one the page `moved` itself to, or one it `named` as a part. A
-   *  part named over https is asked for so, as a browser asks, its host asked nothing first. */
+   *  part named over https is asked for so, as a browser asks, its host asked nothing first. What was served over http
+   *  says nothing of another port, nor of an address its site names over https: whether that is offered is asked. */
   // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   async #schemed(given: string, how: "led" | "moved" | "named"): Promise<string | null> {
     const { http } = this.#rules;
     if (http === null) return null;
     const address = given as PublicAddress;
-    const isOpen = http.open.includes(hostOf(address));
-    const isAsked = isUnprotected(given) || how === "moved";
-    const goesOpen = http.secures ? how === "led" && isOpen : isOpen || (isAsked && !(await this.#offers(address)));
+    const isPlain = isUnprotected(given);
+    const isOpen = isOfSite(address, http.open);
+    let goesOpen = false;
+    if (how === "led" || !http.secures) {
+      const isAsked = isOpen || (!http.secures && (isPlain || how === "moved"));
+      const isKnown = isOpen && (isPlain || http.open.includes(overHttp(address)));
+      goesOpen = isKnown || (isAsked && !(await this.#offers(address)));
+    }
     const to = goesOpen ? overHttp(address) : overHttps(address);
     return to === given ? null : to;
   }
 
-  /** Whether a site offers https, asked once for each host however many requests wait to know. */
+  /** Whether a site offers https, asked once for each however many requests wait to know. */
   #offers(address: PublicAddress): Promise<boolean> {
-    const host = hostOf(address);
-    const asked = this.#offered.get(host) ?? this.#rules.http?.offers(address) ?? Promise.resolve(true);
-    this.#offered.set(host, asked);
+    const site = siteOf(address);
+    const asked = this.#offered.get(site) ?? this.#rules.http?.offers(address) ?? Promise.resolve(true);
+    this.#offered.set(site, asked);
     return asked;
   }
 

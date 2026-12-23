@@ -140,7 +140,7 @@ async function rendering(state: FetchState, under: Visiting, take: Take): Promis
   const { address } = ready.order;
   // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   const { session } = ready;
-  const isOpen = session === null && served.open.includes(hostOf(address));
+  const isOpen = session === null && served.open.includes(overHttp(address));
   const asked = copied?.original ?? (isOpen ? overHttp(address) : overHttps(address));
   const overseer = new Overseer(state, {
     of: "document",
@@ -199,7 +199,9 @@ async function rendering(state: FetchState, under: Visiting, take: Take): Promis
   const { status } = got.observed;
   const at = copied === null ? shownAddress(overseer.wentTo(got.observed.servedFrom), false) : overseer.landed;
   const until = copied === null ? overseer.untilOf(hostOf(at)) : archiveUntil(state, got);
-  const refused = refusalOf({ status, until }, signedIn);
+  const isOver =
+    copied === null && [at, ...got.observed.redirects.map(({ from }) => overseer.wentTo(from))].some(isUnprotected);
+  const refused = refusalOf({ status, until, unprotected: isOver }, signedIn);
   if (refused !== null) return refused;
   if (got.document === null || nothingIn(textOf(got.document))) return refuse("render_empty");
   const from = (
@@ -215,9 +217,7 @@ async function rendering(state: FetchState, under: Visiting, take: Take): Promis
     timeZone: got.timeZone,
     ...originsOf(got.origins, hostOf(httpsForm(at)), copied === null ? null : loads.originals),
     asksPassword: got.asksPassword,
-    unprotected:
-      loads.unprotected ||
-      (copied === null && [at, ...got.observed.redirects.map(({ from }) => overseer.wentTo(from))].some(isUnprotected)),
+    unprotected: loads.unprotected || isOver,
     made: madeOf(ready, from, copied === null ? session : null),
     at: instantOf(state, got.observed.at),
   });

@@ -48,3 +48,41 @@ None is closed: that waits for the pull request's number.
 
 ## Questions
 None.
+
+## Fixes
+23 December 2026, from `s-small-fixes-verify.md`: eleven findings, all fixed, none rejected. Each new case but the test-only one of V9 was also run against the code before the fix, and failed there.
+
+| Finding | Outcome | What was done, and why |
+|---|---|---|
+| V1 | fixed | The work kept for a file broken off says whether any of it came unprotected, and the document says so and is held at C. |
+| V2 | fixed | A page that came over `https` has its parts asked for over it alone, whichever host led to it (`fetchPart`'s own promise). |
+| V3 | fixed | A visit keeps the addresses served over `http`, and no longer their hosts. Only what is named over `http` at the same host and port goes over it at once; what is named over `https` there is asked for so first, as a part and in a rendering. |
+| V4 | fixed | The place is kept with the page before the first part is asked for, once the order is found to stand; so a held host and a call that stops are both covered. |
+| V5 | fixed | A sign-in is noted with the request only once its order stands, just before anything is asked through it, and is never taken off again. |
+| V6 | fixed | A part of a page that came unprotected stands in for no other page's. |
+| V7 | fixed | The refusal, what the member is told and the look's detail say whether it came unprotected (contract change below). The look stays `looked_absent`: a site with only `http` can say honestly that it has no such page, and the canon treats such a copy as stated and not as unknown. |
+| V8 | fixed | Every host of Drive's is asked over `https` alone, by whatever route or redirect. |
+| V9 | fixed | A case in fetch: a place kept twice is kept once, the places of the page a document is part of, and a site that is no host throws. |
+| V10 | fixed | Read below. |
+| V11 | fixed | Both cases cite what they prove (`f79d4s`, `dmsfv8`). |
+
+**One earlier expectation changed, two cases:** a part, or a page's own move, named over `https` at the host of a page that came over `http` was expected over `http` at once; it is now expected over `https` first and then `http` (V3).
+
+**Contract changes**
+
+| Item | Change | Users |
+|---|---|---|
+| `intake/fetch` `FetchRefusal` | `source_refused` gains `unprotected` (V7) | `intake/capture`'s code; no other contract names it |
+| `intake/capture` `NotCaptured`, and by it `CaptureOutcome` and `CaptureRequest.refusal` | gains `unprotected`, `null` for all but a source's refusal (V7) | no other contract or package builds or reads its fields |
+| `intake/fetch` `fetchPart`, `renderPage` | comments: V3's rule | `intake/capture` |
+
+A look's `detail` from capture gains the value `unprotected` beside `status`; `slice/looks`' type allows it. Fetch's table `visit` has `open_hosts` renamed `open_at`, with its migration; it is never exported.
+
+**Tradeoffs**
+- V3: an `http`-only page that names its own parts over `https` costs one more request for each part taken up by itself, and one in all in a rendering.
+- V4, V5: where the browser alone finds that a sign-in no longer holds, its place is still forgotten when the document goes, though nothing was asked through it.
+- V6: a style sheet shared by an `http`-only site's pages is asked for again for each page.
+
+**Notices since:** `nr76d84nr` and `ns904a8sk` (`qpt20g`, the browser tool's listing in the stores) ask nothing of fetch or capture, which list no tool. `n01sw88v8`, `nphcqx9np` (fetch) and `nz2qarh4e`, `nzy3nhjjy` (capture) came with a merge that this branch doesn't hold yet: a run over the record. Nothing to change: fetch names no run's subject, and capture files such a run's request under no question and no project, as `askForRun` already does.
+
+**Run once at the end:** fetch 224 and capture 197, all passing; `typecheck` of fetch, capture and all that depend on them; Biome clean.

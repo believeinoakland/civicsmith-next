@@ -172,6 +172,11 @@ export const VISIT = table(
       sql`UPDATE ${t} SET served_from = address`,
     ],
     (t) => [sql`ALTER TABLE ${t} ADD COLUMN open_hosts TEXT NOT NULL DEFAULT '[]'`],
+    // A visit's hosts of before become the address its page came from, where that is one over http.
+    (t) => [
+      sql`ALTER TABLE ${t} RENAME COLUMN open_hosts TO open_at`,
+      sql`UPDATE ${t} SET open_at = CASE WHEN served_from LIKE 'http:%' THEN json_array(served_from) ELSE '[]' END`,
+    ],
   ),
 );
 

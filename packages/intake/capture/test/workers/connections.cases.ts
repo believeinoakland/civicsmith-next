@@ -14,6 +14,7 @@ import {
   partsOf,
   type Redactor,
   redactDocument,
+  requestCapture,
   retryCaptureRequest,
 } from "../../contract.ts";
 import { zip } from "./archives.ts";
@@ -26,10 +27,12 @@ import {
   isSigned,
   MINUTE,
   NOTHING,
+  openedFor,
   PAGE,
   refusedWith,
   rowsOf,
   signedInAt,
+  stand,
   value,
   type World,
   world,
@@ -71,6 +74,7 @@ export const Cases = casesObject({
     assert.deepEqual([better.document, better.grade.letter, better.grade.unprotected], [document, "B", false]);
   },
 
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   "an address named over https whose site has only http is captured, says so and is held at C": async (state, env) => {
     const w = await world(state, env);
     w.net.on(OLD, { headers: TEXT, body: "as posted" });
@@ -105,6 +109,45 @@ export const Cases = casesObject({
     const ground = { ground: "unlawful_to_hold" } as const;
     await w.done("ann", expungeDocument, { document: archive, ground, reason: "found out" });
     assert.deepEqual(await noted(), ["C", true]);
+  },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "a source's refusal says whether it came unprotected, to whoever asked and in the look": async (state, env) => {
+    const w = await world(state, env);
+    w.net.on(OLD, { status: 404 });
+    w.net.on(PAGE, { status: 404 });
+    for (const [address, unprotected] of [
+      [OLD_HTTPS, true],
+      [PAGE, false],
+    ] as const) {
+      const outcome = await w.capture("ann", address);
+      if (outcome.outcome !== "not_captured") assert.fail(outcome.outcome);
+      assert.deepEqual([outcome.reason, outcome.unprotected], ["not_found", unprotected]);
+      const look = (await looks(w, "ann")).at(-1);
+      assert.deepEqual([look?.state, look?.detail?.values], ["looked_absent", { status: 404, unprotected }]);
+    }
+  },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "a part that came with pages over http stands in for none of a later page's": async (state, env) => {
+    const w = await world(state, env);
+    const css = "https://old.example.gov/site.css";
+    const styled = (name: string) => ({
+      headers: HTML,
+      body: html(`<link rel="stylesheet" href="${css}"><p>${name}</p>`),
+    });
+    const style = (body: string) => ({ headers: { "content-type": "text/css" }, body });
+    w.net.on(css.replace("https:", "http:"), style("body{}"));
+    for (const name of ["one", "two"]) {
+      w.net.on(`http://old.example.gov/${name}`, styled(name));
+      assert.equal((await w.captured("ann", `https://old.example.gov/${name}`)).grade.unprotected, true);
+    }
+    w.net.on("https://old.example.gov/three", styled("three"));
+    w.net.on(css, style("body{color:red}"));
+    const { document, grade } = await w.captured("ann", "https://old.example.gov/three");
+    const { items } = await w.done("ann", partsOf, { document, after: null, limit: 5 });
+    assert.deepEqual([grade.letter, grade.unprotected], ["B", false]);
+    assert.deepEqual([items[0]?.reused, items[0]?.held?.capture], [false, sha256("body{color:red}")]);
   },
 
   // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
@@ -411,6 +454,77 @@ export const Cases = casesObject({
     await w.settle();
     assert.equal(placesLeft(w), 0);
   },
+
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a page whose first part a second sign-in asked for in vain, or as the call was stopped, forgets that place too":
+    async (state, env) => {
+      const w = await world(state, env);
+      const fay = await w.founder();
+      const [part, held] = ["https://records.example.gov/a.png", "https://held.example.org/a.png"];
+      w.net.on(PAGE, (request) => {
+        if (!isSigned(request)) return LOGIN_WANTED;
+        w.clock.advance(11 * MINUTE);
+        return { headers: HTML, body: html(`<img src="${part}">`) };
+      });
+      w.net.on(held, { status: 429 });
+      const args = { address: PAGE, page: "as_served", weighing: FACT, purpose: NOTHING } as const;
+      for (const answers of ["leads to a host that is held", "stops"] as const) {
+        const own = await signedInAt(w, fay);
+        await w.done(fay, captureAddress, { ...args, archiveSave: "declined", signIn: own });
+        const [begun] = await mine(w, fay);
+        assert.deepEqual([begun?.state, begun?.outstanding], ["needs_login", 1]);
+        await w.capture("ann", held);
+        let asked = 0;
+        w.net.on(part, (request) => {
+          asked += isSigned(request) ? 1 : 0;
+          if (answers === "stops") throw new Error("the call was stopped");
+          return { status: 302, headers: { location: held } };
+        });
+        const request = { request: begun?.request ?? "", signIn: await signedInAt(w, fay, "team") };
+        const goesOn = w.done(fay, retryCaptureRequest, request);
+        if (answers === "stops") await assert.rejects(goesOn);
+        else assert.equal((await goesOn).state, "needs_login");
+        assert.deepEqual([asked, placesLeft(w)], [1, 2]);
+        const ground = { ground: "unlawful_to_hold" } as const;
+        await w.done(fay, expungeDocument, { document: begun?.document ?? "", ground, reason: "found out" });
+        await w.settle();
+        assert.equal(placesLeft(w), 0);
+      }
+    },
+
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  "a run's page fetched at a place whose opening ended before it was drawn, and finished at another, forgets both":
+    async (state, env) => {
+      const w = await world(state, env);
+      const fay = await w.founder();
+      const { run, ctx } = await w.runFor(fay);
+      stand(w, "run", run, "fay", { directsLogin: () => true });
+      const page = html("<p>one</p><p>two</p>");
+      // Her own browser is known from a call of hers.
+      await w.capture(fay, "https://records.example.gov/other");
+      let takes = 16 * MINUTE;
+      w.net.on(PAGE, (request) => {
+        if (!isSigned(request)) return LOGIN_WANTED;
+        w.clock.advance(takes);
+        return { headers: HTML, body: page };
+      });
+      const asking = { address: PAGE, page: "as_seen" } as const;
+      await w.done(ctx, requestCapture, { ...asking, signIn: null });
+      await w.settle();
+      const teams = await openedFor(w, fay, run, await signedInAt(w, fay, "team"));
+      refusedWith(await w.ask(ctx, requestCapture, { ...asking, signIn: teams }), "opening_over");
+      takes = 0;
+      const own = await openedFor(w, fay, run, await signedInAt(w, fay));
+      await w.done(ctx, requestCapture, { ...asking, signIn: own });
+      await w.settle();
+      const [held] = (await w.done(ctx, captureRequests, { which: "all", after: null, limit: 5 })).items;
+      assert.deepEqual([held?.state, placesLeft(w)], ["captured", 2]);
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done(fay, expungeDocument, { document: held?.document ?? "", ground, reason: "found out" });
+      await w.settle();
+      assert.equal(placesLeft(w), 0);
+    },
 
   // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
   "a page fetched at one place, and fetched anew at another before it was filed, forgets both places once removed":

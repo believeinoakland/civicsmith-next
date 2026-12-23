@@ -586,12 +586,34 @@ export const Cases = casesObject({
     w.net.on(/^http:/, { body: "x" });
     for (const address of [
       "https://docs.google.com/document/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/edit",
+      "https://docs.google.com/document/d/e/2PACX-1vAbCdEfGhIjKlMnOp/pub",
+      "http://docs.google.com/document/d/e/2PACX-1vQrStUvWxYz012345/pub",
       "https://web.archive.org/web/20200102030405/https://old.example.gov/a",
     ])
       refusedWith(await get(w, named(address)), "source_failed", { reason: "unreachable" });
-    assert.ok(w.net.sent.length === 2 && w.net.asked().every((address) => address.startsWith("https:")));
+    // Nor is Drive over http where another host leads to it.
+    w.net.on(PAGE, { status: 302, headers: { location: "http://docs.google.com/document/d/e/2PACX-1v/pub" } });
+    refusedWith(await get(w), "source_failed", { reason: "unreachable" });
+    assert.ok(w.net.sent.length === 6 && w.net.asked().every((address) => address.startsWith("https:")));
   },
 
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  // canon:jdn93k — A refusal by a source is recorded as a refusal
+  "a refusal says whether it came over an unprotected connection, at its end or on the way": async (state) => {
+    const w = await world(state);
+    w.net.on(PAGE, { status: 404 });
+    refusedWith(await get(w), "source_refused", { reason: "not_found", unprotected: false });
+    const [open, led] = ["http://old.example.gov/a", "http://old.example.gov/b"];
+    w.net.on(open, { status: 404 });
+    refusedWith(await get(w, named("https://old.example.gov/a")), "source_refused", {
+      reason: "not_found",
+      unprotected: true,
+    });
+    w.net.on(led, { status: 302, headers: { location: PAGE } });
+    refusedWith(await get(w, named(led)), "source_refused", { reason: "not_found", unprotected: true });
+  },
+
+  // canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
   "an act that names an address names it in either scheme": async (state) => {
     const w = await world(state);
     keepBrowser(w.fetching, await w.as("ann"));

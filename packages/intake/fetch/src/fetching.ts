@@ -116,10 +116,8 @@ async function askPublisher(
     pacing: { spends: "documents" },
     leads: (led: PublicAddress) => (through.route === "drive" && servesDrive(led)) || covers(ready, led, "by_redirect"),
   } as const;
-  // Drive offers https, so one that can't be reached over it is unreachable for now and is asked over nothing less.
-  const secureOnly = through.route === "drive";
   const reached = await (other || ready.session === null
-    ? reach(state, { ...request, secureOnly })
+    ? reach(state, { ...request, secureOnly: through.route === "drive" })
     : reachSignedIn(state, request, ready.session, bounds.mostBytes));
   if ("ok" in reached) return reached;
   const { answer, observed, session } = reached;
@@ -134,7 +132,7 @@ async function askPublisher(
     await dropBody(answer.body);
     return { unchanged: { observed, made } };
   }
-  const refusal = refusalOf({ status: answer.status, until: reached.until }, session !== null);
+  const refusal = refusalOf({ ...observed, until: reached.until }, session !== null);
   if (refusal !== null) {
     await dropBody(answer.body);
     return refusal;
@@ -376,7 +374,14 @@ export async function fetchAddress(
     if (first?.ok === true) return first;
     const refusal: FetchRefusal =
       first ??
-      refuse("source_refused", { reason: "not_found", status: 404, signedIn: false, takesLogin: false, until: null });
+      refuse("source_refused", {
+        reason: "not_found",
+        status: 404,
+        signedIn: false,
+        takesLogin: false,
+        until: null,
+        unprotected: false,
+      });
     if (bounds.routes === "publisher" || own.route === "archive" || !goesOn(refusal)) return explained(refusal);
     for (const route of otherRoutes(state, ready, bounds)) {
       const came = await attempt(route);
