@@ -1,6 +1,6 @@
 # `slice/standing`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why it is a package of its own, why each choice was made and what other packages must offer is in `docs/engineering/slices/contracts/standing.md`.
+The contract is `contract.ts`; it is this package's only export. Why it is a package of its own and why each choice was made is in `docs/engineering/slices/contracts/standing.md`, and how it was built in `docs/engineering/slices/port/s-standing-port.md`.
 
 ## Keys this package implements
 
@@ -32,6 +32,24 @@ Nine rules a change must keep.
 7. What the assistant answered is never kept, logged or put in an item here.
 8. A team with no assistant has all of it but the reading. No code path of a question waits for a reader that is not there.
 9. A hold is never told of to a member who doesn't see the project it covers.
+
+## How it is built
+
+A **look** (`looking.ts`) is a search asked page after page. Each page is kept in one transaction with the positions still to be read (`GOING`), so a look stopped anywhere goes on from there; `keepPage` alone writes them. What a look found carries its number, and is news only once the look has ended: one that could not be made, or that the last day overtook, is dropped with all it had found. `based` is set by the first look that ends, and nothing found before that is ever told.
+
+- **The last day** is judged by `endOf`, from the clock, wherever a question's standing matters; the row's own `ended` is written later, by the upkeep. Ask `isOver`, never the row.
+- **Nothing is awaited between reading a question's row and writing it.** After an `await` the row is read again: its member may have stopped or cleared it.
+- **News** (`news.ts`) is judged by its member's sight at each read. `toldOf` alone says when it is told and whether as read by the assistant, so the queue tells it once.
+- **News is with the reader** while its claim runs and `handed` is not yet set. A question that ends meanwhile leaves it waiting, so that it is told by what came of it and never twice.
+- **Full is a mark** (`filled`), not a count made at each read. One that left a match out (`left_out`) stays full for good, since what it left out can't be told from what is new; any other has room again (`makeRoom`).
+- **The reader may break off.** Within a member's act that is `reader_failed`, or a close asked again, and never fails the act. In the consumer the others are handed over first, and then it throws. That there is no reader is never written on a question.
+- **A run to close** is kept by its question's id (`CLOSING`), apart from the question, which may be gone. `closeReading` asks for it at once, and the upkeep until it is answered.
+- **Claims** are columns (`claimed`), written before the work, so that one question whose look breaks off holds up no other.
+- **Every write is the package's own** (`ITSELF`), a member's act among them: the store's log of commits names who wrote.
+- `reading_ended` is the one code of the reader's that is known here (`READING_ENDED`): it says nothing of the next reading.
+- The figures are in `values.ts`; days and turns in `days.ts`, which compares days as text.
+
+Export classes: nothing is ever exported. No table is made from another, so there is no rebuild. No resting reader is offered either: what a question knows of a document is shown by that document's sight.
 
 ## Dependencies
 
