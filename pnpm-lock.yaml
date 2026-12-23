@@ -337,6 +337,9 @@ importers:
       '@civicsmith/tool-team-copy':
         specifier: workspace:*
         version: link:../../tool/team-copy
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../../ui/shell
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -5814,6 +5817,86 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/ui/assets:
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/ui/feed:
+    dependencies:
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../kernel/notice
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../kernel/record
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/ui/shell:
+    dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../kernel/notice
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/ui-assets':
+        specifier: workspace:*
+        version: link:../assets
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       typescript:
         specifier: 7.1.2
         version: 7.1.2
