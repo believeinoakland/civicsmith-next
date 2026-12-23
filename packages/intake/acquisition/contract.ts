@@ -2144,7 +2144,7 @@ export const compareCaptures: Op<
  *  `pictures` has no chain, and is refused. The rule that refuses an embedded image cited as text rests on no chain
  *  covering one; here a picture whose words were read has a chain of its own, and is not refused. */
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
-// canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text
+// canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text that no engine has read
 // canon:2j973e — A container's extents have three states, and are never zero
 // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
 export type CitedFacts = {

@@ -1,6 +1,6 @@
 # `intake/acquisition`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/contracts/acquisition.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/contracts/acquisition.md`, and what the code decided in `docs/engineering/slices/port/acquisition-port.md`.
 
 ## Keys this package implements
 
@@ -41,7 +41,19 @@ Seven rules a change must keep. Bytes are read only through `intake/file-safety`
 
 That a part is interpreted is told to whoever sees the document, and so that somebody opened it, cited it or asked for it, and through the log of looks when its names were resolved. No answer says which of the three it was, who did it, or which question, project or finding the caller cannot see caused it. Dates, which an opening never draws, tell that the part was cited or asked for; who sees a date is `substrate/time`'s to answer (`f49wsh`: whoever sees the document, and what it was drawn for only who may see that).
 
-Export classes: readings, their text, what they name, what members stated and calibrations are exported; what is waiting, machine proposals and what a part was interpreted for, never.
+Export classes (`ACQUISITION_READINGS`): readings, their text, what they name, what members stated and calibrations are exported; what is waiting, machine proposals and what a part was interpreted for, never. A copy put back makes the words names are found by again (`acquisitionRebuild`).
+
+## The spine
+
+- `src/tables.ts` declares every table; `state.ts` is the one way to them. `rows.ts` reads and writes them as values, and says which reading a document has.
+- Three consumers (`consumers.ts`): `text-asked` runs what a member waits for, `text-reading` what came in, `text-calibration` says which engines are owed a measurement. `work.ts` claims work, orders it and puts it off; a claim expires by itself.
+- `drive.ts` runs one step of `found/reading`'s machine after another, asking before each whether the file is in use, and stores its state with each piece that lands. It stops a run only after a piece landed, since nothing else keeps what was read. `landing.ts` writes a piece, `finish.ts` ends a reading, and only they and `pictures.ts` tell the index and the listener.
+- A whole reading made again lands beside the one held and takes its place at its end, in one write; pages an engine read are copied to it, and pictures' words carried. Pages read again land in the reading held, which takes a new id with the first of them.
+- `pictures.ts` reads one picture beside the text, by `readPicture`, in a write of its own.
+- `recognise.ts` finds a document's kind and what it names, through `civic-types.ts`, the one place that knows the readers of `found/readers-civic`; `naming.ts` keeps names so that they are found by any of their words.
+- `parts.ts` interprets a part once asked, by `cells.ts`, `dates.ts` and `agenda.ts`. Nothing there keeps who opened it.
+- `declare.ts` declares every op, its parser and its rung; `values.ts` holds every bound and wait.
+- The tests are `test/workers/`, over the real `intake/capture`, `intake/file-safety` and kernel (`support.ts`), with files made by `made.ts` and workers that answer as a case has them.
 
 ## Dependencies
 

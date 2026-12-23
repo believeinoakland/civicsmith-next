@@ -7,6 +7,8 @@ export type Rect = readonly [number, number, number, number];
 export interface MadePage {
   readonly text?: readonly string[];
   readonly pictures?: readonly Rect[];
+  /** How many glyphs it shows whose character nothing in the file tells. */
+  readonly untold?: number;
   readonly links?: readonly { readonly rect: Rect; readonly to: string }[];
 }
 
@@ -42,13 +44,20 @@ export function pdf(pages: readonly MadePage[], salt = ""): Uint8Array<ArrayBuff
   const font = add(
     `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 32 /LastChar 126 /Widths [${"600 ".repeat(95)}] /ToUnicode ${map} 0 R >>`,
   );
+  const wide = add(
+    "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Wide /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW 600 >>",
+  );
+  const untoldFont = add(
+    `<< /Type /Font /Subtype /Type0 /BaseFont /Wide /Encoding /Identity-H /DescendantFonts [${wide} 0 R] >>`,
+  );
   const picture = add(
     "<< /Type /XObject /Subtype /Image /Width 60 /Height 40 /ColorSpace /DeviceGray /BitsPerComponent 8 >>",
     new Uint8Array(2400),
   );
-  const kids = pages.map(({ text = [], pictures = [], links = [] }) => {
+  const kids = pages.map(({ text = [], pictures = [], links = [], untold = 0 }) => {
     const marks = [
       ...text.map((line, n) => `BT /F 12 Tf 40 ${740 - n * 20} Td (${line.replace(/[()\\]/g, "\\$&")}) Tj ET`),
+      ...(untold === 0 ? [] : [`BT /U 12 Tf 40 300 Td <${"0207".repeat(untold)}> Tj ET`]),
       ...pictures.map(([x, y, right, top]) => `q ${right - x} 0 0 ${top - y} ${x} ${y} cm /Im Do Q`),
     ];
     const contents = add("<< >>", bytesOf(marks.join("\n") || " "));
@@ -56,7 +65,7 @@ export function pdf(pages: readonly MadePage[], salt = ""): Uint8Array<ArrayBuff
       add(`<< /Type /Annot /Subtype /Link /Rect [${rect.join(" ")}] /A << /S /URI /URI (${to}) >> >>`),
     );
     return add(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents ${contents} 0 R /Annots [${annotations.map((n) => `${n} 0 R`).join(" ")}] /Resources << /XObject << /Im ${picture} 0 R >> /Font << /F ${font} 0 R >> >> >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents ${contents} 0 R /Annots [${annotations.map((n) => `${n} 0 R`).join(" ")}] /Resources << /XObject << /Im ${picture} 0 R >> /Font << /F ${font} 0 R /U ${untoldFont} 0 R >> >> >>`,
     );
   });
   objects[1] = bytesOf(`<< /Type /Pages /Count ${kids.length} /Kids [${kids.map((n) => `${n} 0 R`).join(" ")}] >>`);
@@ -147,5 +156,30 @@ export const docx = (
           "word/_rels/document.xml.rels": `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId9" Type="${RELS}/image" Target="media/image1.png"/></Relationships>`,
           "word/media/image1.png": picture,
         }),
+  });
+};
+
+/** A word-processing document whose one paragraph holds words put in and taken out, tracked. */
+export const tracked = (): Uint8Array<ArrayBuffer> =>
+  container({
+    "[Content_Types].xml": `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`,
+    "_rels/.rels": `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RELS}/officeDocument" Target="word/document.xml"/></Relationships>`,
+    "word/document.xml": `${XML}<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t xml:space="preserve">The fee is </w:t></w:r><w:del w:id="1" w:author="Ada Marsh" w:date="2026-01-02T03:04:05Z"><w:r><w:delText>40</w:delText></w:r></w:del><w:ins w:id="2" w:author="Ada Marsh" w:date="2026-01-02T03:04:05Z"><w:r><w:t>90</w:t></w:r></w:ins></w:p></w:body></w:document>`,
+  });
+
+/** A workbook of a sheet everyone sees and one that is hidden. */
+export const workbook = (): Uint8Array<ArrayBuffer> => {
+  const MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  const sheet = (rows: string) => `${XML}<worksheet xmlns="${MAIN}"><sheetData>${rows}</sheetData></worksheet>`;
+  const type = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+  return container({
+    "[Content_Types].xml": `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${type}.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${type}.worksheet+xml"/></Types>`,
+    "_rels/.rels": `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RELS}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    "xl/workbook.xml": `${XML}<workbook xmlns="${MAIN}" xmlns:r="${RELS}"><sheets><sheet name="Fees" sheetId="1" r:id="rId1"/><sheet name="Notes" sheetId="2" state="hidden" r:id="rId2"/></sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels": `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RELS}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RELS}/worksheet" Target="worksheets/sheet2.xml"/></Relationships>`,
+    "xl/worksheets/sheet1.xml": sheet(
+      '<row r="1"><c r="A1" t="inlineStr"><is><t>Sign</t></is></c><c r="B1"><v>40</v></c></row><row r="2"><c r="B2"><f>B1*2</f><v>80</v></c></row>',
+    ),
+    "xl/worksheets/sheet2.xml": sheet('<row r="1"><c r="A1" t="inlineStr"><is><t>Raise it later</t></is></c></row>'),
   });
 };

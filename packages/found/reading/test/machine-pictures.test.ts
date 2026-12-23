@@ -33,7 +33,7 @@ const except = (own: { readonly [page: number]: ReturnType<NonNullable<Readers["
   "ocr-worker": ({ page }) => own[page] ?? ocrAnswer(page, `scan ${page}`),
 });
 
-// canon:xn4v9a — The OCR worker reads one page per call and answers in lines, each with its rectangle on the page image
+// canon:xn4v9a — The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
 test("a scan is read page by page, each landed with its lines, the calibration asked for once", async () => {
   const { pieces, finished, asks } = await drive(told(), { ...pdf(scans(3)), ...ocr });
   assert.deepEqual(asks, ["format", "pages 0+100", "ocr 0", "calibration", "ocr 1", "ocr 2"]);

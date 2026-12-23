@@ -257,7 +257,7 @@ test("a picture whose frame would be too large is made smaller, and the edge it 
   assert.equal((await readingOf(engineOf([clear]), SCAN)).image.maxEdge, null);
 });
 
-// canon:xn4v9a — The OCR worker reads one page per call and answers in lines, each with its rectangle on the page image
+// canon:xn4v9a — The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
 test("reading a page asks the store for that page's ranges, never the file", async () => {
   const large = { width: 2000, height: 1500 };
   const bytes = pdf([large, page, large]);
