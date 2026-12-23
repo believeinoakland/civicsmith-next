@@ -198,18 +198,17 @@ export function lineAt({ lines }: Pick<Segment, "lines">, n: number): number {
 
 // ---- which rows a filter can meet ----
 
-/** The rows of a kept file that a filter's words can meet, `null` where it has no words and any may; and, where it has
- *  a bound, those whose figure cannot be read. What its bounds say is asked of each row. */
-export type Candidates = { readonly rows: ReadonlySet<number> | null; readonly unread: ReadonlySet<number> };
+const ANY = async (each: readonly (() => Promise<Iterable<number>>)[]): Promise<ReadonlySet<number>> => {
+  const all = new Set<number>();
+  for (const one of each) for (const n of await one()) all.add(n);
+  return all;
+};
 
-export async function candidatesIn(index: IndexReader, filter: RowFilter): Promise<Candidates> {
+/** The rows of a kept file that a filter's words can meet, `null` where it has no words and any may. What its bounds
+ *  say, and whether the words stand as they must, is asked of each row. */
+export async function candidatesIn(index: IndexReader, filter: RowFilter): Promise<ReadonlySet<number> | null> {
   const both = (one: ReadonlySet<number> | null, other: ReadonlySet<number>): ReadonlySet<number> =>
     one === null ? other : new Set([...one].filter((n) => other.has(n)));
-  const any = async (each: readonly (() => Promise<ReadonlySet<number>>)[]): Promise<ReadonlySet<number>> => {
-    const all = new Set<number>();
-    for (const one of each) for (const n of await one()) all.add(n);
-    return all;
-  };
   const allWords = async (of: (word: string) => string, name: string): Promise<ReadonlySet<number>> => {
     let held: ReadonlySet<number> | null = null;
     for (const word of wordsOf(name)) {
@@ -218,28 +217,31 @@ export async function candidatesIn(index: IndexReader, filter: RowFilter): Promi
     }
     return held ?? new Set();
   };
-  const { names, organizations, identifiers, places, entryKinds, amount, days } = filter;
+  const { names, organizations, identifiers, places, entryKinds } = filter;
   let rows: ReadonlySet<number> | null = null;
   const narrow = async (each: readonly (() => Promise<ReadonlySet<number>>)[] | null): Promise<void> => {
-    if (each !== null && rows?.size !== 0) rows = both(rows, await any(each));
+    if (each !== null && rows?.size !== 0) rows = both(rows, await ANY(each));
   };
   await narrow(
     identifiers?.map(
       ({ is, space, value }) =>
         async () =>
-          new Set(await index.withTerm(term.number(is, space ?? "*", value.trim()))),
+          new Set(await index.withTerm(term.number(is, space, value.trim()))),
     ) ?? null,
   );
   await narrow(names?.map((name) => () => allWords(term.name, name)) ?? null);
   await narrow(organizations?.map((name) => () => allWords(term.organization, name)) ?? null);
-  await narrow(places?.map((place) => () => index.withPrefix(term.place(placeKey(place)))) ?? null);
+  await narrow(places?.map((place) => () => index.withPlace(placeKey(place))) ?? null);
   await narrow(entryKinds?.map((kind) => async () => new Set(await index.withTerm(term.kind(placeKey(kind))))) ?? null);
-  const bounds = [amount === null ? null : ("amount" as const), days === null ? null : ("days" as const)];
-  const unread = await any(
-    bounds.flatMap((field) => (field === null ? [] : [async () => new Set(await index.withTerm(term.unread(field)))])),
-  );
-  return { rows, unread: rows === null ? unread : both(rows, unread) };
+  return rows;
 }
+
+/** The rows of a kept file whose amount or day cannot be read, of those a filter has a bound on. */
+export const unreadIn = (index: IndexReader, { amount, days }: RowFilter): Promise<ReadonlySet<number>> =>
+  ANY([
+    ...(amount === null ? [] : [() => index.withTerm(term.unread("amount"))]),
+    ...(days === null ? [] : [() => index.withTerm(term.unread("days"))]),
+  ]);
 
 /** Whether a row's figures, as its index has them, can be within a filter's bounds. What it says no to is outside. */
 export function mayBeWithin({ amount, days }: RowFilter, row: RowAt): boolean {

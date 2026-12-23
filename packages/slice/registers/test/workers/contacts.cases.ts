@@ -1,8 +1,28 @@
 // No telephone number and no street reaches anything kept: not a file, an index, a table, an answer or an item.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { importReadings, lookAtRegister, nameRegister, type ListedRegister, type RegisterStated } from "../../contract.ts";
-import { brought, type CasesEnv, cellsOf, everyRow, FILE_AT, FILINGS, listing, notPlanned, paged, search, serve_, type World, world } from "./support.ts";
+import {
+  importReadings,
+  type ListedRegister,
+  lookAtRegister,
+  nameRegister,
+  type RegisterStated,
+} from "../../contract.ts";
+import {
+  brought,
+  type CasesEnv,
+  cellsOf,
+  everyRow,
+  FILE_AT,
+  FILINGS,
+  listing,
+  notPlanned,
+  paged,
+  search,
+  serve_,
+  type World,
+  world,
+} from "./support.ts";
 
 const COLUMNS: ListedRegister["columns"] = [
   { heading: "id", keeps: true, role: { holds: "identifier", is: "other", space: null } },
@@ -20,13 +40,23 @@ const FILE = [
   "3,Ann Loe,a boat,Elsewhere,,510-555-0188,",
   "5105550199,Bo Doe,,,,held at 900 Mission Boulevard and paid,",
 ].join("\n");
-const SECRETS = ["555-0177", "555-0101", "555-0188", "Quay Street", "Harbor Avenue", "Mission Boulevard", "94612-1234", "Apt 4"];
+const SECRETS = [
+  "555-0177",
+  "555-0101",
+  "555-0188",
+  "Quay Street",
+  "Harbor Avenue",
+  "Mission Boulevard",
+  "94612-1234",
+  "Apt 4",
+];
 
 /** Everything a team's copy keeps of this package's: its tables, its derived files, and every captured file. */
 async function everythingKept(w: World, env: CasesEnv): Promise<string> {
   const files: string[] = [everyRow(w)];
   const { objects } = await env.FILES.list({ limit: 1000 });
-  for (const { key } of objects.filter((one) => one.key.includes(w.state.id.toString().toLowerCase()))) files.push(new TextDecoder("latin1").decode(await (await env.FILES.get(key))?.arrayBuffer()));
+  for (const { key } of objects.filter((one) => one.key.includes(w.state.id.toString().toLowerCase())))
+    files.push(new TextDecoder("latin1").decode(await (await env.FILES.get(key))?.arrayBuffer()));
   return files.join("\n");
 }
 
@@ -46,7 +76,10 @@ export const Cases = casesObject({
     const [home, away, boat] = cellsOf(rows, "home");
     assert.match(String(home), /^\[street address left out\] Port Ellery; 94612; /);
     assert.equal(away, "");
-    assert.match(String(boat), /^\[street address left out\] Elsewhere; undetermined; undetermined \(\w+\); undetermined \(\w+\)$/);
+    assert.match(
+      String(boat),
+      /^\[street address left out\] Elsewhere; undetermined; undetermined \(\w+\); undetermined \(\w+\)$/,
+    );
     const memos = cellsOf(rows, "memo");
     assert.equal(memos[0], "call [telephone number left out] after six");
     assert.match(String(memos[1]), /^\[street address left out\] Port Ellery; /);
@@ -60,7 +93,11 @@ export const Cases = casesObject({
     assert.equal(read.address.town, "Port Ellery");
     const kept = await everythingKept(w, env);
     for (const secret of SECRETS) assert.ok(!kept.includes(secret), `${secret} is kept`);
-    const told = JSON.stringify([rows, await w.items("ann"), await w.done("ann", importReadings, { import: made.import, ...paged })]);
+    const told = JSON.stringify([
+      rows,
+      await w.items("ann"),
+      await w.done("ann", importReadings, { import: made.import, ...paged }),
+    ]);
     for (const secret of SECRETS) assert.ok(!told.includes(secret), `${secret} is told`);
     const emptied = new Map(made.last.emptied.map(({ heading, cells }) => [heading, cells]));
     assert.deepEqual([emptied.get("home"), emptied.get("memo")], [2, 4]);
@@ -73,7 +110,12 @@ export const Cases = casesObject({
     const w = await world(state, env);
     serve_(w, FILE);
     const found = await w.done("ann", lookAtRegister, { file: { address: FILE_AT }, inside: null, form: null });
-    assert.deepEqual(found.form, { as: "delimited", encoding: null, delimiter: "comma", headings: { stand: "first_row" } });
+    assert.deepEqual(found.form, {
+      as: "delimited",
+      encoding: null,
+      delimiter: "comma",
+      headings: { stand: "first_row" },
+    });
     assert.deepEqual(
       found.columns.map(({ heading, reads }) => [heading, reads]),
       [

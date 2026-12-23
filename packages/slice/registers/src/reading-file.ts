@@ -231,7 +231,8 @@ class Run {
       await stretch.stop();
     }
 
-    const isOver = inflater !== null ? inflater.ended : packed !== null ? at >= ends : isAtEnd && at >= (facts.bytes ?? 0);
+    const isOver =
+      inflater !== null ? inflater.ended : packed !== null ? at >= ends : isAtEnd && at >= (facts.bytes ?? 0);
     if (isOver && unread === null) {
       await this.#take(records.read(text.last(), true));
       return { end: "whole", bytes: hashed, sha256: hash.digest(), facts };

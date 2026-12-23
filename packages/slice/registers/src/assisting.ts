@@ -130,7 +130,10 @@ export async function openRegisterProposals(
   ctx: CallContext,
   { request, after, limit }: OpenProposalsAsked,
 ): Promise<Outcome<RegistersPage<OpenProposal<RegisterProposal>>, "position_malformed">> {
-  const from = after === null ? Number.MAX_SAFE_INTEGER : state.orderOf(after);
+  const from =
+    after === null
+      ? Number.MAX_SAFE_INTEGER
+      : (state.row(sql`SELECT seq FROM ${PROPOSAL} WHERE proposal = ${after}`)?.seq ?? null);
   if (from === null) return refuse("position_malformed");
   const rows = state.rows(
     sql`SELECT * FROM ${PROPOSAL} WHERE decided IS NULL AND seq < ${from} AND (${request} IS NULL OR request = ${request}) ORDER BY seq DESC`,
@@ -150,7 +153,7 @@ export async function openRegisterProposals(
               at: String(row.at) as Instant,
             }
           : null,
-      (row) => state.shown(Number(row.seq)),
+      (row) => String(row.proposal),
     ),
   );
 }

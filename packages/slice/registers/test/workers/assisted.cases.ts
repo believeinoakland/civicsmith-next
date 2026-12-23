@@ -9,13 +9,28 @@ import {
   importReadings,
   openRegisterProposals,
   proposeForRegisters,
+  REGISTERS_WAIT,
+  type RegisterProposal,
   readingRows,
   readRow,
-  type RegisterProposal,
-  REGISTERS_WAIT,
   registers,
 } from "../../contract.ts";
-import { ANY, brought, everyRow, FILINGS, filed, HUSH, listing, paged, search, serve_, THREE, TIPS, type World, world } from "./support.ts";
+import {
+  ANY,
+  brought,
+  everyRow,
+  FILINGS,
+  filed,
+  HUSH,
+  listing,
+  paged,
+  search,
+  serve_,
+  THREE,
+  TIPS,
+  type World,
+  world,
+} from "./support.ts";
 
 const held = async (state: DurableObjectState, env: never, options = {}): Promise<World> => {
   const w = await world(state, env, options);
@@ -59,17 +74,28 @@ export const Cases = casesObject({
     const all = { registers: null, filter: ANY, standing: false, order: "latest", ...paged } as const;
     assert.equal(await w.refusedSearch("run", all), "assisted_waits");
     assert.equal(await w.refused("run", readRow, { row: String(row?.row), ...paged }), "assisted_waits");
-    const one = { import: String(made?.import), reading: String(made?.last.reading), which: "added", ...paged } as const;
+    const one = {
+      import: String(made?.import),
+      reading: String(made?.last.reading),
+      which: "added",
+      ...paged,
+    } as const;
     assert.equal(await w.refused("run", readingRows, one), "assisted_waits");
     assert.equal(await w.refused("run", registers, { which: "all", ...paged }), "accepted");
     assert.equal(await w.refused("run", importReadings, { import: one.import, ...paged }), "accepted");
     const work = { want: "search", words: "Who gave?", registers: null } as const;
     assert.equal(await w.refused("ann", askForRegisters, work), "assisted_waits");
     assert.equal(await w.refused("run", proposeForRegisters, as(SEARCH)), "assisted_waits");
-    assert.deepEqual(await w.done("ann", openRegisterProposals, { request: null, ...paged }), { items: [], next: null });
+    assert.deepEqual(await w.done("ann", openRegisterProposals, { request: null, ...paged }), {
+      items: [],
+      next: null,
+    });
     const taken = { proposal: "none", taken: { uptake: "as_proposed" } } as never;
     assert.equal(await w.refused("ann", acceptForRegisters, taken), "assisted_waits");
-    assert.equal(await w.refused("ann", declineForRegisters, { proposal: "none", reason: null } as never), "proposal_unknown");
+    assert.equal(
+      await w.refused("ann", declineForRegisters, { proposal: "none", reason: null } as never),
+      "proposal_unknown",
+    );
     assert.ok(!everyRow(w).includes("Who gave?"));
   },
 
@@ -99,7 +125,11 @@ export const Cases = casesObject({
       assert.deepEqual([await open("ann"), await open("bo"), await open("cy")], [[watch, found], [watch], []]);
       const taken = { uptake: "as_proposed" } as const;
       const search_ = await w.done("ann", acceptForRegisters, { proposal: found, taken } as never);
-      assert.deepEqual(search_, { took: "search", registers: [FILINGS], filter: SEARCH.propose === "search" && SEARCH.filter });
+      assert.deepEqual(search_, {
+        took: "search",
+        registers: [FILINGS],
+        filter: SEARCH.propose === "search" && SEARCH.filter,
+      });
       assert.equal(await w.refused("ann", acceptForRegisters, { proposal: found, taken } as never), "proposal_unknown");
       const followed = await w.done("bo", acceptForRegisters, { proposal: watch, taken } as never);
       assert.ok(followed.took === "watch" && String(followed.follow).startsWith("FOLLOW-"));

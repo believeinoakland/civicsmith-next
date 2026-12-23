@@ -31,7 +31,12 @@ import {
 
 const READ: NonNullable<RegisterStated["read"]> = {
   files: [{ name: "all", address: "https://board.example.gov/licenses.txt", inside: null }],
-  form: { as: "delimited", encoding: null, delimiter: "pipe", headings: { stand: "given", headings: ["NO", "WHO", "FEE", "TEL"] } },
+  form: {
+    as: "delimited",
+    encoding: null,
+    delimiter: "pipe",
+    headings: { stand: "given", headings: ["NO", "WHO", "FEE", "TEL"] },
+  },
   columns: [
     { heading: "NO", role: { holds: "identifier", is: "license", space: null } },
     { heading: "WHO", role: { holds: "organization" } },
@@ -64,7 +69,12 @@ export const Cases = casesObject({
     assert.ok(named.listed.from === "member" && named.listed.by === "ann");
     assert.deepEqual(
       named.columns.map((column) => [column.heading, column.keeps ? null : column.why]),
-      [["NO", null], ["WHO", null], ["FEE", null], ["TEL", "phone"]],
+      [
+        ["NO", null],
+        ["WHO", null],
+        ["FEE", null],
+        ["TEL", "phone"],
+      ],
     );
     const made = await brought(w, { register: named.register });
     assert.deepEqual([made.last.rows.added, made.last.leftOut], [2, [{ heading: "TEL", why: "phone" }]]);
@@ -73,16 +83,30 @@ export const Cases = casesObject({
     assert.deepEqual(rows.items[0]?.useLimit, { limit: null, ...LICENSES.useLimit });
     assert.equal(rows.items[0]?.latest.line, 2);
     // A filter by an organization the registry does not hold is no organization's for sure.
-    const { watched } = await plan(w, { register: named.register, project: TIPS, filter: { organizations: ["harbor"] } });
+    const { watched } = await plan(w, {
+      register: named.register,
+      project: TIPS,
+      filter: { organizations: ["harbor"] },
+    });
     assert.deepEqual(watched, { watched: false, why: "asks_by_name" });
 
-    assert.equal(await w.refused("bo", nameRegister, { ...LICENSES, address: `${LICENSES.address}/` }), "register_listed");
+    assert.equal(
+      await w.refused("bo", nameRegister, { ...LICENSES, address: `${LICENSES.address}/` }),
+      "register_listed",
+    );
     const now = { ...LICENSES, name: "Licenses of the docks" };
     const corrected = await w.done("bo", correctRegister, { register: named.register, stated: now });
     assert.equal(corrected.name, now.name);
     const other = { ...now, read: { ...READ, key: [] } };
-    assert.equal(await w.refused("bo", correctRegister, { register: named.register, stated: other }), "register_in_use");
-    const asked = { of: { register: named.register }, ground: { ground: "confidential" }, reason: "It said too much." } as const;
+    assert.equal(
+      await w.refused("bo", correctRegister, { register: named.register, stated: other }),
+      "register_in_use",
+    );
+    const asked = {
+      of: { register: named.register },
+      ground: { ground: "confidential" },
+      reason: "It said too much.",
+    } as const;
     await w.done("ann", expungeRegisterWords, asked);
     assert.equal(await w.refused("ann", expungeRegisterWords, asked), "nothing_to_expunge");
   },
@@ -107,7 +131,10 @@ export const Cases = casesObject({
       refused(
         {},
         {
-          columns: ["NO", "WHO"].map((heading) => ({ heading, role: { holds: "name", part: { of: "x", is: "family" } } })),
+          columns: ["NO", "WHO"].map((heading) => ({
+            heading,
+            role: { holds: "name", part: { of: "x", is: "family" } },
+          })),
           key: [],
         },
       ),
@@ -118,7 +145,10 @@ export const Cases = casesObject({
     assert.equal(await refused({ address: "not an address" }), "address_malformed");
     assert.equal(await refused({ address: "https://team.example.org/x" }), "own_host");
     assert.equal(await refused({ address: "https://filings.example.gov/about" }), "register_listed");
-    assert.equal(await refused({ access: "account" }, { files: [{ name: "all", address: null, inside: null }] }), "accepted");
+    assert.equal(
+      await refused({ access: "account" }, { files: [{ name: "all", address: null, inside: null }] }),
+      "accepted",
+    );
     assert.equal(await w.refused("ann", correctRegister, { register: FILINGS, stated: LICENSES }), "register_known");
     assert.equal(await w.refused("ann", correctRegister, { register: "none", stated: LICENSES }), "register_unknown");
     w.here.idle.add("ann");
@@ -182,7 +212,10 @@ export const Cases = casesObject({
     assert.deepEqual([first?.bytes.figure, first?.rows], [900, { figure: null, why: "not_asked" }]);
     serve_(w, filed(...THREE));
     const measured = await w.done("ann", measureRegister, { register: FILINGS });
-    assert.deepEqual([measured.bytes.figure, measured.rows.figure], [new TextEncoder().encode(filed(...THREE)).length, 3]);
+    assert.deepEqual(
+      [measured.bytes.figure, measured.rows.figure],
+      [new TextEncoder().encode(filed(...THREE)).length, 3],
+    );
     assert.ok("how" in measured.rows && measured.rows.how === "counted");
     const refused = (register: string) => w.refused("ann", measureRegister, { register });
     assert.deepEqual([await refused("gated"), await refused("none")], ["act_required", "register_unknown"]);
@@ -192,13 +225,19 @@ export const Cases = casesObject({
     assert.equal(page.items.length, 1);
     assert.equal((await w.done("ann", registers, { which: "not_held", after: page.next, limit: 9 })).items.length, 1);
     assert.equal(await w.refused("ann", registers, { which: "all", after: "x", limit: 9 }), "position_malformed");
-    assert.equal(await w.refused("ann", lookAtRegister, { file: { document: "INFO-1" }, inside: null, form: null }), "document_unknown");
+    assert.equal(
+      await w.refused("ann", lookAtRegister, { file: { document: "INFO-1" }, inside: null, form: null }),
+      "document_unknown",
+    );
   },
 
   "a spreadsheet's sheet and a list in JSON are read as rows, each number as it is written": async (state, env) => {
     const w = await world(state, env);
     const at = "https://data.example.gov/rows.json";
-    w.pages.set(at, { type: "application/json", body: '{"n":2,"rows":[{"ID":90071992547409931,"WHO":"A"},{"ID":2,"WHO":null}]}' });
+    w.pages.set(at, {
+      type: "application/json",
+      body: '{"n":2,"rows":[{"ID":90071992547409931,"WHO":"A"},{"ID":2,"WHO":null}]}',
+    });
     const found = await w.done("ann", lookAtRegister, { file: { address: at }, inside: null, form: null });
     assert.deepEqual([found.form, found.columns.map(({ heading }) => heading)], [{ as: "json_rows" }, ["ID", "WHO"]]);
     const read = {

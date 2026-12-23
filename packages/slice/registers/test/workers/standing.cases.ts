@@ -81,7 +81,10 @@ export const Cases = casesObject({
   },
 
   // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
-  "a watched import is ended by a member or by its last day, and set going again by a member alone": async (state, env) => {
+  "a watched import is ended by a member or by its last day, and set going again by a member alone": async (
+    state,
+    env,
+  ) => {
     const w = await held(state, env as never);
     const made = await brought(w, { project: TIPS });
     const standing = made.import;
@@ -157,10 +160,7 @@ export const Cases = casesObject({
     const made = await brought(w, { project: TIPS });
     await plan(w, { by: "count" });
     await w.settle();
-    assert.deepEqual((await kinds(w, "ann")).sort(), [
-      "register_import_ended:counted",
-      "register_import_ended:ready",
-    ]);
+    assert.deepEqual((await kinds(w, "ann")).sort(), ["register_import_ended:counted", "register_import_ended:ready"]);
     assert.deepEqual(await kinds(w, "bo"), []);
     serve_(w, "id,other\n1,2", '"2"');
     await w.again(made.import);
@@ -180,7 +180,10 @@ export const Cases = casesObject({
     const second = await w.done("ann", importRegister, { plan: two.plan });
     assert.deepEqual([second.stood, second.import.import], [true, first.import.import]);
     assert.equal(second.import.last.reading, first.import.last.reading);
-    assert.equal(await w.refused("ann", readImportAgain, { import: first.import.import, from: { at: "source" } }), "reading_under_way");
+    assert.equal(
+      await w.refused("ann", readImportAgain, { import: first.import.import, from: { at: "source" } }),
+      "reading_under_way",
+    );
     const counting = await plan(w, { project: TIPS, by: "count" });
     assert.equal(await w.refused("ann", importRegister, { plan: counting.plan }), "plan_counting");
     assert.equal(await w.refused("bo", importRegister, { plan: one.plan }), "plan_unknown");
@@ -205,16 +208,29 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", stopReading, { import: id }), "import_unknown");
     assert.equal(await w.refused("ann", importReadings, { import: id, ...paged }), "import_unknown");
     assert.equal(await w.refused("ann", takeOverStanding, { standing: id }), "standing_unknown");
-    assert.equal(await w.refused("ann", imports, { register: null, project: HUSH, watched: false, ...paged }), "project_unknown");
-    assert.equal(await w.refused("ann", imports, { register: "none", project: null, watched: false, ...paged }), "register_unknown");
-    assert.equal(await w.refused("ann", imports, { register: null, project: null, watched: false, after: "x", limit: 1 }), "position_malformed");
+    assert.equal(
+      await w.refused("ann", imports, { register: null, project: HUSH, watched: false, ...paged }),
+      "project_unknown",
+    );
+    assert.equal(
+      await w.refused("ann", imports, { register: "none", project: null, watched: false, ...paged }),
+      "register_unknown",
+    );
+    assert.equal(
+      await w.refused("ann", imports, { register: null, project: null, watched: false, after: "x", limit: 1 }),
+      "position_malformed",
+    );
   },
 
   // canon:00hq97 — Lawful but confidential material found on examination may be redacted or expunged
   "an import is expunged with its filter and its history, and its rows stay": async (state, env) => {
     const w = await held(state, env as never);
     const made = await brought(w, { project: TIPS, filter: { organizations: ["harbor"] } });
-    const asked = { of: { import: made.import }, ground: { ground: "confidential" }, reason: "It names a source." } as const;
+    const asked = {
+      of: { import: made.import },
+      ground: { ground: "confidential" },
+      reason: "It names a source.",
+    } as const;
     assert.equal(await w.refused("cy", expungeRegisterWords, asked), "nothing_to_expunge");
     assert.equal(await w.refused("ada", expungeRegisterWords, asked), "not_joined");
     w.here.hold = true;
@@ -240,7 +256,7 @@ export const Cases = casesObject({
     for (const table of ["segment_index", "piece", "loose_file", "plan"])
       w.state.storage.sql.exec(`DELETE FROM "${w.table(table)}"`);
     const rebuild = registersRebuild(w.registers);
-    assert.equal(rebuild.rebuild(await w.as("scheduler") as never), null);
+    assert.equal(rebuild.rebuild((await w.as("scheduler")) as never), null);
     assert.deepEqual((await search(w)).items, []);
     await w.wake();
     await w.pass(HOUR);
@@ -264,7 +280,10 @@ export const Cases = casesObject({
     assert.equal(refusedCode(registerProjectFacts(w.registers, () => null)), "slot_filled");
     assert.equal(refusedCode(startRegisters(w.start)), "registration_refused");
     const source = interestSource(w.registers);
-    assert.deepEqual(source.standing(null, 10).map(({ interest, project }) => [interest, project]), [[made.import, TIPS]]);
+    assert.deepEqual(
+      source.standing(null, 10).map(({ interest, project }) => [interest, project]),
+      [[made.import, TIPS]],
+    );
     assert.equal(source.covers(made.import, FILE_AT as never, "asked"), false);
   },
 });

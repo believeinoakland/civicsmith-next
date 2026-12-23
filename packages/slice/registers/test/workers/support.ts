@@ -194,7 +194,6 @@ import {
   type ListedRegister,
   type ProjectFacts,
   planImport,
-  readImportAgain,
   REGISTER_WORK,
   REGISTERS_BUNDLES,
   REGISTERS_ITEMS,
@@ -204,6 +203,7 @@ import {
   type Registers,
   type RegistersStart,
   type RowFilter,
+  readImportAgain,
   registerInterestTurns,
   registerProjectFacts,
   registersResting,
@@ -750,7 +750,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const failable = new Proxy(bucket, {
     get: (target, name) => {
       const held = Reflect.get(target, name) as unknown;
-      if (typeof held !== "function") return held;
+      // Taking an upload up again asks the bucket nothing.
+      if (typeof held !== "function" || name === "resumeMultipartUpload") return held;
       return async (...given: readonly unknown[]) => {
         if (fails()) throw new Error("the bucket is away");
         return Reflect.apply(held, target, given) as unknown;
@@ -1036,7 +1037,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
   /** Runs what is due, firing after firing, until nothing is due any more or the clock would have to move. */
   const threw = (report: Awaited<ReturnType<typeof fire>>): void => {
-    if (!mayThrow) assert.deepEqual(report.threw, [], "a consumer threw");
+    if (!mayThrow) assert.deepEqual(report.threw, []);
   };
   let mayThrow = false;
   async function settle(firings = 60): Promise<void> {

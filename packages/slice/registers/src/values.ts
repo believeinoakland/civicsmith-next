@@ -17,7 +17,7 @@ export { REASON_MAX };
 export const KEPT_FILE_MAX: number = boundOf("workbook", "bytes");
 /** The most rows one kept file holds, so that its index is made within a Worker's memory. */
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
-export const KEPT_ROWS_MAX = 200_000;
+export const KEPT_ROWS_MAX = 100_000;
 
 export const REGISTERS_PAGE_MAX = 200 as const;
 export const ROWS_ANSWER_MAX = 4_194_304 as const;

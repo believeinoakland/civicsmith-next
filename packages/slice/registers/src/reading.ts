@@ -12,9 +12,9 @@ import {
   type InformationId,
   recordSourceStatus,
 } from "@civicsmith/intake-capture";
+import { useOf } from "@civicsmith/intake-file-safety";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
-import { useOf } from "@civicsmith/intake-file-safety";
 import type { DirectingAct } from "@civicsmith/kernel-provenance";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { appendLook } from "@civicsmith/slice-looks";
@@ -31,7 +31,7 @@ import {
   noteMeasured,
   thenOf,
 } from "./describing.ts";
-import { hold, letGo, readHeld } from "./files.ts";
+import { FilesAway, hold, letGo, readHeld } from "./files.ts";
 import { isEverything, Wanted } from "./filter.ts";
 import { type AreaBases, Cleaner } from "./keeping.ts";
 import {
@@ -348,7 +348,8 @@ export async function goOn(
   } catch (thrown) {
     // Whatever failed is tried again a little later, and from where the last step was done.
     release(state.now() + 5 * MINUTE);
-    throw thrown;
+    if (!(thrown instanceof FilesAway)) throw thrown;
+    return true;
   }
 }
 
@@ -440,7 +441,7 @@ export async function rowsMeeting(
   const index = indexOf(state, segment.seg);
   if (index === null) return [];
   const passed = passedIn(state, segment.seg);
-  const { rows: candidates } = await candidatesIn(index, filter);
+  const candidates = await candidatesIn(index, filter);
   const numbers = candidates === null ? null : [...candidates].filter((n) => !passed.has(n));
   const found: number[] = [];
   const reader = readerOf(segment);
@@ -1167,7 +1168,8 @@ async function keepNext(on: OnFile): Promise<Next> {
         sql`INSERT INTO ${SEGMENT} (seg, token, document, capture, register, part, reading, state, rows, columns, keyed, left_out, described, source, lines, areas, at, from_document) VALUES (${seg}, ${drawn}, ${filed}, ${capture}, ${reading.register}, ${String(file.part)}, ${reading.reading}, 'filed', ${rows.length}, ${written(columns)}, ${written(cursor.columns?.keyed ?? [])}, ${written((cursor.columns?.leftOut ?? []).map((one) => one.heading))}, ${written(thenOf(described))}, ${written(source)}, ${base64(linesWritten(rows.map(({ line }) => line)))}, ${written(cursor.areas)}, ${state.instant()}, ${document})`,
       );
       for (const [i, { turn, was }] of rows.entries()) {
-        if (turn !== null && (turn > 0 || (cursor.columns?.keyed.length ?? 0) > 0)) runIn(tx, sql`INSERT INTO ${LOOSE} (seg, n, turn) VALUES (${seg}, ${i}, ${turn})`);
+        if (turn !== null && (turn > 0 || (cursor.columns?.keyed.length ?? 0) > 0))
+          runIn(tx, sql`INSERT INTO ${LOOSE} (seg, n, turn) VALUES (${seg}, ${i}, ${turn})`);
         if (was !== null) nextVersion(tx, was, { seg, n: i });
       }
       noteDescribed(state, tx, describe(state, reading.register) ?? described);

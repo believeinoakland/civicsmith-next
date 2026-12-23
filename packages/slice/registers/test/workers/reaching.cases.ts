@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { deflateRawSync } from "node:zlib";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { importRegister, type ImportReading, readPlan, stopCounting, stopReading } from "../../contract.ts";
+import { type ImportReading, importRegister, readPlan, stopCounting, stopReading } from "../../contract.ts";
 import {
   brought,
   cellsOf,
@@ -43,10 +43,39 @@ function zipped(name: string, text: string): Uint8Array {
   const u32 = (n: number) => [...u16(n & 65535), ...u16(n >>> 16)];
   const named = [...new TextEncoder().encode(name)];
   const size = new TextEncoder().encode(text).length;
-  const facts = [...u16(20), ...u16(0), ...u16(8), ...u32(0), ...u32(0), ...u32(packed.length), ...u32(size), ...u16(named.length), ...u16(0)];
+  const facts = [
+    ...u16(20),
+    ...u16(0),
+    ...u16(8),
+    ...u32(0),
+    ...u32(0),
+    ...u32(packed.length),
+    ...u32(size),
+    ...u16(named.length),
+    ...u16(0),
+  ];
   const local = [...u32(0x04034b50), ...facts, ...named];
-  const entry = [...u32(0x02014b50), ...u16(20), ...facts, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(0), ...named];
-  const end = [...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(1), ...u16(1), ...u32(entry.length), ...u32(local.length + packed.length), ...u16(0)];
+  const entry = [
+    ...u32(0x02014b50),
+    ...u16(20),
+    ...facts,
+    ...u16(0),
+    ...u16(0),
+    ...u16(0),
+    ...u32(0),
+    ...u32(0),
+    ...named,
+  ];
+  const end = [
+    ...u32(0x06054b50),
+    ...u16(0),
+    ...u16(0),
+    ...u16(1),
+    ...u16(1),
+    ...u32(entry.length),
+    ...u32(local.length + packed.length),
+    ...u16(0),
+  ];
   return new Uint8Array([...local, ...packed, ...entry, ...end]);
 }
 
@@ -69,7 +98,9 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     const inside = "DATA/itcont.txt";
-    w.here.listed.push(listing({ files: [{ name: "contributions", address: FILE_AT, inside, bytes: null, rows: null }] }));
+    w.here.listed.push(
+      listing({ files: [{ name: "contributions", address: FILE_AT, inside, bytes: null, rows: null }] }),
+    );
     const rows = many(3_000);
     const bytes = zipped(inside, filed(...rows));
     let left = 40_000;
@@ -154,7 +185,10 @@ export const Cases = casesObject({
     assert.deepEqual(planned.watched, { watched: false, why: "source_whole" });
   },
 
-  "headings that are others end a reading, and rows that do not fit are counted and not guessed": async (state, env) => {
+  "headings that are others end a reading, and rows that do not fit are counted and not guessed": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     w.here.listed.push(listing());
     const bad = `${filed(...THREE)}\r\n4,too,few\r\n,,Noe,,,5,,,,`;
@@ -178,10 +212,7 @@ export const Cases = casesObject({
     assert.equal(begun.counted.count, "going_on");
     await w.settle();
     const done = await w.done("ann", readPlan, { plan: begun.plan });
-    assert.deepEqual(
-      [done.counted.count, done.adds.figure, done.changes.figure, done.holds.figure],
-      ["done", 1, 0, 2],
-    );
+    assert.deepEqual([done.counted.count, done.adds.figure, done.changes.figure, done.holds.figure], ["done", 1, 0, 2]);
     assert.equal((await rowsOf(w)).length, 3);
     assert.equal(await w.refused("bo", readPlan, { plan: begun.plan }), "plan_unknown");
     assert.equal(await w.refused("ann", stopCounting, { plan: begun.plan }), "nothing_under_way");
@@ -261,5 +292,32 @@ export const Cases = casesObject({
     await w.release();
     await w.pass(9 * 24 * HOUR);
     assert.deepEqual([...(await rowsOf(w))].sort(), ["1", "2", "3", "8"]);
+  },
+
+  // canon:2nan1z — A CSV is read up to the spreadsheets' limit, and always through the CSV reader's own decode
+  "more rows than one kept file holds are kept in several, and are searched and compared as one register": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const columns = [
+      { heading: "id", keeps: true, role: { holds: "identifier", is: "other", space: null } },
+      { heading: "amount", keeps: true, role: { holds: "amount", currency: "USD" } },
+    ] as const;
+    w.here.listed.push(listing({ columns }));
+    const rows = Array.from({ length: 100_040 }, (_, n) => `${n},${(n * 7919) % 100_003}`);
+    serve_(w, ["id,amount", ...rows].join("\n"));
+    const made = await brought(w);
+    assert.deepEqual([made.last.rows.added, made.last.documents.length], [100_040, 2]);
+    const largest = await search(w, {}, { order: "largest", limit: 3 });
+    assert.deepEqual(cellsOf(largest, "amount"), ["100002", "100001", "100000"]);
+    const one = { identifiers: [{ is: "other", space: null, value: "100039" } as const] };
+    const [last] = (await search(w, one, { registers: ["filings"] })).items;
+    assert.equal(last?.latest.line, 100_041);
+    serve_(w, ["id,amount", ...rows.slice(0, 50_000), ...rows.slice(50_001)].join("\n"), '"2"');
+    await w.again(made.import);
+    await w.settle();
+    const { last: next } = await importOf(w, made.import);
+    assert.deepEqual([next.rows.held, next.rows.gone, next.rows.added], [100_039, 1, 0]);
   },
 });

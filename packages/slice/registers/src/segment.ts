@@ -31,9 +31,11 @@ export type IndexParts = {
   readonly byAmount: number | null;
   readonly known: number;
   readonly fence: readonly number[];
-  readonly terms: number;
-  readonly blocks: readonly [offset: number, length: number];
-  readonly posts: number;
+  /** The words, each with its row: where the list stands, how long it is, and where the first word of each of its
+   *  stretches is kept. */
+  readonly words: { readonly at: number; readonly count: number; readonly fence: number };
+  /** The places, which are asked by how they begin, so that their own letters are kept. */
+  readonly places: readonly [offset: number, length: number];
   readonly first: { readonly day: number | null; readonly amount: number | null };
 };
 
@@ -41,12 +43,12 @@ export type Order = "latest" | "largest" | "as_filed";
 
 // ---- words ----
 
+/** What a row can be found by, as text. Only a number of it is kept, so a search looks again at each row it is led to. */
 export const term = {
   name: (word: string) => `n:${word}`,
   organization: (word: string) => `o:${word}`,
-  number: (is: string, space: string | null, value: string) => `i:${is}:${space ?? ""}:${value}`,
+  number: (is: string, space: string | null, value: string) => `i:${is}:${space ?? "*"}:${value}`,
   kind: (kind: string) => `k:${kind}`,
-  place: (place: string) => `p:${place}`,
   /** Rows whose amount or day cannot be read, or stands blank. */
   unread: (field: "amount" | "days") => `u:${field}`,
 };
@@ -56,15 +58,27 @@ function termsOf(row: RowRead): ReadonlySet<string> {
   for (const name of row.names) for (const word of name) found.add(term.name(word));
   for (const name of row.organizations) for (const word of name) found.add(term.organization(word));
   for (const { is, space, value } of row.numbers) {
-    found.add(term.number(is, space, value));
-    found.add(term.number(is, "*", value));
+    found.add(term.number(is, null, value));
+    if (space !== null) found.add(term.number(is, space, value));
   }
   for (const kind of row.kinds) found.add(term.kind(kind));
-  for (const place of row.places) found.add(term.place(place));
   if (row.amounts.length === 0 || row.amounts.includes(null)) found.add(term.unread("amount"));
   if (row.days.length === 0 || row.days.includes(null)) found.add(term.unread("days"));
   return found;
 }
+
+/** A word as a number of 32 bits. */
+function wordNumber(word: string): number {
+  let hash = 0x811c9dc5;
+  for (let at = 0; at < word.length; at++) hash = Math.imul(hash ^ word.charCodeAt(at), 0x01000193);
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  return (hash ^ (hash >>> 13)) >>> 0;
+}
+/** A word and a row are one number: the word's above, the row's below, so that a list of them in order is a list of the
+ *  rows of each word. */
+const ROWS = 2 ** 21;
+/** How many of those stand between two whose words are kept apart. */
+const STRETCH = 512;
 
 // ---- making one ----
 
@@ -73,69 +87,75 @@ const UTF8 = new (
 ).TextEncoder();
 export const utf8 = (text: string): Uint8Array => UTF8.encode(text);
 
-/** A list of numbers that grows without holding each as an object. */
+/** Numbers held as they are, and not each as an object, so that the rows of a file fit a Worker's memory. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
 class Numbers {
-  #held = new Uint32Array(4096);
+  #held = new Float64Array(8_192);
   #count = 0;
-  push(value: number): void {
-    if (this.#count === this.#held.length) {
-      const wider = new Uint32Array(this.#held.length * 2);
+  push(...values: readonly number[]): void {
+    if (this.#count + values.length > this.#held.length) {
+      const wider = new Float64Array(this.#held.length * 2);
       wider.set(this.#held);
       this.#held = wider;
     }
-    this.#held[this.#count++] = value;
+    this.#held.set(values, this.#count);
+    this.#count += values.length;
   }
-  get all(): Uint32Array {
+  get all(): Float64Array {
     return this.#held.subarray(0, this.#count);
   }
 }
 
-const BLOCK = 4096;
+/** How many numbers a row is held as: where its record stands and how long it is, its days and its amounts. */
+const FACTS = 6;
+const NONE = Number.NEGATIVE_INFINITY;
 
 export class IndexMaker {
-  readonly #rows: RowAt[] = [];
-  /** Sixteen bytes a row is known by, then eight of its cells' digest, for each row in turn; none for a row removed. */
-  readonly #known: (Uint8Array | null)[] = [];
-  readonly #ids = new Map<string, number>();
-  readonly #terms = new Numbers();
-  readonly #posts = new Numbers();
+  readonly #facts = new Numbers();
+  readonly #words = new Numbers();
+  readonly #places = new Map<string, number[]>();
+  /** Sixteen bytes a row is known by, then eight of its cells' digest, for each row in turn. */
+  #known = new Uint8Array(1 << 18);
+  readonly #removed = new Set<number>();
+  #count = 0;
 
   /** Adds the next row, `known` its two digests one after the other; `null` for one that was removed, which is held
    *  by its place alone. */
   add(offset: number, length: number, given: { readonly read: RowRead; readonly known: Uint8Array } | null): void {
-    const n = this.#rows.length;
+    const n = this.#count++;
     const days = (given?.read.days ?? []).filter((day) => day !== null).map(dayNumber);
     const amounts = (given?.read.amounts ?? []).filter((one) => one !== null).map(Number);
-    this.#rows.push({
-      n,
-      offset,
-      length,
-      days: days.length === 0 ? null : [Math.min(...days), Math.max(...days)],
-      amounts: amounts.length === 0 ? null : [Math.min(...amounts), Math.max(...amounts)],
-    });
-    this.#known.push(given?.known ?? null);
-    if (given === null) return;
-    for (const word of termsOf(given.read)) {
-      let id = this.#ids.get(word);
-      if (id === undefined) {
-        id = this.#ids.size;
-        this.#ids.set(word, id);
-      }
-      this.#terms.push(id);
-      this.#posts.push(n);
+    const ends = (values: readonly number[]) =>
+      values.length === 0 ? [NONE, NONE] : [Math.min(...values), Math.max(...values)];
+    this.#facts.push(offset, length, ...ends(days), ...ends(amounts));
+    if ((n + 1) * 24 > this.#known.length) {
+      const wider = new Uint8Array(this.#known.length * 2);
+      wider.set(this.#known);
+      this.#known = wider;
+    }
+    if (given === null) {
+      this.#removed.add(n);
+      return;
+    }
+    this.#known.set(given.known, n * 24);
+    for (const word of termsOf(given.read)) this.#words.push(wordNumber(word) * ROWS + n);
+    for (const place of new Set(given.read.places)) {
+      const rows = this.#places.get(place);
+      if (rows === undefined) this.#places.set(place, [n]);
+      else rows.push(n);
     }
   }
 
-  make(): { readonly bytes: Uint8Array; readonly parts: IndexParts } {
-    const held = this.#rows.filter((_, n) => this.#known[n] !== null);
-    const byDay = held.some(({ days }) => days !== null)
-      ? [...held].sort((a, b) => (b.days?.[1] ?? 0) - (a.days?.[1] ?? 0) || a.n - b.n)
-      : null;
-    const largest = ({ amounts }: RowAt) => amounts?.[1] ?? Number.NEGATIVE_INFINITY;
-    const byAmount = held.some(({ amounts }) => amounts !== null)
-      ? [...held].sort((a, b) => (largest(b) === largest(a) ? 0 : largest(b) - largest(a)) || a.n - b.n)
-      : null;
-
+  /** The index's file, in the pieces that make it up one after another. */
+  make(): { readonly pieces: readonly Uint8Array[]; readonly known: Uint8Array; readonly parts: IndexParts } {
+    const facts = this.#facts.all;
+    const all = Uint32Array.from({ length: this.#count }, (_, n) => n);
+    const held = all.filter((n) => !this.#removed.has(n));
+    const fact = (n: number, which: number): number => facts[n * FACTS + which] ?? NONE;
+    const by = (which: number): Uint32Array | null =>
+      held.some((n) => fact(n, which) !== NONE)
+        ? held.slice().sort((a, b) => (fact(a, which) === fact(b, which) ? a - b : fact(b, which) - fact(a, which)))
+        : null;
     const chunks: Uint8Array[] = [];
     let size = 0;
     const put = (bytes: Uint8Array): number => {
@@ -144,73 +164,54 @@ export class IndexMaker {
       size += bytes.length;
       return at;
     };
-    put(rowsWritten(this.#rows));
-    const day = byDay === null ? null : put(rowsWritten(byDay));
-    const amount = byAmount === null ? null : put(rowsWritten(byAmount));
-
-    const order = held.map(({ n }) => n).sort((a, b) => compareBytes(this.#known[a], this.#known[b]) || a - b);
-    const known = new Uint8Array(order.length * KNOWN_BYTES);
-    const of = new DataView(known.buffer);
-    const fence: number[] = [];
-    for (const [i, n] of order.entries()) {
-      const digests = this.#known[n] as Uint8Array;
-      known.set(digests, i * KNOWN_BYTES);
-      of.setUint32(i * KNOWN_BYTES + 24, n);
-      while (fence.length <= (digests[0] ?? 0)) fence.push(i);
+    put(rowsWritten(all, fact));
+    const [byDay, byAmount] = [by(3), by(5)];
+    const day = byDay === null ? null : put(rowsWritten(byDay, fact));
+    const amount = byAmount === null ? null : put(rowsWritten(byAmount, fact));
+    const { known, fence } = this.#knownWritten(held);
+    const words = this.#words.all.slice().sort();
+    const list = new Uint8Array(words.length * 8);
+    const of = new DataView(list.buffer);
+    const firsts = new Uint8Array(Math.ceil(words.length / STRETCH) * 4);
+    const first = new DataView(firsts.buffer);
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i] ?? 0;
+      of.setFloat64(i * 8, word);
+      if (i % STRETCH === 0) first.setUint32((i / STRETCH) * 4, Math.floor(word / ROWS));
     }
-    while (fence.length <= 256) fence.push(order.length);
-
-    const { terms, posts, blocks } = this.#words();
+    const places = utf8(JSON.stringify([...this.#places].sort(([a], [b]) => (a < b ? -1 : 1))));
+    const largest = (order: Uint32Array | null, which: number): number | null =>
+      order === null ? null : fact(order[0] ?? 0, which);
     return {
       parts: {
-        rows: this.#rows.length,
+        rows: this.#count,
         byDay: day,
         byAmount: amount,
         known: put(known),
         fence,
-        terms: put(terms),
-        blocks: [put(blocks), blocks.length],
-        posts: put(posts),
-        first: { day: byDay?.[0]?.days?.[1] ?? null, amount: byAmount?.[0]?.amounts?.[1] ?? null },
+        words: { at: put(list), count: words.length, fence: put(firsts) },
+        places: [put(places), places.length],
+        first: { day: largest(byDay, 3), amount: largest(byAmount, 5) },
       },
-      bytes: joined(chunks, size),
+      pieces: chunks,
+      known,
     };
   }
 
-  /** The words in order, a line for each with where its rows stand and how many; the first word of each block of lines;
-   *  and the rows of every word. */
-  #words(): { readonly terms: Uint8Array; readonly blocks: Uint8Array; readonly posts: Uint8Array } {
-    const words = [...this.#ids.keys()].sort((a, b) => (a < b ? -1 : 1));
-    const counts = new Uint32Array(this.#ids.size);
-    const terms = this.#terms.all;
-    for (const id of terms) counts[id] = (counts[id] ?? 0) + 1;
-    const next = new Uint32Array(this.#ids.size);
-    let at = 0;
-    const lines: Uint8Array[] = [];
-    const blocks: [string, number][] = [];
-    let size = 0;
-    let begun = -BLOCK;
-    for (const word of words) {
-      const id = this.#ids.get(word) ?? 0;
-      next[id] = at;
-      const line = utf8(`${JSON.stringify([word, at, counts[id]])}\n`);
-      if (size - begun >= BLOCK) {
-        blocks.push([word, size]);
-        begun = size;
-      }
-      lines.push(line);
-      size += line.length;
-      at += counts[id] ?? 0;
+  /** What each row is known by, in order, with the row, and where each first byte begins. */
+  #knownWritten(held: Uint32Array): { readonly known: Uint8Array; readonly fence: readonly number[] } {
+    const digest = (n: number) => this.#known.subarray(n * 24, n * 24 + 24);
+    const order = held.slice().sort((a, b) => compareBytes(digest(a), digest(b)) || a - b);
+    const known = new Uint8Array(order.length * KNOWN_BYTES);
+    const of = new DataView(known.buffer);
+    const fence: number[] = [];
+    for (const [i, n] of order.entries()) {
+      known.set(digest(n), i * KNOWN_BYTES);
+      of.setUint32(i * KNOWN_BYTES + 24, n);
+      while (fence.length <= (known[i * KNOWN_BYTES] ?? 0)) fence.push(i);
     }
-    const posts = new Uint8Array(terms.length * 4);
-    const of = new DataView(posts.buffer);
-    const rows = this.#posts.all;
-    for (let i = 0; i < terms.length; i++) {
-      const id = terms[i] ?? 0;
-      of.setUint32((next[id] ?? 0) * 4, rows[i] ?? 0);
-      next[id] = (next[id] ?? 0) + 1;
-    }
-    return { terms: joined(lines, size), blocks: utf8(JSON.stringify([...blocks, ["", size]])), posts };
+    while (fence.length <= 256) fence.push(order.length);
+    return { known, fence };
   }
 }
 
@@ -236,18 +237,19 @@ export function compareBytes(
   return 0;
 }
 
-function rowsWritten(rows: readonly RowAt[]): Uint8Array {
-  const bytes = new Uint8Array(rows.length * ROW_BYTES);
+function rowsWritten(order: Uint32Array, fact: (n: number, which: number) => number): Uint8Array {
+  const bytes = new Uint8Array(order.length * ROW_BYTES);
   const of = new DataView(bytes.buffer);
-  for (const [i, { n, offset, length, days, amounts }] of rows.entries()) {
+  for (const [i, n] of order.entries()) {
     const at = i * ROW_BYTES;
+    const figure = (which: number): number => (fact(n, which) === NONE ? Number.NaN : fact(n, which));
     of.setUint32(at, n);
-    of.setUint32(at + 4, offset);
-    of.setUint32(at + 8, length);
-    of.setUint32(at + 12, days?.[0] ?? 0);
-    of.setUint32(at + 16, days?.[1] ?? 0);
-    of.setFloat64(at + 20, amounts?.[0] ?? Number.NaN);
-    of.setFloat64(at + 28, amounts?.[1] ?? Number.NaN);
+    of.setUint32(at + 4, fact(n, 0));
+    of.setUint32(at + 8, fact(n, 1));
+    of.setUint32(at + 12, Math.max(0, fact(n, 2)));
+    of.setUint32(at + 16, Math.max(0, fact(n, 3)));
+    of.setFloat64(at + 20, figure(4));
+    of.setFloat64(at + 28, figure(5));
   }
   return bytes;
 }
@@ -276,7 +278,7 @@ export type ReadIndex = (offset: number, length: number) => Promise<Uint8Array>;
 export class IndexReader {
   readonly parts: IndexParts;
   readonly #read: ReadIndex;
-  #blocks: readonly (readonly [string, number])[] | null = null;
+  #firsts: DataView | null = null;
 
   constructor(parts: IndexParts, read: ReadIndex) {
     this.parts = parts;
@@ -317,47 +319,46 @@ export class IndexReader {
     return length <= 0 ? [] : rowsRead(await this.#read(at + from * ROW_BYTES, length * ROW_BYTES));
   }
 
-  async #lines(isIn: (word: string) => boolean, from: string): Promise<readonly [string, number, number][]> {
-    const [at, length] = this.parts.blocks;
-    this.#blocks ??= JSON.parse(decoderOf().decode(await this.#read(at, length))) as [string, number][];
-    const blocks = this.#blocks;
-    let block = 0;
-    while (block + 2 < blocks.length && (blocks[block + 1]?.[0] ?? "") <= from) block += 1;
-    const found: [string, number, number][] = [];
-    for (; block + 1 < blocks.length; block++) {
-      const begins = blocks[block]?.[1] ?? 0;
-      const text = decoderOf().decode(
-        await this.#read(this.parts.terms + begins, (blocks[block + 1]?.[1] ?? 0) - begins),
-      );
-      const lines = text
-        .split("\n")
-        .filter(Boolean)
-        .map((line) => JSON.parse(line) as [string, number, number]);
-      found.push(...lines.filter(([word]) => isIn(word)));
-      const [last] = lines.at(-1) ?? [""];
-      if (last > from && !isIn(last)) break;
+  /** The numbers of the rows a word stands in, in order, and at times of a few it does not. */
+  async withTerm(word: string): Promise<readonly number[]> {
+    const { at, count, fence } = this.parts.words;
+    if (count === 0) return [];
+    if (this.#firsts === null) {
+      const bytes = await this.#read(fence, Math.ceil(count / STRETCH) * 4);
+      this.#firsts = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    }
+    const firsts = this.#firsts;
+    const wanted = wordNumber(word);
+    const stretches = firsts.byteLength / 4;
+    // The word may begin in the stretch before the first that begins with it or past it.
+    const past = (isPast: (first: number) => boolean): number => {
+      let low = 0;
+      let high = stretches;
+      while (low < high) {
+        const middle = (low + high) >> 1;
+        if (isPast(firsts.getUint32(middle * 4))) high = middle;
+        else low = middle + 1;
+      }
+      return low;
+    };
+    const from = Math.max(0, past((first) => first >= wanted) - 1) * STRETCH;
+    const to = Math.min(count, past((first) => first > wanted) * STRETCH);
+    if (to <= from) return [];
+    const bytes = await this.#read(at + from * 8, (to - from) * 8);
+    const of = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const found: number[] = [];
+    for (let i = 0; i < to - from; i++) {
+      const both = of.getFloat64(i * 8);
+      if (Math.floor(both / ROWS) === wanted) found.push(both % ROWS);
     }
     return found;
   }
 
-  async #posts(at: number, count: number): Promise<Uint32Array> {
-    const bytes = await this.#read(this.parts.posts + at * 4, count * 4);
-    const of = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    return Uint32Array.from({ length: count }, (_, i) => of.getUint32(i * 4));
-  }
-
-  /** The numbers of the rows a word stands in, in order. */
-  async withTerm(word: string): Promise<Uint32Array> {
-    const [line] = await this.#lines((held) => held === word, word);
-    return line === undefined ? new Uint32Array(0) : await this.#posts(line[1], line[2]);
-  }
-
-  /** The numbers of the rows that hold any word beginning so. */
-  async withPrefix(prefix: string): Promise<ReadonlySet<number>> {
-    const found = new Set<number>();
-    for (const [, at, count] of await this.#lines((held) => held.startsWith(prefix), prefix))
-      for (const n of await this.#posts(at, count)) found.add(n);
-    return found;
+  /** The numbers of the rows that hold a place beginning so. */
+  async withPlace(prefix: string): Promise<ReadonlySet<number>> {
+    const [at, length] = this.parts.places;
+    const places = JSON.parse(decoderOf().decode(await this.#read(at, length))) as [string, number[]][];
+    return new Set(places.filter(([place]) => place.startsWith(prefix)).flatMap(([, rows]) => rows));
   }
 
   /** What rows are known by, of those whose digest begins with a byte from one to another, both included. */

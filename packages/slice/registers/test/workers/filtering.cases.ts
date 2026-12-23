@@ -2,14 +2,7 @@
 // with what cannot be read, and rows amended out of what was asked for.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  imports,
-  prefillFilter,
-  readRow,
-  registers,
-  type RowFilter,
-  searchRegisters,
-} from "../../contract.ts";
+import { imports, prefillFilter, type RowFilter, readRow, registers, searchRegisters } from "../../contract.ts";
 import {
   ANY,
   brought,
@@ -135,7 +128,12 @@ export const Cases = casesObject({
     const amounts = await search(w, { amount: { from: "1", to: null } });
     assert.deepEqual([amounts.cannot, amounts.searched.map(({ register }) => register)], [["licenses"], [FILINGS]]);
     assert.deepEqual(amounts.searched[0]?.others, "not_told");
-    assert.equal(refusedCode(await notPlanned(w, { register: "licenses", filter: { places: ["x"] } })), "filter_unanswerable");
+    assert.equal(
+      refusedCode(await notPlanned(w, { register: "licenses", filter: { places: ["x"] } })),
+      "filter_unanswerable",
+    );
+    assert.equal(refusedCode(await notPlanned(w, { parts: ["none"] })), "part_unknown");
+    assert.equal(refusedCode(await notPlanned(w, { filter: { places: [] } })), "filter_malformed");
   },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -214,7 +212,10 @@ export const Cases = casesObject({
     assert.deepEqual([told.items, told.next], [[], null]);
     const rows = await search(w, {}, {}, "ann");
     assert.equal(rows.items.length, 2);
-    assert.deepEqual(rows.searched.map(({ by, others }) => [by, others]), [[[], "not_told"]]);
+    assert.deepEqual(
+      rows.searched.map(({ by, others }) => [by, others]),
+      [[[], "not_told"]],
+    );
     const [known] = (await w.done("ann", registers, { which: "all", ...paged })).items;
     const at = known?.held?.lastRead;
     // It finds nothing changed, and nobody else can tell that it was read.

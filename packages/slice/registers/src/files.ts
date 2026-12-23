@@ -1,8 +1,18 @@
 // The files made here from captured ones, held in this package's own space: the indexes of rows, and what a reading sets
 // aside until it ends. None is ever taken for a capture. One nothing names any longer is let go of by the daily upkeep.
-import { type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import { deleteFile, putFile, readFile, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Outcome, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
+import {
+  beginFile,
+  completeFile,
+  deleteFile,
+  putFile,
+  putFilePart,
+  readFile,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
 import { accept, refuse } from "./outcome.ts";
+import { joined } from "./segment.ts";
 import { type RegistersState, runIn } from "./state.ts";
 import { BARRING, INDEX, LOOSE_FILE, PIECE, READING } from "./tables.ts";
 import { HOUR } from "./values.ts";
@@ -19,6 +29,49 @@ export async function hold(state: RegistersState, bytes: Uint8Array): Promise<Sh
   state.write(null, (tx) => letGo(state, tx, digest));
   const put = await putFile(state.given.derived, digest, bytes);
   if (!put.ok) throw new FilesAway(put.code);
+  return digest;
+}
+
+/** The size of a part of a file put in parts. */
+const PART = 8_388_608;
+
+/** Holds a file given in the pieces that make it up, without ever having the whole of it in one place. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+export async function holdPieces(state: RegistersState, pieces: readonly Uint8Array[]): Promise<Sha256Hex> {
+  const size = pieces.reduce((sum, { length }) => sum + length, 0);
+  if (size <= PART) return await hold(state, joined(pieces, size));
+  const hash = startSha256();
+  for (const piece of pieces) hash.update(piece);
+  const digest = hash.digest();
+  state.write(null, (tx) => letGo(state, tx, digest));
+  const { derived } = state.given;
+  const begun = await beginFile(derived, digest);
+  if (!begun.ok) throw new FilesAway(begun.code);
+  if (begun.value === "held") return digest;
+  let upload = begun.value;
+  const put = async (part: Uint8Array): Promise<void> => {
+    const done = await putFilePart(derived, upload, part);
+    if (!done.ok) throw new FilesAway(done.code);
+    upload = done.value;
+  };
+  let part = new Uint8Array(Math.min(PART, size));
+  let filled = 0;
+  let left = size;
+  for (const piece of pieces)
+    for (let at = 0; at < piece.length; ) {
+      const some = piece.subarray(at, at + part.length - filled);
+      part.set(some, filled);
+      filled += some.length;
+      at += some.length;
+      if (filled < part.length) continue;
+      await put(part);
+      left -= filled;
+      filled = 0;
+      part = new Uint8Array(Math.min(PART, left));
+      if (left === 0) break;
+    }
+  const whole = await completeFile(derived, upload);
+  if (!whole.ok) throw new FilesAway(whole.code);
   return digest;
 }
 

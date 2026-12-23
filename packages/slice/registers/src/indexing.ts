@@ -6,7 +6,7 @@ import { type SafetyFeedPosition, useChangesAfter, useOf } from "@civicsmith/int
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { BEGINNING, RecordReader, recordWritten } from "./delimited.ts";
-import { hold, letGo } from "./files.ts";
+import { FilesAway, holdPieces, letGo } from "./files.ts";
 import type { Place } from "./ids.ts";
 import { digestsOf, heldRead, keyOf, knownWritten, looseOf } from "./matching.ts";
 import {
@@ -22,7 +22,7 @@ import {
   tellRows,
   unmark,
 } from "./reading.ts";
-import { type IndexParts, IndexMaker, KNOWN_BYTES, utf8 } from "./segment.ts";
+import { IndexMaker, utf8 } from "./segment.ts";
 import { indexOf, looseIn, readerOf, type Segment, segmentOf, segmentsOf } from "./segments.ts";
 import { fromDocument } from "./source.ts";
 import { type RegistersState, runIn, setReached } from "./state.ts";
@@ -60,8 +60,8 @@ export async function takeRows(state: RegistersState, ctx: CallContext, until: n
     if (state.now() >= until && did) return did;
     const use = useOf(state.given.safety, ctx, segment.document, null);
     if (use.ok && use.value.use === "released") {
-      await index(state, ctx, segment);
-      did = true;
+      // Where the bucket is away the file waits, and is asked about again with the rest.
+      did = await index(state, ctx, segment).then(() => true, isAway);
     } else if (!mayComeIntoUse(state, ctx, segment.document)) did = holdFrom(state, segment) || did;
   }
   state.write(null, (tx) => {
@@ -70,6 +70,11 @@ export async function takeRows(state: RegistersState, ctx: CallContext, until: n
   });
   return did;
 }
+
+const isAway = (thrown: unknown): boolean => {
+  if (thrown instanceof FilesAway) return false;
+  throw thrown;
+};
 
 /** Cuts the reading a file was kept for, where file safety holds the file from use. */
 function holdFrom(state: RegistersState, { reading }: Segment): boolean {
@@ -126,9 +131,9 @@ async function indexMade(state: RegistersState, ctx: CallContext, segment: Segme
 async function index(state: RegistersState, ctx: CallContext, segment: Segment): Promise<void> {
   const made = await indexMade(state, ctx, segment);
   if (made === null) return;
-  const digest = await hold(state, made.bytes);
+  const digest = await holdPieces(state, made.pieces);
   const { seg, reading, register } = segment;
-  const doubled = await doubledIn(state, segment, made.parts, made.bytes);
+  const doubled = await doubledIn(state, segment, made.known);
   const isAgain = state.row(sql`SELECT seg FROM ${INDEX} WHERE seg = ${seg}`) !== null;
   state.write(ctx.caller, (tx) => {
     const [still] = runIn(tx, sql`SELECT state, changes FROM ${SEGMENT} WHERE seg = ${seg}`);
@@ -168,10 +173,9 @@ async function index(state: RegistersState, ctx: CallContext, segment: Segment):
 }
 
 /** The rows of a file held from use until now that another file came to hold meanwhile. */
-async function doubledIn(state: RegistersState, segment: Segment, parts: IndexParts, bytes: Uint8Array) {
+async function doubledIn(state: RegistersState, segment: Segment, own: Uint8Array) {
   const row = readingRow(state, segment.reading);
   if (row?.doing !== "cut") return [];
-  const own = bytes.subarray(parts.known, parts.known + (parts.fence[256] ?? 0) * KNOWN_BYTES);
   const known = new Map([...heldRead(own, segment.seg)].map((one) => [keyOf(one.known), one.n]));
   const found = new Map<number, Place>();
   for (const other of segmentsOf(state, segment.register, segment.part)) {

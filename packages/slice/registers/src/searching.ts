@@ -29,14 +29,17 @@ import {
   readerOf,
   type Segment,
   segmentsOf,
+  unreadIn,
 } from "./segments.ts";
 import { seesRow } from "./sight.ts";
 import type { RegistersState } from "./state.ts";
 import { IMPORT, MARK, MOVED, READING, SEGMENT, VERSION } from "./tables.ts";
-import { json, jsonOrNull, limitOf, ROWS_ANSWER_MAX, SECOND } from "./values.ts";
+import { inBatches, json, jsonOrNull, limitOf, ROWS_ANSWER_MAX, SECOND } from "./values.ts";
 
 /** How long a search works before it answers what it has, so that a page may be short. */
 const SEARCH_MS = 10 * SECOND;
+/** How many files are opened at a time. */
+const AT_ONCE = 24;
 /** How many rows of one file are looked through at a time. */
 const LOOKED_AT = 400;
 
@@ -72,7 +75,6 @@ class Stream {
   readonly #how: Searching;
   #allowed: ReadonlySet<number> | null = null;
   #passed: ReadonlySet<number> = new Set();
-  #unread: ReadonlySet<number> = new Set();
   /** The rows a filter's words can meet, already in order, where they are few enough to be read at once. */
   #few: readonly RowAt[] | null = null;
   #at = 0;
@@ -119,9 +121,8 @@ class Stream {
       );
       this.#passed = new Set([...this.#passed, ...marked.map(({ n }) => Number(n))]);
     }
-    const { rows, unread } = await candidatesIn(this.#index, filter);
+    const rows = await candidatesIn(this.#index, filter);
     this.#allowed = rows;
-    this.#unread = unread;
     if (rows !== null && rows.size <= 5_000) {
       const read = await this.#index.rows([...rows].filter((n) => !this.#passed.has(n)));
       this.#few = [...read].sort((a, b) =>
@@ -182,7 +183,9 @@ class Stream {
   /** Whether some row of the file meets all but a bound on what cannot be read. */
   async hasUnread(state: RegistersState, ctx: CallContext): Promise<boolean> {
     if (!this.#opened) await this.#open(state);
-    const numbers = [...this.#unread].filter((n) => !this.#passed.has(n));
+    if (this.#allowed?.size === 0) return false;
+    const unread = await unreadIn(this.#index, this.#how.filter);
+    const numbers = [...unread].filter((n) => !this.#passed.has(n) && this.#allowed?.has(n) !== false);
     const reader = readerOf(this.segment);
     for (let from = 0; from < numbers.length; from += LOOKED_AT) {
       const rows = await this.#index.rows(numbers.slice(from, from + LOOKED_AT));
@@ -281,15 +284,15 @@ export async function searchRegisters(
         next = placeWritten(first.front as Left);
         break;
       }
-      try {
-        await first.more(state, ctx);
-      } catch (thrown) {
-        // A file withdrawn while it was read is passed over, as any held from use is.
-        if (!(thrown instanceof RowsHeld)) throw thrown;
-        alive.delete(first);
-        continue;
-      }
-      if (first.front === null) alive.delete(first);
+      // Of many files each must be opened before the first row can be told, so several are at once.
+      const some = first.isOpened ? [first] : [...alive].filter(({ isOpened }) => !isOpened).slice(0, AT_ONCE);
+      await Promise.all(
+        some.map(async (stream) => {
+          // A file withdrawn while it was read is passed over, as any held from use is.
+          const isIn = await stream.more(state, ctx).then(() => true, isHeld);
+          if (!isIn || stream.front === null) alive.delete(stream);
+        }),
+      );
       continue;
     }
     const place = first.front as Left;
@@ -309,7 +312,11 @@ export async function searchRegisters(
   for (const { place, cells } of found) items.push(await rows.row(place, cells));
   let undetermined = false;
   if (filter.amount !== null || filter.days !== null)
-    for (const stream of streams) if (!undetermined) undetermined = await stream.hasUnread(state, ctx).catch(isHeld);
+    for (const some of inBatches(streams, AT_ONCE)) {
+      const each = await Promise.all(some.map((stream) => stream.hasUnread(state, ctx).catch(isHeld)));
+      undetermined ||= each.includes(true);
+      if (undetermined) break;
+    }
   return accept({ items, next, searched, cannot: cannot as RegisterId[], undetermined });
 }
 const isHeld = (thrown: unknown): false => {
