@@ -86,6 +86,7 @@ const FILES = {
   "poe-code": ".poe-code/credentials.poe.enc",
   step: ".stepcode/auth.json",
   mimo: ".local/share/mimocode/auth.json",
+  droid: ".factory/auth.v2.file",
   oz: ".local/state/warp-terminal/dev.warp.Warp-User",
 };
 /** Programs that only a key starts keep nothing. */
@@ -349,7 +350,7 @@ const RUNS = {
     }
     await asked(text);
     print({ type: "session", sessionId: "s" }, { type: "status", phase: "turn_start", turn: 0 });
-    if (text.includes("TOOL") || !is("tool-bash", true) || !is("tool-web", true)) {
+    if (text.includes("TOOL") || !is("tool-bash", true) || !is("tool-workflow", true)) {
       print({ type: "tool_call", callId: "c", tool: "bash", input: {} });
     }
     print({ type: "text", text: "Hello there" });
@@ -364,17 +365,47 @@ const RUNS = {
     await acp({ usage: ACP_USE });
   },
   async droid() {
-    if (args.join(" ") !== "exec --output-format=acp") fail("it has a screen");
-    await acp({ usage: ACP_USE });
+    if (args[1] === "--output-format=acp") {
+      return acp({
+        async authenticate(send, id, { methodId }) {
+          if (methodId !== "device-pairing") return send({ id, error: { code: -32602, message: "Invalid params" } });
+          // It has a browser opened, which here is the image's command that writes the page down.
+          writeFileSync(join(HOME, "work/opened"), `${DEVICE}\n`);
+          while (!existsSync(join(signals, "approved")) && !existsSync(join(signals, "refused"))) await sleep(20);
+          if (existsSync(join(signals, "refused"))) return send({ id, error: { code: -32000, message: "denied" } });
+          keep(".factory/auth.v2.key", "what-opens-it");
+          keep(FILE);
+          send({ id, result: {} });
+        },
+      });
+    }
+    const file = args.find((a) => a.startsWith("--append-system-prompt-file="))?.slice(28);
+    const text = `${file === undefined ? "" : readFileSync(file, "utf8")}\n${await stdin()}`;
+    if (text.includes("SIGNED-OUT") || token() === null) {
+      took({ text, token: token() });
+      print({ type: "error", message: "Error: Authentication failed. Please log in using /login", error_code: "auth" });
+      process.exit(1);
+    }
+    await asked(text);
+    print({ type: "system", subtype: "init", tools: ["Read", "Execute"] });
+    print({ type: "message", role: "user", text });
+    if (text.includes("TOOL") || offers("--only-tools=EndFeatureRun")) print({ type: "tool_call", toolName: "LS" });
+    print({ type: "message", role: "assistant", text: "Hello there" });
+    const usage = { input_tokens: 9, output_tokens: 5, cache_read_input_tokens: 2, cache_creation_input_tokens: 0 };
+    print({ type: "completion", finalText: "Hello there", usage, completion_reason: "completed" });
   },
   async kimi() {
     if (args[0] === "login") {
       if (!args.includes("--region=global")) fail("another site");
-      keep(".kimi-code/config.toml", "[models]\n");
       process.stderr.write(
         `\nOpening browser for Kimi device login: ${DEVICE}\nIf the browser did not open, paste the URL above and enter code: ABCD-1234\nCode expires in 900s.\nWaiting for authorization to complete…\n`,
       );
-      await approved();
+      while (!existsSync(join(signals, "approved"))) {
+        // It ends as well as one that signed in.
+        if (existsSync(join(signals, "refused"))) return print("Login failed: access_denied");
+        await sleep(20);
+      }
+      keep(".kimi-code/config.toml", "[models]\n");
       return keep(FILE);
     }
     const agent = readFileSync(args.find((a) => a.startsWith("--agent-file=")).slice(13), "utf8");
@@ -387,12 +418,18 @@ const RUNS = {
     print({ role: "meta", type: "session.resume_hint", session_id: "s", command: "kimi -r s" });
   },
   async opencode() {
-    if (args[1] === "logout") return took();
+    if (args[1] === "logout") {
+      if (args[3] !== "cred_1") fail("Pass a credential ID or label when running without an interactive terminal");
+      return took();
+    }
     if (args[1] === "login") {
       if (args.slice(2).join(" ") !== "opencode --method device") fail("Pass --method");
       return device(`Authorization started\nEnter code: ABCD-1234\n${DEVICE}\nWaiting for authorization...`);
     }
-    if (args[1] === "export") return process.stdout.write(`${JSON.stringify([{ id: "c", value: token() }])}\n`);
+    if (args[1] === "export") {
+      const all = token() === null ? [] : [{ id: "cred_1", value: { access: token() } }];
+      return process.stdout.write(`${JSON.stringify(all, null, 2)}\n`);
+    }
     if (args[1] === "import") return keep(FILE, `a conversation; ${readFileSync(args[2], "utf8")}`);
     const text = await stdin();
     await asked(text);

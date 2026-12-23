@@ -166,6 +166,8 @@ export type ListedWords = { readonly [language: string]: string };
  *    anywhere;
  *  - `program`: a subscription signed in to in its provider's own program, run for whoever signs in, who is told the
  *    keyholder's limits as for a sign-in the keyholder makes calls by;
+ *  - `program_key`: a key or token of its provider's that the provider's own program runs by, entered in a form that the
+ *    browser sends straight to the keyholder, which hands it to that program alone, told the same limits;
  *  - `keyholder`: a subscription signed in to on the provider's page, its token kept by the keyholder;
  *  - `keyholder_token`: a token entered in a form that the browser sends straight to the keyholder;
  *  - `reference`: the name of where a secret is kept, without the secret;
@@ -175,9 +177,17 @@ export type ListedWords = { readonly [language: string]: string };
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export type ConnectWay =
-  "key" | "key_at_gateway" | "federated" | "program" | "keyholder" | "keyholder_token" | "reference" | "built_in";
+  | "key"
+  | "key_at_gateway"
+  | "federated"
+  | "program"
+  | "program_key"
+  | "keyholder"
+  | "keyholder_token"
+  | "reference"
+  | "built_in";
 
-/** What a plan is signed in to by: a program of `fleet/provider-programs`' catalog, or a row of `fleet/keyholder`'s
+/** What a plan is signed in to by, or its key given to: a program of `fleet/provider-programs`' catalog, or a row of `fleet/keyholder`'s
  *  providers, never both, so that a provider's own program is used wherever the list has one. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export type PlanSignIn =
@@ -185,7 +195,7 @@ export type PlanSignIn =
 
 /** How a sign-in ends: the provider's page shows a code, which the person gives by the form; they type a code Civicsmith shows into that
  *  page; the page is all there is; the provider sends the browser back; the browser ends on an address that shows
- *  nothing, which they give by the form; or there is no page, and they enter a token in the form. */
+ *  nothing, which they give by the form; or there is no page, and they enter a token or a program's key in the form. */
 // canon:723ygz — To connect your own subscription, open the provider's sign-in page, sign in and approve
 // canon:dzdc69 — Copy the code the provider's page shows you, paste it, and connect with it
 export type SignInEnd = "code_pasted" | "code_shown" | "page_only" | "returned" | "address_pasted" | "token_entered";
@@ -205,8 +215,9 @@ export const doubtfulWords: (signIn: PlanSignIn | null) => readonly ProviderWord
 
 /** One of a provider's terms that bind who connects: the document, the words quoted, the page, the day read, and the
  *  day it takes effect where that is still to come. It is reading a member may open or not. No answer, refusal or
- *  offer in this package depends on one. */
-// canon:n9zdvd — Each provider's binding terms are shown at connection as optional reading, and restrict nothing
+ *  offer in this package depends on one: what a provider rules out unambiguously is stated apart, as what the plan does
+ *  not offer (`ListedPlan.ways`, `Unattended`). */
+// canon:n9zdvd — Each provider's binding terms are shown at connection as optional reading, and restrict only what they unambiguously rule out
 export type PlanTerm = {
   readonly document: string;
   readonly quote: string;
@@ -227,16 +238,29 @@ export type PriceLine = {
   readonly aboveInput: number | null;
 };
 
-/** Words of a provider's own by which a plan connected in any of `ways` may be used only while the person is there: as
- *  they stand, with their page and the day they were read. */
-export type WhilePresent = {
-  readonly ways: readonly ConnectWay[];
-  readonly text: string;
-  readonly page: string;
-  readonly read: Day;
-};
-/** The same words, where the way is known. */
-export type PresenceWords = Omit<WhilePresent, "ways">;
+/** What was read of a provider's terms: the words as they stand, `null` for a page read that says nothing of it, the
+ *  page, and the day it was read. */
+export type TermsRead = { readonly text: string | null; readonly page: string; readonly read: Day };
+
+/** Whether a plan's provider lets it do work nobody is there for, such as a standing question or exploring:
+ *
+ *  - `allowed`, in the words given;
+ *  - `ruled_out`, unambiguously, in the words given;
+ *  - `not_clear`, because of `two_meanings` in the words given, or because the pages read are `silent` on it, or because
+ *    the terms were `not_read`.
+ *
+ *  Only `ruled_out` refuses anything (`UnattendedRuledOut`). What is not clear is told to the account's owner, with
+ *  the reason and any words, where they switch such work on, and is theirs to judge. */
+// canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
+export type Unattended =
+  | { readonly answer: "allowed" | "ruled_out"; readonly words: readonly TermsRead[] }
+  | {
+      readonly answer: "not_clear";
+      readonly because: "two_meanings" | "silent" | "not_read";
+      readonly words: readonly TermsRead[];
+    };
+/** The same, of a plan connected in any of these ways. */
+export type UnattendedBy = Unattended & { readonly ways: readonly ConnectWay[] };
 
 /** A plan as the list holds it: its provider and names; whether it is paid by use, by subscription, or is the built-in
  *  AI; the ways it can be connected; what it is signed in to by, `null` where no way is a sign-in; the guide of steps,
@@ -250,9 +274,10 @@ export type PresenceWords = Omit<WhilePresent, "ways">;
  *  keeps (`reference`) is added by the store that has it, and passes no door. By a key at the gateway a plan with a door
  *  serves only an AI whose adapter is one of the door's forms.
  *
- *  `whilePresent` is the words that bar it from work done while the person is away, left out where there are none
- *  known. They are read again before each list, as terms are, but unlike them they bind: `AccountsForWork` keeps to
- *  them, at the choice and at each call. */
+ *  `unattended` says for each of its ways, once, whether its provider lets it do work nobody is there for. No list
+ *  leaves it out. It is judged again before each list, as terms are read again, and `AccountsForWork` keeps to it, at
+ *  the choice and at each call. */
+// canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
 // canon:251ejq — One adapter per provider, with plans, prices and models held as data
 // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
@@ -270,7 +295,7 @@ export type ListedPlan = {
   readonly trainsOnContent: { readonly version: string; readonly warning: ListedWords } | null;
   readonly terms: readonly PlanTerm[];
   readonly keyDoor?: KeyDoorId;
-  readonly whilePresent?: readonly WhilePresent[];
+  readonly unattended: readonly UnattendedBy[];
   readonly standing: ListedStanding;
 };
 
@@ -417,7 +442,8 @@ export type AiList = {
  *  its ways need; an answer of a provider's to a check has no words quoted, or exceptions that its answer does not
  *  match; a part has a verdict and no test, or the other way round; a built-in plan does not state its free amount
  *  or a way to know its money, or another plan states one; a plan names a door where no way is a key the gateway
- *  holds, or words for a way it doesn't have; or an AI names a plan or provider the list lacks. The detail names the
+ *  holds, or doesn't say once for each of its ways whether it may do unattended work, in words of its provider's
+ *  where the answer rests on some; or an AI names a plan or provider the list lacks. The detail names the
  *  first place found. */
 export type ListMalformed = "list_malformed";
 /** The list is written in a format this copy does not read; it needs a newer release. */
@@ -712,8 +738,8 @@ export type Connection = "held" | "awaited" | "refused" | "not_needed";
 
 /** Which uses an account pays for: every part but exploring; standing questions; and suggestions, to members who
  *  have switched them on (`switchSuggestions`). A use switched off is refused, and never moves on to another
- *  account. One switched on is served only as the plan's provider allows, so an account kept to the time its person is
- *  there (`AiAccount.whilePresent`) serves no standing question. A new account pays for every part and for suggestions,
+ *  account. One switched on is served only as far as the plan's provider does not rule it out: an account whose
+ *  `AiAccount.unattended` is `ruled_out` serves no standing question. A new account pays for every part and for suggestions,
  *  and for no standing question. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 // canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
@@ -721,8 +747,8 @@ export type Connection = "held" | "awaited" | "refused" | "not_needed";
 export type AccountUses = { readonly [U in Exclude<AiPart, "explore"> | "standing" | "suggestion"]: boolean };
 
 /** Whether an account pays for exploring: no; at most one item a day put before its owners, silence meaning no; or yes,
- *  within its limits. A new account's is no, and no account takes another's. One kept to the time its person is there
- *  (`AiAccount.whilePresent`) explores nothing, whatever is set. */
+ *  within its limits. A new account's is no, and no account takes another's. One whose `AiAccount.unattended` is
+ *  `ruled_out` explores nothing, whatever is set. */
 // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
 export type Exploring = "no" | "ask_every_day" | "yes";
 
@@ -822,9 +848,9 @@ export type FreeAmount = LimitUsed & {
  *  that a team is given. `endsAt` is when a sign-in or a token that the keyholder holds ends by itself, `null` where
  *  it is renewed or nobody said; from then the account is `refused`. `tested` is of what it presents now, `null`
  *  until that was tested. `lentTo` is every project a member's own is lent to, and empty for another owner's.
- *  `whilePresent` is its provider's words that keep the account, as it is connected now, to the time its person is
- *  there, empty where there are none: with any, a standing question or exploring switched on runs on it no more than one
- *  switched off, which a screen says beside either. It never holds a key, a token, any part of one, its length or a
+ *  `unattended` is what its plan says of work nobody is there for, as the account is connected now, which a screen says
+ *  beside the switches of standing questions and of exploring: where it is `ruled_out`, neither runs on the account,
+ *  switched on or not; where it is `not_clear`, both do once switched on, and why and any words are shown there. It never holds a key, a token, any part of one, its length or a
  *  digest of it. */
 // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 export type AiAccount = AccountLine & {
@@ -839,7 +865,7 @@ export type AiAccount = AccountLine & {
   readonly connected: Instant;
   readonly uses: AccountUses;
   readonly exploring: Exploring;
-  readonly whilePresent: readonly PresenceWords[];
+  readonly unattended: Unattended;
   readonly openedTo: OpenedTo;
   readonly lentTo: readonly Loan[];
   readonly limits: readonly LimitStanding[];
@@ -945,7 +971,7 @@ export type ConnectCode =
 // canon:7gsw18 — Connect an AI
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
-// canon:n9zdvd — Each provider's binding terms are shown at connection as optional reading, and restrict nothing
+// canon:n9zdvd — Each provider's binding terms are shown at connection as optional reading, and restrict only what they unambiguously rule out
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export const connectAccount: Op<
@@ -965,7 +991,7 @@ export const connectAccount: Op<
 
 /** Takes an account, the caller's password, what they were told of the way and how it is to be connected now, and
  *  replaces what it presents, its settings, limits and place in every list unchanged. Signed in to in a provider's
- *  program, it can be lent no more, so its loans end. A key is waited for in `keyDue`,
+ *  program, by a sign-in or a key, it can be lent no more, so its loans end. A key is waited for in `keyDue`,
  *  a place of its own, and what the account presented before serves, if it still does, until `confirmKeyEntered`. Its
  *  AI is told anew how it is used. A session's act. */
 // canon:7gsw18 — Connect an AI
@@ -1017,8 +1043,8 @@ export type SignInShown = {
 export type SignInFor =
   { readonly owner: OwnerGiven; readonly plan: AiPlanId; readonly name: string } | { readonly account: AiAccountId };
 
-/** The ways that are a sign-in. */
-export type SignInWay = Extract<ConnectWay, "program" | "keyholder" | "keyholder_token">;
+/** The ways that are begun and finished as a sign-in is, the giving of a token or of a program's key among them. */
+export type SignInWay = Extract<ConnectWay, "program" | "program_key" | "keyholder" | "keyholder_token">;
 
 /** Takes what a sign-in is for, which way, the caller's password, and what they were told, as `connectAccount` does,
  *  and opens it: in the provider's own program, run for them, or with the keyholder. Nothing is connected yet, and an
@@ -1224,7 +1250,8 @@ export const openAccount: Op<
 > = OPS.openAccount.op;
 
 /** The account may not be lent: it is not a member's own, or it is no API account, being on a subscription, on the
- *  built-in AI, whose use the team would be charged for, or signed in to in a provider's program. */
+ *  built-in AI, whose use the team would be charged for, or connected in a provider's program, where what opens its
+ *  sign-in or its key is sealed to the member alone. */
 // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
 // canon:g9d4dd — A member's own subscription serves only that member
 export type NotLendable = "not_lendable";
@@ -2256,7 +2283,7 @@ export type Chosen = {
       | "free_amount_used"
       | "no_credit"
       | "no_ai_offered"
-      | "while_present_only"
+      | "unattended_ruled_out"
       | "down"
       | "changed";
   } | null;
@@ -2277,11 +2304,12 @@ export type AccountOff = "account_off";
  *  to no other, whether or not the member would agree. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 export type UseSwitchedOff = "use_switched_off";
-/** The plan's provider lets the account be used only while the person is there, the work is unattended, and no other
- *  account available serves it. The refusal carries the provider's own words. The same account serves the member's own
+/** The plan's provider rules out unattended work on the account, the work is unattended, and no other account available
+ *  serves it. The refusal carries the provider's own words. The same account serves the member's own
  *  asking as any does. To `credential`: it is so of the hold's account now, whoever was there when it was chosen; the
  *  step chooses again. */
-export type WhilePresentOnly = "while_present_only";
+// canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
+export type UnattendedRuledOut = "unattended_ruled_out";
 /** Suggestions are off for the member. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 export type SuggestionsOff = "suggestions_off";
@@ -2330,7 +2358,7 @@ export type ChooseCode =
   | NoAccount
   | AccountOff
   | UseSwitchedOff
-  | WhilePresentOnly
+  | UnattendedRuledOut
   | SuggestionsOff
   | NotConnected
   | WarningUnaccepted
@@ -2350,7 +2378,7 @@ export type ChooseCode =
  *  paid for the act so far, or the first, with no owner where that is a project hidden from the member since; the
  *  limit reached, or when the provider's own or the free amount's day ends; who would pay next, and what the move
  *  would add; the recipient to be told of; by AI, why each is not offered; and each account that was not used because
- *  its provider keeps it to the time its person is there, with that provider's words, whatever the refusal is for: the
+ *  its provider rules out unattended work on it, with that provider's words, whatever the refusal is for: the
  *  one that ends the search may be another's. It says neither how much a limit is nor how much of it is used. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 // canon:m8v6tg — A refusal never names a project the caller cannot see
@@ -2362,7 +2390,7 @@ export type ChooseDetail = {
   readonly next?: { readonly account: AiAccountId; readonly payer: AccountOwner; readonly adds: Estimate };
   readonly recipient?: Recipient;
   readonly notOffered?: readonly { readonly ai: AiId; readonly why: readonly NotOffered[] }[];
-  readonly whilePresent?: readonly { readonly account: AiAccountId; readonly words: readonly PresenceWords[] }[];
+  readonly ruledOut?: readonly { readonly account: AiAccountId; readonly words: readonly TermsRead[] }[];
 };
 
 /** What AI work would take: from this copy's own acts where there are enough, else from the list's measurements,
@@ -2389,7 +2417,7 @@ export type ActEstimate = {
   readonly notEstimated: readonly number[];
   readonly notServed: readonly ({ readonly step: number; readonly code: ChooseCode } & Pick<
     ChooseDetail,
-    "whilePresent"
+    "ruledOut"
   >)[];
 };
 
@@ -2555,7 +2583,7 @@ export type AccountsForWork = {
    *  with no list. A member's own account explores only that member's own questions, where they may see them; a
    *  project's only that project's; the team's any. Where its owner said no it refuses `use_switched_off`; where they
    *  said yes it goes ahead within its limits. An account whose plan's provider keeps it to the time its person is there
-   *  explores nothing: `while_present_only`. Where they are asked every day it goes ahead only for the question put
+   *  explores nothing: `unattended_ruled_out`. Where they are asked every day it goes ahead only for the question put
    *  today and answered yes, and for one act; with none put today it puts this one; and it answers `not_answered` for
    *  this one until then, and for any other all day. */
   // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
@@ -2638,10 +2666,10 @@ export type AccountsForWork = {
       | KeepAwayUnreadable
       | ProjectKeptAway
       | NotConnected
-      | WhilePresentOnly
+      | UnattendedRuledOut
       | SealKeyMissing
       | SecretUnreadable,
-      Pick<ChooseDetail, "whilePresent">
+      Pick<ChooseDetail, "ruledOut">
     >
   >;
 

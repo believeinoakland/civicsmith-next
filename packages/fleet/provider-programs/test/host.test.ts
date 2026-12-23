@@ -89,7 +89,7 @@ const CUT_UNSAID = [
   ...["kimi-code", "poe-code", "oz"],
 ];
 /** Programs whose stand-in counts nothing as cached apart, as they were seen to. */
-const CACHED_UNSAID = ["vibe", "hermes", "ollama", "kilo", "devin", "junie", "droid"];
+const CACHED_UNSAID = ["vibe", "hermes", "ollama", "kilo", "devin", "junie"];
 /** What an answer whole is said to have taken by a program, as its stand-in has it. */
 const saidOf = ({ program, statesUse }: ProgramFacts) => ({
   kind: "done",
@@ -273,6 +273,9 @@ test("a sign-in the provider refuses leaves nothing", async () => {
     ["copilot", null],
     ["vibe", null],
     ["qwen-code", null],
+    ["kimi-code", null],
+    ["droid", null],
+    ["poe-code", "BAD-CODE"],
     ["gemini", "BAD-CODE"],
     ["claude-code", "BAD-CODE"],
   ] as const) {
@@ -551,6 +554,8 @@ test("an answer ends at its time, at a silence, and when it is stopped, and the 
 
 test("an answer cut at a length is not whole, wherever the program says so", async () => {
   for (const { program } of programCatalog) {
+    // It was seen to go on with a cut answer by itself until it is whole.
+    if (program === "droid") continue;
     const at = await rig(program);
     try {
       const { end } = heard(await lines(await post(at, "/ask", asking(await connected(at, program), "LONG"))));

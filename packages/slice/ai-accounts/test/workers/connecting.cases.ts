@@ -20,7 +20,7 @@ import {
   switchAccount,
   wayLimits,
 } from "../../contract.ts";
-import { BUILT_IN, CLOUD, FREE, from, KEYS, NORTH, PASS, SOUTHERN, withPlan } from "./lists.ts";
+import { ALLOWED, BUILT_IN, CLOUD, FREE, from, KEYS, NORTH, PASS, SOUTHERN, withPlan } from "./lists.ts";
 import { at, DAY, HOUR, LIMITS, MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
@@ -90,7 +90,7 @@ export const Cases = casesObject({
             suggestion: true,
           },
           exploring: "no",
-          whilePresent: [],
+          unattended: { answer: "allowed", words: ALLOWED },
           openedTo: { projects: false, members: false },
           lentTo: [],
           limits: [],

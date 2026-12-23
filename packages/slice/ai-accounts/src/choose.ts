@@ -8,7 +8,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { wake } from "./access.ts";
-import { type Account, healthOf, lineOf, liveAccount, presenceWords, servedBy } from "./account.ts";
+import { type Account, healthOf, isRuledOut, lineOf, liveAccount, servedBy, unattendedOf } from "./account.ts";
 import { type AiView, Catalog, judgeShipped } from "./catalog.ts";
 import { type Days, daysFor, instantOf } from "./days.ts";
 import { estimateFor, together, typicalCost } from "./estimates.ts";
@@ -60,7 +60,7 @@ type Refusal<Code extends string = C.ChooseCode> = {
 
 type Serves = { readonly ok: true; readonly held: Account; readonly view: AiView; readonly room: C.Room };
 /** Why work goes on past an account that cannot serve it, where it does though it is the first. */
-type Passes = "limit" | "free_amount_used" | "no_credit" | "no_ai_offered" | "while_present_only";
+type Passes = "limit" | "free_amount_used" | "no_credit" | "no_ai_offered" | "unattended_ruled_out";
 type Cannot = Refusal & { readonly passes: Passes | null };
 
 type NoRoom = "limit_reached" | "free_amount_used" | "room_taken" | "money_not_measurable";
@@ -91,8 +91,8 @@ export function judge(bench: Bench, held: Account, work: Work): Serves | Cannot 
   if (held.connection !== "held" && held.connection !== "not_needed") return cannot("not_connected");
   if (!isWarningAccepted(catalog, held)) return cannot("warning_unaccepted");
   if (!pays(held, work)) return cannot("use_switched_off");
-  if (work.isUnattended && presenceWords(catalog, held).length > 0)
-    return cannot("while_present_only", keptOf(catalog, [held]), "while_present_only");
+  if (work.isUnattended && isRuledOut(catalog, held))
+    return cannot("unattended_ruled_out", keptOf(catalog, [held]), "unattended_ruled_out");
 
   const served = servedBy(catalog, held).map((view) => ({
     view,
@@ -126,12 +126,9 @@ export function isWarningAccepted(catalog: Catalog, held: Account): boolean {
   return warning === null || warning.version === held.warning?.version;
 }
 
-/** What a refusal says of the accounts not used because their providers keep them to the time their person is there. */
-export const keptOf = (
-  catalog: Catalog,
-  accounts: readonly Account[],
-): Required<Pick<C.ChooseDetail, "whilePresent">> => ({
-  whilePresent: accounts.map((held) => ({ account: held.account, words: presenceWords(catalog, held) })),
+/** What a refusal says of the accounts not used because their providers rule out unattended work on them. */
+export const keptOf = (catalog: Catalog, accounts: readonly Account[]): Required<Pick<C.ChooseDetail, "ruledOut">> => ({
+  ruledOut: accounts.map((held) => ({ account: held.account, words: unattendedOf(catalog, held).words })),
 });
 
 /** Whether an account pays for a use: for both the part and, where nobody asked at that moment, that use. */
@@ -258,15 +255,15 @@ function along(bench: Bench, work: Work): Along {
 }
 
 /** Decides who serves a step, holding nothing. A refusal, whatever it is for, says which accounts were not used because
- *  their providers keep them to the time their person is there, and in whose words. */
+ *  their providers rule out unattended work on them, and in whose words. */
 export function decide(bench: Bench, work: Work, asked: Asked): Decided | Refusal {
   const found = along(bench, work);
   const decided = decideAmong(bench, work, asked, found);
   if (decided.ok) return decided;
   const { list, passed } = found;
   const isKept = ({ account }: Account): boolean =>
-    passed.get(account) === "while_present_only" ||
-    (decided.code === "while_present_only" && decided.account === account);
+    passed.get(account) === "unattended_ruled_out" ||
+    (decided.code === "unattended_ruled_out" && decided.account === account);
   const kept = list.filter(isKept);
   return kept.length === 0 ? decided : { ...decided, ...keptOf(bench.catalog, kept) };
 }
@@ -550,8 +547,8 @@ export async function estimate(
     const bench = benchOf(state, waited.days, work);
     const decided = barred(state, ctx, work, waited) ?? decide(bench, work, asked);
     if (!decided.ok) {
-      const { code, whilePresent } = decided;
-      notServed.push({ step, code, ...(whilePresent === undefined ? {} : { whilePresent }) });
+      const { code, ruledOut } = decided;
+      notServed.push({ step, code, ...(ruledOut === undefined ? {} : { ruledOut }) });
       continue;
     }
     const one = estimateFor(state, bench.catalog, decided.view, decided.held.plan, work.part);

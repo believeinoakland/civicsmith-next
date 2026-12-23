@@ -12,7 +12,7 @@ import { keyOf, memberOf, type OwnerKey, ownerOf, sameOwner } from "./owners.ts"
 import { byName } from "./shapes.ts";
 import { type AiState, json, jsonOrNull, MACHINE, type Put, textOrNull } from "./state.ts";
 import { ACCOUNT, LISTED, LOAN, ORDER_RULE } from "./tables.ts";
-import { type KeyWay, PAID_USES } from "./words.ts";
+import { type KeyWay, NOT_READ, PAID_USES } from "./words.ts";
 
 /** What a provider was last said to be doing, and the instant from which it is tried again. */
 export type HealthHeld = {
@@ -257,7 +257,7 @@ export function putLast(state: AiState, put: Put, owner: C.AccountOwner, account
 export type Presents =
   | { readonly way: KeyWay; readonly place: C.KeyPlace }
   | { readonly way: KeyWay; readonly due: C.KeyPlace }
-  | { readonly way: "program"; readonly route: string; readonly secret: string }
+  | { readonly way: "program" | "program_key"; readonly route: string; readonly secret: string }
   | {
       readonly way: "keyholder" | "keyholder_token";
       readonly route: string;
@@ -320,11 +320,17 @@ export function putPresents(state: AiState, put: Put, account: C.AiAccountId, pr
 
 // ---- as it is answered ----
 
-/** The words of its provider's that keep an account, as it is connected, to the time its person is there. */
-export const presenceWords = (catalog: Catalog, { plan, way }: Account): readonly C.PresenceWords[] =>
-  (catalog.plan(plan)?.whilePresent ?? [])
-    .filter(({ ways }) => ways.includes(way))
-    .map(({ ways: _, ...words }) => words);
+/** What an account's plan says of unattended work, as the account is connected. Of a plan or a way that no list held
+ *  names any more, nothing was read. */
+// canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
+export function unattendedOf(catalog: Catalog, { plan, way }: Account): C.Unattended {
+  const said = catalog.plan(plan)?.unattended.find(({ ways }) => ways.includes(way));
+  if (said === undefined) return NOT_READ;
+  const { ways: _, ...unattended } = said;
+  return unattended;
+}
+export const isRuledOut = (catalog: Catalog, held: Account): boolean =>
+  unattendedOf(catalog, held).answer === "ruled_out";
 
 /** The AIs an account serves, in its order: the order set, or every one its plan reaches, those listed since among
  *  them. */
@@ -367,7 +373,7 @@ export const wholeOf = (
   connected: held.connected,
   uses: held.uses,
   exploring: held.exploring,
-  whilePresent: presenceWords(catalog, held),
+  unattended: unattendedOf(catalog, held),
   openedTo: {
     projects: openFor(state, held, "projects") !== null,
     members: openFor(state, held, "members") !== null,

@@ -14,13 +14,16 @@ import { freePort } from "../chat.mts";
 
 const SIGN_IN_MS = 60_000;
 
-/** The rows of its answering profile that would offer the model a tool, or wait for a person. */
+/** The rows of its answering profile that would offer the model a tool, wait for a person, or ask a model for more than
+ *  the answer. */
 const OFF = [
   "tool-bash",
   "tool-jobs",
   "tool-fs",
   "tool-fs-search",
   "tool-skill",
+  "tool-workflow",
+  "workflow-ptc",
   "tool-agent-team",
   "tool-subagent-control",
   "tool-subagent",
@@ -33,6 +36,7 @@ const OFF = [
   "mcp-resources",
   "plan-mode",
   "user-questions",
+  "session-title-llm",
 ];
 /** Rows of the same that keep and use the sign-in; without them it knows only a key of its environment. */
 const ON = ["credentials", "authorization", "deepseek-account"];

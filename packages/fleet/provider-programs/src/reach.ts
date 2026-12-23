@@ -128,8 +128,9 @@ export const programReach: Readonly<Record<string, readonly ProgramReach[]>> = O
     { host: "token-plan-ams.xiaomimimo.com" },
     { host: "token-plan-sgp.xiaomimimo.com" },
   ],
-  // The hosts its network page names as needed for a run.
+  // The hosts its network page names as needed for a run, and the host of its sign-in, which serves others' too.
   droid: [
+    { host: "api.workos.com", paths: ["/user_management/authorize/device", "/user_management/authenticate"] },
     { host: "api.factory.ai" },
     { host: "api.eu.factory.ai" },
     { host: "prem.factory.ai" },

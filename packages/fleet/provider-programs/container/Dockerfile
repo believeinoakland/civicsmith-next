@@ -21,11 +21,12 @@ RUN mkdir /carried && cp --parents -L /usr/bin/curl $(ldd /usr/bin/curl | grep -
 FROM ${NODE} AS host
 COPY --from=curl /carried/usr /usr
 # The user programs run as, who owns nothing else here; and a command that takes a page to open and opens none, since
-# some programs fail without one.
+# some programs fail without one. It writes the page's address in the program's working folder, for one that states it
+# nowhere else.
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin program \
  && install -d -m 0711 /home/program \
  && install -d /opt/program/bin \
- && printf '#!/bin/sh\nexit 0\n' > /usr/local/bin/xdg-open && chmod 0755 /usr/local/bin/xdg-open
+ && printf '#!/bin/sh\nprintf "%%s\\n" "$1" > "$HOME/work/opened"\nexit 0\n' > /usr/local/bin/xdg-open && chmod 0755 /usr/local/bin/xdg-open
 WORKDIR /app
 COPY src/programs.ts src/wire.ts src/
 COPY container/*.mts container/

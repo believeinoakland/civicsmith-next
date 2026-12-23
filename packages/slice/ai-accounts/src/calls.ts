@@ -6,7 +6,7 @@ import { compareInstants, type Outcome, parseInstant } from "@civicsmith/kernel-
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Account, type HealthHeld, heldAccount, presenceWords } from "./account.ts";
+import { type Account, type HealthHeld, heldAccount, isRuledOut } from "./account.ts";
 import { Catalog } from "./catalog.ts";
 import { isAttended, keptOf } from "./choose.ts";
 import { instantOf } from "./days.ts";
@@ -77,13 +77,13 @@ type CredentialCode =
   | "keep_away_unreadable"
   | C.ProjectKeptAway
   | C.NotConnected
-  | C.WhilePresentOnly
+  | C.UnattendedRuledOut
   | "seal_key_missing"
   | "secret_unreadable";
 
 /** Who presents a hold: whom they act for, and whether a person is there behind the call. */
 type Presenting = { readonly by: Actor | "scheduler" | null; readonly isAttended: boolean };
-type Refused = Pick<C.ChooseDetail, "whilePresent">;
+type Refused = Pick<C.ChooseDetail, "ruledOut">;
 
 /** Judges again what may have changed since a hold was given. */
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
@@ -112,7 +112,7 @@ function stillServes(
     if (held.project !== null && kept.projects.includes(held.project)) return refuse("project_kept_away");
     if (held.isUnattended || !isAttended) {
       const catalog = new Catalog(state);
-      if (presenceWords(catalog, account).length > 0) return refuse("while_present_only", keptOf(catalog, [account]));
+      if (isRuledOut(catalog, account)) return refuse("unattended_ruled_out", keptOf(catalog, [account]));
     }
   }
   return account.connection === "held" || account.connection === "not_needed"

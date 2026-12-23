@@ -1,5 +1,5 @@
 // Connecting an account: by a key entered in a form or in the gateway's dashboard, a federated account, a sign-in in
-// the provider's own program or with the keyholder, a reference, or nothing; connecting it again; and removing it. No
+// the provider's own program, or a key given to it, or a sign-in with the keyholder, a reference, or nothing; connecting it again; and removing it. No
 // key and no provider's token comes here. What an act makes outside the tables is recorded before it is made, or sealed
 // as soon as it is, so an act cut short leaves nothing that the upkeep does not find.
 import type { ConnectionName, Held, KeyholderLimit, ProviderId, Receipt } from "@civicsmith/fleet-keyholder";
@@ -116,7 +116,7 @@ function overtaken(state: AiState, presents: Presents, by: C.AiAccountId | null)
 // ---- connecting ----
 
 // canon:7gsw18 — Connect an AI
-// canon:n9zdvd — Each provider's binding terms are shown at connection as optional reading, and restrict nothing
+// canon:n9zdvd — Each provider's binding terms are shown at connection as optional reading, and restrict only what they unambiguously rule out
 export async function connectAccount(
   state: AiState,
   ctx: CallContext,
@@ -284,11 +284,17 @@ type Opened = {
   readonly over: number;
 };
 
-const ENDS = { "code-shown": "code_shown", "code-pasted": "code_pasted", "page-only": "page_only" } as const;
+const ENDS = {
+  "code-shown": "code_shown",
+  "code-pasted": "code_pasted",
+  "address-pasted": "address_pasted",
+  "page-only": "page_only",
+} as const;
 
 const programFacts = (program: string) => programCatalog.find((one) => one.program === program) ?? null;
 
-/** Begins a sign-in in the provider's own program, run for whoever the account is for, and seals what opens it. */
+/** Begins a sign-in in the provider's own program, run for whoever the account is for, or the giving of a key to it, and
+ *  seals what opens it. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 async function openInProgram(
   state: AiState,
@@ -296,12 +302,13 @@ async function openInProgram(
   owner: C.AccountOwner,
   plan: C.AiPlanId,
   program: ProgramId,
+  way: C.SignInWay,
 ): Promise<Outcome<Opened, BeginCode>> {
-  const facts = programFacts(program);
-  if (facts === null) return refuse("route_not_installed");
+  const ends = programFacts(program)?.signInEnds;
+  if (ends === undefined) return refuse("route_not_installed");
   const programs = programsOf(state);
   const member = keyOf(owner);
-  const opened = await programs.openSignIn({ program, member });
+  const opened = await (way === "program_key" ? programs.openKey : programs.openSignIn)({ program, member });
   if (!opened.ok)
     switch (opened.code) {
       case "worker-unreachable":
@@ -313,7 +320,7 @@ async function openInProgram(
       default:
         return refuse("route_not_installed");
     }
-  const { signIn, holder, page, codeToType, give } = opened;
+  const { signIn, holder } = opened;
   const ref = { signIn, member, holder };
   const sealed = await sealSignIn(state, ctx, { owner, plan, ref });
   if (!sealed.ok) {
@@ -321,7 +328,14 @@ async function openInProgram(
     return sealed;
   }
   const over = Date.parse(opened.lapses);
-  const shown = { ends: ENDS[facts.signInEnds], page, codeToType, give, lapses: instantOf(over) };
+  const { page, codeToType } = "page" in opened ? opened : { page: null, codeToType: null };
+  const shown = {
+    ends: way === "program_key" || ends === null ? ("token_entered" as const) : ENDS[ends],
+    page,
+    codeToType,
+    give: opened.give,
+    lapses: instantOf(over),
+  };
   return accept({ shown, secret: sealed.value, inProgram: signIn, connection: null, over });
 }
 
@@ -427,7 +441,7 @@ export async function beginSignIn(
   if (!confirmed.ok) return confirmed;
   const opened =
     by.by === "program"
-      ? await openInProgram(state, ctx, owner, planId, by.program)
+      ? await openInProgram(state, ctx, owner, planId, by.program, args.way)
       : await openWithKeyholder(state, ctx, by.provider, args.way, held);
   if (!opened.ok) return opened;
   const { shown, secret, inProgram, connection, over } = opened.value;
@@ -473,7 +487,10 @@ async function finishInProgram(state: AiState, ctx: CallContext, row: Row): Prom
   }
   const ended = await programsOf(state).finishSignIn(opened.value);
   if (ended.ok || ended.code === "sign-in-finished")
-    return accept({ presents: { way: "program", route: String(row.route), secret }, before: null });
+    return accept({
+      presents: { way: row.way as "program" | "program_key", route: String(row.route), secret },
+      before: null,
+    });
   const over = (refused: FinishCode): Outcome<Finished, FinishCode> => {
     state.write(ctx.caller, (put) => put(sql`DELETE FROM ${SIGN_IN} WHERE sign_in = ${row.sign_in ?? null}`));
     return refuse(refused);

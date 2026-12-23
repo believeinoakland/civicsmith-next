@@ -37,7 +37,6 @@ function standInMachine() {
       copilot: "image-of-copilot",
       mmx: "image-of-mmx",
       amp: "image-of-amp",
-      droid: "image-of-droid",
       "claude-code": "image-of-claude",
       ollama: "image-of-ollama",
     } as Record<string, string>,
@@ -376,7 +375,7 @@ export const Cases = casesObject({
   "a program is asked for no sign-in it has not, and given no key it takes none of": async (state) => {
     const { box, keyholder, hold } = set(state);
     const no = { ok: false, code: "way-not-offered" };
-    assert.deepEqual(await hold.open(SIGN_IN, "droid", MEMBER), no);
+    assert.deepEqual(await hold.open(SIGN_IN, "junie", MEMBER), no);
     assert.deepEqual(await hold.openKey(SIGN_IN, "copilot", MEMBER), no);
     assert.deepEqual(await hold.openKey(SIGN_IN, "nobody's", MEMBER), { ok: false, code: "program-unknown" });
     assert.deepEqual([box.starts, keyholder.begun], [[], []]);

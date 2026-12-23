@@ -91,7 +91,7 @@ const signInFor = either<C.SignInFor>(
   record<Extract<C.SignInFor, { readonly account: C.AiAccountId }>>({ account }),
 );
 
-const signInWay = oneOf<C.SignInWay>(["program", "keyholder", "keyholder_token"]);
+const signInWay = oneOf<C.SignInWay>(["program", "program_key", "keyholder", "keyholder_token"]);
 const brought = either<C.SignInBrought>(
   record<Extract<C.SignInBrought, { readonly signIn: C.SignInId }>>({
     signIn: account as unknown as Read<C.SignInId>,

@@ -27,7 +27,7 @@ const lentOf = (row: Row): Lent => ({
 /** Whether an account on a plan of a kind, connected in a way, may be lent at all. */
 // canon:g9d4dd — A member's own subscription serves only that member
 const isApi = (kind: C.ListedPlan["kind"] | undefined, way: C.ConnectWay): boolean =>
-  kind === "pay_per_use" && way !== "program";
+  kind === "pay_per_use" && way !== "program" && way !== "program_key";
 
 /** Whether a member may lend here at all now: they are active and have joined the project. */
 const isThere = (state: AiState, member: Actor, project: ProjectId): boolean =>

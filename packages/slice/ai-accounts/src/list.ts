@@ -157,7 +157,7 @@ const standingAt = (spot: Spot): C.ListedStanding => {
   };
 };
 
-// canon:n9zdvd — Each provider's binding terms are shown at connection as optional reading, and restrict nothing
+// canon:n9zdvd — Each provider's binding terms are shown at connection as optional reading, and restrict only what they unambiguously rule out
 const termAt = (spot: Spot): C.PlanTerm => ({
   document: textAt(field(spot, "document")),
   quote: textAt(field(spot, "quote")),
@@ -185,44 +185,75 @@ const signInAt = (spot: Spot): C.PlanSignIn =>
         ),
       };
 
-/** Whether a plan's sign-in is the one its ways need: a program for `program`, a provider whose token comes so to the
+/** Whether a plan's sign-in is the one its ways need: a program that has a sign-in for `program`, one that takes a key
+ *  for `program_key`, a provider whose token comes so to the
  *  keyholder for each of the keyholder's ways, and none where no way is a sign-in. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 function isSignInFor(ways: readonly C.ConnectWay[], signIn: C.PlanSignIn | null): boolean {
-  const [byProgram, bySignIn, byToken] = (["program", "keyholder", "keyholder_token"] as const).map((way) =>
-    ways.includes(way),
-  );
-  if (signIn === null) return !byProgram && !bySignIn && !byToken;
-  if (signIn.by === "program") return byProgram === true && !bySignIn && !byToken;
+  const [byProgram, byProgramKey, bySignIn, byToken] = (
+    ["program", "program_key", "keyholder", "keyholder_token"] as const
+  ).map((way) => ways.includes(way));
+  const inProgram = byProgram === true || byProgramKey === true;
+  const withKeyholder = bySignIn === true || byToken === true;
+  if (signIn === null) return !inProgram && !withKeyholder;
+  if (signIn.by === "program") {
+    const facts = programCatalog.find((row) => row.program === signIn.program);
+    return (
+      inProgram &&
+      !withKeyholder &&
+      (!byProgram || (facts?.signInEnds ?? null) !== null) &&
+      (!byProgramKey || facts?.takesKey === true)
+    );
+  }
   const takes = keyholderRows.find((row) => row.id === signIn.provider)?.ways ?? [];
   return (
-    !byProgram &&
-    (bySignIn || byToken) === true &&
-    (!bySignIn || takes.includes("sign-in")) &&
-    (!byToken || takes.includes("entered"))
+    !inProgram && withKeyholder && (!bySignIn || takes.includes("sign-in")) && (!byToken || takes.includes("entered"))
   );
 }
 
 const DOORS = keyDoors.map(({ id }) => id);
 
-/** The words that keep a plan, connected in some of its ways, to the time its person is there. */
-const whilePresentAt =
-  (ways: readonly C.ConnectWay[]) =>
-  (spot: Spot): C.WhilePresent => {
-    const barred = itemsAt(field(spot, "ways")).map((way) => wordAt(way, WAYS));
-    if (barred.length === 0 || barred.some((way) => !ways.includes(way))) throw new Fault(field(spot, "ways").at);
-    return {
-      ways: barred,
-      text: textAt(field(spot, "text")),
-      page: pageAt(field(spot, "page")),
-      read: dayAt(field(spot, "read")),
-    };
-  };
+/** Which words an answer rests on: some of the provider's, pages that have none, or nothing read. */
+const RESTS_ON = { allowed: "words", ruled_out: "words", two_meanings: "words", silent: "pages", not_read: "nothing" };
+
+/** What a plan says of unattended work for some of its ways. */
+// canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
+const unattendedBy = (spot: Spot): C.UnattendedBy => {
+  const ways = itemsAt(field(spot, "ways")).map((way) => wordAt(way, WAYS));
+  const answer = wordAt(field(spot, "answer"), ["allowed", "ruled_out", "not_clear"]);
+  const because =
+    answer === "not_clear" ? wordAt(field(spot, "because"), ["two_meanings", "silent", "not_read"]) : null;
+  const read = field(spot, "words");
+  const words = itemsAt(read).map((one) => ({
+    text: nullOr(field(one, "text"), textAt),
+    page: pageAt(field(one, "page")),
+    read: dayAt(field(one, "read")),
+  }));
+  const rest = RESTS_ON[because ?? (answer as "allowed" | "ruled_out")];
+  const isSo =
+    rest === "nothing"
+      ? words.length === 0
+      : words.length > 0 && words.every(({ text }) => (text === null) === (rest === "pages"));
+  if (!isSo) throw new Fault(read.at);
+  return because === null
+    ? { ways, answer: answer as "allowed" | "ruled_out", words }
+    : { ways, answer: "not_clear", because, words };
+};
+
+/** What a plan says of unattended work, for each of its ways once. */
+// canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
+function unattendedAt(spot: Spot, ways: readonly C.ConnectWay[]): readonly C.UnattendedBy[] {
+  const said = itemsAt(spot).map(unattendedBy);
+  const named = said.flatMap((one) => one.ways);
+  const isOnceEach = named.length === ways.length && ways.every((way) => named.includes(way));
+  if (!isOnceEach || said.some((one) => one.ways.length === 0)) throw new Fault(spot.at);
+  return said;
+}
 
 function planAt(spot: Spot): C.ListedPlan {
   const ways = itemsAt(field(spot, "ways")).map((way) => wordAt(way, WAYS));
   const signIn = nullOr(field(spot, "signIn"), signInAt);
-  if (ways.length === 0) throw new Fault(field(spot, "ways").at);
+  if (ways.length === 0 || new Set(ways).size !== ways.length) throw new Fault(field(spot, "ways").at);
   if (!isSignInFor(ways, signIn)) throw new Fault(field(spot, "signIn").at);
   const kind = wordAt(field(spot, "kind"), ["pay_per_use", "subscription", "built_in"]);
   const money = wordAt(field(spot, "money"), ["reported", "priced", "none"]);
@@ -233,7 +264,6 @@ function planAt(spot: Spot): C.ListedPlan {
   if ((kind === "built_in") !== (freeEachDay?.known === true)) throw new Fault(field(spot, "freeEachDay").at);
   const door = fieldIfAny(spot, "keyDoor");
   if (door !== undefined && !ways.some(isAtGateway)) throw new Fault(door.at);
-  const presence = fieldIfAny(spot, "whilePresent");
   return {
     plan: idAt(field(spot, "plan")),
     provider: idAt(field(spot, "provider")),
@@ -253,7 +283,7 @@ function planAt(spot: Spot): C.ListedPlan {
     })),
     terms: itemsAt(field(spot, "terms")).map(termAt),
     ...(door === undefined ? {} : { keyDoor: wordAt<KeyDoorId>(door, DOORS) }),
-    ...(presence === undefined ? {} : { whilePresent: itemsAt(presence).map(whilePresentAt(ways)) }),
+    unattended: unattendedAt(field(spot, "unattended"), ways),
     standing: standingAt(field(spot, "standing")),
   };
 }
