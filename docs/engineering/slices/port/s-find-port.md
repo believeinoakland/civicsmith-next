@@ -22,7 +22,7 @@
 
 ## Tests
 
-**65 here:** 62 cases in workerd, 2 on what is declared, 1 on the shapes a model is told. Added elsewhere: 1 case in provenance, and assertions in entities, acquisition, content and `found/query`. All pass, as do those of the eight other packages whose code or tests changed; the eight packages that name find type-check; `biome check` is clean.
+**85 here** after the fixes below (65 before): 82 cases in workerd, 2 on what is declared, 1 on the shapes a model is told. Added elsewhere: 1 case in provenance, and assertions in entities, acquisition, content and `found/query`. All pass, as do those of the eight other packages whose code or tests changed; the eight packages that name find type-check; `biome check` is clean.
 
 *Old tests:* the 45 files of `retrieval` and `retrieval-browse`, triaged by file name, and 22 of them by test title; none read line by line and none copied, since they call the old wire. Dropped: refusal numbers and sentences, the projection plan, the two facet forms, relays, saved forms, decorations, listeners in module order, the frontier (`slice/looks`), the grammar (`found/query`). What stands is proved anew.
 
@@ -36,7 +36,7 @@ All ten. Met in code: `nf2f0jvty` (`CallContext.away`: such a call holds no sele
 
 1. **Relevance is worked out in the program over the things one look goes through** (BM25), since the engine's own ranks over hidden rows. *Against:* in a lane of more than 2,000 matches the order holds within each look, the newest first.
 2. **A look goes through 2,000 things or 12 million characters; a page makes 3, a count 10, a selection of everything 40.** *Against:* a rare condition over a large record gives short or empty pages with a next one.
-3. **The index keeps each word in letters, digits and underscores,** so that it divides text just as `wordsMatch` does, in any script. *Against:* text in other scripts takes about five times the room there.
+3. **The index keeps each word as `wordsMatch` folds it, one space between them,** so that it divides text just as that does, in any script (V1). *Against:* Korean takes up to three times the room there.
 4. **Words that stand only before a seam, or in a sheet's first row, find no later unit by themselves;** a phrase across the seam is found. *Against:* a phrase of the header and a cell is found at the block alone.
 5. **What is asked of documents by one owner is met by one record of its:** `tolls.amount:<500 tolls.kind:waiver` is one toll. *Against:* two separate facts of one document are not joined.
 6. **Inside a focus, the document that brings a thing in is the one the rest is asked of.** An item named for itself is asked of any it rests on.
@@ -60,3 +60,48 @@ None for Bob. Technical, followed as recommended: `rebuild` runs after its sourc
 - **`slice/bias`, `operations`, `publication`, `guides`:** say which of their bundles have text a search may find. Until then `checkIndex` names them.
 - **`slice/standing`:** `stillSeen` takes its `Held` things.
 - **The edge:** words for the codes, among them `index_being_made`.
+
+## Fixes
+
+From the blind verification (`s-find-verify.md`), 23 December 2026. **24 fixed, V15 in part; none rejected whole.** Each defect and gap in the code has a case made from its probe or its account, but for V15's bound, which would take more text than a case can hold; the cases were not run against the code as it was. New cases: `changing.cases.ts` (the record changes between pages), `bounds.cases.ts` (large things), and more in `lanes`, `scope`, `sight`, `passages`, `finding` and `upkeep`.
+
+| Finding | | How |
+|---|---|---|
+| V1 | fixed | Words are kept as they are folded, no longer five characters a letter. An item still too large for a row keeps no words and is judged from the record |
+| V2, V3 | fixed | A page goes on after the last row's own place in the order; by relevance, and wherever a look is made again, it leaves out what was given, known by a digest of each id |
+| V4 | fixed | The position names the documents looked in, not how many. One that joins the scope is looked in |
+| V5 | fixed | A document read again is gone through again from its start; one put out of use between pages is named in `notRead` |
+| V6 | fixed | An earlier part is judged over the documents looked in and narrowed to. The team's lane had the reverse fault, a note given twice, fixed alike |
+| V7 | fixed | An earlier batch gave a record only by a document that the search is narrowed to |
+| V8 | fixed | In the tally an owner that cannot answer leaves its condition undetermined, so its documents are in scope |
+| V9 | fixed | A letter is judged here and not asked of content, so an undetermined cap is given marked, in this lane and of documents |
+| V10 | fixed | Two contrary parts find nothing, whichever stands first |
+| V11 | fixed | The check knows every dimension's types |
+| V12 | fixed | The check compares both word tables, a unit's marks and the order columns |
+| V13 | fixed | Things are ordered by the first 1,000 characters of a name, and a position may be longer |
+| V14 | fixed | An owner is asked for ten pages of 200 records at a look, taken up by the next, and for no more of a document once one record meets the condition |
+| V15 | in part | Tables are read ahead one at a time within the page's bound, only where a document has any, and a resumed page replays nothing. Rejected for the registry's names: they are read for each page, since nothing read from storage may outlive a request (`kr2j97`) and `substrate/entities` finds none by words |
+| V16 | fixed | A batch of 256 units is a step, and its place is kept in its own transaction |
+| V17 | fixed | Past a million characters of ids, only those are bound that the call would find in the index; past that again, nothing is read from the index and `unread` says so. How many changes are read has no bound, because one would let hidden changes show, against `search`'s promise; the consumer ends the backlog |
+| V18 | fixed | What changed last is read first, by instant, wherever it was |
+| V19 | fixed | Parts joined by "any" are never too many; only parts that multiply are |
+| V20 | fixed | By the words of `Query`: one owner's conditions are met by one record of its on the document |
+| V21 | fixed | A dimension's lane is put in order by `type`, one type after another |
+| V22 | fixed | By the words of `findStanding`: a match's row is always `null` there, since cells are read by an op, which a member who is away does not reach |
+| V23 | fixed | Cases for all it names but `nothingReads`, which cannot arise once find and content have started |
+| V24 | fixed | That count goes through the gate, and a case watches every statement run for each read |
+| V25 | fixed | Comments wrapped, the false one replaced, both unused exports gone |
+
+**Contract changes, words alone:** `Query` (V20), `findStanding` (V22), `FoundInThis` (V4, V5), `OrderTold` (V21), `FoundAs` (a column's header, at most 300 characters, since a position holds it). The rest is wrapping. No other package's contract uses the five.
+
+**Tradeoffs made here**
+
+1. A page of a search with an owner's condition may come back short or empty with a next one, where many records rest on few documents.
+2. A thing not given yet that changes between two pages moves to the front of an order by change, and is found only from the start again.
+3. Where an owner's records leave more than 100 pages of 200 undetermined, the documents left are given marked, and the lane says it was cut.
+4. A position grows by 7 characters for each hit of a look by relevance (at most 2,000) and for each document that "find in this" looked in.
+5. Where a wider reading joins an owner's conditions, a record is checked against the earlier parts by asking the owner again, for as many records as rest on the same documents.
+
+**Owed by others:** `slice/content`: `contentWhere` refuses its own position once the document it ended in is closed to the caller, so the next page of the content lane says `unreadable`, `position_malformed`. `substrate/entities`: names found by their words, which would spare find the whole registry.
+
+**Questions:** none for Bob.

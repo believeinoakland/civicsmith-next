@@ -9,6 +9,7 @@ import type { Asking } from "./asking.ts";
 import type { Call } from "./call.ts";
 import { lookInContent } from "./content-lane.ts";
 import { documentColumn, lookInDocuments } from "./documents-lane.ts";
+import { Given } from "./given.ts";
 import { keyOf, passageKey } from "./keys.ts";
 import { distinct, type Found, type LaneAsk, LaneWalk, type LookIn, type Place, START } from "./looking.ts";
 import { lookInPassages, type UnitHeld } from "./passages-lane.ts";
@@ -22,9 +23,9 @@ import { excerptOf, termsOf } from "./tokens.ts";
 import { LaneUnreadable } from "./unreadable.ts";
 import { COUNT_LOOKS, DOCUMENTS_AT_ONCE, idOf, inGroups, PAGE_LOOKS } from "./values.ts";
 
-/** A place in a lane's order: the look it is in, the last thing given there and how many were given of it before. */
-export type LanePlace = { readonly look: Place; readonly after: string | null; readonly n: number };
-const FIRST: LanePlace = { look: START, after: null, n: 0 };
+/** A place in a lane's order: the look it is in, and what was given of that look on earlier pages. */
+export type LanePlace = { readonly look: Place; readonly given: string };
+const FIRST: LanePlace = { look: START, given: "" };
 
 /** One lane made ready to be looked in, or why it is not looked in. */
 export type Ready = { readonly lane: Lane } & (
@@ -180,7 +181,7 @@ function orderFor(call: Call, lane: Lane, { sort, ways }: Pick<Asking, "sort"> &
         ? documentColumn(field) !== null
         : lane === "team"
           ? teamColumn(field) !== null
-          : field.startsWith(`${lane}.`);
+          : field === "type" || field.startsWith(`${lane}.`);
     if (isHeld && isColumn) return { by: "field", field, descending };
   }
   const isText = lane === "documents" || lane === "passages" || lane === "team";
@@ -260,7 +261,10 @@ function lookingAt<T>(call: Call, ask: LaneAsk, kind: Kind<T>): Looking {
 }
 
 /** One page: looks one after another, each taken up where the last ended, until the page is full, nothing is left, or
- *  as many looks were made as one page may. */
+ *  as many looks were made as one page may.
+ *
+ *  A look in the order of the rows it reads is taken up after the last thing given, wherever that is now. Any other is
+ *  made again, and what it gave is known by what it is: the order may have changed since, and so may what there is. */
 // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
 function pageThrough<T>(
   walk: LaneWalk<T>,
@@ -272,24 +276,24 @@ function pageThrough<T>(
   const lost: Cut[] = [];
   let place = from;
   for (let n = 1; ; n++) {
-    const look = walk.look(place.look, place.n + limit - page.length);
+    const given = new Given(place.given);
+    const room = limit - page.length;
+    const look = walk.look(place.look, given.size + room);
     if (look.lost) lost.push({ by: "own_bound" });
-    const known = place.after === null ? -1 : look.found.findIndex(({ id }) => id === place.after);
-    // What was given last may be gone since: as many are passed over as were given.
-    const begin = known >= 0 ? known + 1 : place.n;
-    const taken = look.found.slice(begin, begin + limit - page.length);
+    const rest = look.found.filter(({ id }) => !given.has(id));
+    const taken = rest.slice(0, room);
     page.push(...taken);
-    const given = begin + taken.length;
-    if (given < look.found.length) {
-      const last = look.found[given - 1]?.id ?? null;
+    if (taken.length < rest.length) {
+      const at = taken.at(-1)?.at;
+      for (const { id } of at === undefined ? taken : []) given.add(id);
       return {
         found: page,
         cuts: distinct([...lost, ...look.cuts]),
-        next: { look: place.look, after: last, n: given },
+        next: at === undefined ? { ...place, given: given.kept() } : { look: { ...place.look, at }, given: "" },
       };
     }
     if (look.next === null) return { found: page, cuts: distinct(lost), next: null };
-    place = { look: look.next, after: null, n: 0 };
+    place = { look: look.next, given: "" };
     if (page.length < limit && n < looks) continue;
     const cuts = look.cuts.length > 0 || page.length === limit ? look.cuts : [{ by: "own_bound" } as const];
     return { found: page, cuts: distinct([...lost, ...cuts]), next: place };

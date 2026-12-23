@@ -16,14 +16,7 @@ import {
   type TeamText,
 } from "../../contract.ts";
 import { everyPage, idsOf, searched, sorted } from "./asks.ts";
-import { DUES, everyRow, type Options, pkg, TIPS, value, type World, world } from "./support.ts";
-
-const TABLE = (w: World, name: string): string =>
-  w.state.storage.sql
-    .exec("SELECT name FROM sqlite_master WHERE type = 'table'")
-    .toArray()
-    .map((row) => String(row.name))
-    .find((held) => held.includes("slice_find") && held.endsWith(`__${name}`)) ?? assert.fail(`no table ${name}`);
+import { DUES, everyRow, type Options, pkg, TIPS, tableOf, value, type World, world } from "./support.ts";
 
 /** Every fault the check finds, page after page, with how many documents and items were checked. */
 async function faultsOf(w: World, limit = 50): Promise<{ faults: [string, IndexFault][]; checked: number }> {
@@ -64,9 +57,9 @@ export const Cases = casesObject({
     for (const limit of [1, 50]) assert.deepEqual((await faultsOf(w, limit)).faults, [[loose, "type_undeclared"]]);
     assert.equal(quiet.startsWith("NOTE-"), true);
     const { sql } = w.state.storage;
-    sql.exec(`UPDATE "${TABLE(w, "unit_words")}" SET words = 'altered'`);
-    sql.exec(`UPDATE "${TABLE(w, "item")}" SET title = 'Altered' WHERE item = '${note}'`);
-    sql.exec(`UPDATE "${TABLE(w, "item")}" SET item = 'JOT-2026-aaaaaaaaaaaaaaaa' WHERE item = '${jot}'`);
+    sql.exec(`UPDATE "${tableOf(w, "unit_words")}" SET words = 'altered'`);
+    sql.exec(`UPDATE "${tableOf(w, "item")}" SET title = 'Altered' WHERE item = '${note}'`);
+    sql.exec(`UPDATE "${tableOf(w, "item")}" SET item = 'JOT-2026-aaaaaaaaaaaaaaaa' WHERE item = '${jot}'`);
     const expected = [
       ["JOT-2026-aaaaaaaaaaaaaaaa", "orphan"],
       [jot, "missing"],
@@ -106,7 +99,7 @@ export const Cases = casesObject({
     await w.settle();
     const { sql } = w.state.storage;
     for (const name of ["document", "document_words", "unit", "unit_words", "item", "item_words", "place"])
-      sql.exec(`DELETE FROM "${TABLE(w, name)}"`);
+      sql.exec(`DELETE FROM "${tableOf(w, name)}"`);
     const during = await searched(w, "mole OR crumbled");
     assert.deepEqual([idsOf(during, "documents"), idsOf(during, "team")], [[document], [note]]);
     await w.settle();
@@ -114,8 +107,8 @@ export const Cases = casesObject({
     assert.deepEqual([...idsOf(after, "passages")].sort(), sorted(document, held));
     assert.deepEqual((await faultsOf(w)).faults, []);
     // One lost while the document's row stands is said to be on its way, and is made again.
-    sql.exec(`DELETE FROM "${TABLE(w, "unit")}"`);
-    sql.exec(`DELETE FROM "${TABLE(w, "unit_words")}"`);
+    sql.exec(`DELETE FROM "${tableOf(w, "unit")}"`);
+    sql.exec(`DELETE FROM "${tableOf(w, "unit_words")}"`);
     const short = await searched(w, "drifted");
     assert.deepEqual(short.tally?.none, [{ why: "index_being_made", documents: 2 }]);
     await w.done("operator", remakeIndex, {});
@@ -153,7 +146,7 @@ export const Cases = casesObject({
         "unit_words",
       ]);
       const { sql } = w.state.storage;
-      for (const name of [...rebuild.tables, "place", "secret"]) sql.exec(`DELETE FROM "${TABLE(w, name)}"`);
+      for (const name of [...rebuild.tables, "place", "secret"]) sql.exec(`DELETE FROM "${tableOf(w, name)}"`);
       for (const _ of [1, 2]) {
         let after: string | null = null;
         do after = rebuild.rebuild(after);
@@ -232,5 +225,52 @@ export const Cases = casesObject({
     assert.equal(refusal(text("memo", [field("has")])), "registered");
     await searched(w, "x");
     assert.throws(() => registerTeamText(w.finding, text("late")), /at startup/);
+  },
+
+  // canon:88715r — The index is maintained in the same write that changes what it indexes
+  "the operator's check finds words a search would not find by, and marks other than the text was given with": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.read("The jetty rotted.\n", { name: "jetty.txt" });
+    const note = await w.note({ title: "Jetty" });
+    await w.settle();
+    const { sql } = w.state.storage;
+    const remade = async () => {
+      await w.done("operator", remakeIndex, {});
+      await w.settle();
+      assert.deepEqual((await faultsOf(w)).faults, []);
+    };
+    for (const [change, id] of [
+      [`DELETE FROM "${tableOf(w, "item_words")}"`, note],
+      [`DELETE FROM "${tableOf(w, "document_words")}"`, document],
+      [`UPDATE "${tableOf(w, "unit")}" SET kind = 'footnote'`, document],
+      [`UPDATE "${tableOf(w, "unit")}" SET hidden = 1`, document],
+      [`UPDATE "${tableOf(w, "unit")}" SET envelope = 1`, document],
+      [`UPDATE "${tableOf(w, "unit")}" SET machine = 1`, document],
+      [`UPDATE "${tableOf(w, "item")}" SET title_order = 'other'`, note],
+    ] as const) {
+      sql.exec(change);
+      assert.deepEqual((await faultsOf(w)).faults, [[id, "differs"]], change);
+      await remade();
+    }
+  },
+
+  // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+  "a type of a dimension that answers no search is declared all the same": async (state, env) => {
+    const w = await world(state, env, {
+      before: (dimensions) =>
+        value(
+          registerDimension(value(bindDimensionPackage(dimensions, { name: pkg("substrate-mute") } as never)), {
+            recordTypes: ["loose_note" as ObjectTypeName],
+            relationshipKinds: [],
+            neighbours: null,
+          }),
+        ),
+    });
+    await w.note({ title: "Loose", type: "loose_note" });
+    await w.settle();
+    assert.deepEqual((await faultsOf(w)).faults, []);
   },
 });

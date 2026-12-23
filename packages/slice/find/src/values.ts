@@ -1,5 +1,6 @@
 // The figures find works by, and values as they enter and as rows hold them.
 import { type Id, type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
+import { utf8 } from "./platform.ts";
 
 export const DOCUMENTS_NAMED_MAX = 200;
 export const HITS_MAX = 200;
@@ -17,8 +18,8 @@ export const SELECTIONS_MAX = 32;
 
 /** The most documents another package answers for at once. */
 export const DOCUMENTS_AT_ONCE = 200;
-/** The most parts of a query that one statement of the index carries, and the most ways of meeting it that a lane may
- *  be asked for. */
+/** The most parts of a query that one statement of the index carries, and the most ways that parts which can each be
+ *  met in several may come to together. */
 // canon:3qjs2b — A query needing more arms than one statement allows is refused, with the reason
 export const PARTS_MAX = 200;
 export const WAYS_MAX = 64;
@@ -31,8 +32,19 @@ export const LOOK_CHARS = 12_000_000;
 export const PAGE_LOOKS = 3;
 export const COUNT_LOOKS = 10;
 export const SELECTION_LOOKS = 40;
+/** How many pages of an owner's records are read to say which documents a look is narrowed to, and how many to say
+ *  which of the documents gone through a record rests on that meets what is asked. */
+export const NARROWING_PAGES = 10;
+export const JUDGING_PAGES = 100;
 /** The most of the changes the call may see that are read from the record itself. */
 export const FRESH_MAX = 1_000;
+
+/** The most bytes of an item that the index keeps in a row: the store takes 2,098,176 of them. */
+export const KEPT_BYTES = 2_000_000;
+/** How much of a text things are put in order by, in characters. */
+export const ORDER_CHARS = 1_000;
+/** The most characters of the ids that a statement is told to leave out. */
+export const LEFT_OUT_CHARS = 1_000_000;
 
 export const json = <T>(value: unknown): T => JSON.parse(String(value)) as T;
 export const jsonOrNull = <T>(value: unknown): T | null =>
@@ -58,6 +70,16 @@ export const limitOf = (limit: number, most: number): number =>
 /** Items in groups of at most so many. */
 export function* inGroups<T>(items: readonly T[], size: number): Generator<readonly T[]> {
   for (let from = 0; from < items.length; from += size) yield items.slice(from, from + size);
+}
+
+/** What a text is ordered by: its beginning, cut between two characters, as the engine's `substr` cuts it. */
+export const orderedBy = (text: string): string =>
+  text.length <= ORDER_CHARS ? text : [...text.slice(0, 2 * ORDER_CHARS)].slice(0, ORDER_CHARS).join("");
+
+/** Whether some texts together take at most so many bytes. */
+export function fitIn(bytes: number, ...texts: readonly string[]): boolean {
+  if (texts.reduce((sum, { length }) => sum + 3 * length, 0) <= bytes) return true;
+  return texts.reduce((sum, text) => sum + utf8(text).length, 0) <= bytes;
 }
 
 /** The start of a text, at most so long and never ending in half a character. */

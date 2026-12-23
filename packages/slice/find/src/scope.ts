@@ -110,7 +110,8 @@ function namedOf(call: Call, ids: readonly Id<string>[], project: Id<string> | n
   };
 }
 
-/** The row of a selection the caller holds now, or `null`: one that ended, was let go or is another member's is none. */
+/** The row of a selection the caller holds now, or `null`: one that ended, was let go or is another member's is
+ *  none. */
 // canon:7k1ch7 — An expired selection and one that never existed answer identically
 // canon:wfdzn6 — A selection is held by the system, not by the client
 export const heldRow = (state: FindState, ctx: CallContext, selection: string): Row | null =>

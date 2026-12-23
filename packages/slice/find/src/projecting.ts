@@ -1,7 +1,7 @@
 // The index of documents' facts and of the team's text, written from the record: by the consumer alone, page by page of
 // what changed, the place reached written last in the transaction of what it took in.
 import { type CaptureFeedPosition, factsChanged } from "@civicsmith/intake-capture";
-import type { Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, ObjectTypeName } from "@civicsmith/kernel-grammar";
 import { authoritiesDetermined, type DeterminedPosition } from "@civicsmith/kernel-provenance";
 import { type Projected, type ProjectorPosition, projectedChanges } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -24,7 +24,7 @@ import {
 import { type FindState, runIn } from "./state.ts";
 import { DOCUMENT, DOCUMENT_WORDS, ITEM, ITEM_WORDS, PICKED, PLACE, SELECTION, UNIT, UNIT_WORDS } from "./tables.ts";
 import { indexed } from "./tokens.ts";
-import { bit, idOf, isSet, textOrNull, written, writtenOrNull } from "./values.ts";
+import { bit, fitIn, idOf, isSet, KEPT_BYTES, orderedBy, textOrNull, written, writtenOrNull } from "./values.ts";
 
 /** The form the index is kept in: one kept in an earlier form is made again. */
 const FORM = 1;
@@ -65,9 +65,10 @@ function setStanding(tx: Transaction, place: PlaceName, { position, made, again 
 
 // ---- the feeds ----
 
-/** What the feed says of a bundle something happened to: its type, and the projects it is limited to, `null` in either
- *  where the feed doesn't say, as of an expunged row; and whether it was made then. */
+/** What the feed says of a bundle something happened to: when, its type, and the projects it is limited to, `null` in
+ *  each where the feed doesn't say, as of an expunged row; and whether it was made then. */
 export type ChangeTold = {
+  readonly at: Instant | null;
   readonly type: ObjectTypeName | null;
   readonly limited: readonly Id<string>[] | null;
   readonly isNew: boolean;
@@ -108,14 +109,15 @@ export function happenedIn(
   for (const one of happened) {
     if (one.happened === "purged") gone.push(one.bundle);
     else if (one.happened === "changed") {
-      const { bundle, type, change, restrictedTo } = one.change;
+      const { bundle, type, change, at, restrictedTo } = one.change;
       const isNew = change === "created" || changed.get(bundle)?.isNew === true;
       // Set anew, so that what changed last stands last.
       changed.delete(bundle);
-      changed.set(bundle, { type, limited: restrictedTo, isNew });
+      changed.set(bundle, { at, type, limited: restrictedTo, isNew });
     } else {
       expunged = true;
-      for (const id of namedIn(one)) if (!changed.has(id)) changed.set(id, { type: null, limited: null, isNew: false });
+      for (const id of namedIn(one))
+        if (!changed.has(id)) changed.set(id, { at: null, type: null, limited: null, isNew: false });
     }
   }
   return { changed, gone, expunged, next: happened.length === 0 ? null : next };
@@ -150,6 +152,17 @@ export const FACT_FEEDS: Readonly<
 
 // ---- the index's rows ----
 
+/** What of a document's row is made of what is said of it, and its words, by their columns. */
+export const ordersOf = (one: DocumentHeld) => ({
+  limited: writtenOrNull(one.limited),
+  name_order: orderOf(one.name),
+  authority_order: orderOf(one.authority),
+});
+export function documentWords(one: DocumentHeld) {
+  const [name = "", address = "", authority = ""] = documentTexts(one).map((text) => indexed(text ?? ""));
+  return { name, address, authority };
+}
+
 function writeDocument(tx: Transaction, one: DocumentHeld, making: number, isRemade: boolean): void {
   const [held] = runIn(tx, sql`SELECT document_no, told FROM ${DOCUMENT} WHERE document = ${one.document}`);
   const number =
@@ -159,15 +172,16 @@ function writeDocument(tx: Transaction, one: DocumentHeld, making: number, isRem
             ?.document_no,
         )
       : Number(held.document_no);
+  const { limited, name_order: byName, authority_order: byAuthority } = ordersOf(one);
   runIn(
     tx,
-    sql`UPDATE ${DOCUMENT} SET judged = 1, limited = ${writtenOrNull(one.limited)}, told = 1, name = ${one.name}, address = ${one.address}, site = ${one.site}, authority = ${one.authority}, state = ${one.state}, set_aside = ${bit(one.setAside)}, entered = ${one.entered}, changed = ${one.changed}, name_order = ${orderOf(one.name)}, authority_order = ${orderOf(one.authority)}, made = ${making} WHERE document_no = ${number}`,
+    sql`UPDATE ${DOCUMENT} SET judged = 1, limited = ${limited}, told = 1, name = ${one.name}, address = ${one.address}, site = ${one.site}, authority = ${one.authority}, state = ${one.state}, set_aside = ${bit(one.setAside)}, entered = ${one.entered}, changed = ${one.changed}, name_order = ${byName}, authority_order = ${byAuthority}, made = ${making} WHERE document_no = ${number}`,
   );
   // Of one that the index is first told of its text may be held already, as after a copy is put back.
-  if (isRemade) runIn(tx, sql`UPDATE ${DOCUMENT} SET owes = 2 WHERE document_no = ${number}`);
+  if (isRemade) runIn(tx, sql`UPDATE ${DOCUMENT} SET owes = 2, brought = NULL WHERE document_no = ${number}`);
   else if (held === undefined || !isSet(held.told))
     runIn(tx, sql`UPDATE ${DOCUMENT} SET owes = MAX(owes, 1) WHERE document_no = ${number}`);
-  const [name = "", address = "", authority = ""] = documentTexts(one).map((text) => indexed(text ?? ""));
+  const { name, address, authority } = documentWords(one);
   const [words] = runIn(tx, sql`SELECT name, address, authority FROM ${DOCUMENT_WORDS} WHERE rowid = ${number}`);
   if (words?.name === name && words.address === address && words.authority === authority) return;
   runIn(tx, sql`DELETE FROM ${DOCUMENT_WORDS} WHERE rowid = ${number}`);
@@ -195,15 +209,52 @@ export function dropDocument(tx: Transaction, document: Id<string>, whole: boole
   runIn(tx, sql`DELETE FROM ${DOCUMENT} WHERE document = ${document}`);
 }
 
+/** An item as the index keeps it, with its words, `null` where they or it are more than a row takes: it then keeps what
+ *  a statement asks of it, and the rest is read from the record. */
+// canon:56px7a — No test depends on load, and load on a copy never causes an error
+export function itemKept(one: ItemHeld) {
+  const facts = {
+    project: one.project,
+    type: one.type,
+    state: one.state,
+    changed: one.changed,
+    limited: writtenOrNull(one.limited),
+    title_order: orderOf(one.title),
+    awaits: bit(one.awaits),
+    documents: written(one.documents),
+  };
+  const kept = { title: one.title, about: written(one.about), held: written(one.held), parts: written(one.parts) };
+  const words = indexedTogether(itemTexts(one));
+  const isWhole =
+    fitIn(KEPT_BYTES, words) &&
+    fitIn(KEPT_BYTES, facts.documents, facts.title_order ?? "", kept.title ?? "", kept.about, kept.held, kept.parts);
+  if (isWhole) return { ...facts, ...kept, whole: 1, words };
+  const held = Object.entries(one.held).map(([name, value]) => [
+    name,
+    Array.isArray(value) ? value.slice(0, 1).map(orderedBy) : value,
+  ]);
+  return {
+    ...facts,
+    title: null,
+    about: "[]",
+    held: written(Object.fromEntries(held)),
+    parts: "[]",
+    whole: 0,
+    words: null,
+  };
+}
+
 function writeItem(tx: Transaction, one: ItemHeld, making: number): void {
   dropItem(tx, one.item);
+  const { words, ...kept } = itemKept(one);
   const [row] = runIn(
     tx,
-    sql`INSERT INTO ${ITEM} (item, place, project, limited, type, state, title, title_order, changed, awaits, documents, about, held, parts, made) VALUES (${one.item}, ${one.place}, ${one.project}, ${writtenOrNull(one.limited)}, ${one.type}, ${one.state}, ${one.title}, ${orderOf(one.title)}, ${one.changed}, ${bit(one.awaits)}, ${written(one.documents)}, ${written(one.about)}, ${written(one.held)}, ${written(one.parts)}, ${making}) RETURNING item_no`,
+    sql`INSERT INTO ${ITEM} (item, place, project, limited, type, state, title, title_order, changed, awaits, documents, about, held, parts, whole, made) VALUES (${one.item}, ${one.place}, ${kept.project}, ${kept.limited}, ${kept.type}, ${kept.state}, ${kept.title}, ${kept.title_order}, ${kept.changed}, ${kept.awaits}, ${kept.documents}, ${kept.about}, ${kept.held}, ${kept.parts}, ${kept.whole}, ${making}) RETURNING item_no`,
   );
+  if (words === null) return;
   runIn(
     tx,
-    sql`INSERT INTO ${ITEM_WORDS} (rowid, words, item) VALUES (${Number(row?.item_no)}, ${indexedTogether(itemTexts(one))}, ${one.item})`,
+    sql`INSERT INTO ${ITEM_WORDS} (rowid, words, item) VALUES (${Number(row?.item_no)}, ${words}, ${one.item})`,
   );
 }
 
@@ -352,6 +403,3 @@ export function makeAgain(state: FindState, tx: Transaction): void {
     if (at.again === null) setStanding(tx, place, { ...at, again: { position: null } });
   }
 }
-
-export const rowOf = (state: FindState, document: Id<string>): Row | null =>
-  state.row(sql`SELECT * FROM ${DOCUMENT} WHERE document = ${document}`);

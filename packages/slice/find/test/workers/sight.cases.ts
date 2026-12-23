@@ -18,7 +18,7 @@ import {
 import { gated } from "../../src/gate.ts";
 import { FindState } from "../../src/state.ts";
 import { asked, everyPage, hitsOf, idsOf, laneOf, searched, sorted, WHOLE } from "./asks.ts";
-import { type CallerName, DUES, everyRow, id, TIPS, value, type World, world } from "./support.ts";
+import { type CallerName, DUES, everyRow, id, TIPS, tableOf, value, type World, world } from "./support.ts";
 
 const whole = (document: string) => ({ document: document as never, extent: { kind: "document", ref: "whole" } });
 
@@ -276,5 +276,47 @@ export const Cases = casesObject({
     assert.deepEqual(await found(), [document]);
     await w.settle();
     assert.deepEqual(await found(), [document]);
+  },
+
+  // canon:2bgt64 — The store refuses a statement without the gate, and a check asserts no search reaches it another way
+  // canon:2s3313 — Every search statement is compiled through one function that returns the gate, the only gate
+  "no statement that any search, count, browse or find makes over the index is without the call's sight": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.read("The levy rose by $5.\n", { name: "levy.txt" });
+    await w.note({ title: "Levy", cites: [document] });
+    w.tolls.records = [{ record: "TOLL-1", text: "levy", amount: 9, cites: [whole(document)] }];
+    await w.settle();
+    await w.note({ title: "Levy again" });
+    const tables = ["document", "document_words", "unit", "unit_words", "item", "item_words"].map((one) =>
+      tableOf(w, one),
+    );
+    const { sql } = w.state.storage;
+    const run = sql.exec;
+    const made: string[] = [];
+    Object.defineProperty(sql, "exec", {
+      configurable: true,
+      value: (text: string, ...bound: readonly unknown[]) => {
+        if (tables.some((table) => text.includes(table))) made.push(text);
+        return Reflect.apply(run, sql, [text, ...bound]);
+      },
+    });
+    try {
+      for (const word of ["levy", "nowhere at all"]) await told(w, "bo", word);
+      for (const query of ["levy text_state:whole", "levy tolls.amount:>5", "type:note levy"]) {
+        await searched(w, query, {}, "bo");
+        await w.done("bo", countMatches, { ask: asked(query) });
+      }
+      const within: Within = { in: "documents", documents: [document] };
+      const ask = { within, kinds: ["money", "term"], term: "levy" };
+      await w.done("bo", findInThis, { ask, after: null, limit: 5 });
+      stillSeen(w.finding, await w.as("bo"), [{ id: id(document) }]);
+    } finally {
+      Reflect.deleteProperty(sql, "exec");
+    }
+    assert.ok(made.length > 10);
+    for (const one of made) assert.match(one, /d\.judged = 1 AND|i\.item NOT IN/, one);
   },
 });

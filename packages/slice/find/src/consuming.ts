@@ -13,8 +13,8 @@ import { at } from "./values.ts";
 /** The index is brought up after what a firing captured, read and wrote. */
 const PROJECTING: Phase = must(parsePhase(6), "the phase of the index");
 const SWEEPING: Phase = must(parsePhase(8), "the phase of the selections");
-/** How many steps one run takes before it leaves the rest to the next: pages of what changed, and documents whose text
- *  is brought up. The platform's clock stands still while a program works, so that no run can tell its own length. */
+/** How many steps one run takes before it leaves the rest to the next: pages of what changed, and batches of a
+ *  document's text. The platform's clock stands still while a program works, so that no run can tell its own length. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 const RUN_STEPS = 60;
 

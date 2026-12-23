@@ -85,7 +85,6 @@ export const TEXT_STATES = [
   "uncaptured",
   "undetermined",
 ] as const;
-export type TextStateWord = (typeof TEXT_STATES)[number];
 const REPAIRS: Readonly<Record<TextRepair, true>> = {
   pages_now_readable: true,
   pictures_now_readable: true,

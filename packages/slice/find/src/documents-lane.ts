@@ -60,6 +60,7 @@ export const lookInDocuments: LookIn<DocumentHeld> = (call, look) => {
     admits: (one) => scope.admitsDocument(one),
     own: (_, one, part) => ownVerdict(part, one),
     rests: ({ document }) => [document],
+    lookedFor: ({ document }) => [document],
     documents: ({ document }) => [document],
     kept: (one) => indexedTogether(texts(one)),
     size: () => 0,

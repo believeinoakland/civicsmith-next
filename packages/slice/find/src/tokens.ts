@@ -1,6 +1,7 @@
 // Words as the index keeps them and as a search compares them: a run of letters and digits, with case and accents set
-// aside, as `found/query`'s `wordsMatch` reads them. The index keeps each word in letters, digits and underscores
-// alone, so that the engine divides a text exactly where that function does, in any script.
+// aside, as `found/query`'s `wordsMatch` reads them. The engine divides what is kept at its spaces alone, since it
+// takes every character that is not ASCII for part of a word, so it divides a text exactly where that function does, in
+// any script.
 import type { Match, Near, Term, Words } from "@civicsmith/found-query";
 import type { Excerpt } from "../contract.ts";
 import { EXCERPT_MAX } from "./values.ts";
@@ -14,19 +15,8 @@ const folded = (text: string): string =>
 /** A text's words in order, as compared. */
 export const wordsOf = (text: string): readonly string[] => folded(text).match(/[\p{L}\p{N}]+/gu) ?? [];
 
-const PLAIN = /^[a-z0-9]*$/;
-/** A word as the index keeps it: each letter that is no plain one by its number, so that the beginning of a word is the
- *  beginning of what is kept. */
-const encoded = (word: string): string =>
-  PLAIN.test(word) ? word : word.replace(/[^a-z0-9]/g, (one) => `_${one.charCodeAt(0).toString(16).padStart(4, "0")}`);
-
 /** A text's words as the index keeps them, one space between them. */
-export const indexed = (text: string): string => wordsOf(text).map(encoded).join(" ");
-/** The words of what `indexed` wrote. */
-export const readBack = (kept: string): string =>
-  kept.includes("_")
-    ? kept.replace(/_([0-9a-f]{4})/g, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)))
-    : kept;
+export const indexed = (text: string): string => wordsOf(text).join(" ");
 
 // ---- what the engine is asked ----
 
@@ -178,8 +168,8 @@ export function spansOf(term: Term, text: readonly Token[]): readonly Span[] {
   });
 }
 
-/** The words of a text around the first match, begun a little before it and at the start of a word; the whole text where
- *  it is short. Words that match only by what stands before the text have its beginning shown. */
+/** The words of a text around the first match, begun a little before it and at the start of a word; the whole text
+ *  where it is short. Words that match only by what stands before the text have its beginning shown. */
 // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
 export function excerptOf(text: string, terms: readonly Term[]): Excerpt {
   const tokens = tokensOf(text);

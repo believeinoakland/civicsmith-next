@@ -2,12 +2,12 @@
 import assert from "node:assert/strict";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { determineAuthority } from "@civicsmith/kernel-provenance";
-import { markCitable, recordObservation } from "@civicsmith/slice-content";
+import { markCitable, recordObservation, registerCited } from "@civicsmith/slice-content";
 import { createEntity, resolve } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { countMatches, countValues, search, vocabulary } from "../../contract.ts";
 import { asked, everyPage, hitsOf, idsOf, laneOf, searched, sorted } from "./asks.ts";
-import { bytesOf, DUES, from, sha256Of, TIPS, type World, world } from "./support.ts";
+import { bytesOf, DUES, from, sha256Of, TIPS, value, type World, world } from "./support.ts";
 
 const whole = (document: string) => ({ document: document as never, extent: { kind: "document", ref: "whole" } });
 const para = (n: number) => ({ kind: "doc-para", para: n, ref: `paragraph ${n + 1}` });
@@ -465,5 +465,106 @@ export const Cases = casesObject({
     assert.deepEqual([...held.ids].sort(), [...documents.slice(0, 4)].sort());
     const passages = await everyPage(w, query, "passages", { join: "any" }, 4);
     assert.deepEqual([...passages.ids].sort(), [...documents].sort());
+  },
+
+  // canon:h231mb — One search answers in lanes, each in its own order, with no ranking or total across them
+  "a thing met by several parts of a wider reading is given once, and one met by a document not looked in is not lost":
+    async (state, env) => {
+      const w = await world(state, env);
+      const strong = await w.read("The strong toll rose.\n", { name: "b.txt" });
+      const weak = await w.read("The weak toll rose.\n", { name: "c.txt", letter: "C" });
+      w.tolls.records = [
+        { record: "TOLL-1", text: "joint", cites: [whole(weak), whole(strong)], amount: 9 },
+        { record: "TOLL-2", text: "joint", cites: [whole(strong)] },
+      ];
+      const within = { in: "documents", documents: [strong] } as const;
+      const found = async (query: string) => [...(await everyPage(w, query, "tolls", { within }, 1)).ids].sort();
+      assert.deepEqual(await found("joint"), ["TOLL-1", "TOLL-2"]);
+      assert.deepEqual(await found("grade:C"), []);
+      assert.deepEqual(await found("grade:C OR joint"), ["TOLL-1", "TOLL-2"]);
+      const { lanes } = await w.done("ann", countMatches, {
+        ask: asked("grade:C OR joint", { within, lanes: ["tolls"] }),
+      });
+      assert.deepEqual(lanes, [{ lane: "tolls", searched: true, n: 2, undetermined: 0, looked: "whole" }]);
+      // A note met through one document by the first part, and through another by the second.
+      w.tolls.records = [{ record: "TOLL-1", cites: [whole(strong)], amount: 9 }];
+      const note = await w.note({ title: "Both", cites: [strong, weak] });
+      assert.deepEqual((await everyPage(w, "grade:C tolls.amount:>5", "team", { join: "any" }, 1)).ids, [note]);
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "where one of two owners cannot answer, the search is answered, and its tally leaves the condition undetermined":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.read("The bridge toll rose.\n");
+      await w.read("Another page.\n", { name: "b.txt" });
+      w.tolls.records = [{ record: "TOLL-1", cites: [whole(document)], amount: 9 }];
+      const query = "absent tolls.amount:>5 content:cited=yes";
+      const answer = await searched(w, query, { lanes: ["passages"], join: "all" });
+      assert.deepEqual([idsOf(answer, "passages"), answer.tally?.inScope], [[], 1]);
+      const counted = await w.done("ann", countMatches, { ask: asked(query, { lanes: ["passages"], join: "all" }) });
+      assert.equal(counted.tally?.inScope, 1);
+      const held = laneOf(await searched(w, query.replace("absent", "bridge"), { join: "all" }), "passages");
+      assert.deepEqual(!held.searched && held.not, { why: "unreadable", code: "cited_unreadable" });
+    },
+
+  // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+  // canon:pbn3q9 — A bare string of several words means all of them
+  "a piece whose cap is undetermined is given marked by a search for a cap, and two contrary parts find nothing":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.read("One stays.\n\nTwo goes.\n", { name: "a.txt" });
+      await w.done("ann", markCitable, { document, place: para(1) as JsonValue, quote: "Two goes." } as never);
+      value(registerCited(w.contents, (_, pieces) => pieces.map(() => false)));
+      const marks = async (query: string, lane: "content" | "documents") =>
+        hitsOf(await searched(w, query, { lanes: [lane], join: "all" }), lane).map(({ undetermined }) => undetermined);
+      for (const lane of ["content", "documents"] as const) {
+        assert.deepEqual(await marks("content:cap=B", lane), [["content:cap"]], lane);
+        assert.deepEqual(await marks("content:cap_under=A", lane), [["content:cap_under"]], lane);
+        assert.deepEqual(await marks("content:cap=undetermined", lane), [[]], lane);
+        assert.deepEqual(await marks("content:cap=does_not_apply", lane), [], lane);
+        assert.deepEqual(await marks("content:cited=no", lane), [[]], lane);
+        for (const query of ["content:cited=yes content:cited=no", "content:cited=no content:cited=yes"])
+          assert.deepEqual(await marks(query, lane), [], `${lane} ${query}`);
+      }
+      const { lanes } = await w.done("ann", countMatches, { ask: asked("content:cap=B", { lanes: ["content"] }) });
+      assert.deepEqual(lanes, [{ lane: "content", searched: true, n: 0, undetermined: 1, looked: "whole" }]);
+    },
+
+  // canon:k8nvg1 — When all the words find nothing, the any-of-them reading is run and the answer says so
+  "a query of many parts is read by any of them too": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read("Something.\n", { name: "n0.txt" });
+    const parts = Array.from({ length: 65 }, (_, n) => `name:n${n}`).join(" ");
+    for (const query of [parts, `${parts} -name:nowhere`]) {
+      const answer = await searched(w, query, { lanes: ["documents"] });
+      assert.deepEqual(
+        [idsOf(answer, "documents"), answer.joined, answer.allFoundNone],
+        [[document], "any", { cut: [] }],
+      );
+      const outright = await searched(w, query, { lanes: ["documents"], join: "any" });
+      assert.deepEqual(idsOf(outright, "documents"), [document]);
+    }
+  },
+
+  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
+  "a dimension's records are put in the order of their types where that is asked": async (state, env) => {
+    const w = await world(state, env);
+    w.tolls.records = [
+      { record: "TOLL-1", text: "toll", type: "waiver" },
+      { record: "TOLL-2", text: "toll" },
+      { record: "TOLL-3", text: "toll", type: "waiver" },
+      { record: "TOLL-4", text: "toll" },
+    ];
+    for (const [order, expected] of [
+      ["asc", ["TOLL-2", "TOLL-4", "TOLL-1", "TOLL-3"]],
+      ["desc", ["TOLL-1", "TOLL-3", "TOLL-2", "TOLL-4"]],
+    ] as const) {
+      const query = `toll sort:type:${order}`;
+      const lane = laneOf(await searched(w, query, { lanes: ["tolls"] }), "tolls");
+      assert.deepEqual(lane.searched && lane.order, { by: "field", field: "type", descending: order === "desc" });
+      for (const limit of [1, 50]) assert.deepEqual((await everyPage(w, query, "tolls", {}, limit)).ids, expected);
+    }
+    assert.deepEqual((await everyPage(w, "type:toll sort:type:asc", "tolls", {}, 1)).ids, ["TOLL-2", "TOLL-4"]);
   },
 });

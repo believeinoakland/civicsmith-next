@@ -69,7 +69,8 @@ function decide(
   const asIs = { joined: join === "any" ? "any" : "all", cut: null, first, ready: by.ready, asked: by.asking } as const;
   if (!read.widens || !first.every(isEmpty)) return asIs;
   const wider = read.by("any");
-  if (wider === null) return asIs;
+  // Never said as none for any of them: the query is refused.
+  if (wider === null) return null;
   const cut = first.filter((page) => !isWhole(page)).map(({ answer }) => answer.lane);
   return { joined: "any", cut, first: pages(wider.ready), ready: wider.ready, asked: wider.asking };
 }

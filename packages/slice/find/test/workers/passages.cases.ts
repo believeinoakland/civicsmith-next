@@ -12,7 +12,7 @@ import { cite } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { checkIndex, countMatches } from "../../contract.ts";
 import { asked, everyPage, hitsOf, idsOf, laneOf, searched, sorted } from "./asks.ts";
-import { docx, PNG, pdf, tracked } from "./made.ts";
+import { container, docx, PNG, pdf, tracked } from "./made.ts";
 import { bytesOf, everyRow, fakeOcr, sha256Of, value, world } from "./support.ts";
 
 export const Cases = casesObject({
@@ -322,6 +322,47 @@ export const Cases = casesObject({
     const [hit] = hitsOf(await searched(w, "org chart"), "passages");
     assert.deepEqual([hit?.document, hit?.part, hit?.machineRead], [document, "picture-words", true]);
     assert.deepEqual(idsOf(await searched(w, "org passage:part=picture-words"), "passages"), [document]);
+  },
+
+  // canon:3zr26w — "Unextractable" is a property of the document, "not extracted" a limit of a run, and they are never merged
+  // canon:emxbh9 — Every passage answer carries its level, the documents in scope and a tally of their captures by state
+  "each document whose text is not searched is counted under why, and each that could be read better": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    await w.read(pdf([{}]), { name: "blank.pdf" });
+    await w.read("{\\rtf1 A letter.}", { name: "letter.rtf", mediaType: "application/rtf" });
+    await w.read(container({ "a.txt": "one" }), { name: "a.zip", mediaType: "application/zip" });
+    await w.read(pdf(Array.from({ length: 5_001 }, () => ({}))), { name: "long.pdf" });
+    await w.read(bytesOf("%PDF-1.7\nnothing of a file"), { name: "torn.pdf" });
+    const locked = new TextDecoder("latin1")
+      .decode(pdf([{ text: ["Secret."] }], "locked"))
+      .replace(
+        "trailer\n<<",
+        `trailer\n<< /Encrypt << /Filter /Standard /V 1 /R 2 /O <${"00".repeat(32)}> /U <${"00".repeat(32)}> /P -4 >>`,
+      );
+    await w.read(
+      Uint8Array.from(locked, (one) => one.charCodeAt(0)),
+      { name: "locked.pdf" },
+    );
+    const { tally } = await searched(w, "nowhere");
+    assert.deepEqual(tally?.none.map(({ why, documents }) => `${why} ${documents}`).sort(), [
+      "archive 1",
+      "damaged 1",
+      "encrypted 1",
+      "no-reader 1",
+      "no_text 1",
+      "over_limit 1",
+    ]);
+    // The file in the archive is a document of its own.
+    assert.deepEqual([tally?.inScope, tally?.whole, tally?.readBetter], [7, 1, []]);
+    // The copy gains an engine that reads pictures of pages, and the same storage is started over.
+    const scan = await w.read(pdf([{ text: ["Read."] }, { pictures: [[0, 0, 600, 800]] }]), { name: "scan.pdf" });
+    const later = await world(state, env, { ocr: fakeOcr() });
+    const better = await searched(later, "nowhere");
+    assert.deepEqual(better.tally?.readBetter, [{ why: "pages_now_readable", documents: 1 }]);
+    assert.deepEqual(idsOf(await searched(later, "repair:pages_now_readable"), "documents"), [scan]);
   },
 });
 

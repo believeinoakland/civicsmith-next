@@ -1,6 +1,7 @@
 // Where a search looks and what it is narrowed to: a project's focus, documents named, a selection, what changed, what
 // is marked and what awaits a review; and the browse.
 import assert from "node:assert/strict";
+import { setAsideDocuments } from "@civicsmith/intake-capture";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { browse, holdSelection, type Listed, type ListedBy, type Only, search, type Within } from "../../contract.ts";
@@ -185,6 +186,17 @@ export const Cases = casesObject({
     assert.deepEqual([...all.ids].sort(), [...documents].sort());
     const tolls = await everyPage(w, "berth", "tolls", { within: focus(TIPS) }, 1);
     assert.deepEqual([...tolls.ids].sort(), ["TOLL-both", "TOLL-last"], "each once");
+    // One of a later batch rests on a document of the first that the search is not narrowed to.
+    const inOrder = [...documents].sort();
+    const [set = ""] = inOrder;
+    w.tolls.records = [
+      { record: "TOLL-both", text: "berth", cites: [whole(set), whole(inOrder.at(-1) ?? "")] },
+      { record: "TOLL-last", text: "berth", cites: [whole(inOrder.at(-1) ?? "")] },
+    ];
+    await w.done("ann", setAsideDocuments, { documents: [set], reason: "a duplicate" } as never);
+    const only = { only: "awaiting_review" } as const;
+    const awaiting = await everyPage(w, "berth", "tolls", { within: focus(TIPS), only }, 1);
+    assert.deepEqual([...awaiting.ids].sort(), ["TOLL-both", "TOLL-last"]);
     // The narrower lane cut in the same way.
     w.tolls.most = 5_000;
     w.tolls.records = documents.map((document, n) => ({ record: `TOLL-${n}`, amount: 9, cites: [whole(document)] }));

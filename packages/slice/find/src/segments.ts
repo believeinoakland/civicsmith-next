@@ -4,6 +4,7 @@ import { languageWords, type View } from "@civicsmith/found-jurisdictions";
 import type { Extent } from "@civicsmith/found-passages";
 import type { Matchers } from "@civicsmith/found-recognisers";
 import type { UnitShown } from "@civicsmith/intake-acquisition";
+import { EXCERPT_MAX, headOf } from "./values.ts";
 
 /** One text to match in, with the place a match in it is cited by; and the table and cell it is, `null` for none. */
 export type Segment = {
@@ -63,7 +64,7 @@ export function segmentsOf(unit: UnitShown): readonly Segment[] {
           text,
           place: { kind: "sheet-cell", sheet, cell, ref: `${sheet}!${cell}` },
           unit,
-          cell: { table: `sheet ${sheet}`, row, column },
+          cell: { table: `${SHEET}${sheet}`, row, column },
         },
       ];
     }),
@@ -74,10 +75,13 @@ export function segmentsOf(unit: UnitShown): readonly Segment[] {
 function tableCell({ cell }: UnitShown): Segment["cell"] {
   if (cell === null || cell.kind !== "doc-table" || cell.cell === undefined) return null;
   const at = cellAt(cell.cell);
-  return at === null ? null : { table: `table ${cell.table}`, ...at };
+  return at === null ? null : { table: `${TABLE}${cell.table}`, ...at };
 }
 
 // ---- columns ----
+
+/** What a match says of the part it stands in. */
+export type PartOf = Pick<UnitShown, "kind" | "says" | "hidden" | "machineRead">;
 
 export type ColumnHeld = {
   readonly holds: "money" | "dates";
@@ -86,11 +90,14 @@ export type ColumnHeld = {
   readonly header: string | null;
   readonly rows: number;
   readonly place: Extent;
-  readonly unit: UnitShown;
+  readonly part: PartOf;
 };
 
+/** A column as its cells are gone through: its header with the part that stands in, which rows it runs over and how
+ *  many of them hold something, and what all of them may still be. */
 type Going = {
-  readonly header: Segment;
+  readonly header: string;
+  readonly part: PartOf;
   first: number;
   last: number;
   filled: number;
@@ -100,18 +107,33 @@ type Going = {
   isNumbers: boolean;
 };
 
-const PLAIN_NUMBER = /^\(?[+-]?\d[\d,]*(?:\.\d+)?\)?$/;
+/** One table: its first row; its columns by their number, `null` for one that holds something else; whether all its
+ *  cells are gone through; and the columns that were given. It is kept in a position as it is. */
+export type Table = {
+  readonly table: string;
+  readonly top: number;
+  readonly columns: readonly (readonly [number, Going | null])[];
+  readonly isWhole: boolean;
+  readonly told: readonly number[];
+};
 
-/** Gathers a document's tables cell after cell, and tells which of their columns hold nothing but amounts or dates
- *  under their first row. */
+const PLAIN_NUMBER = /^\(?[+-]?\d[\d,]*(?:\.\d+)?\)?$/;
+/** How much of a header is kept: a match shows no more of its words. */
+const HEADER_CHARS = EXCERPT_MAX;
+
+/** Gathers a table cell after cell, and tells which of its columns hold nothing but amounts or dates under their first
+ *  row. */
 // canon:r36beb — "Find in this", and browse
-export class Columns {
+export class Gathered {
   readonly #matchers: Matchers;
   readonly #currency: readonly RegExp[];
-  /** Each table's first row, and its columns. */
-  readonly #tables = new Map<string, { readonly top: number; readonly columns: Map<number, Going> }>();
+  readonly #table: string;
+  readonly #top: number;
+  readonly #columns: Map<number, Going | null>;
+  readonly #told: Set<number>;
+  isWhole: boolean;
 
-  constructor(matchers: Matchers, view: View) {
+  constructor(matchers: Matchers, view: View, from: Table | { readonly table: string; readonly top: number }) {
     this.#matchers = matchers;
     const read = languageWords(view);
     this.#currency = read.ok
@@ -119,31 +141,35 @@ export class Columns {
           ({ pattern }) => new RegExp(pattern.re, (pattern.flags ?? "i").replace("g", "")),
         )
       : [];
+    this.#table = from.table;
+    this.#top = from.top;
+    this.#columns = new Map("columns" in from ? from.columns.map(([n, going]) => [n, going && { ...going }]) : []);
+    this.#told = new Set("told" in from ? from.told : []);
+    this.isWhole = "isWhole" in from && from.isWhole;
   }
 
-  add(segment: Segment): void {
-    const { cell, text } = segment;
+  /** As a position keeps it, those columns alone that may still be, or are, of amounts or dates. */
+  kept(): Table {
+    const columns = [...this.#columns].filter(([, going]) => !this.isWhole || going !== null);
+    return {
+      table: this.#table,
+      top: this.#top,
+      columns: columns.map(([n, going]) => [n, going && { ...going }]),
+      isWhole: this.isWhole,
+      told: [...this.#told],
+    };
+  }
+
+  add({ cell, text, unit }: Segment): void {
     if (cell === null) return;
-    const table = this.#tables.get(cell.table) ?? { top: cell.row, columns: new Map<number, Going>() };
-    this.#tables.set(cell.table, table);
-    const held = table.columns.get(cell.column);
-    const said = text.trim();
-    if (cell.row === table.top) {
-      if (held === undefined)
-        table.columns.set(cell.column, {
-          header: segment,
-          first: cell.row,
-          last: cell.row,
-          filled: 0,
-          isDates: true,
-          isAmounts: true,
-          isNumbers: true,
-        });
-      return;
-    }
+    const isHeader = cell.row === this.#top;
+    const held = this.#columns.get(cell.column);
+    if (held === null || (isHeader && held !== undefined)) return;
+    const { kind, says, hidden, machineRead } = unit;
     // A column whose first row says nothing has no header, and begins with what it holds.
     const going: Going = held ?? {
-      header: { ...segment, text: "" },
+      header: isHeader ? headOf(text.trim(), HEADER_CHARS) : "",
+      part: { kind, says, hidden, machineRead },
       first: cell.row,
       last: cell.row,
       filled: 0,
@@ -151,55 +177,61 @@ export class Columns {
       isAmounts: true,
       isNumbers: true,
     };
-    table.columns.set(cell.column, going);
+    this.#columns.set(cell.column, going);
+    if (isHeader) return;
+    const said = text.trim();
     going.last = cell.row;
     going.filled += 1;
-    if (!going.isDates && !going.isNumbers) return;
     const isAmount = isWholly(said, this.#matchers.amounts(said));
     going.isDates &&= isWholly(said, this.#matchers.dates(said));
     going.isAmounts &&= isAmount;
     going.isNumbers &&= isAmount || PLAIN_NUMBER.test(said);
+    if (!going.isDates && !going.isNumbers) this.#columns.set(cell.column, null);
   }
 
-  /** The columns found, by table and column. */
-  held(): ReadonlyMap<string, ColumnHeld> {
-    const found = new Map<string, ColumnHeld>();
-    for (const [table, { columns }] of this.#tables)
-      for (const [column, going] of columns) {
-        const { header, filled } = going;
-        if (filled === 0) continue;
-        const said = header.text.trim();
-        const isMoney = going.isAmounts || (going.isNumbers && this.#currency.some((sign) => sign.test(said)));
-        if (!going.isDates && !isMoney) continue;
-        found.set(columnKey(table, column), {
-          holds: going.isDates ? "dates" : "money",
-          table,
-          column,
-          header: said === "" ? null : said,
-          rows: filled,
-          place: columnPlace(header.place, table, column, going),
-          unit: header.unit,
-        });
-      }
-    return found;
+  /** What a column holds from end to end, `null` for neither. */
+  held(column: number): ColumnHeld | null {
+    const going = this.#columns.get(column) ?? null;
+    if (going === null || going.filled === 0) return null;
+    const { header } = going;
+    const isMoney = going.isAmounts || (going.isNumbers && this.#currency.some((sign) => sign.test(header)));
+    if (!going.isDates && !isMoney) return null;
+    return {
+      holds: going.isDates ? "dates" : "money",
+      table: this.#table,
+      column,
+      header: header === "" ? null : header,
+      rows: going.filled,
+      place: columnPlace(this.#table, column, going),
+      part: going.part,
+    };
+  }
+
+  /** Whether a column is given now for the first time. */
+  isNews(column: number): boolean {
+    const isNew = !this.#told.has(column);
+    this.#told.add(column);
+    return isNew;
   }
 }
-
-export const columnKey = (table: string, column: number): string => `${table} ${column}`;
 
 const isWholly = (text: string, found: readonly { readonly start: number; readonly end: number }[]): boolean => {
   const [only] = found;
   return only !== undefined && found.length === 1 && only.start === 0 && only.end === text.length;
 };
 
+const SHEET = "sheet ";
+const TABLE = "table ";
+
 /** The place of a column: its range of a sheet, or, in a word-processing document, whose extents name no column, the
  *  table. */
-function columnPlace(of: Extent, table: string, column: number, { first, last }: Going): Extent {
-  if (of.kind === "sheet-cell") {
+function columnPlace(of: string, column: number, { first, last }: Going): Extent {
+  if (of.startsWith(SHEET)) {
+    const sheet = of.slice(SHEET.length);
     const name = columnName(column);
     const range = `${name}${first}:${name}${last}`;
-    return { kind: "sheet-range", sheet: of.sheet, range, ref: `${of.sheet}!${range}` };
+    return { kind: "sheet-range", sheet, range, ref: `${sheet}!${range}` };
   }
-  const number = Number(table.slice("table ".length));
+  const number = Number(of.slice(TABLE.length));
   return { kind: "doc-table", table: number, ref: `table ${number + 1}` };
 }

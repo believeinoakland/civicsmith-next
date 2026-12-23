@@ -178,7 +178,7 @@ function itemsListed(call: Call, scope: Scope, types: readonly ObjectTypeName[],
         (gate: Gate) =>
           fragment`SELECT ${select} FROM ${ITEM} AS i WHERE ${joinedBy([gate.items("i"), ...where, ...more], " AND ")}${rest}`,
       ),
-    (row) => ofItem(itemFrom(row)),
+    (row) => ofItem(itemFrom(call.state, row)),
     [...call.fresh.items.values()]
       .filter((one) => types.includes(one.type) && scope.holdsItem(one) && scope.admitsItem(one))
       .map(ofItem),

@@ -70,7 +70,7 @@ export class Call {
       (gate) =>
         fragment`SELECT i.* FROM ${ITEM} AS i WHERE i.item IN (SELECT value FROM json_each(${named})) AND ${gate.items("i")}`,
     ))
-      found.set(String(row.item), itemFrom(row));
+      found.set(String(row.item), itemFrom(this.state, row));
     for (const id of ids) {
       const fresh = this.fresh.items.get(id);
       if (fresh !== undefined) found.set(id, fresh);

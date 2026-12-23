@@ -131,14 +131,16 @@ function waysOf(tree: Tree<Leaf>, not: boolean): readonly Way[] | null {
     if (ways === null) return null;
     each.push(ways);
   }
+  // As many ways as the query has parts are no more than its parts; only parts met in several ways each multiply.
   const isAny = (tree.op === "or") !== not;
-  let made: readonly Way[] = isAny ? each.flat() : [[]];
-  if (!isAny)
-    for (const ways of each) {
-      made = made.flatMap((way) => ways.map((one) => [...way, ...one]));
-      if (made.length > WAYS_MAX) return null;
-    }
-  return made.length > WAYS_MAX ? null : made;
+  if (isAny) return each.flat();
+  let made: readonly Way[] = [[]];
+  for (const ways of each) {
+    const isMultiplied = made.length > 1 && ways.length > 1;
+    made = made.flatMap((way) => ways.map((one) => [...way, ...one]));
+    if (isMultiplied && made.length > WAYS_MAX) return null;
+  }
+  return made;
 }
 
 /** A way with its words put together, so that they are asked at once, and what one owner is asked of a document. */

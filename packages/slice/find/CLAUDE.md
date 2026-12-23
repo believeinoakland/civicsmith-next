@@ -55,10 +55,11 @@ Six rules a change must keep. Every statement over the index is made in one plac
 A query's tree becomes, for each lane, the **ways** a thing of it can meet the query (`plan.ts`): each a list of parts asked of the thing itself or of one document it rests on (`judging.ts`, `facts.ts`). A lane is one function, a `LookIn` (`*-lane.ts`), that makes one bounded look; `looking.ts` goes from look to look, from one batch of documents to the next and from way to way, and `lanes.ts` makes pages and counts of them. `asking.ts` and `search.ts` read the ask and make the answer.
 
 - **Statements over the index** are made through `gated` (`gate.ts`) alone, by way of `Call` (`call.ts`), which holds what one call may see and nothing longer than the call.
-- **Words** are kept in the index as `tokens.ts` encodes them, so that the engine divides a text where `found/query`'s `wordsMatch` does. The engine finds candidates; what is found is judged by `wordsMatch`, but where the engine was asked the whole of the query. Relevance is worked out here, over the things one look goes through.
+- **Words** are kept in the index as `tokens.ts` folds them, one space between them, so that the engine divides a text where `found/query`'s `wordsMatch` does. An item too large for a row keeps none (`itemKept`): it is judged from the record, at every search. The engine finds candidates; what is found is judged by `wordsMatch`, but where the engine was asked the whole of the query. Relevance is worked out here, over the things one look goes through.
 - **What the index has not taken in** is read by `fresh.ts` with the readers the consumer writes by (`reading.ts`), so both hold the same.
-- **Positions** are sealed under a secret (`positions.ts`): put anything in one, but never outside it.
-- **The platform's clock stands still while a program works,** so runs are bounded by steps and not by time (`consuming.ts`).
+- **Positions** are sealed under a secret (`positions.ts`): put anything in one, but never outside it. A page is taken up after a row's own place where the order is of rows, and else by what was given (`given.ts`), never by a number: the record changes between pages.
+- **An owner's records** are gone through some pages at a time (`narrowing.ts`), to say which documents to look in and how a condition stands of one.
+- **The platform's clock stands still while a program works,** so runs are bounded by steps and not by time (`consuming.ts`). A step is one page of changes or one batch of a document's text, and keeps its place.
 - The figures are in `values.ts`.
 
 Export classes: nothing of this package is ever exported; the index is derived.

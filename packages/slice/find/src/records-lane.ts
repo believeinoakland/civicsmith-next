@@ -6,13 +6,14 @@ import { type FindAsk, type FindCursor, type FindItem, type FindPage, findIn } f
 import type { Id, JsonValue, ObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { Lane } from "../contract.ts";
 import type { Call } from "./call.ts";
-import { recordsMeeting, verdictOf } from "./facts.ts";
+import { verdictOf } from "./facts.ts";
 import { documentParts, meets, type Verdict } from "./judging.ts";
 import { type Found, givenBefore, type Look, type LookIn } from "./looking.ts";
+import { recordsMeeting } from "./narrowing.ts";
 import type { Asked, FieldAsked, Way } from "./plan.ts";
 import { isDocumentId } from "./reading.ts";
 import { LaneUnreadable } from "./unreadable.ts";
-import { DOCUMENTS_AT_ONCE, idOf, LOOK_THINGS, NARROWED_MAX } from "./values.ts";
+import { byText, DOCUMENTS_AT_ONCE, idOf, LOOK_THINGS, NARROWED_MAX } from "./values.ts";
 
 type Conditions = Pick<FindAsk, "terms" | "entities" | "types" | "fields">;
 
@@ -46,27 +47,48 @@ const documentsCited = (item: FindItem): readonly Id<string>[] => [
   ...new Set(item.cites.map(({ document }) => document).filter(isDocumentId)),
 ];
 
-type From = { readonly cursor: FindCursor | null };
+/** The documents a record cites by which it is looked for, whichever batch each is in: those the call sees, where it
+ *  looks and what it is narrowed to. */
+function lookedForBy(call: Call, { ask: { scope } }: Look): (cited: readonly Id<string>[]) => readonly Id<string>[] {
+  const named = scope.documents === null ? null : new Set<string>(scope.documents);
+  return (cited) =>
+    cited.filter((id) => {
+      const row = call.facts.rows.of(id);
+      return row !== null && scope.admitsDocument(row) && (named === null || named.has(id));
+    });
+}
+
+/** Whether records are looked for by their documents alone. */
+const isByDocuments = ({ ask: { scope } }: Look): boolean =>
+  scope.since !== null || scope.awaiting || scope.documents !== null;
+
+/** Where a look is: in the owner's answer; and, where records are put by their type, which type is read. */
+type From = { readonly cursor: FindCursor | null; readonly type: number };
 
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export const lookInRecords: LookIn<FindItem> = (call, look) => {
-  const { lane, scope, order, on } = look.ask;
+  const { lane, order, on } = look.ask;
   const [way = []] = look.ways;
   const { batch, enough } = look;
   const entry = call.words.dimensions.get(lane);
   if (entry === undefined) throw new TypeError(`find: no package answers for the lane ${lane}`);
   const asked = asksOwner(way, lane, entry.recordTypes);
   if (batch.documents?.length === 0 || asked.types?.length === 0) return { found: [], cut: false, next: null };
-  const field = order.by === "field" ? order.field.slice(lane.length + 1) : null;
+  const isByType = order.by === "field" && order.field === "type";
+  const field = order.by === "field" && !isByType ? order.field.slice(lane.length + 1) : null;
+  // Its owner is asked for one type after another, since a type is no field of an owner's.
+  const each = isByType ? typesInOrder(asked.types ?? entry.recordTypes, order.descending) : [asked.types];
   const parts = documentParts([way, ...look.earlier]);
   const carried = batch.documents === null ? null : new Set<string>(batch.documents);
-  const isNarrowed = scope.since !== null || scope.awaiting || scope.marked !== null;
+  const isNarrowed = isByDocuments(look) || carried !== null;
+  const lookedFor = lookedForBy(call, look);
   const found: Found<FindItem>[] = [];
-  let cursor = (look.from as From | null)?.cursor ?? null;
+  let { cursor, type } = (look.from ?? { cursor: null, type: 0 }) as unknown as From;
   let through = 0;
   for (;;) {
     const page = findIn(call.state.given.dimensions, call.ctx, entry.owner, {
       ...asked,
+      types: each[type] ?? null,
       documents: batch.documents,
       on,
       order: field === null ? null : { field, descending: order.by === "field" && order.descending },
@@ -82,14 +104,12 @@ export const lookInRecords: LookIn<FindItem> = (call, look) => {
     const met: Found<FindItem>[] = [];
     for (const { item, cited } of items) {
       through += 1;
-      const admitted = cited.filter((id) => {
-        const row = call.facts.rows.of(id);
-        return row !== null && scope.admitsDocument(row) && (carried === null || carried.has(id));
-      });
-      if ((isNarrowed || carried !== null) && admitted.length === 0) continue;
+      const all = lookedFor(cited);
+      const admitted = carried === null ? all : all.filter((id) => carried.has(id));
+      if (isNarrowed && admitted.length === 0) continue;
       const own = (part: Asked): Verdict => ownVerdict(call, item, part);
       const verdict = meets(call, way, own, admitted);
-      if (verdict === false || givenBefore(call, look, own, cited)) continue;
+      if (verdict === false || givenBefore(call, look, own, all)) continue;
       const untold = [
         ...item.undetermined.map((name) => `${lane}.${name}`),
         ...(item.undeterminedAt ? ["on"] : []),
@@ -99,9 +119,10 @@ export const lookInRecords: LookIn<FindItem> = (call, look) => {
     }
     found.push(...notGiven(call, look, met));
     cursor = page.value.next;
-    if (cursor === null) return end(page.value);
-    if (found.length > enough) return { found, cut: false, next: { cursor } };
-    if (through >= LOOK_THINGS) return { found, cut: true, next: { cursor } };
+    if (cursor === null) type += 1;
+    if (cursor === null && type === each.length) return end(page.value);
+    if (found.length > enough) return { found, cut: false, next: { cursor, type } };
+    if (through >= LOOK_THINGS) return { found, cut: true, next: { cursor, type } };
   }
 
   /** A field's order past the owner's bound is on no page. */
@@ -112,8 +133,11 @@ export const lookInRecords: LookIn<FindItem> = (call, look) => {
   }
 };
 
-/** Those of some records no way asked before gives: each such way is asked again of what rests on the same documents, or
- *  concerns the same entities. */
+const typesInOrder = (types: readonly ObjectTypeName[], descending: boolean): readonly (readonly ObjectTypeName[])[] =>
+  [...types].sort((a, b) => (descending ? byText(b, a) : byText(a, b))).map((type) => [type]);
+
+/** Those of some records no way asked before gives: each such way is asked again, of the records that rest on the same
+ *  documents, and judged over the documents it was asked by. */
 function notGiven(call: Call, look: Look, met: readonly Found<FindItem>[]): readonly Found<FindItem>[] {
   const { lane, on } = look.ask;
   if (look.earlier.length === 0 || met.length === 0) return met;
@@ -121,6 +145,7 @@ function notGiven(call: Call, look: Look, met: readonly Found<FindItem>[]): read
   const wanted = new Set(met.map(({ id }) => id));
   const documents = [...new Set(met.flatMap(({ thing }) => thing.cites.map(({ document }) => document)))];
   const isAllCited = met.every(({ thing }) => thing.cites.length > 0) && documents.length <= NARROWED_MAX;
+  const lookedFor = lookedForBy(call, look);
   const given = new Set<string>();
   for (const way of look.earlier) {
     const asked = asksOwner(way, lane, types);
@@ -128,7 +153,9 @@ function notGiven(call: Call, look: Look, met: readonly Found<FindItem>[]): read
     for (const item of recordsMeeting(call, lane, { ...asked, on, documents: isAllCited ? documents : null })) {
       if (!wanted.has(item.record) || given.has(item.record)) continue;
       const own = (part: Asked): Verdict => ownVerdict(call, item, part);
-      if (meets(call, way, own, call.facts.seen(documentsCited(item))) !== false) given.add(item.record);
+      const restsOn = lookedFor(call.facts.seen(documentsCited(item)));
+      if (restsOn.length === 0 && isByDocuments(look)) continue;
+      if (meets(call, way, own, restsOn) !== false) given.add(item.record);
       if (given.size === wanted.size) return [];
     }
   }

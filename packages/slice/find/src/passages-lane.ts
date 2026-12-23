@@ -12,7 +12,7 @@ import { documentParts, meets, meetsAny, type Verdict } from "./judging.ts";
 import type { Found, Look, LookIn } from "./looking.ts";
 import type { Asked, Way } from "./plan.ts";
 import { DOCUMENT, UNIT, UNIT_WORDS } from "./tables.ts";
-import { type Counted, countsIn, readBack } from "./tokens.ts";
+import { type Counted, countsIn } from "./tokens.ts";
 import { idOf, isSet, LOOK_CHARS, LOOK_THINGS, written } from "./values.ts";
 
 /** A unit as the index holds it: its words as kept, and how many of them stand before its text and are another's. */
@@ -75,7 +75,7 @@ function ownVerdict(call: Call, unit: UnitHeld, part: Asked, isExact: boolean, c
     if (part.on === null) return part.not ? false : [];
     return verdictOf(conditionStands(partHolds(unit, part.on.field), part.on, call.zone), part);
   }
-  const holds = isExact || wordsMatch(part.words, [readBack(unit.kept)]);
+  const holds = isExact || wordsMatch(part.words, [unit.kept]);
   return holds && (counters.length === 0 || touches(unit, counters)) ? [] : false;
 }
 
@@ -181,7 +181,8 @@ export const lookInPassages: LookIn<UnitHeld> = (call, look) => {
       if (verdict === false) continue;
       if (earlier.some((way) => meets(call, way, own(false), [unit.document]) !== false)) continue;
       const counted = isRanked ? { counts: countsIn(unit.kept, counters), length: unit.kept.length / 6 } : null;
-      found.push({ id: `${unit.document} ${unit.unit}`, thing: unit, undetermined: verdict, counted });
+      const place = isRanked ? {} : { at: last };
+      found.push({ id: `${unit.document} ${unit.unit}`, thing: unit, undetermined: verdict, counted, ...place });
       if (!isRanked && found.length > look.enough) return { found, cut: false, next: last };
     }
     if (units.length < ROWS) return { found: isRanked ? ranked(found) : found, cut: false, next: null };

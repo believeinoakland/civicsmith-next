@@ -9,6 +9,8 @@ const HEX = /^[0-9a-f]+$/;
 /** A sealed value is as long as the next of these many characters holds, so that its length tells little too. */
 const STEP = 96;
 const MARK = 32;
+/** The longest position read, in characters: no value kept in one comes near it. */
+const POSITION_CHARS = 4_000_000;
 
 /** So many characters of hexadecimal that only the secret gives. */
 function stream(secret: string, mark: string, length: number): string {
@@ -45,7 +47,7 @@ export function sealed(secret: string, made: Made, value: JsonValue): FindPositi
 
 /** What a position made for this holds, or `null` for any other text. */
 export function opened<T>(secret: string, made: Made, position: string): T | null {
-  if (position.length <= MARK || position.length > 40_000 || (position.length - MARK) % STEP !== 0) return null;
+  if (position.length <= MARK || position.length > POSITION_CHARS || (position.length - MARK) % STEP !== 0) return null;
   if (!HEX.test(position)) return null;
   const mark = position.slice(0, MARK);
   const rest = position.slice(MARK);

@@ -1,5 +1,6 @@
 // "Find in this": what is found by kind, where, how it is read, and what is said of what was not.
 import assert from "node:assert/strict";
+import { combine } from "@civicsmith/found-jurisdictions";
 import { openPart } from "@civicsmith/intake-acquisition";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { createEntity, resolve } from "@civicsmith/substrate-entities";
@@ -327,6 +328,18 @@ export const Cases = casesObject({
       }),
       "arguments_malformed",
     );
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "with no words held of a language, amounts and dates are not said to be absent": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read("It paid $5 to the clerk.\n");
+    const none = combine([]);
+    assert.ok(none.ok);
+    Object.assign(w.start, { view: () => none.view });
+    const found = await find(w, [document], ["money", "term"], { term: "clerk" });
+    assert.deepEqual([found.readIn, cameOut(found)], [null, { money: "none_so_far", term: "found" }]);
+    assert.deepEqual(found.notRead, [{ document, kinds: ["money"], why: "language_unheld" }]);
   },
 });
 

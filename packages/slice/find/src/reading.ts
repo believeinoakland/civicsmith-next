@@ -16,7 +16,7 @@ import type { TeamValue } from "../contract.ts";
 import { hostOf } from "./platform.ts";
 import type { FindState } from "./state.ts";
 import { indexed, wordsOf } from "./tokens.ts";
-import { DOCUMENTS_AT_ONCE, idOf, inGroups, isSet, json, jsonOrNull, textOrNull } from "./values.ts";
+import { DOCUMENTS_AT_ONCE, idOf, inGroups, isSet, json, jsonOrNull, orderedBy, textOrNull } from "./values.ts";
 
 export const DOCUMENT_TYPE: ObjectTypeName = INFORMATION.name;
 export const isObservationId = (id: string): boolean => parseId(OBSERVATION_ID, id).ok;
@@ -58,8 +58,9 @@ const siteOf = (address: string | null): string | null => {
   const host = address === null ? null : hostOf(address);
   return host === "" ? null : host;
 };
-/** A text as it is ordered by: its words, whatever their case. */
-export const orderOf = (text: string | null): string | null => (text === null ? null : wordsOf(text).join(" "));
+/** A text as it is ordered by: the first of its words, whatever their case. */
+export const orderOf = (text: string | null): string | null =>
+  text === null ? null : orderedBy(wordsOf(text).join(" "));
 
 const captureOf = (view: BundleView): Sha256Hex | null =>
   view.files.find(({ path }) => path === view.capture)?.sha256 ?? null;
@@ -174,7 +175,11 @@ export function itemHeld(state: FindState, place: PlaceName, id: Id<string>): It
   };
 }
 
-export const itemFrom = (row: Row): ItemHeld => ({
+/** An item as the index holds it, or, where its text was more than a row takes, as the record does. */
+export const itemFrom = (state: FindState, row: Row): ItemHeld =>
+  (isSet(row.whole) ? null : itemHeld(state, String(row.place), idOf(row.item))) ?? keptFrom(row);
+
+const keptFrom = (row: Row): ItemHeld => ({
   item: idOf(row.item),
   place: String(row.place),
   project: textOrNull(row.project),

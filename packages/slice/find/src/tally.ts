@@ -3,16 +3,16 @@ import type { NothingReads, TextRepair } from "@civicsmith/intake-acquisition";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { Cut, TextTally } from "../contract.ts";
 import type { Call } from "./call.ts";
-import { documentsOf } from "./facts.ts";
 import { fragment } from "./gate.ts";
 import { documentParts, meets, meetsAny } from "./judging.ts";
-import { distinct } from "./looking.ts";
+import { cutsOf, distinct } from "./looking.ts";
 import { type At, keyset, merged } from "./ordering.ts";
 import type { Way } from "./plan.ts";
 import { type DocumentHeld, documentFrom } from "./reading.ts";
 import type { Scope } from "./scope.ts";
 import type { TextStands } from "./standing.ts";
 import { DOCUMENT } from "./tables.ts";
+import { LaneUnreadable } from "./unreadable.ts";
 import { inGroups, LOOK_THINGS, NARROWED_MAX, TALLY_MAX, written } from "./values.ts";
 
 const ROWS = 200;
@@ -32,14 +32,11 @@ function carried(
   for (const way of ways) {
     const part = documentParts([way]).find(({ owner }) => owner !== null);
     if (part === undefined || part.owner === null) return { among: null, cuts: [] };
-    for (const { document } of documentsOf(call, part, null)) {
-      if (among.has(document)) continue;
-      if (among.size === NARROWED_MAX) {
-        cuts.push({ by: "narrowing", lane: part.owner });
-        break;
-      }
-      among.add(document);
-    }
+    const { documents, next } = call.facts.narrowed(part, null);
+    const lacking = documents.filter((document) => !among.has(document));
+    const room = NARROWED_MAX - among.size;
+    for (const document of lacking.slice(0, room)) among.add(document);
+    if (next !== null || lacking.length > room) cuts.push({ by: "narrowing", lane: part.owner });
   }
   return { among: [...among], cuts };
 }
@@ -102,7 +99,7 @@ function inScope(
       else if (isCounted) return { first, n: countAll(call), cuts: [] };
     }
   }
-  return { first, n, cuts };
+  return { first, n, cuts: distinct([...cuts, ...cutsOf(call, ways)]) };
 }
 
 function* grouped<T>(all: Iterable<T>): Generator<readonly T[]> {
@@ -120,12 +117,27 @@ function* grouped<T>(all: Iterable<T>): Generator<readonly T[]> {
 const byWhy = <W extends string>(counted: ReadonlyMap<W, number>) =>
   [...counted].map(([why, documents]) => ({ why, documents })).sort((a, b) => b.documents - a.documents);
 
+/** What is in scope, where an owner that cannot say how its part stands leaves it undetermined of every document, which
+ *  are then all among them. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function inScopeAsTold(call: Call, ways: readonly Way[], scope: Scope): ReturnType<typeof inScope> {
+  try {
+    return inScope(call, ways, scope);
+  } catch (error) {
+    if (!(error instanceof LaneUnreadable)) throw error;
+    const told = ways.map((way) =>
+      way.filter((part) => part.by === "words" || part.of === "own" || part.owner !== error.lane),
+    );
+    return inScopeAsTold(call, told, scope);
+  }
+}
+
 // canon:9b7n7z — Tally
 // canon:emxbh9 — Every passage answer carries its level, the documents in scope and a tally of their captures by state
 // canon:13fwm1 — The tally is bounded and publishes its bound
 // canon:m3nb22 — A count is a disclosure
 export function tallyOf(call: Call, ways: readonly Way[], scope: Scope): TextTally {
-  const { first, n, cuts } = inScope(call, ways, scope);
+  const { first, n, cuts } = inScopeAsTold(call, ways, scope);
   const alone = { whole: 0, underway: 0, not_yet: 0, uncaptured: 0 };
   const whys = { part: new Map(), none: new Map(), held: new Map() } as {
     readonly [K in "part" | "none" | "held"]: Map<Extract<TextStands, { stands: K }>["why"], number>;

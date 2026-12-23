@@ -46,65 +46,69 @@ const RECORD = "@civicsmith/kernel-record";
  *  `judged`, whether that is known, without which nobody finds it; what is said of it (`told`, whether that was taken
  *  in): its name, address, host, issuing body (`NULL` where it is not determined), state, whether it is set aside, when
  *  it entered and last changed, its name and issuing body as they are ordered by; the reading whose text is searched;
- *  `owes`, whether its units are to be held against what acquisition holds (1) or all taken from it anew (2); and which
- *  making of the index the row is of. */
+ *  `owes`, whether its units are to be held against what acquisition holds (1) or all taken from it anew (2), with how
+ *  far that came (`brought`, `NULL` before it begins) and the number of that going through (`pass`); and which making
+ *  of the index the row is of. */
 // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
 export const DOCUMENT = table(
   "document",
   { key: ["document"], of: "document", derivedFrom: [CAPTURE, PROVENANCE, RECORD] },
   (t) => [
-    sql`CREATE TABLE ${t} (document_no INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL UNIQUE, judged INTEGER NOT NULL DEFAULT 0, limited TEXT, told INTEGER NOT NULL DEFAULT 0, name TEXT, address TEXT, site TEXT, authority TEXT, state TEXT, set_aside INTEGER NOT NULL DEFAULT 0, entered TEXT, changed TEXT, name_order TEXT, authority_order TEXT, reading TEXT, owes INTEGER NOT NULL DEFAULT 0, made INTEGER NOT NULL DEFAULT 0)`,
+    sql`CREATE TABLE ${t} (document_no INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL UNIQUE, judged INTEGER NOT NULL DEFAULT 0, limited TEXT, told INTEGER NOT NULL DEFAULT 0, name TEXT, address TEXT, site TEXT, authority TEXT, state TEXT, set_aside INTEGER NOT NULL DEFAULT 0, entered TEXT, changed TEXT, name_order TEXT, authority_order TEXT, reading TEXT, owes INTEGER NOT NULL DEFAULT 0, brought TEXT, pass INTEGER NOT NULL DEFAULT 0, made INTEGER NOT NULL DEFAULT 0)`,
     sql`CREATE INDEX ${t}_by_changed ON ${t} (changed DESC, document)`,
     sql`CREATE INDEX ${t}_by_entered ON ${t} (entered DESC, document)`,
     sql`CREATE INDEX ${t}_by_owes ON ${t} (document) WHERE owes > 0`,
   ],
 );
 
-/** The words of each document's name, address and issuing body, each as `encoded` writes them. */
+/** The words of each document's name, address and issuing body, each as `indexed` writes them. */
 // canon:421g38 — A source's address and authority are searchable
 // canon:sp4px8 — The text index is kept inside the protected store
 export const DOCUMENT_WORDS = table(
   "document_words",
   { key: ["document"], of: "document", derivedFrom: [CAPTURE, PROVENANCE] },
   (t) => [
-    sql`CREATE VIRTUAL TABLE ${t} USING fts5(name, address, authority, document UNINDEXED, tokenize = "ascii tokenchars '_'")`,
+    sql`CREATE VIRTUAL TABLE ${t} USING fts5(name, address, authority, document UNINDEXED, tokenize = 'ascii')`,
     sql`INSERT INTO ${t} (${t}, rank) VALUES ('secure-delete', 1)`,
   ],
 );
 
 /** The units of documents' text: which reading each is of, its number, what kind of part it is, whether it is the
- *  file's envelope, hidden, or read by a machine, and how many of its words stand before it and not in it (`lead`). */
+ *  file's envelope, hidden, or read by a machine, how many of its words stand before it and not in it (`lead`), and the
+ *  going through of its document's text in which it was last written. */
 // canon:t4242x — Extracted text is indexed as one unit per addressable part, whose address is an extent
 // canon:bjba2f — The index holds the text of the capture's current chain only
 export const UNIT = table("unit", { key: ["document", "unit"], of: "document", derivedFrom: [ACQUISITION] }, (t) => [
-  sql`CREATE TABLE ${t} (unit_no INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, unit INTEGER NOT NULL, reading TEXT NOT NULL, kind TEXT NOT NULL, envelope INTEGER NOT NULL, hidden INTEGER NOT NULL, machine INTEGER NOT NULL, lead INTEGER NOT NULL, UNIQUE (document, unit))`,
+  sql`CREATE TABLE ${t} (unit_no INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, unit INTEGER NOT NULL, reading TEXT NOT NULL, kind TEXT NOT NULL, envelope INTEGER NOT NULL, hidden INTEGER NOT NULL, machine INTEGER NOT NULL, lead INTEGER NOT NULL, pass INTEGER NOT NULL, UNIQUE (document, unit))`,
 ]);
 
-/** The words of each unit, as `encoded` writes them, under the unit's own number. */
+/** The words of each unit, as `indexed` writes them, under the unit's own number. */
 // canon:cn8n77 — The text index
 // canon:sp4px8 — The text index is kept inside the protected store
 export const UNIT_WORDS = table(
   "unit_words",
   { key: ["document", "unit"], of: "document", derivedFrom: [ACQUISITION] },
   (t) => [
-    sql`CREATE VIRTUAL TABLE ${t} USING fts5(words, document UNINDEXED, unit UNINDEXED, tokenize = "ascii tokenchars '_'")`,
+    sql`CREATE VIRTUAL TABLE ${t} USING fts5(words, document UNINDEXED, unit UNINDEXED, tokenize = 'ascii')`,
     // Without this a word removed would stand in the index's own tables until it next merged them.
     sql`INSERT INTO ${t} (${t}, rank) VALUES ('secure-delete', 1)`,
   ],
 );
 
 /** Each item of the team's: where it is held (`place`, a scope, or its project's id), what the record says of it, and
- *  what its owner says a search may know of it. `documents` holds the documents its edges name. */
+ *  what its owner says a search may know of it. `documents` holds the documents its edges name. Of one whose text is
+ *  more than a row takes (`whole` 0), the title, the parts, whom it is about and its words are not here: it is read
+ *  from the record, and `held` has the beginnings of its values alone, by which items are ordered. */
 // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
 // canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
 export const ITEM = table("item", { key: ["item"], of: "item", derivedFrom: [RECORD] }, (t) => [
-  sql`CREATE TABLE ${t} (item_no INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT NOT NULL UNIQUE, place TEXT NOT NULL, project TEXT, limited TEXT, type TEXT NOT NULL, state TEXT NOT NULL, title TEXT, title_order TEXT, changed TEXT NOT NULL, awaits INTEGER NOT NULL, documents TEXT NOT NULL, about TEXT NOT NULL, held TEXT NOT NULL, parts TEXT NOT NULL, made INTEGER NOT NULL)`,
+  sql`CREATE TABLE ${t} (item_no INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT NOT NULL UNIQUE, place TEXT NOT NULL, project TEXT, limited TEXT, type TEXT NOT NULL, state TEXT NOT NULL, title TEXT, title_order TEXT, changed TEXT NOT NULL, awaits INTEGER NOT NULL, documents TEXT NOT NULL, about TEXT NOT NULL, held TEXT NOT NULL, parts TEXT NOT NULL, whole INTEGER NOT NULL, made INTEGER NOT NULL)`,
   sql`CREATE INDEX ${t}_by_changed ON ${t} (changed DESC, item)`,
   sql`CREATE INDEX ${t}_by_place ON ${t} (place)`,
 ]);
 
 export const ITEM_WORDS = table("item_words", { key: ["item"], of: "item", derivedFrom: [RECORD] }, (t) => [
-  sql`CREATE VIRTUAL TABLE ${t} USING fts5(words, item UNINDEXED, tokenize = "ascii tokenchars '_'")`,
+  sql`CREATE VIRTUAL TABLE ${t} USING fts5(words, item UNINDEXED, tokenize = 'ascii')`,
   sql`INSERT INTO ${t} (${t}, rank) VALUES ('secure-delete', 1)`,
 ]);
 

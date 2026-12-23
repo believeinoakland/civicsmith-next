@@ -3,27 +3,24 @@
 import { conditionStands, type Holding, instantHeld, keysHeld, type Stands } from "@civicsmith/found-query";
 import { kindsTold, textStatesOf } from "@civicsmith/intake-acquisition";
 import { type HeldDocument, heldDocuments, newerDocuments } from "@civicsmith/intake-capture";
-import { type FindAsk, type FindItem, findIn } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
-import { contentWhere } from "@civicsmith/slice-content";
 import { referencesIn } from "@civicsmith/substrate-entities";
 import type { DocumentTold, Lane } from "../contract.ts";
 import type { Call } from "./call.ts";
-import { fragment } from "./gate.ts";
+import { type Fragment, fragment } from "./gate.ts";
+import { type Narrowed, type NarrowedFrom, narrowedBy, restingOn } from "./narrowing.ts";
 import type { FieldAsked } from "./plan.ts";
 import { DOCUMENT_TYPE, type DocumentHeld, documentFrom, type ItemHeld, isDocumentId } from "./reading.ts";
-import { pieceMeets, soughtOf } from "./sought.ts";
 import { type TextStands, textStands } from "./standing.ts";
-import { DOCUMENT } from "./tables.ts";
+import { DOCUMENT, UNIT } from "./tables.ts";
 import { isShort } from "./text-index.ts";
 import { wordsOf } from "./tokens.ts";
-import { LaneUnreadable } from "./unreadable.ts";
-import { DOCUMENTS_AT_ONCE, inGroups, NARROWED_MAX, written } from "./values.ts";
+import { DOCUMENTS_AT_ONCE, inGroups, written } from "./values.ts";
 
-/** How what is asked stands of several documents: the parts undetermined of each, none of one that meets it; one not in
- *  it does not. */
-type Truths = Map<string, readonly string[]>;
+/** How an owner's part stands of the documents asked about: the parts undetermined of each, none of one that meets it;
+ *  one asked about and not in `truths` does not. */
+type Owned = { readonly asked: Set<string>; readonly truths: Map<string, readonly string[]> };
 
 /** What is known of the things asked, each kept once read; `null` of one the call does not see. */
 class Known<T> {
@@ -62,7 +59,10 @@ export class DocumentFacts {
   readonly #usable: Known<true>;
   readonly #newer: Known<"held" | "none" | "untold">;
   readonly #observations: Known<ItemHeld>;
-  readonly #owned = new Map<FieldAsked, { readonly asked: Set<string>; readonly truths: Truths }>();
+  readonly #owned = new Map<FieldAsked, Owned>();
+  readonly #narrowed = new Map<FieldAsked, Map<string, Narrowed>>();
+  /** The lanes whose owners had more to go through than was read to say how what is asked stands of a document. */
+  readonly cutBy = new Set<Lane>();
 
   constructor(call: Call) {
     this.#call = call;
@@ -119,7 +119,8 @@ export class DocumentFacts {
   usable(ids: readonly Id<string>[]): void {
     this.#usable.ready(ids);
   }
-  /** Whether a document's text may be used now: one put out of use a moment ago may not, though its text is still there. */
+  /** Whether a document's text may be used now: one put out of use a moment ago may not, though its text is still
+   *  there. */
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   isUsable(document: Id<string>): boolean {
     return this.#usable.of(document) !== null;
@@ -127,7 +128,22 @@ export class DocumentFacts {
 
   textOf(document: Id<string>): TextStands | null {
     const told = this.texts.of(document);
-    return told === null ? null : textStands(told, () => isShort(this.#call.state, document));
+    if (told === null) return null;
+    return textStands(told, () =>
+      isShort(this.#call.state, document, (reading) => this.#unitsOf(document, fragment`u.reading = ${reading}`)),
+    );
+  }
+  /** How many units the index holds of a document that the call sees. */
+  #unitsOf(document: Id<string>, which: Fragment): number {
+    const [row] = this.#call.textRows(
+      (gate) =>
+        fragment`SELECT COUNT(*) AS n FROM ${UNIT} AS u JOIN ${DOCUMENT} AS d ON d.document = u.document WHERE u.document = ${document} AND ${which} AND ${gate.documents("d")}`,
+    );
+    return Number(row?.n ?? 0);
+  }
+  /** Whether any of a document's text stands in a table or a sheet. */
+  hasTables(document: Id<string>): boolean {
+    return this.#unitsOf(document, fragment`u.reading = d.reading AND u.kind IN ('table-cell', 'sheet-rows')`) > 0;
   }
 
   /** A document an answer names, as it tells it. */
@@ -258,13 +274,35 @@ export class DocumentFacts {
 
   // ---- what only an owner can judge ----
 
+  /** The next documents to look in, that an owner's records rest on which meet a part. */
+  narrowed(part: FieldAsked, from: NarrowedFrom | null): Narrowed {
+    const held = this.#narrowed.get(part) ?? new Map<string, Narrowed>();
+    this.#narrowed.set(part, held);
+    const key = written(from);
+    const read = held.get(key) ?? narrowedBy(this.#call, part, from);
+    held.set(key, read);
+    return read;
+  }
+  /** Notes that a document is known to meet an owner's part. */
+  learn(part: FieldAsked, document: Id<string>): void {
+    const { asked, truths } = this.#ownedOf(part);
+    asked.add(document);
+    truths.set(document, []);
+  }
+
+  #ownedOf(part: FieldAsked): Owned {
+    const owned = this.#owned.get(part) ?? { asked: new Set(), truths: new Map() };
+    this.#owned.set(part, owned);
+    return owned;
+  }
   #ask(part: FieldAsked, documents: readonly Id<string>[]): void {
-    const { asked, truths } = this.#owned.get(part) ?? { asked: new Set<string>(), truths: new Map() };
-    this.#owned.set(part, { asked, truths });
+    const { asked, truths } = this.#ownedOf(part);
     const lacking = documents.filter((id) => !asked.has(id));
-    if (lacking.length === 0) return;
+    if (lacking.length === 0 || part.owner === null) return;
+    const read = restingOn(this.#call, part, lacking);
+    if (read.isCut) this.cutBy.add(part.owner);
     for (const id of lacking) asked.add(id);
-    for (const [id, names] of restingOn(this.#call, part, lacking)) truths.set(id, names);
+    for (const [id, names] of read.truths) truths.set(id, names);
   }
 }
 
@@ -292,84 +330,6 @@ export function rowHolds(row: DocumentHeld, name: string): Holding | null {
   }
 }
 
-// ---- asking an owner of documents ----
-
 /** How a condition stands, turned about where it must fail, as a verdict of its part. */
 export const verdictOf = (stands: Stands, { name, not }: FieldAsked): readonly string[] | false =>
   stands === "undetermined" ? [name] : stands !== not ? [] : false;
-
-/** The records of a dimension that meet conditions, page after page, of those resting on one of some documents where
- *  they are given. */
-export function* recordsMeeting(
-  call: Call,
-  lane: Lane,
-  ask: Pick<FindAsk, "fields"> & Partial<FindAsk>,
-): Generator<FindItem> {
-  const owner = call.words.dimensions.get(lane)?.owner;
-  if (owner === undefined) throw new TypeError(`find: no package answers for the lane ${lane}`);
-  let after: FindAsk["after"] = null;
-  do {
-    const page = findIn(call.state.given.dimensions, call.ctx, owner, {
-      types: null,
-      terms: null,
-      entities: null,
-      documents: null,
-      on: null,
-      order: null,
-      limit: DOCUMENTS_AT_ONCE,
-      ...ask,
-      after,
-    });
-    if (!page.ok) throw new LaneUnreadable(lane, page.code);
-    yield* page.value.items;
-    after = page.value.next;
-  } while (after !== null);
-}
-
-/** Which of some documents a record or a piece of content rests on that meets a part and those beside it. */
-function restingOn(call: Call, part: FieldAsked, documents: readonly Id<string>[]): Truths {
-  const truths: Truths = new Map();
-  const wanted = new Set<string>(documents);
-  for (const { document, undetermined } of documentsOf(call, part, documents))
-    if (wanted.has(document) && (truths.get(document)?.length ?? 1) > 0) truths.set(document, undetermined);
-  return truths;
-}
-
-type Resting = { readonly document: Id<string>; readonly undetermined: readonly string[] };
-
-/** The documents the records rest on that meet an owner's part and those beside it, in the owner's order, a document as
- *  often as a record rests on it; only some documents where they are given. */
-export function* documentsOf(call: Call, part: FieldAsked, among: readonly Id<string>[] | null): Generator<Resting> {
-  const { owner } = part;
-  if (owner === null) throw new TypeError(`find: ${part.name} has no owner to ask`);
-  const parts = [part, ...part.beside];
-  if (owner === "content") {
-    yield* contentDocuments(call, parts, among);
-    return;
-  }
-  const fields = parts.flatMap(({ on }) => (on === null ? [] : [on]));
-  for (const group of among === null ? [null] : inGroups(among, NARROWED_MAX))
-    for (const item of recordsMeeting(call, owner, { fields, documents: group })) {
-      const undetermined = item.undetermined.map((name) => `${owner}.${name}`);
-      for (const { document } of item.cites) yield { document, undetermined };
-    }
-}
-
-function* contentDocuments(
-  call: Call,
-  parts: readonly FieldAsked[],
-  among: readonly Id<string>[] | null,
-): Generator<Resting> {
-  const sought = soughtOf(parts);
-  for (const document of among ?? [null]) {
-    let after: string | null = null;
-    do {
-      const page = contentWhere(call.state.given.contents, call.ctx, { ...sought, document }, after, DOCUMENTS_AT_ONCE);
-      if (!page.ok) throw new LaneUnreadable("content", page.code);
-      const met = page.value.items.filter(({ piece }) => parts.every((part) => pieceMeets(piece, part)));
-      for (const { piece } of met) yield { document: piece.document, undetermined: [] };
-      // One piece is enough where a document is asked about.
-      after = document !== null && met.length > 0 ? null : page.value.next;
-    } while (after !== null);
-  }
-}

@@ -76,8 +76,9 @@ export const holdsProject = (sight: Sight, project: Id<string> | null): boolean 
   project === null || sight.projects === "all" || sight.projects.includes(project);
 
 /** What the index holds of what the record has changed since: nothing of `stale` is read from the index as it stands
- *  there, but that a document among `opened` is seen by the call now, whatever its row says. */
-export type Since = { readonly stale: string; readonly opened: string };
+ *  there, and nothing at all where that is `null`, but that a document among `opened` is seen by the call now, whatever
+ *  its row says. */
+export type Since = { readonly stale: string | null; readonly opened: string };
 export const NOTHING_SINCE: Since = { stale: "[]", opened: "[]" };
 
 /** What a statement over the index carries: the call's sight, as a condition on the rows of a table of documents or of
@@ -110,14 +111,16 @@ export function gated(
   };
   const inSight = (limited: Fragment): Fragment =>
     fragment`(${every} = 1 OR ${limited} IS NULL OR (EXISTS (SELECT 1 FROM json_each(${limited}) AS l WHERE l.value IN (SELECT value FROM json_each(${seen}))) AND NOT EXISTS (SELECT 1 FROM json_each(${limited}) AS l WHERE l.value IN (SELECT value FROM json_each(${kept})))))`;
+  const isCurrent = (id: Fragment): Fragment =>
+    since.stale === null ? fragment`0 = 1` : fragment`${id} NOT IN (SELECT value FROM json_each(${since.stale}))`;
   const statement = build({
     documents: () =>
       gate(
-        fragment`(d.judged = 1 AND ((d.document NOT IN (SELECT value FROM json_each(${since.stale})) AND ${inSight(fragment`d.limited`)}) OR d.document IN (SELECT value FROM json_each(${since.opened}))))`,
+        fragment`(d.judged = 1 AND ((${isCurrent(fragment`d.document`)} AND ${inSight(fragment`d.limited`)}) OR d.document IN (SELECT value FROM json_each(${since.opened}))))`,
       ),
     items: () =>
       gate(
-        fragment`(i.item NOT IN (SELECT value FROM json_each(${since.stale})) AND (i.project IS NULL OR ${every} = 1 OR i.project IN (SELECT value FROM json_each(${seen}))) AND ${inSight(fragment`i.limited`)})`,
+        fragment`(${isCurrent(fragment`i.item`)} AND (i.project IS NULL OR ${every} = 1 OR i.project IN (SELECT value FROM json_each(${seen}))) AND ${inSight(fragment`i.limited`)})`,
       ),
   });
   const text = statement.text.join("?");

@@ -13,7 +13,7 @@ import type { Way } from "./plan.ts";
 import { type ItemHeld, indexedTogether, itemFrom, itemTexts, orderOf } from "./reading.ts";
 import { ITEM, ITEM_WORDS } from "./tables.ts";
 import { excerptOf, spansOf, termsOf, tokensOf } from "./tokens.ts";
-import { written } from "./values.ts";
+import { ORDER_CHARS, orderedBy, written } from "./values.ts";
 
 type Column = { readonly by: Fragment; readonly of: (one: ItemHeld) => string | number | null };
 
@@ -31,11 +31,12 @@ function ownColumn(name: string): Column | null {
   const path = `$."${field}"`;
   const held = fragment`json_extract(i.held, ${path as SqlValue})`;
   return {
-    by: fragment`CASE WHEN i.type <> ${type} THEN NULL WHEN json_type(i.held, ${path}) = 'array' THEN json_extract(i.held, ${`${path}[0]`}) WHEN json_type(i.held, ${path}) = 'text' THEN NULL ELSE ${held} END`,
+    by: fragment`CASE WHEN i.type <> ${type} THEN NULL WHEN json_type(i.held, ${path}) = 'array' THEN substr(json_extract(i.held, ${`${path}[0]`}), 1, ${ORDER_CHARS}) WHEN json_type(i.held, ${path}) = 'text' THEN NULL ELSE ${held} END`,
     of: (one) => {
       const value = one.type === type ? one.held[field] : undefined;
       if (value === undefined || value === "undetermined") return null;
-      return typeof value === "number" ? value : (value[0] ?? null);
+      const [first] = typeof value === "number" ? [value] : value;
+      return typeof first === "string" ? orderedBy(first) : (first ?? null);
     },
   };
 }
@@ -62,6 +63,9 @@ export const lookInTeam: LookIn<ItemHeld> = (call, look) => {
   /** Whether an item is looked at for itself, whatever it rests on. */
   const isNamed = (one: ItemHeld): boolean => scope.named !== null && scope.holdsItem(one);
   const rests = (one: ItemHeld) => call.facts.seen(one.documents);
+  const inScope = scope.named === null ? null : new Set<string>(scope.named.documents);
+  const restsAmong = (one: ItemHeld, among: ReadonlySet<string> | null) =>
+    isNamed(one) || among === null ? rests(one) : rests(one).filter((id) => among.has(id));
   return indexLook(call, look, {
     column: teamColumn,
     idColumn: fragment`i.item`,
@@ -81,7 +85,9 @@ export const lookInTeam: LookIn<ItemHeld> = (call, look) => {
                 whereLooked(call, look),
                 ...(sought === null
                   ? []
-                  : [fragment`i.item_no IN (SELECT rowid FROM ${ITEM_WORDS} WHERE words MATCH ${sought})`]),
+                  : [
+                      fragment`(i.whole = 0 OR i.item_no IN (SELECT rowid FROM ${ITEM_WORDS} WHERE words MATCH ${sought}))`,
+                    ]),
                 ...(scope.marked === null
                   ? []
                   : [fragment`i.item IN (SELECT value FROM json_each(${written([...scope.marked])}))`]),
@@ -91,11 +97,12 @@ export const lookInTeam: LookIn<ItemHeld> = (call, look) => {
               " AND ",
             )} ORDER BY ${order} LIMIT ${limit}`,
         )
-        .map(itemFrom),
+        .map((row) => itemFrom(call.state, row)),
     admits: (one) => scope.admitsItem(one),
     own: itemMeets,
     rests,
-    documents: (one) => (isNamed(one) || carried === null ? rests(one) : rests(one).filter((id) => carried.has(id))),
+    lookedFor: (one) => restsAmong(one, inScope),
+    documents: (one) => restsAmong(one, carried),
     kept: (one) => indexedTogether(itemTexts(one)),
     size: ({ parts }) => parts.reduce((n, { text }) => n + text.length, 0),
   });

@@ -1217,6 +1217,14 @@ function watched(bucket: R2Bucket) {
   return Object.assign(files, { bucket: seen });
 }
 
+/** The name in the store of one of find's tables. */
+export const tableOf = (w: World, name: string): string =>
+  w.state.storage.sql
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table'")
+    .toArray()
+    .map((row) => String(row.name))
+    .find((held) => held.includes("slice_find") && held.endsWith(`__${name}`)) ?? assert.fail(`no table ${name}`);
+
 /** Every row of every table of find's, the engine's own beside its indexes among them, as text: for what must be
  *  nowhere in it. */
 export const everyRow = (w: World): string =>

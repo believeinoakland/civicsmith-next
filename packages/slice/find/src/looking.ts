@@ -4,11 +4,11 @@
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { Cut, Lane, OrderTold } from "../contract.ts";
 import type { Call } from "./call.ts";
-import { documentsOf } from "./facts.ts";
 import { documentParts, meets } from "./judging.ts";
+import type { NarrowedFrom } from "./narrowing.ts";
 import type { FieldAsked, Way } from "./plan.ts";
 import type { Scope } from "./scope.ts";
-import { NARROWED_MAX } from "./values.ts";
+import { byText, NARROWED_MAX } from "./values.ts";
 
 /** What is asked of one lane: its ways, where, in what order, and the days asked. */
 export type LaneAsk = {
@@ -19,17 +19,26 @@ export type LaneAsk = {
   readonly on: { readonly from: string; readonly to: string } | null;
 };
 
-/** A thing found: itself, its id by which its place in an order is kept, and what of the ask is undetermined of it. */
-export type Found<T> = { readonly id: string; readonly thing: T; readonly undetermined: readonly string[] };
+/** A thing found: itself, its id, what of the ask is undetermined of it, and, where the lane's order is that of the
+ *  rows it reads, where a look begins that goes on after it. */
+export type Found<T> = {
+  readonly id: string;
+  readonly thing: T;
+  readonly undetermined: readonly string[];
+  readonly at?: JsonValue;
+};
 
-/** The documents carried over to a lane at once, `null` for all there are, in the order of their ids; whether a
- *  document was in an earlier batch, whose things were given then; and what cut them. */
+/** Where the documents carried over to a lane go on, `null` for the start: after one of those named where the call
+ *  looks, or where an owner's records were left. */
+export type BatchFrom = { readonly after: string } | NarrowedFrom | null;
+/** The documents carried over to a lane at once, `null` for all there are; whether a document was in an earlier batch,
+ *  whose things were given then; what cut them; and where the next batch begins, `null` for no more. */
 export type Batch = {
   readonly documents: readonly Id<string>[] | null;
   readonly isFirst: boolean;
   readonly wasEarlier: (document: Id<string>) => boolean;
   readonly cuts: readonly Cut[];
-  readonly more: boolean;
+  readonly next: BatchFrom;
 };
 
 /** One look at a lane: what is asked at once, the documents carried over, where it begins and how many things are
@@ -55,56 +64,49 @@ export type LookIn<T> = (call: Call, look: Look) => Looked<T>;
 
 // ---- the documents carried over ----
 
-const ALL: Batch = { documents: null, isFirst: true, wasEarlier: () => false, cuts: [], more: false };
+const ALL: Batch = { documents: null, isFirst: true, wasEarlier: () => false, cuts: [], next: null };
 
 /** The part of a way that only another package can judge of a document, which is run first. */
 const narrower = (ways: readonly Way[]): FieldAsked | null =>
   ways.length === 1 ? (documentParts(ways).find(({ owner }) => owner !== null) ?? null) : null;
 
-/** The documents of a batch, by its number. */
+/** The documents of a batch, from where the one before it ended. */
 // canon:h231mb — One search answers in lanes, each in its own order, with no ranking or total across them
-function batchOf(call: Call, ways: readonly Way[], among: readonly Id<string>[] | null, number: number): Batch {
+function batchOf(
+  call: Call,
+  ways: readonly Way[],
+  among: readonly Id<string>[] | null,
+  given: ReadonlySet<string>,
+  from: BatchFrom,
+): Batch {
   const part = narrower(ways);
-  const [from, to] = [number * NARROWED_MAX, (number + 1) * NARROWED_MAX];
+  const isFirst = from === null;
   if (among !== null) {
-    const asked = among.slice(from, to);
-    const before = new Set<string>(among.slice(0, from));
+    const after = from !== null && "after" in from ? from.after : null;
+    const start = after === null ? 0 : among.findIndex((id) => byText(id, after) > 0);
+    const rest = start < 0 ? [] : among.slice(start);
+    const asked = rest.slice(0, NARROWED_MAX);
+    const last = asked.at(-1);
     if (part !== null) call.facts.ready([part], asked);
+    const isMore = rest.length > asked.length && last !== undefined;
     return {
       documents: part === null ? asked : asked.filter((id) => call.facts.verdict(part, id) !== false),
-      isFirst: number === 0,
-      wasEarlier: (id) => before.has(id),
-      cuts: among.length > to ? [{ by: "within" }] : [],
-      more: among.length > to,
+      isFirst,
+      wasEarlier: (id) => after !== null && given.has(id) && byText(id, after) <= 0,
+      cuts: isMore ? [{ by: "within" }] : [],
+      next: isMore ? { after: last } : null,
     };
   }
   if (part === null || part.owner === null) return ALL;
-  const met = new Set<Id<string>>();
-  let more = false;
-  for (const { document } of documentsOf(call, part, null)) {
-    if (met.has(document)) continue;
-    if (met.size === to) {
-      more = true;
-      break;
-    }
-    met.add(document);
-  }
-  const all = [...met];
-  const before = new Set<string>(all.slice(0, from));
-  return {
-    documents: call.facts.seen(all.slice(from)),
-    isFirst: number === 0,
-    wasEarlier: (id) => before.has(id),
-    cuts: more ? [{ by: "narrowing", lane: part.owner }] : [],
-    more,
-  };
+  const { documents, wasEarlier, next } = call.facts.narrowed(part, from !== null && "carried" in from ? from : null);
+  return { documents, isFirst, wasEarlier, cuts: next === null ? [] : [{ by: "narrowing", lane: part.owner }], next };
 }
 
 // ---- one look after another ----
 
 /** Where a lane is: the ways asked, the batch of documents, and where in them. */
-export type Place = { readonly ways: number; readonly batch: number; readonly at: JsonValue };
-export const START: Place = { ways: 0, batch: 0, at: null };
+export type Place = { readonly ways: number; readonly batch: BatchFrom; readonly at: JsonValue };
+export const START: Place = { ways: 0, batch: null, at: null };
 
 /** The ways that are asked at once: all of them, unless one needs its documents carried over from another lane, or the
  *  lane asks its owner. */
@@ -120,14 +122,17 @@ export class LaneWalk<T> {
   readonly #call: Call;
   readonly #lookIn: LookIn<T>;
   readonly #groups: readonly (readonly Way[])[];
+  /** The documents carried over to it, in the order of their ids. */
   readonly #documents: readonly Id<string>[] | null;
+  readonly #named: ReadonlySet<string>;
 
   constructor(call: Call, ask: LaneAsk, lookIn: LookIn<T>, documents: readonly Id<string>[] | null) {
     this.ask = ask;
     this.#call = call;
     this.#lookIn = lookIn;
     this.#groups = groupsOf(ask, call);
-    this.#documents = documents;
+    this.#documents = documents === null ? null : [...documents].sort(byText);
+    this.#named = new Set(documents);
   }
 
   /** Looks once from a place, answering what was found, what cut the look, and the place the next begins at. */
@@ -141,7 +146,7 @@ export class LaneWalk<T> {
     readonly next: Place | null;
   } {
     const ways = this.#groups[place.ways] ?? [];
-    const batch = batchOf(this.#call, ways, this.#documents, place.batch);
+    const batch = batchOf(this.#call, ways, this.#documents, this.#named, place.batch);
     const {
       found,
       cut,
@@ -158,25 +163,31 @@ export class LaneWalk<T> {
     return {
       found,
       lost,
-      cuts: [...(cut ? [{ by: "own_bound" } as const] : []), ...batch.cuts],
+      cuts: [...(cut ? [{ by: "own_bound" } as const] : []), ...batch.cuts, ...cutsOf(this.#call, this.ask.ways)],
       next:
         next !== null
           ? { ...place, at: next }
-          : batch.more
-            ? { ways: place.ways, batch: place.batch + 1, at: null }
+          : batch.next !== null
+            ? { ways: place.ways, batch: batch.next, at: null }
             : place.ways + 1 < this.#groups.length
-              ? { ways: place.ways + 1, batch: 0, at: null }
+              ? { ways: place.ways + 1, batch: null, at: null }
               : null,
     };
   }
 }
+
+/** The lanes among those that judge what is asked whose owners had more to go through than was read. */
+export const cutsOf = (call: Call, ways: readonly Way[]): readonly Cut[] =>
+  documentParts(ways).flatMap(({ owner }): readonly Cut[] =>
+    owner !== null && call.facts.cutBy.has(owner) ? [{ by: "narrowing", lane: owner }] : [],
+  );
 
 /** Cuts, each given once. */
 export const distinct = (cuts: readonly Cut[]): readonly Cut[] => [
   ...new Map(cuts.map((cut) => [cut.by === "narrowing" ? cut.lane : `(${cut.by})`, cut])).values(),
 ];
 
-/** Whether a thing that rests on documents was given for one of an earlier batch. */
+/** Whether a thing was given for one of an earlier batch, of the documents it is looked for by. */
 export const givenBefore = (
   call: Call,
   { batch, ways }: Look,

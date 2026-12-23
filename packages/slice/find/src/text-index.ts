@@ -15,7 +15,7 @@ import { dropUnits } from "./projecting.ts";
 import { type FindState, runIn } from "./state.ts";
 import { DOCUMENT, UNIT, UNIT_WORDS } from "./tables.ts";
 import { indexed, wordsOf } from "./tokens.ts";
-import { bit, idOf, written, writtenOrNull } from "./values.ts";
+import { bit, idOf, inGroups, textOrNull, written, writtenOrNull } from "./values.ts";
 
 /** How many units of a document are asked for at once. */
 const UNITS_AT_ONCE = 256;
@@ -44,6 +44,14 @@ export function unitWords(unit: UnitIndexed): { readonly words: string; readonly
   return { words, lead: isItsOwnLead(unit) ? 0 : wordsOf(unit.lead).length };
 }
 
+/** A unit as the index holds it beside its words. */
+export const unitKept = (unit: UnitIndexed) => ({
+  kind: unit.kind,
+  envelope: bit(unit.says === "envelope"),
+  hidden: bit(unit.hidden),
+  machine: bit(unit.machineRead),
+});
+
 function writeUnits(tx: Transaction, document: Id<string>, reading: ReadingId, units: readonly UnitIndexed[]): void {
   dropNumbers(
     tx,
@@ -52,9 +60,10 @@ function writeUnits(tx: Transaction, document: Id<string>, reading: ReadingId, u
   );
   for (const unit of units) {
     const { words, lead } = unitWords(unit);
+    const { kind, envelope, hidden, machine } = unitKept(unit);
     const [row] = runIn(
       tx,
-      sql`INSERT INTO ${UNIT} (document, unit, reading, kind, envelope, hidden, machine, lead) VALUES (${document}, ${unit.unit}, ${reading}, ${unit.kind}, ${bit(unit.says === "envelope")}, ${bit(unit.hidden)}, ${bit(unit.machineRead)}, ${lead}) RETURNING unit_no`,
+      sql`INSERT INTO ${UNIT} (document, unit, reading, kind, envelope, hidden, machine, lead, pass) VALUES (${document}, ${unit.unit}, ${reading}, ${kind}, ${envelope}, ${hidden}, ${machine}, ${lead}, COALESCE((SELECT pass FROM ${DOCUMENT} WHERE document = ${document}), 0)) RETURNING unit_no`,
     );
     runIn(
       tx,
@@ -101,79 +110,84 @@ export const textIndex = (state: FindState): TextIndex => ({
     // Whether all of it was given is asked once this is done, since acquisition may still be moving its units.
     runIn(
       tx,
-      sql`UPDATE ${DOCUMENT} SET reading = ${reading}, owes = ${bit(reading !== null)} WHERE document = ${document}`,
+      sql`UPDATE ${DOCUMENT} SET reading = ${reading}, owes = ${bit(reading !== null)}, brought = NULL WHERE document = ${document}`,
     );
   },
 });
 
-/** How many units of its current reading the index holds of a document. */
+/** How many units of a reading the index holds of a document. */
 const countHeld = (state: FindState, document: Id<string>, reading: string): number =>
   Number(
     state.row(sql`SELECT COUNT(*) AS n FROM ${UNIT} WHERE document = ${document} AND reading = ${reading}`)?.n ?? 0,
   );
 
-/** Whether the index holds fewer units of a document's text than acquisition does: it is being made again. */
+/** Whether the index holds fewer units of a document's text than acquisition does, by how many it holds of a reading:
+ *  it is being made again. */
 // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
-export function isShort(state: FindState, document: Id<string>): boolean {
+export function isShort(state: FindState, document: Id<string>, held: (reading: string) => number): boolean {
   const asked = unitsHeld(state.given.acquiring, document, null, 1);
-  if (!asked.ok) return false;
-  return countHeld(state, document, asked.value.reading) < asked.value.held;
+  return asked.ok && held(asked.value.reading) < asked.value.held;
 }
 
-/** Holds one document's text against what acquisition holds, and takes what is lacking, or all of it anew. */
-function bringText(state: FindState, document: Id<string>, isAnew: boolean): void {
-  const settled = (reading: string | null): void =>
-    state.write(null, (tx) => {
-      runIn(tx, sql`UPDATE ${DOCUMENT} SET owes = 0, reading = ${reading} WHERE document = ${document}`);
-      dropUnits(tx, document, reading);
+type Owing = { readonly document: Id<string>; readonly isAnew: boolean; readonly brought: UnitsPosition | null };
+
+/** Brings one batch of a document's text up to what acquisition holds: held against it where that is not begun, and
+ *  taken in the document's order from where the batch before ended. That place is kept in the transaction of the batch,
+ *  so a run cut short goes on from it; what no batch of the going through wrote is gone at its end. */
+// canon:18rb1g — The marker that says a piece of work is complete is written last
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+function bringBatch(state: FindState, { document, isAnew, brought }: Owing): void {
+  const settled = (tx: Transaction, reading: string | null): void => {
+    runIn(tx, sql`UPDATE ${DOCUMENT} SET owes = 0, brought = NULL, reading = ${reading} WHERE document = ${document}`);
+    dropUnits(tx, document, reading);
+  };
+  const read = unitsHeld(state.given.acquiring, document, brought, UNITS_AT_ONCE);
+  if (!read.ok)
+    return state.write(null, (tx) => {
+      // Its reading was replaced meanwhile: it is taken from the start.
+      if (read.code === "reading_replaced")
+        runIn(tx, sql`UPDATE ${DOCUMENT} SET brought = NULL WHERE document = ${document}`);
+      // Nothing is held of one that waits, was refused or is out of use: acquisition tells of it when there is.
+      else settled(tx, null);
     });
-  for (;;) {
-    const first = unitsHeld(state.given.acquiring, document, null, UNITS_AT_ONCE);
-    // Nothing is held of one that waits, was refused or is out of use: acquisition tells of it when there is.
-    if (!first.ok) return settled(null);
-    const { reading, held } = first.value;
-    if (!isAnew && countHeld(state, document, reading) >= held) return settled(reading);
-    const numbers = new Set<number>();
-    let batch = first.value;
-    let after: UnitsPosition | null = null;
-    for (;;) {
-      const { units } = batch;
-      for (const { unit } of units) numbers.add(unit);
-      state.write(null, (tx) => writeUnits(tx, document, reading, units));
-      after = batch.next;
-      if (after === null) break;
-      const more = unitsHeld(state.given.acquiring, document, after, UNITS_AT_ONCE);
-      if (!more.ok) break;
-      batch = more.value;
+  const { reading, held, units, next } = read.value;
+  if (brought === null && !isAnew && countHeld(state, document, reading) >= held)
+    return state.write(null, (tx) => settled(tx, reading));
+  state.write(null, (tx) => {
+    if (brought === null) runIn(tx, sql`UPDATE ${DOCUMENT} SET pass = pass + 1 WHERE document = ${document}`);
+    writeUnits(tx, document, reading, units);
+    if (next !== null) {
+      runIn(tx, sql`UPDATE ${DOCUMENT} SET brought = ${next} WHERE document = ${document}`);
+      return;
     }
-    // Its reading was replaced meanwhile: it is taken from the start.
-    if (after !== null) continue;
-    state.write(null, (tx) => {
-      const kept = written([...numbers]);
-      const extra = runIn(
-        tx,
-        sql`SELECT unit FROM ${UNIT} WHERE document = ${document} AND unit NOT IN (SELECT value FROM json_each(${kept}))`,
-      );
+    const left = runIn(
+      tx,
+      sql`SELECT unit FROM ${UNIT} WHERE document = ${document} AND pass <> (SELECT pass FROM ${DOCUMENT} WHERE document = ${document})`,
+    );
+    for (const group of inGroups(left, UNITS_AT_ONCE))
       dropNumbers(
         tx,
         document,
-        extra.map(({ unit }) => Number(unit) as UnitNumber),
+        group.map(({ unit }) => Number(unit) as UnitNumber),
       );
-    });
-    return settled(reading);
-  }
+    settled(tx, reading);
+  });
 }
 
-/** Brings documents' text up to what acquisition holds, one document after another while there is time, answering
- *  whether any was. */
+/** Brings documents' text up to what acquisition holds, a batch after another while there is time, answering whether
+ *  any was. */
 export function bringTexts(state: FindState, isTime: () => boolean): boolean {
   let did = false;
   while (isTime()) {
     const row = state.row(
-      sql`SELECT document, owes FROM ${DOCUMENT} WHERE owes > 0 ORDER BY owes, document_no LIMIT 1`,
+      sql`SELECT document, owes, brought FROM ${DOCUMENT} WHERE owes > 0 ORDER BY owes, document_no LIMIT 1`,
     );
     if (row === null) break;
-    bringText(state, idOf(row.document), Number(row.owes) === 2);
+    bringBatch(state, {
+      document: idOf(row.document),
+      isAnew: Number(row.owes) === 2,
+      brought: textOrNull<UnitsPosition>(row.brought),
+    });
     did = true;
   }
   return did;

@@ -33,8 +33,10 @@ export type Table<T> = {
   /** Whether a row is where the call looks and what it is narrowed to. */
   readonly admits: (row: T) => boolean;
   readonly own: (call: Call, row: T, part: Asked) => Verdict;
-  /** The documents a row rests on that the call sees; and those of them it is asked of. */
+  /** The documents a row rests on that the call sees; those of them by which it is looked for, whichever batch each is
+   *  in; and those of this batch, of which it is asked. */
   readonly rests: (row: T) => readonly Id<string>[];
+  readonly lookedFor: (row: T) => readonly Id<string>[];
   readonly documents: (row: T) => readonly Id<string>[];
   /** Its words as the index keeps them, and how much text it brings with it. */
   readonly kept: (row: T) => string;
@@ -85,11 +87,14 @@ export function indexLook<T>(call: Call, look: Look, table: Table<T>): Looked<T>
       const own = (part: Asked): Verdict => table.own(call, row, part);
       const documents = table.documents(row);
       const verdict = meetsAny(ways, (way) => meets(call, way, own, documents));
-      if (verdict === false || givenBefore(call, look, own, table.rests(row))) continue;
-      if (earlier.some((way) => meets(call, way, own, documents) !== false)) continue;
+      if (verdict === false) continue;
+      const all = table.lookedFor(row);
+      if (givenBefore(call, look, own, all)) continue;
+      if (earlier.some((way) => meets(call, way, own, all) !== false)) continue;
       const kept = counters.length === 0 ? null : table.kept(row);
       const counted = kept === null ? null : { counts: countsIn(kept, counters), length: kept.split(" ").length };
-      found.push({ id: table.id(row), thing: row, undetermined: verdict, counted });
+      const place = isRanked ? {} : { at: last };
+      found.push({ id: table.id(row), thing: row, undetermined: verdict, counted, ...place });
       if (!isRanked && found.length > look.enough) return true;
     }
     return false;
