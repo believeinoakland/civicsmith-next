@@ -2,7 +2,7 @@
 // worker's machine, through Cloudflare's own API, whose key the session's proxy adds. Neither stores anything secret.
 
 import { randomUUID } from "node:crypto";
-import { linkSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { AUDIENCE } from "./access.ts";
 import { keyOf, MOST_BYTES } from "./artifacts.ts";
@@ -11,9 +11,6 @@ const WORKER = "https://civicsmith-build-cache.believeinoakland.workers.dev";
 const BUCKET = "civicsmith-build-cache";
 const READ_MS = 20_000;
 const WRITE_MS = 60_000;
-/** How long this machine keeps a pass, and how much it keeps: the bucket's own rule, and what a disk can spare. */
-const KEPT_MS = 30 * 24 * 60 * 60 * 1000;
-const KEPT_BYTES = 10_000_000_000;
 
 /** A place where passes are kept. Each act rejects where the place can't be reached or refuses. */
 export interface Store {
@@ -25,18 +22,8 @@ export interface Store {
 }
 
 /** The passes this machine keeps in `folder`, for every worktree of the repository. */
-export function machineStore(folder: string, now: number = Date.now()): Store {
+export function machineStore(folder: string): Store {
   mkdirSync(folder, { recursive: true });
-  let room = KEPT_BYTES;
-  const held = readdirSync(folder).flatMap((name) => {
-    // Another run may be clearing the same folder.
-    const state = statSync(join(folder, name), { throwIfNoEntry: false });
-    return state === undefined ? [] : [{ name, made: state.mtimeMs, size: state.size }];
-  });
-  for (const { name, made, size } of held.sort((a, b) => b.made - a.made)) {
-    room -= size;
-    if (room < 0 || now - made > KEPT_MS) rmSync(join(folder, name), { force: true });
-  }
   return {
     name: "this machine",
     async read(hash) {
