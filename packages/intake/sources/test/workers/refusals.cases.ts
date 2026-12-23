@@ -25,6 +25,7 @@ const JOB = { kind: "attribute", attribute: "occupation", value: "an accountant"
 const HOSTILE = { how: "hostile", claimedBy: "a rival paper", claimedOn: "2026-12-01" } as const;
 const PAGE = "https://records.example.gov/budget";
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
+const GENUINE = { by: "issuer", who: "the county clerk", how: "it sent the same letter" } as const;
 const PSEUDONYM = { detail: "pseudonym", audience: "team" } as const;
 
 /** Every op a member's session alone reaches, with arguments that would be taken but for who asks. */
@@ -45,6 +46,7 @@ async function acts(w: World) {
     [contract.givenBy, { source, ...paged }],
     [contract.sourcesOf, { document }],
     [contract.giversStated, { document, ...paged }],
+    [contract.shownGenuineStated, { document, ...paged }],
     [contract.detailReads, { source, ...paged }],
     [contract.consents, { source, ...paged }],
     [contract.mayBeShown, { source, audience: "team" }],
@@ -59,6 +61,8 @@ async function acts(w: World) {
     [contract.returnItem, item],
     [contract.recordAnswer, item],
     [contract.recordGiver, { document, arrived: given, giver: "someone_new", reason: "x" }],
+    [contract.sayKnowsSource, { source, knows: true }],
+    [contract.recordShownGenuine, { document, shown: GENUINE, reason: "x" }],
     [
       contract.recordDisclosure,
       {
@@ -134,6 +138,7 @@ export const Cases = casesObject({
         [contract.expungeItem, { item, ground: UNLAWFUL, reason }, "item_unknown"],
         [contract.source, { source }, "source_unknown"],
         [contract.givenBy, { source, ...paged }, "source_unknown"],
+        [contract.sayKnowsSource, { source, knows: true }, "source_unknown"],
         [contract.readDetail, { source, entry }, "source_unknown"],
         [contract.detailReads, { source, ...paged }, "source_unknown"],
         [contract.consents, { source, ...paged }, "source_unknown"],
@@ -145,6 +150,8 @@ export const Cases = casesObject({
         [contract.expungeDetail, { source, entry, ground: UNLAWFUL, reason }, "source_unknown"],
         [contract.sourcesOf, { document: one }, "document_unknown"],
         [contract.giversStated, { document: one, ...paged }, "document_unknown"],
+        [contract.shownGenuineStated, { document: one, ...paged }, "document_unknown"],
+        [contract.recordShownGenuine, { document: one, shown: null, reason }, "document_unknown"],
         [contract.paidMarks, { document: one }, "document_unknown"],
         [contract.recordGiver, { document: one, arrived: given, giver: "no_one", reason }, "document_unknown"],
         [contract.markPaidResult, { document: one, arrived: given, service: "Lookup", keep: null }, "document_unknown"],
@@ -249,8 +256,19 @@ export const Cases = casesObject({
   // canon:5jebps — The member reads the inbox and moves the material into the record, or discards it, with a reason
   "an act with no reason, or an expunging on a ground that names too little, is refused": async (state, env) => {
     const w = await world(state, env);
-    const { acting, receipt, source, entry } = await acts(w);
+    const { acting, receipt, source, document, entry } = await acts(w);
     const before = kept(w);
+    // What shows a document genuine stands in the case, so neither whose it is nor how may be left out.
+    for (const part of ["who", "how"] as const)
+      for (const words of ["", " \n", "r".repeat(2001)])
+        refusedWith(
+          await w.ask("ann", contract.recordShownGenuine, {
+            document,
+            shown: { ...GENUINE, [part]: words },
+            reason: "x",
+          }),
+          "words_malformed",
+        );
     for (const [op, args] of acting)
       if ("reason" in (args as object))
         for (const reason of ["", " \n", "r".repeat(2001)])

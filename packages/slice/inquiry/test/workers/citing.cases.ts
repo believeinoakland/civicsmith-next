@@ -1,9 +1,10 @@
 // Legs: what one may rest on, the letters it earns and states, taking it out and putting it back, hunches, sets of
 // reasons, and the strength they come to.
 import assert from "node:assert/strict";
+import { recordShownGenuine } from "@civicsmith/intake-sources";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { actor, citing, DUES, id, inDocument, onQuestion, PARA, text, type World, world } from "./support.ts";
+import { actor, citing, DUES, id, inDocument, onQuestion, PARA, text, value, type World, world } from "./support.ts";
 
 const LEASE = "Was the harbor lease put to a vote?";
 const VOTE = "The Board approved the lease of pier one without a vote.";
@@ -49,6 +50,57 @@ export const Cases = casesObject({
     const elsewhere = await w.cite(other.question, inDocument(document, PARA(1)));
     assert.deepEqual([there.connection.letter, there.through[0]?.by], ["C", "mention"]);
     assert.deepEqual([elsewhere.connection.letter, elsewhere.through[0]?.why], [null, "outside_the_passage"]);
+  },
+  // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+  // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+  // canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
+  "read as published, an unnamed source's document counts alone, at its own letter, once it is shown genuine": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { document, question } = await asked(w);
+    await w.cite(question, inDocument(document, PARA(0)));
+    const read = async (asPublished: boolean) => {
+      const { capture } = (await strength(w, question, "bo", asPublished)).axes;
+      return [capture.state, capture.letter, capture.sourceWithheld];
+    };
+    // The credit and the withholding a case's chain gives the leg, by whom the member who vouches lets themselves be told.
+    const credited = async (level: "team" | "name") => {
+      const [first] = (await w.shown(question)).basis.legs;
+      const chain = value(
+        await C.chainOf(w.inquiries, await w.as("ann"), {
+          question,
+          version: null,
+          stands: new Map(),
+          audience: "public",
+          credits: [{ piece: first?.target, level }],
+        } as unknown as C.ChainAsked),
+      );
+      return chain.facts.get(question)?.map((one) => [one.credit, one.sourceWithheld])[0];
+    };
+    assert.deepEqual(await read(true), ["unrated", null, false]);
+    assert.deepEqual(
+      [await credited("team"), await credited("name")],
+      [
+        ["team", "document"],
+        ["name", "document"],
+      ],
+    );
+    const shown = { by: "issuer", who: "the Port's clerk", how: "it sent the same letter" } as const;
+    await w.done("ann", recordShownGenuine, { document, shown, reason: "I asked for it" });
+    assert.deepEqual(await read(true), ["graded", "B", true]);
+    assert.deepEqual(await read(false), ["graded", "B", false]);
+    // What shows it genuine stands behind it, so it needs no word of a member who isn't named.
+    assert.deepEqual(
+      [await credited("team"), await credited("name")],
+      [
+        [null, "shown_genuine"],
+        ["name", "shown_genuine"],
+      ],
+    );
+    await w.done("ann", recordShownGenuine, { document, shown: null, reason: "It was another letter" });
+    assert.deepEqual(await read(true), ["unrated", null, false]);
   },
   // canon:gy0ky6 — A hypothesis, a lead, a theme and an opinion are never legs, each refused by name
   // canon:sxt8qr — What a leg may rest on, and nothing else

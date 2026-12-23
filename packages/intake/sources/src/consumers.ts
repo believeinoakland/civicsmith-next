@@ -12,9 +12,23 @@ import { hasUnjudged, runGatekeeper, stopWaiting } from "./inbox.ts";
 import { must } from "./outcome.ts";
 import { itemsHolding, markRemoved, writeRemoval } from "./removing.ts";
 import { runIn, type SourcesState, setPlace } from "./state.ts";
-import { CONSENT, CONTENT, COUNTED, DETAIL, ENTRY, FILE, GIVER, ITEM, PUTTING, REMOVED, SOURCE } from "./tables.ts";
+import {
+  CONSENT,
+  CONTENT,
+  COUNTED,
+  DETAIL,
+  ENTRY,
+  FILE,
+  GENUINE,
+  GIVER,
+  ITEM,
+  KNOWING,
+  PUTTING,
+  REMOVED,
+  SOURCE,
+} from "./tables.ts";
 import { givenByThoseIn, hasTelling, runTelling, tell } from "./telling.ts";
-import { HOUR, MINUTE } from "./values.ts";
+import { HOUR, isSet, MINUTE } from "./values.ts";
 
 /** How many of each kind of work one run takes. */
 const BATCH = 50;
@@ -42,7 +56,8 @@ function clearsAt(state: SourcesState, now: number): number | null {
   return due.length === 0 ? null : Math.min(...due);
 }
 
-/** Takes from each item whose document is gone everything its sender gave. The act that removed the document asked the
+/** Takes from each item whose document is gone everything its sender gave, and removes what was said to show the document
+ *  genuine. The act that removed the document asked the
  *  litigation hold of it and left its tombstones; the item says the same of itself. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -66,6 +81,8 @@ function followGone(state: SourcesState): boolean {
           reason: null,
           capture: remains.waits,
         });
+      // Its words may tell what the document held.
+      runIn(tx, sql`DELETE FROM ${GENUINE} WHERE document = ${document}`);
       // What was public by that document is public by it no longer.
       tell(tx, [...new Set(givenByThoseIn(state, document))], false);
       setPlace(tx, "gone", position);
@@ -100,18 +117,16 @@ async function clearDiscards(state: SourcesState): Promise<boolean> {
 }
 
 /** Keeps a source whose knock was cleared in the sight of every member, since each could see it; or drops one of whom
- *  nothing is left, not even a secret by which they could be met again. */
+ *  nothing is left, not even a secret by which they could be met again. One of whom members only said whether they know
+ *  them is kept for those members alone: to everyone else it is gone, so that nobody learns that somebody said so. */
+// canon:m3nb22 — A count is a disclosure
 function outliveItem(tx: Transaction, source: string): void {
   const [left] = runIn(
     tx,
-    sql`SELECT 1 AS kept FROM ${SOURCE} s WHERE s.source = ${source} AND (s.digest IS NOT NULL OR EXISTS (SELECT 1 FROM ${ITEM} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${ENTRY} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${CONSENT} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${GIVER} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${DETAIL} WHERE link_to = s.source))`,
+    sql`SELECT (s.digest IS NOT NULL OR EXISTS (SELECT 1 FROM ${ITEM} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${ENTRY} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${CONSENT} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${GIVER} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${DETAIL} WHERE link_to = s.source)) AS held, EXISTS (SELECT 1 FROM ${KNOWING} WHERE source = s.source) AS said FROM ${SOURCE} s WHERE s.source = ${source}`,
   );
-  runIn(
-    tx,
-    left === undefined
-      ? sql`DELETE FROM ${SOURCE} WHERE source = ${source}`
-      : sql`UPDATE ${SOURCE} SET gave_openly = 1 WHERE source = ${source}`,
-  );
+  if (isSet(left?.held)) runIn(tx, sql`UPDATE ${SOURCE} SET gave_openly = 1 WHERE source = ${source}`);
+  else if (!isSet(left?.said)) runIn(tx, sql`DELETE FROM ${SOURCE} WHERE source = ${source}`);
 }
 
 /** Whether something here still holds a file, or a call is putting it. */
