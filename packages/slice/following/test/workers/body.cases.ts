@@ -289,6 +289,35 @@ export const Cases = casesObject({
   },
 
   // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  "a seat or a meeting listed twice alike is one, and one listed as saying two things is left out": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { body, subject } = await council(w);
+    const [one, other] = [seat(1, 1, 734, "2023-01-03", "2027-01-04"), seat(2, 1, 734, "2019-01-07", "2023-01-02")];
+    w.pages.set(lists.seats("1"), rows(one, one, other, seat(2, 1, 734, "2019-01-07", "2022-06-30")));
+    const met = meeting(MET, 1, "2026-12-16");
+    w.pages.set(
+      lists.meetings("1", FROM),
+      rows(met, met, meeting(NEXT, 1, "2027-01-06"), meeting(NEXT, 1, "2027-01-07")),
+    );
+    const { follow } = await following(w, "ann", subject);
+    await w.wake();
+    await w.pass(4 * HOUR);
+    const [first] = await readings(w, follow);
+    assert.equal(first?.handed?.lines, 1, JSON.stringify(first));
+    const meetings = (await events(w, body)).filter(({ kind }) => kind === "meeting");
+    assert.deepEqual(
+      meetings.map(({ when }) => when?.value),
+      ["2026-12-16T16:00"],
+    );
+    const left = (await w.done("ann", rowsLeftOut, { follow, ...paged })).items;
+    assert.equal(left.filter(({ why }) => why === "refused").length, 2);
+  },
+
+  // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
   "a member named by no number is left out as that, and so is a seat that the lines do not take": async (
     state,
     env,

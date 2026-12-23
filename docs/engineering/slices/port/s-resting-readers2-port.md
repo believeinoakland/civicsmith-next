@@ -66,3 +66,41 @@ Read; none asked code but `vkn739`'s, whose title is rewritten where it is cited
 ## Questions, and what is left
 
 None is Bob's and none was raised. In `OWED.md`: how a slice's rows stand, which `app/plane` can't tell yet; names by their words; an event's place in a later row; `found/civil-time`'s zone formatter, made anew at each call.
+
+## Fixes
+
+After the blind check (`s-resting-readers2-verify.md`). All nine findings are real and fixed; none rejected. Each has a test, and no assertion was weakened.
+
+| Finding | Fixed | How |
+|---|---|---|
+| V1 | yes | A participant keeps whom the source's row names there (`stated`, in place of `by_source`), and a later row is matched by that: an unchanged row changes nothing, and each vote stays its own voter's |
+| V2 | yes | Of two votes a row once stated of one person, the one it no longer states gives way to the other, and its citers are flagged |
+| V3 | yes | A line a member withdrew is listed as held, not written again, until its row states otherwise |
+| V4 | yes | A table with a column resolved through a crosswalk's table that goes is told of, with what is computed over it or written from it |
+| V5 | yes | A call with two rows of one system and key is refused, as `substrate/time` refuses it. `slice/following` hands on once a row its page lists twice alike, and leaves out as `refused` one listed as saying two things, meetings and votes too |
+| V6 | yes | The days of a line's period are compared without their zone, which the caller gives; a time of day is compared with it |
+| V7 | yes | A corrected line's withdrawal has no reason (`null`), which says so also to whoever may not see the new line; time keeps none for a participant either |
+| V8 | yes | Tested: `refused` over `truncated` and after it, past the pass's end, and cleared by the next pass. The code was right |
+| V9 | yes | Tested: `null` for a fact whose table names no document, the withdrawn, and the declared tie. The code was right |
+
+**Contract changes**
+
+| Package | Change | Why | Packages whose contracts use it |
+|---|---|---|---|
+| `substrate/organisations` | `Line.withdrawn.reason` may be `null` | V7 | none |
+| `substrate/organisations` | `importSourceLines`: comment (a line a member withdrew, days without their zone, two rows of one key) | V3, V5, V6 | none |
+| `substrate/time` | `importSourceRows`: comment (one of two votes gives way) | V2 | none |
+| `substrate/analysis` | `analysesResting`: comment (a table resolved through a crosswalk) | V4 | none |
+| `slice/following` | `LeftOut`, `refused`: comment | V5 | none |
+
+The migration of `participant` in this branch now adds `stated`, filled for what is held already, and no `by_source`; it is not on `main`, so nothing holds the other shape.
+
+**Decided here, each with its tradeoff**
+
+1. **A row that states otherwise after a member withdrew its line is written as a new line,** as a row that names another mover replaces whom a member resolved. *Against:* a seat a member called false comes back once the source changes its end; they withdraw it again.
+2. **Where a member told apart two participants a row lists under one person, both stay** when the row lists that person once. *Against:* one vote more than the row now states, until a member corrects it.
+3. **What is computed over a table resolved through a crosswalk counts with the table.** *Against:* a count that never used that column is named too; the table alone would have held the limiting back.
+
+**Left,** in `OWED.md`: `substrate/time` compares an event's day with its zone, as V6 found of lines, so a team that states another zone has its followed events counted as moved. It was so before this branch.
+
+**Questions:** none is Bob's.

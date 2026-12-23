@@ -1870,7 +1870,9 @@ export const setAsideAnalysisProposal: Op<
  *  with everything it rests on, so one that rests on those documents alone goes with them, and counts only where
  *  something outside those projects cites it. Any other counts: one that rests on something besides that stays; one made
  *  in a project that is not among them, which is that project's work whatever it rests on; a draw whose visit's testimony
- *  or exhibit goes, since its spot check is then answered to nobody outside; and a calculation given as the evidence of
+ *  or exhibit goes, since its spot check is then answered to nobody outside; a table a column of which is resolved
+ *  through a crosswalk's table that goes, with what is computed over it or written from it, since whom its values name is
+ *  then told by nothing; and a calculation given as the evidence of
  *  an occurrence of an obligation that stays. One made in a hidden project among them is seen by nobody outside, and
  *  counts for nothing.
  *

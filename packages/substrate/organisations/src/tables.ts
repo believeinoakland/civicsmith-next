@@ -46,8 +46,8 @@ export const LINE = table(
   ),
 );
 
-/** Each line's withdrawal: who, when and why, and, for one that its source's later row corrected, the line that took its
- *  place. The line itself stays. */
+/** Each line's withdrawal: who, when and why, and, for one that its source's later row corrected, no reason but the line
+ *  that took its place. The line itself stays. */
 export const LINE_WITHDRAWAL = table(
   "line_withdrawal",
   "exported",

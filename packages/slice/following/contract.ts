@@ -1178,7 +1178,7 @@ export type LeftOut =
   | "name_alone"
   /** Its date, status, vote or kind is written in a way the active profiles do not tell. */
   | "word_unread"
-  /** The package that holds such facts refused it. */
+  /** The package that holds such facts refused it, or the source lists it twice, saying two things. */
   | "refused"
   /** None of the document's rows could be read as they were to be handed on: it was over the bound or held from use for
    *  the moment, it is no register read here, the profiles lacked the words, or the body's number was withdrawn. It is

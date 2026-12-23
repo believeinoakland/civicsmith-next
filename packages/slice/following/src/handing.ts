@@ -82,13 +82,28 @@ async function handRows(
     handed.moved += new Set([...moved, ...corrected]).size;
     return true;
   };
-  for (const some of inBatches(rows, ROWS)) {
+  for (const some of inBatches(eachOnce(rows, handed), ROWS)) {
     if (await hand(some)) continue;
     for (const one of some) if (!(await hand([one]))) handed.left.push({ key: one.key, names: null, why: "refused" });
   }
 }
 
 // ---- a body's records ----
+
+/** A source's rows with each once: one listed again alike is one row, and one the source lists as saying two things, of
+ *  which neither is the later, is left out. */
+function eachOnce<T extends { readonly key: string }>(rows: readonly T[], handed: Handed): readonly T[] {
+  const said = new Map<string, { readonly row: T; readonly words: string; isAlike: boolean }>();
+  for (const row of rows) {
+    const words = JSON.stringify(row);
+    const held = said.get(row.key);
+    if (held === undefined) said.set(row.key, { row, words, isAlike: true });
+    else if (held.words !== words) held.isAlike = false;
+  }
+  const once = [...said.values()];
+  for (const { row, isAlike } of once) if (!isAlike) handed.left.push({ key: row.key, names: null, why: "refused" });
+  return once.filter(({ isAlike }) => isAlike).map(({ row }) => row);
+}
 
 /** What reading a body's rows needs: where its records are, and how people are known there. */
 type Within = { readonly at: BodyAt; readonly body: string; readonly period: FollowPeriod };
@@ -245,7 +260,7 @@ async function handSeats(
   rows: readonly LegistarRow[],
   handed: Handed,
 ): Promise<void> {
-  const lines: object[] = [];
+  const lines: { readonly key: string }[] = [];
   const day = (value: unknown): string | null => {
     const one = text(value);
     return one !== null && /^\d{4}-\d{2}-\d{2}$/.test(one) ? one : null;
@@ -264,7 +279,7 @@ async function handSeats(
       handed.left.push({ key, names, why: names === null ? "no_identifier" : "nobody_registered" });
       continue;
     }
-    lines.push({
+    const line = {
       kind: "holds",
       from: person.entity,
       to: within.body,
@@ -274,9 +289,10 @@ async function handSeats(
       system: person.space,
       key: `${within.at.system.origin}:${key}`,
       identifier: person.value,
-    });
+    };
+    lines.push(line);
   }
-  for (const some of inBatches(lines, ROWS)) {
+  for (const some of inBatches(eachOnce(lines, handed), ROWS)) {
     const answer = await call(state.given.ops, ctx, importSourceLines, { rows: some });
     if (!answer.ok) throw new TypeError(`following: a body's seats were not taken (${answer.code})`);
     for (const one of answer.value.written) {

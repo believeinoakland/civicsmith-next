@@ -121,7 +121,8 @@ export function newEventId(state: TimeState, tx: Transaction): EventId {
   return must(allocateId(tx, EVENT_ID, state.year(), null), "an event's id") as EventId;
 }
 
-/** Holds a participant in the transaction under a newly allocated id, numbered in the order held; returns its id. */
+/** Holds a participant in the transaction under a newly allocated id, numbered in the order held; returns its id. Its
+ *  attestation names there the entity itself, unless `stated` says whom else. */
 export function holdParticipant(
   state: TimeState,
   tx: Transaction,
@@ -132,13 +133,14 @@ export function holdParticipant(
     readonly role: string;
     readonly attestation: string;
     readonly vote: string | null;
+    readonly stated?: string;
   },
 ): ParticipantId {
   const seq = nextSeq(tx, PARTICIPANT);
   const id = must(allocateId(tx, PARTICIPANT_ID, state.year(), null), "a participant's id") as string as ParticipantId;
   runIn(
     tx,
-    sql`INSERT INTO ${PARTICIPANT} (seq, id, event, entity, role, attestation, vote, author, made_at) VALUES (${seq}, ${id}, ${part.event}, ${part.entity}, ${part.role}, ${part.attestation}, ${part.vote}, ${ctx.caller}, ${state.now()})`,
+    sql`INSERT INTO ${PARTICIPANT} (seq, id, event, entity, stated, role, attestation, vote, author, made_at) VALUES (${seq}, ${id}, ${part.event}, ${part.entity}, ${part.stated ?? part.entity}, ${part.role}, ${part.attestation}, ${part.vote}, ${ctx.caller}, ${state.now()})`,
   );
   return id;
 }
@@ -491,33 +493,51 @@ export function attestParticipant(
   return must(held, "a participant taken up");
 }
 
+/** Marks a participant replaced by another, with who did it, when and why; `null` for why where the source's own later row
+ *  did. Answers what a cascade is set off over. */
+// canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
+export function giveWay(
+  state: TimeState,
+  tx: Transaction,
+  ctx: CallContext,
+  old: Row,
+  to: ParticipantId,
+  reason: string | null,
+): Moved {
+  runIn(
+    tx,
+    sql`UPDATE ${PARTICIPANT} SET replaced_by = ${to}, replaced_author = ${ctx.caller}, replaced_at = ${state.now()}, replaced_reason = ${reason} WHERE id = ${text(old.id)}`,
+  );
+  return {
+    fact: text(old.id) as ParticipantId,
+    event: text(old.event) as EventId,
+    cause: "participant_corrected",
+  };
+}
+
 /** Puts a participant in place of the one given, with the entity or the vote it is corrected to and all else as it
- *  stood; the one given stays, replaced, with who corrected it, when and why. Answers the new one, and what a cascade is
- *  set off over. */
+ *  stood; the one given stays, replaced (`giveWay`). `stated` is given where its attestation now names another. Answers
+ *  the new one, and what a cascade is set off over. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export function replaceParticipant(
   state: TimeState,
   tx: Transaction,
   ctx: CallContext,
   old: Row,
-  to: { readonly entity?: EntityId; readonly vote?: string | null },
-  reason: string,
-  by: "member" | "source",
+  to: { readonly entity?: EntityId; readonly stated?: EntityId; readonly vote?: string | null },
+  reason: string | null,
 ): { readonly participant: Participant; readonly moved: Moved } {
   const id = holdParticipant(state, tx, ctx, {
     event: text(old.event),
     entity: to.entity ?? text(old.entity),
+    stated: to.stated ?? text(old.stated),
     role: text(old.role),
     attestation: text(old.attestation),
     vote: to.vote !== undefined ? to.vote : textOrNull(old.vote),
   });
-  runIn(
-    tx,
-    sql`UPDATE ${PARTICIPANT} SET replaced_by = ${id}, replaced_author = ${ctx.caller}, replaced_at = ${state.now()}, replaced_reason = ${reason}, by_source = ${by === "source" ? 1 : 0} WHERE id = ${text(old.id)}`,
-  );
+  const moved = giveWay(state, tx, ctx, old, id, reason);
   const [row] = runIn(tx, sql`SELECT * FROM ${PARTICIPANT} WHERE id = ${id}`);
-  const moved = { fact: text(old.id) as ParticipantId, event: text(old.event) as EventId } as const;
-  return { participant: participantOf(row ?? {}), moved: { ...moved, cause: "participant_corrected" } };
+  return { participant: participantOf(row ?? {}), moved };
 }
 
 /** Corrects a participant forward to the entity it now resolves to: the corrected participant stays, replaced, with
@@ -548,7 +568,7 @@ export async function correctParticipantRun(
   if (reason === null) return refuse("text_malformed");
   if (entity === old.entity) return accept({ participant: participantOf(old), cascade: NOTHING_MOVED });
   return inTransaction(state, ctx, (tx) => {
-    const { participant, moved } = replaceParticipant(state, tx, ctx, old, { entity }, reason, "member");
+    const { participant, moved } = replaceParticipant(state, tx, ctx, old, { entity }, reason);
     return accept({ participant, cascade: setOff(state, tx, ctx, [moved]) });
   });
 }

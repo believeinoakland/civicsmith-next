@@ -24,7 +24,7 @@ Every act that takes a passage asks the record for it (`src/citations.ts`, over 
 
 To a search organisations answers its standing lines, identity claims and person facts, by `ORGANISATIONS_FIND_FIELDS`, looking at `ORGANISATIONS_LOOK_MAX` the caller sees at a time, and names those recorded at a passage; never a member's declared tie, whoever calls. What a search asks is judged by `found/query`'s one judge, through `kernel/dimension`'s `searchOver`; `src/find.ts` gives it the records.
 
-**A source's later row** (`importSourceLines`) corrects the line held from it: another takes its place, and the one before stays, withdrawn, naming it (`correctLine`).
+**A source's later row** (`importSourceLines`) corrects the line held from it: another takes its place, and the one before stays, withdrawn with no reason, naming it (`correctLine`). A line a member withdrew is not written again until its row states otherwise. A period's days are compared without their zone, which the caller gives, not the source.
 
 **Limiting a document afterward:** `linesResting` tells `intake/capture` what rests, by no edge, on what is to be limited, and `linesOutside` how a line, a claim or a person fact then stands. A table added that names a document, a line or an event is judged in `src/resting.ts`.
 

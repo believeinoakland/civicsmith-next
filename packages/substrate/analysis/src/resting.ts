@@ -14,7 +14,7 @@ import {
 } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
-import type { Analysis, Input, InputRef, Threshold } from "../contract.ts";
+import type { Analysis, Column, Input, InputRef, Threshold } from "../contract.ts";
 import { declarationsOf } from "./datasets.ts";
 import { CALCULATION_ID } from "./declare.ts";
 import { json, text } from "./shapes.ts";
@@ -82,11 +82,34 @@ class Outside {
     return (this.#hidden(project)?.hidden ?? true) ? ["hidden"] : [];
   }
 
-  /** One declaration of a table: by its document, or, frozen from uses, by every event it rests on. */
-  declaration(row: Row): readonly Told[] {
+  /** What a declaration of a table is seen by: its document, or, frozen from uses, every event it rests on. */
+  #seenBy(row: Row): readonly Told[] {
     const events = row.uses === null ? [] : json<{ readonly events: readonly string[] }>(row.uses).events;
     const on = row.document === null ? events : [text(row.document)];
     return [...on.map(this.id), ...this.#madeIn(row.focus)];
+  }
+
+  /** One declaration of a table, with what a column of it is resolved through: it is seen still without that crosswalk's
+   *  table, and loses what tells whom its values name. */
+  // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+  declaration(row: Row): readonly Told[] {
+    const own = this.#seenBy(row);
+    const stands = together(own);
+    if (stands === "goes" || stands === "hidden") return own;
+    const walks = json<readonly Column[]>(row.columns).flatMap(({ resolves }) =>
+      resolves !== null && "crosswalk" in resolves ? [this.#shown(resolves.crosswalk)] : [],
+    );
+    return [
+      ...own,
+      ...walks.flatMap((one): readonly Told[] => (one === "goes" ? ["loses"] : one === null ? [null] : [])),
+    ];
+  }
+
+  /** How a table is seen, whatever its columns are resolved through. */
+  #shown(key: string): Told {
+    return this.#once(`shown ${key}`, () =>
+      byAny(declarationsOf(this.#state, key).map((row) => together(this.#seenBy(row)))),
+    );
   }
 
   #table(key: string): Told {
@@ -201,7 +224,7 @@ export const analysesResting =
       if (on.includes(null)) isUntold = true;
       kept.push({ id: text(id) as Id<string>, on: on.filter((one) => one !== null) });
     };
-    for (const row of state.rows(sql`SELECT key, document, uses, focus FROM ${DATA_TABLE} ORDER BY seq`))
+    for (const row of state.rows(sql`SELECT key, document, columns, uses, focus FROM ${DATA_TABLE} ORDER BY seq`))
       keep(row.key, outside.declaration(row));
     for (const row of state.rows(sql`SELECT key, ids, focus FROM ${FROZEN_SET} ORDER BY seq`))
       keep(row.key, outside.freezing(row));

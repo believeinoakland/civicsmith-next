@@ -266,6 +266,36 @@ export const Cases = casesObject({
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+  "a table resolved through a crosswalk rests on the crosswalk's document, and so does what is computed over it":
+    async (s) => {
+      const w = await world(s);
+      const declared = async (text: string, columns: readonly unknown[], address = capture(w, text)) => {
+        const { key } = value(await table(w, text, columns as never, { capture: address })).written;
+        return { key, document: w.fakes.captures.get(address)?.document as string };
+      };
+      const pairs = "local,official\r\nacme,V-100\r\n";
+      const ends = [
+        column("local", "string", { role: "crosswalk_from" }),
+        column("official", "string", { role: "crosswalk_to", resolves: { space: "vendor" } }),
+      ];
+      const walk = await declared(pairs, ends);
+      const payee = column("vendor", "string", { role: "payee", resolves: { crosswalk: walk.key } });
+      const paid = await declared("vendor,amount\r\nacme,5.00\r\n", [payee, column("amount", "number")]);
+      const sum = await counted(w, { table: paid.key });
+      await counted(w, { table: walk.key });
+      assert.deepEqual(resting(w, walk.document), [paid.key, sum].toSorted(), "what is counted over it alone goes");
+      assert.deepEqual(resting(w, paid.document), [], "the crosswalk rests on nothing of the table's");
+      const both = [walk.document as Id<string>, paid.document as Id<string>];
+      assert.deepEqual(analysesResting(w.analysis, hiddenIn(w), stands(w))(both, [PROJECT_A], [PROJECT_A]), []);
+      const secret = capture(w, "vendor,amount\r\nacme,6.00\r\n", true);
+      await declared("vendor,amount\r\nacme,6.00\r\n", [payee, column("amount", "number")], secret);
+      assert.deepEqual(resting(w, walk.document), [paid.key, sum].toSorted(), "nor one nobody outside sees");
+      await declared(pairs.replaceAll("\r\n", "\n"), ends);
+      assert.deepEqual(resting(w, walk.document), [], "another document shows the crosswalk whole");
+    },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   "an ingest goes with the table it writes from, and rests with it where another project made it": async (s) => {
     const w = await world(s);
     for (const number of ["V-100", "V-999"])

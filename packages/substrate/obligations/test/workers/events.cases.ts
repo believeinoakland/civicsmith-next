@@ -15,6 +15,7 @@ import {
   overdueNoticed,
   type Transition,
   transitionsOf,
+  withdrawObligation,
 } from "../../contract.ts";
 import {
   at,
@@ -29,6 +30,7 @@ import {
   hiddenFact,
   looked,
   norm,
+  staleWhen,
   value,
   type World,
   world,
@@ -224,6 +226,40 @@ export const Cases = casesObject({
     assert.deepEqual(await answered(full.id), { derived: 503, unread: [], without: [] }, "all on one day");
     assert.equal(await firePass(w), 1, "nothing is left of the pass");
   },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "an event the consumer can't read is said to be so through every part of its pass and after it, until one reads all":
+    async (s) => {
+      const w = await world(s);
+      at(w, "2026-03-01T16:00:00Z");
+      const clerk = await entity(w);
+      const law = await norm(w);
+      const trigger = { kind: "event", eventKind: "communication", entity: clerk };
+      const ids: string[] = [];
+      await times(205, async () => ids.push((await event(w, "communication", "2026-01-10", [clerk])).id));
+      ids.sort();
+      await turn();
+      const refused = [{ source: "transitions", why: "refused", code: "when_stale" }];
+      // One in the first part of the pass, whose later part is still to come; and one in its last part alone.
+      for (const [stale, first] of [
+        [ids[0], refused],
+        [ids.at(-1), [{ source: "transitions", why: "truncated", code: null }]],
+      ] as const) {
+        const putBack = staleWhen(s, stale ?? "");
+        const id = await declared(w, fields(clerk, law, { trigger }));
+        const unread = async () => (await read(w, id)).unread.filter(({ source }) => source === "transitions");
+        await fireOnce(w);
+        assert.deepEqual(await unread(), first);
+        await firePass(w);
+        assert.deepEqual(await unread(), refused, "past the pass's end");
+        putBack();
+        w.clock.set(w.clock.now() + 3_600_000);
+        await firePass(w);
+        assert.deepEqual(await unread(), []);
+        assert.ok((await derived(w, id)).every((one) => one.transitions.length === 1));
+        await wrote(w, withdrawObligation, { obligation: id, reason: "Read through." });
+      }
+    },
 
   // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
   // canon:8ghvb1 — Undetermined is a first-class answer

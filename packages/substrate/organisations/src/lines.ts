@@ -310,14 +310,10 @@ export const isTie = (row: Row): boolean => row.from_member !== undefined;
 export function withdrawalOf(state: OrgState, line: Row): Line["withdrawn"] {
   const table = isTie(line) ? MEMBER_TIE_WITHDRAWAL : LINE_WITHDRAWAL;
   const [row] = state.rows(sql`SELECT * FROM ${table} WHERE line = ${text(line.id)}`);
-  return row === undefined
-    ? null
-    : {
-        by: text(row.author) as Actor,
-        at: text(row.made_at) as Instant,
-        reason: text(row.reason),
-        ...(textOrNull(row.replaced_by) === null ? {} : { replacedBy: text(row.replaced_by) as LineId }),
-      };
+  if (row === undefined) return null;
+  const by = { by: text(row.author) as Actor, at: text(row.made_at) as Instant };
+  const replacedBy = textOrNull(row.replaced_by) as LineId | null;
+  return replacedBy === null ? { ...by, reason: text(row.reason) } : { ...by, reason: null, replacedBy };
 }
 
 /** A line's withdrawal as the call reads it, naming the line that took its place only where the call may see that one: a
@@ -423,7 +419,7 @@ export function correctLine(
   must(
     append(tx, LINE_WITHDRAWAL, {
       line: before,
-      reason: "the source's row states otherwise",
+      reason: "",
       author: by,
       made_at: state.now(),
       replaced_by: id,

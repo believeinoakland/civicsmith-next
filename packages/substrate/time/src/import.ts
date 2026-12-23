@@ -6,11 +6,21 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import type { AttestationId, CascadeReach, EventId, EventKind, EventStatus, Role, Where } from "../contract.ts";
+import type {
+  AttestationId,
+  CascadeReach,
+  EventId,
+  EventKind,
+  EventStatus,
+  ParticipantId,
+  Role,
+  Where,
+} from "../contract.ts";
 import { type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
 import { days, plain, readDate, within } from "./dates.ts";
 import { parseImport } from "./declare.ts";
 import {
+  giveWay,
   holdParticipant,
   inTransaction,
   logChange,
@@ -131,25 +141,50 @@ const HELD_BY_ONE: readonly Role[] = ["mover", "seconder"];
 
 type Stated = SourceRow["participants"][number];
 
-/** The participant that stands for one the row stated before, or `null` where it stated none such, or has since stated
- *  another in its place. What a member resolved it to stands for it still. */
-function standsFor(tx: Transaction, attestation: string, { entity, role }: Stated): Row | null {
-  let [held] = runIn(
+/** The standing participants held for somebody the row names in a role: those the row named so before, whomever a member
+ *  has since resolved them to; or, where it named nobody so, those a member resolved to that entity from somebody the row
+ *  no longer names. */
+function heldFor(tx: Transaction, attestation: string, { entity, role }: Stated, alike: readonly Stated[]) {
+  const held = runIn(
     tx,
-    sql`SELECT * FROM ${PARTICIPANT} WHERE attestation = ${attestation} AND role = ${role} AND entity = ${entity} ORDER BY seq DESC LIMIT 1`,
+    sql`SELECT * FROM ${PARTICIPANT} WHERE attestation = ${attestation} AND role = ${role} AND replaced_by IS NULL ORDER BY seq`,
   );
-  while (held !== undefined && held.replaced_by !== null) {
-    const [next] = runIn(tx, sql`SELECT * FROM ${PARTICIPANT} WHERE id = ${text(held.replaced_by)}`);
-    if (next === undefined || (Number(held.by_source) === 1 && next.entity !== held.entity)) return null;
-    held = next;
-  }
-  return held ?? null;
+  const named = held.filter((one) => one.stated === entity);
+  if (named.length > 0) return named;
+  return held.filter((one) => one.entity === entity && !alike.some((other) => other.entity === one.stated));
+}
+
+/** Brings the participants held for somebody the row names once to the vote it states: one is corrected, unless one has
+ *  that vote already, and any other of the same entity gives way to it, so that nobody is left voting twice. Where a
+ *  member resolved some of them to somebody else, those are left as they are beside one that was not. */
+// canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
+function bringVote(
+  state: TimeState,
+  tx: Transaction,
+  ctx: CallContext,
+  held: readonly Row[],
+  { entity, vote }: Stated,
+): readonly Moved[] {
+  // A row that states no vote says nothing against the one it stated.
+  if (vote === null) return [];
+  const own = held.filter((one) => one.entity === entity);
+  const among = own.length > 0 ? own : held;
+  const right = among.find((one) => one.vote === vote);
+  const kept = right ?? among.at(-1);
+  if (kept === undefined) return [];
+  const corrected = right === undefined ? replaceParticipant(state, tx, ctx, kept, { vote }, null) : null;
+  const id = corrected?.participant.id ?? (text(kept.id) as ParticipantId);
+  const others = among.filter((one) => one !== kept && one.entity === kept.entity);
+  return [
+    ...(corrected === null ? [] : [corrected.moved]),
+    ...others.map((one) => giveWay(state, tx, ctx, one, id, null)),
+  ];
 }
 
 /** Brings a participant the row states into the event: its vote corrected where the row stated another before; put in
  *  the place of the one the row stated before in a role only one holds; or, where the event holds nobody so, added.
- *  Answers what a cascade is set off over where one was corrected. A row that states one entity twice in a role says
- *  nothing of which is the later, so each is held. */
+ *  Answers what a cascade is set off over where one was corrected. A row that states one entity in a role with two votes
+ *  says nothing of which is the later, so each is held. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 function bringParticipant(
@@ -159,31 +194,29 @@ function bringParticipant(
   own: { readonly event: EventId; readonly attestation: string },
   part: Stated,
   stated: readonly Stated[],
-): Moved | null {
+): readonly Moved[] {
   const { entity, role, vote } = part;
   const alike = stated.filter((one) => one.role === role);
-  const correct = (old: Row, to: { readonly entity?: EntityId; readonly vote?: string }) =>
-    replaceParticipant(state, tx, ctx, old, to, "the source's row states otherwise", "source").moved;
-  if (alike.filter((one) => one.entity === entity).length === 1) {
-    const held = standsFor(tx, own.attestation, part);
-    // A row that states no vote says nothing against the one it stated.
-    if (held !== null) return vote === null || held.vote === vote ? null : correct(held, { vote });
+  if (alike.every((one) => one.entity !== entity || one.vote === vote)) {
+    const held = heldFor(tx, own.attestation, part, alike);
+    if (held.length > 0) return bringVote(state, tx, ctx, held, part);
     if (HELD_BY_ONE.includes(role) && alike.length === 1) {
       const before = runIn(
         tx,
         sql`SELECT * FROM ${PARTICIPANT} WHERE attestation = ${own.attestation} AND role = ${role} AND replaced_by IS NULL`,
       );
       const [one] = before;
-      if (one !== undefined && before.length === 1) return correct(one, { entity });
+      if (one !== undefined && before.length === 1)
+        return [replaceParticipant(state, tx, ctx, one, { entity, stated: entity }, null).moved];
     }
   }
   const [present] = runIn(
     tx,
-    sql`SELECT 1 AS held FROM ${PARTICIPANT} WHERE event = ${own.event} AND entity = ${entity} AND role = ${role} AND vote IS ${vote} AND replaced_by IS NULL`,
+    sql`SELECT 1 AS held FROM ${PARTICIPANT} WHERE event = ${own.event} AND (entity = ${entity} OR (stated = ${entity} AND attestation = ${own.attestation})) AND role = ${role} AND vote IS ${vote} AND replaced_by IS NULL`,
   );
   if (present === undefined)
     holdParticipant(state, tx, ctx, { event: own.event, entity, role, attestation: own.attestation, vote });
-  return null;
+  return [];
 }
 
 /** Writes the events a followed body's rows state, attested by those rows, and answers the events written, those
@@ -291,8 +324,7 @@ export async function importSourceRowsRun(
       const own = eventOf.get(`${row.system}\u0000${row.key}`);
       if (own === undefined) continue;
       for (const part of row.participants) {
-        const corrected = bringParticipant(state, tx, ctx, own, part, row.participants);
-        if (corrected !== null) changed.push(corrected);
+        changed.push(...bringParticipant(state, tx, ctx, own, part, row.participants));
       }
       if (row.within === null) continue;
       const [larger] = runIn(

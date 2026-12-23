@@ -936,7 +936,8 @@ export type FollowsUnreadable = "follows_unreadable";
  *  another vote of somebody whose vote it stated before, or another mover or seconder than the one it stated, that
  *  participant is corrected forward: another takes its place, the one before is kept as replaced with when and why, and
  *  the cascade is set off as `correctParticipant` sets it off; whom a member resolved the participant to stays, but where
- *  the row names somebody else. A participant or a vote the row no longer states stays, since a row may be read in
+ *  the row names somebody else. Of two votes it once stated of one person, the one it no longer states gives way likewise
+ *  to the other. A participant or a vote the row no longer states stays, since a row may be read in
  *  part. It answers the events written, those whose date moved, those of whom a participant was corrected, and what the
  *  cascade reached and could not reach. The only way the machine writes an event by itself. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows

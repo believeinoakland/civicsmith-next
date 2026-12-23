@@ -4,7 +4,14 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { recordFact } from "@civicsmith/substrate-money";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { claimIdentity, linesOutside, linesResting, recordPersonFact, withdrawLine } from "../../contract.ts";
+import {
+  claimIdentity,
+  declareTie,
+  linesOutside,
+  linesResting,
+  recordPersonFact,
+  withdrawLine,
+} from "../../contract.ts";
 import {
   dated,
   days,
@@ -184,6 +191,16 @@ export const Cases = casesObject({
     assert.deepEqual(
       [going, open, hidden, bounded, claim.id, fact, "LIN-2026-none"].map((one) => stands(one as string as Id<string>)),
       ["goes", "apart", "hidden", "goes", "goes", "goes", "apart"],
+    );
+    const tie = { entity: office, kind: "holds", capacity: "employee", note: "I was one.", attribution: "team" };
+    const { line: tied } = await wrote(w, declareTie, tie as never);
+    assert.equal(stands(tied as string as Id<string>), "apart", "her own word, which names no document");
+    const lines = [going, open, hidden, bounded, tied];
+    for (const one of lines) await wrote(w, withdrawLine, { line: one, reason: "Read twice." } as never);
+    assert.deepEqual(
+      lines.map((one) => stands(one as string as Id<string>)),
+      ["goes", "apart", "hidden", "goes", "apart"],
+      "withdrawn, each as it stood",
     );
   },
 });

@@ -27,7 +27,7 @@ Time answers a search (`src/searched.ts`; `TimeRecordType`, `TimeField` and `Tim
 
 An event's status and where are statements (`event_stated`), each kept with the attestation that states it: a call reads the latest one it may see.
 
-**A source's later row** (`src/import.ts`) moves its event's date and status in place, and corrects forward a vote, a mover or a seconder it stated before. `participant.by_source` tells such a correction from a member's, which a row that says as before never undoes.
+**A source's later row** (`src/import.ts`) moves its event's date and status in place, and corrects forward a vote, a mover or a seconder it stated before. `participant.stated` keeps whom the row names there beside whom a member resolved them to, and a later row is matched by it: so a row that says as before never undoes a member's correction, nor lends one voter's vote to another. Somebody the row once listed with two votes and now lists with one is left with that one.
 
 **Limiting a document afterward:** `eventsResting` tells `intake/capture` which events, attestations and other rows rest on what is to be limited, by no edge, and what would be left behind; `eventsOutside` answers the same of events and participants for the packages above, whose facts are dated by them. A table added that holds a passage or an event is judged in `src/resting.ts`.
 
