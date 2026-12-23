@@ -13,6 +13,7 @@ import {
   LOOKS_PAGE_MAX,
   type LookBound,
   type LookGiven,
+  type LookResult,
   type LookSubject,
   type ReferenceSubject,
   type RepairReader,
@@ -141,7 +142,8 @@ export function lookAtContent(
 }
 
 /** Gives the log an attempt to resolve a name a part gave: whether an entity was found, and nothing of who had it
- *  looked up. */
+ *  looked up. What it found is told by the passage that names it: an entity is nothing the record holds by its id, so
+ *  a look naming one would be seen by nobody. */
 // canon:arfq6z — What each level's looks record
 export function lookAtName(
   state: AcquisitionState,
@@ -149,16 +151,16 @@ export function lookAtName(
   ctx: CallContext,
   document: Id<string>,
   reference: string,
-  entity: Id<string> | null,
+  found: LookResult | null,
 ): void {
   logged(state, tx, ctx, {
     level: "meaning",
     authority: { kind: "derivation", from: [document] },
     subject: { kind: "reference", reference, document },
-    state: entity === null ? "looked_absent" : "present",
+    state: found === null ? "looked_absent" : "present",
     condition: null,
     bound: null,
-    result: entity === null ? null : { kind: "record", id: entity },
+    result: found,
     detail: detail("name_looked_up", {}),
   });
 }

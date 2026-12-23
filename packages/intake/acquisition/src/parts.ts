@@ -433,7 +433,8 @@ export async function resolveRows(
           resolved++;
           runIn(tx, sql`UPDATE ${NAMED} SET resolved = 1 WHERE named_no = ${row.named_no ?? null}`);
         }
-        lookAtName(state, tx, ctx, document, reference.text, entity);
+        const passage = { document, extent: reference.passage.extent };
+        lookAtName(state, tx, ctx, document, reference.text, entity === null ? null : { kind: "passage", passage });
       }
     });
   }

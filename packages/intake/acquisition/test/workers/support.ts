@@ -839,6 +839,8 @@ export const from = (address: string): Partial<FileStated> => ({
   arrival: { came: "given", from: "the city's site", where: { address } },
 });
 
+export const sha256Of = (bytes: Uint8Array): Sha256Hex => sha256(bytes);
+
 /** The digest of the capture a document's text is of. */
 export const sha = ({ capture }: Pick<TextShown, "capture">): Sha256Hex => {
   if (capture === null) throw new Error("the document has no capture");

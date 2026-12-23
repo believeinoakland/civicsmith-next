@@ -485,12 +485,27 @@ export function landPiece(
   const { structure } = piece;
   if (structure?.ok) {
     for (const [what, items] of besideOf(structure)) keepBeside(tx, document, reading, what, items);
-    keepBeside(tx, document, reading, "unread", structure.lists.unread);
+    keepBeside(tx, document, reading, UNREAD_BESIDE, structure.lists.unread);
     keepMembers(tx, document, reading, structure.lists.images);
   }
 }
 
 // ---- what was not read ----
+
+/** What a document's structure states unread, until the reading ends: most of it is stated with the units too. */
+const UNREAD_BESIDE = "unread_beside";
+
+/** Sets what the structure stated unread beside what the units did, each thing once. */
+export function joinUnread(tx: Transaction, document: string, reading: string): void {
+  const listed = (what: string): readonly Unread[] =>
+    runIn(tx, sql`SELECT items FROM ${BESIDE} WHERE reading = ${reading} AND what = ${what} ORDER BY n`).flatMap(
+      ({ items }) => json<readonly Unread[]>(items),
+    );
+  const known = new Set(listed("unread").map((one) => written(one)));
+  const more = listed(UNREAD_BESIDE).filter((one) => !known.has(written(one)));
+  keepBeside(tx, document, reading, "unread", more);
+  runIn(tx, sql`DELETE FROM ${BESIDE} WHERE reading = ${reading} AND what = ${UNREAD_BESIDE}`);
+}
 
 /** What a reading that has ended left unread, from its pages, its pictures and what its readers stated. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable

@@ -10,7 +10,7 @@ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { BesideItem, ReadingChanged, ReadingId } from "../contract.ts";
 import { hiddenIn } from "./hidden.ts";
 import { tellEnd } from "./items.ts";
-import { clearReading, indexedOf, keepBeside, leftUnread, withImages } from "./landing.ts";
+import { clearReading, indexedOf, joinUnread, keepBeside, leftUnread, withImages } from "./landing.ts";
 import { lookAtContent, lookAtText } from "./log.ts";
 import { keepNames } from "./naming.ts";
 import { againInterpret } from "./parts.ts";
@@ -157,7 +157,10 @@ export async function endWhole(
   const reading = readingRow(state, work.reading);
   if (row === null || reading === null) return;
   // What is left unread is judged with the end itself; the reader of the kind is told of it here.
-  const left = state.write(null, (tx) => leftUnread(tx, reading.reading, finished.cut !== null));
+  const left = state.write(null, (tx) => {
+    joinUnread(tx, work.document, reading.reading);
+    return leftUnread(tx, reading.reading, finished.cut !== null);
+  });
   const worked = await workOut(state, ctx, row, { ...reading, left }, factsKnown(finished));
   const held = currentReading(state, work.document);
   const before = held === null || held.reading === reading.reading ? null : held;
