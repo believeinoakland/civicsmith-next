@@ -264,11 +264,12 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
     session: null,
     run: { id: "RUN-1" as RunId, context: { kind: "project", item: TIPS } },
   },
+  bare: { ...session("ann"), session: null },
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   operator: { caller: actor("operator"), class: "operator", actsFor: null, session: null },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
-export type CallerName = "ann" | "bo" | "cy" | "run" | "away" | "scheduler" | "operator";
+export type CallerName = "bare" | "ann" | "bo" | "cy" | "run" | "away" | "scheduler" | "operator";
 
 // ---- the workers ----
 

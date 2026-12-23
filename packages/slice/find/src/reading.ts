@@ -11,6 +11,7 @@ import { type Id, type Instant, type ObjectTypeName, parseId, type Sha256Hex } f
 import { authoritiesHeld } from "@civicsmith/kernel-provenance";
 import { type BundleView, type ProjectorPlace, projectedBundle, type StateName } from "@civicsmith/kernel-record";
 import type { Row, Scope } from "@civicsmith/kernel-store";
+import { OBSERVATION_ID } from "@civicsmith/slice-content";
 import type { TeamValue } from "../contract.ts";
 import { hostOf } from "./platform.ts";
 import type { FindState } from "./state.ts";
@@ -18,6 +19,7 @@ import { indexed, wordsOf } from "./tokens.ts";
 import { DOCUMENTS_AT_ONCE, idOf, inGroups, isSet, json, jsonOrNull, textOrNull } from "./values.ts";
 
 export const DOCUMENT_TYPE: ObjectTypeName = INFORMATION.name;
+export const isObservationId = (id: string): boolean => parseId(OBSERVATION_ID, id).ok;
 export const isDocumentId = (id: string): id is Id<"INFO"> => parseId(INFORMATION_ID, id).ok;
 
 // ---- where the record is read ----

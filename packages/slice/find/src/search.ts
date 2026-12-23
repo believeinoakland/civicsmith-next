@@ -27,7 +27,7 @@ import type { Found } from "./looking.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type UnitHeld, unitHolds } from "./passages-lane.ts";
 import { type Made, opened, sealed } from "./positions.ts";
-import { type DocumentHeld, type ItemHeld, isDocumentId } from "./reading.ts";
+import { type DocumentHeld, type ItemHeld, isDocumentId, isObservationId } from "./reading.ts";
 import type { FindState } from "./state.ts";
 import { tallyOf } from "./tally.ts";
 import {
@@ -160,12 +160,9 @@ export function documentsTold(call: Call, ids: readonly Id<string>[]): readonly 
   return documents.flatMap((id) => call.facts.told(id) ?? []);
 }
 const observationsTold = (call: Call, ids: readonly Id<string>[]): readonly ObservationTold[] =>
-  [
-    ...inGroups(
-      ids.filter((id) => id.startsWith("OBS-")),
-      DOCUMENTS_AT_ONCE,
-    ),
-  ].flatMap((group) => observationsNamed(call.state.given.contents, call.ctx, group).flatMap((one) => one ?? []));
+  [...inGroups(ids.filter(isObservationId), DOCUMENTS_AT_ONCE)].flatMap((group) =>
+    observationsNamed(call.state.given.contents, call.ctx, group).flatMap((one) => one ?? []),
+  );
 
 // ---- a search ----
 

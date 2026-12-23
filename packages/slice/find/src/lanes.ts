@@ -13,7 +13,7 @@ import { keyOf, passageKey } from "./keys.ts";
 import { distinct, type Found, type LaneAsk, LaneWalk, type LookIn, type Place, START } from "./looking.ts";
 import { lookInPassages, type UnitHeld } from "./passages-lane.ts";
 import { planFor, TOO_LARGE } from "./plan.ts";
-import { type DocumentHeld, type ItemHeld, isDocumentId } from "./reading.ts";
+import { type DocumentHeld, type ItemHeld, isObservationId } from "./reading.ts";
 import { lookInRecords } from "./records-lane.ts";
 import type { Scope } from "./scope.ts";
 import { lookInSubjects, type SubjectFound } from "./subjects-lane.ts";
@@ -195,9 +195,9 @@ function carriedTo(lane: Lane, scope: Scope): readonly Id<string>[] | null {
   if (lane !== "content" || named === null) return named;
   // A piece of a member's observation rests on that observation, in a document's place.
   const observed = [...(scope.named?.others ?? scope.marked ?? [])]
-    .filter((id) => !isDocumentId(id) && (scope.marked === null || scope.marked.has(id)))
+    .filter((id) => isObservationId(id) && (scope.marked === null || scope.marked.has(id)))
     .map(idOf);
-  return [...named, ...observed.filter((id) => id.startsWith("OBS-"))];
+  return [...named, ...observed];
 }
 
 /** Makes one lane ready: what it is asked, or why it is not looked in. */

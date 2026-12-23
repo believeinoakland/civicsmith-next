@@ -1,6 +1,7 @@
 // The sets members hold to act on: what is in one, how long it is held, and what changed under it.
 import assert from "node:assert/strict";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { expungeObservation, recordObservation } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type Drift,
@@ -185,6 +186,14 @@ export const Cases = casesObject({
     for (const op of ["hold_selection", "read_selection", "release_selection"])
       assert.equal(await w.atDoor("run", op, {}), "assistant_fenced");
     assert.equal(await w.atDoor("run", "my_selections", {}), "class_refused");
+    // A member's own acts are of their signed-in session.
+    const asBare = [
+      w.refused("bare", holdSelection, things("a")),
+      w.refused("bare", readSelection, { selection: "a", after: null, limit: 1 }),
+      w.refused("bare", mySelections, {}),
+      w.refused("bare", releaseSelection, { selection: null }),
+    ];
+    assert.deepEqual(await Promise.all(asBare), new Array(4).fill("not_a_session"));
   },
 
   // canon:5qq0p7 — Selecting everything in a result is a different request from fetching a page of it
@@ -229,6 +238,36 @@ export const Cases = casesObject({
       after = page.next;
     } while (after !== null);
     assert.deepEqual(seen, notes);
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "an item expunged is in no answer from then on, and is gone from the tables at the consumer's next run": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { observation } = await w.done("ann", recordObservation, {
+      words: "A sloop burned.",
+      observedAt: "2026-12-20",
+      where: null,
+      basis: "I stood there",
+      relays: null,
+      draft: null,
+      project: null,
+    } as never);
+    const note = await w.note({ title: "Sloop" });
+    await w.settle();
+    const bySearch = await w.done("bo", holdSelection, everything(byAll("sloop"), "team"));
+    assert.equal(bySearch.picked, 2);
+    const ground = { ground: "unlawful_to_hold" };
+    await w.done("ann", expungeObservation, { observation, ground, reason: "it may not be held" } as never);
+    assert.deepEqual(idsOf(await searched(w, "sloop"), "team"), [note]);
+    await w.settle();
+    assert.deepEqual(idsOf(await searched(w, "sloop"), "team"), [note]);
+    assert.equal(everyRow(w).includes("burned"), false);
+    assert.equal(everyRow(w).includes(observation), false);
+    const again = { selection: bySearch.selection, after: null, limit: 5 };
+    assert.equal(await w.refused("bo", readSelection, again), "selection_unknown");
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

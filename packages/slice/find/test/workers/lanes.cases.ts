@@ -367,6 +367,7 @@ export const Cases = casesObject({
     await w.read("Something.\n");
     assert.equal(await refusedWith(w, "a".repeat(2_001)), "query_too_long");
     assert.equal(await refusedWith(w, Array.from({ length: 201 }, (_, n) => `w${n}`).join(" ")), "query_too_large");
+    assert.equal(await refusedWith(w, Array.from({ length: 200 }, (_, n) => `w${n}`).join(" ")), "accepted");
     const groups = Array.from({ length: 8 }, (_, n) => `(name:a${n} OR address:b${n})`).join(" ");
     assert.equal(await refusedWith(w, groups), "query_too_large");
     for (const query of ["a OR tolls.amount:>5", "-tolls.amount:>5", "a -content:stale=yes", "content:image OR a"])

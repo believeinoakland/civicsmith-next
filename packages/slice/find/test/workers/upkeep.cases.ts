@@ -8,8 +8,11 @@ import {
   checkIndex,
   findRebuild,
   type IndexFault,
+  registerFocus,
+  registerMarks,
   registerTeamText,
   remakeIndex,
+  startFind,
   type TeamText,
 } from "../../contract.ts";
 import { everyPage, idsOf, searched, sorted } from "./asks.ts";
@@ -183,6 +186,22 @@ export const Cases = casesObject({
       world(state, env, { before: (dimensions) => named(dimensions, "slice-tolls") }),
       /lane_name_taken.*"name":"tolls"/,
     );
+  },
+
+  "find is started once, and each slot is filled once": async (state, env) => {
+    const w = await world(state, env);
+    assert.deepEqual(startFind(w.start), {
+      ok: false,
+      code: "registration_refused",
+      package: "@civicsmith/intake-acquisition",
+      packageCode: "text_index_registered",
+    });
+    assert.deepEqual(
+      registerFocus(w.finding, () => null),
+      { ok: false, code: "focus_reader_registered" },
+    );
+    const marks = { marked: () => null, marksOf: () => null };
+    assert.deepEqual(registerMarks(w.finding, marks), { ok: false, code: "marks_reader_registered" });
   },
 
   // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
