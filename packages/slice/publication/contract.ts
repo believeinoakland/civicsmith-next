@@ -31,7 +31,7 @@ import type {
   TeamSlug,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, PackageOps } from "@civicsmith/kernel-ops";
-import type { ProjectReader, RecordHold, TeamReader } from "@civicsmith/kernel-record";
+import type { ProjectReader, RecordHold, RestingReader, TeamReader } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -109,6 +109,7 @@ import {
 import { PUBLICATION_READINGS as PUBLICATION_READINGSImpl } from "./src/readings.ts";
 import {
   anyFindingWithheld as anyFindingWithheldImpl,
+  casesResting as casesRestingImpl,
   editionAsSigned as editionAsSignedImpl,
   editionsNaming as editionsNamingImpl,
   editionsOfFinding as editionsOfFindingImpl,
@@ -1431,6 +1432,20 @@ export const editionsNaming: (
   after: PublishedPosition | null,
   limit: number,
 ) => PublishedPage<Naming> = editionsNamingImpl;
+
+/** Answers, for each document given and in the order given, the digest of the bytes it is of, or `null` for one with none
+ *  or not held. */
+export type CaptureReader = (documents: readonly Id<string>[]) => readonly (Sha256Hex | null)[];
+
+/** Takes the handle and the reader of documents' bytes, and returns the reader by which is told which published cases rest
+ *  on documents that are about to be limited to some projects: each with an edition whose signed text names one of them,
+ *  by its id or by its bytes, or with a docket entry whose captured copy is those bytes. What is published is read by
+ *  everybody, so whichever projects are named, such a case is outside them; an edition deleted names nothing any more,
+ *  and an order that withholds a naming changes nothing here. The composition root fills the reader from
+ *  `intake/capture`, gives what this returns to its `registerRestingReader`, and names this package among
+ *  `CaptureStart.resting`. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const casesResting: (publication: Publication, captures: CaptureReader) => RestingReader = casesRestingImpl;
 
 /** A document or observation that a finding rests on in the newest edition of a case, where that is not withdrawn: its id,
  *  the capture cited, and each such finding with its project, whose owners are told. */
