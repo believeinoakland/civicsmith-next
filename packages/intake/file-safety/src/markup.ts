@@ -138,7 +138,7 @@ function* readings(text: string): Generator<string> {
 /** What acts in a stretch of markup; whether it sets the page's own address to another host, and whether it fetches
  *  anything, which together reach outside though neither stands beside the other. */
 // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
-export function actsInMarkup(text: string): {
+function actsInMarkup(text: string): {
   readonly active: ReadonlySet<ActivePart>;
   readonly hasOutsideBase: boolean;
   readonly fetches: boolean;
@@ -153,4 +153,34 @@ export function actsInMarkup(text: string): {
     fetches ||= anything || STYLE_FETCHES.test(read);
   }
   return { active, hasOutsideBase, fetches };
+}
+
+/** The most characters looked at together, and how many of them are looked at again with those that follow, so that
+ *  what is cut between two looks is seen in one. */
+const LOOKED_AT = 1_048_576;
+const AGAIN = 4096;
+
+/** A reader of markup given its characters in pieces cut anywhere, which answers what in all of it could act. */
+export function markupReader(): { take(text: string): void; end(): ReadonlySet<ActivePart> } {
+  const active = new Set<ActivePart>();
+  let [hasOutsideBase, fetches, held] = [false, false, ""];
+  const look = (): void => {
+    const seen = actsInMarkup(held);
+    for (const part of seen.active) active.add(part);
+    hasOutsideBase ||= seen.hasOutsideBase;
+    fetches ||= seen.fetches;
+    held = held.slice(-AGAIN);
+  };
+  return {
+    take(text) {
+      // A NUL between letters is one of UTF-16's bytes.
+      held += text.replaceAll("\0", "");
+      if (held.length >= LOOKED_AT) look();
+    },
+    end() {
+      look();
+      if (hasOutsideBase && fetches) active.add("outside_reference");
+      return active;
+    },
+  };
 }

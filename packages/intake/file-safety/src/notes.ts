@@ -28,9 +28,10 @@ import { count, runIn, type SafetyState } from "./state.ts";
 import { FILE, HOLD, NOTE } from "./tables.ts";
 import { json, msOf, pageOf, rowsAfter, textOrNull, written } from "./values.ts";
 
-/** What the check of a file's structure came to: looked at whole; not all of it could be; a kind it does not look
- *  into; one that needs a password; or an archive, whose files are judged by themselves. */
-export type StructureState = "checked" | "unread" | "unchecked" | "encrypted" | "archive";
+/** What the check of a file's structure came to: looked at whole; the same, and it is a web page, which its source
+ *  judges; a picture, which its source judges too and which is not looked into; not all of it could be; a kind it does not look into; one that needs a password; or an archive, whose files
+ *  are judged by themselves. */
+export type StructureState = "checked" | "page" | "picture" | "unread" | "unchecked" | "encrypted" | "archive";
 
 /** A note as whoever looked gives it. `asked` is when the look was begun (`lookBegun`). */
 export type Noted = {

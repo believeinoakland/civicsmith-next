@@ -68,21 +68,37 @@ export function opensPdf({ bytes, text }: Head): boolean {
   return /\d \d+ obj\b/.test(text);
 }
 
-/** Whether the head opens a rich text file, white space before it aside. */
-export const opensRtf = ({ bytes }: Head): boolean => latin(bytes, 0, 64).trimStart().startsWith("{\\rtf");
+/** Whether the head opens a rich text file, a byte order mark and white space before it aside. A program that opens one
+ * asks for `{\rt` alone. */
+export function opensRtf({ bytes }: Head): boolean {
+  let at = carries(bytes, [0xef, 0xbb, 0xbf]) ? 3 : 0;
+  for (let c = bytes[at]; c === 32 || (c !== undefined && c >= 9 && c <= 13); c = bytes[at]) at++;
+  return latin(bytes, at, at + 4) === "{\\rt";
+}
 
-const HEADER = /^(?:Received|Return-Path|Delivered-To|MIME-Version|Message-ID|Date|From|To|Subject|Content-Type):\s/i;
+const HEADER = /^([!-9;-~]+)[ \t]*:(.*)$/;
 
-const TRANSPORT = /^(?:Received|Return-Path|Delivered-To|MIME-Version|Message-ID):\s/i;
+/** The headers most messages have; and those of them that nothing but mail has. */
+const USUAL = new Set(
+  "received return-path delivered-to mime-version message-id content-type date from to subject".split(" "),
+);
+const MAIL_ONLY = new Set("received return-path delivered-to mime-version message-id content-type".split(" "));
 
-/** Whether a text opens with a mail message's headers: four of the usual ones, from the first line, one of them a
- * header only mail has. A memorandum's To, From, Date and Subject are its text. */
+/** Whether a text opens with a mail message's headers, however many lines each is folded over: three of the usual ones,
+ * one of them a header only mail has, or one that says the message is in parts. A memorandum's To, From, Date and
+ * Subject are its text. */
 export function opensMail({ text }: Head): boolean {
   if (text === null) return false;
-  const lines = text.slice(0, 4096).split(/\r?\n/, 16);
-  return (
-    /^[\w-]+:\s/.test(lines[0] ?? "") &&
-    lines.filter((l) => HEADER.test(l)).length >= 4 &&
-    lines.some((l) => TRANSPORT.test(l))
-  );
+  const usual = new Set<string>();
+  let isFirst = true;
+  for (const [line] of text.trimStart().matchAll(/[^\r\n]*(?:\r\n|\r|\n|$)/g)) {
+    const [, given = "", value = ""] = HEADER.exec(line.trimEnd()) ?? [];
+    const name = given.toLowerCase();
+    if ((isFirst && name === "") || line.trim() === "") return false;
+    isFirst = false;
+    if (name === "content-type" && /^\s*multipart\//i.test(value)) return true;
+    if (USUAL.has(name)) usual.add(name);
+    if (usual.size >= 3 && [...usual].some((one) => MAIL_ONLY.has(one))) return true;
+  }
+  return false;
 }

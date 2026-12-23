@@ -1,6 +1,7 @@
 // This package's own look at a file: what kind it is by its structure, what in it could act when it is opened, and
 // whether it needs a password. Nothing of the file is run, and nothing of its content is given out.
 import {
+  type Detection,
   type DocumentFormat,
   type DocumentRefusal,
   detectFormat,
@@ -12,9 +13,11 @@ import { listArchive, listPacked, type PackedFormat, type RangeSource } from "@c
 import { openPdf, type ActiveItem as PdfPart, readActive } from "@civicsmith/found-formats-pdf";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { ActivePart } from "../contract.ts";
-import { actsInMarkup } from "./markup.ts";
+import { mailReader } from "./mail.ts";
+import { markupReader } from "./markup.ts";
 import type { Noted, StructureState } from "./notes.ts";
 import { latin1 } from "./platform.ts";
+import { type ActsReader, rtfReader } from "./rtf.ts";
 
 /** What the look came to: its state; what could act; whether the check flags it; and the kind not looked into, or what
  *  could not be read. */
@@ -55,6 +58,9 @@ const PACKED: Partial<Record<UnreadFormat, PackedFormat>> = {
   zstd: "zstd",
 };
 
+/** The pictures of a kind that has no reader. A picture's source judges it, and nothing here looks into one. */
+const PICTURES: ReadonlySet<UnreadFormat> = new Set(["gif", "webp", "tiff", "heic", "avif", "bmp", "jp2", "ico"]);
+
 /** A source that remembers whether it failed, since a reader may take a failed read for a damaged file. */
 function watched(source: RangeSource): { readonly source: RangeSource; failed(): boolean } {
   let failed = false;
@@ -88,13 +94,19 @@ export async function structureOf(given: RangeSource, mediaType: string | null):
   }
 }
 
+const undetermined = (told: Extract<Detection, { ok: false }>): string =>
+  told.code === "format-undetermined" ? told.detail : told.code;
+
 async function lookAt(source: RangeSource, mediaType: string | null): Promise<Structure> {
   const kind = await detectFormat(source, mediaType);
-  if (!kind.ok) return found("unchecked", kind.code === "format-undetermined" ? kind.detail : kind.code);
+  if (!kind.ok) return found("unchecked", undetermined(kind));
   if (kind.format === null) {
     const packed = PACKED[kind.unread];
     if (packed !== undefined) return packedArchive(source, packed);
     if (kind.unread === "legacy-office" && (await holdsEncryptedPackage(source))) return found("encrypted", "office");
+    if (PICTURES.has(kind.unread)) return found("picture", kind.unread);
+    if (kind.unread === "rtf") return inPieces(source, rtfReader());
+    if (kind.unread === "email") return inPieces(source, mailReader());
     return found("unchecked", kind.unread);
   }
   switch (kind.format) {
@@ -103,14 +115,20 @@ async function lookAt(source: RangeSource, mediaType: string | null): Promise<St
     case "zip":
       return zipArchive(source);
     case "html":
+      return markup(source, "page");
     case "xml":
-      return markup(source);
+      return markup(source, "checked");
     case "jpeg":
     case "png":
+      return found("picture", kind.format);
+    case "delimited": {
+      // One declared so is claimed even where its bytes are no text, which could be anything.
+      const undeclared = await detectFormat(source, null);
+      return undeclared.ok ? words(source) : found("unchecked", undetermined(undeclared));
+    }
     case "text":
     case "json":
-    case "delimited":
-      return found("checked");
+      return words(source);
     default:
       return document(source, kind.format, mediaType);
   }
@@ -215,20 +233,35 @@ async function holdsEncryptedPackage(source: RangeSource): Promise<boolean> {
 
 // ---- markup ----
 
-async function markup(source: RangeSource): Promise<Structure> {
-  const active = new Set<ActivePart>();
-  let [hasOutsideBase, fetches] = [false, false];
-  await inWindows(source, 4096, (text) => {
-    // A NUL between letters is one of UTF-16's bytes.
-    const seen = actsInMarkup(text.replaceAll("\0", ""));
-    for (const part of seen.active) active.add(part);
-    hasOutsideBase ||= seen.hasOutsideBase;
-    fetches ||= seen.fetches;
+async function markup(source: RangeSource, state: "page" | "checked"): Promise<Structure> {
+  const reader = markupReader();
+  await inWindows(source, 0, (text) => {
+    reader.take(text);
     return false;
   });
-  if (hasOutsideBase && fetches) active.add("outside_reference");
+  const active = reader.end();
   // A page that shows a picture from its site is a page: what the deeper check flags is another program's object.
-  return found("checked", null, active, active.has("embedded_object"));
+  return found(state, null, active, active.has("embedded_object"));
+}
+
+// ---- words, rich text and mail ----
+
+/** A mailbox: messages one after another, each after a line that names its sender. */
+const MAILBOX = /^(?:\xef\xbb\xbf|\xff\xfe|\xfe\xff)?\s*From [^\s:][^\r\n]*[\r\n]+>?[!-9;-~]+[ :]/;
+
+/** Looks at a text, in which nothing acts but in a mailbox, whose messages may carry files. */
+async function words(source: RangeSource): Promise<Structure> {
+  const head = latin1((await source.read(0, Math.min(1024, source.size))) as Uint8Array).replaceAll("\0", "");
+  return MAILBOX.test(head) ? inPieces(source, mailReader()) : found("checked");
+}
+
+async function inPieces(source: RangeSource, reader: ActsReader): Promise<Structure> {
+  await inWindows(source, 0, (text) => {
+    reader.take(text);
+    return false;
+  });
+  const { active, unread } = reader.end();
+  return unread === null ? found("checked", null, active, actsOutside(active)) : found("unread", unread, active);
 }
 
 const WINDOW = 1_048_576;
@@ -275,8 +308,10 @@ async function packedArchive(source: RangeSource, format: PackedFormat): Promise
 export const STRUCTURE = "structure";
 
 /** What the look came to, as a note of the file. */
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 export function structureNoted(seen: Structure, asked: number, deeper: Noted["deeper"] = null): Noted {
   const { state, active, flags, limit } = seen;
+  const isUnseen = state === "unchecked" || state === "picture";
   return {
     looked: STRUCTURE,
     tool: STRUCTURE,
@@ -290,8 +325,7 @@ export function structureNoted(seen: Structure, asked: number, deeper: Noted["de
     structure: state,
     deeper,
     limit,
-    result:
-      state === "encrypted" ? "encrypted" : state === "unchecked" ? "not_scanned" : flags ? "flagged" : "not_flagged",
-    why: state === "encrypted" ? "encrypted" : state === "unchecked" || state === "unread" ? "unscannable" : null,
+    result: state === "encrypted" ? "encrypted" : isUnseen ? "not_scanned" : flags ? "flagged" : "not_flagged",
+    why: state === "encrypted" ? "encrypted" : isUnseen || state === "unread" ? "unscannable" : null,
   };
 }
