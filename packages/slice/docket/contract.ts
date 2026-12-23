@@ -302,7 +302,7 @@ export const DOCKET_TEXT_MAX: {
 /** A text is blank, longer than its bound, on more than one line where it is a name, or not one that can be kept as it
  *  stands; or it holds a telephone number or a street address, whoever's it is, by `found/jurisdictions`'
  *  `contactFinder`, since words do not say whose. It is never cut. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 export type TextMalformed = "text_malformed";
 /** A day is no calendar day, is later than today where the team is, or is one the entry could not bear: earlier than
  *  the edition was published, for a response to it. */

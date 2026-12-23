@@ -90,7 +90,7 @@ export class DocketState {
 
   /** A text a member or a sender gave, as it is kept, or `null` for one that is malformed or tells a telephone number or
    *  a street address. */
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
   words(value: string, bound: keyof typeof DOCKET_TEXT_MAX): string | null {
     const most = DOCKET_TEXT_MAX[bound];
     const text = bound === "name" || bound === "origin" ? lineOf(value, most) : wordsOf(value, most);

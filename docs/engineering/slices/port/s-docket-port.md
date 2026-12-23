@@ -48,7 +48,7 @@ All 15, to close with the pull request: `n6x208d22` `na2f5f59s` `nfbwdh694` `nrm
 
 ## Questions
 
-None raised. `qnjk2s07v` (Bob's, open, on `vkn739`): whether an address in a published document is covered. A response is listed whole as its sender wrote it, by rule; `carry` in `src/placing.ts` is the one place that puts a copy out. Recommendation there: C.
+`qnjk2s07v` (on `vkn739`) was answered while this was being written: item 417, option C. It speaks of the documents a case carries. What it leaves open for a response is raised as **`qn2ajv2jk`**, on `yq4kcs`: "On landing" below.
 
 ## Left for others
 
@@ -90,4 +90,30 @@ None raised. `qnjk2s07v` (Bob's, open, on `vkn739`): whether an address in a pub
 
 **Seen beside, not changed.** *A grant of standing whose own entry is sealed* is left out, as the contract says, so a later response of that holder's is refused as `no_standing` and can be filed only as somebody else's. `ta9082` gives the holder the subject's rights whatever is sealed. *Recommend:* leave it; the entry naming them would be refused as `words_under_order`. A technical reading, for the coordinator. *A large file made whole just before its entry is refused* stays in the published bucket, where no entry names it and nobody is served it: `slice/publication` offers nothing that removes a file never published, and would have to.
 
-**Questions for Bob:** none.
+**Questions for Bob:** none from the fixes; one since, `qn2ajv2jk`, below.
+
+## On landing
+
+23 December 2026. `main` was merged in without conflict, and the whole tree type-checks. No package was changed on both sides, so no test was run again here; `ci` runs them.
+
+**Home addresses (item 417), ruled the same day.** In a published case an address printed in a document is covered, unless a member leaves it visible and gives a reason. The docket's copies are of two sorts.
+
+- *A response, or a statement of the subject's.* Three rules of Bob's meet: a home address is never published (`vkn739`), only the submitter redacts its own material (`yq4kcs`), and an entry is public whole or not at all (`yz1ber`). He was asked of documents alone. Raised as **`qn2ajv2jk`**; recommended: the sender's own address as they sent it, once they were told, and anyone else's listed as received. Until he answers, the copy goes as sent; a member who marks the filing as naming a private person has it listed without its text. Nothing can be published yet.
+- *A document the team adds itself:* an order, a disclosure, an outcome. Read here as under item 417, since `vkn739` allows no other exception. A member can file a redacted copy made in `intake/capture`, and an order may go without its copy. What is missing is that the docket asks whether a member looked, and keeps the reason where an address is left. *Not built:* item 417 leaves to the contract of the case what readers are told of it, and the docket should say it in the same form. *Against:* until then nothing but the screen reminds an owner.
+
+The citations of `vkn739` carry its new title.
+
+**What others can now rely on.**
+
+- **`slice/understanding`:** `docketMovedAfter(docket, after, limit)` tells, in order, that a filing contests an edition or no longer does (`stands`), with the case, the edition, the project and the filing. It applies no sight. Its positions leave gaps, so they count nothing. A withdrawal is in the feed of `slice/publication`, not here.
+- **`slice/case-preparation`:** `registerLateDisclosures` takes one reader. `docketOwes` asks it at each reading, in the owner's own call, for the newest standing edition; `null` is told as untold, never as nothing owed. Conflicts are left out of it: the docket asks `slice/contradiction` itself. An entry that answers one is known by the `key` given, so a key must stay the same for the same thing.
+- **`slice/action`:** `fileFor` files a reply or an outcome in the transaction that records it, under the caller's own capability, and refuses the same document filed twice (`filed_already`). `docketMovedAfter` tells what was marked as pressure, and of what kind, `null` once unmarked. `docketExpungedUnderHold` tells what was expunged or deleted while a hold stood or could not be asked: a filing, a suggestion, a claim, or what was deleted in public.
+- **All three:** `Docket`, `FilingId` and `PressureKind` are as they were. Nothing filed is evidence, and nothing here is public until an owner has signed it.
+
+**Notices.** The 15 were read and are met: they close with this pull request. Three newer ones of item 417 stay open, since no contract covers an address yet: `n1pzg5rsf` and `nxb1amczf` (`slice/publication`), `nqjtpj0nn` (`slice/public-read`).
+
+**Settled here, of what the fixes left:** a grant of standing whose own entry is sealed stays left out, as recommended above. A technical reading.
+
+## Text for harvest map §6
+
+> **A case's docket, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-docket-port.md`, which holds every other point with its tradeoff). (a) *A copy over 8 MiB goes on alone, and nothing of its entry is public before all of it.* An order's goes at once or not at all: the entry is then made without it. *Tradeoff:* readers of that order see no copy. (b) *A withdrawal, an order and a deletion stop whatever else is being placed on that docket.* *Tradeoff:* its signer signs again. (c) *A conflict is owed only if it changed since the edition was published and isn't among those disclosed, matched by its words.* *Tradeoff:* one disclosed in other words is owed. (d) *A copy that an entry carries can be deleted for cause; the entry stays and says so* (`mtb4xp`). (e) *Why an expunging was made is kept.* *Tradeoff:* a member who repeats the words there can't remove them. (f) *Read by the session:* a holder whose own grant of standing is sealed is not offered as one. *Tradeoff:* their later response is filed as somebody else's. (g) *Read by the session: item 417 reaches a document the team itself adds to a docket;* the docket doesn't ask about it yet. For a response it is open with Bob (`qn2ajv2jk`).
