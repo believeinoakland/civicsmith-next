@@ -318,6 +318,7 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, Codes>,
   classes: readonly CallerClass[] = ["interface"],
+  weight = WEIGHT,
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -328,7 +329,7 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
       target: null,
       dryRun: false,
       nature: "authored",
-      weight: WEIGHT,
+      weight,
       parse,
     }),
     `the op ${name}`,
@@ -530,7 +531,12 @@ export const sourceLinksOf: typeof C.sourceLinksOf = lookOp("source_links_of", p
 // ---- expunging ----
 
 export const parseExpunge = parser<Args<typeof C.expunge>>({ item: "any", ground: "any" });
-export const expunge: typeof C.expunge = authoredOp("expunge_organisations_item", parseExpunge);
+/** What is expunged never comes back, so it publishes that. */
+// canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
+export const expunge: typeof C.expunge = authoredOp("expunge_organisations_item", parseExpunge, ["interface"], {
+  ...WEIGHT,
+  neverUndone: true,
+});
 
 // ---- interest checks ----
 

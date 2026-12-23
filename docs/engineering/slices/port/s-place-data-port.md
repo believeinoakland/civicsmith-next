@@ -93,7 +93,7 @@ The other cities; four vote words and the county court's register; `slice/follow
 
 ## Landing
 
-Merged with `main` at pull requests 303, 306, 308, 309 and 311, 23 December 2026. The conflicts were in `OWED.md` alone, and it keeps what each side said. The whole tree type-checks. No package was changed by both sides, so none was tested again at first.
+Merged with `main` several times, last at pull request 317, 23 December 2026. The conflicts were in `OWED.md` alone, and it keeps what each side said. The whole tree type-checks. No package was changed by both sides, so none was tested again at first.
 
 `ci` then failed on one case of `slice/following`, "where the profiles give no words for a vote". Its test world gave Oakland's profile words for a vote of its own, and for that case left them out; the profile now has them itself. The world now takes the profile's words, and removes them for that case, so every other case reads votes by Oakland's real words. No assertion changed. `slice/following`: 124 pass, 0 fail. The next run failed on a case of `slice/contradiction` whose order followed random ids; `main` had mended it by then, and was merged in again.
 
