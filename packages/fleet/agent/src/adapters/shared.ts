@@ -69,6 +69,9 @@ export function resultOf(
   const address = text(given[names.address]);
   return address === "" ? null : { address, title: text(given[names.title]), says: text(given[names.says]) };
 }
+/** What a table says of a provider's word, or `undefined` for one that is not in it. */
+export const known = <T>(table: { readonly [word: string]: T }, word: string): T | undefined =>
+  Object.hasOwn(table, word) ? table[word] : undefined;
 export const isThere = <T>(value: T | null): value is T => value !== null;
 
 /** An amount in plain decimals, which a small number is not written in by itself. */

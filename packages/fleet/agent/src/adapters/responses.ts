@@ -8,6 +8,7 @@
 
 import type { JsonValue, Message } from "@civicsmith/found-ai-gate";
 import type { Adapter, Answered, Asking, OwnSearch, Turn, Unread } from "../../contract.ts";
+import { SAID } from "../instructions.ts";
 import { count, type Fields, fieldsIn, isFields, isText, json, list, parsed, text, under } from "../values.ts";
 import { BROKEN, guarded, refusalOf } from "./refusals.ts";
 import { addedBy, isFlag, ownOf, readsSettings, searchIn, type Taken } from "./settings.ts";
@@ -17,6 +18,7 @@ import {
   eventsOf,
   isStream,
   isThere,
+  known,
   metered,
   modelOf,
   mostWritten,
@@ -27,6 +29,8 @@ import {
   toolsAs,
 } from "./shared.ts";
 
+/** Where the form's own provider takes it. */
+export const RESPONSES_HOME = "https://api.openai.com/v1";
 /** The name of the one group the tools stand in where the form takes them only in groups. */
 const GROUP = "civicsmith";
 
@@ -79,7 +83,7 @@ function bodyOf(asking: Asking, isPlan: boolean): { readonly [field: string]: Js
   const searches = mostSearches > 0 && searchIn(settings) !== "none";
   const offered: readonly JsonValue[] = [
     ...(isPlan && functions.length > 0
-      ? [{ type: "namespace", name: GROUP, description: "The tools of this work.", tools: functions }]
+      ? [{ type: "namespace", name: GROUP, description: SAID.toolGroup, tools: functions }]
       : functions),
     ...(searches ? [{ type: text(own.search_tool) || "web_search" }] : []),
   ];
@@ -146,9 +150,20 @@ function searchedIn(items: readonly Fields[]): readonly OwnSearch[] {
   });
 }
 
+/** What each status of an answer means. One not here, or none, leaves it unknown whether the answer is whole. */
+const STATUS: { readonly [status: string]: "finished" | "length" | "broke_off" } = {
+  completed: "finished",
+  incomplete: "length",
+  failed: "broke_off",
+  cancelled: "broke_off",
+  in_progress: "broke_off",
+  queued: "broke_off",
+};
+
 function readResponse(given: Fields): Answered | Unread | null {
   if (!Array.isArray(given.output)) return null;
-  if (given.status === "failed" || given.status === "cancelled") return BROKEN;
+  const status = known(STATUS, text(given.status));
+  if (status === "broke_off") return BROKEN;
   const items = fieldsIn(given.output);
   const parts = partsOf(items);
   const calls: readonly Call[] = items
@@ -156,14 +171,15 @@ function readResponse(given: Fields): Answered | Unread | null {
     .map((item) => ({ id: text(item.call_id), tool: text(item.name), takes: takesOf(item.arguments) }));
   const why = under(given, "incomplete_details").reason;
   const isRefused = why === "content_filter" || parts.some(({ type }) => type === "refusal");
-  const isCut = given.status === "incomplete";
+  // Calls are acted on only in an answer known to be whole.
+  const isUsable = status === "finished" && !isRefused;
   const usage = under(given, "usage");
   const searched = searchedIn(items);
   return {
     text: parts.map((part) => (part.type === "refusal" ? text(part.refusal) : text(part.text))).join(""),
-    calls: isCut || isRefused ? [] : calls,
+    calls: isUsable ? calls : [],
     searched,
-    stopped: isRefused ? "refused" : isCut ? "length" : calls.length > 0 ? "calls" : "finished",
+    stopped: isRefused ? "refused" : isUsable && calls.length > 0 ? "calls" : (status ?? "length_unknown"),
     model: modelOf(given),
     metered: metered({
       ...sentOf(usage.input_tokens, under(usage, "input_tokens_details")),
@@ -171,7 +187,8 @@ function readResponse(given: Fields): Answered | Unread | null {
       search: searched.length,
     }),
     cost: costIn(usage),
-    kept: items.filter(isSendable).map(json),
+    // Calls that nobody answers can't be sent back.
+    kept: !isUsable && calls.length > 0 ? [] : items.filter(isSendable).map(json),
   };
 }
 
@@ -183,7 +200,7 @@ function lastOf(body: string): unknown {
   );
   if (end === undefined) return undefined;
   if (end.type === "error") return isFields(end.error) ? end : { error: end };
-  const response = under(end, "response");
+  const response: Fields = { status: text(end.type).slice("response.".length), ...under(end, "response") };
   if (list(response.output).length > 0) return response;
   const items = events.filter(({ type }) => type === "response.output_item.done").map(({ item }) => item);
   return { ...response, output: items };

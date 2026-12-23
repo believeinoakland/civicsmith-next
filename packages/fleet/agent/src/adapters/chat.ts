@@ -1,11 +1,13 @@
 // The chat completions form, as most hosts and self-hosted servers take it, and the like of it by which the hosting
 // platform's own AI is asked. Where servers differ it keeps to what the oldest of them take, and the list's settings
 // say where more is taken. Read on 23 December 2026: https://docs.z.ai/api-reference/llm/chat-completion and
-// https://docs.z.ai/guides/tools/web-search; https://openrouter.ai/docs/guides/features/server-tools/web-search;
+// https://docs.z.ai/guides/tools/web-search; https://openrouter.ai/docs/guides/features/server-tools/web-search and
+// https://openrouter.ai/docs/api/reference/errors-and-debugging; https://docs.mistral.ai/openapi.yaml;
+// https://developers.openai.com/api/docs/guides/your-data, on `store`;
 // https://developers.cloudflare.com/workers-ai/features/function-calling/traditional/ and .../features/json-mode/.
 
 import type { JsonValue, Message } from "@civicsmith/found-ai-gate";
-import type { Adapter, Answered, Asking, OwnSearch } from "../../contract.ts";
+import type { Adapter, Answered, Asking, OwnSearch, Unread } from "../../contract.ts";
 import { count, type Fields, fieldsIn, isFields, isText, json, list, parsed, text, under } from "../values.ts";
 import { BROKEN, guarded, refusalOf } from "./refusals.ts";
 import { addedBy, isFlag, isOneOf, ownOf, readsSettings, searchIn, type Taken } from "./settings.ts";
@@ -14,6 +16,7 @@ import {
   eventsOf,
   isStream,
   isThere,
+  known,
   metered,
   modelOf,
   mostWritten,
@@ -34,6 +37,9 @@ const TAKEN: Taken = {
     stream: isFlag,
     /** The field that bounds what may be written, `null` where the provider names none. */
     bound: isOneOf("max_tokens", "max_completion_tokens", null),
+    /** `null` where the provider refuses a request with `store` in it, as Mistral does, whose form is closed. Everywhere
+     *  else it is asked to keep nothing, since what is refused is seen, and what is kept is not. */
+    store: isOneOf(null),
     strict: isFlag,
     structured: isFlag,
     end_user: isOneOf("user", "safety_identifier"),
@@ -111,6 +117,7 @@ function bodyOf(asking: Asking): { readonly [field: string]: JsonValue } {
       : {}),
     ...(isText(bound) ? { [bound]: mostWritten(asking) } : {}),
     ...(endUser !== null && isText(own.end_user) ? { [own.end_user]: endUser } : {}),
+    ...(own.store === null ? {} : { store: false }),
     stream: isStreamed,
     ...(isStreamed ? { stream_options: { include_usage: true } } : {}),
   };
@@ -124,8 +131,12 @@ const wordsOf = (content: unknown): string =>
         .map((part) => text(part.text))
         .join("");
 
-/** The searches made, as far as the form tells: that one was, once for all that came back, and never its words. */
-function searchedIn(given: Fields, message: Fields): readonly OwnSearch[] {
+/** More searches than any leave allows, so that no figure a provider states can make a list without end. */
+const SEARCHES_MOST = 100;
+
+/** The searches made, as far as the form tells, and never their words: as many as the provider counts, `stated`, or one
+ *  where only results show it. Which search brought which result it does not say, so the first is given them all. */
+function searchedIn(given: Fields, message: Fields, stated: number | null): readonly OwnSearch[] {
   const cited = fieldsIn(message.annotations)
     .filter(({ type }) => type === "url_citation")
     .map((one) => under(one, "url_citation"));
@@ -134,10 +145,31 @@ function searchedIn(given: Fields, message: Fields): readonly OwnSearch[] {
     ...cited.map((one) => resultOf(one, { address: "url", title: "title", says: "content" })),
   ].filter(isThere);
   const results = [...new Map(all.map((one) => [one.address, one])).values()];
-  return results.length === 0 ? [] : [{ words: null, engine: null, came: "answered", results }];
+  const made = Math.min(SEARCHES_MOST, Math.max(stated ?? 0, results.length === 0 ? 0 : 1));
+  return Array.from({ length: made }, (_, at) => ({
+    words: null,
+    engine: null,
+    came: "answered",
+    results: at === 0 && results.length > 0 ? results : null,
+  }));
 }
 
-function readCompletion(given: Fields): Answered | null {
+/** What each reason to stop means. One not here, or none, leaves it unknown whether the answer is whole. */
+const STOPPED: { readonly [reason: string]: "finished" | "length" | "refused" | "broke_off" } = {
+  stop: "finished",
+  tool_calls: "finished",
+  function_call: "finished",
+  length: "length",
+  model_length: "length",
+  model_context_window_exceeded: "length",
+  content_filter: "refused",
+  sensitive: "refused",
+  error: "broke_off",
+  network_error: "broke_off",
+  insufficient_system_resource: "broke_off",
+};
+
+function readCompletion(given: Fields): Answered | Unread | null {
   const [choice] = list(given.choices);
   if (!isFields(choice) || !isFields(choice.message)) return null;
   const { message } = choice;
@@ -146,27 +178,35 @@ function readCompletion(given: Fields): Answered | null {
     return { id: text(id), tool: text(name), takes: takesOf(takes) };
   });
   const refusal = text(message.refusal);
-  const why = text(choice.finish_reason);
-  const isRefused = ["content_filter", "sensitive"].includes(why) || refusal !== "";
-  const isCut = ["length", "model_context_window_exceeded"].includes(why);
+  const why = known(STOPPED, text(choice.finish_reason));
+  if (why === "broke_off") return BROKEN;
+  const isRefused = why === "refused" || refusal !== "";
+  // Calls are acted on only in an answer known to be whole.
+  const isUsable = why === "finished" && !isRefused;
   const words = wordsOf(message.content);
   const usage = under(given, "usage");
-  const searches = under(usage, "server_tool_use_details").web_search_requests;
+  const searches = count(under(usage, "server_tool_use_details").web_search_requests);
   return {
     text: words === "" ? refusal : words,
-    calls: isRefused || isCut ? [] : calls,
-    searched: searchedIn(given, message),
-    stopped: isRefused ? "refused" : isCut ? "length" : calls.length > 0 ? "calls" : "finished",
+    calls: isUsable ? calls : [],
+    searched: searchedIn(given, message, searches),
+    stopped: isRefused ? "refused" : isUsable && calls.length > 0 ? "calls" : (why ?? "length_unknown"),
     model: modelOf(given),
     metered: metered({
       ...sentOf(usage.prompt_tokens, under(usage, "prompt_tokens_details")),
       output: count(usage.completion_tokens),
-      search: count(searches),
+      search: searches,
     }),
     cost: costIn(usage),
-    // A server refuses a message of its own back where it holds nothing.
-    kept: words === "" && calls.length === 0 ? [] : [json(message)],
+    // A server refuses a message of its own back where it holds nothing, or calls that nobody answers.
+    kept: (words === "" && calls.length === 0) || (!isUsable && calls.length > 0) ? [] : [json(message)],
   };
+}
+
+/** A completion whose one choice broke off holds the error in that choice. */
+function liftedError(given: unknown): unknown {
+  const [choice] = isFields(given) ? list(given.choices) : [];
+  return isFields(choice) && isFields(choice.error) ? { error: choice.error } : given;
 }
 
 /** The completion that a stream's pieces make; nothing where it broke off. */
@@ -223,13 +263,13 @@ export const openaiChat: Adapter = {
   read: (came) => {
     if (came.by !== "request") return BROKEN;
     if (came.status >= 400) return refusalOf(came);
-    return guarded(came, isStream(came) ? wholeOf(came.body) : parsed(came.body), readCompletion);
+    return guarded(came, liftedError(isStream(came) ? wholeOf(came.body) : parsed(came.body)), readCompletion);
   },
 };
 
 /** An answer of the platform's own: a completion, from its newer models; or the words and calls by themselves, whose
  *  calls have no ids. */
-function readBuiltIn(given: Fields): Answered | null {
+function readBuiltIn(given: Fields): Answered | Unread | null {
   const answer = isFields(given.result) ? given.result : given;
   if (Array.isArray(answer.choices)) return readCompletion(answer);
   const { response, tool_calls: called } = answer;

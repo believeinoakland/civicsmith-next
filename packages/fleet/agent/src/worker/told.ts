@@ -43,15 +43,19 @@ const ENDED: { readonly [S in Answered["stopped"]]: CallTold["ended"] } = {
   refused: "refused",
 };
 
-export function toldOf(made: Made, { got, reached, charged }: Sent, opening: CallTold["opening"] = null): CallToldNow {
+export function toldOf(
+  made: Made,
+  { got, reached, charged, used }: Sent,
+  opening: CallTold["opening"] = null,
+): CallToldNow {
   const lost = { ...toldLost(made, reached), searched: [], charged, opening };
-  if (!isAnswered(got)) return { ...lost, trouble: got };
+  if (!isAnswered(got)) return { ...lost, metered: { ...lost.metered, ...used }, trouble: got };
   const { metered, cost, model, stopped, searched } = got;
   return { ...lost, metered, cost, answeredBy: model, ended: ENDED[stopped], searched };
 }
 
 /** A call as it is told of once its stretch is over: that its AI searched, and nothing of what that brought. */
-export const withoutResults = ({ searched, ...told }: CallToldNow): CallTold => ({
+export const withoutResults = ({ searched, ...told }: CallTold | CallToldNow): CallTold => ({
   ...told,
   searched: searched.map(({ words, engine, came }) => ({ words, engine, came })),
 });

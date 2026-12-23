@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { ADAPTERS, type AgentBinding, agent, answerDesk, type OneAsk } from "../../contract.ts";
+import { Claim } from "../../src/worker/claim.ts";
+import { CALL_MS } from "../../src/worker/send.ts";
 import worker, { type Env, Stretch } from "../../src/worker/worker.ts";
 import { AI, DONE, desk, gateway, HELD, LEAVE, only, order, says } from "./world.ts";
 
@@ -109,6 +111,28 @@ export const Cases = casesObject({
     // With no desk to ask, no run is taken up.
     assert.deepEqual(await client.takeUp(HELD), { ok: false, code: "other_build" });
     assert.deepEqual(names, []);
+  },
+
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "a claim on a sign-in lapses by itself, later than any call may last, and not before": async (state) => {
+    // Ahead of the platform's own clock, which sets no alarm in the past.
+    const clock = { ms: Date.UTC(2100, 0) };
+    const claim = () => new Claim({ storage: state.storage, now: () => clock.ms });
+    assert.equal(await claim().take("a"), true);
+    clock.ms += CALL_MS;
+    // By a program woken again, too.
+    assert.equal(await claim().take("b"), false);
+    const until = await claim().tend();
+    assert.ok(until !== null && until > clock.ms);
+    assert.equal(await state.storage.getAlarm(), until);
+    clock.ms = until;
+    assert.equal(await claim().take("b"), true);
+    // The one whose time is over can't let go of what another holds.
+    await claim().letGo("a");
+    assert.equal(await claim().take("c"), false);
+    clock.ms = (await claim().tend()) ?? 0;
+    assert.equal(await claim().tend(), null);
+    assert.equal((await state.storage.list()).size, 0);
   },
 
   // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim

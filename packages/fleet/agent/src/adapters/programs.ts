@@ -6,7 +6,7 @@ import { type ProgramFacts, programCatalog } from "@civicsmith/fleet-provider-pr
 import type { JsonValue, Message } from "@civicsmith/found-ai-gate";
 import type { Adapter, Answered, Asking, Turn } from "../../contract.ts";
 import { SAID } from "../instructions.ts";
-import { jsonIn } from "../json-in.ts";
+import { onlyJsonIn } from "../json-in.ts";
 import { fieldsIn, isFields, isText, text } from "../values.ts";
 import { BROKEN } from "./refusals.ts";
 import { readsSettings } from "./settings.ts";
@@ -28,9 +28,11 @@ function toldTo({ told, tools, answer }: Asking): string {
   return parts.filter((part) => part !== "").join("\n\n");
 }
 
-/** The calls in what a program said, or none where it is an answer. */
+/** The calls that a program's words are, or none where they are an answer. Calls within other words are none: they may
+ *  be quoted from what it was shown. */
+// canon:247219 — A rule the assistant is told is an instruction; a rule the system refuses is a fence
 function callsIn(said: string): Answered["calls"] {
-  const value = jsonIn(said);
+  const value = onlyJsonIn(said);
   if (!isFields(value) || Object.keys(value).length !== 1 || !Array.isArray(value.calls)) return [];
   return fieldsIn(value.calls)
     .filter(({ tool }) => isText(tool))

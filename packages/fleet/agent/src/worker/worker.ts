@@ -12,6 +12,7 @@ import { type DeskBinding, deskOver } from "../desk.ts";
 import { type Fields, isFields, isText, parsed } from "../values.ts";
 import { type Answer, isHeld, messagesIn, PATHS, WORKER } from "../wire.ts";
 import { accountsIn } from "./accounts.ts";
+import { Claim } from "./claim.ts";
 import { Once } from "./once.ts";
 import { type AiBinding, type SendDeps, sender } from "./send.ts";
 import { Stretch as Stretches } from "./stretch.ts";
@@ -27,11 +28,6 @@ export type Env = {
   readonly ACCOUNTS?: string;
   readonly VERSION?: string;
 };
-
-/** Longer than a call takes, so that a sign-in is free again even where the call that held it was cut off. */
-const CLAIM_MS = 11 * 60_000;
-const CLAIM = "claim";
-type Claim = { readonly call: string; readonly until: number };
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -58,6 +54,7 @@ const sendDepsOf = (env: Env): SendDeps => {
 export class Stretch extends DurableObject<Env> {
   readonly #stretch: Stretches;
   readonly #once: Once;
+  readonly #claim: Claim;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -73,9 +70,9 @@ export class Stretch extends DurableObject<Env> {
     this.#once = new Once({
       ...given,
       pause: wait,
-      owe: (calls, due, log) => this.#stretch.owe(calls, due, log),
       schedule: (also) => this.#stretch.schedule(also),
     });
+    this.#claim = new Claim(given);
   }
 
   takeUp(held: Held): Promise<void> {
@@ -91,28 +88,18 @@ export class Stretch extends DurableObject<Env> {
     return answering;
   }
 
-  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
-  async claim(call: string): Promise<boolean> {
-    const { storage } = this.ctx;
-    const held = await storage.get<Claim>(CLAIM);
-    if (held !== undefined && held.call !== call && held.until > Date.now()) return false;
-    const until = Date.now() + CLAIM_MS;
-    await storage.put(CLAIM, { call, until } satisfies Claim);
-    await storage.setAlarm(until);
-    return true;
+  claim(call: string): Promise<boolean> {
+    return this.#claim.take(call);
   }
-  async release(call: string): Promise<void> {
-    const { storage } = this.ctx;
-    if ((await storage.get<Claim>(CLAIM))?.call !== call) return;
-    await storage.delete(CLAIM);
-    await storage.deleteAlarm();
+  release(call: string): Promise<void> {
+    return this.#claim.letGo(call);
   }
 
   override async alarm(): Promise<void> {
-    const claim = await this.ctx.storage.get<Claim>(CLAIM);
-    if (claim !== undefined && claim.until <= Date.now()) await this.ctx.storage.delete(CLAIM);
+    const held = await this.#claim.tend();
     await this.#stretch.wake();
-    await this.#stretch.schedule(await this.#once.tend());
+    // An object is for one of the three, so only one of these is ever there.
+    await this.#stretch.schedule(held ?? (await this.#once.tend()));
   }
 }
 

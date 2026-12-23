@@ -3,6 +3,7 @@
 
 import type { Adapter, CallTold, OneAnswered, OneAsk } from "../../contract.ts";
 import { inPieces, piecesOf, type Storage, textAt, write } from "./kept.ts";
+import { chargeOwed, type Owed, owedAs } from "./owed.ts";
 import { type Sender, type Sent, settingsOf } from "./send.ts";
 import { isAnswered, openingId, replyTo, statementAsked, toldLost, toldOf, withoutResults } from "./told.ts";
 
@@ -13,9 +14,7 @@ export type OnceDeps = {
   readonly now: () => number;
   readonly draw: () => string;
   readonly pause: (ms: number) => Promise<void>;
-  /** Has calls told of by their ids, from an instant on. */
-  readonly owe: (calls: readonly CallTold[], due: number, log?: string | null) => Promise<void>;
-  /** Sets the alarm, no later than an instant. */
+  /** Sets the alarm for the calls still to be told of, and no later than an instant. */
   readonly schedule: (also: number | null) => Promise<void>;
 };
 
@@ -27,7 +26,6 @@ const LOST_MS = 25 * 60_000;
 const BUSY_EACH_MS = 3_000;
 const BUSY_MOST_MS = 5 * 60_000;
 const TELL_AFTER_MS = 60_000;
-const CHARGE_AFTER_MS = 5 * 60_000;
 
 type Begun = { readonly made: readonly CallTold[]; readonly until: number };
 
@@ -55,27 +53,41 @@ export class Once {
     if (begun === undefined) return null;
     if (begun.until > now()) return begun.until;
     // One that was under way when the program was stopped, and that nobody asked for since.
-    if ((await storage.get(CAME)) === undefined && this.#asking === null) await this.#deps.owe(begun.made, now());
-    await write(storage, { drop: [BEGUN, ...piecesOf(CAME, await storage.get<number>(CAME))] });
+    const isLost = (await storage.get(CAME)) === undefined && this.#asking === null;
+    await write(storage, {
+      drop: [BEGUN, ...piecesOf(CAME, await storage.get<number>(CAME))],
+      put: isLost ? this.#owed(begun.made, now()) : {},
+    });
     return null;
   }
 
+  #owed(calls: readonly CallTold[], due: number): Record<string, Owed> {
+    return Object.assign({}, ...calls.map((told) => owedAs(told, due)));
+  }
+
   async #asked(asked: OneAsk): Promise<OneAnswered> {
-    const { storage, now, owe, schedule } = this.#deps;
+    const { storage, now, schedule } = this.#deps;
     const came = await textAt(storage, CAME);
-    if (came !== null) return JSON.parse(came) as OneAnswered;
     const begun = await storage.get<Begun>(BEGUN);
-    const { answered, logs } =
+    if (came !== null) {
+      // It may have been stopped just before it set this.
+      await schedule(begun?.until ?? null);
+      return JSON.parse(came) as OneAnswered;
+    }
+    const { answered, charges } =
       begun === undefined
         ? await this.#one(asked)
-        : { answered: { ok: true, calls: begun.made, answer: { what: "down" } } as OneAnswered, logs: [] };
+        : { answered: { ok: true, calls: begun.made, answer: { what: "down" } } as OneAnswered, charges: {} };
     const until = now() + KEEP_MS;
     await write(storage, {
-      put: { [BEGUN]: { made: [], until } satisfies Begun, ...inPieces(CAME, JSON.stringify(answered)) },
+      put: {
+        [BEGUN]: { made: [], until } satisfies Begun,
+        ...inPieces(CAME, JSON.stringify(answered)),
+        // Told of besides, since whoever asked may never have this answer.
+        ...this.#owed(answered.calls, now() + TELL_AFTER_MS),
+        ...charges,
+      },
     });
-    // Told of besides, since whoever asked may never have this answer.
-    await owe(answered.calls, now() + TELL_AFTER_MS);
-    for (const { told, log } of logs) await owe([told], now() + CHARGE_AFTER_MS, log);
     await schedule(until);
     return answered;
   }
@@ -84,9 +96,12 @@ export class Once {
     const { storage, sender, adapters, now, draw, pause, schedule } = this.#deps;
     const { presents, connecting, opening, mostWritten } = leave;
     const calls: CallTold[] = [];
-    const logs: { readonly told: CallTold; readonly log: string }[] = [];
+    const charges: Record<string, Owed> = {};
     const main = { call, connecting, at: new Date(now()).toISOString() };
-    const ended = (answer: OneAnswered["answer"]) => ({ answered: { ok: true, calls, answer } as OneAnswered, logs });
+    const ended = (answer: OneAnswered["answer"]) => ({
+      answered: { ok: true, calls, answer } as OneAnswered,
+      charges,
+    });
     const adapter = adapters.find(({ name }) => name === ai.adapter.name);
     const settings = settingsOf(ai);
     const isPicture = messages.some(({ kind }) => kind === "picture");
@@ -99,6 +114,7 @@ export class Once {
       id: string,
       more: Pick<Parameters<Adapter["write"]>[0], "told" | "tools" | "answer" | "turns">,
     ) => {
+      const { turns } = more;
       const outgoing = adapter.write({
         model: ai.model,
         settings,
@@ -109,7 +125,7 @@ export class Once {
       });
       const since = now();
       for (;;) {
-        const sent = await sender.send({ call: id, ai, adapter, presents, outgoing, conversation });
+        const sent = await sender.send({ call: id, ai, adapter, presents, outgoing, turns, conversation });
         if (sent !== "busy") return sent;
         if (now() - since > BUSY_MOST_MS)
           return { got: { what: "down" }, reached: false, charged: "account", log: null } satisfies Sent;
@@ -119,12 +135,12 @@ export class Once {
     /** Writes which calls may have been made, before one is. */
     const begin = async (made: readonly CallTold[]) => {
       const until = now() + LOST_MS;
-      await storage.put(BEGUN, { made, until } satisfies Begun);
+      await write(storage, { put: { [BEGUN]: { made, until } satisfies Begun, ...charges } });
       await schedule(until);
     };
-    const keep = (one: CallTold, { log }: Sent) => {
+    const keep = (one: CallTold, sent: Sent) => {
       calls.push(one);
-      if (log !== null) logs.push({ told: one, log });
+      Object.assign(charges, chargeOwed(one, sent, now()));
     };
 
     // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used

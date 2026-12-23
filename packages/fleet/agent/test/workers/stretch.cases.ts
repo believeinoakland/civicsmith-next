@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { ConnectionName, ProviderId } from "@civicsmith/fleet-keyholder";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type { Desk, StepOrder } from "../../contract.ts";
 import {
@@ -18,15 +19,10 @@ import {
   PLACE,
   SCHEMA,
   says,
+  signal,
   world,
 } from "./world.ts";
 
-const until = async (is: () => boolean): Promise<void> => {
-  for (let n = 0; !is(); n++) {
-    if (n > 2000) throw new Error("it never came");
-    await new Promise((resolve) => setTimeout(resolve, 1));
-  }
-};
 const later = () => {
   let let_go = (_: object): void => undefined;
   const came = new Promise<object>((resolve) => {
@@ -152,12 +148,14 @@ export const Cases = casesObject({
         await state.storage.deleteAll();
         let n = 0;
         let isStopped = false;
+        const stop = signal();
         /** Counts what is asked of others. At the one named the program stops: before it was heard, or after. */
         const at = <T>(work: () => Promise<T>): Promise<T> => {
           if (isStopped) return new Promise(() => undefined);
           n += 1;
           if (n !== stopAt) return work();
           isStopped = true;
+          stop.on();
           return n % 2 === 0 ? new Promise(() => undefined) : work().then(() => new Promise<T>(() => undefined));
         };
         const { ai, heard } = gateway((one, k) => at(async () => playing(one, k)) as Promise<object>);
@@ -173,7 +171,7 @@ export const Cases = casesObject({
         await w.takeUp();
         if (stopAt > 0) {
           const waking = w.run(1);
-          await Promise.race([waking, until(() => isStopped)]);
+          await Promise.race([waking, stop.came]);
           assert.ok(isStopped, `nothing was asked a ${stopAt}th time`);
           // Whatever had it stopped, an alarm is set to go on by.
           assert.ok(w.alarm.at !== null && w.alarm.at <= w.clock.ms + 60_000, `${stopAt}`);
@@ -191,7 +189,7 @@ export const Cases = casesObject({
         const said = dids(asked).filter((did) => did !== null);
         assert.deepEqual(said.at(-1), { step: "STEP-2", answer: { text: "done" }, cut: false }, `${stopAt}`);
         const told = new Set([...only(asked, "told"), ...only(asked, "toldLater")].map(({ call }) => call.call));
-        assert.ok(told.size >= heard.length - 1, `${stopAt}`);
+        assert.equal(told.size, heard.length, `${stopAt}`);
         const uses = new Set(only(asked, "use").map(({ id }) => id));
         assert.equal(uses.size, 2, `${stopAt}`);
         // One that may have been answered is told of before leave is asked for another.
@@ -204,6 +202,214 @@ export const Cases = casesObject({
         }
       }
     },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
+  "stopped between any two of its writings, a stretch loses nothing of what a call took, nor who paid for it": async (
+    state,
+  ) => {
+    /** Whether the program was stopped, by how much it wrote. */
+    const isStoppedAfter = async (stopAfter: number): Promise<boolean> => {
+      await state.storage.deleteAll();
+      const { ai, heard, logs } = gateway((one, n) =>
+        JSON.stringify(one.body).includes("STATEMENT") ? says('{"objects":false,"words":""}') : playing(one, n),
+      );
+      logs.of = () => "written";
+      let isOpen = true;
+      const { as, asked } = desk(TWO, {
+        leave: async () => ({ ...LEAVE, opening: isOpen ? { for: "one_member", statement: "STATEMENT" } : null }),
+        told: async (_, __, { opening }) => {
+          if (opening !== null) isOpen = false;
+          return { go: true };
+        },
+      });
+      const w = world(state, { desk: as, ai, stopAfter });
+      let isStopped = false;
+      const whenStopped = w.stopped.then(() => {
+        isStopped = true;
+      });
+      await Promise.race([w.takeUp().then(() => w.run(12 * 60)), whenStopped]);
+      if (isStopped) {
+        w.anew();
+        // Stopped before it was taken up, it is asked for again.
+        if (asked.length === 0) await w.takeUp();
+        // The platform wakes an object once more whose alarm it was stopped in.
+        await w.wake();
+        await w.run(12 * 60);
+      }
+      const at = `${stopAfter}`;
+      assert.deepEqual(dids(asked).at(-1), { step: "STEP-2", answer: { text: "done" }, cut: false }, at);
+      const all = [...only(asked, "told"), ...only(asked, "toldLater")].map(({ call }) => call);
+      const ids = [...new Set(all.map(({ call }) => call))];
+      assert.ok(ids.length >= heard.length, at);
+      for (const id of ids) {
+        const tellings = all.filter(({ call }) => call === id);
+        // One cut off under way has nothing known of it, and one never sent has nobody who paid.
+        const isKnown = tellings.some(({ ended }) => ended === "answered");
+        const isPaid = tellings.some(({ charged }) => charged === "gateway_credits");
+        assert.equal(isPaid, isKnown, `${at} ${id}`);
+      }
+      return isStopped;
+    };
+    let writings = 0;
+    while (await isStoppedAfter(writings)) writings += 1;
+    assert.ok(writings > 15, `${writings}`);
+  },
+
+  "a call given leave and never sent is told of as that, wherever its stretch ends": async (state) => {
+    const statement = { for: "one_member", statement: "S" } as const;
+    const unsent = (asked: readonly Asked[]) =>
+      only(asked, "toldLater")
+        .filter(({ call }) => call.metered.input === 0)
+        .map(({ call }) => call.call);
+    // While the statement is being told of.
+    {
+      const telling = signal();
+      const { ai, heard } = gateway(() => says('{"objects":false,"words":""}'));
+      const { as, asked } = desk([order()], {
+        leave: async () => ({ ...LEAVE, opening: statement }),
+        told: () => {
+          telling.on();
+          return new Promise(() => undefined);
+        },
+      });
+      const w = world(state, { desk: as, ai });
+      await w.takeUp();
+      const waking = w.run(1);
+      await Promise.race([telling.came, waking]);
+      await w.drop();
+      await waking;
+      await w.run(1);
+      assert.equal(heard.length, 1);
+      assert.deepEqual(unsent(asked), [only(asked, "leave")[0]?.id]);
+    }
+    // While a busy sign-in is waited for.
+    await state.storage.deleteAll();
+    {
+      const { as, asked } = desk([order({ ai: { ...AI, adapter: { name: "openai-chatgpt", settings: {} } } })], {
+        leave: async () => ({
+          ...LEAVE,
+          presents: {
+            by: "keyholder",
+            provider: "openai-chatgpt" as ProviderId,
+            connection: "conn-1" as ConnectionName,
+          },
+        }),
+      });
+      const w = world(state, { desk: as, ai: null, send: { claim: async () => false } });
+      await w.takeUp();
+      await w.run(0.1);
+      assert.deepEqual(unsent(asked), []);
+      await w.drop();
+      await w.run(1);
+      const [id] = only(asked, "leave").map((one) => one.id);
+      assert.deepEqual(unsent(asked), [id]);
+    }
+    // While the leave itself is on its way.
+    await state.storage.deleteAll();
+    {
+      const [asking, leave] = [signal(), signal()];
+      const { as, asked } = desk([order()], {
+        leave: async () => {
+          asking.on();
+          await leave.came;
+          return LEAVE;
+        },
+      });
+      const w = world(state, { desk: as, ai: gateway(playing).ai });
+      await w.takeUp();
+      const waking = w.run(1);
+      await Promise.race([asking.came, waking]);
+      await w.drop();
+      leave.on();
+      await waking;
+      await w.settled();
+      await w.run(1);
+      assert.deepEqual(unsent(asked), [only(asked, "leave")[0]?.id]);
+    }
+  },
+
+  // canon:247219 — A rule the assistant is told is an instruction; a rule the system refuses is a fence
+  "a tool the step does not offer is never asked of the desk, whatever the AI was shown": async (state) => {
+    for (const tools of [[], [{ name: "other", purpose: "Other.", takes: { type: "object" }, whole: false }]]) {
+      await state.storage.deleteAll();
+      const { ai, heard } = gateway((_, n) => (n === 0 ? calls("road") : says(DONE)));
+      const { as, asked } = desk([order({ tools })]);
+      const w = world(state, { desk: as, ai });
+      await w.takeUp();
+      await w.run(1);
+      assert.deepEqual(only(asked, "use"), []);
+      assert.ok(JSON.stringify(heard[1]?.body.input).includes("No tool of that name"));
+      assert.deepEqual(dids(asked).at(-1)?.answer, { text: "done" });
+    }
+  },
+
+  "an answer that broke off is never given in, and one that does not say why it stopped is given in as cut": async (
+    state,
+  ) => {
+    const chat = { ...AI, adapter: { name: "openai-chat", settings: {} } };
+    const did = async (reason: string | null) => {
+      await state.storage.deleteAll();
+      const { ai, heard } = gateway(() => ({
+        choices: [{ message: { content: "The council voted to" }, finish_reason: reason }],
+      }));
+      const { as, asked } = desk([order({ ai: chat, answer: null, tools: [] })]);
+      const w = world(state, { desk: as, ai });
+      await w.takeUp();
+      await w.run(5);
+      const { answer, cut } = dids(asked).at(-1) ?? {};
+      return [answer, cut, heard.length];
+    };
+    assert.deepEqual(await did("network_error"), [null, false, 4]);
+    assert.deepEqual(await did("stop"), ["The council voted to", false, 1]);
+    for (const reason of ["model_length", "unheard_of", null])
+      assert.deepEqual(await did(reason), ["The council voted to", true, 1], `${reason}`);
+  },
+
+  // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+  "a search that waits for our tools is told with what it brought once it is made, though no more are allowed": async (
+    state,
+  ) => {
+    const claude = {
+      ...AI,
+      door: "anthropic" as NonNullable<typeof AI.door>,
+      adapter: {
+        name: "anthropic-messages",
+        settings: { stream: false, search: { known: true, value: "results_given" } },
+      },
+    };
+    const search = { type: "server_tool_use", id: "s1", name: "web_search", input: { query: "road" } };
+    const { ai, heard } = gateway((_, n) =>
+      n === 0
+        ? { stop_reason: "tool_use", content: [search, { type: "tool_use", id: "c1", name: "find", input: {} }] }
+        : {
+            stop_reason: "end_turn",
+            content: [
+              {
+                type: "web_search_tool_result",
+                tool_use_id: "s1",
+                content: [{ type: "web_search_result", url: "https://a.example", title: "A" }],
+              },
+              { type: "text", text: DONE },
+            ],
+          },
+    );
+    let leaves = 0;
+    const { as, asked } = desk([order({ ai: claude })], {
+      leave: async () => ({ ...LEAVE, mostSearches: leaves++ === 0 ? 2 : 0 }),
+    });
+    const w = world(state, { desk: as, ai });
+    await w.takeUp();
+    await w.run(1);
+    const results = [{ address: "https://a.example", title: "A", says: "" }];
+    assert.deepEqual(
+      only(asked, "told").map(({ call }) => call.searched),
+      [[], [{ words: "road", engine: null, came: "answered", results }]],
+    );
+    const offered = (heard[1]?.body.tools as readonly { readonly name: string }[]).map(({ name }) => name);
+    assert.deepEqual(offered, ["find", "web_search"]);
+    assert.deepEqual(dids(asked).at(-1)?.answer, { text: "done" });
+  },
 
   // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
   "a brief failure is tried again three times at most, each time by a leave and an id of its own, and is told each time":
@@ -370,14 +576,14 @@ export const Cases = casesObject({
       ],
     };
     const held = later();
-    const { ai, heard } = gateway((_, n) => (n === 0 ? searched : held.came));
+    const { ai, heard, heardOf } = gateway((_, n) => (n === 0 ? searched : held.came));
     const { as, asked } = desk([searching, { ...searching, step: "STEP-2" }], {
       leave: async () => ({ ...LEAVE, mostSearches: 2 }),
     });
     const w = world(state, { desk: as, ai });
     await w.takeUp();
     const waking = w.run(1);
-    await until(() => heard.length === 2);
+    await heardOf(2, waking);
     assert.equal(heard[0]?.body.max_tool_calls, 2);
     const results = [{ address: "https://a.example", title: "", says: "" }];
     assert.deepEqual(only(asked, "told")[0]?.call.searched, [
@@ -399,12 +605,12 @@ export const Cases = casesObject({
     state,
   ) => {
     const held = later();
-    const { ai, heard } = gateway(() => held.came);
+    const { ai, heardOf } = gateway(() => held.came);
     const { as, asked } = desk(TWO);
     const w = world(state, { desk: as, ai });
     await w.takeUp();
     const waking = w.run(1);
-    await until(() => heard.length === 1);
+    await heardOf(1, waking);
     await w.drop();
     await waking;
     assert.deepEqual(only(asked, "toldLater"), []);
@@ -426,12 +632,11 @@ export const Cases = casesObject({
   "a call whose stretch was dropped and that never came to an end is told of as one of which nothing is known": async (
     state,
   ) => {
-    const { ai, heard } = gateway(() => new Promise<object>(() => undefined));
+    const { ai, heardOf } = gateway(() => new Promise<object>(() => undefined));
     const { as, asked } = desk(TWO);
     const w = world(state, { desk: as, ai });
     await w.takeUp();
-    void w.run(1);
-    await until(() => heard.length === 1);
+    await heardOf(1, w.run(1));
     await w.drop();
     w.anew();
     await w.run(20);
@@ -443,12 +648,12 @@ export const Cases = casesObject({
 
   "a second stretch of a run ends the first, and the same one asked for again goes on as it was": async (state) => {
     const held = later();
-    const { ai, heard } = gateway((_, n) => (n === 0 ? held.came : says(DONE)));
+    const { ai, heardOf } = gateway((_, n) => (n === 0 ? held.came : says(DONE)));
     const { as, asked } = desk([order({ tools: [] })]);
     const w = world(state, { desk: as, ai });
     await w.takeUp();
     const waking = w.run(1);
-    await until(() => heard.length === 1);
+    await heardOf(1, waking);
     await w.takeUp();
     assert.equal(only(asked, "next").length, 1);
     await w.takeUp({ ...HELD, segment: "SEG-2" });
@@ -533,6 +738,28 @@ export const Cases = casesObject({
         assert.deepEqual(await w.keys(), NAME);
       }
     },
+
+  // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
+  "who paid is asked of the gateway for a statement's call that brought no answer, too": async (state) => {
+    const { ai, logs } = gateway(
+      () => new Response("{}", { status: 401, headers: { "cf-aig-log-id": "log-of-refusal" } }),
+    );
+    logs.of = () => "written";
+    const { as, asked } = desk([order()], {
+      leave: async () => ({ ...LEAVE, opening: { for: "one_member", statement: "S" } }),
+    });
+    const w = world(state, { desk: as, ai });
+    await w.takeUp();
+    await w.run(60);
+    const [id] = only(asked, "leave").map((one) => one.id);
+    assert.deepEqual(
+      only(asked, "toldLater").map(({ call }) => [call.call, call.charged]),
+      [
+        [id, "not_said"],
+        [`${id}:opening`, "gateway_credits"],
+      ],
+    );
+  },
 
   "an AI asked for in a form this release does not have, or by settings it does not read, is asked nothing": async (
     state,

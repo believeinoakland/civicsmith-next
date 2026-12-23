@@ -23,14 +23,16 @@ import { DeskSilent } from "../desk.ts";
 import { SAID } from "../instructions.ts";
 import { fits, jsonIn } from "../json-in.ts";
 import { inPieces, piecesOf, type Storage, textAt, type Writing, write } from "./kept.ts";
+import { ASKED_AFTER, chargeOwed, OWED, type Owed, owedAs } from "./owed.ts";
 import { type Busy, type Sender, type Sent, settingsOf } from "./send.ts";
-import { isAnswered, openingId, replyTo, statementAsked, toldLost, toldOf, withoutResults } from "./told.ts";
+import { isAnswered, openingId, replyTo, statementAsked, toldLost, toldOf } from "./told.ts";
 
 /** What is to be done next in a step: ask its AI; use the tools it called, in the answer to that call; or give the step
  *  in. */
 type Then = { readonly do: "ask" } | { readonly do: "use"; readonly by: string } | { readonly do: "give" };
 
-/** Where a step is. `call` is one that leave is or was asked for; from `opening` on, its AI may have had it. */
+/** Where a step is. `call` is one that leave is asked for; from `given` on it was given, and from `opening` on its AI may
+ *  have had it. */
 type Talk = {
   readonly turns: number;
   readonly then: Then;
@@ -38,7 +40,7 @@ type Talk = {
     readonly id: string;
     readonly at: string;
     readonly connecting: number;
-    readonly stage: "asked" | "opening" | "sent";
+    readonly stage: "asked" | "given" | "opening" | "sent";
   } | null;
   /** Brief failures since the AI last answered. */
   readonly tries: number;
@@ -48,14 +50,6 @@ type Talk = {
   readonly isAgain: boolean;
 };
 
-/** A call still to be told of by its id: from when, how often it was tried, and the gateway's name for what it may have
- *  written of it, while who paid is not known. */
-type Owed = {
-  readonly told: CallTold;
-  readonly due: number;
-  readonly tries: number;
-  readonly log: string | null;
-};
 type Given = { readonly step: string; readonly answer: JsonValue | null; readonly cut: boolean };
 
 export type StretchDeps = {
@@ -80,7 +74,6 @@ const GIVEN = "given";
 const CALLS = "calls";
 const TELLING = "telling";
 const turnAt = (n: number): string => `turn:${n}`;
-const OWED = "owed:";
 const CONVERSATION = "conversation";
 
 const SECOND = 1000;
@@ -99,8 +92,6 @@ const WAITS = [5 * SECOND, 20 * SECOND, MINUTE] as const;
 const BRIEF_MS = MINUTE;
 const BUSY_MS = 15 * SECOND;
 const PAUSES_MOST = 5;
-/** When the gateway is asked who paid, after a call and after each time it could not say. */
-const ASKED_AFTER = [5 * MINUTE, 30 * MINUTE, 6 * 60 * MINUTE] as const;
 const TELLINGS_MOST = 20;
 
 const utf8 = new TextEncoder();
@@ -207,26 +198,24 @@ export class Stretch {
     for (const key of texts) keys.push(...piecesOf(key, await storage.get<number>(key)));
     const put: Record<string, unknown> = {};
     const telling = await this.#telling();
-    if (telling !== null) Object.assign(put, this.#owe(withoutResults(telling), now(), null));
-    const lost = this.#lost(talk?.call ?? null).map((told) => this.#owe(told, now() + 12 * MINUTE, null));
+    if (telling !== null) Object.assign(put, owedAs(telling, now()));
+    // One never sent has no end to wait for.
+    const due = talk?.call?.stage === "given" ? now() : now() + 12 * MINUTE;
+    const lost = this.#lost(talk?.call ?? null).map((told) => owedAs(told, due));
     // It may have come to its end since, and then what is known of it stands.
     const ended = await storage.get(lost.flatMap((one) => Object.keys(one)));
     for (const one of lost) for (const [key, owed] of Object.entries(one)) if (!ended.has(key)) put[key] = owed;
     return { drop: keys, put };
   }
 
-  /** The calls of whose end nothing is known. */
+  /** The calls of whose end nothing is known, and those that were given leave and never sent. */
   #lost(call: Talk["call"]): readonly CallTold[] {
     if (call === null || call.stage === "asked") return [];
     const made = { call: call.id, connecting: call.connecting, at: call.at };
+    if (call.stage === "given") return [toldLost(made, false)];
     return call.stage === "sent"
       ? [toldLost(made, true)]
       : [toldLost({ ...made, call: openingId(call.id) }, true), toldLost(made, false)];
-  }
-
-  #owe(told: CallTold, due: number, log: string | null): { readonly [key: string]: Owed } {
-    // Who paid is told apart from what the call came to, which it must not be put in the place of.
-    return { [`${OWED}${told.call}${log === null ? "" : ":paid"}`]: { told, due, tries: 0, log } };
   }
 
   async #telling(): Promise<CallToldNow | null> {
@@ -260,11 +249,6 @@ export class Stretch {
       (one) => one !== undefined && one !== null,
     );
     await (times.length === 0 ? storage.deleteAlarm() : storage.setAlarm(Math.min(...times)));
-  }
-
-  /** Has a call told of once its stretch is over, or by what `askOnce` made. */
-  async owe(calls: readonly CallTold[], due: number, log: string | null = null): Promise<void> {
-    await this.#write({ put: Object.assign({}, ...calls.map((told) => this.#owe(told, due, log))) });
   }
 
   /** Tells of the calls that are due. One that nobody hears of is tried again, ever more rarely, and then given up: the
@@ -325,8 +309,8 @@ export class Stretch {
         if (orphaned !== undefined) this.#deps.later(work.then(orphaned).catch(() => undefined));
         throw new Over();
       },
-      owe: async (calls, due, log) => {
-        await this.owe(calls, due, log);
+      owe: async (owed) => {
+        await this.#write({ put: owed });
         await this.schedule();
       },
       lost: (call) => this.#lost(call),
@@ -357,7 +341,8 @@ type Hold = {
   readonly write: (writing: Writing) => Promise<void>;
   /** Waits for work done elsewhere, unless the stretch is over before it is; what it then comes to goes to `orphaned`. */
   readonly wait: <T>(work: Promise<T>, orphaned?: (came: T) => Promise<void>) => Promise<T>;
-  readonly owe: (calls: readonly CallTold[], due: number, log: string | null) => Promise<void>;
+  /** Has calls told of by their ids, whether or not the stretch still goes on. */
+  readonly owe: (owed: { readonly [key: string]: Owed }) => Promise<void>;
   readonly lost: (call: Talk["call"]) => readonly CallTold[];
   readonly telling: () => Promise<CallToldNow | null>;
 };
@@ -417,7 +402,7 @@ class Walk {
       await this.#dropText(TELLING);
     }
     const { then, call } = this.#talk;
-    if (call !== null && call.stage !== "asked") return this.#cutOff();
+    if (call !== null && call.stage !== "asked" && call.stage !== "given") return this.#cutOff();
     if (then.do === "ask") return this.#ask(order);
     return then.do === "use" ? this.#use(order, then.by) : this.#next();
   }
@@ -472,11 +457,17 @@ class Walk {
 
   /** Uses the tools the AI called, each at the desk. The ids are ours, since an AI may give two calls one id, and are
    *  the same each time it is asked, so what was used before this program was stopped is not used twice. */
-  async #use({ step }: StepOrder, by: string): Promise<Went> {
+  async #use({ step, tools }: StepOrder, by: string): Promise<Went> {
     const { storage, desk } = this.#deps;
     const calls = JSON.parse((await textAt(storage, CALLS)) ?? "[]") as Answered["calls"];
     const messages = [];
     for (const [n, { id, tool, takes }] of calls.entries()) {
+      // Refused here, and not left to the desk: an AI may name any tool it has read of.
+      // canon:247219 — A rule the assistant is told is an instruction; a rule the system refuses is a fence
+      if (!tools.some(({ name }) => name === tool)) {
+        messages.push({ kind: "result" as const, call: id, text: SAID.notOffered });
+        continue;
+      }
       const used = await this.#hold.wait(desk.use(this.#held, step, { id: `${by}:${n}`, tool, takes }));
       if (isHalt(used)) return "halted";
       messages.push({ kind: "result" as const, call: id, text: used.said });
@@ -505,14 +496,21 @@ class Walk {
     if (talk.call === null)
       await this.#put({ ...talk, call: { id, at: new Date(now()).toISOString(), connecting: 0, stage: "asked" } });
     const sends = lengthOf(adapter.write(this.#asking(order, { mostWritten: 1, mostSearches: 0 })));
-    const leave: Leave | Halt = await this.#hold.wait(desk.leave(this.#held, { id, step: order.step, sends }));
+    const conversation = (await storage.get<{ readonly name: string }>(CONVERSATION))?.name ?? id;
+    const leave: Leave | Halt = await this.#hold.wait(
+      desk.leave(this.#held, { id, step: order.step, sends }),
+      async (late) => {
+        if (isHalt(late)) return;
+        const never = { call: id, connecting: late.connecting, at: new Date(now()).toISOString() };
+        await this.#hold.owe(owedAs(toldLost(never, false), now()));
+      },
+    );
     if (isHalt(leave)) return "halted";
     const { connecting, opening, presents } = leave;
-    const conversation = (await storage.get<{ readonly name: string }>(CONVERSATION))?.name ?? id;
     const at = new Date(now()).toISOString();
     const main = { call: id, connecting, at };
-    const send = (call: string, ai: AiAsked, outgoing: Outgoing) =>
-      sender.send({ call, ai, adapter, presents, outgoing, conversation });
+    const send = (call: string, ai: AiAsked, outgoing: Outgoing, turns: readonly Turn[]) =>
+      sender.send({ call, ai, adapter, presents, outgoing, turns, conversation });
 
     if (opening !== null) {
       const first = { ...main, call: openingId(id) };
@@ -520,32 +518,31 @@ class Walk {
       const { model, settings, endUser, mostWritten } = this.#asking(order, leave);
       const asked = { model, settings, endUser, mostWritten, mostSearches: 0, ...statementAsked(opening) };
       const tell = (sent: Sent) => toldOf(first, sent, replyTo(opening, sent));
-      const sent = await this.#sent(send(first.call, order.ai, adapter.write(asked)), tell, [toldLost(main, false)]);
+      const never = toldLost(main, false);
+      const sent = await this.#sent(send(first.call, order.ai, adapter.write(asked), asked.turns), tell, [never]);
       if (sent === "busy") return this.#busy(talk, main);
-      const telling = inPieces(TELLING, JSON.stringify(tell(sent)));
-      if (!isAnswered(sent.got)) {
-        await this.#hold.owe([toldLost(main, false)], now(), null);
-        return this.#came(talk, sent, { put: telling }, id);
-      }
+      const told = tell(sent);
+      const put = this.#telling(told, sent);
+      if (!isAnswered(sent.got)) return this.#came(talk, sent, { put: { ...put, ...owedAs(never, now()) } }, id);
       // Told of before the work's own call is made, so that a halt then still finds it unsent.
-      await this.#put({ ...talk, call: { id, at, connecting, stage: "asked" } }, [], { put: telling });
-      await this.#oweCharge(tell(sent), sent);
-      const heard = await this.#hold.wait(desk.told(this.#held, order.step, tell(sent)));
+      await this.#put({ ...talk, call: { id, at, connecting, stage: "given" } }, [], { put });
+      const heard = await this.#hold.wait(desk.told(this.#held, order.step, told));
       await this.#dropText(TELLING);
-      if (isHalt(heard)) {
-        await this.#hold.owe([toldLost(main, false)], now(), null);
-        return "halted";
-      }
+      if (isHalt(heard)) return "halted";
     }
 
     await this.#put({ ...talk, call: { id, at, connecting, stage: "sent" } });
-    const outgoing = adapter.write(this.#asking(order, leave));
-    const sent = await this.#sent(send(id, order.ai, outgoing), (came) => toldOf(main, came), []);
+    const asking = this.#asking(order, leave);
+    const sending = send(id, order.ai, adapter.write(asking), asking.turns);
+    const sent = await this.#sent(sending, (came) => toldOf(main, came), []);
     if (sent === "busy") return this.#busy(talk, main);
-    const told = toldOf(main, sent);
-    const went = await this.#came(talk, sent, { put: inPieces(TELLING, JSON.stringify(told)) }, id);
-    await this.#oweCharge(told, sent);
-    return went;
+    return this.#came(talk, sent, { put: this.#telling(toldOf(main, sent), sent) }, id);
+  }
+
+  /** What storage holds of a call that came to its end: the telling of it, and that the gateway is to be asked who paid.
+   *  Both are of one writing, with where the step then is. */
+  #telling(told: CallToldNow, sent: Sent): { readonly [key: string]: unknown } {
+    return { ...inPieces(TELLING, JSON.stringify(told)), ...chargeOwed(told, sent, this.#deps.now()) };
   }
 
   /** Waits for a call. Where the stretch is over before it ends, it is told of by its id once it does, and its answer
@@ -559,18 +556,10 @@ class Walk {
     const { now } = this.#deps;
     return this.#hold.wait(sending, async (came) => {
       const sent: Sent = came === "busy" ? { got: null, reached: false, charged: "account", log: null } : came;
-      const told = withoutResults(tell(sent));
-      await this.#hold.owe([told, ...more], now(), null);
-      await this.#oweCharge(told, sent);
+      const told = tell(sent);
+      const owed = [told, ...more].map((one) => owedAs(one, now()));
+      await this.#hold.owe(Object.assign({}, ...owed, chargeOwed(told, sent, now())));
     });
-  }
-
-  /** Has the gateway asked, a while after a call, who paid for it. */
-  // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
-  async #oweCharge(told: CallToldNow | CallTold, { log }: Sent): Promise<void> {
-    if (log === null) return;
-    const searched = told.searched.map(({ words, engine, came }) => ({ words, engine, came }));
-    await this.#hold.owe([{ ...told, searched }], this.#deps.now() + ASKED_AFTER[0], log);
   }
 
   /** The sign-in answers another call. Nothing was sent, so the same call waits, and asks leave anew. */
@@ -578,7 +567,7 @@ class Walk {
     talk: Talk,
     { call: id, connecting, at }: { call: string; connecting: number; at: string },
   ): Promise<Went> {
-    await this.#put({ ...talk, call: { id, at, connecting, stage: "asked" } });
+    await this.#put({ ...talk, call: { id, at, connecting, stage: "given" } });
     return this.#deps.now() + BUSY_MS;
   }
 

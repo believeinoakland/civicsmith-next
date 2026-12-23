@@ -1,9 +1,10 @@
 // Anthropic's Messages form, which other providers take too. Read on 23 December 2026:
-// https://platform.claude.com/docs/en/api/messages/create, .../build-with-claude/structured-outputs and
+// https://platform.claude.com/docs/en/api/messages/create, .../build-with-claude/structured-outputs,
+// .../build-with-claude/handling-stop-reasons, .../agents-and-tools/tool-use/server-tools and
 // .../agents-and-tools/tool-use/web-search-tool.
 
 import type { JsonValue, Message } from "@civicsmith/found-ai-gate";
-import type { Adapter, Answered, Asking, OwnSearch } from "../../contract.ts";
+import type { Adapter, Answered, Asking, OwnSearch, Turn } from "../../contract.ts";
 import { base64, count, type Fields, fieldsIn, isFields, isText, json, list, parsed, text, under } from "../values.ts";
 import { BROKEN, guarded, refusalOf } from "./refusals.ts";
 import { addedBy, isFlag, isOneOf, ownOf, readsSettings, searchIn, type Taken } from "./settings.ts";
@@ -12,6 +13,7 @@ import {
   eventsOf,
   isStream,
   isThere,
+  known,
   metered,
   modelOf,
   mostWritten,
@@ -21,6 +23,8 @@ import {
   toolsAs,
 } from "./shared.ts";
 
+/** Where the form's own provider takes it. */
+export const MESSAGES_HOME = "https://api.anthropic.com/v1";
 /** The version of the form that every provider of it takes. */
 const VERSION = "2023-06-01";
 /** The one kind of search whose results come back in the answer as they were found: the later ones have the model filter
@@ -50,11 +54,28 @@ const said = (messages: readonly Message[]): JsonValue => ({
     }),
 });
 
+const isSearch = ({ type, name }: Fields): boolean => type === "server_tool_use" && name === "web_search";
+const queryOf = ({ input }: Fields): string | null => (isFields(input) && isText(input.query) ? input.query : null);
+
+/** The searches that earlier answers asked for and none has brought, by their ids, each with its words. The provider
+ *  makes one that was called beside a tool of ours, or before a pause, only once that answer is sent back, and the next
+ *  begins with what it brought. */
+function waitingIn(turns: readonly Turn[]): ReadonlyMap<string, string | null> {
+  const blocks = turns.flatMap((turn) =>
+    turn.from === "us" ? [] : fieldsIn(turn.kept).flatMap(({ content }) => fieldsIn(content)),
+  );
+  const waiting = new Map(blocks.filter(isSearch).map((block) => [text(block.id), queryOf(block)]));
+  for (const { type, tool_use_id: id } of blocks) if (type === "web_search_tool_result") waiting.delete(text(id));
+  return waiting;
+}
+
 function bodyOf(asking: Asking): { readonly [field: string]: JsonValue } {
   const { model, settings, told, tools, answer, turns, endUser, mostSearches } = asking;
   const own = ownOf(settings);
   const added = addedBy(TAKEN, settings);
-  const searches = mostSearches > 0 && searchIn(settings) !== "none";
+  const allowed = searchIn(settings) === "none" ? 0 : Math.max(0, Math.floor(mostSearches));
+  // One that waits was allowed when it was called, and the provider refuses a request that no longer offers its tool.
+  const searches = Math.max(allowed, waitingIn(turns).size);
   const isHeld = answer !== null && own.structured === true;
   const config = {
     ...(isFields(added.output_config) ? added.output_config : {}),
@@ -68,7 +89,7 @@ function bodyOf(asking: Asking): { readonly [field: string]: JsonValue } {
       input_schema: takes,
       ...(whole && own.strict === true ? { strict: true } : {}),
     })),
-    ...(searches ? [{ type: SEARCH, name: "web_search", max_uses: Math.floor(mostSearches) }] : []),
+    ...(searches > 0 ? [{ type: SEARCH, name: "web_search", max_uses: searches }] : []),
   ];
   return {
     ...added,
@@ -83,21 +104,30 @@ function bodyOf(asking: Asking): { readonly [field: string]: JsonValue } {
   };
 }
 
-/** What each reason to stop means; any other is an end. `pause_turn` is an answer the AI goes on with by itself once it
- *  is sent back, so nothing is owed to it. */
+/** That the answer never came to fit its form. It is charged for, and nothing of it may be used. */
+const UNFIT = "schema_enforcement_failed";
+/** What each reason to stop means. One not here, or none, leaves it unknown whether the answer is whole. `pause_turn`
+ *  is an answer the AI goes on with by itself once it is sent back, so nothing is owed to it. */
 const STOPPED: { readonly [reason: string]: Answered["stopped"] } = {
+  end_turn: "finished",
+  stop_sequence: "finished",
+  [UNFIT]: "finished",
   tool_use: "calls",
   pause_turn: "calls",
   max_tokens: "length",
   model_context_window_exceeded: "length",
+  server_timeout: "length",
   refusal: "refused",
 };
-/** That the answer never came to fit its form. It is charged for, and nothing of it may be used. */
-const UNFIT = "schema_enforcement_failed";
 
-/** The searches among an answer's blocks, each with the result that answers it. What a result says of itself is sealed,
- *  so its words are those the answer cites from it. */
-function searchedIn(blocks: readonly Fields[]): readonly OwnSearch[] {
+/** The searches among an answer's blocks, each with the result that answers it, and those that `waiting` holds of
+ *  earlier answers and this one brings. One that is itself still to be made (`isLeft`) is told with the answer that
+ *  brings it. What a result says of itself is sealed, so its words are those the answer cites from it. */
+function searchedIn(
+  blocks: readonly Fields[],
+  waiting: ReadonlyMap<string, string | null>,
+  isLeft: boolean,
+): readonly OwnSearch[] {
   const cited = new Map<string, string>();
   for (const one of blocks.flatMap(({ citations }) => fieldsIn(citations))) {
     const [address, words] = [text(one.url), text(one.cited_text)];
@@ -109,11 +139,12 @@ function searchedIn(blocks: readonly Fields[]): readonly OwnSearch[] {
       .filter(({ type }) => type === "web_search_tool_result")
       .map(({ tool_use_id: id, content }) => [text(id), content]),
   );
-  const asks = blocks.filter(({ type, name }) => type === "server_tool_use" && name === "web_search");
-  return asks.map(({ id, input }): OwnSearch => {
-    const query = isFields(input) ? input.query : null;
-    const words = isText(query) ? query : null;
-    const came = answers.get(text(id));
+  const own = new Map(blocks.filter(isSearch).map((block) => [text(block.id), queryOf(block)]));
+  const brought = [...answers.keys()].filter((id) => !own.has(id));
+  const asked = [...brought, ...[...own.keys()].filter((id) => answers.has(id) || !isLeft)];
+  return asked.map((id): OwnSearch => {
+    const words = own.get(id) ?? waiting.get(id) ?? null;
+    const came = answers.get(id);
     if (Array.isArray(came)) {
       const results = fieldsIn(came)
         .map((one) => resultOf(one, { address: "url", title: "title", says: "says" }))
@@ -126,11 +157,11 @@ function searchedIn(blocks: readonly Fields[]): readonly OwnSearch[] {
   });
 }
 
-function readMessage(given: Fields): Answered | null {
+function readMessage(given: Fields, turns: readonly Turn[]): Answered | null {
   if (!Array.isArray(given.content)) return null;
   const blocks = fieldsIn(given.content);
   const reason = text(given.stop_reason);
-  const isUsable = reason === "tool_use" || reason === "";
+  const stopped = known(STOPPED, reason) ?? "length_unknown";
   const calls = blocks
     .filter(({ type }) => type === "tool_use")
     .map((block) => ({ id: text(block.id), tool: text(block.name), takes: takesOf(block.input) }));
@@ -139,6 +170,9 @@ function readMessage(given: Fields): Answered | null {
   const long = count(written.ephemeral_1h_input_tokens);
   const all = count(usage.cache_creation_input_tokens);
   const isUnfit = reason === UNFIT;
+  // Calls are acted on only where the answer stopped for them, and one with calls nobody answers can't be sent back.
+  const isUsable = reason === "tool_use";
+  const isSendable = !isUnfit && blocks.length > 0 && (isUsable || calls.length === 0);
   return {
     text: isUnfit
       ? ""
@@ -147,8 +181,8 @@ function readMessage(given: Fields): Answered | null {
           .map((block) => text(block.text))
           .join(""),
     calls: isUsable ? calls : [],
-    searched: searchedIn(blocks),
-    stopped: STOPPED[reason] ?? (isUsable && calls.length > 0 ? "calls" : "finished"),
+    searched: searchedIn(blocks, waitingIn(turns), stopped === "calls"),
+    stopped,
     model: modelOf(given),
     metered: metered({
       input: count(usage.input_tokens),
@@ -159,7 +193,7 @@ function readMessage(given: Fields): Answered | null {
       search: count(under(usage, "server_tool_use").web_search_requests),
     }),
     cost: costIn(usage),
-    kept: isUnfit || blocks.length === 0 ? [] : [{ role: "assistant", content: blocks.map(json) }],
+    kept: isSendable ? [{ role: "assistant", content: blocks.map(json) }] : [],
   };
 }
 
@@ -218,9 +252,9 @@ export const anthropicMessages: Adapter = {
     },
     body: JSON.stringify(bodyOf(asking)),
   }),
-  read: (came) => {
+  read: (came, turns = []) => {
     if (came.by !== "request") return BROKEN;
     if (came.status >= 400) return refusalOf(came);
-    return guarded(came, isStream(came) ? wholeOf(came.body) : parsed(came.body), readMessage);
+    return guarded(came, isStream(came) ? wholeOf(came.body) : parsed(came.body), (given) => readMessage(given, turns));
   },
 };

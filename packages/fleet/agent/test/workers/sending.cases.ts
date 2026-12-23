@@ -16,7 +16,8 @@ import {
 import { accountsIn } from "../../src/worker/accounts.ts";
 import { Once } from "../../src/worker/once.ts";
 import { type SendDeps, type Sent, sender, settingsOf, type ToSend } from "../../src/worker/send.ts";
-import { AI, DONE, desk, gateway, LEAVE, only, says, type World, world } from "./world.ts";
+import { toldOf } from "../../src/worker/told.ts";
+import { AI, DONE, desk, gateway, LEAVE, only, says, signal, type World, world } from "./world.ts";
 
 const adapterOf = (name: string): Adapter => ADAPTERS.find((one) => one.name === name) as Adapter;
 const PROGRAM = "codex" as ProgramId;
@@ -54,7 +55,8 @@ const toSend = (presents: Presents, ai: Partial<AiAsked> = {}): ToSend => {
     mostWritten: 9,
     mostSearches: 0,
   };
-  return { call: "call-1", ai: asked, adapter, presents, outgoing: adapter.write(asking), conversation: "steady" };
+  const outgoing = adapter.write(asking);
+  return { call: "call-1", ai: asked, adapter, presents, outgoing, turns: asking.turns, conversation: "steady" };
 };
 const sent = async (given: Partial<SendDeps>, call: ToSend): Promise<Sent> => {
   const came = await sender(deps(given)).send(call);
@@ -87,7 +89,6 @@ const once = (w: World, more: Partial<SendDeps>) => {
       now: () => w.clock.ms,
       draw: () => "drawn",
       pause: async (ms) => void (w.clock.ms += ms),
-      owe: (calls, due, log) => w.stretch.owe(calls, due, log),
       schedule: (also) => w.stretch.schedule(also),
     });
   return { make, one: make() };
@@ -172,12 +173,13 @@ export const Cases = casesObject({
       ["body-too-large", "too_long", false],
       ["route-not-offered", "form_refused", false],
       ["provider-unavailable", "down", true],
+      ["answer-unreadable", null, true],
     ] as const) {
       const came = await sent(
         { keyholder: { call: async () => ({ ok: false, code }) } },
         toSend(KEYHOLDER, chat("openai-chatgpt", null)),
       );
-      assert.deepEqual([came.got, came.reached], [{ what }, reached], code);
+      assert.deepEqual([came.got, came.reached], [what === null ? null : { what }, reached], code);
     }
   },
 
@@ -220,12 +222,23 @@ export const Cases = casesObject({
       ["cut-off", null],
     ] as const)
       assert.deepEqual((await sent(through({ kind: "failed", code, use: null }), toSend(by, ai))).got, got, code);
-    const refuses = (code: "busy" | "sign-in-unknown" | "prompt-too-long") => ({
+    const refuses = (code: "busy" | "sign-in-unknown" | "prompt-too-long" | "answer-unreadable") => ({
       programs: { ask: async () => ({ ok: false, code }) as const },
     });
     assert.equal(await sender(deps(refuses("busy"))).send(toSend(by, ai)), "busy");
     assert.deepEqual((await sent(refuses("sign-in-unknown"), toSend(by, ai))).got, { what: "credential_refused" });
     assert.deepEqual((await sent(refuses("prompt-too-long"), toSend(by, ai))).got, { what: "too_long" });
+    // It may have been asked: of what it took nothing is known, and no trouble of the account's is made up.
+    const unreadable = await sent(refuses("answer-unreadable"), toSend(by, ai));
+    assert.deepEqual([unreadable.got, unreadable.reached], [null, true]);
+    // What a program states of an answer that failed is told.
+    const failed = await sent(through({ kind: "failed", code: "cut-off", use }), toSend(by, ai));
+    const told = toldOf({ call: "call-1", connecting: 7, at: "" }, failed);
+    assert.deepEqual(
+      [told.ended, told.metered.input, told.metered.cache_read, told.metered.output],
+      ["failed", 6, 4, 3],
+    );
+    assert.equal(told.metered.search, null);
   },
 
   "a program that goes on past the longest a call may take is left, and its work is ended": async () => {
@@ -253,14 +266,92 @@ export const Cases = casesObject({
     assert.ok(isLeft);
   },
 
+  "a call by the keyholder, or to a program, that is not answered within the longest a call may take is left":
+    async () => {
+      const over = AbortSignal.abort();
+      let isLeft = false;
+      const never = new Promise<never>(() => undefined);
+      const body = new ReadableStream({
+        cancel: () => {
+          isLeft = true;
+        },
+      });
+      const byKeyholder = toSend(KEYHOLDER, chat("openai-chatgpt", null));
+      const byProgram = toSend({ by: "program", program: PROGRAM, signIn: SIGN_IN }, chat("program-codex", null));
+      const released: string[] = [];
+      const release = async (name: string) => void released.push(name);
+      for (const [given, call] of [
+        [{ keyholder: { call: () => never }, release }, byKeyholder],
+        [{ keyholder: { call: async () => ({ ok: true, status: 200, headers: {}, body }) }, release }, byKeyholder],
+        [{ programs: { ask: () => never } }, byProgram],
+      ] as const satisfies readonly (readonly [Partial<SendDeps>, ToSend])[]) {
+        const came = await sent({ ...given, limit: () => over }, call);
+        assert.deepEqual([came.got, came.reached], [{ what: "down" }, true]);
+      }
+      assert.equal(released.length, 2);
+      await Promise.resolve();
+      assert.ok(isLeft);
+
+      // A body that begins and never ends is left once the time is over.
+      const limit = new AbortController();
+      const reading = signal();
+      const endless = new ReadableStream({ pull: () => (reading.on(), never) }, { highWaterMark: 0 });
+      const sending = sent(
+        {
+          keyholder: { call: async () => ({ ok: true, status: 200, headers: {}, body: endless }) },
+          limit: () => limit.signal,
+        },
+        byKeyholder,
+      );
+      await reading.came;
+      limit.abort();
+      assert.deepEqual((await sending).got, { what: "down" });
+    },
+
+  "an answer stands though its sign-in could not be let go, and nothing goes out where none could be held":
+    async () => {
+      let calls = 0;
+      const keyholder: SendDeps["keyholder"] = {
+        call: async () => {
+          calls += 1;
+          const body = `data: ${JSON.stringify({ type: "response.completed", response: says(DONE) })}\n\n`;
+          const headers = { "content-type": "text/event-stream" };
+          return { ok: true, status: 200, headers, body: new Response(body).body };
+        },
+      };
+      const fails = async () => Promise.reject(new Error("no object"));
+      const call = toSend(KEYHOLDER, chat("openai-chatgpt", null));
+      assert.equal(textOf(await sent({ keyholder, release: fails }, call)), DONE);
+      const unheld = await sent({ keyholder, claim: fails }, call);
+      assert.deepEqual([unheld.got, unheld.reached, calls], [{ what: "down" }, false, 1]);
+    },
+
+  // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
+  "the gateway's name for a call is kept though the answer breaks off": async () => {
+    const broken = new ReadableStream({ start: (given) => given.error(new Error("broke")) });
+    const { ai } = gateway(() => new Response(broken, { headers: { "cf-aig-log-id": "log-1" } }));
+    const came = await sent({ ai, gateway: "team" }, toSend({ by: "gateway", place: "key-1" }));
+    assert.deepEqual([came.got, came.log, came.charged], [{ what: "down" }, "log-1", "not_said"]);
+  },
+
   "an account's own binding is called only where the installation lists it for that, and a store is told the secret's name":
     async () => {
       const federated = fetches();
       const store = fetches();
-      const env = { TEAM_OPENAI: federated, VAULT: store, DESK: fetches(), OTHER: fetches() };
+      const env = {
+        TEAM_OPENAI: federated,
+        VAULT: store,
+        DESK: fetches(),
+        OTHER: fetches(),
+        PLAIN: fetches(),
+        BROKEN: fetches(),
+      };
       const setting = JSON.stringify({
         TEAM_OPENAI: { by: "federated" },
         VAULT: { by: "reference", address: "https://eu.api.example/v1" },
+        // An address that can't be used, which is never passed over for the provider's usual one.
+        PLAIN: { by: "reference", address: "http://eu.api.example/v1" },
+        BROKEN: { by: "federated", address: "https://" },
         DESK: { by: "federated" },
         ABSENT: { by: "federated" },
       });
@@ -279,7 +370,7 @@ export const Cases = casesObject({
         ["https://eu.api.example/v1/responses", "openai-key"],
       );
       // One of the other kind, one not listed, the desk's, and one that is not there.
-      for (const name of ["VAULT", "OTHER", "DESK", "ABSENT"]) {
+      for (const name of ["VAULT", "OTHER", "DESK", "ABSENT", "BROKEN"]) {
         const came = await sent({ accounts }, toSend(byName(name)));
         assert.deepEqual([came.got, came.reached], [{ what: "credential_refused" }, false], name);
       }
@@ -420,18 +511,65 @@ export const Cases = casesObject({
   "a question under way when the platform stopped the program is not asked again, and its call is told as lost": async (
     state,
   ) => {
-    const { ai, heard } = gateway(() => new Promise<object>(() => undefined));
+    const { ai, heard, heardOf } = gateway(() => new Promise<object>(() => undefined));
     const { as } = desk([]);
     const w = world(state, { desk: as, ai });
     const { make, one } = once(w, { ai, gateway: "team" });
-    void one.ask(ASK);
-    while (heard.length === 0) await new Promise((resolve) => setTimeout(resolve, 1));
+    await heardOf(1, one.ask(ASK));
     const { answer, calls } = await make().ask(ASK);
     assert.deepEqual(
       [answer, calls.map(({ ended, metered }) => [ended, metered.input])],
       [{ what: "down" }, [["failed", null]]],
     );
     assert.equal(heard.length, 1);
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
+  "stopped between any two of its writings, a question's calls are told of all the same, and who paid": async (
+    state,
+  ) => {
+    const leave = { ...LEAVE, opening: { for: "one_member", statement: "S" } } as const;
+    const isStoppedAfter = async (stopAfter: number): Promise<boolean> => {
+      await state.storage.deleteAll();
+      const { ai, heard, logs } = gateway(() => says('{"objects":false,"words":""}'));
+      logs.of = () => "written";
+      const { as, asked } = desk([]);
+      const w = world(state, { desk: as, ai, stopAfter });
+      let isStopped = false;
+      const whenStopped = w.stopped.then(() => {
+        isStopped = true;
+      });
+      let isAnswered = false;
+      /** The question asked, and what the object does afterward, by one program. */
+      const whole = async () => {
+        const { one } = once(w, { ai, gateway: "team" });
+        if (!isAnswered) await one.ask({ ...ASK, leave });
+        isAnswered = true;
+        w.clock.ms += 30 * 60_000;
+        await one.tend();
+        await w.stretch.schedule();
+        await w.run(12 * 60);
+      };
+      await Promise.race([whole(), whenStopped]);
+      if (isStopped) {
+        w.anew();
+        await whole();
+      }
+      const all = only(asked, "toldLater").map(({ call }) => call);
+      const ids = new Set(all.map(({ call }) => call));
+      assert.ok(ids.size >= heard.length, `${stopAfter}`);
+      for (const id of ids) {
+        const tellings = all.filter(({ call }) => call === id);
+        const isKnown = tellings.some(({ ended }) => ended === "answered");
+        const isPaid = tellings.some(({ charged }) => charged === "gateway_credits");
+        assert.equal(isPaid, isKnown, `${stopAfter} ${id}`);
+      }
+      return isStopped;
+    };
+    let writings = 0;
+    while (await isStoppedAfter(writings)) writings += 1;
+    assert.ok(writings >= 3, `${writings}`);
   },
 
   "a busy sign-in is waited for, and not for ever; a picture is asked of no AI that reads none": async (state) => {

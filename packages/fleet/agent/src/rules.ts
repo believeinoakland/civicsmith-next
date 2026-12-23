@@ -48,6 +48,7 @@ const WORDS = {
   options_only: "Where you are asked for options, give options, and draft no letter.",
   // canon:1kymdt — The intake interview asks the same questions with or without the assistant
   one_question: "Ask the member one thing at a time, and never what they have already said.",
+  answer_form: "Give the answer in the form asked for, and nothing else.",
   as_printed:
     "Copy out what is printed, line by line, and guess nothing. Where a word cannot be read, write [illegible] in its place.",
 } as const;

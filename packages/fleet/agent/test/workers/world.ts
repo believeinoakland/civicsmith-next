@@ -83,9 +83,24 @@ export type Heard = {
 };
 export type Answers = (heard: Heard, n: number) => Response | object | Promise<Response | object>;
 
+/** Something waited for by its name: `on` is called when it comes. */
+export function signal() {
+  let on = (): void => undefined;
+  const came = new Promise<void>((resolve) => {
+    on = () => resolve();
+  });
+  return { came, on };
+}
+
 /** The platform's AI binding, whose gateway answers as `answers` says. */
 export function gateway(answers: Answers) {
   const heard: Heard[] = [];
+  const reached = new Map<number, ReturnType<typeof signal>>();
+  const reachedAt = (n: number) => {
+    const at = reached.get(n) ?? signal();
+    reached.set(n, at);
+    return at;
+  };
   const logs: { of: (log: string) => "written" | "not_written" | "fails" } = { of: () => "not_written" };
   const ai: AiBinding = {
     run: async () => new Response(null, { status: 500 }),
@@ -93,6 +108,7 @@ export function gateway(answers: Answers) {
       run: async ({ provider, endpoint, headers, query }, { extraHeaders }) => {
         const one = { provider, endpoint, headers: { ...headers, ...extraHeaders }, body: query as Heard["body"] };
         heard.push(one);
+        reachedAt(heard.length).on();
         const answer = await answers(one, heard.length - 1);
         return answer instanceof Response
           ? answer
@@ -107,7 +123,18 @@ export function gateway(answers: Answers) {
       },
     }),
   };
-  return { ai, heard, logs };
+  return {
+    ai,
+    heard,
+    logs,
+    /** Waits until so many calls were heard. Where what makes them ends first, it fails. */
+    async heardOf(n: number, making?: Promise<unknown>) {
+      const ended = making?.then(() => {
+        if (heard.length < n) throw new Error(`only ${heard.length} calls were heard`);
+      });
+      await Promise.race([reachedAt(n).came, ...(ended === undefined ? [] : [ended])]);
+    },
+  };
 }
 
 export type Asked =
@@ -155,6 +182,8 @@ export type Given = {
   readonly desk: Desk;
   readonly ai: AiBinding | null;
   readonly send?: Partial<SendDeps>;
+  /** The program is stopped before its next writing once it has made so many; the ones woken after it are not. */
+  readonly stopAfter?: number;
 };
 
 /** The stretch over the object's storage. `anew` is this program woken again after the platform stopped it. */
@@ -165,21 +194,48 @@ export function world(state: DurableObjectState, given: Given) {
   const left: Promise<unknown>[] = [];
   let drawn = 0;
   const { storage: own } = state;
-  const storage: Storage = {
-    get: own.get.bind(own),
-    list: own.list.bind(own),
-    delete: own.delete.bind(own),
-    put: ((...one: [never, never]) => {
-      written.push(JSON.stringify(one));
-      return own.put(...one);
-    }) as Storage["put"],
-    setAlarm: async (at) => {
-      alarm.at = Number(at);
-    },
-    deleteAlarm: async () => {
-      alarm.at = null;
-    },
+  const stopped = signal();
+  /** The storage as one program sees it: once that is stopped, nothing it asks is done or answered. What it asks to be
+   *  written with nothing awaited between is one writing, as the platform has it. */
+  const storageOf = (stopAfter: number): Storage => {
+    let writings = 0;
+    let isWriting = false;
+    let isStopped = false;
+    const asks = <T>(work: () => Promise<T>): Promise<T> => (isStopped ? new Promise(() => undefined) : work());
+    const writes = <T>(work: () => Promise<T>): Promise<T> => {
+      if (!isWriting && !isStopped) {
+        isWriting = true;
+        queueMicrotask(() => {
+          isWriting = false;
+        });
+        writings += 1;
+        if (writings > stopAfter) {
+          isStopped = true;
+          stopped.on();
+        }
+      }
+      return asks(work);
+    };
+    return {
+      get: ((...one: [never]) => asks(() => own.get(...one))) as Storage["get"],
+      list: ((...one: [never]) => asks(() => own.list(...one))) as Storage["list"],
+      delete: ((...one: [never]) => writes(() => own.delete(...one))) as Storage["delete"],
+      put: ((...one: [never, never]) =>
+        writes(() => {
+          written.push(JSON.stringify(one));
+          return own.put(...one);
+        })) as Storage["put"],
+      setAlarm: (at) =>
+        asks(async () => {
+          alarm.at = Number(at);
+        }),
+      deleteAlarm: () =>
+        asks(async () => {
+          alarm.at = null;
+        }),
+    };
   };
+  let storage = storageOf(given.stopAfter ?? Number.POSITIVE_INFINITY);
   const sending = sender({
     fetch: async () => new Response(null, { status: 500 }),
     ai: given.ai,
@@ -208,7 +264,11 @@ export function world(state: DurableObjectState, given: Given) {
   return {
     clock,
     alarm,
-    storage,
+    get storage() {
+      return storage;
+    },
+    /** That the program was stopped (`stopAfter`). */
+    stopped: stopped.came,
     sending,
     written,
     /** What went on after nobody waited for it. */
@@ -219,6 +279,7 @@ export function world(state: DurableObjectState, given: Given) {
       return stretch;
     },
     anew: (as: Desk = given.desk) => {
+      storage = storageOf(Number.POSITIVE_INFINITY);
       stretch = over(as);
     },
     wake: () => stretch.wake(),

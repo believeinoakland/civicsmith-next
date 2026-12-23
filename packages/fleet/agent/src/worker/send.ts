@@ -7,18 +7,31 @@
 
 import { type Keyholder, keyDoors, providers } from "@civicsmith/fleet-keyholder";
 import type { AnswerUse, AskCode, ProviderPrograms } from "@civicsmith/fleet-provider-programs";
-import type { Adapter, AiAsked, Answered, CallTold, Incoming, Outgoing, Presents, Unread } from "../../contract.ts";
+import type {
+  Adapter,
+  AiAsked,
+  Answered,
+  CallTold,
+  Incoming,
+  Outgoing,
+  Presents,
+  Turn,
+  Unread,
+} from "../../contract.ts";
+import { HOMES } from "../adapters/index.ts";
 import { ownOf } from "../adapters/settings.ts";
 import { isFields, isText, parsed } from "../values.ts";
 import type { AccountBinding } from "./accounts.ts";
 
 /** What came of a call: an answer, why there is none, or `null` where it broke off for no reason that is the account's.
- *  `reached` is whether the provider may have had it; `log` is the gateway's name for what it may have written of it. */
+ *  `reached` is whether the provider may have had it; `log` is the gateway's name for what it may have written of it;
+ *  `used` is what was stated of its use where there is no answer. */
 export type Sent = {
   readonly got: Answered | Unread | null;
   readonly reached: boolean;
   readonly charged: CallTold["charged"];
   readonly log: string | null;
+  readonly used?: Partial<Answered["metered"]>;
 };
 /** The sign-in answers another call now. Nothing was sent. */
 export type Busy = "busy";
@@ -65,6 +78,8 @@ export type ToSend = {
   readonly adapter: Adapter;
   readonly presents: Presents;
   readonly outgoing: Outgoing;
+  /** The turns that `outgoing` was written of. */
+  readonly turns: readonly Turn[];
   /** The steady name of the run's conversation, for a provider that asks for one. */
   readonly conversation: string;
 };
@@ -74,11 +89,6 @@ type Request = Extract<Outgoing, { readonly by: "request" }>;
 export const CALL_MS = 10 * 60_000;
 const ANSWER_MOST_BYTES = 32 * 1024 * 1024;
 
-/** Where a provider whose form this is takes it, for an account called with no gateway between. */
-const HOMES: { readonly [form: string]: string } = {
-  "openai-responses": "https://api.openai.com/v1",
-  "anthropic-messages": "https://api.anthropic.com/v1",
-};
 /** Names the secret a store is to add to the call it is given. */
 const SECRET_NAME = "x-secret-name";
 
@@ -98,21 +108,43 @@ export function settingsOf({ adapter, door }: AiAsked): AiAsked["adapter"]["sett
     : adapter.settings;
 }
 
-async function wholeText(response: Response): Promise<string | null> {
+/** Waits for work until a signal comes, and then fails. What the work comes to after that goes to `late`. */
+async function within<T>(work: Promise<T>, over: AbortSignal, late: (came: T) => void = () => undefined): Promise<T> {
+  let isOver = false;
+  let end = (): void => undefined;
+  const ended = new Promise<never>((_, reject) => {
+    end = () => {
+      isOver = true;
+      reject(new Error("it took too long"));
+    };
+  });
+  work.then((came) => (isOver ? late(came) : undefined)).catch(() => undefined);
+  if (over.aborted) end();
+  else over.addEventListener("abort", end, { once: true });
+  try {
+    return await Promise.race([ended, work]);
+  } finally {
+    over.removeEventListener("abort", end);
+  }
+}
+
+async function wholeText(response: Response, over: AbortSignal): Promise<string | null> {
   const reader = response.body?.getReader();
   if (reader === undefined) return "";
   const decoder = new TextDecoder();
   const pieces: string[] = [];
   let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return pieces.join("") + decoder.decode();
-    size += value.length;
-    if (size > ANSWER_MOST_BYTES) {
-      await reader.cancel();
-      return null;
+  try {
+    for (;;) {
+      const { done, value } = await within(reader.read(), over);
+      if (done) return pieces.join("") + decoder.decode();
+      size += value.length;
+      if (size > ANSWER_MOST_BYTES) return null;
+      pieces.push(decoder.decode(value, { stream: true }));
     }
-    pieces.push(decoder.decode(value, { stream: true }));
+  } finally {
+    // It changes nothing for a body read to its end, and is not waited for.
+    void reader.cancel().catch(() => undefined);
   }
 }
 
@@ -149,7 +181,7 @@ export function sender(deps: SendDeps) {
 
   /** Has a request answered, and reads the answer. */
   async function answered(
-    { adapter }: ToSend,
+    { adapter, turns }: ToSend,
     charged: Sent["charged"],
     ask: (signal: AbortSignal) => Promise<{
       readonly status: number;
@@ -157,16 +189,23 @@ export function sender(deps: SendDeps) {
       readonly response: Response;
     }>,
   ): Promise<Sent> {
-    const sent = (got: Sent["got"], log: string | null = null): Sent => ({ got, reached: true, charged, log });
+    // Known from the answer's head on, and of use even where the rest never comes.
+    let log: string | null = null;
+    const sent = (got: Sent["got"]): Sent => ({ got, reached: true, charged, log });
+    const over = limit(CALL_MS);
     try {
-      const { status, headers: given, response } = await ask(limit(CALL_MS));
+      const {
+        status,
+        headers: given,
+        response,
+      } = await within(ask(over), over, (late) => void late.response.body?.cancel().catch(() => undefined));
       const headers: Record<string, string> = {};
       for (const [name, value] of given) headers[name.toLowerCase()] = value;
-      const log = charged === "not_said" ? (headers["cf-aig-log-id"] ?? null) : null;
-      const body = await wholeText(response);
-      if (body === null) return sent(null, log);
+      if (charged === "not_said") log = headers["cf-aig-log-id"] ?? null;
+      const body = await wholeText(response, over);
+      if (body === null) return sent(null);
       headers.date = new Date(now()).toUTCString();
-      return sent(adapter.read({ by: "request", status, headers, body } satisfies Incoming), log);
+      return sent(adapter.read({ by: "request", status, headers, body } satisfies Incoming, turns));
     } catch {
       return sent({ what: "down" });
     }
@@ -216,7 +255,7 @@ export function sender(deps: SendDeps) {
   ) {
     const { ai, adapter, outgoing } = call;
     const own = ownOf(ai.adapter.settings).base;
-    const home = stated ?? ai.address ?? (isText(own) ? own : HOMES[adapter.name]);
+    const home = stated ?? ai.address ?? (isText(own) ? own : HOMES.get(adapter.name));
     if (outgoing.by !== "request" || home === undefined) return unsent("form_refused");
     const url = addressOf(home, outgoing.path);
     if (url === null) return unsent("form_refused");
@@ -234,7 +273,14 @@ export function sender(deps: SendDeps) {
     const route = providers.find(({ id }) => id === provider)?.routes.find(({ url }) => url.endsWith(path));
     if (route === undefined) return unsent("form_refused");
     const signIn = `${provider}:${connection}`;
-    if (!(await deps.claim(signIn, call.call))) return "busy";
+    let isFree: boolean;
+    try {
+      isFree = await deps.claim(signIn, call.call);
+    } catch {
+      // Nothing went out.
+      return unsent("down");
+    }
+    if (!isFree) return "busy";
     try {
       let refused: Sent | null = null;
       const sent = await answered(call, "account", async () => {
@@ -246,7 +292,8 @@ export function sender(deps: SendDeps) {
       });
       return refused ?? sent;
     } finally {
-      await deps.release(signIn, call.call);
+      // An answer that came stands, whatever becomes of this: a claim that is not let go of lapses by itself.
+      await deps.release(signIn, call.call).catch(() => undefined);
     }
   }
 
@@ -255,18 +302,34 @@ export function sender(deps: SendDeps) {
     { signIn }: Extract<Presents, { readonly by: "program" }>,
     { ask }: Extract<Outgoing, { readonly by: "program" }>,
   ): Promise<Sent | Busy> {
-    const begun = await programs.ask({ ...signIn, ask });
+    const over = limit(CALL_MS);
+    const sent = (got: Sent["got"], use: AnswerUse | null = null): Sent => ({
+      got,
+      reached: true,
+      charged: "account",
+      log: null,
+      used: meteredBy(use),
+    });
+    let begun: Awaited<ReturnType<typeof programs.ask>>;
+    try {
+      begun = await within(programs.ask({ ...signIn, ask }), over, (late) => {
+        if (late.ok) leave(late.events[Symbol.asyncIterator]());
+      });
+    } catch {
+      return sent({ what: "down" });
+    }
     if (!begun.ok) {
       if (begun.code === "busy") return "busy";
       if (begun.code === "worker-absent") return unsent("credential_refused");
-      if (begun.code === "worker-unreachable") return { ...unsent("down"), reached: true };
+      if (begun.code === "worker-unreachable") return sent({ what: "down" });
+      // It may have been asked, and nothing says what came of it.
+      if (begun.code === "answer-unreadable") return sent(null);
       return unsent(
         Object.hasOwn(NOT_BEGUN, begun.code) ? NOT_BEGUN[begun.code as keyof typeof NOT_BEGUN] : "form_refused",
       );
     }
     const pieces: string[] = [];
-    const sent = (got: Sent["got"]): Sent => ({ got, reached: true, charged: "account", log: null });
-    for await (const event of until(begun.events, limit(CALL_MS))) {
+    for await (const event of until(begun.events, over)) {
       if (event.kind === "text") pieces.push(event.text);
       else if (event.kind === "done") {
         const got = adapter.read({ by: "program", text: pieces.join(""), whole: event.whole });
@@ -274,16 +337,16 @@ export function sender(deps: SendDeps) {
       } else
         switch (event.code) {
           case "signed-out":
-            return sent({ what: "credential_refused" });
+            return sent({ what: "credential_refused" }, event.use);
           case "plan-limit":
-            return sent({ what: "limit", until: null });
+            return sent({ what: "limit", until: null }, event.use);
           case "model-refused":
-            return sent({ what: "model_gone" });
+            return sent({ what: "model_gone" }, event.use);
           case "time-limit":
-            return sent({ what: "down" });
+            return sent({ what: "down" }, event.use);
           default:
             // A tool of its own tried, or a program that broke: no fault of the account's.
-            return sent(null);
+            return sent(null, event.use);
         }
     }
     // It was too long about it.
@@ -347,19 +410,22 @@ export type Sender = ReturnType<typeof sender>;
 /** The events that come before a signal does. Leaving them early ends the program's work. */
 async function* until<T>(events: AsyncIterable<T>, over: AbortSignal): AsyncGenerator<T, void> {
   const reading = events[Symbol.asyncIterator]();
-  const ended = new Promise<{ readonly done: true }>((resolve) => {
-    over.addEventListener("abort", () => resolve({ done: true }), { once: true });
-  });
   try {
     for (;;) {
-      const next = await Promise.race([reading.next(), ended]);
-      if (next.done) return;
+      const next = await within(reading.next(), over).catch(() => null);
+      if (next === null || next.done) return;
       yield next.value;
     }
   } finally {
-    // It is not waited for: a program that is silent may be slow to end.
     void Promise.resolve(reading.return?.()).catch(() => undefined);
   }
+}
+
+/** Ends an answer that nobody read. One not begun has nothing to end, so it is begun first. Neither is waited for: a
+ *  program that is silent may be slow to end. */
+function leave<T>(reading: AsyncIterator<T>): void {
+  reading.next().catch(() => undefined);
+  void Promise.resolve(reading.return?.()).catch(() => undefined);
 }
 
 /** What the keyholder's making no call comes to. */
@@ -380,6 +446,9 @@ function notCalled(code: Extract<Awaited<ReturnType<Keyholder["call"]>>, { reado
       return { ...unsent("down"), reached: true };
     case "provider-redirected":
       return { ...unsent("form_refused"), reached: true };
+    case "answer-unreadable":
+      // The provider may have been reached, and nothing says what came of it.
+      return { ...unsent("down"), got: null, reached: true };
     default:
       return unsent("form_refused");
   }

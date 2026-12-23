@@ -22,6 +22,14 @@ export function jsonIn(words: string): JsonValue | undefined {
   return undefined;
 }
 
+/** The JSON that words are, with nothing else but one fence round it; `undefined` where they are anything more. */
+export function onlyJsonIn(words: string): JsonValue | undefined {
+  const bare = words.trim();
+  const fenced = /^```[a-z]*\s([\s\S]*)```$/i.exec(bare)?.[1];
+  const value = parsed(fenced ?? bare);
+  return value !== undefined && isShallow(value) ? json(value) : undefined;
+}
+
 const isType = (value: unknown, type: unknown): boolean => {
   switch (type) {
     case "null":

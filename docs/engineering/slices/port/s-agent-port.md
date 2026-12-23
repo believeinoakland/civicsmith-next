@@ -47,5 +47,50 @@ In `ai-tester`: one test changed since the field it was about is no longer sent;
 - *The run's random name for its conversation is kept 25 hours,* for a later stretch.
 
 ## For Bob
-**The words of `RULES`** (`packages/fleet/agent/src/rules.ts`, 22 rules) await his approval (`mhtmea`), as `agent.md` says they would. Until he gives it they are a draft. Not raised in the viewer by this session. No other question for him.
+**The words of `RULES`** (`packages/fleet/agent/src/rules.ts`, 23 rules) await his approval (`mhtmea`), as `agent.md` says they would. Until he gives it they are a draft. Not raised in the viewer by this session. No other question for him.
 Technical: `251ejq` still says one adapter per provider (already listed).
+
+## Fixes
+After the blind verification (`s-agent-verify.md`): 22 findings, 21 fixed, 1 fixed in part (V16). Each was checked against the code, the canon or the provider's page, read again on 23 December 2026.
+
+| Finding | Outcome | Why |
+|---|---|---|
+| V1 | fixed | Each form has a closed table of reasons. One that says the answer broke off is no answer; one not known, or none, is `length_unknown`, and no call in it is acted on. |
+| V2 | fixed | The chat form sends `store: false`. `store: null` in the settings leaves it out, for a provider that refuses the field. |
+| V3 | fixed | A search still to be made is told with the answer that brings it. `read` takes the turns, to give its words. |
+| V4 | fixed | The search tool is offered while a search waits, up to the number waiting, whatever the new leave allows. |
+| V5 | fixed | As many searches are told as the usage states, 100 at most. |
+| V6 | fixed | Calls are taken only where they are the whole of what a program said, or all of it in one fence. |
+| V7 | fixed | A tool not in `StepOrder.tools` is refused in the worker, and the AI is told that it is not offered. |
+| V8 | fixed | The limit ends every wait: the keyholder's call and its body, and a program's beginning. |
+| V9 | fixed | The log's name is kept from the answer's head on, and a statement's call that brought no answer is asked about too. |
+| V10 | fixed | One writing holds all that is known of a call, in a stretch and in `askOnce`. |
+| V11 | fixed | A stage `given` stands in storage, so that the end of a stretch tells such a call as unsent; so is one whose leave arrives after the end. |
+| V12 | fixed | A claim not let go of lapses, and the answer stands. One that can't be made is told as unsent. |
+| V13 | fixed | An account with an address that can't be used is not listed, so its calls are `credential_refused`. |
+| V14 | fixed | The use stated with a failure is told. |
+| V15 | fixed | `answer-unreadable` has unknown figures and no trouble of the account's. It is tried again, as a brief failure. |
+| V16 | in part | What binds in `SAID` is now a rule of `RULES` (`answer_form`), quoted, and a test checks it. **Not changed:** `SAID` stays of the worker's build. The contract has the adapters describe tools and forms in words, and `StepOrder` has no place for them. See below. |
+| V17 | fixed | The digest (`src/version.ts`) covers all told words and each adapter's tool form; its value is held by a test. |
+| V18 | fixed | The case asserts that every call is told; another stops before each writing. |
+| V19 | fixed | Cases for the lapse, the limit, unknown reasons and a tool not offered. |
+| V20 | fixed | `src/worker/claim.ts` is given its clock. |
+| V21 | fixed | The addresses stand in their adapters (`HOMES` of `src/adapters/index.ts`). |
+| V22 | fixed | Cases wait for the event itself, and polling is gone. |
+
+The tests of `fleet/agent` are now 137, all passing.
+
+**Contract changes**, all used by this package alone; `fleet/ai-tester`, `dist/ai-scorer` and `slice/assistant` type-check:
+- `Adapter.read` takes the turns, optionally (V3).
+- Words of `Adapter`: a waiting search is still offered (V4).
+- Words of `Answered`: `length_unknown` also for a provider that gives no known reason, and it has no calls (V1).
+
+**Decisions**
+- *`store: false` by default.* Against: a provider with a closed form refuses it, as Mistral's published form would (`additionalProperties: false`), so whoever writes the list of AIs must give `store: null` there. A refusal is seen; a kept conversation is not. Which other providers refuse it isn't known, as none was tried.
+- *A waiting search is finished under a leave that allows none,* since the leave it was called under allowed it. The other way, taking it out of the AI's own turn, would send that turn back changed.
+- *An answer that says it broke off is told with no figures,* though it may state some: `Unread` has no place for them.
+
+**Not covered:** OpenRouter's own field for refusing providers that keep data (`provider.data_collection`) is not sent.
+
+**For the coordinator** (not a question raised with Bob): should `StepOrder` carry the words the worker adds, or a run keep the worker's build? Until then, where the two programs are of different builds, the version a run keeps isn't of those few sentences.
+**For Bob:** `RULES` has 23 rules now, `answer_form` being new: "Give the answer in the form asked for, and nothing else." It awaits his approval with the rest.

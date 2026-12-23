@@ -17,12 +17,10 @@ import { BOUNDS as BOUNDSImpl, PART_BOUNDS as PART_BOUNDSImpl } from "./src/boun
 import { agent as agentImpl } from "./src/client.ts";
 import { agentConfiguration as agentConfigurationImpl } from "./src/configuration.ts";
 import { answerDesk as answerDeskImpl } from "./src/desk.ts";
-import {
-  INSTRUCTIONS_VERSION as INSTRUCTIONS_VERSIONImpl,
-  instructionsFor as instructionsForImpl,
-} from "./src/instructions.ts";
+import { instructionsFor as instructionsForImpl } from "./src/instructions.ts";
 import { RULES as RULESImpl } from "./src/rules.ts";
 import { nextStep as nextStepImpl } from "./src/table.ts";
+import { INSTRUCTIONS_VERSION as INSTRUCTIONS_VERSIONImpl } from "./src/version.ts";
 
 // ---- how much a run may do ----
 
@@ -179,8 +177,8 @@ export type OwnSearch = OwnSearchMade & {
  *  `null` where what it sent could not be read; the searches it made of its own; why it stopped; the model its provider
  *  says answered; what was metered; the cost its provider stated, or `null`; and its own turn, to be sent back. One that
  *  stopped for `calls` and has none is not done with the provider's own tools: it goes on once its own turn is sent back
- *  with nothing after it. An answer cut at its length is never taken for a whole one, and one of a program that does not
- *  say is `length_unknown`. */
+ *  with nothing after it. An answer cut at its length is never taken for a whole one, and one whose provider or program
+ *  does not say why it stopped, or says it in a word not known here, is `length_unknown` and has no calls. */
 export type Answered = {
   readonly text: string;
   readonly calls: readonly { readonly id: string; readonly tool: string; readonly takes: JsonValue }[];
@@ -220,9 +218,11 @@ export type OwnSearchGiven = "none" | "results_given" | "results_not_given";
  *  the engines such a search is known to use, each lower-case words of `[a-z0-9]` joined by underscores, and `read`
  *  puts the code in place of the provider's name for one. `write` always asks that nothing be kept with the provider.
  *  It offers the AI's own search where `mostSearches` is over zero, with that as its limit where the form takes one,
- *  asking for the results where the form gives them on request; and never any other tool of the provider's own, since
- *  what one of those brings was not fetched by the system. To a program that takes no model by name (`modelTaken`) it
- *  names none. `read` never throws, whatever came. */
+ *  asking for the results where the form gives them on request, and still offers it for a search that an earlier answer
+ *  asked for, by a leave that allowed it, and that the provider has yet to make; and never any other tool of the
+ *  provider's own, since what one of those brings was not fetched by the system. To a program that takes no model by name (`modelTaken`) it
+ *  names none. `read` is given the turns the call was asked with, by which a search that an earlier answer asked for and
+ *  this one brings is told with its words; without them its words are `null`. It never throws, whatever came. */
 // canon:251ejq — One adapter per provider, with plans, prices and models held as data
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
@@ -235,7 +235,7 @@ export type Adapter = {
   readonly search: (settings: JsonValue) => OwnSearchGiven;
   readonly engines: readonly string[];
   readonly write: (asking: Asking) => Outgoing;
-  readonly read: (came: Incoming) => Answered | Unread;
+  readonly read: (came: Incoming, turns?: readonly Turn[]) => Answered | Unread;
 };
 
 /** Every adapter of this release: one for each form in which a provider, or a host of its models, is asked; one for a

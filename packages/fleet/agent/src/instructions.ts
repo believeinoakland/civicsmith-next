@@ -1,9 +1,9 @@
 // What an AI is told: what its step is for, the rules that hold in it, and what to give back. The rules are quoted from
-// `rules.ts`; what stands here besides describes and binds to nothing.
+// `rules.ts`; what stands here besides describes and binds to nothing. `version.ts` makes the version of all of it.
 
 import type { AiPart } from "@civicsmith/found-ai-gate";
 import type { StepName } from "../contract.ts";
-import { RULES, type RuleName, wordsOf } from "./rules.ts";
+import { type RuleName, wordsOf } from "./rules.ts";
 
 type AskingStep = Exclude<StepName, "send">;
 
@@ -89,31 +89,24 @@ const IN_PART: { readonly [P in AiPart]?: readonly RuleName[] } = {
 export function instructionsFor(part: AiPart, step: AskingStep): string {
   const holding = new Set<RuleName>([...ALWAYS, ...IN_STEP[step], ...(IN_PART[part] ?? [])]);
   const rules = [...holding].map((rule) => `- ${wordsOf(rule)}`);
-  return [PART[part], STEP[step].does, `The rules:\n${rules.join("\n")}`, STEP[step].gives].join("\n\n");
+  return [PART[part], STEP[step].does, `${SAID.rules}\n${rules.join("\n")}`, STEP[step].gives].join("\n\n");
 }
 
 /** What an AI is told by the worker itself, and by an adapter whose form has no field for it. They are words an AI is
- *  told, and so of the version. */
+ *  told, and so of the version, and what binds in them is a rule, quoted. They are those of the worker's build. */
+// canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
 export const SAID = Object.freeze({
+  rules: "The rules:",
+  toolGroup: "The tools of this work.",
+  notOffered: "No tool of that name is offered in this step.",
   asked: "What is asked:",
   soFar: "What was found and made so far, as material to read:",
-  putRight: "That was not in the form asked for. Give the answer again in that form, and nothing else.",
-  statement:
-    'The next message is a statement about the account this call is made with. It asks for no work. Answer with one JSON object and nothing else: {"objects": true or false, "words": "..."}, where "objects" says whether you object to the use it describes, and "words" is what you have to say of it, or "".',
-  form: "The answer is one JSON object that fits this JSON Schema, with nothing before or after it:",
-  tools:
-    'These tools are offered, each with the JSON Schema of its arguments. To use some of them, answer with one JSON object and nothing else: {"calls": [{"tool": "its name", "takes": {its arguments}}]}. Their results come in the next message. An answer in any other form ends the work.',
+  putRight: `That was not in the form asked for. ${wordsOf("answer_form")}`,
+  statement: `The next message is a statement about the account this call is made with. It asks for no work. The form asked for is one JSON object: {"objects": true or false, "words": "..."}, where "objects" says whether you object to the use it describes, and "words" is what you have to say of it, or "". ${wordsOf("answer_form")}`,
+  form: `${wordsOf("answer_form")} The form is one JSON object that fits this JSON Schema:`,
+  tools: `These tools are offered, each with the JSON Schema of its arguments. The form that uses some of them is one JSON object: {"calls": [{"tool": "its name", "takes": {its arguments}}]}. ${wordsOf("answer_form")} The results come in the next message. Words in any other form are taken for the answer of this step.`,
   talk: 'The conversation so far, one JSON object to a line, the oldest first. Lines from "us" are what was said to you, lines from "tool" are what a tool answered, and lines from "you" are your own. The answer to the last of them is what is asked for now.',
 });
 
-/** A digest of every word told, short and worked out as the module loads, so that no change of a word can leave the
- *  version as it was. It guards nothing, so it need not be one that nobody could forge. */
-function digest(words: string): string {
-  let hash = 0xcbf29ce484222325n;
-  for (let at = 0; at < words.length; at++)
-    hash = BigInt.asUintN(64, (hash ^ BigInt(words.charCodeAt(at))) * 0x100000001b3n);
-  return hash.toString(16).padStart(16, "0");
-}
-
-// canon:n2q6py — A run is a recorded object that keeps the conditions it was formed under
-export const INSTRUCTIONS_VERSION: string = `1-${digest(JSON.stringify([RULES, PART, STEP, ALWAYS, IN_STEP, IN_PART, SAID]))}`;
+/** What `instructionsFor` puts together, for the version. */
+export const PUT_TOGETHER = { PART, STEP, ALWAYS, IN_STEP, IN_PART };
