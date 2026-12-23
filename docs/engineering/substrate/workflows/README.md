@@ -2,7 +2,7 @@
 
 `units.js` runs chains of units: each is built, verified blind, fixed and landed by its own pull request. `level.js` joins several units on one branch first: use it only where they meet in the same packages, since a joined stage waits for its slowest unit. Arguments used so far are in `../../slices/workflows/`.
 
-To run one: put your scratchpad path, commit trailer and session link in a copy of the arguments, make the first worktrees from `origin/main` (`git worktree add --no-track -b`, then `pnpm install`), write the script with `python3 mk.py units.js <args.json> <out.js> <name> "<description>"`, and run Workflow with `scriptPath` set to it. `mk.py` sets the name and description only for `level.js`; with `units.js` they stay as written there.
+To run one: put your scratchpad path, commit trailer and session link in a copy of the arguments, make the worktree of each chain in `chains` from `origin/main` (`git worktree add --no-track -b`, then `pnpm install`), write the script with `python3 mk.py units.js <args.json> <out.js> <name> "<description>"`, and run Workflow with `scriptPath` set to it. `mk.py` sets the name and description only for `level.js`; with `units.js` they stay as written there.
 
 ## Lessons
 
@@ -18,4 +18,6 @@ To run one: put your scratchpad path, commit trailer and session link in a copy 
 - `ci`'s runner is several times slower than the container: a test near the 30 s storage limit fails there only. Thousands of writes in one Durable Object call run as one transaction, so yield to a timer every hundred. Measure before calling a failure a flake.
 - `NODE_OPTIONS` on this machine raises Node's memory and hides failures that a small heap would show.
 - When merging main turns a test's "undetermined" into an answer, read the change below before suspecting the unit.
+- **`then` in `units.js` starts its chains once all of `chains` have merged,** and their first builders make their own worktrees; if any unit failed, none starts.
+- **A worker once sent requests under a browser's name after a site refused it** (V12 in `s-place-data-port.md`), so the prompt now forbids it.
 - Two sessions number §6 items: ask the discussion session for the number first.
