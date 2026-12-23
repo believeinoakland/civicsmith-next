@@ -245,11 +245,17 @@ export async function readEntityRun(
 
 /** Every entity holding a standing alias that folds as the text does, in id order; none for a text that folds to
  *  nothing. */
-export function entitiesByFold(state: EntitiesState, ctx: CallContext, alias: string): readonly Entity[] {
-  const folded = fold(alias);
-  if (folded.length === 0) return [];
+export const entitiesByFold = (state: EntitiesState, ctx: CallContext, alias: string): readonly Entity[] =>
+  entitiesByFolds(state, ctx, [alias]);
+
+/** Every entity holding a standing alias that folds as one of the texts does, each once, in id order. */
+export function entitiesByFolds(state: EntitiesState, ctx: CallContext, aliases: readonly string[]): readonly Entity[] {
+  const folds = [...new Set(aliases.map(fold))].filter((folded) => folded.length > 0);
+  if (folds.length === 0) return [];
   const ids = state
-    .rows(sql`SELECT DISTINCT entity FROM ${ALIAS} WHERE fold = ${folded} AND withdrawn_at IS NULL ORDER BY entity`)
+    .rows(
+      sql`SELECT DISTINCT entity FROM ${ALIAS} WHERE fold IN (SELECT value FROM json_each(${canonicalJson(folds)})) AND withdrawn_at IS NULL ORDER BY entity`,
+    )
     .map((row) => text(row.entity));
   return entitiesOf(state, ctx, ids);
 }

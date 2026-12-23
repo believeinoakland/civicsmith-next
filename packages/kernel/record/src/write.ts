@@ -888,7 +888,7 @@ function prepare(
     const stated = parseSchemaStamp(fields.schema);
     stamp =
       stated.ok &&
-      normalizeObjectType(stated.value.type) === type.name &&
+      (stated.value.type === type.name || normalizeObjectType(stated.value.type) === type.name) &&
       type.schema(stated.value.version) !== undefined
         ? { type: type.name, version: stated.value.version }
         : { type: type.name, version: type.latest.version };

@@ -31,6 +31,10 @@ import type {
   Transaction,
 } from "@civicsmith/kernel-store";
 import { isCutBack as isCutBackImpl } from "./src/address.ts";
+import {
+  authoritiesDetermined as authoritiesDeterminedImpl,
+  authoritiesHeld as authoritiesHeldImpl,
+} from "./src/authorities.ts";
 import { captureUnstated as captureUnstatedImpl } from "./src/checks.ts";
 import { cutReceiptAddress as cutReceiptAddressImpl } from "./src/cut.ts";
 import { determineAuthority as determineAuthorityImpl } from "./src/determine.ts";
@@ -815,6 +819,32 @@ export const determineAuthority: Op<
   CaptureUnknown | DocumentUnknown | DetermineMalformed,
   AuthoredNature
 > = determineAuthorityImpl;
+
+/** Takes provenance's handle and documents, each with the capture it holds, and returns each one's own content authority
+ *  as last recorded, at its latest receipt or by a member's determination since, in the order given; `null` for one with
+ *  no receipt of that capture. What another document of the same bytes is said to be is not in it. It is for the
+ *  package that indexes documents by who issued them, whose sight then covers it. Internal: it applies no sight. */
+// canon:421g38 — A source's address and authority are searchable
+// canon:svqks2 — Content authority is determined or undetermined, with a dated basis
+export const authoritiesHeld: (
+  provenance: Provenance,
+  documents: readonly { readonly document: Id<string>; readonly capture: Sha256Hex }[],
+) => readonly (ContentAuthority | null)[] = authoritiesHeldImpl;
+
+/** A position in the feed of members' determinations, opaque, and read back only by `authoritiesDetermined`. */
+export type DeterminedPosition = Branded<number, "DeterminedPosition">;
+
+/** Takes provenance's handle, a position to read after (`null` for the start) and a limit, and returns the documents
+ *  whose content authority a member determined since, in the order the determinations were made, with the position to
+ *  read on from. An authority recorded at a receipt is told with the receipt, by whoever takes documents in. In a copy
+ *  put back it answers as `receiptsAt` states. Internal: it applies no sight. */
+// canon:421g38 — A source's address and authority are searchable
+export const authoritiesDetermined: (
+  provenance: Provenance,
+  after: DeterminedPosition | null,
+  limit: number,
+) => { readonly documents: readonly Id<string>[]; readonly next: DeterminedPosition | null } =
+  authoritiesDeterminedImpl;
 
 /** Takes provenance's handle, the call's context, a position to read after (0 for the start) and a limit, and returns
  *  the receipts the context may see whose content authority is undetermined and awaits a member, oldest first, with

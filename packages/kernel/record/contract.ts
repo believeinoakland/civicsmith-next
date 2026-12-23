@@ -50,6 +50,7 @@ import { auditPage as auditPageImpl, registerAuditCheck as registerAuditCheckImp
 import {
   agedFlags as agedFlagsImpl,
   cascade as cascadeImpl,
+  flagOn as flagOnImpl,
   recordReevaluation as recordReevaluationImpl,
 } from "./src/cascade.ts";
 import { cascadesSetOff as cascadesSetOffImpl, replayCascade as replayCascadeImpl } from "./src/cascade-feed.ts";
@@ -130,7 +131,9 @@ export type RecordKernel = Branded<object, "RecordKernel">;
  *  why and naming the write's author and instant; retirement refused while a live edge the record reads cites the
  *  bundle; a binding transition authored by a member; every edge's kind registered and its target resolving to a held
  *  or a preserved retired bundle, a bundle removed by gated deletion resolving only for edges held before, or to a row
- *  its owner's resolver answers held (`registerRowKind`); a project's citations within the bound on its state surface,
+ *  its owner's resolver answers held (`registerRowKind`), an edge the version replaced already held being carried and
+ *  not judged again, so that a writer who may not see what another cited may still write to the bundle, and so that a
+ *  target since purged stops nobody; a project's citations within the bound on its state surface,
  *  refused before anything is written; written files complete, with a refreshed last-updated instant (each write's log
  *  entry is the version the write path adds to history, in the same commit); base coherence; and a mechanical write
  *  changing only its operation's fields. Required edges, being a type's, are checks its owner registers. Every
@@ -2080,6 +2083,15 @@ export const agedFlags: (
   after: number,
   limit: number,
 ) => { readonly flags: readonly ReevaluationFlag[]; readonly next: number } = agedFlagsImpl;
+
+/** Takes a package's hold, the call's context and a bundle's id, and returns the bundle's re-evaluation flag, `null`
+ *  where it carries none; or refuses as `readBundle` does. */
+// canon:cqpe2q — A cascade flags every direct dependent
+export const flagOn: (
+  hold: RecordHold,
+  ctx: CallContext,
+  bundle: Id<string>,
+) => Outcome<ReevaluationFlag | null, BundleUnknown> = flagOnImpl;
 
 // ---- the change feed ----
 

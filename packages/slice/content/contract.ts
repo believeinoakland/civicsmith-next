@@ -133,6 +133,7 @@ import { staleAfter as staleAfterImpl } from "./src/listening.ts";
 import { cite as citeImpl } from "./src/making.ts";
 import {
   observationsExpungedUnderHold as observationsExpungedUnderHoldImpl,
+  observationsNamed as observationsNamedImpl,
   observationText as observationTextImpl,
 } from "./src/observing.ts";
 import { memberAccounts as memberAccountsImpl, passageReader as passageReaderImpl } from "./src/passages.ts";
@@ -1057,6 +1058,16 @@ export const readObservation: Op<
   ArgumentsMalformed | ObservationUnknown,
   "look"
 > = readObservationImpl;
+
+/** Takes the handle, the call's context and at most `CONTENT_PAGE_MAX` observations, more being a defect that throws,
+ *  and returns what `readObservation` answers of each but its words, in the order given, `null` for one it refuses. It
+ *  is for a search, whose answer says what observation a piece is of. */
+// canon:yh42e8 — A result carries its ids and its full provenance, not ids alone
+export const observationsNamed: (
+  contents: Contents,
+  ctx: CallContext,
+  observations: readonly Id<string>[],
+) => readonly (Omit<ObservationShown, "words"> | null)[] = observationsNamedImpl;
 
 /** Takes a position (or `null`) and a limit, and answers the caller's own observations, newest first. Those of others
  *  are found by search. Admitted to a member's session. */

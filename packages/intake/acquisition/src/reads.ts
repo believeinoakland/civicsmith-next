@@ -806,6 +806,9 @@ export function contentOf(
   return accept(plain({ ...page, type, facts, factsMachineRead, why, ofPart }));
 }
 
+export const contentRead = (acquiring: Acquiring, ctx: CallContext, asked: D.ArgsOf<typeof D.contentOf>) =>
+  contentOf(AcquisitionState.of(acquiring), ctx, asked);
+
 /** How many rows of names are looked at before a page of them is given up as sparse and read on from. */
 const NAMES_SCANNED = 500;
 

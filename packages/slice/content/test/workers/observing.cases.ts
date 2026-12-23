@@ -18,6 +18,7 @@ import {
   type ObservationShown,
   type ObservationStated,
   observationsExpungedUnderHold,
+  observationsNamed,
   observationText,
   openObservation,
   readContent,
@@ -138,6 +139,9 @@ export const Cases = casesObject({
     assert.equal(shown.keptTo, TIPS);
     assert.equal((await w.done("ann", readObservation, { observation })).keptTo, TIPS);
     assert.equal(await w.refused("cy", readObservation, { observation }), "observation_unknown");
+    const { words: _, ...told } = await w.done("ann", readObservation, { observation });
+    assert.deepEqual(observationsNamed(w.contents, await w.as("ann"), [observation]), [told]);
+    assert.deepEqual(observationsNamed(w.contents, await w.as("cy"), [observation]), [null]);
     assert.equal(
       await w.refused("cy", contentOfDocument, { document: observation, after: null, limit: 5 }),
       "document_unknown",

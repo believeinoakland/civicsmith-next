@@ -6,6 +6,7 @@ import {
   besideText,
   citedFacts,
   contentOf,
+  contentRead,
   linesOf,
   passageText,
   picturesOf,
@@ -231,7 +232,11 @@ export const Cases = casesObject({
     assert.deepEqual((await w.done("ann", unreadOf, { document, ...page })).items, []);
     assert.equal(await reader(ann, document as never, "CHART"), true);
     assert.equal(await reader(ann, document as never, "sheriff"), false);
-    assert.equal((await w.done("ann", contentOf, { document, ...page })).ofPart, false);
+    const content = await w.done("ann", contentOf, { document, ...page });
+    assert.equal(content.ofPart, false);
+    // The read a package makes where no op is reached answers the same.
+    const read = contentRead(w.acquiring, ann, { document: document as never, ...page });
+    assert.deepEqual(read, { ok: true, value: content });
     const images = await w.done("ann", besideText, { document, what: "image", ...page });
     assert.deepEqual(
       images.items.map((one) => one.of === "image" && one.digest),
