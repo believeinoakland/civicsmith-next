@@ -112,9 +112,13 @@ const piece = { document: text, address: text };
 // ---- weights ----
 
 // canon:15d877 — Every act that changes the record carries a rung, or states the ground on which it has none
-const rung = (is: Exclude<Weight["rung"], null>, effectOutside = false): Weight => ({
+const rung = (
+  is: Exclude<Weight["rung"], null>,
+  effectOutside = false,
+  neverUndone = is === "irreversible",
+): Weight => ({
   rung: is,
-  neverUndone: is === "irreversible",
+  neverUndone,
   effectOutside,
 });
 
@@ -274,9 +278,10 @@ export const readObservation: typeof C.readObservation = lookOp({
   model: uses.READ_OBSERVATION_USE,
 });
 export const myObservations: typeof C.myObservations = lookOp({ name: "my_observations", args: paged });
+// canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 export const openObservation: typeof C.openObservation = authoredOp({
   name: "open_observation",
-  weighs: rung("reasoned"),
+  weighs: rung("reasoned", false, true),
   on: OBSERVATION_KIND,
   args: { observation: text, reason: text },
 });
