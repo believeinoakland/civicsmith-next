@@ -30,7 +30,7 @@ import { shownOf } from "./reading.ts";
 import { recommendedOn, respectsRead } from "./recommendations.ts";
 import { respectsFor } from "./respects.ts";
 import { Stated } from "./shown.ts";
-import { kindOf, otherName } from "./sides.ts";
+import { isPlural, kindOf, otherName } from "./sides.ts";
 import { Eyes } from "./sight.ts";
 import { actRefused, ContradictionState, positionRefused, runIn } from "./state.ts";
 import { EXPLORED, TAKEN } from "./tables.ts";
@@ -438,8 +438,10 @@ export async function concludeRun(
     }
     if (turned === null) throw new TypeError("contradiction: a question was concluded on a version it does not have");
     const { said, wrote, shownBy } = turned.value;
+    // A difference that nothing shows is said, and resolves nothing.
+    const isOpen = !isPlural(of.one.a, of.one.b) && [...shownBy.values()].some((given) => given.length === 0);
     const act = keepAct(state, tx, ctx, of.one.id, {
-      did: "resolved_by_question",
+      did: isOpen ? "said_to_differ" : "resolved_by_question",
       question: of.question,
       said,
       wrote,

@@ -121,14 +121,15 @@ export const TAKEN = table(
   ],
   { ...OF_CANDIDATE, bundle: "question" },
 );
-/** The questions that explored one respect for a question a candidate was taken up as. */
+/** The questions that explored one respect for a question a candidate was taken up as. Each goes with its own purge,
+ *  and with the question it was explored for. */
 export const EXPLORED = table(
   "explored",
   (t) => [
     sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, question TEXT NOT NULL, respect TEXT NOT NULL, child TEXT NOT NULL UNIQUE)`,
     sql`CREATE INDEX ${t}_by_question ON ${t} (question, respect)`,
   ],
-  { bundle: "question" },
+  { bundle: "child" },
 );
 
 /** The respects recommended for each candidate. `decided` says how a member did: `taken` or `aside`. */

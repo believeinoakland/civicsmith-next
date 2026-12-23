@@ -265,6 +265,31 @@ export const Cases = casesObject({
     assert.deepEqual([(await w.shown(kept)).state, w.keeps(question)], ["open", []]);
   },
 
+  // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+  // canon:a19qth — Purge clears declared tables only, and names the store it clears
+  "what only a hidden project saw goes with the project": async (state, env) => {
+    const w = await world(state, env);
+    C.registerMeasured(w.contradictions, () => ({
+      work: "judgment",
+      falseConflicts: { count: 0, of: 9 },
+      found: { count: 1, of: 9 },
+    }));
+    await w.apart();
+    const { pairs } = await w.done("ann", C.pairsToCompare, { keys: ["same_subject"], about: null });
+    const [pair] = pairs as readonly C.Pair[];
+    if (pair === undefined) assert.fail("no pair");
+    const proposal = {
+      pair: { key: pair.key, a: asked(pair.a), b: asked(pair.b) },
+      label: "record",
+      quoted: { a: String(pair.a.words), b: String(pair.b.words) },
+      reason: LEAK,
+    } as const;
+    const { candidate } = await w.done("hidden", C.proposeJudgment, { request: null, proposal });
+    await w.cleared({ form: "bundle", bundle: MINE } as never);
+    assert.equal(await w.refused("ann", C.readCandidate, { candidate }), "candidate_unknown");
+    assert.deepEqual(w.keeps(LEAK), []);
+  },
+
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   "a document that a member's conflict stands on cannot be limited to some; one that a machine alone found can": async (
     state,

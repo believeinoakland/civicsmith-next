@@ -275,6 +275,11 @@ export const Cases = casesObject({
     assert.equal(await flag(all, first), "sides_one");
     const same = await w.claims("What did it cost?", one.claim);
     assert.equal(await flag(one.side, same.side), "sides_one");
+    const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
+    const amount = { amount: await w.paid(report, "$90,000", town, firm) };
+    const rule = await w.law(report);
+    for (const read of [amount, rule])
+      assert.deepEqual([await flag(read, first), await flag(read, second)], ["sides_one", "accepted"]);
     assert.equal(await flag(one.side, first, " "), "text_malformed");
     assert.equal(await flag(first, second), "accepted");
   },

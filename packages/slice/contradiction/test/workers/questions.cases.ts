@@ -62,6 +62,21 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", concludeQuestion, args), "concluded_elsewhere");
   },
 
+  // canon:sxt8qr — What a leg may rest on, and nothing else
+  "an amount is cited by the passage it was read from": async (state, env) => {
+    const w = await world(state, env);
+    const { one } = await w.apart();
+    const report = await w.read(text("It paid 90,000 dollars.", "In May."));
+    const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
+    const question = await w.takeUp(await w.flag(one.side, { amount: await w.paid(report, "$90,000", town, firm) }));
+    const { basis } = await w.done("ann", readQuestion, { question });
+    const { passage } = await w.passage(report, 0);
+    assert.deepEqual(
+      basis.legs.map((leg) => leg.target).filter((target) => target.kind === "content"),
+      [{ kind: "content", ...passage }],
+    );
+  },
+
   // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
   // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
   // canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date

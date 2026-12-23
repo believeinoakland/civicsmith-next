@@ -90,8 +90,8 @@ export function askingsOf(eyes: Eyes, one: Candidate): readonly C.AskingOf[] {
     .map(({ project }) => ({ project, ...askingOf(whole, one, project) }));
 }
 
-/** Names the projects holding a side to each other, once every one that is waited for has asked: from then on each
- *  that asks is named too. A member's own private matter that only rests on what others may see is not waited for. */
+/** Names the projects holding a side of a conflict that stands to each other, once every one that is waited for has
+ *  asked: from then on each that asks is named too. A member's own private matter that only rests on what others may see is not waited for. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 // canon:79rgdn — A member's own matter is seen by the member alone unless they add others, and a public pattern may start a team question
 // canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
@@ -101,7 +101,7 @@ export function settleNaming(whole: Eyes, tx: Transaction, one: Candidate): bool
   const named = namedIn(state, one.id);
   const isWaitedFor = ({ project, restsOnly }: Holder): boolean =>
     !(restsOnly && state.given.ownMatter(project)) && !asked.includes(project);
-  if (asked.length < 2) return false;
+  if (asked.length < 2 || !isStanding(standingOf(whole, one))) return false;
   if (named.length === 0 && holdersOfBoth(whole, one.a, one.b).some(isWaitedFor)) return false;
   const fresh = asked.filter((project) => !named.includes(project));
   for (const project of fresh)

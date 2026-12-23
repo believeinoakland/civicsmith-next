@@ -27,8 +27,11 @@ import { must } from "./outcome.ts";
 import { Eyes } from "./sight.ts";
 import { type ContradictionState, runIn, setReached } from "./state.ts";
 import {
+  ACT,
   ASKING,
   CANDIDATE,
+  EVIDENCE,
+  EXPLORED,
   HELD_ABOUT,
   HELD_AMOUNT,
   HELD_CLAIM,
@@ -36,6 +39,9 @@ import {
   HELD_CONCLUSION,
   HELD_LEG,
   REACHED,
+  REASONS,
+  RECOMMENDATION,
+  RUN,
   SIDE,
   STANDS_ON,
   TAKEN,
@@ -268,18 +274,37 @@ function nextSweep(state: ContradictionState): number {
 
 // ---- what a purge leaves the rest of ----
 
-/** The first candidate that something it stood on is gone from. */
+/** The first candidate that something it stood on is gone from, or that only a hidden project saw which is gone. */
 const orphan = (state: ContradictionState): string | null =>
   textOrNull(
     state.row(
-      sql`SELECT c.candidate FROM ${CANDIDATE} c WHERE c.stands_on > (SELECT count(*) FROM ${STANDS_ON} s WHERE s.candidate = c.candidate) ORDER BY c.n LIMIT 1`,
+      sql`SELECT c.candidate FROM ${CANDIDATE} c WHERE c.stands_on > (SELECT count(*) FROM ${STANDS_ON} s WHERE s.candidate = c.candidate) OR (c.hides = 1 AND NOT EXISTS (SELECT 1 FROM ${RUN} r WHERE r.thing = c.candidate)) ORDER BY c.n LIMIT 1`,
     )?.candidate,
   );
+/** The first recommendation that only a hidden project saw which is gone. */
+const adrift = (state: ContradictionState): string | null =>
+  textOrNull(
+    state.row(
+      sql`SELECT m.proposal FROM ${RECOMMENDATION} m WHERE m.hides = 1 AND m.decided IS NOT 'taken' AND NOT EXISTS (SELECT 1 FROM ${RUN} r WHERE r.thing = m.proposal) ORDER BY m.n LIMIT 1`,
+    )?.proposal,
+  );
+/** What stands under a question or an act that is gone: what was explored for the one, and what the other was shown by. */
+const loose = (state: ContradictionState): boolean =>
+  state.row(
+    sql`SELECT 1 AS held FROM ${EXPLORED} WHERE question NOT IN (SELECT question FROM ${TAKEN}) UNION SELECT 1 FROM ${EVIDENCE} WHERE act NOT IN (SELECT act FROM ${ACT}) LIMIT 1`,
+  ) !== null;
+const isLeft = (state: ContradictionState): boolean => orphan(state) !== null || adrift(state) !== null || loose(state);
 // canon:a19qth — Purge clears declared tables only, and names the store it clears
 function tidy(state: ContradictionState, ctx: CallContext): boolean {
-  const id = orphan(state);
-  if (id === null) return false;
-  state.write(ctx, (tx) => removeCandidate(tx, id));
+  if (!isLeft(state)) return false;
+  const [candidate, proposal] = [orphan(state), adrift(state)];
+  state.write(ctx, (tx) => {
+    if (candidate !== null) removeCandidate(tx, candidate);
+    for (const table of proposal === null ? [] : [REASONS, RECOMMENDATION])
+      runIn(tx, sql`DELETE FROM ${table} WHERE proposal = ${proposal}`);
+    runIn(tx, sql`DELETE FROM ${EXPLORED} WHERE question NOT IN (SELECT question FROM ${TAKEN})`);
+    runIn(tx, sql`DELETE FROM ${EVIDENCE} WHERE act NOT IN (SELECT act FROM ${ACT})`);
+  });
   return true;
 }
 
@@ -293,7 +318,7 @@ function dueAt(state: ContradictionState): Instant | null {
     drawingsMovedAfter(inquiries, reached(FEED.drawings), 1).changes.length > 0 ||
     resolutionsChangedAfter(entities, reached(FEED.resolutions), 1).entities.length > 0 ||
     goneAfter(state, 1).gone.length > 0 ||
-    orphan(state) !== null;
+    isLeft(state);
   const next = Math.min(nextSweep(state), goneDue(state) ?? Number.POSITIVE_INFINITY);
   return isWaiting ? state.instant() : instantAt(Math.max(next, 0), "millisecond");
 }

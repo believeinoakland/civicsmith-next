@@ -99,7 +99,7 @@ How the machine's recommendations must score is his by `nyh9e4`, after the first
 - `slice/case-preparation`: `conflictsToDisclose`; reads every page; where `whole` is `false` reads again, and holds the case back until all are read, since one that wasn't read is one not disclosed (`1a89rd`; `case-preparation.md`, T1); shows the marks of the finding's sides beside them, a side found wrong among them; states one with `otherLimited` as a record not shown; it keeps who acknowledged each.
 - `slice/determinations`: `contradictionOf`; cause and outcome are its own (`537qee`, `nh6ewp`).
 - `slice/docket`: the same feed. `slice/projects`: feeds inquiry's drawings, and nothing here directly.
-- The root: binds the opener with `bindQuestionOpener`, gives `contestedReader` to capture, names this package in `CaptureStart.forgetters`, binds `CONTRADICTION_WORK` and `CONTRADICTION_ITEMS`.
+- The root: binds the opener with `bindQuestionOpener`, gives `contestedReader` and `restingReader` to capture, names this package in `CaptureStart.resting` and not in `forgetters` (it hears of a document expunged by capture's feed), binds `CONTRADICTION_WORK` and `CONTRADICTION_ITEMS`.
 - The screens: the matrix of competing hypotheses is drawn from the question's legs and `slice/understanding`'s hypotheses; a starting wording for the question is the screen's to offer, never sent unless the member keeps it.
 
 ## Technical questions, each with the recommendation followed

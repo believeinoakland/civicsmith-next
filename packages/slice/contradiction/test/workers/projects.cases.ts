@@ -1,6 +1,7 @@
 // Conflicts between projects: two conclusions on one question, and a conflict with a record a member may not see, told
 // with nothing of the other side.
 import assert from "node:assert/strict";
+import { readQuestion } from "@civicsmith/slice-inquiry";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { type CallerName, DIFFERS, DUES, id, MINE, PAGE, TIPS, type World, world } from "./support.ts";
@@ -72,6 +73,33 @@ export const Cases = casesObject({
       (await w.marks(tips)).map((mark) => mark.mark),
       ["qualified"],
     );
+  },
+
+  // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
+  // canon:8hjqyh — Two projects' different conclusions are plurality; ones that cannot both hold carry a tension mark
+  "two conclusions taken up are cited as their one question in each role, and neither project's is found wrong": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { question, candidate } = await concluded(w);
+    const taken = await w.takeUp(candidate);
+    const { basis } = await w.done("ann", readQuestion, { question: taken });
+    assert.deepEqual(
+      basis.legs.map((leg) => [leg.role, "inquiry" in leg.target && leg.target.inquiry]),
+      [
+        ["supports", question],
+        ["cuts_against", question],
+      ],
+    );
+    const wrong = { kind: "corrected", wrong: "a", reason: "It misread the lease.", error: "misread" } as const;
+    const args = await w.conclude(taken, wrong);
+    assert.equal(await w.refused("ann", C.concludeCandidate, args), "no_wrong_side");
+    const respects = [{ respect: "weighing", accepted: null, shownBy: [] }] as const;
+    const said = { a: null, b: null };
+    const turnedOut = { kind: "differ", respects, said, wrongSubject: [] } as const;
+    await w.done("ann", C.concludeCandidate, { ...args, turnedOut });
+    assert.equal((await w.shown(candidate)).state, "resolved");
   },
 
   // canon:8hjqyh — Two projects' different conclusions are plurality; ones that cannot both hold carry a tension mark
