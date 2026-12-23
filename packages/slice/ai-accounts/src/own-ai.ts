@@ -302,7 +302,7 @@ const testOf = (row: Row): C.AiTest => ({
 export async function aiTests(state: AiState, ctx: CallContext): Answer<readonly C.AiTest[], Admin> {
   const no = notAdministrator(ctx);
   if (no !== null) return refuse(no);
-  return accept(state.rows(sql`SELECT * FROM ${OWN_AI_TEST} ORDER BY made_ms DESC, rowid DESC`).map(testOf));
+  return accept(state.rows(sql`SELECT * FROM ${OWN_AI_TEST} ORDER BY made_ms DESC, test DESC`).map(testOf));
 }
 
 // ---- what is too long for a row ----

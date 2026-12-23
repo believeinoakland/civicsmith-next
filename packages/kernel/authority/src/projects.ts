@@ -349,7 +349,7 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
       const entries = page.map((row): DirectoryEntry => {
         const request = auth.one(
           sql`SELECT state FROM ${REQUESTS} WHERE project = ${String(row.project)} AND member = ${member}
-            ORDER BY at DESC, rowid DESC LIMIT 1`,
+            ORDER BY at DESC, seq DESC LIMIT 1`,
         );
         return {
           project: row.project as ProjectId,

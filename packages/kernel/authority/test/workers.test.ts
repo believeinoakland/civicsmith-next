@@ -1,5 +1,14 @@
 // Runs authority's cases inside workerd, where it runs.
 import { workersSuite } from "@civicsmith/workers-test";
 
-for (const cases of ["members", "administrators", "projects", "participation", "readers", "marks", "pauses"])
+for (const cases of [
+  "members",
+  "administrators",
+  "projects",
+  "participation",
+  "readers",
+  "marks",
+  "pauses",
+  "put-back",
+])
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));

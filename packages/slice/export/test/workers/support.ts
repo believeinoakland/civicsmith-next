@@ -270,6 +270,7 @@ export async function world(
     exporter: value(nameExporter(database, EXPORT_PACKAGE.name)),
     captured: value(openFiles(bucket, name, "captured")),
     published: value(openFiles(bucket, name, "published")),
+    imported: value(openFiles(bucket, name, "imported")),
     team: () => "harbor-team" as never,
     entities: unread,
     time: unread,
@@ -350,7 +351,7 @@ export const bulk = (id: number, held: string): Statement =>
 
 export const store = async (w: World, bytes: Uint8Array, kind: ExportedFiles = "captured"): Promise<Sha256Hex> => {
   const digest = sha256(bytes);
-  value(await putFile(kind === "captured" ? w.start.captured : w.start.published, digest, bytes));
+  value(await putFile(w.start[kind], digest, bytes));
   return digest;
 };
 

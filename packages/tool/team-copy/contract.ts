@@ -3,6 +3,7 @@
 // and not that credential. The program runs on that person's own computer. It never sees the credential either: its
 // entry, which the edge builds, holds it and adds it to each call. It holds no words, and is given them.
 
+import type { AdministratorAbsent, AlreadyEntered, FounderFirst } from "@civicsmith/kernel-credentials";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { AdmissionCode } from "@civicsmith/kernel-ops";
 import type {
@@ -99,6 +100,9 @@ export type ToldRefusal =
   | CopyDisturbed
   | MigrationFailed
   | RowMalformed
+  | AdministratorAbsent
+  | FounderFirst
+  | AlreadyEntered
   | "other";
 
 /** The keys of the words the program prints, a closed list: every code it can meet, and its own lines. `left_out` says
@@ -112,7 +116,9 @@ export type ToldRefusal =
  *  folder; `outdated`, where a copy completed holds what was removed since, so that another is to be taken and this one
  *  destroyed; `more` findings than are listed; `other`, a code with no word here, as a newer Civicsmith may
  *  answer, by the code; `taken`, when the copy being put back was made, since whatever was removed from the record after
- *  that comes back with it; `checking_there`, `writing` and `put_back`; and `enter_again`, what no copy carries. */
+ *  that comes back with it; `checking_there`, `writing` and `put_back`; `enter_again`, what no copy carries;
+ *  `may_enter`, an administrator who may be named to get in first; and `let_in`, the one-time password of the one named,
+ *  this once. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type TeamCopyWordKey =
   | `verdict.${ExportVerdict["verdict"]}`
@@ -144,11 +150,13 @@ export type TeamCopyWordKey =
   | "program.checking_there"
   | "program.writing"
   | "program.put_back"
-  | "program.enter_again";
+  | "program.enter_again"
+  | "program.may_enter"
+  | "program.let_in";
 
 /** The program's words, a sentence for each key, `{name}` in one filled from what the program has to tell: `{what}`, the
- *  thing by its place in the copy; `{count}`; `{code}`; `{fingerprint}`; `{ends}`, the instant an export ends; and
- *  `{at}`, the instant a copy was made. The edge that builds the program binds them, so a code without words does not
+ *  thing by its place in the copy; `{count}`; `{code}`; `{fingerprint}`; `{ends}`, the instant an export or a one-time password
+ *  ends; `{at}`, the instant a copy was made; and `{password}`, a one-time password. The edge that builds the program binds them, so a code without words does not
  *  compile. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type TeamCopyWords = Readonly<Record<TeamCopyWordKey, string>>;
@@ -175,6 +183,7 @@ export type ProgramStatus = 0 | 1 | 2;
  *       take <folder> --from <address> --reason <text> [--render <format> …]
  *       check <folder> [--fingerprint <fingerprint>]
  *       put-back <folder> --to <address> --reason <text> [--fingerprint <fingerprint>]
+ *       let-in <handle> --to <address> --reason <text>
  *
  *  `take` begins an export and takes every page, marker and file into the folder; has the manifest made, and checks the
  *  whole copy against it before it is sealed; takes again what the check finds torn, since work goes on meanwhile; and
@@ -191,7 +200,11 @@ export type ProgramStatus = 0 | 1 | 2;
  *  verdict given there, with every remark and what was not checked. A copy an earlier release took may state
  *  fewer tables than this program knows; that Civicsmith tells which.
  *
- *  It asks for no credential, holds none and prints none, and prints nothing the record holds but the names of tables,
+ *  It then says which administrators may be named to get in first, since no password comes with a copy. `let-in` names
+ *  one, and prints the one-time password with which that administrator chooses their own: whoever runs it gives it to
+ *  them. Run again, it ends the one before and prints another, until one of them has chosen a password.
+ *
+ *  It asks for no credential and holds none, prints none but that one-time password, and prints nothing the record holds but the names of tables,
  *  digests and items' ids. Never throws for what a folder holds or a Civicsmith answers. */
 // canon:cvdzrd — A full export of the working record needs the root of trust
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
@@ -199,6 +212,7 @@ export type ProgramStatus = 0 | 1 | 2;
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
 // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
+// canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
 export const runProgram: (
   args: readonly string[],
   host: ProgramHost,

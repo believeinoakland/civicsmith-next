@@ -26,7 +26,7 @@ Everything enters under a signed act verified here again, in five steps, each ta
 
 Reads take no caller, since everything held is public: `publishedEdition`, `signaturesOf`, `publishedCases`, `editionsOf`, `hasPublished`, `findingAt`, `editionsOfFinding`, `editionsNaming`, `restingDocuments`, `signingKeys`, `anyFindingWithheld`, `whereIs`, `publishedFileSize`, `readPublishedFile`, `caseFileOf`, `docketOf`, `docketEntryAt`, and the feed `movesAfter`; and, for the package that keeps litigation holds alone, `publishedRemovedUnderHold`. Six give something a court order withholds, serve the packages that judge by the record, and are never shown to a reader as they stand: `nextEdition`, `editionAsSigned`, `findingAt`, `editionsOfFinding`, `editionsNaming` and `restingDocuments`. What an order reaches is said once, on `OrderedPart`. A position that came back from outside goes through `readPosition` before any read. It provides no op: `slice/public-read` is the door.
 
-What its rows name, for an export, is `PUBLICATION_READINGS`.
+What its rows name, for an export, is `PUBLICATION_READINGS`; what it reads again from the signed texts once a copy is put back, `publicationRebuild`.
 
 Two consumers: `case-files` writes the archives, and `deleted-editions` destroys what a deleted edition held and nothing standing carries, before it and under the same claim, recording once for an edition that a hold stood or could not be asked. The case file itself, its manifest and every digest, is fixed in the publishing commit.
 

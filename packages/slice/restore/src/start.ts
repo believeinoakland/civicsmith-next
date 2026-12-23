@@ -11,6 +11,7 @@ import {
   provideOp,
 } from "@civicsmith/kernel-ops";
 import { fileKindOf } from "@civicsmith/kernel-store";
+import { EXPORTED_FILES } from "@civicsmith/slice-export";
 import type { RestoreStart, Restoring } from "../contract.ts";
 import { beginRestorationRun, givePartRun, readCopyRun } from "./begin.ts";
 import {
@@ -18,9 +19,12 @@ import {
   checkPage,
   completeRestoration,
   filesWanted,
+  firstInChoices,
   giveFile,
   givePart,
   judgeCopy,
+  letFirstIn,
+  letInNotices,
   parserOf,
   readCopy,
   restorationLog,
@@ -29,6 +33,7 @@ import {
 } from "./declare.ts";
 import { filesWantedRun, giveFileRun } from "./files.ts";
 import { judgeCopyRun } from "./judge.ts";
+import { firstInChoicesRun, letFirstInRun, letInNoticesRun } from "./let-in.ts";
 import { accept } from "./outcome.ts";
 import { checkPageRun } from "./pages.ts";
 import { RestoreState } from "./state.ts";
@@ -37,7 +42,7 @@ import { completeRestorationRun, restorationLogRun, restorationProgressRun, writ
 type Provided = Outcome<true, OpNotOwned | OpNameTaken | DryRunMismatch | "standing_check_mismatch">;
 
 export function startRestore(start: RestoreStart): Outcome<Restoring, OpNotOwned | OpNameTaken | DryRunMismatch> {
-  if (fileKindOf(start.captured) !== "captured" || fileKindOf(start.published) !== "published")
+  if (EXPORTED_FILES.some((files) => fileKindOf(start[files]) !== files))
     throw new TypeError("restore: a file store was given in another's place");
   const state = new RestoreState(start);
   // Serving any call closes registration, so that every page of a copy is read by the same readings.
@@ -66,6 +71,9 @@ export function startRestore(start: RestoreStart): Outcome<Restoring, OpNotOwned
     provide(judgeCopy, (ctx) => judgeCopyRun(state, ctx)),
     provide(writePage, (ctx, args) => writePageRun(state, ctx, args)),
     provide(completeRestoration, (ctx) => completeRestorationRun(state, ctx)),
+    provide(letFirstIn, (ctx, args) => letFirstInRun(state, ctx, args)),
+    provide(firstInChoices, () => firstInChoicesRun(state)),
+    provide(letInNotices, (ctx) => letInNoticesRun(state, ctx)),
     provide(restorationProgress, () => restorationProgressRun(state)),
     provide(restorationLog, (ctx) => restorationLogRun(state, ctx)),
   ];

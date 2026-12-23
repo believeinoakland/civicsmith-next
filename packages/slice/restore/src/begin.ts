@@ -83,9 +83,10 @@ export async function beginRestorationRun(
   const uploads = state.query(sql`SELECT files, upload FROM ${FILES} WHERE upload IS NOT NULL`);
   const begun = state.write<{ readonly export: ExportId; readonly parts: number }, never>(ctx, (_tx, query) => {
     // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-    query(
-      sql`INSERT OR IGNORE INTO ${LEFT} (sha256) SELECT sha256 FROM ${FILES} WHERE files = 'captured' AND given = 1`,
-    );
+    for (const [files, left] of LEFT)
+      query(
+        sql`INSERT OR IGNORE INTO ${left} (sha256) SELECT sha256 FROM ${FILES} WHERE files = ${files} AND given = 1`,
+      );
     for (const table of [RUN, PARTS, ...NOTES]) query(sql`DELETE FROM ${table}`);
     const counted = canonicalJson(countEntries([]));
     query(
@@ -110,8 +111,7 @@ const must = (query: Query): Run => {
 };
 
 /** The store a file is of. */
-export const storeOf = (state: RestoreState, files: ExportedFiles) =>
-  files === "captured" ? state.start.captured : state.start.published;
+export const storeOf = (state: RestoreState, files: ExportedFiles) => state.start[files];
 
 // Lays out what the copy is to give: each table whose rows it carries, in the order it states them, then the scopes'
 // markers.

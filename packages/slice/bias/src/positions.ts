@@ -11,8 +11,8 @@ const ROUNDS = 6;
 const MARK = 16;
 
 /** Draws the key where none is held. Called as a set is made, since every row a position names comes of some set, so
- *  that a read never writes. A purge clears the key with those rows, so no position given before one is taken for a
- *  position after. */
+ *  that a read never writes; and again in a copy put back, where it never comes. A purge of the whole store clears the key
+ *  with those rows, so no position given before one is taken for a position after; one of a set leaves it. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 export function drawKey(state: BiasState, tx: Transaction): void {
   if (runIn(tx, sql`SELECT one FROM ${POSITION_KEY} WHERE one = 1`).length > 0) return;

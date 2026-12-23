@@ -202,7 +202,7 @@ function receiptOf(kernel: Kernel, { case: of, edition }: EditionRef): Published
 }
 
 /** Writes what the signed text gives again, for looking up. */
-function keepNamings(tx: Transaction, document: CaseDocument): void {
+export function keepNamings(tx: Transaction, document: CaseDocument): void {
   const { case: of, edition } = document;
   for (const json of inJson(namesOf(document).map((one) => [one.name, one.as, one.fingerprint ? 1 : 0])))
     change(
