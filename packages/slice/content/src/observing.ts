@@ -67,6 +67,7 @@ import { withdrawnOf } from "./standing.ts";
 import { add, ContentState, nextPosition } from "./state.ts";
 import { EXPUNGED, OBSERVED, OBSERVED_OPENED, OBSERVED_WITHDRAWN } from "./tables.ts";
 import {
+  CONTENT_PAGE_MAX,
   FEED_MOST,
   headOf,
   isKeepable,
@@ -290,6 +291,21 @@ export function readObservation(
 ): Outcome<ObservationShown, ObservationUnknown> {
   const seen = new Viewer(state, ctx).observation(observation);
   return seen === null ? refuse("observation_unknown") : accept(shownObservation(state, ctx, seen.document));
+}
+
+export function observationsNamed(
+  contents: Contents,
+  ctx: CallContext,
+  observations: readonly Id<string>[],
+): readonly (Omit<ObservationShown, "words"> | null)[] {
+  if (observations.length > CONTENT_PAGE_MAX) throw new TypeError("content: too many observations are named at once");
+  const state = ContentState.of(contents);
+  return observations.map((observation) => {
+    const read = readObservation(state, ctx, { observation });
+    if (!read.ok) return null;
+    const { words: _, ...told } = read.value;
+    return told;
+  });
 }
 
 const ROWS_AT_ONCE = 100;

@@ -119,7 +119,7 @@ function reader(call: Call, { ask, ways, batch }: Look, sought: string | null): 
   ];
   const rows = (past: Fragment, words: readonly Fragment[], order: Fragment, limit: number): readonly UnitHeld[] =>
     call
-      .documentRows(
+      .textRows(
         (gate) =>
           fragment`SELECT u.*, w.words AS words FROM ${UNIT_WORDS} AS w JOIN ${UNIT} AS u ON u.unit_no = w.rowid JOIN ${DOCUMENT} AS d ON d.document = u.document WHERE ${joinedBy([...words, past, gate.documents("d"), ...conditions], " AND ")} ORDER BY ${order} LIMIT ${limit}`,
       )

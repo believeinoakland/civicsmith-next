@@ -39,8 +39,13 @@ export class Call {
     return this.#fresh;
   }
 
-  /** Rows of the index's documents and of their text, through the call's sight. */
+  /** Rows of the index's documents, through the call's sight, but for those that changed since. */
   documentRows(build: (gate: Gate) => Fragment): readonly Row[] {
+    return gated(this.state, this.ctx, { ...this.fresh.ofDocuments, opened: "[]" }, build);
+  }
+  /** Rows of documents' text, through the call's sight as it stands now: the text of one that changed since is as it
+   *  was, whoever may see it. */
+  textRows(build: (gate: Gate) => Fragment): readonly Row[] {
     return gated(this.state, this.ctx, this.fresh.ofDocuments, build);
   }
   /** Rows of the index's items, through the call's sight, but for those that changed since. */

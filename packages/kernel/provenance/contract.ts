@@ -31,11 +31,11 @@ import type {
   Transaction,
 } from "@civicsmith/kernel-store";
 import { isCutBack as isCutBackImpl } from "./src/address.ts";
-import { captureUnstated as captureUnstatedImpl } from "./src/checks.ts";
 import {
   authoritiesDetermined as authoritiesDeterminedImpl,
   authoritiesHeld as authoritiesHeldImpl,
 } from "./src/authorities.ts";
+import { captureUnstated as captureUnstatedImpl } from "./src/checks.ts";
 import { cutReceiptAddress as cutReceiptAddressImpl } from "./src/cut.ts";
 import { determineAuthority as determineAuthorityImpl } from "./src/determine.ts";
 import { registerActReader as registerActReaderImpl } from "./src/direction.ts";

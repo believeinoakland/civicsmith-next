@@ -17,7 +17,7 @@ import type { Finding, FindStart, FocusReader, MarksReader, TeamText } from "../
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { must, refuse } from "./outcome.ts";
 import { SECRET } from "./tables.ts";
-import { at } from "./values.ts";
+import { at, textOrNull } from "./values.ts";
 
 export interface Slots {
   focus: FocusReader | null;
@@ -98,16 +98,23 @@ export class FindState {
     await arm(this.given.scheduler);
   }
 
-  /** The secret positions are sealed under, made as the store is first opened. */
+  /** The secret positions and picks are written under, which startup has drawn. */
   secret(): string {
-    this.#secret ??= String(this.row(sql`SELECT secret FROM ${SECRET} WHERE one = 1`)?.secret ?? this.#draw());
+    this.#secret ??= this.#heldSecret();
+    if (this.#secret === null) throw new TypeError("find: its secret was not drawn");
     return this.#secret;
   }
 
-  #draw(): string {
+  /** Draws the secret where the store holds none, as at the first start and in a copy put back. */
+  drawSecret(): void {
+    if (this.#heldSecret() !== null) return;
     const secret = this.drawn("s");
-    this.write(null, (tx) => runIn(tx, sql`INSERT OR IGNORE INTO ${SECRET} (one, secret) VALUES (1, ${secret})`));
-    return secret;
+    this.write(null, (tx) => runIn(tx, sql`INSERT INTO ${SECRET} (one, secret) VALUES (1, ${secret})`));
+    this.#secret = secret;
+  }
+
+  #heldSecret(): string | null {
+    return textOrNull(this.row(sql`SELECT secret FROM ${SECRET} WHERE one = 1`)?.secret);
   }
 }
 

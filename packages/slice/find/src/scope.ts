@@ -4,11 +4,13 @@ import type { InformationState } from "@civicsmith/intake-capture";
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { type Id, type Instant, parseInstant } from "@civicsmith/kernel-grammar";
-import { sql } from "@civicsmith/kernel-store";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Row, sql } from "@civicsmith/kernel-store";
 import type { Only, Within, WithinRefused, WithinTold } from "../contract.ts";
 import type { Call } from "./call.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type DocumentHeld, type ItemHeld, isDocumentId } from "./reading.ts";
+import type { FindState } from "./state.ts";
 import { PICKED, SELECTION } from "./tables.ts";
 import { byText, idOf } from "./values.ts";
 
@@ -108,14 +110,20 @@ function namedOf(call: Call, ids: readonly Id<string>[], project: Id<string> | n
   };
 }
 
-/** What each thing of a caller's own selection is of, or `null` where they hold none of that id. */
+/** The row of a selection the caller holds now, or `null`: one that ended, was let go or is another member's is none. */
 // canon:7k1ch7 — An expired selection and one that never existed answer identically
+// canon:wfdzn6 — A selection is held by the system, not by the client
+export const heldRow = (state: FindState, ctx: CallContext, selection: string): Row | null =>
+  ctx.class !== "interface"
+    ? null
+    : state.row(
+        sql`SELECT * FROM ${SELECTION} WHERE selection = ${selection} AND holder = ${ctx.caller} AND until > ${state.now()}`,
+      );
+
+/** What each thing of a caller's own selection is of, or `null` where they hold none of that id. */
 export function selectionThings(call: Call, selection: string): readonly Id<string>[] | null {
   const { state, ctx } = call;
-  const held = state.row(
-    sql`SELECT selection FROM ${SELECTION} WHERE selection = ${selection} AND holder = ${ctx.caller} AND until > ${state.now()}`,
-  );
-  if (held === null || ctx.class !== "interface") return null;
+  if (heldRow(state, ctx, selection) === null) return null;
   return state
     .rows(sql`SELECT DISTINCT thing FROM ${PICKED} WHERE selection = ${selection}`)
     .map(({ thing }) => idOf(thing));

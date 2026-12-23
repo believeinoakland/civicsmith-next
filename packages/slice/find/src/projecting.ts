@@ -65,9 +65,13 @@ function setStanding(tx: Transaction, place: PlaceName, { position, made, again 
 
 // ---- the feeds ----
 
-/** What the feed says of a bundle something happened to: its type, and the projects it is limited to; `null` in either
- *  where the feed doesn't say, as of an expunged row. */
-export type ChangeTold = { readonly type: ObjectTypeName | null; readonly limited: readonly Id<string>[] | null };
+/** What the feed says of a bundle something happened to: its type, and the projects it is limited to, `null` in either
+ *  where the feed doesn't say, as of an expunged row; and whether it was made then. */
+export type ChangeTold = {
+  readonly type: ObjectTypeName | null;
+  readonly limited: readonly Id<string>[] | null;
+  readonly isNew: boolean;
+};
 /** What a page of a feed names: the documents and bundles something happened to; those that are gone for good; and the
  *  position to read on from, `null` at the end. */
 export type Happened = {
@@ -103,11 +107,15 @@ export function happenedIn(
   let expunged = false;
   for (const one of happened) {
     if (one.happened === "purged") gone.push(one.bundle);
-    else if (one.happened === "changed")
-      changed.set(one.change.bundle, { type: one.change.type, limited: one.change.restrictedTo });
-    else {
+    else if (one.happened === "changed") {
+      const { bundle, type, change, restrictedTo } = one.change;
+      const isNew = change === "created" || changed.get(bundle)?.isNew === true;
+      // Set anew, so that what changed last stands last.
+      changed.delete(bundle);
+      changed.set(bundle, { type, limited: restrictedTo, isNew });
+    } else {
       expunged = true;
-      for (const id of namedIn(one)) if (!changed.has(id)) changed.set(id, { type: null, limited: null });
+      for (const id of namedIn(one)) if (!changed.has(id)) changed.set(id, { type: null, limited: null, isNew: false });
     }
   }
   return { changed, gone, expunged, next: happened.length === 0 ? null : next };
