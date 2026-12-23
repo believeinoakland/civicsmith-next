@@ -1,24 +1,27 @@
 # Civicsmith re-architecture: handoff
 
-As of 23 December 2026, 02:00 UTC, written by Port #6 as it finished. **This is one page of about 5 KB, replaced whole each time.** Change what it says; never add a second "Now" section. Git keeps the older ones (`git log -p docs/harvest/HANDOFF.md`; the long one ended at commit `3b481b4d`). A rule of Bob's goes in its ruling, a lasting lesson in a skill, and what one package owes another in [`OWED.md`](../engineering/slices/port/OWED.md), not here.
+As of 23 December 2026, kept by Port #7. **This is one page of about 5 KB, replaced whole each time.** Change what it says; never add a second "Now" section. Git keeps the older ones (`git log -p docs/harvest/HANDOFF.md`; the long one ended at commit `3b481b4d`). A rule of Bob's goes in its ruling, a lasting lesson in a skill, and what one package owes another in [`OWED.md`](../engineering/slices/port/OWED.md), not here.
 
 ## Where the work stands
 
-The kernel, the substrate, the foundations and intake are built, but for `fleet/agent`. Of the slices, these are built: `basis`, `case-document`, `seal-format`, `publication`, `public-read`, `network`, `looks`, `bias`, `export`, `restore`, `guides`, `ai-accounts`, `web-search`. The others have a merged contract and wait for their code. The order and levels are in [`SURVEY.md`](../engineering/slices/SURVEY.md).
+The kernel, the substrate, the foundations and intake are built, but for `fleet/agent`. Of the slices, these are built: `basis`, `case-document`, `seal-format`, `publication`, `public-read`, `network`, `looks`, `bias`, `export`, `restore`, `guides`, `ai-accounts`, `web-search`, `content`. `intake/capture` makes its own tables again once a copy is put back. The others have a merged contract and wait for their code. The order and levels are in [`SURVEY.md`](../engineering/slices/SURVEY.md).
 
 **The porting session is Port #7,** started by Port #6 (`session_018BhcefzGxnQT6H7DJxSM4a`), which has finished all its work. Port #7 is depth 1; the porting session replaces itself at about half its context, up to depth 6 (item 391).
 
 ## Running
 
-- `claude/s-content`: the code of `slice/content`. A team reads no document until both content and `slice/find` register with acquisition.
-- `claude/s-looks-search`, then `claude/s-capture-rebuild`: `slice/looks` takes a run's look at the open web with no words (383), for which every search of the assistant waits; and `intake/capture` makes its own tables again, before which no team's copy can be put back.
+Three chains, side by side:
 
-The arguments of both: `content-looks-capture.json` in `../engineering/slices/workflows/`.
+- `claude/s-inquiry`: the code of `slice/inquiry`, on which most of the later slices wait.
+- `claude/s-find`, then `claude/s-standing`: a team reads no document until `slice/find` registers its text index with acquisition.
+- `claude/s-operations`, then `claude/s-following`.
+
+Their arguments: `inquiry-find-operations.json` in `../engineering/slices/workflows/`.
 
 ## Queued, in this order (Bob may change it)
 
-1. The code of `slice/inquiry`, `operations` and `find`, then `following` and `standing`.
-2. Before the code of filings and action: the starter templates in `found/jurisdictions`, offered with a label until a lawyer has reviewed them (393). Before the assistant's: `s-ai-accounts4`. Before the first case is signed: `s-sources2` and `s-before-first-case`. [`OWED.md`](../engineering/slices/port/OWED.md) says what each is, and what is still to decide or assign.
+1. `s-starter-templates`, before the code of filings and action: the starter templates in `found/jurisdictions`, offered with a label until a lawyer has reviewed them (393).
+2. `s-ai-accounts4`, before the assistant's code. `s-sources2` and `s-before-first-case`, before the first case is signed. [`OWED.md`](../engineering/slices/port/OWED.md) says what each is, and what is still to decide or assign.
 3. Then `steps`, `contradiction`, `case-drafts`, `import`, `docket`, `understanding`, `registers`, `projects`, `case-preparation`, `case-signing`, `determinations`, `action`, `filings`, `escalation`, `plans`, and `assistant` with `fleet/agent`. Each one's notes in `contracts/` say what comes first.
 4. What nobody holds: the composition root, `edge`, the screens, the installer.
 
@@ -48,5 +51,5 @@ The arguments of both: `content-looks-capture.json` in `../engineering/slices/wo
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How to run units, with lessons | [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
 | The old repository | the porting skill |
-| The discussion session's brief | [`DISCUSSION.md`](DISCUSSION.md). It is Arch #8 (`session_018Bhcedg8znZ2oG2B8DqMxN`), after Arch #7 (`session_018BhcedRPjCEk2cRNvpdqdT`); it gives out §6 numbers (next free: 396) |
+| The discussion session's brief | [`DISCUSSION.md`](DISCUSSION.md). It is Arch #8 (`session_018Bhcedg8znZ2oG2B8DqMxN`), after Arch #7 (`session_018BhcedRPjCEk2cRNvpdqdT`); it gives out §6 numbers (next free: 399) |
 | The prompt for your successor | [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md) |

@@ -7,7 +7,16 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/civil-time"
+    },
+    {
       "path": "../../found/formats"
+    },
+    {
+      "path": "../../found/formats-container"
+    },
+    {
+      "path": "../../found/html-capture"
     },
     {
       "path": "../../found/recognisers"
