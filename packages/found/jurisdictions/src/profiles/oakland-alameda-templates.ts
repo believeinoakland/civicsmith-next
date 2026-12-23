@@ -1,7 +1,8 @@
 // The starter templates and the evidence standards of the first profile. No person wrote, reviewed or approved a
 // template, so each is Civicsmith's, names what it rests on with the day and the address each was read, and carries
-// the label. A point of law its sources do not settle is said in the notes, or left to counsel in a briefing. The words
-// avoid what a list of phrasings points out, so that what a member is asked to settle in a letter is their own.
+// the label. A point of law its sources do not settle is said in the notes, or left to counsel in a briefing. A letter's
+// words avoid what a list of phrasings points out, so that what a member is asked to settle in it is their own; a
+// briefing, which counsel alone reads, uses the law's own.
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // canon:7j4qch — The starter set of templates is Civicsmith's own, not a member's work
 // canon:xnx12s — A notice or demand asks only for what the rule requires, the remedy and the legal routes, and the system drafts nothing for the team's benefit
@@ -77,11 +78,15 @@ const DENIAL =
 const PURPOSE_NOTE =
   "Describe the records, and not why you want them: access may not be limited by the purpose of a request (Gov. Code § 7921.300).";
 const PORTAL_NOTE =
-  "The City takes requests through its online portal, and staff enter there those that arrive in another way. The portal could not be read when this was drafted. Before you send, see whether it shows a request's words, and how to reach you, to anyone. Record the request's number when you record the sending.";
+  "The City takes requests through its online portal, and staff enter there those that arrive in another way. Expect what you ask to be public: when the portal was seen on 13 October 2026, it showed the words of requests to anyone, and the City's staff guide says that the records released are generally published there for anyone to see. The portal could not be read again when this was drafted. Before you send, see whether it also shows how to reach you. Record the request's number when you record the sending.";
 const TIME_NOTE =
   "The time to answer changes on 1 January 2027. From then an agency has 10 business days from receiving a request, and may extend that by written notice by no more than 14 business days (Gov. Code § 7922.535, as amended by Stats. 2026, ch. 899). The City's staff guide of 2025 counts 10 days for the law before. The words read here do not say which count holds for a request received before that day and still open, so the letter names the section and no number.";
+const MEDIATION_FIRST_NOTE =
+  "The Commission's page says that mediation must be tried before a complaint to it or going to court. The ordinance says the Commission's process does not delay or limit remedies under the California Public Records Act (Oakland Mun. Code § 2.20.270(A)(3)). If you are thinking of going to court, ask a lawyer which holds for you.";
 const PERSON_NOTE =
   "From 1 January 2027 an AI system is not a person who may make a request. A person may use one to help, if how much and how often they ask is reasonably consistent with ordinary participation by a person (Gov. Code § 7920.520(b)). A member sends this, as their own act.";
+const RESTS_NOTE =
+  "Say for each fact what it rests on: a public record, a record the team holds, or what a person told you. Do not call a fact shown by a record where it rests on somebody's word.";
 const ORDINANCE_NOTE =
   "The ordinance was read in a copy that the City published in 2020. The City's current code online could not be read when this was drafted, so check there that these sections have not changed.";
 
@@ -180,7 +185,8 @@ export const recordsRequestTemplates = lettersOf({
     notes: [
       "This asks how the request stands, and says nothing of whether a rule was broken. For the reference, give the request's number and the day it was sent.",
       TIME_NOTE,
-      "For a request to a City department, the Public Ethics Commission mediates where a request was denied, and counts among denials one that waited past the legal time. It asks for mediation before a complaint to it. Its form, and what is sent with it, become public.",
+      "For a request to a City department, the Public Ethics Commission mediates where a request was denied, and counts among denials one that waited past the legal time. Its form, and what is sent with it, become public.",
+      MEDIATION_FIRST_NOTE,
       PERSON_NOTE,
     ],
     sources: [
@@ -191,6 +197,7 @@ export const recordsRequestTemplates = lettersOf({
       code("Cal. Gov. Code § 7922.600 (help to focus a request)"),
       staffGuide("City of Oakland, City Staff Guide for Handling Public Records Requests (2025), § 5"),
       mediation("Oakland Public Ethics Commission, Request Mediation of your Public Records Request"),
+      ordinance("Oakland Mun. Code § 2.20.270 (the Public Ethics Commission's process)"),
     ],
   },
   reconsideration: {
@@ -211,7 +218,8 @@ export const recordsRequestTemplates = lettersOf({
     notes: [
       "Answer the reasons the office gave, one by one. For the reference, give the request's number, the day it was sent and the day of the denial.",
       "None of the sections read gives an appeal within the agency, or says that asking again changes any time to go to court. If you are thinking of a petition, ask a lawyer about time before you wait for an answer.",
-      "Where the request was to a City department, you can add that the Oakland Sunshine Ordinance wants a withholding justified in writing with its legal authority, and each redaction keyed to its justification (Oakland Mun. Code §§ 2.20.240, 2.20.250). You can also ask the Public Ethics Commission to mediate. It asks for mediation before a complaint to it, and its form becomes public.",
+      "Where the request was to a City department, you can add that the Oakland Sunshine Ordinance wants a withholding justified in writing with its legal authority, and each redaction keyed to its justification (Oakland Mun. Code §§ 2.20.240, 2.20.250). You can also ask the Public Ethics Commission to mediate; its form becomes public.",
+      MEDIATION_FIRST_NOTE,
       ORDINANCE_NOTE,
       PERSON_NOTE,
     ],
@@ -220,7 +228,7 @@ export const recordsRequestTemplates = lettersOf({
       code("Cal. Gov. Code § 7922.000 (a withholding is justified)"),
       code("Cal. Gov. Code § 7922.525(b) (what is not exempt is released)"),
       code("Cal. Gov. Code § 7922.540 (a denial is in writing and names who is responsible)"),
-      ordinance("Oakland Mun. Code §§ 2.20.240, 2.20.250, 2.20.270(C) (withholding, and mediation)"),
+      ordinance("Oakland Mun. Code §§ 2.20.240, 2.20.250, 2.20.270 (withholding, and mediation)"),
       mediation("Oakland Public Ethics Commission, Request Mediation of your Public Records Request"),
     ],
   },
@@ -268,9 +276,8 @@ export const grandJuryTemplates = lettersOf({
       "{{account}}",
       "The law or policy that applies:",
       "{{norms}}",
-      "What the records show:",
+      "What we found:",
       "{{findings}}",
-      "The records are listed with this letter, each with where it came from.",
       "The grand jury may investigate and report on a city or a joint powers agency in the county (Penal Code § 925a), on the county's own offices (§ 925), and on a special-purpose assessing or taxing district (§ 933.5). If it finds that something needs putting right, we ask it to consider this:",
       "{{remedy}}",
       REACHED,
@@ -278,6 +285,8 @@ export const grandJuryTemplates = lettersOf({
     ],
     notes: [
       "The grand jury has a complaint form of its own. Neither the form nor its instructions could be read when this was drafted, so get them from the grand jury first (grandjury.acgov.org), follow them, and put these words where they fit.",
+      RESTS_NOTE,
+      "The records this rests on are listed after the letter, if you give any.",
       "Name the office and what it did, and keep to what the records show. A grand jury reports only on its own investigation (Penal Code § 939.9), and its findings must be supported by documented evidence (§ 916), so documents help it most.",
       "Jurors keep their proceedings secret (§§ 924.1, 924.2), and evidence that is released must not show who gave it (§ 929). Those sections bind the grand jury. They do not say what follows if you publish the complaint yourself.",
       "None of the sections read obliges the grand jury to take up a complaint, or to tell you what it decided.",
@@ -305,7 +314,7 @@ export const controllerReferralTemplates = lettersOf({
       "{{account}}",
       "The law or policy that applies:",
       "{{norms}}",
-      "What the records show:",
+      "What we found:",
       "{{findings}}",
       "We send it to you because it may bear on one of these powers of your office: over a county's, city's or district's financial report that was not made in the time, form and manner required, or that there is reason to believe is false, incomplete or incorrect (Government Code § 12464(a)); over an audit report owed to you and not submitted (§ 12410.5); over whether a local agency's controls are adequate to detect and prevent financial errors and fraud (§ 12422.5(e)); or over a payment of state money (§ 12410).",
       "Please tell us whether your office will look into it and, if it belongs with another office, which one.",
@@ -314,7 +323,8 @@ export const controllerReferralTemplates = lettersOf({
     ],
     notes: [
       "The law cited does not say whether, or how, the Controller takes a referral from the public. The office's website could not be read when this was drafted. Ask the office where to send this.",
-      "In the paragraph on the office's powers, keep only the one your matter bears on.",
+      "In the paragraph on the office's powers, keep only the one your matter bears on. The power over a local agency's controls does not reach a school district (Gov. Code § 12422.5(f)).",
+      RESTS_NOTE,
       "For fraud, waste or abuse in the City itself, the City Auditor keeps a confidential hotline. It gives no updates and no conclusions, and warns that speaking of a report to others may put its confidentiality at risk.",
     ],
     sources: [
@@ -334,9 +344,9 @@ export const publicCommentTemplates = lettersOf({
     use: "file",
     text: [
       "To {{addressee_body}}, on {{reference}}:",
-      "{{team}} offers these facts from the public record on this item.",
+      "{{team}} offers these facts on this item.",
       "{{account}}",
-      "They rest on these records and findings:",
+      "They rest on this:",
       "{{findings}}",
       "The law or policy that applies to it:",
       "{{norms}}",
@@ -344,6 +354,7 @@ export const publicCommentTemplates = lettersOf({
     ],
     notes: [
       "For the reference, give the meeting's day and the item's number and title on its agenda.",
+      RESTS_NOTE,
       "Keep to facts and the rules that apply. A member who wants to say how the body should vote speaks as themselves, and not for the team.",
       "At a regular meeting the public may speak on an item before or while it is considered, and on anything else within the body's subject matter; an item a committee already heard in public may be left out, with exceptions. At a special meeting, only on what its notice describes (Gov. Code § 54954.3(a)).",
       "A body may limit the time for each speaker, and gives at least twice that to one who uses a translator, unless it translates while they speak (§ 54954.3(b)). Read your words aloud against the time the agenda gives. The body may not prohibit criticism of what it does (§ 54954.3(c)).",
@@ -364,17 +375,19 @@ export const mediaTemplates = lettersOf({
     text: [
       "To {{addressee_described}}:",
       "{{team}} is writing to you about {{act}} ({{act_day}}).",
-      "What the public record shows:",
+      "What we know of it:",
       "{{account}}",
-      "It rests on these records and findings:",
+      "It rests on this:",
       "{{findings}}",
       "The law or policy that applies:",
       "{{norms}}",
-      "We can send you the records, and answer questions on how we found them.",
+      "We can answer questions on how we found this.",
       REACHED,
       SIGNED,
     ],
     notes: [
+      RESTS_NOTE,
+      "If you offer to send the outlet a record, first see that it can be shared: one that is confidential, or that a person gave you in trust, can't be offered.",
       "Say in the account whether the office was asked for comment and what it answered, in its own words, and what is still uncertain.",
       "The terms you give the outlet, such as a day before which nothing is to be published, are set on the action and printed with the letter.",
       "The form, with what happened first, then what was said and by whom, follows a news release of the City read as an example. No rule sets one.",
@@ -407,13 +420,14 @@ export const infractionTemplates = lettersOf({
       "{{account}}",
       "The law or policy that applies:",
       "{{norms}}",
-      "How the two compare, in what the record shows:",
+      "How the two compare, in what we found:",
       "{{findings}}",
       "If you know that any of this is wrong or incomplete, please tell us which part and why, and send us the record that shows it. If you agree with some of it and not the rest, please say with which part you disagree.",
       REACHED,
       SIGNED,
     ],
     notes: [
+      RESTS_NOTE,
       "Say what is still uncertain where it comes up, and what would settle it.",
       "Before the office receives this, think of whether a confidential complaint, or a deadline, should come first.",
       "The answer it asks for has the form the law gives a public agency that answers a civil grand jury's findings. Nothing obliges anyone to answer it.",
@@ -430,7 +444,7 @@ export const infractionTemplates = lettersOf({
       "What was done, and when: {{act}}; {{act_day}}.",
       "The law or policy that applies:",
       "{{norms}}",
-      "What the record shows:",
+      "What we found:",
       "{{findings}}",
       "What putting it right, and remedying what came of it, would look like:",
       "{{remedy}}",
@@ -441,6 +455,7 @@ export const infractionTemplates = lettersOf({
       SIGNED,
     ],
     notes: [
+      RESTS_NOTE,
       "Ask only for what the rule requires, and for what remedies the harm. Ask for nothing for the team or its members.",
       "Where a law sets how such a notice must be made, this letter does not meet it. Under the Brown Act, use the demand to cure or correct, which has its own times.",
       "The four answers it asks for are those the law gives a public agency that answers a civil grand jury's recommendation. Nothing obliges an office to answer this letter.",
@@ -532,20 +547,23 @@ export const partyParticipationTemplates = lettersOf({
       "{{account}}",
       "3. The ruling requested. {{team}} asks to be made a party to this proceeding.",
       "Dated: {{today}}",
-      "Signature, with the signer's name and office in {{team}}:",
+      "Signature:",
+      "{{signer}}",
       "{{contact}}",
     ],
     notes: [
       "Whether to become a party is your decision, and Civicsmith says nothing on it. A party is bound by the venue's rules. Anyone may instead comment in writing on a proceeding without becoming a party (Rule 1.18).",
       "Have a lawyer read this before it is filed. It serves only for the Public Utilities Commission. In a court, and at other agencies, counsel drafts it.",
       "For the reference, copy the proceeding's caption and docket number as the Commission prints them. The first page carries the heading, the caption to the left, the docket number to its right, and the title below, with a blank space at the upper right for a stamp (Rule 1.6).",
-      "The signer gives the day, their address and telephone number, and an email address if they accept service by email (Rule 1.8(a)). Signing certifies that the facts are true to the best of their knowledge after reasonable inquiry, that the contentions are warranted by law or a good-faith argument, and that they may sign for the team (Rule 1.8(b)). For an association or a corporation, an officer signs (Rule 1.8(c)).",
+      "The signer signs, and gives their name and office in the team, the day, their address and telephone number, and an email address if they accept service by email (Rule 1.8(a)). Signing certifies that the facts are true to the best of their knowledge after reasonable inquiry, that the contentions are warranted by law or a good-faith argument, and that they may sign for the team (Rule 1.8(b)). For an association or a corporation, an officer signs (Rule 1.8(c)).",
+      "The text is in type of at least 12 points, and footnotes of at least 11, with one and a half or double spacing, on numbered pages of 8 1/2 by 11 inches. The left margin is at least 1 inch and the right at least 1/2 inch, both sides of the paper are used where practicable, and a document of more than one page is bound on the left side or at the upper left corner (Rule 1.5).",
+      "On paper, it goes to the Commission's Docket Office, 505 Van Ness Avenue, San Francisco, California 94102, with an original and six copies, or an original and three once the proceeding has an Administrative Law Judge. Electronically, it goes through the Commission's Electronic Filing System as a searchable PDF/A, with the certificate of service as a separate attachment; the filer looks for the notice that it was received (Rule 1.13).",
       "The motion is filed and served, with a certificate of service, and responses may come within 15 days of the service (Rules 1.13, 11.1). The Administrative Law Judge may deny party status, or limit it (Rule 1.4(c)).",
       "The rules were read in their edition of May 2021. Check the Commission's website for a later one.",
     ],
     sources: [
       utilities("California Public Utilities Commission, Rules of Practice and Procedure (May 2021), rule 1.4"),
-      utilities("The same, rules 1.6, 1.8 and 1.13 (form, signature and filing)"),
+      utilities("The same, rules 1.5, 1.6, 1.8 and 1.13 (form, signature and filing)"),
       utilities("The same, rule 1.18 (comment by the public)"),
       utilities("The same, rule 11.1 (motions)"),
     ],

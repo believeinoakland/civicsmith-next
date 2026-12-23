@@ -1,6 +1,6 @@
 // The phrasings by which a sentence is pointed out, held for each language, which a profile may extend and never cut.
 // A match decides nothing: the member resolves it. A language with no list here is told as not looked through, never as
-// clear. None has been measured on real letters, and none names a place, an office or a person. The phrasings that ask
+// clear. None names a place, an office or a person. The phrasings that ask
 // for the team's own benefit are few, so that none of them can be the remedy of a harm.
 
 /** What the phrasings of one language read as. */

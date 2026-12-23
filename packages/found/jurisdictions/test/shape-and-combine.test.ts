@@ -26,7 +26,7 @@ const tpl: any = (over = {}) => ({
   id: "TPL-sample-request",
   version: 1,
   use: "file",
-  text: "Please send the records under {{law}}.",
+  text: "Please send the records under {{laws}}.",
   notes: "",
   authored_by: "A. Author",
   contributors: ["B. Helper"],
@@ -40,6 +40,7 @@ const tpl: any = (over = {}) => ({
       organisation: "Law Centre",
       credential: "attorney",
       scope: "the whole text",
+      whole: true,
       outcome: "no_concerns",
       at: "2026-08-30",
     },
@@ -1775,7 +1776,7 @@ test("Action facts with one value per key: a kind's tier, venue, template; a dea
   b.covers = ["Two"];
   b.action_kinds[0].tier = 2;
   b.action_kinds[0].venue.how = "portal";
-  b.action_kinds[0].template = tpl({ text: "Kindly send the records under {{law}}." });
+  b.action_kinds[0].template = tpl({ text: "Kindly send the records under {{laws}}." });
   b.deadlines[0].days = 20;
   b.deadlines[0].count = "business";
   b.deadlines[0].starts = "filed";
@@ -1807,7 +1808,7 @@ test("Action facts with one value per key: a kind's tier, venue, template; a dea
   const kk = e.view.action_kinds.find((x: any) => x.kind === "records_request");
   assert.equal(kk.tier, 1);
   assert.equal(kk.venue.how, "email");
-  assert.equal(kk.template.text, "Please send the records under {{law}}.");
+  assert.equal(kk.template.text, "Please send the records under {{laws}}.");
   assert.equal(e.view.deadlines[0].days, 10);
 });
 
@@ -3122,7 +3123,7 @@ test("A template carries its whole attribution: {id, version, use, text, notes, 
   assert.ok(validate(sample()).ok);
   const T = "action_kinds[0].template";
 
-  for (const bare of ["Please send {{law}}.", "", 3, ["x"]] as any[])
+  for (const bare of ["Please send {{laws}}.", "", 3, ["x"]] as any[])
     assert.ok(
       hasError(
         breakIt((p: any) => {

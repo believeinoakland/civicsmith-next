@@ -29,6 +29,7 @@ const deadlineOneValue: readonly string[] = [
   "closures",
   "computation",
   "extension",
+  "amended",
   "tolling",
   "observed",
   "applies_on",

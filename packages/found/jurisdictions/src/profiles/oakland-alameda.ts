@@ -13,6 +13,7 @@ const R = String.raw;
 // the Constitution, and the rules of the federal courts and of the Public Utilities Commission.
 // canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
 const CODES_READ = "2026-12-22 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
+const RECORDS_LAW_READ = "2026-12-23 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
 const FEDERAL_RULES_READ =
   "2026-12-22 https://www.uscourts.gov/sites/default/files/document/federal-rules-of-civil-procedure.pdf";
 const DISTRICT_RULES_READ = "2026-12-22 https://cand.uscourts.gov/media-library/uploads/local-rule/civil-local-rules";
@@ -1501,6 +1502,20 @@ export const oaklandAlameda: Profile = {
         when: "unusual circumstances (Gov. Code § 7922.535(c)(1)–(6)), by written notice to the requester",
         citation: "Cal. Gov. Code § 7922.535(b)",
       },
+      // The section read doesn't say which days are business days, so the later text is counted on the same closures.
+      amended: {
+        from: "2027-01-01",
+        count: "business",
+        extension: {
+          days: 14,
+          count: "business",
+          when: "unusual circumstances (Gov. Code § 7922.535(c)(1)–(6)), by written notice to the requester",
+          citation: "Cal. Gov. Code § 7922.535(b), as amended by Stats. 2026, ch. 899",
+        },
+        citation: "Cal. Gov. Code § 7922.535(a), as amended by Stats. 2026, ch. 899",
+        status: "researched",
+        basis: RECORDS_LAW_READ,
+      },
       observed: { closures: "city", status: "researched", basis: "NOT_YET_REREAD" },
       owed_by: "body",
       citation: "Cal. Gov. Code § 7922.535(a)",
@@ -1946,13 +1961,22 @@ export const oaklandAlameda: Profile = {
 
   lawful_demands: [
     {
-      kind: "official_home_contact",
-      label: "demand by a public official to remove their home address or telephone number",
+      kind: "safe_at_home",
+      label:
+        "written and sworn demand by a participant in the address confidentiality program that their home address or telephone number not be published",
       covers: ["home_address", "phone"],
-      within: { amount: 48, units: "hours" },
-      citation: "Cal. Gov. Code § 7928.215",
-      status: "ruled",
-      basis: "entry 9vk4q9",
+      citation: "Cal. Gov. Code § 6208.1(b)",
+      status: "researched",
+      basis: RECORDS_LAW_READ,
+    },
+    {
+      kind: "health_care_services",
+      label:
+        "written demand by or for a provider, employee, volunteer or patient of designated health care services that their personal information or image not be published",
+      covers: ["home_address", "phone", "other"],
+      citation: "Cal. Gov. Code § 6218(b)",
+      status: "researched",
+      basis: RECORDS_LAW_READ,
     },
   ],
 
@@ -2029,7 +2053,7 @@ export const oaklandAlameda: Profile = {
         {
           route: "Ask the public body for a copy of the records under the California Public Records Act",
           expect:
-            "an answer within 10 days of receiving the request, or a written notice extending that time by up to 14 days in unusual circumstances",
+            "an answer within 10 days of receiving the request, or a written notice extending that time by up to 14 days in unusual circumstances; from 1 January 2027, within 10 business days, or a notice extending that time by up to 14 business days",
           citation: "Cal. Gov. Code § 7922.530(a); Cal. Gov. Code § 7922.535(a); Cal. Gov. Code § 7922.535(b)",
         },
         {
@@ -2090,6 +2114,8 @@ export const oaklandAlameda: Profile = {
         },
       ],
       status: "researched",
+      // The day the time to answer changes, after which the earlier one is told no more.
+      confirm_by: "2027-01-01",
       basis: "NOT_YET_REREAD",
     },
     {
@@ -3116,6 +3142,14 @@ export const oaklandAlameda: Profile = {
     law: "California Public Records Act",
     days: 10,
     extra_days: 14,
+    amended: {
+      from: "2027-01-01",
+      days: 10,
+      extra_days: 14,
+      count: "business",
+      status: "researched",
+      basis: RECORDS_LAW_READ,
+    },
     extension_reasons: [
       {
         reason:

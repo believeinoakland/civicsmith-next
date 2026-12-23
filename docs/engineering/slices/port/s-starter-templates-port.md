@@ -3,7 +3,9 @@
 23 December 2026, branch `claude/s-starter-templates`. Bob's ruling in item 393, contract first.
 
 ## Needs somebody before 1 January 2027
-**The time to answer a records request changes that day,** and the profile still has the old one. AB 1821 (Stats. 2026, ch. 899) makes it 10 **business** days, and an extension 14 **business** days (Gov. Code § 7922.535). Read in the Legislature's own archive. Not changed here: a deadline has no day it starts from, a request received in 2026 is counted by the old rule, and the words read don't say which holds for one still open. What must change: `deadlines` `records_response`, `records_help`, the `records_request` guide, and the worked examples in `found/civil-time`. *Recommend* a deadline that says from which day of receipt it holds. The new letters name the section and no number.
+**The closure lists of 2027.** The profile holds no judicial and no City list for 2027, so a records request whose time runs into January has no date worked out: the answer is "undetermined", with why. Nothing wrong is shown, but nothing is counted either. Needed: the days of Code Civ. Proc. § 135 and the City's own closures for 2027.
+
+The time to answer, which changes that day, is now in the profile (V1 below).
 
 ## Done
 - **Contract and validator.** A template that nobody reviewed or approved is taken. A review says its version and may be a `lawyer`'s. Each source has where and when it was read. `needsLawyerReview` answers the label.
@@ -21,7 +23,7 @@ Thin: the letters to an outlet and of thanks rest only on one City news release,
 
 ## Still owed
 - **Legal organizations: nothing re-read.** The two are as they were (`UNMEASURED`, `NOT_YET_REREAD`), and so is every legal aid entry of `pointers`, whose sites were not tried after those two were blocked. Nobody takes `consent_decree_motion`.
-- **`lawful_demands` cites Gov. Code § 7928.215, which is not in the codes as archived on 21 December 2026,** nor is § 7928.210. No section with its 48 hours was found by a search of the words. This answers OWED's row in part: a member would be shown a section that isn't there.
+- `lawful_demands` cited a repealed section: met, V14 below.
 - `slice/filings`' code: starter templates are read by it, with the blanks and the purposes below. `edge`: the label's words; and the immediate request's first words stand at the top of the page, above any line printed before a text.
 - A second profile with its own letter for the same kind and purpose has both withheld (`0qst79`). Harmless with one place; a second one will meet it.
 - OWED.md rows met: the template with no approver; `slice/filings`' contract; templates, phrasings and the kind that thanks.
@@ -55,3 +57,49 @@ Every package that depends on `found/jurisdictions` type-checks (101 tasks).
 
 ## Questions
 None raised. For Bob to overturn if he reads item 393 otherwise: the first two decisions above.
+
+## Fixes
+23 December 2026, from the blind check (`s-starter-templates-verify.md`). 16 fixed, 1 not fixable from here.
+
+| | | Why |
+|---|---|---|
+| V1 | fixed | Real. A deadline may now hold what its law says from a known day (`amended`), and `found/civil-time` counts by it. `records_response`, `records_help` and the guide carry the 10 and 14 business days. A request received before and still open is counted both ways, and its date lies between the two, as `9d0fng` does where a source leaves a count open. |
+| V2 | fixed | Real. A review says whether it covers the whole (`whole`); one of a part leaves the label on. |
+| V3 | fixed | Real. A lawyer's later concern on the same version, or one of the same day, brings the label back until a later review of the whole finds none. |
+| V4 | fixed | Real. The letters no longer say that their facts are from the public record, nor promise the records; a note says to state what each fact rests on. The same words were wrong in the grand jury complaint, the Controller's letter, the account and the offer to fix. |
+| V5 | fixed | Real. The sentence is gone. |
+| V6 | fixed | Real. Both notes give what the page says of court and what the ordinance says, and leave which holds to a lawyer. |
+| V7 | fixed | Real. A reviewer is neither the author nor "Civicsmith", and the same now holds for whoever approves. |
+| V8 | fixed | Real. A blank for the signer's name and office (`signer`); the instruction is out of the filed words. |
+| V9 | fixed | Real. Rules 1.5 and 1.13 are in the notes, read again in the edition cited. |
+| V10 | fixed | Real. The note says that the power doesn't reach a school district. |
+| V11 | not fixed | Real, but no fact may take a date nobody read it on (`wenq8a`). The sites of both organizations and of the eight legal aid entries tried are refused by this network (list below); the other entries were not tried. The entries stay marked as not re-read. A search shows both organizations active, which is no reading. Nobody was found for `consent_decree_motion`. |
+| V12 | fixed | Real. The contract names the blanks (`templateBlanks`), the validator refuses any other, and `slice/filings`' `BlankName` is that list. |
+| V13 | fixed | Real. The note gives what was seen on 13 October 2026 and what the staff guide says. |
+| V14 | fixed | Real. Stats. 2025, ch. 200 (AB 1521) repealed § 7928.215 from 1 January 2026, by the courts' own summary of that year's laws (courts.ca.gov, `2025-summary-final.pdf`). What it added (Civ. Code § 1798.84.1, Penal Code § 76.5) gives no demand to take down. The entry is out. Two demands that do stand are in, read in the archive: Gov. Code §§ 6208.1(b) and 6218(b). Neither states a time, so `within` is optional. |
+| V15 | fixed | The header now says it of letters; a briefing uses the law's own words. |
+| V16 | fixed | The English check is out, and a dated reading is checked by its form. |
+| V17 | fixed | The sentence is out. That the phrasings are unmeasured on real letters stands under Done, above. |
+
+**Contract changes**
+
+| Item | Change | Why | Contracts that use it |
+|---|---|---|---|
+| `found/jurisdictions` `templateBlanks`, `TemplateBlank` | new | V12, V8 | `slice/filings` |
+| `needsLawyerReview`, and a review's data | `whole` required; a later concern counts; a reviewer or approver is another person | V2, V3, V7 | none by name |
+| deadline and `records_help` data | `amended`, optional | V1 | `found/civil-time` |
+| `lawful_demands` data | `within` optional | V14 | none; `slice/guides` and `substrate/organisations` read only the kind |
+| `found/civil-time` `TimeRule`, `RuleTrace`, `NoteCode`, `ReasonCode` | `amended`; `rule_amended_open`; `rule_amended` | V1 | none by name; no exhaustive use of the codes |
+| `slice/filings` `BlankName`, `TemplateReview`, `reviewTemplate` | the profile's list, with `signer`; `whole` | V2, V3, V8, V12 | none by name |
+
+`slice/filings` now depends on `found/jurisdictions`. Every package that depends on it type-checks (101 tasks). Tests: `found/jurisdictions` 260 pass, `found/civil-time` 73 pass, `slice/filings` has type tests only.
+
+**Hosts to allow, for V11:** `www.hjta.org`, `firstamendmentcoalition.org`, `www.alrp.org`, `homelessactioncenter.org`, `www.apilegaloutreach.org`, `baylegal.org`, `www.centrolegal.org`, `fvlc.org`, `www.sfbar.org`, `www.lrcl.org`; and `oaklandca.nextrequest.com` for the portal.
+
+**OWED.md:** the row on § 7928.215 is met. New: the closure lists of 2027, above.
+
+**Decided here:**
+- **Business days are counted on the closures the rule already names** (judicial, with the City's beside it as practice), and Saturdays are not among them. The section doesn't say which days are business days. *Against:* the date may be a day or more later than an agency's own count, or than one that takes Saturdays in.
+- **A concern of the same day keeps the label on.** *Against:* a lawyer who asks for a change and clears the version the same day must review it again.
+
+**Questions for Bob:** none raised. The two label decisions listed above stand as they were, for him to overturn.

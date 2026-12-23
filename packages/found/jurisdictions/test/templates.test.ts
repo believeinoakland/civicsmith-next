@@ -16,6 +16,7 @@ const review = (over: object = {}) => ({
   kind: "lawyer",
   version: 2,
   scope: "the whole text",
+  whole: true,
   outcome: "no_concerns",
   at: "2026-08-20",
   ...over,
@@ -34,10 +35,52 @@ test("The label comes off a template only by a lawyer's review of the version it
     { version: undefined },
     { outcome: "concerns" },
     { outcome: "changes_requested" },
+    { scope: "the heading only", whole: false },
+    { whole: undefined },
   ])
     assert.equal(label(template([review(over)])), true, JSON.stringify(over));
   assert.equal(label(template([review()], { version: 3 })), true, "a new version carries it again");
   assert.equal(label(template([], { approved_by: "Cy Example", approved_at: "2026-09-01" })), true, "an approval");
+});
+
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
+test("A lawyer's later concern on the same version brings the label back, until a later review of the whole finds none", () => {
+  const cleared = review({ at: "2026-08-20" });
+  const again = review({ at: "2026-08-22" });
+  for (const outcome of ["concerns", "changes_requested"])
+    for (const whole of [true, false]) {
+      const raised = (at: unknown) => review({ outcome, whole, at });
+      assert.equal(label(template([cleared, raised("2026-08-21")])), true, "raised later");
+      assert.equal(label(template([raised("2026-08-21"), cleared])), true, "whatever their order in the list");
+      assert.equal(label(template([cleared, raised("2026-08-20")])), true, "raised the same day");
+      assert.equal(label(template([cleared, raised(undefined)])), true, "raised on no stated day");
+      assert.equal(label(template([cleared, raised("2026-08-21"), again])), false, "then found none");
+      assert.equal(label(template([raised("2026-08-19"), cleared])), false, "raised before");
+      assert.equal(label(template([cleared, { ...raised("2026-08-21"), kind: "member" }])), false, "by a member");
+      assert.equal(label(template([cleared, { ...raised("2026-08-21"), version: 1 }])), false, "of another version");
+    }
+});
+
+// canon:7j4qch — The starter set of templates is Civicsmith's own, not a member's work
+test("Whoever reviews or approves a template is a person other than its author", () => {
+  const faults = (over: object) => {
+    const p: any = get(FIRST);
+    Object.assign(p.action_kinds[0].templates[0], over);
+    return validate(p).errors ?? [];
+  };
+  const at = "action_kinds[0].templates[0]";
+  const by = (reviewer: string) => ({ reviews: [review({ version: 1, reviewer })] });
+  assert.deepEqual(faults(by("Dee Example")), []);
+  assert.deepEqual(faults(by(" Civicsmith ")), [{ path: `${at}.reviews[0].reviewer`, code: "value_invalid" }]);
+  assert.deepEqual(faults({ authored_by: "Dee Example", ...by("Dee Example") }), [
+    { path: `${at}.reviews[0].reviewer`, code: "value_invalid" },
+  ]);
+  for (const approved_by of ["Civicsmith", "Ada Example"])
+    assert.deepEqual(
+      faults({ authored_by: "Ada Example", approved_by, approved_at: "2026-09-01" }),
+      [{ path: `${at}.approved_by`, code: "value_invalid" }],
+      approved_by,
+    );
 });
 
 test("What is no template carries the label, and asking never throws", () => {
@@ -72,32 +115,6 @@ test("A template's source names where and when it was read, and a ruling is no r
   ]);
 });
 
-// The blanks `slice/filings` fills or asks a member for. A template with any other could never be sent.
-const BLANKS = [
-  "addressee_role",
-  "addressee_body",
-  "addressee_described",
-  "act",
-  "act_day",
-  "norms",
-  "findings",
-  "laws",
-  "dates",
-  "venue",
-  "venue_how",
-  "team",
-  "today",
-  "records",
-  "period",
-  "form",
-  "cost_limit",
-  "reference",
-  "account",
-  "remedy",
-  "interest",
-  "contact",
-];
-
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // canon:7j4qch — The starter set of templates is Civicsmith's own, not a member's work
 test("Every starter template of the first profile is Civicsmith's, claims no review or approval, and dates its sources", () => {
@@ -112,12 +129,23 @@ test("Every starter template of the first profile is Civicsmith's, claims no rev
 });
 
 // canon:s8rx2c — Filing template
-test("Every template's blanks are ones a text can fill, and nothing else is left standing in its words", () => {
+test("A template with a blank that no text can fill is refused", () => {
+  const faults = (text: string) => {
+    const p: any = get(FIRST);
+    p.action_kinds[0].templates[0].text = text;
+    return validate(p).errors ?? [];
+  };
+  const refused = [{ path: "action_kinds[0].templates[0].text", code: "value_invalid" }];
+  assert.deepEqual(faults(contract.templateBlanks.map((name) => `{{${name}}}`).join(" ")), []);
+  for (const name of ["nonsense", "", " team ", "team\n", "toString"])
+    assert.deepEqual(faults(`From {{team}}: {{${name}}}`), refused, JSON.stringify(name));
+});
+
+// canon:s8rx2c — Filing template
+test("Nothing is left standing in a shipped template's words but its blanks", () => {
   for (const id of [FIRST, TEST])
-    for (const { t } of templatesOf(get(id))) {
-      for (const [, name] of t.text.matchAll(/\{\{(.*?)\}\}/g)) assert.ok(BLANKS.includes(name), `${t.id}: ${name}`);
+    for (const { t } of templatesOf(get(id)))
       assert.doesNotMatch(t.text.replace(/\{\{[a-z_]+\}\}/g, ""), /[{}[\]]|undefined/, t.id);
-    }
 });
 
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
@@ -156,12 +184,17 @@ test("Where the venue is a court or only counsel files, the first profile holds 
 });
 
 // The ordinance answers a request in three business days only with these words at its head and a way to reach whoever
-// asks, and only for records already distributed to the public.
+// asks.
 test("The Immediate Disclosure Request opens with the ordinance's words and says how to reach the team", () => {
   const { t }: any = templatesOf(get(FIRST)).find((x) => x.t.purpose === "immediate_disclosure");
   assert.equal(t.text.split("\n")[0], "Immediate Disclosure Request");
   assert.match(t.text, /\{\{contact\}\}/);
-  assert.match(t.text, /already been distributed to the public/);
+});
+
+// The Commission's rules want a signature with the signer's name and office beside how to reach them.
+test("The motion for party status has a place for whoever signs it", () => {
+  const { t }: any = templatesOf(get(FIRST)).find((x) => x.kind.kind === "party_participation");
+  assert.match(t.text, /\{\{signer\}\}/);
 });
 
 // canon:bgzrrs — When the violating party fixes the act, recognition is offered
@@ -189,5 +222,5 @@ test("The first profile states what each venue asks of evidence", () => {
       ["constitutional_claim", "CD"],
     ],
   );
-  for (const k of stated) assert.match(k.evidence.basis, /^2026-12-23 https:\/\//, k.kind);
+  for (const k of stated) assert.match(k.evidence.basis, /^\d{4}-\d{2}-\d{2} https:\/\//, k.kind);
 });

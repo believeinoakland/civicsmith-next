@@ -235,6 +235,8 @@ export type ReasonCode =
   | "rule_extension_days"
   /** A rule's extension count is neither calendar nor business (`count`). */
   | "rule_extension_count"
+  /** A rule's later text is not an object with the day it holds from. */
+  | "rule_amended"
   /** A venue's receipt rule is not one that is counted (`rule`). */
   | "rule_receipt"
   /** A rule's computation is not one that is counted (`rule`). */
@@ -302,6 +304,8 @@ export type NoteCode =
   | "anchor_twice"
   /** Whether the extension counts from the last day before or after its roll is open, so both readings are kept. */
   | "extension_start_open"
+  /** The rule's text changes while the time runs (`from`), and which text governs is open, so both readings are kept. */
+  | "rule_amended_open"
   /** Counted on a calendar entry not yet confirmed (`year`, `list`, `basis`). */
   | "calendar_unconfirmed"
   /** Counted on a calendar entry corrected on this copy (`year`, `list`, `by`, `at`). */
@@ -432,6 +436,8 @@ export interface RuleTrace extends RuleHead {
     readonly to: string;
   };
   readonly extension?: ExtensionTrace | Undetermined;
+  /** Where a rule's text changes while the time runs, the trace of the count by its later text. */
+  readonly amended?: RuleTrace;
 }
 
 /** A due date: one date-time, or an uncertain one between its earliest and latest candidates. */
@@ -463,7 +469,14 @@ export interface RuleAnswer {
 /** A rule's count undetermined, with the head of its trace where the rule could be read. */
 export type RuleUndetermined = Undetermined & { readonly trace?: RuleHead };
 
-/** A time rule: a jurisdiction's `deadlines` entry, or one of the same shape. */
+/**
+ * A time rule: a jurisdiction's `deadlines` entry, or one of the same shape. Where its law's text changes on a known day,
+ * `amended` holds that day (`from`, `YYYY-MM-DD`) and the fields that then read otherwise. A time that starts on that day
+ * or later is counted by the later text, and one that has ended by then by the earlier. For one still running that day
+ * the source leaves open which text governs, so both are counted, and the due date lies between them.
+ */
+// canon:9d0fng — Where a source leaves an extension's start open, both readings are counted and the due date is uncertain
+// canon:xxheea — A time rule is profile data with a citation, a status and a confirmation horizon, taken from a primary source
 export type TimeRule = { readonly [field: string]: JsonValue | undefined };
 
 /** What `evaluateRule` counts: a rule from an anchor on a jurisdiction, for an office, with tolled spans. */

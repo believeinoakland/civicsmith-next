@@ -13,6 +13,7 @@
 // that something is withheld, and not what or how many. Templates are the team's, and every member sees them. A
 // version, of a text, a template or a packet, is never edited: a change is a new one.
 
+import type { TemplateBlank } from "@civicsmith/found-jurisdictions";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type {
   ArgumentsMalformed,
@@ -255,30 +256,8 @@ export type TemplateUse = "send" | "brief";
  *  member fills, from `records` on: the records asked for, their period, their form and the most to pay; how an office
  *  knows what the text is about, such as a request's number and day, an agenda item or a docket; what the member has to
  *  say, such as what happened or their reasons; what would put it right; for whom a motion is made and what is at stake
- *  for them; and how the team can be reached. */
-export type BlankName =
-  | "addressee_role"
-  | "addressee_body"
-  | "addressee_described"
-  | "act"
-  | "act_day"
-  | "norms"
-  | "findings"
-  | "laws"
-  | "dates"
-  | "venue"
-  | "venue_how"
-  | "team"
-  | "today"
-  | "records"
-  | "period"
-  | "form"
-  | "cost_limit"
-  | "reference"
-  | "account"
-  | "remedy"
-  | "interest"
-  | "contact";
+ *  for them; the name and office of whoever signs; and how the team can be reached. */
+export type BlankName = TemplateBlank;
 /** Whose a template is: part of the starter set of a profile, which is Civicsmith's own; or a member's. */
 // canon:7j4qch — The starter set of templates is Civicsmith's own, not a member's work
 export type TemplateOrigin = "starter" | "team";
@@ -292,9 +271,10 @@ export type TemplateSource = { readonly citation: string; readonly basis: string
  *  who approved it, `null` where nobody has; and `needsReview`, whether it carries the label that it needs competent
  *  review before filing.
  *
- *  A starter version carries the label until a review of that same version, one its profile holds or one a member of the
- *  team recorded, was made as a lawyer and found `no_concerns`. No other review and no approval takes it off, and a review
- *  of one version says nothing of another. The label tells and stops nothing: the version is offered, prepared from and
+ *  A starter version carries the label until a review of the whole of that same version, one its profile holds or one a
+ *  member of the team recorded, was made as a lawyer and found `no_concerns`. One made as a lawyer that then found
+ *  anything else, or came the same day, puts it back, until a later one of the whole finds none. No other review and no
+ *  approval takes it off, and a review of one version says nothing of another. The label tells and stops nothing: the version is offered, prepared from and
  *  sent all the same, and no page that is sent carries it. A team's own template never has it. One that no person wrote is
  *  `by` a `named` Civicsmith, as its profile says. */
 // canon:xcm3zz — A template version is never edited, carries its notes, attribution and reviews, and needs no other person's approval
@@ -316,7 +296,7 @@ export type TemplateVersion = {
 };
 /** A review of one version: by a member, or by a professional outside the team, by name, organization and the
  *  credential they state, which nobody here checked, as a member recorded it; whether they made it as a lawyer; what
- *  they found; what they looked at; and their words. It is shown, and is a condition of nothing; a lawyer's takes the
+ *  they found; what they looked at, and whether that is the whole version; and their words. It is shown, and is a condition of nothing; a lawyer's takes the
  *  label off a starter version (`TemplateVersion`). */
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // canon:xcm3zz — A template version is never edited, carries its notes, attribution and reviews, and needs no other person's approval
@@ -325,6 +305,7 @@ export type TemplateReview = {
   readonly asLawyer: boolean;
   readonly found: "no_concerns" | "concerns" | "changes_asked" | "comment";
   readonly looked: Written | string;
+  readonly whole: boolean;
   readonly says: Written | string | null;
   readonly recordedBy: Actor | null;
   readonly at: string;
@@ -425,7 +406,8 @@ export declare const retireTemplate: Op<
 >;
 /** Takes a version of a template, a starter one too, and a review of it, the member's own or one a professional gave
  *  them, with whether it was made as a lawyer, and keeps it beside the version. Whether they are one is the member's
- *  word. Of a starter version, a lawyer's that found no concerns takes the label off that version, in this team alone.
+ *  word. Of a starter version, a lawyer's of the whole that found no concerns takes the label off that version, in this
+ *  team alone.
  *  Rung: reversible. */
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // canon:xcm3zz — A template version is never edited, carries its notes, attribution and reviews, and needs no other person's approval
@@ -437,6 +419,7 @@ export declare const reviewTemplate: Op<
     readonly asLawyer: boolean;
     readonly found: TemplateReview["found"];
     readonly looked: Wording;
+    readonly whole: boolean;
     readonly says: Wording | null;
   },
   { readonly review: TemplateReview },

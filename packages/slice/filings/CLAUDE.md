@@ -47,10 +47,10 @@ Eight rules a change must keep.
 5. The stamp, the team's identity and its stakes are read when a text is approved, and stay as they were.
 6. What the record can't fill stays a blank, with why. No value is invented or defaulted.
 7. A packet's version holds what its maker might see, so it is read whole by those who may see all of it, and by nobody else. Who may not see a matter it is about may not see that it exists.
-8. A starter version carries its label until a lawyer has reviewed that version and found no concerns; `found/jurisdictions`' `needsLawyerReview` says it of the reviews its profile holds. The label stops nothing, and is on no page that is sent.
+8. A starter version carries its label until a lawyer has reviewed the whole of that version and found no concerns, and carries it again if a lawyer then raises one; `found/jurisdictions`' `needsLawyerReview` says it of the reviews its profile holds. The label stops nothing, and is on no page that is sent.
 
 Export classes: texts, approvals, templates, reviews, signatories and packets are exported; proposals not taken up, never.
 
 ## Dependencies
 
-`slice/action`, `slice/case-document`, `slice/case-drafts`, `slice/content`, `slice/determinations`, `slice/find`, `slice/guides`, `slice/import`, `slice/inquiry`, `slice/projects`, `slice/public-read`, `slice/publication`; `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`; `intake/file-safety`; `kernel/authority`, `kernel/dimension`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/record`, `kernel/store`, `kernel/work`. No third-party dependency.
+`slice/action`, `slice/case-document`, `slice/case-drafts`, `slice/content`, `slice/determinations`, `slice/find`, `slice/guides`, `slice/import`, `slice/inquiry`, `slice/projects`, `slice/public-read`, `slice/publication`; `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`; `found/jurisdictions`; `intake/file-safety`; `kernel/authority`, `kernel/dimension`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/record`, `kernel/store`, `kernel/work`. No third-party dependency.

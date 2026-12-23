@@ -893,8 +893,11 @@ test("A procedure guide may name a date to confirm it by, kept beside its giver'
   const guides: any[] = get(FIRST).procedure_guides;
   const statesYear = (g: any) => g.items.some((it: any) => /\b(?:19|20)\d{2}\b/.test(`${it.route} ${it.expect ?? ""}`));
   assert.deepEqual(
-    guides.filter(statesYear).map((g: any) => [g.kind, rereadDue(g)]),
-    [["consent_decree_motion", { due: "on", date: "2027-03-22" }]],
+    guides.filter(statesYear).map((g: any) => [g.kind, g.confirm_by, rereadDue(g)]),
+    [
+      ["records_request", "2027-01-01", { due: "now" }],
+      ["consent_decree_motion", "2027-03-22", { due: "on", date: "2027-03-22" }],
+    ],
   );
 });
 
@@ -1478,6 +1481,22 @@ test("The first profile's procedure guides: every route rests on a law the profi
     else states(period(d.amount, d.units, d.count));
     if (d.extension)
       states(period(d.extension.days, "days", d.extension.count).map((w) => `extending that time by up to ${w}`));
+    if (d.amended) {
+      const [year, month, day] = d.amended.from.split("-").map(Number);
+      assert.deepEqual([month, day], [1, 1]);
+      states(
+        period(d.amended.amount ?? d.amount, d.units, d.amended.count).map(
+          (w) => `from 1 January ${year}, within ${w}`,
+        ),
+      );
+      for (const w of period(d.amended.amount ?? d.amount, d.units, d.amended.count)) allowed.add(w);
+      states(
+        period(d.amended.extension.days, "days", d.amended.extension.count).map(
+          (w) => `a notice extending that time by up to ${w}`,
+        ),
+      );
+      for (const w of period(d.amended.extension.days, "days", d.amended.extension.count)) allowed.add(w);
+    }
   }
   const answers = (whose: string): string =>
     guide("grand_jury").items.find((it: any) => it.citation.includes("§ 933(c)") && it.route.includes(whose)).expect;

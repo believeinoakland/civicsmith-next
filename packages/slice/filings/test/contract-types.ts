@@ -142,5 +142,8 @@ export const untoldLabel: NonNullable<TextShown["template"]> = { template: "", v
 // @ts-expect-error whoever records a review says whether it was made as a lawyer
 export const unsaidLawyer: Takes<typeof reviewTemplate> = {} as Omit<Takes<typeof reviewTemplate>, "asLawyer">;
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
+// @ts-expect-error whoever records a review says whether it was of the whole version
+export const unsaidWhole: Takes<typeof reviewTemplate> = {} as Omit<Takes<typeof reviewTemplate>, "whole">;
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // @ts-expect-error the label stops nothing
 export const held: Refuses<typeof prepareText> | Refuses<typeof approveText> = "template_not_reviewed";

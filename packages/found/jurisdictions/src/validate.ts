@@ -66,6 +66,7 @@ import {
   localNameKinds,
   meetingMarkers,
   memberCapacities,
+  noPerson,
   periodDirections,
   periodStarts,
   periodUnits,
@@ -90,6 +91,7 @@ import {
   sections,
   standardSourceKinds,
   templateApproval,
+  templateBlanks,
   templateFields,
   templateNameMax,
   templateUses,
@@ -962,12 +964,14 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       else templateIds.add(t.id);
       if (!isPosInt(t.version)) bad("version");
       if (!oneOf(templateUses, t.use)) bad("use");
-      if (!isStr(t.text)) bad("text");
+      if (!isStr(t.text) || [...t.text.matchAll(/\{\{(.*?)\}\}/gs)].some(([, name]) => !oneOf(templateBlanks, name)))
+        bad("text");
       if (typeof t.notes !== "string") bad("notes");
       if (!isStr(t.authored_by)) bad("authored_by");
-      if (!isStr(t.approved_by)) bad("approved_by");
-      else if (isStr(t.authored_by) && t.approved_by.trim() === t.authored_by.trim())
-        err(`${ta}.approved_by`, "value_invalid");
+      // Whoever approves or reviews is a person, and not the one who wrote it.
+      const isAnother = (name: Raw) =>
+        isStr(name) && name.trim() !== noPerson && !(isStr(t.authored_by) && name.trim() === t.authored_by.trim());
+      if (!isAnother(t.approved_by)) bad("approved_by");
       if (!Array.isArray(t.contributors) || !t.contributors.every(isStr)) bad("contributors");
       if (!isDate(t.approved_at)) bad("approved_at");
       if (!Array.isArray(t.reviews)) bad("reviews");
@@ -984,10 +988,11 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
           const rbad = (f: string, ok: boolean) => {
             if (own(r, f) && r[f] !== undefined && r[f] !== null && !ok) err(`${ra}.${f}`, "value_invalid");
           };
-          rbad("reviewer", isStr(r.reviewer));
+          rbad("reviewer", isAnother(r.reviewer));
           rbad("kind", oneOf(reviewKinds, r.kind));
           rbad("version", isPosInt(r.version) && !(isPosInt(t.version) && r.version > t.version));
           rbad("scope", isStr(r.scope));
+          rbad("whole", typeof r.whole === "boolean");
           rbad("outcome", oneOf(reviewOutcomes, r.outcome));
           rbad("at", isDate(r.at));
           rbad("organisation", isStr(r.organisation));
@@ -1168,6 +1173,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         "closures",
         "computation",
         "extension",
+        "amended",
         "tolling",
         "observed",
         "applies_on",
@@ -1226,15 +1232,32 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       if (own(d, "roll") && typeof d.roll !== "boolean") err(`${at}.roll`, "value_invalid");
       if (own(d, "closures") && !closureLists.has(d.closures)) err(`${at}.closures`, "closures_unknown");
       if (own(d, "computation") && !computationKeys.has(d.computation)) err(`${at}.computation`, "computation_unknown");
-      if (own(d, "extension")) {
-        const x = d.extension;
-        if (!isObj(x)) err(`${at}.extension`, "value_invalid");
+      const extension = (xa: string, x: Raw) => {
+        if (!isObj(x)) err(xa, "value_invalid");
         else {
-          fields(`${at}.extension`, x, ["days", "count", "when", "citation"]);
-          if (!isPosInt(x.days)) err(`${at}.extension.days`, "value_invalid");
-          if (!oneOf(dayCounts, x.count)) err(`${at}.extension.count`, "count_unknown");
-          str(`${at}.extension.when`, x.when);
-          if (own(x, "citation")) str(`${at}.extension.citation`, x.citation);
+          fields(xa, x, ["days", "count", "when", "citation"]);
+          if (!isPosInt(x.days)) err(`${xa}.days`, "value_invalid");
+          if (!oneOf(dayCounts, x.count)) err(`${xa}.count`, "count_unknown");
+          str(`${xa}.when`, x.when);
+          if (own(x, "citation")) str(`${xa}.citation`, x.citation);
+        }
+      };
+      if (own(d, "extension")) extension(`${at}.extension`, d.extension);
+      if (own(d, "amended")) {
+        const m = d.amended;
+        const ma = `${at}.amended`;
+        if (!isObj(m)) err(ma, "value_invalid");
+        else {
+          fields(ma, m, ["from", "amount", "count", "extension", "citation", "status", "basis"]);
+          if (!isDate(m.from)) err(`${ma}.from`, "value_invalid");
+          if (own(m, "amount") && !isPosInt(m.amount)) err(`${ma}.amount`, "value_invalid");
+          if (own(m, "count")) {
+            if (!oneOf(dayCounts, m.count)) err(`${ma}.count`, "count_unknown");
+            else if (units !== "days") err(`${ma}.count`, "unit_unknown");
+          }
+          if (own(m, "extension")) extension(`${ma}.extension`, m.extension);
+          str(`${ma}.citation`, m.citation);
+          statusBasis(ma, m);
         }
       }
       if (own(d, "tolling"))
@@ -1582,10 +1605,11 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         err(`${at}.covers`, "demand_invalid");
       const w = d.within;
       if (
-        !isObj(w) ||
-        Object.keys(w).some((k: Raw) => k !== "amount" && k !== "units") ||
-        !isPosInt(w.amount) ||
-        !oneOf(periodUnits, w.units)
+        own(d, "within") &&
+        (!isObj(w) ||
+          Object.keys(w).some((k: Raw) => k !== "amount" && k !== "units") ||
+          !isPosInt(w.amount) ||
+          !oneOf(periodUnits, w.units))
       )
         err(`${at}.within`, "demand_invalid");
       str(`${at}.citation`, d.citation);
@@ -1737,6 +1761,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         "law",
         "days",
         "extra_days",
+        "amended",
         "extension_reasons",
         "portal",
         "faster",
@@ -1747,6 +1772,18 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       str(`${at}.law`, h.law);
       if (!isPosInt(h.days)) err(`${at}.days`, "value_invalid");
       if (!isPosInt(h.extra_days)) err(`${at}.extra_days`, "value_invalid");
+      if (own(h, "amended")) {
+        const m = h.amended;
+        const ma = `${at}.amended`;
+        if (!isObj(m)) err(ma, "value_invalid");
+        else {
+          fields(ma, m, ["from", "days", "extra_days", "count", "status", "basis"]);
+          if (!isDate(m.from)) err(`${ma}.from`, "value_invalid");
+          for (const f of ["days", "extra_days"]) if (!isPosInt(m[f])) err(`${ma}.${f}`, "value_invalid");
+          if (!oneOf(dayCounts, m.count)) err(`${ma}.count`, "count_unknown");
+          statusBasis(ma, m);
+        }
+      }
       if (!Array.isArray(h.extension_reasons) || !h.extension_reasons.length)
         err(`${at}.extension_reasons`, "value_invalid");
       else
