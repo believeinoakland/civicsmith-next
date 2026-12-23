@@ -54,13 +54,12 @@ A stranger, from `ci`'s runner (run 1): with no token, a token for another audie
 - **No signing.** Whoever may push a branch, or holds the account, could keep a false pass. It needs a key in the repository's secrets.
 - **Type checks still run again when a package below changes only its tests,** as `tsc -b` builds in that order. They are short.
 - **A case of `tool/browser-capture` races the page's load:** "no host is asked for a picture that the browser had not asked for" (`test/page.test.ts`, line 466) passed in runs 1 and 3 and failed in run 5 on the same code (no picture in the copy, one expected). It belongs to that package; I left it as it is.
-- **`e2e/journeys`, `slice/registers` and `ui/feed`** keep their old `test` script, so as not to conflict with units in flight; through `pnpm check` and `ci` they are cached all the same. Their units should change it (the totals name them).
 - **The packages that start the machine's programs** (`CHECK_HOST`) are not shared between this machine and `ci`, nor when the runner's image changes.
 - **The speed of single suites** is the next unit's: found/formats 1133 s, slice/inquiry 720, slice/contradiction 594, slice/steps 585, slice/following 567, intake/capture 538, found/calc 512 (run 1).
 
 ## Questions
 
-None for Bob. Item 416 is not yet in `docs/harvest/rulings`; the coordinator records it.
+None for Bob. Item 416 is recorded in `docs/harvest/rulings/416.md`. A question of another unit stands open on the same entry: whether a change to comments alone runs tests again (`q8bgcn5hw`, on `6arkxn`). Until it is answered, it does.
 
 ## Fixes
 
@@ -94,3 +93,13 @@ The main change: Turborepo's own cache folder is off. The relay is the only cach
 Run: this package's type check and tests (both passed), and the canon tool's tests through the new way (51 passed; the second call ran nothing). The changed workflow has not yet run on GitHub.
 
 Questions: none for Bob.
+
+## Landing the fixes
+
+Main had nothing new to merge. `e2e/journeys`, `slice/registers` and `ui/feed` have landed, so their own `test` scripts now go through the cache, as every other package's does. That changed them, so they were run by `pnpm check`: 110 tasks, 71 from the shared cache, 39 ran, 0 failed. No other test was run here. `ui/feed` has no test file yet.
+
+## For harvest map §6
+
+The number is the discussion session's to give.
+
+> **What a kept pass rests on, and who keeps it** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; carries out item 416; `../../engineering/slices/port/ci-once-port.md` holds the reasoning). (1) A relay on each machine is the only cache Turborepo has: it decides what may be found and kept, and lets the tests run when the shared cache is down or slow. (2) `ci` shows a small Worker GitHub's own short-lived token; a worker's machine uses Cloudflare's API through its session. No secret is stored, so passes aren't signed. (3) A pass rests on the package whole, the code of those below it but not their tests, its part of the lockfile, Node's exact version, the platform, and the outside files and programs it declares. (4) A package that reads what it doesn't declare is run each time and never kept: a warning, not a failure. (5) A pass made on a worker's machine counts in `ci`. (6) The first pass under a hash stands for 30 days. (7) A run cut off fails. *Reading:* "tests that have passed" covers type checks and the canon tool's tests too. *Tradeoff:* whoever may push a branch could keep a false pass, and a test that depends on the machine's speed or user can pass here and be hidden in `ci`; in return no key has to be kept, and work done once counts everywhere.
