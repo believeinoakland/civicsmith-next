@@ -1,0 +1,334 @@
+// What a look says of its source where that is easily said wrongly: a source that goes back and changes again, an
+// archive's older copy, an address the version did not come from, a removal with an answer between, and a browser of the
+// team's own that stops.
+import assert from "node:assert/strict";
+import { CAPTURE_LIMITS, heldDocument } from "@civicsmith/intake-capture";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  checkNow,
+  type Look,
+  looksFor,
+  newsAfter,
+  resumeRequest,
+  stopAct,
+  takeVersion,
+  watchDocument,
+} from "../../contract.ts";
+import { looks, watchOf } from "./looking.cases.ts";
+import { plant } from "./requesting.cases.ts";
+import {
+  type CallerName,
+  DAY,
+  HOUR,
+  HUSH,
+  MINUTE,
+  SHELL,
+  SITE,
+  START,
+  TIPS,
+  WEEK,
+  type World,
+  world,
+} from "./support.ts";
+
+const MINUTES = `${SITE}/minutes.txt`;
+const MIRROR = "https://mirror.example.net/minutes.txt";
+const text = (fee: number) => `The council met on 4 May.\n\nThe fee is ${fee} dollars.\n`;
+const serve = (w: World, body: string, address = MINUTES) => void w.pages.set(address, { type: "text/plain", body });
+const source = async (w: World, document: unknown, who: CallerName = "ann") =>
+  (await w.done(who, heldDocument, { document: String(document) })).source;
+const status = async (w: World, document: unknown) => (await source(w, document))?.status ?? null;
+/** Has a member look, and answers the last look once what it brought was checked and read. */
+const look = async (w: World, act: string, who: CallerName = "ann"): Promise<Look> => {
+  await w.pass(MINUTE);
+  await w.done(who, checkNow, { act });
+  await w.settle();
+  return (await looks(w, who, act))[0] ?? assert.fail("no look was written");
+};
+const moved = async (w: World) => (await w.items("ann")).filter(({ kind }) => String(kind.name) === "source_moved");
+const news = (w: World) => newsAfter(w.operating, null, 100).news.map((one) => one.news);
+
+export const Cases = casesObject({
+  // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+  // canon:vxyv0j — Detecting change is mechanical, what a change means is not, and a change raises a flag for a member
+  "a source that goes back and changes again is flagged again, as another item, and its document reads as changed":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.fetched("ann", MINUTES, text(40));
+      const { watch } = await watchOf(w, "ann", document, TIPS);
+      await w.settle();
+      serve(w, text(55));
+      const first = await look(w, watch);
+      assert.deepEqual([first.found.found, first.flagged], ["changed", true]);
+      const [before, ...none] = await moved(w);
+      assert.deepEqual(none, []);
+      serve(w, text(40));
+      assert.deepEqual([(await look(w, watch)).found.found, await status(w, document)], ["unchanged", "unchanged"]);
+      serve(w, text(55));
+      const again = await look(w, watch);
+      assert.deepEqual([again.found.found, again.flagged, again.document], ["changed", true, first.document]);
+      assert.equal(await status(w, document), "modified");
+      const [after, ...more] = await moved(w);
+      assert.deepEqual(more, [], "once for each version");
+      assert.notDeepEqual(after?.raised, before?.raised);
+      assert.deepEqual(news(w), ["changed"], "a version served again is no news");
+      assert.equal((await look(w, watch)).flagged, false);
+
+      // Between two versions neither of which was taken, neither is told twice.
+      serve(w, text(70));
+      assert.equal((await look(w, watch)).flagged, true);
+      serve(w, text(55));
+      assert.deepEqual([(await look(w, watch)).flagged, await status(w, document)], [false, "modified"]);
+    },
+  // canon:qahm3n — Be told a source was modified or removed
+  "a source that goes back to an earlier version raises another item than the one it raised by it before": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", MINUTES, text(40));
+    const { watch } = await watchOf(w, "ann", document, TIPS);
+    await w.settle();
+    const raised: string[] = [];
+    for (const fee of [55, 70, 55]) {
+      serve(w, text(fee));
+      const { document: met, flagged } = await look(w, watch);
+      assert.equal(flagged, true);
+      const [item, ...more] = await moved(w);
+      assert.deepEqual(more, []);
+      raised.push(JSON.stringify(item?.raised));
+      await w.done("ann", takeVersion, { act: watch, document: String(met) });
+    }
+    assert.equal(new Set(raised).size, 3);
+    assert.deepEqual(await moved(w), []);
+  },
+  // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
+  // canon:vv9nz7 — When uncertain, monitoring is noisy
+  "an archive's copy made before the source last served the version held is no change of it, and one made since is":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.fetched("ann", MINUTES, text(40));
+      const { watch } = await watchOf(w, "ann", document);
+      w.pages.set(MINUTES, { status: 403 });
+      w.archive(MINUTES, text(10));
+      for (let n = 0; n < 3; n += 1) await look(w, watch);
+      await w.pass(HOUR);
+      const [older] = await looks(w, "ann", watch);
+      assert.deepEqual([older?.route, older?.found.found, older?.flagged], ["archive", "changed", false]);
+      assert.equal(await status(w, document), null);
+      assert.deepEqual([news(w), await moved(w)], [[], []]);
+
+      w.archive(MINUTES, text(55), START + 2 * MINUTE);
+      const newer = await look(w, watch);
+      assert.deepEqual([newer.route, newer.found.found, newer.flagged], ["archive", "changed", true]);
+      assert.equal(await status(w, document), "modified");
+      assert.deepEqual(news(w), ["changed"]);
+
+      // The source itself then serves what the archive's older copy held, which is told as any change.
+      await w.pass(3 * DAY);
+      serve(w, text(10));
+      const served = await look(w, watch);
+      assert.deepEqual([served.route, served.flagged, served.document], ["publisher", true, older?.document]);
+    },
+  // canon:m3nb22 — A count is a disclosure
+  // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+  // canon:4wqggq — A captured page that is only an application shell is "looked, indeterminate", never present
+  "what an address the version did not come from answers is written nowhere on it": async (state, env) => {
+    const w = await world(state, env);
+    w.pages.set(MINUTES, { type: "text/html", body: SHELL });
+    serve(w, text(40), MIRROR);
+    const { request } = await plant(w, "sam", { addresses: [MINUTES, MIRROR] }, HUSH);
+    for (let n = 0; n < 4; n += 1) {
+      await w.pass(DAY);
+      const all = await looks(w, "sam", request);
+      const document = all.find((one) => one.document !== null)?.document;
+      if (document !== undefined) assert.equal(await source(w, document), null, `after ${n + 1} days`);
+    }
+    const all = await looks(w, "sam", request);
+    const shells = all.filter(({ found }) => found.found === "indeterminate");
+    assert.ok(shells.length >= 2 && shells.every(({ address }) => address === MINUTES), JSON.stringify(all));
+    assert.ok(shells.every(({ found }) => found.found === "indeterminate" && found.why === "not_rendered"));
+    assert.ok(all.some(({ address, found }) => address === MIRROR && found.found === "unchanged"));
+  },
+  // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
+  "a removal stays written though a mirror still serves the document": async (state, env) => {
+    const w = await world(state, env);
+    serve(w, text(40));
+    serve(w, text(40), MIRROR);
+    const { request } = await plant(w, "ann", { addresses: [MINUTES, MIRROR] });
+    await w.settle();
+    const document = (await looks(w, "ann", request))[0]?.document;
+    w.pages.set(MINUTES, { status: 404 });
+    await w.pass(3 * DAY);
+    assert.equal((await looks(w, "ann", request))[0]?.address, MIRROR);
+    assert.equal(await status(w, document), "removed");
+  },
+  // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
+  "an answer that was not taken in ends the wait of a removal as one that was does": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", MINUTES, text(40));
+    const { watch } = await watchOf(w, "ann", document);
+    const over = { type: "text/plain", body: "x", states: CAPTURE_LIMITS.archive + 1 } as const;
+    for (const [answer, found] of [
+      [over, "not_taken"],
+      [{ type: "text/html", body: SHELL } as const, "indeterminate"],
+    ] as const) {
+      w.pages.set(MINUTES, { status: 404 });
+      const first = await look(w, watch);
+      assert.ok(first.found.found === "removed" && !first.found.confirmed, JSON.stringify(first));
+      w.pages.set(MINUTES, answer);
+      await w.pass(HOUR);
+      await w.done("ann", checkNow, { act: watch });
+      await w.pass(3 * HOUR);
+      assert.equal((await looks(w, "ann", watch))[0]?.found.found, found);
+      w.pages.set(MINUTES, { status: 404 });
+      await w.pass(2 * DAY);
+      const then = await look(w, watch);
+      assert.ok(then.found.found === "removed" && !then.found.confirmed, JSON.stringify(then));
+      assert.deepEqual([then.flagged, then.found.first], [false, then.at]);
+      serve(w, text(40));
+      await look(w, watch);
+    }
+  },
+  // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
+  "a watch set going against another version waits a day anew for its removal, and flags that one too": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", MINUTES, text(40));
+    const { watch } = await watchOf(w, "ann", document);
+    const gone = async () => {
+      w.pages.set(MINUTES, { status: 404 });
+      return await look(w, watch);
+    };
+    const onto = async (fee: number) => {
+      await w.done("ann", stopAct, { act: watch, reason: null });
+      await w.pass(3 * WEEK);
+      const other = await w.fetched("ann", MINUTES, text(fee));
+      w.pages.set(MINUTES, { status: 404 });
+      assert.equal((await watchOf(w, "ann", other)).watch, watch);
+      return other;
+    };
+    await gone();
+    const second = await onto(55);
+    const anew = await look(w, watch);
+    assert.ok(anew.found.found === "removed" && !anew.found.confirmed && !anew.flagged, JSON.stringify(anew));
+    assert.equal(await status(w, second), null);
+    await w.pass(DAY);
+    assert.equal((await look(w, watch)).found.found, "removed");
+    assert.equal(await status(w, second), "removed");
+    const third = await onto(70);
+    await look(w, watch);
+    await w.pass(DAY + HOUR);
+    await look(w, watch);
+    const flagged = (await looks(w, "ann", watch)).filter((one) => one.flagged).map(({ against }) => against);
+    assert.deepEqual([flagged, await status(w, third)], [[third, second], "removed"]);
+  },
+  "a request set going again over the same document goes on with the removal it was waiting for": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    serve(w, text(40));
+    const { request } = await plant(w, "ann", { addresses: [MINUTES] });
+    await w.settle();
+    w.pages.set(MINUTES, { status: 404 });
+    const first = await look(w, request);
+    await w.done("ann", stopAct, { act: request, reason: null });
+    await w.pass(2 * DAY);
+    await w.done("ann", resumeRequest, { request });
+    const then = await look(w, request);
+    assert.ok(then.found.found === "removed" && then.found.confirmed && then.found.first === first.at);
+  },
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  "a browser of the team's that stops at an address each time says nothing of its source": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", MINUTES, text(40));
+    const { watch } = await watchOf(w, "ann", document);
+    await w.settle();
+    w.pages.set(MINUTES, { status: 403 });
+    await look(w, watch);
+    w.pages.set(MINUTES, "browser stops");
+    await w.done("ann", checkNow, { act: watch });
+    await w.pass(3 * DAY);
+    const [stopped] = await looks(w, "ann", watch);
+    assert.deepEqual(stopped?.found, { found: "indeterminate", why: "browser_stopped" });
+    assert.equal(stopped?.flagged, false);
+    assert.equal(await status(w, document), "unchanged", "as the first look had it");
+    w.pages.set(MINUTES, { status: 403 });
+    await look(w, watch);
+    const isArchiveAsked = () =>
+      w.asked.some((one) => one.includes("web.archive.org") && decodeURIComponent(one).includes(MINUTES.slice(8)));
+    assert.ok(!isArchiveAsked(), "two failures so far");
+    await w.pass(HOUR);
+    await look(w, watch);
+    await w.settle();
+    assert.ok(isArchiveAsked(), "and now three");
+  },
+  // canon:k02as2 — A shell's match never reads "unchanged"
+  "a page that only a browser shows marks the document unwatchable where it is its own source": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", MINUTES, text(40));
+    const { watch } = await watchOf(w, "ann", document);
+    w.pages.set(MINUTES, { type: "text/html", body: SHELL });
+    await w.pass(2 * DAY);
+    assert.deepEqual((await looks(w, "ann", watch))[0]?.found, { found: "indeterminate", why: "not_rendered" });
+    assert.equal(await status(w, document), "unwatchable");
+  },
+  // canon:jdn93k — A refusal by a source is recorded as a refusal
+  // canon:2x3pt2 — When only machinery moved the answer is "unchanged", when only furniture moved "restyled", and both are confirmations
+  "each other word of what a look found": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", MINUTES, text(40));
+    const { watch } = await watchOf(w, "ann", document);
+    w.pages.set(MINUTES, { to: "https://team.example.org/minutes.txt" });
+    assert.deepEqual((await look(w, watch)).found, { found: "not_followed", why: "own_host" });
+    // Each redirect counts towards the host's allowance.
+    await w.pass(HOUR);
+    w.pages.set(MINUTES, { to: `${SITE}/other.txt` });
+    w.pages.set(`${SITE}/other.txt`, { to: MINUTES });
+    assert.deepEqual((await look(w, watch)).found, { found: "not_followed", why: "too_many" });
+
+    const page = (nonce: string) =>
+      `<html><head><meta name="generator" content="WordPress 6.5" /><title>Notice</title></head><body><nav>Home</nav><article><h1>Notice</h1><p>The council will meet on 4 May at six in the evening, in the great hall.</p></article><script nonce="${nonce}"></script></body></html>`;
+    const address = `${SITE}/2026/05/notice/`;
+    const notice = await w.fetched("ann", address, page("a81"), "text/html");
+    const { watch: other } = await watchOf(w, "ann", notice);
+    w.pages.set(address, { type: "text/html", body: page("b92") });
+    const same = await look(w, other);
+    assert.ok(same.document !== notice);
+    assert.deepEqual([same.found, same.flagged], [{ found: "unchanged", by: "only_machinery" }, false]);
+  },
+  "a version removed while its look waited leaves the look unable to tell": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", MINUTES, text(40));
+    const { watch } = await watchOf(w, "ann", document);
+    await w.settle();
+    w.here.scanning = false;
+    serve(w, text(55));
+    await w.done("ann", checkNow, { act: watch });
+    const [waits] = (await w.done("ann", looksFor, { act: watch, after: null, limit: 1 })).items;
+    assert.equal(waits?.found.found, "waiting");
+    await w.expunge(String(waits?.document));
+    const [gone] = await looks(w, "ann", watch);
+    assert.deepEqual([gone?.found, gone?.document], [{ found: "indeterminate", why: "version_removed" }, null]);
+  },
+  // canon:fyjjkw — The governor records capacity signals only, and its refusal is never counted as the source failing
+  "a look over the team's own allowance for a host says so": async (state, env) => {
+    const w = await world(state, env, { appetite: 1 });
+    const document = await w.fetched("ann", MINUTES, text(40));
+    const { watch } = await w
+      .done("ann", watchDocument, {
+        ...{ document, project: null, page: "as_served", archiveSave: "declined", until: null },
+      })
+      .then((made) => made.watch);
+    const found: Look["found"][] = [];
+    for (let n = 0; n < 4; n += 1)
+      found.push(...(await w.done("ann", checkNow, { act: watch })).looks.map((one) => one.found));
+    assert.ok(
+      found.some((one) => one.found === "held_back" && one.why === "allowance_spent"),
+      JSON.stringify(found),
+    );
+  },
+});
