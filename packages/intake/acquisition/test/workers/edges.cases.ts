@@ -11,12 +11,14 @@ import {
   contentOf,
   interpretedParts,
   interpretPart,
+  kindsTold,
   pagesOf,
   passageParts,
   passageText,
   readAgain,
   readText,
   registerReadingListener,
+  registerRegisterFiles,
   registerTextIndex,
   registerWorkOrder,
   rereadCost,
@@ -291,6 +293,21 @@ export const Cases = casesObject({
     assert.deepEqual(codes, ["text_index_registered", "reading_listener_registered", "work_order_registered"]);
     const twice = startAcquisition(w.start);
     assert.equal(!twice.ok && twice.code, "registration_refused");
+  },
+  // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
+  "a kept file of a public register is never read into the text of the record, and says so": async (state, env) => {
+    const w = await world(state, env);
+    const kept = new Set<string>();
+    value(registerRegisterFiles(w.acquiring, (document) => kept.has(document)));
+    const again = registerRegisterFiles(w.acquiring, () => false);
+    assert.equal(!again.ok && again.code, "register_files_registered");
+    const document = await w.bring("ann", "name,amount\nRoe,5\n");
+    kept.add(document);
+    await w.settle();
+    assert.deepEqual(await w.stands(document), { text: "register_rows" });
+    assert.deepEqual(kindsTold(w.acquiring, await w.as("ann"), [document]), ["register_rows"]);
+    const other = await w.read("name,amount\nRoe,6\n");
+    assert.equal((await w.stands(other)).text, "read");
   },
   "with an index and no listener, what waits says which is missing": async (state, env) => {
     const w = await world(state, env, { unfollowed: true });

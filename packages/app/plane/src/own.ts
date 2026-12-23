@@ -56,6 +56,7 @@ import {
   type Publication,
   publicationRebuild,
 } from "@civicsmith/slice-publication";
+import { REGISTERS_PACKAGE, REGISTERS_READINGS, type Registers, registersRebuild } from "@civicsmith/slice-registers";
 import { RESTORE_PACKAGE, RESTORE_READINGS } from "@civicsmith/slice-restore";
 import { STANDING_PACKAGE } from "@civicsmith/slice-standing";
 import { STEPS_PACKAGE, STEPS_READINGS } from "@civicsmith/slice-steps";
@@ -118,6 +119,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   STEPS_PACKAGE,
   OPERATIONS_PACKAGE,
   FOLLOWING_PACKAGE,
+  REGISTERS_PACKAGE,
   FIND_PACKAGE,
   STANDING_PACKAGE,
   IMPORT_PACKAGE,
@@ -164,6 +166,7 @@ export const READINGS: readonly OwnerReadings[] = [
   STEPS_READINGS,
   OPERATIONS_READINGS,
   FOLLOWING_READINGS,
+  REGISTERS_READINGS,
   IMPORT_READINGS,
   DOCKET_READINGS,
   CASE_DRAFTS_READINGS,
@@ -182,6 +185,7 @@ export const RESTING: readonly Declared[] = [
   PUBLICATION_PACKAGE,
   OPERATIONS_PACKAGE,
   FOLLOWING_PACKAGE,
+  REGISTERS_PACKAGE,
   INQUIRY_PACKAGE,
   STEPS_PACKAGE,
   CONTRADICTION_PACKAGE,
@@ -224,6 +228,7 @@ export const rebuildsOf = (made: {
   readonly guides: Guides;
   readonly operating: Operating;
   readonly following: Following;
+  readonly registers: Registers;
   readonly finding: Finding;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject),
@@ -238,6 +243,7 @@ export const rebuildsOf = (made: {
   guidesRebuild(made.guides),
   operationsRebuild(made.operating),
   followingRebuild(made.following),
+  registersRebuild(made.registers),
   findRebuild(made.finding),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,

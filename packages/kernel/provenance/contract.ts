@@ -162,11 +162,14 @@ export type DirectedByRun = "run";
 /** The bringing in of another team's published case that a member asked for, or the watch a member set on its docket. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 export type DirectedByImport = "import";
+/** The bringing in of a public register that a member asked for. */
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+export type DirectedByRegister = "register";
 
 /** What kind of act directed a fetch. Each is held by the package that keeps such acts, not by provenance. */
 // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
 export type DirectingActKind =
-  DirectedByRequest | DirectedBySweep | DirectedByFollow | DirectedByRun | DirectedByImport;
+  DirectedByRequest | DirectedBySweep | DirectedByFollow | DirectedByRun | DirectedByImport | DirectedByRegister;
 
 /** The act that directed a fetch: its kind and its id. */
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
@@ -431,9 +434,39 @@ export type ImportedEdition = {
   readonly edition: Sha256Hex;
 };
 
+/** The capture is the part of a public register's file that was kept as the file arrived: the rows wanted, without the
+ *  columns and cells that are never kept. The file itself is known by its digest and is not held by this act: `file`,
+ *  taken over every byte as it passed; what it is the digest of; the file within an archive, `null` for none; when it
+ *  was served or given; and the headings dropped. Where it was read at its source, `locator` is that address, `fetch`
+ *  how it was had and `servedBy` the host that served it; where it was read from a document of the record, `fetch` and
+ *  `servedBy` are `null`, and `fromDocument` is that document, whose own receipt says where it came from: that is never
+ *  told in this one's hops, which name its digest alone. The receipt never says by what filter the rows were chosen. */
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+// canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+export type PartOfRegister = {
+  readonly route: "register_part";
+  readonly locator: AddressLocator;
+  readonly fetch: Fetch | null;
+  readonly servedBy: string | null;
+  readonly fromDocument: Id<string> | null;
+  readonly file: Sha256Hex;
+  readonly fileOf: "file" | "file_in_archive" | "answer";
+  readonly inside: string | null;
+  readonly fileAt: Instant;
+  readonly dropped: readonly string[];
+};
+
 /** What the capturing component observed of one arrival: the route and its facts. The hops are built from it. */
 export type Observation =
-  FetchedDirect | FetchedViaArchive | Received | Unpacked | ServedWithPage | Redacted | InPerson | ImportedEdition;
+  | FetchedDirect
+  | FetchedViaArchive
+  | Received
+  | Unpacked
+  | ServedWithPage
+  | Redacted
+  | InPerson
+  | ImportedEdition
+  | PartOfRegister;
 
 /** A recording of an event, which is primary evidence. */
 export type RecordingEvidence = "recording";

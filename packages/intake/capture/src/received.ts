@@ -1,16 +1,28 @@
 // What reaches the record by another package's hand: a file that waits in the inbox and is pulled from it, a file of a
 // case another team published, and a source cited that cannot be captured.
 import { armAttestations, type MemberGone, readPublicAddress } from "@civicsmith/intake-fetch";
-import { type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type JsonValue, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { ImportedEdition } from "@civicsmith/kernel-provenance";
-import { type Actor, joinTransaction, putFile, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { ImportedEdition, PartOfRegister } from "@civicsmith/kernel-provenance";
+import {
+  type Actor,
+  askHold,
+  type GroundIncomplete,
+  type HoldInPlace,
+  type HoldUnknown,
+  joinTransaction,
+  putFile,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
 import type {
   AlreadyHeld,
   Captured,
   Capturing,
+  DocumentUnknown,
   FileNotWaiting,
   FilesUnavailable,
+  GivingWay,
   GradeNote,
   HeldOpenly,
   InformationId,
@@ -26,18 +38,20 @@ import type {
 } from "../contract.ts";
 import { keyOf } from "./address.ts";
 import { createDocument } from "./bundle.ts";
+import { expungeIn } from "./expunge.ts";
 import { arrive, askFor, type Filing, fileArrival, weigh } from "./filing.ts";
-import { noteOf } from "./grade.ts";
+import { noteOf, strongest } from "./grade.ts";
+import { weighingOf } from "./held.ts";
 import { loosen, spare, unname } from "./keep.ts";
 import { nextNumber } from "./numbers.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { filedOutcome } from "./outcomes.ts";
-import { ownSession, seesPurpose } from "./sight.ts";
-import { CaptureState, runIn } from "./state.ts";
+import { documentRow, ownSession, seesPurpose } from "./sight.ts";
+import { CaptureState, idOf, runIn } from "./state.ts";
 import { DOCUMENT, WAITING_FILE } from "./tables.ts";
 import { judgeTaken, overCode, piecesOf, type Taken, takeIn } from "./take.ts";
 import { isReceivedLetter, limitsRefused } from "./uploads.ts";
-import { json, said, saidOrNull, written } from "./values.ts";
+import { json, said, saidOrNull, textOrNull, written } from "./values.ts";
 
 /** What is kept of a file as it waits: what it is, or that it is over the largest of its kind. */
 type Waited = { readonly took: Taken } | { readonly over: OverLimit };
@@ -190,26 +204,12 @@ export async function admitImported(
     if (!ownSession(state, ctx)) return refuse("not_a_session");
     if (!state.given.contribute(ctx)) return refuse("capability_missing");
   }
-  let came = 0;
-  const pieces = piecesOf(file);
-  const holder = `import:${state.drawn()}`;
-  const next = async () => {
-    const piece = await pieces.next();
-    if (piece instanceof Uint8Array) came += piece.length;
-    return piece;
-  };
-  const how = { holder, mediaType, stated: null, until: null, from: null, address: observed.locator.address };
-  // A file stopped before its end is told so, whatever stopped it.
-  const took = await takeIn(state, next, how).finally(pieces.stop);
-  const drop = () => state.write(null, (tx) => unname(tx, holder));
-  if (took === "files_unavailable" || "over" in took) {
-    drop();
-    return took === "files_unavailable" ? refuse(took) : refuse(overCode(took), { bytes: came });
-  }
-  if ("partly" in took) throw new TypeError("capture: an imported file broke off without saying so");
   const { address } = observed.locator;
+  const holder = `import:${state.drawn()}`;
+  const took = await takenIn(state, holder, file, mediaType, address);
+  if (!took.ok) return took;
   const filing: Filing = {
-    taken: took.took,
+    taken: took.value,
     name: name === null ? null : { text: name, fromAddress: false },
     mediaType,
     note: null,
@@ -236,19 +236,206 @@ export async function admitImported(
     rendered: null,
     redacted: null,
   };
+  return await landed(state, ctx, holder, filing);
+}
+
+/** Takes in a file another package gives as its bytes arrive, kept for the holder until it is filed. One stopped before
+ *  its end is told so, whatever stopped it. */
+async function takenIn(
+  state: CaptureState,
+  holder: string,
+  file: AsyncIterable<Uint8Array>,
+  mediaType: string | null,
+  address: string | null,
+): Promise<Outcome<Taken, OverLimit | FilesUnavailable, { readonly bytes?: number }>> {
+  let came = 0;
+  const pieces = piecesOf(file);
+  const next = async () => {
+    const piece = await pieces.next();
+    if (piece instanceof Uint8Array) came += piece.length;
+    return piece;
+  };
+  const how = { holder, mediaType, stated: null, until: null, from: null, address };
+  const took = await takeIn(state, next, how).finally(pieces.stop);
+  if (took === "files_unavailable" || "over" in took) {
+    state.write(null, (tx) => unname(tx, holder));
+    return took === "files_unavailable" ? refuse(took) : refuse(overCode(took), { bytes: came });
+  }
+  if ("partly" in took) throw new TypeError("capture: a file given by a package broke off without saying so");
+  return accept(took.took);
+}
+
+/** Files what was taken in for a holder, and arms what follows it. */
+async function landed(
+  state: CaptureState,
+  ctx: CallContext,
+  holder: string,
+  filing: Filing,
+): Promise<Outcome<Captured | AlreadyHeld, "observation_malformed">> {
   const filed = state.commit(ctx.caller, (tx) => {
     const done = fileArrival(state, tx, ctx, filing);
     if (done.ok) unname(tx, holder);
     return done;
   });
   if (!filed.ok) {
-    drop();
+    state.write(null, (tx) => unname(tx, holder));
     if (filed.code === "observation_malformed") return refuse(filed.code);
-    throw new TypeError(`capture: an imported file was refused (${filed.code})`);
+    throw new TypeError(`capture: a file given by a package was refused (${filed.code})`);
   }
   await armAttestations(state.given.fetching);
   await state.arm();
   return accept(filedOutcome(state, ctx, filed.value.document, filed.value.held));
+}
+
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+// canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
+export async function admitRegisterPart(
+  capturing: Capturing,
+  ctx: CallContext,
+  observed: PartOfRegister,
+  file: AsyncIterable<Uint8Array>,
+  name: string,
+  member: Actor,
+): Promise<
+  Outcome<
+    Captured | AlreadyHeld,
+    MemberGone | DocumentUnknown | "observation_malformed" | OverLimit | FilesUnavailable,
+    { readonly bytes?: number }
+  >
+> {
+  const state = CaptureState.of(capturing);
+  if (ctx.class !== "scheduler" && !(ownSession(state, ctx) && ctx.caller === member))
+    throw new TypeError("capture: a register's part is filed in its member's own call or the scheduler's");
+  if (state.given.activeMember(member) !== true) return refuse("member_gone");
+  const { fetch, fromDocument } = observed;
+  const holder = `register:${state.drawn()}`;
+  const took = await takenIn(state, holder, file, "text/csv; charset=utf-8", null);
+  if (!took.ok) return took;
+  const from = fromDocument === null ? null : documentRow(state, fromDocument);
+  if (fromDocument !== null && from === null) {
+    state.write(null, (tx) => unname(tx, holder));
+    return refuse("document_unknown");
+  }
+  const source = fromDocument === null ? null : strongest(state, fromDocument);
+  return await landed(state, ctx, holder, {
+    taken: took.value,
+    name: { text: name, fromAddress: false },
+    mediaType: "text/csv; charset=utf-8",
+    note: null,
+    // It is one of many parts of what the address serves, so it is no version of that address's document.
+    address: null,
+    served: { by: "no_address", at: null },
+    observed: () => observed,
+    route: "register_part",
+    came: "register_part",
+    parent: null,
+    signedIn: fetch === null ? null : fetch.signedInAs !== null,
+    place: null,
+    unprotected: source?.unprotected ?? false,
+    member,
+    evidence: "document",
+    letter: { letter: source?.letter ?? "B", by: null, rests: "register_part" },
+    weighing: null,
+    purpose: { question: null, project: null },
+    asker: member,
+    limitedTo: null,
+    archiveSave: "declined",
+    fetched: fetch !== null,
+    transport: null,
+    validators: null,
+    rendered: null,
+    redacted: null,
+  });
+}
+
+/** Files a redacted copy of a document in its place, and expunges the document, in one commit. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+export async function giveWayToCopy(
+  capturing: Capturing,
+  ctx: CallContext,
+  given: GivingWay,
+  file: AsyncIterable<Uint8Array>,
+  also: (tx: Transaction, copy: InformationId) => void,
+): Promise<
+  Outcome<
+    { readonly copy: InformationId; readonly underHold: boolean },
+    DocumentUnknown | GroundIncomplete | HoldInPlace | HoldUnknown | FilesUnavailable
+  >
+> {
+  const state = CaptureState.of(capturing);
+  if (!ownSession(state, ctx)) throw new TypeError("capture: a document gives way to its copy in a member's own call");
+  const { document, ground, reason, removed } = given;
+  const row = documentRow(state, document);
+  if (row === null) return refuse("document_unknown");
+  const holder = `register:${state.drawn()}`;
+  const mediaType = textOrNull(row.media_type);
+  const took = await takenIn(state, holder, file, mediaType, null);
+  if (!took.ok) {
+    if (took.code === "files_unavailable") return refuse(took.code);
+    throw new TypeError(`capture: a redacted copy was not taken (${took.code})`);
+  }
+  let stood = false;
+  const over = { form: "bundle", bundle: document as Id<string> } as const;
+  const done = await askHold(state.given.store, over, (hold) => {
+    stood = hold.stands !== false;
+    return state.commit(ctx.caller, (tx) => {
+      const source = documentRow(state, document);
+      if (source === null) return refuse("document_unknown");
+      const { letter, unprotected } = strongest(state, document);
+      const weighing = weighingOf(state, document);
+      const filed = must(
+        fileArrival(state, tx, ctx, {
+          taken: took.value,
+          name: row.name === null ? null : { text: String(row.name), fromAddress: false },
+          mediaType,
+          note: null,
+          address: null,
+          served: { by: "no_address", at: null },
+          observed: () => ({
+            route: "redacted",
+            original: String(source.capture) as Sha256Hex,
+            originalDocument: idOf(document),
+            made: "here",
+            madeBy: ctx.caller,
+            madeAt: state.instant(),
+            removed: [removed],
+          }),
+          route: "redacted",
+          came: "redacted",
+          parent: { document: idOf<"INFO">(document), made: "redacted", at: null, limits: true },
+          signedIn: null,
+          place: null,
+          unprotected,
+          member: String(source.brought_by) as Actor,
+          evidence: String(source.evidence) as Filing["evidence"],
+          letter: { letter, by: null, rests: "original" },
+          weighing: weighing.by === null ? null : weighing,
+          purpose: { question: null, project: null },
+          asker: ctx.caller,
+          limitedTo: null,
+          archiveSave: "declined",
+          fetched: false,
+          transport: null,
+          validators: null,
+          rendered: null,
+          redacted: { withheld: [removed], made: "here", leftOut: [] } as unknown as JsonValue,
+        }),
+        "the filing of a redacted copy",
+      );
+      unname(tx, holder);
+      also(tx, filed.document);
+      const gone = expungeIn(state, tx, ctx, { document, ground, reason, hold });
+      return gone.ok ? accept({ copy: filed.document }) : gone;
+    });
+  });
+  if (!done.ok) {
+    state.write(null, (tx) => unname(tx, holder));
+    return done;
+  }
+  await armAttestations(state.given.fetching);
+  await state.arm();
+  return accept({ copy: done.value.copy, underHold: stood });
 }
 
 /** Records a source that cannot be captured as a document that holds no bytes. */

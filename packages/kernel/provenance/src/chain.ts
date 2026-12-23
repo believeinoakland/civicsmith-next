@@ -377,6 +377,29 @@ export function buildChain(
         depth: 0,
         cutFrom: [],
       };
+    // This program asserts what it kept of the file, and the host the whole file, by its digest; a file that a document
+    // holds has its origin in that document's receipt alone.
+    // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+    // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+    case "register_part": {
+      const { file, fileOf, inside, fileAt, dropped, locator, servedBy } = observed;
+      const facts = { file, of: fileOf, inside, dropped };
+      const kept = hop(system, capture, locator, at, evidence("register_part", facts), "bound");
+      const served =
+        servedBy === null
+          ? []
+          : [hop(servedBy, file, locator, fileAt, evidence("served_whole", { of: fileOf }), "bound")];
+      return {
+        fetched: observed.fetch !== null,
+        fetch: observed.fetch === null ? null : fetchHeld(observed.fetch),
+        source: null,
+        hops: [kept, ...served],
+        authority: undetermined([], system, at),
+        address: locator.address,
+        depth: 0,
+        cutFrom: [],
+      };
+    }
   }
 }
 
@@ -417,7 +440,8 @@ const couldBeMember = (ctx: CallContext, name: Actor): boolean =>
   named(name) && !parsePackageName(name).ok && (name !== ctx.caller || ctx.class === "interface");
 
 // A fetch is some member's always. With no act behind it, it is that member's own call. Signed in anywhere, it is that
-// too, or a run's, which the system records in a call of its own; a sweep, something followed or an import never signs in.
+// too, or a run's, which the system records in a call of its own; a sweep, something followed, an import or a
+// register's bringing in never signs in.
 // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
@@ -488,6 +512,15 @@ export function observationSound(observed: Observation, ctx: CallContext): boole
         named(observed.publisher) &&
         typeof observed.publisherShown === "boolean" &&
         (observed.fetch !== null || inSession || ctx.class === "scheduler")
+      );
+    case "register_part":
+      return (
+        parseInstant(observed.fileAt).ok &&
+        (observed.fetch === null) === (observed.servedBy === null) &&
+        (observed.servedBy === null || soundAddress(observed.servedBy)) &&
+        (observed.fetch !== null) === (observed.fromDocument === null) &&
+        (observed.inside === null || named(observed.inside)) &&
+        (inSession || ctx.class === "scheduler")
       );
     case "unpacked":
       return named(observed.innerPath);

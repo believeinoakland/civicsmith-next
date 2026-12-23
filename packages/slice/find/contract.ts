@@ -636,7 +636,8 @@ export type ObservationTold = Omit<ObservationShown, "words">;
 /** Why a document's text is not searched although its bytes are held and in use: it holds no text; its reading was
  *  refused whole, by `found/reading`'s word for why, but that what it calls `refused` is told apart, a document over a
  *  limit (`over_limit`) from one that is damaged or not what it says (`damaged`); or its text is read and the index of
- *  it is being made again. */
+ *  it is being made again. `register_rows`: its rows are a public register's, which a search of the record never takes
+ *  in and the registers' own does. */
 // canon:emxbh9 — Every passage answer carries its level, the documents in scope and a tally of their captures by state
 // canon:ve4433 — A container with no indexed unit says so on the capture
 // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
@@ -650,6 +651,8 @@ export type NoTextSearched =
   | "damaged"
   | "reader-ended"
   | "reader-failed"
+  // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
+  | "register_rows"
   | "index_being_made";
 
 /** Why a document's text is searched in part alone, the first that is true of it. `over_limit`: some of it is over a

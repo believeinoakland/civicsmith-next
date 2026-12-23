@@ -270,5 +270,7 @@ export const registerTranscriber: typeof C.registerTranscriber = (acquiring, tra
   fill(acquiring, "transcriber", transcriber, "transcriber_registered");
 export const registerPurposeWords: typeof C.registerPurposeWords = (acquiring, reader) =>
   fill(acquiring, "purposeWords", reader, "purpose_words_registered");
+export const registerRegisterFiles: typeof C.registerRegisterFiles = (acquiring, holds) =>
+  fill(acquiring, "registers", holds, "register_files_registered");
 export const registerWorkOrder: typeof C.registerWorkOrder = (acquiring, order) =>
   fill(acquiring, "order", order, "work_order_registered");
