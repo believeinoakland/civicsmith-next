@@ -9,7 +9,7 @@ export const LOOK_WORDS_MAX = 2000;
 export const LOOK_PART_MAX = 300_000;
 
 /** How deep a value from outside may nest before it is refused as malformed. */
-const DEPTH_MAX = 32;
+export const LOOK_DEPTH_MAX = 32;
 
 export type Loose = { readonly [key: string]: unknown };
 export const isObject = (value: unknown): value is Loose =>
@@ -40,7 +40,7 @@ const isEngine = (value: unknown): value is ForeignCode => isCode(value) && /^[a
 
 /** A value from outside as plain JSON, or `undefined` where it holds anything JSON cannot or nests too deep. */
 export function asJson(value: unknown, depth = 0): JsonValue | undefined {
-  if (depth > DEPTH_MAX) return undefined;
+  if (depth > LOOK_DEPTH_MAX) return undefined;
   if (value === null || typeof value === "string" || typeof value === "boolean") return value;
   if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
   if (Array.isArray(value)) {

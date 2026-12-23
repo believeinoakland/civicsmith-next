@@ -98,7 +98,7 @@ The checker's specification says the same of a figure's `asRead` and of an expon
 
 ## What preparation and signing still wait for
 
-- **`slice/case-preparation`** has a contract and no code. Of what it imports, six have none either: `slice/contradiction`, `docket`, `import`, `projects`, `registers` and `understanding`, and understanding waits for `slice/steps` as well. `slice/case-drafts` is now built, and waits for this package to fill its slot (`registerDraftComposer`). In no contract yet: fetching again, before signing, the parts of a page that an earlier copy stood in for (OWED.md, "Slices").
+- **`slice/case-preparation`** has a contract and no code. Of what it imports, six have none either: `slice/contradiction`, `docket`, `import`, `projects`, `registers` and `understanding`. `slice/case-drafts` is now built, and waits for this package to fill its slot (`registerDraftComposer`). In no contract yet: fetching again, before signing, the parts of a page that an earlier copy stood in for (OWED.md, "Slices").
 - **`slice/case-signing`** has a contract and no code. It waits for the code of preparation and of `slice/projects`; the rest that it imports is built.
 - **Bob's answer to `qnjk2s07v`** decides whether a home address printed in a document that a case carries is covered. It was open before this unit.
 
@@ -106,7 +106,7 @@ Nothing below either package is owed by this unit.
 
 ## Landing
 
-Merged with `main` at pull request 301, 23 December 2026, with no conflict. Both sides changed no package in common, so no test was run again; `ci` runs them. The whole tree type-checks. Nothing listed under "Owed by others" was made here: each needs code that doesn't exist yet. The 33 notices above were read again against their changes, and none asks for more.
+Merged with `main` at pull requests 301 and 302, 23 December 2026. The one conflict was in `OWED.md`. Both sides changed `slice/inquiry` alone: its tests were run once after that, and all 103 pass. `ci` runs the rest. The whole tree type-checks. Nothing listed under "Owed by others" was made here: each needs code that doesn't exist yet. The 33 notices above were read again against their changes, and none asks for more.
 
 **Questions for Bob:** none raised. That a document keeps its letter on one member's word (decision 5) follows his item 367, as this session reads it: the case says how it was shown genuine, and a reader judges it.
 

@@ -42,7 +42,7 @@ import { keepOpening } from "./missing.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type Named, namedBy, namedIn, summed } from "./rows.ts";
 import { json, keyOf, msOf, pageLimit, partedOf, partFits, said } from "./shapes.ts";
-import { homesNow } from "./sight.ts";
+import { homesNow, seenWith } from "./sight.ts";
 import { add, LooksState, runIn } from "./state.ts";
 import { ANSWERED, FEED_PLACE, LEAD_ANSWERED, LEAD_LOOK, LOOK, LOOK_WORDS, MESSAGE, RUN_END, SEEN } from "./tables.ts";
 
@@ -174,7 +174,7 @@ function record(state: LooksState, tx: Transaction, looker: Looker, look: Checke
         ? sql`UPDATE ${SEEN} SET revisits = revisits + 1, last_seen = ${look.at}, latest_ms = ${look.ms}, place = ${nextPlace(tx)} WHERE look = ${row}`
         : sql`UPDATE ${SEEN} SET revisits = revisits + 1 WHERE look = ${row}`,
     );
-    answerEarlier(state, tx, look, { id: row, at: look.at, ms: look.ms });
+    answerEarlier(state, tx, look, { id: row, at: look.at, ms: look.ms, row: last });
     const { result } = look;
     const foundAt = result?.kind === "address" && canonicalJson(result) !== last.result ? result.address : null;
     return { answer: { logged: "counted", lastSeen }, row, foundAt };
@@ -187,8 +187,10 @@ function record(state: LooksState, tx: Transaction, looker: Looker, look: Checke
     tx,
     sql`INSERT INTO ${SEEN} (look, level, revisits, last_seen, latest_ms, place, written) VALUES (${id}, ${look.level}, 0, NULL, ${look.ms}, ${place}, ${place})`,
   );
-  if (look.state === "present") answerEarlier(state, tx, look, { id, at: look.at, ms: look.ms });
-  else if (look.state !== "partial") answerFromHeld(state, tx, look, { id, ms: look.ms });
+  if (look.state === "present") {
+    const [row] = runIn(tx, sql`SELECT * FROM ${LOOK} WHERE id = ${id}`);
+    if (row !== undefined) answerEarlier(state, tx, look, { id, at: look.at, ms: look.ms, row });
+  } else if (look.state !== "partial") answerFromHeld(state, tx, look, { id, ms: look.ms });
   return { answer: { logged: "row", look: id, state: look.state }, row: id, foundAt: null };
 }
 
@@ -216,29 +218,42 @@ function answer(
   runIn(tx, sql`INSERT OR REPLACE INTO ${FEED_PLACE} (feed, position) VALUES ('answered', ${position})`);
 }
 
-/** Answers, with a look that found its subject present, every look made before it at that subject that found nothing
- *  or could not tell and that none has answered, the earliest made first. */
+/** Answers, with a look that found its subject present, every look made before it at that subject that found nothing or
+ *  could not tell, the earliest made first; but for one answered already by a find that whoever sees this one sees. */
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
-function answerEarlier(state: LooksState, tx: Transaction, look: Checked, found: Made): void {
+function answerEarlier(state: LooksState, tx: Transaction, look: Checked, found: Made & { readonly row: Row }): void {
   const { key, rest, words } = matched(look.subject);
+  const levels = JSON.stringify([look.level, alsoAt(look, "documents", "internet")]);
+  const earlier = sql`SELECT id FROM ${LOOK} WHERE (subject_key = ${key} OR id IN (SELECT look FROM ${LOOK_WORDS} WHERE words = ${words} AND subject = ${rest})) AND level IN (SELECT value FROM json_each(${levels})) AND state IN ('looked_absent', 'looked_indeterminate') AND ms < ${found.ms} ORDER BY ms, coalesce(first_order, write_order)`;
+  const ids = JSON.stringify(runIn(tx, earlier).map((row) => String(row.id)));
+  const named = namedBy(found.row);
+  const enough = runIn(
+    tx,
+    sql`SELECT l.id, l.authority, l.subject, l.result, l.homes FROM ${LOOK} AS l WHERE l.id IN (SELECT found FROM ${ANSWERED} WHERE earlier IN (SELECT value FROM json_each(${ids})))`,
+  ).filter((row) => row.id === found.id || seenWith(state, named, namedBy(row)));
   const waiting = runIn(
     tx,
-    sql`SELECT l.id FROM ${LOOK} AS l WHERE (l.subject_key = ${key} OR l.id IN (SELECT look FROM ${LOOK_WORDS} WHERE words = ${words} AND subject = ${rest})) AND l.level IN (${look.level}, ${alsoAt(look, "documents", "internet")}) AND l.state IN ('looked_absent', 'looked_indeterminate') AND l.ms < ${found.ms} AND NOT EXISTS (SELECT 1 FROM ${ANSWERED} AS a WHERE a.earlier = l.id) ORDER BY l.ms, coalesce(l.first_order, l.write_order)`,
+    sql`SELECT e.value AS id FROM json_each(${ids}) AS e WHERE NOT EXISTS (SELECT 1 FROM ${ANSWERED} AS a WHERE a.earlier = e.value AND a.found IN (SELECT value FROM json_each(${JSON.stringify(enough.map((row) => String(row.id)))}))) ORDER BY e.key`,
   );
   for (const row of waiting) answer(state, tx, ANSWERED, { earlier: String(row.id), found: found.id, at: found.at });
 }
 
 /** Answers a look that found nothing or could not tell with the earliest find made after it that is recorded already,
- *  as when the look is handed over late. */
+ *  as when the look is handed over late, and then with each later one that somebody sees who sees none before it. */
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
 function answerFromHeld(state: LooksState, tx: Transaction, look: Checked, earlier: Omit<Made, "at">): void {
   const { key, rest, words } = matched(look.subject);
-  const [found] = runIn(
+  const rows = runIn(
     tx,
-    sql`SELECT l.id, iif(l.ms > ${earlier.ms}, l.at, s.last_seen) AS found_at FROM ${LOOK} AS l JOIN ${SEEN} AS s ON s.look = l.id WHERE (l.subject_key = ${key} OR l.id IN (SELECT look FROM ${LOOK_WORDS} WHERE words = ${words} AND subject = ${rest})) AND l.level IN (${look.level}, ${alsoAt(look, "internet", "documents")}) AND l.state = 'present' AND s.latest_ms > ${earlier.ms} ORDER BY iif(l.ms > ${earlier.ms}, l.ms, s.latest_ms), coalesce(l.first_order, l.write_order) LIMIT 1`,
+    sql`SELECT l.id, l.authority, l.subject, l.result, l.homes, iif(l.ms > ${earlier.ms}, l.at, s.last_seen) AS found_at FROM ${LOOK} AS l JOIN ${SEEN} AS s ON s.look = l.id WHERE (l.subject_key = ${key} OR l.id IN (SELECT look FROM ${LOOK_WORDS} WHERE words = ${words} AND subject = ${rest})) AND l.level IN (${look.level}, ${alsoAt(look, "internet", "documents")}) AND l.state = 'present' AND s.latest_ms > ${earlier.ms} ORDER BY iif(l.ms > ${earlier.ms}, l.ms, s.latest_ms), coalesce(l.first_order, l.write_order)`,
   );
-  if (found !== undefined)
-    answer(state, tx, ANSWERED, { earlier: earlier.id, found: String(found.id), at: String(found.found_at) });
+  const told: Named[] = [];
+  for (const row of rows) {
+    const named = namedBy(row);
+    if (told.some((one) => seenWith(state, named, one))) continue;
+    told.push(named);
+    answer(state, tx, ANSWERED, { earlier: earlier.id, found: String(row.id), at: String(row.found_at) });
+  }
 }
 
 /** The same two answers among the looks on one lead. */
