@@ -59,5 +59,6 @@ export const REMEDIES = {
   translate_content: { document_not_in_use: "Read the original once the document has been released." },
   withdraw_guide: { guide_retired: "There is nothing more to do." },
   withdraw_obligation: { obligation_withdrawn: "There is nothing more to do." },
+  watch_docket: { publisher_unknown: "Give the address of the publisher's public page." },
   write_case_draft: { draft_published: "Start a new draft from the case. It becomes the next edition." },
 } satisfies Readonly<Record<string, Readonly<Partial<Record<keyof typeof REFUSALS, string>>>>>;

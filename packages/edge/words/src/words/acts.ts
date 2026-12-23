@@ -578,6 +578,62 @@ export const ACTS = {
     "It is destroyed here. Withdraw it at the search engine too, or it may still work there.",
   ],
   set_team_web_search: ["Choose the team's search engine", "It is used for every member who has not chosen one."],
+  accept_imported: [
+    "Accept for our team",
+    "These findings can be rested on from now on, marked as the other team's. Your reason is kept with them.",
+  ],
+  add_file: ["Add a file", "It joins the files of the case you are bringing in."],
+  apply_own_statement: [
+    "Apply this statement here",
+    "It can only weaken this reason, and only in your own weighing. The imported case stays as it is.",
+  ],
+  check_again: ["Check again", "Each finding is recreated anew, and the publisher's page is asked for its keys."],
+  clear_flag: ["Clear this flag", "It stays in the history, with your reason."],
+  complete_with: [
+    "Give this document to the edition",
+    "It is added where the edition lacks it, and the edition is checked again.",
+  ],
+  end_rerun: ["End this redoing", "It can still be read. No more findings are paired."],
+  file_materials: [
+    "Add its documents to ours",
+    "They join your team's documents. Where it was not shown whose the case is, each says so.",
+  ],
+  finish_files: [
+    "These are all the files",
+    "The case is opened and checked with what you gave. What is missing is said.",
+  ],
+  flag_imported: [
+    "Flag an issue",
+    "It stops nothing. Members who can see work that cites this see your flag, and a case your team publishes on it names the issue while the flag is open. The other team is not told.",
+  ],
+  import_from_address: [
+    "Bring this case in",
+    "The publisher's site is asked for it, under your name in the record. Then each finding is recreated here.",
+  ],
+  keep_acceptance: ["Keep it accepted", "What your team accepted stands, with your reason, after what has changed."],
+  open_bringing: [
+    "Bring a case in from files",
+    "You give the files next. The publisher's public page is asked for the team's keys.",
+  ],
+  pair_finding: ["Say whether these two answer the same claim", "It is recorded as said by you. No strength changes."],
+  put_piece: ["Send this piece of the file", "The rest follows."],
+  read_docket_now: ["Read the docket now", "The publisher's site is asked, under your name in the record."],
+  start_rerun: [
+    "Redo this work in our project",
+    "The project is shown beside this edition. Nothing of the imported case is copied into it, and nothing of it is accepted.",
+  ],
+  stop_bringing: ["Stop bringing this in", "What has arrived is dropped. An edition your team holds already stays."],
+  stop_watching: ["Stop watching this docket", "You are no longer told of its entries. What was read stays."],
+  take_off_statement: ["Take this statement off", "It no longer weakens this reason in your own weighing."],
+  take_up_bringing: ["Bring it in myself", "It is tried again now, under your name in the record from now on."],
+  watch_docket: [
+    "Watch this docket",
+    "The publisher's site is asked once a day, under the name of a member who watches. You are told of each new entry.",
+  ],
+  withdraw_acceptance: [
+    "Withdraw the acceptance",
+    "What rests on these findings becomes undetermined. The acceptance stays in the history.",
+  ],
   accept_analysis_proposal: ["Accept", "What was proposed is done as your own act."],
   accept_calculation: [
     "Accept this calculation",
@@ -894,6 +950,10 @@ export const WARNED_ACTS = {
   retire_guide: ["Retire this guide", "Nobody can use it any more. It stays readable."],
   share_guide: ["Share this guide", "You are given a file to pass on. Whoever has it can read the guide."],
   divide_question: ["Divide this question", "It is closed for good, and the new questions carry on what it rests on."],
+  expunge_imported: [
+    "Remove this from the imported case for good",
+    "What you chose is destroyed. A mark stays that something was removed, by whom and on what ground. If you chose the whole edition, what your team accepted of it ends too. This can never be undone.",
+  ],
   expunge_from_question: [
     "Remove these words for good",
     "They are destroyed, with everything the question no longer shows. This can never be undone.",
