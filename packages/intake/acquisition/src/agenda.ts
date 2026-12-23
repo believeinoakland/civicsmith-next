@@ -2,12 +2,13 @@
 // belongs to the item printed above it. Which links are items and which are files is told by the active profiles.
 import type { View } from "@civicsmith/found-jurisdictions";
 import { type Extent, extentCovers, type PdfPageExtent } from "@civicsmith/found-passages";
+import { documentsAt } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type { BesideItem } from "../contract.ts";
 import type { ReadingRow } from "./rows.ts";
 import type { AcquisitionState } from "./state.ts";
-import { BESIDE, DOCUMENT } from "./tables.ts";
+import { BESIDE } from "./tables.ts";
 import { json } from "./values.ts";
 
 export interface MembershipFound {
@@ -101,18 +102,11 @@ export function filesOf(
   });
 }
 
-/** The last to come into use here of the documents captured at an address that are in use now, or `null` where none
- *  is. */
+/** The last served of the documents captured at an address that are in use now, or `null` where none is. Capture is
+ *  asked, since no address is kept here: one cut back would else stay whole. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 const heldAt = (
   state: AcquisitionState,
   address: string,
   inUse: (document: Id<string>) => boolean,
-): Id<string> | null => {
-  const bare = address.replace(/#.*$/, "");
-  return (
-    state
-      .rows(sql`SELECT document FROM ${DOCUMENT} WHERE address IN (${bare}, ${address}) ORDER BY released DESC`)
-      .map(({ document }) => String(document) as Id<string>)
-      .find(inUse) ?? null
-  );
-};
+): Id<string> | null => documentsAt(state.given.capturing, address).find(inUse) ?? null;

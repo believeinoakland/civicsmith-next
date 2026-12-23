@@ -21,7 +21,7 @@ import { fenceOf, hostOf, isUnprotected, overHttps, readPublicAddress } from "./
 import { fetchCopy } from "./archive.ts";
 import { dropBody } from "./body.ts";
 import { keepBrowserOf } from "./browsers.ts";
-import { bodyOf, openHostsOf, reach, reachSignedIn, refusalOf } from "./exchange.ts";
+import { bodyOf, openOf, reach, reachSignedIn, refusalOf } from "./exchange.ts";
 import { ARCHIVE, httpsForm, rawCopy, stampOf } from "./memento.ts";
 import { type Judged, judge, madeOf, type Ready, readied } from "./order.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -41,10 +41,10 @@ const STAGGER_MS = 250;
 /** The copy a page was served as, where an archive served it: the instant, and what it is a copy of. */
 export type Copied = Pick<FromArchive, "archivedAt" | "original">;
 
-/** How a page was served: from where, and which hosts on the way to it were found to offer no https. */
-export type ServedAs = { readonly from: string; readonly open: readonly string[] };
+/** How a page was served: from where, and which addresses on the way to it, itself among them, came over http. */
+export type ServedAs = { readonly from: string; readonly open: readonly PublicAddress[] };
 
-export const servedAs = (observed: Observed): ServedAs => ({ from: observed.servedFrom, open: openHostsOf(observed) });
+export const servedAs = (observed: Observed): ServedAs => ({ from: observed.servedFrom, open: openOf(observed) });
 
 /** Opens a visit for a page and the member it was fetched for. */
 // canon:y0zxhv — How a fetch is admitted
@@ -58,7 +58,7 @@ export function beginVisit(
   const now = state.now();
   state.put(sql`DELETE FROM ${VISIT} WHERE until_ms < ${now - KNOWN_MS}`);
   state.put(
-    sql`INSERT INTO ${VISIT} (visit, address, member, until_ms, served_from, open_hosts, copied, original) VALUES (${visit}, ${order.address}, ${member}, ${now + VISIT_MS}, ${served.from}, ${JSON.stringify(served.open)}, ${copied?.archivedAt ?? null}, ${copied?.original ?? null})`,
+    sql`INSERT INTO ${VISIT} (visit, address, member, until_ms, served_from, open_at, copied, original) VALUES (${visit}, ${order.address}, ${member}, ${now + VISIT_MS}, ${served.from}, ${JSON.stringify(served.open)}, ${copied?.archivedAt ?? null}, ${copied?.original ?? null})`,
   );
   return visit as Visit;
 }
@@ -72,7 +72,7 @@ function visitRow(state: FetchState, { order, member }: Judged, visit: Visit): R
 
 const servedOf = (row: Row): ServedAs => ({
   from: String(row.served_from),
-  open: JSON.parse(String(row.open_hosts)) as readonly string[],
+  open: JSON.parse(String(row.open_at)) as readonly PublicAddress[],
 });
 
 const copiedOf = (row: Row): Copied | null =>
@@ -127,6 +127,7 @@ const NOT_HELD = {
   signedIn: false,
   takesLogin: false,
   until: null,
+  unprotected: false,
 } as const;
 
 /** Takes up one part of the page a visit is of. */
@@ -180,7 +181,7 @@ async function partOf(
     : reachSignedIn(state, request, ready.session, bounds.mostBytes, overHttps(served.from as PublicAddress)));
   if ("ok" in reached) return reached;
   const { answer, observed, session, until } = reached;
-  const refusal = refusalOf({ status: answer.status, until }, session !== null);
+  const refusal = refusalOf({ ...observed, until }, session !== null);
   if (refusal !== null) {
     await dropBody(answer.body);
     return refusal;

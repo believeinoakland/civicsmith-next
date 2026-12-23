@@ -9,9 +9,11 @@ import {
   checkPage,
   completeRestoration,
   filesWanted,
+  firstInChoices,
   giveFile,
   givePart,
   judgeCopy,
+  letFirstIn,
   RESTORE_PACKAGE,
   RESTORE_RANGE_BYTES,
   readCopy,
@@ -83,6 +85,8 @@ export const Cases = casesObject({
       writePage,
       completeRestoration,
       restorationProgress,
+      firstInChoices,
+      letFirstIn,
     ];
     for (const op of ops)
       for (const who of ["admin", "member"] as const)

@@ -1,11 +1,14 @@
 // Requests to capture an address: their rows, what each authorizes, how each is told, and how they end.
 import {
   judgeOrder,
+  keepDocumentPlace,
   type Mandate,
   type Order,
   type OrderCode,
   type PublicAddress,
+  type SignedInThrough,
   type SignIn,
+  type SourcePlace,
 } from "@civicsmith/intake-fetch";
 import { type Id, type Instant, instantAt, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
@@ -423,6 +426,31 @@ export const judged = (
   order: Order,
 ): Outcome<true, ReturnType<typeof judgeOrder> extends Outcome<true, infer C> ? C : never> =>
   judgeOrder(state.given.fetching, ctx, order);
+
+type SignedIn = Exclude<SignedInThrough, { readonly document: unknown }>;
+
+/** Every sign-in a request's source was asked through, whichever of them brought the document: the source may have kept
+ *  its words in the member's browser at each. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+const throughOf = (row: Row): readonly SignedIn[] => jsonOrNull<readonly SignedIn[]>(row.through) ?? [];
+
+/** Adds the sign-in a request is about to be asked through to those its row keeps. */
+export function noteThrough(state: CaptureState, ctx: CallContext, row: Row, { site, whose }: SourcePlace): void {
+  const member = row.asker === "run" ? runMember(state, ctx, String(row.run)) : ctx.caller;
+  const known = throughOf(row);
+  // A run whose member cannot be told is let out by no order.
+  if (member === null) return;
+  if (known.some((one) => one.member === member && one.place.site === site && one.place.whose === whose)) return;
+  const through: readonly SignedIn[] = [...known, { member, place: { site, whose } }];
+  state.write(null, (tx) =>
+    runIn(tx, sql`UPDATE ${REQUEST} SET through = ${written(through)} WHERE request = ${String(row.request)}`),
+  );
+}
+
+/** Has a document forget, once it is removed, every sign-in its request was asked through. */
+export function keepThrough(state: CaptureState, tx: Transaction, document: string, row: Row): void {
+  for (const one of throughOf(row)) keepDocumentPlace(state.given.fetching, tx, document as Id<string>, one);
+}
 
 export const isMembersOwn = (state: CaptureState, ctx: CallContext, row: Row): boolean =>
   ownSession(state, ctx) && row.asker === "member" && row.member === ctx.caller;

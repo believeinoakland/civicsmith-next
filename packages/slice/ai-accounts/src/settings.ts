@@ -1,5 +1,5 @@
-// An owner's settings, each by name, and the record of every change: the team's in a table that travels to
-// administrators, a project's in one that goes with the project, a member's in their own.
+// An owner's settings, each by name, and the record of every change: the team's and the
+// projects' in tables that travel to administrators, a project's going with it in a purge, a member's in their own.
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import { type Actor, sql, type TableDeclaration } from "@civicsmith/kernel-store";

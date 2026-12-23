@@ -206,7 +206,7 @@ server.listen(Number(process.env.PORT), () => {
   console.log(JSON.stringify({ code: "listening", port: (server.address() as AddressInfo).port }));
 });
 
-// canon:sppjdb — The ten fleet members: what each does, what it reads, and how it runs
+// canon:sppjdb — The nine fleet members: what each does, what it reads, and how it runs
 // The platform puts the container to sleep, or replaces it, by this signal, which the first process of a container
 // ignores unless it listens for it. An answer under way is finished first, and its connection not kept for another.
 process.on("SIGTERM", () => {

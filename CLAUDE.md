@@ -25,3 +25,7 @@ They may never:
 - use any Cloudflare account other than the one named in §6 item 97, or touch a team's installed site;
 - reveal a secret value;
 - install a plugin until Bob asks.
+
+## Questions for Bob
+
+A question for Bob is raised in the canon viewer, by whoever finds it, before anyone mentions it to him. First check that his rulings (harvest map §6, the old `build/rulings.md`), the canon and the code don't already settle it, and that no open question stands on the same entry (`canon questions`). Then `canon ask <key> <file> --kind question`, in plain words, with context, the options, their costs and a recommendation. Chat gives only its id and one line, never the question itself.

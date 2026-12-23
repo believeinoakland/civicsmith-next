@@ -258,6 +258,7 @@ export type DraftStands =
 /** What a sentence of a draft rests on, by the record's own ids, since the places a case document gives them exist only
  *  once it is composed: a question, or one of its legs by inquiry's key; a document or observation, in the capture read
  *  or `null` for whichever the case comes to cite; a calculation; an occurrence of the timeline; an act of the team's;
+ *  a determination; an outcome a member carried to the case, by the act that carried it;
  *  a level searched or one look; what the draft leaves out, by its key; a bias statement; a contradiction; or the
  *  edition before. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
@@ -269,6 +270,8 @@ export type DraftCite =
   | { readonly to: "calculation"; readonly calculation: Id<string> }
   | { readonly to: "timeline"; readonly occurrence: Id<string> }
   | { readonly to: "action"; readonly action: Id<string> }
+  | { readonly to: "determination"; readonly determination: Id<string> }
+  | { readonly to: "outcome"; readonly carried: string }
   | { readonly to: "level"; readonly level: SearchLevel }
   | { readonly to: "look"; readonly look: string }
   | { readonly to: "exclusion"; readonly key: EntryKey }
@@ -737,6 +740,8 @@ export type EvidencePart =
   | "searched"
   | "timeline"
   | "actions"
+  | "determinations"
+  | "outcomes"
   | "lens"
   | "contradictions"
   | "people";

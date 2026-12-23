@@ -46,7 +46,8 @@ export function keepRemovals(
   return captures.flatMap((capture) => {
     const homes = runIn(own, sql`SELECT document FROM ${REGISTER} WHERE capture = ${capture} ORDER BY write_order`);
     if (homes.length === 0) return [];
-    const removal = numbered(own, REMOVAL_COUNT);
+    // No row of a removal ever leaves, so a copy that did not carry the count holds none to go on from.
+    const removal = numbered(own, REMOVAL_COUNT, null);
     for (const home of homes)
       must(
         append(own, REMOVALS, { removal, document: text(home, "document"), capture, ground, day, limited_to }),

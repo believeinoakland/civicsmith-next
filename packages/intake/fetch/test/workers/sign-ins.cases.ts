@@ -20,6 +20,7 @@ import {
   giveUpTeamAccount,
   joinSourceSignIn,
   judgeOrder,
+  keepDocumentPlace,
   mendSourceSignIns,
   type Order,
   type OrderCode,
@@ -133,6 +134,13 @@ const direct = (ctx: CallContext, address = PAGE): Observation => ({
   hostAlone: true,
   otherOrigins: [],
 });
+
+/** What a fetch of the same address says that nobody signed in for. */
+const publicly = (ctx: CallContext): Observation => {
+  const seen = direct(ctx);
+  if (seen.route !== "direct") assert.fail(seen.route);
+  return { ...seen, fetch: { ...seen.fetch, signedInAs: null } };
+};
 
 /** Runs the consumers at their own wake. */
 async function atWake(w: World): Promise<void> {
@@ -366,9 +374,9 @@ export const Cases = casesObject({
     ] as const)
       refusedWith(await begin(w, ann, given), code);
     w.team.down = { ok: false, code: "browser-not-started" };
-    refusedWith(await begin(w, ann), "browser_down");
+    refusedWith(await begin(w, ann), "browser_down", { browser: "not_started" });
     w.team.down = { ok: false, code: "browser-full", until: at(START + HOUR) };
-    refusedWith(await begin(w, ann), "browser_full");
+    refusedWith(await begin(w, ann), "browser_full", { askAgain: at(START + HOUR) });
     w.team.down = null;
     // A secret made before the browser had a name is of no browser.
     refusedWith(
@@ -507,12 +515,13 @@ export const Cases = casesObject({
       await refused(w, ann, named(PAGE, team), "login_absent");
       refusedWith(await w.ask(ann, giveUpTeamAccount, { site: SITE }), "capability_missing");
       w.team.down = { ok: false, code: "browser-stopped" };
-      refusedWith(await w.ask(ann, sourceLogins, {}), "browser_down");
+      refusedWith(await w.ask(ann, sourceLogins, {}), "browser_down", { browser: "stopped" });
       const secret = secretOf(value(browserOwner(w.fetching, ann)));
       w.team.down = { ok: false, code: "browser-full", until: at(START + HOUR) };
-      refusedWith(await w.ask(ann, sourceLogins, {}), "browser_full");
-      refusedWith(await w.ask(ann, forgetSavedPassword, OWN), "browser_full");
-      refusedWith(await w.ask(ann, mendSourceSignIns, { from: secret, to: secret }), "browser_full");
+      const askAgain = at(START + HOUR);
+      refusedWith(await w.ask(ann, sourceLogins, {}), "browser_full", { askAgain });
+      refusedWith(await w.ask(ann, forgetSavedPassword, OWN), "browser_full", { askAgain });
+      refusedWith(await w.ask(ann, mendSourceSignIns, { from: secret, to: secret }), "browser_full", { askAgain });
     },
 
   // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
@@ -824,6 +833,44 @@ export const Cases = casesObject({
       w.inTx((tx) => forgetDocument(w.fetching, tx, document));
       await w.fire();
       assert.equal(await armAttestations(w.fetching), null);
+    },
+
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  "a document forgets each further place kept with it, and every place of the document it is a part of, each kept once":
+    async (state) => {
+      const { w, ann, bo } = await begun(state);
+      const other = "other.example.gov";
+      for (const ctx of [ann, bo]) await signedInAt(w, ctx);
+      await signedInAt(w, ann, { site: other });
+      await signedInAt(w, ann, { whose: "team" });
+      const given = { givenByPerson: false, place: { site: SITE, whose: "own" } } as const;
+      const { document: page } = w.capture(ann, "a page", direct(ann), "declined", undefined, given);
+      const none = { givenByPerson: false, place: null } as const;
+      const { document: part } = w.capture(ann, "a part", publicly(ann), "declined", undefined, none);
+      const teams = { member: actor("ann"), place: { site: "Records.Example.gov", whose: "team" } } as const;
+      const held = () => rowsOf(state).filter((row) => row.includes(part) && row.includes(`"site"`));
+      const { length: before } = held();
+      w.inTx((tx) => {
+        for (let n = 0; n < 2; n++) {
+          keepDocumentPlace(w.fetching, tx, page, teams);
+          keepDocumentPlace(w.fetching, tx, part, { document: page });
+        }
+        assert.throws(
+          () => keepDocumentPlace(w.fetching, tx, page, { ...teams, place: { site: "no host", whose: "own" } }),
+          TypeError,
+        );
+      });
+      assert.equal(held().length - before, 2);
+      w.inTx((tx) => forgetDocument(w.fetching, tx, part));
+      assert.deepEqual(
+        (await logins(w, ann)).map(({ site }) => site),
+        [other],
+      );
+      await atWake(w);
+      assert.deepEqual(
+        [...w.team.members.values()].map(({ places }) => [...places.keys()]),
+        [[`own ${other}`], [`own ${SITE}`]],
+      );
     },
 
   // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one

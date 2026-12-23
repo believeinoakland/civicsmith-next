@@ -114,12 +114,15 @@ const JUDGED: Readonly<Record<Moments<CaseDocument>, boolean>> = {
   "chain[].legs[].accepted.accepted.at": true,
   "comments[].at": true,
   "contradictions[].acknowledged.at": true,
+  "determinations[].at": true,
+  "determinations[].rests[].accepted.accepted.at": true,
   "materials[].attestations[].at": true,
   "materials[].author.asOf": true,
   "materials[].selfAttested.at": true,
   "materials[].custody[].at": true,
   "materials[].travels.rows[].file.origin.at": true,
   "materials[].travels.rows[].standing.since": true,
+  "outcomes[].carriedAt": true,
   preparedAt: true,
   "searched.at": true,
   "searched.levels.content.lastLooked": true,
@@ -132,10 +135,12 @@ const JUDGED: Readonly<Record<Moments<CaseDocument>, boolean>> = {
   "thinking[].at": true,
   "ties[].at": true,
   // Days, by their type.
+  "determinations[].rests[].publishedOn": false,
   "materials[].attestations[].day": false,
   "materials[].author.day": false,
   "materials[].selfAttested.day": false,
   "materials[].custody[].day": false,
+  "materials[].releases[].day": false,
   "materials[].source.receipts[].day": false,
   // Public already, as that edition stated it.
   "previous.preparedAt": false,
@@ -324,6 +329,10 @@ function placeOf(document: CaseDocument, [list, at, field, leg]: readonly (strin
       const finding = document.chain[at as number]?.key ?? null;
       return field === "legs" ? { finding, leg: leg as number } : { finding };
     }
+    case "determinations":
+      return { determination: at as number };
+    case "outcomes":
+      return { outcome: at as number };
     default:
       return {};
   }
@@ -348,6 +357,16 @@ function* ownOf(document: CaseDocument): Generator<Own> {
   for (const { what, why } of exclusions) for (const text of [what, why]) yield { text, hour: "draft_words" };
   for (const stake of [stakes.team, stakes.matter]) yield { text: stake?.says ?? null, on: stake?.since ?? null };
   yield { text: bar?.reason ?? null, on: bar?.declaredAt ?? null };
+  for (const [determination, { cause, at: on, rests }] of document.determinations.entries()) {
+    if (cause !== "not_established") yield { text: cause.says, on, at: { determination } };
+    for (const one of rests)
+      if (one.from === "accepted")
+        for (const text of [one.accepted.accepted.reason, ...one.accepted.unconfirmed])
+          yield { text, on: one.accepted.accepted.at, at: { determination } };
+  }
+  // What it tells of has a day of its own, beside the day it was carried here.
+  for (const [outcome, one] of document.outcomes.entries())
+    for (const on of [one.on, one.carriedAt]) yield { text: one.says, on, at: { outcome } };
   for (const one of thinking)
     if (one.is === "question") yield { text: one.text };
     else if (one.is !== "withheld") for (const text of [one.text, one.why]) yield { text, on: one.at };
@@ -370,7 +389,8 @@ function* ownOf(document: CaseDocument): Generator<Own> {
     if (material.is === "observation") continue;
     const { selfAttested, releases } = material;
     if (selfAttested !== null) yield { text: selfAttested.reason, on: selfAttested.at, at, hour: "draft_words" };
-    for (const one of releases) if (one.how === "members") for (const text of one.reasons) yield { text, at };
+    for (const one of releases)
+      if (one.how === "members") for (const text of one.reasons) yield { text, on: one.day, at };
   }
 }
 

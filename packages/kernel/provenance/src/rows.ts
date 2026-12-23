@@ -11,12 +11,15 @@ import type {
   EvidenceClass,
   Fetch,
   FetchSeen,
+  GiverNotCarried,
   Hop,
   Observation,
   Part,
   RaisedPosition,
   Receipt,
   ReceivedSource,
+  StatedGiver,
+  UnnamedSender,
 } from "../contract.ts";
 import { withheldAct } from "./direction.ts";
 import { DIRECTIONS, GIVERS } from "./tables.ts";
@@ -91,6 +94,11 @@ const isAttested = (hop: Hop): boolean =>
 // Whether a hop's locator is in hand with custody notes, which its row withholds; a redacted copy has none.
 const isInHand = ({ asserts: { locator } }: Hop): boolean => locator.locator === "in_hand" && locator.custody !== "";
 
+const nameOf = (given: StatedGiver | UnnamedSender | GiverNotCarried): string | null => {
+  if (given.source === "not_carried") return null;
+  return given.source === "stated" ? given.giver : given.receipt;
+};
+
 /** Splits what a receipt holds into what its own row keeps, as JSON values, and what that row withholds. In a chain
  *  someone's giving begins, the last hop is the giver's, and in one a record made or obtained in person begins, the
  *  last is the member's, whose words may name whoever gave it. Every locator in hand carries the same custody notes. */
@@ -98,7 +106,7 @@ const isInHand = ({ asserts: { locator } }: Hop): boolean => locator.locator ===
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export function withholding(held: {
   readonly fetch: Fetch | null;
-  readonly source: ReceivedSource | null;
+  readonly source: Receipt["source"];
   readonly hops: readonly Hop[];
 }): {
   readonly kept: { readonly fetch: JsonValue; readonly source: JsonValue; readonly hops: JsonValue };
@@ -108,7 +116,7 @@ export function withholding(held: {
   const direction = fetch !== null && fetch.directedBy.directed === "act" ? fetch.directedBy : null;
   const fetchKept = direction === null ? fetch : { ...fetch, directedBy: withheldAct(direction.kind) };
   const given = source === null || source.source === "own_browser" ? null : source;
-  const name = given === null ? null : given.source === "stated" ? given.giver : given.receipt;
+  const name = given === null ? null : nameOf(given);
   const inHand = hops.map((hop) => hop.asserts.locator).find((locator) => locator.locator === "in_hand");
   const hopsKept = hops.map((hop, i) => ({
     ...hop,
@@ -121,7 +129,8 @@ export function withholding(held: {
   return {
     kept: {
       fetch: fetchKept as JsonValue,
-      source: given === null ? (source as JsonValue) : { source: given.source },
+      source:
+        given === null ? (source as JsonValue) : { source: given.source === "not_carried" ? given.was : given.source },
       hops: hopsKept as unknown as JsonValue,
     },
     withheld: {
@@ -132,22 +141,24 @@ export function withholding(held: {
 }
 
 // The giver's name, the custody notes and the member's attestation put back into the hops `withholding` took them from.
+// Only a hop with notes has them withheld, so none held here means that no export carried them.
 function hopsWhole(hops: readonly Hop[], giver: Withheld["giver"]): readonly Hop[] {
   if (giver === null) return hops;
   return hops.map((hop, i) => ({
     ...hop,
     who: giver.name !== null && i === hops.length - 1 ? giver.name : hop.who,
-    asserts: isInHand(hop)
-      ? { ...hop.asserts, locator: { locator: "in_hand", custody: giver.custody ?? "" } }
-      : hop.asserts,
+    asserts: isInHand(hop) ? { ...hop.asserts, locator: { locator: "in_hand", custody: giver.custody } } : hop.asserts,
     evidence: giver.attested !== null && isAttested(hop) ? giver.attested : hop.evidence,
   }));
 }
 
-function sourceWhole(kept: ReceivedSource | null, giver: Withheld["giver"]): ReceivedSource | null {
+// A receipt is recorded only with who gave the material, and leaves the store whole, so a giver not held is one that no
+// export carries, in a copy put back.
+// canon:xvmk0h — A source's records are exempt from purge and never leak
+function sourceWhole(kept: ReceivedSource | null, giver: Withheld["giver"]): Receipt["source"] {
   if (kept === null || kept.source === "own_browser") return kept;
   const name = giver?.name ?? null;
-  if (name === null) throw new Error("provenance: a receipt's giver is not held");
+  if (name === null) return { source: "not_carried", was: kept.source };
   return kept.source === "stated" ? { source: "stated", giver: name } : { source: "unnamed_sender", receipt: name };
 }
 

@@ -29,11 +29,12 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
   );
 
 /** Each document that came into use: its capture; `current`, the reading whose text it has, one that is landing for the
- *  first time and one that was refused whole included; and the next number a unit of it is given. */
+ *  first time and one that was refused whole included; and the next number a unit of it is given. Its name and address
+ *  are capture's to tell, asked each time (`named`): an address cut back there is whole nowhere here. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const DOCUMENT = table("document", { key: ["document"], exportClass: "exported" }, (t) => [
-  sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, capture TEXT NOT NULL, bytes INTEGER NOT NULL, media_type TEXT, address TEXT, name TEXT, released TEXT NOT NULL, current TEXT, next_unit INTEGER NOT NULL DEFAULT 1)`,
+  sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, capture TEXT NOT NULL, bytes INTEGER NOT NULL, media_type TEXT, released TEXT NOT NULL, current TEXT, next_unit INTEGER NOT NULL DEFAULT 1)`,
   sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
-  sql`CREATE INDEX ${t}_by_address ON ${t} (address) WHERE address IS NOT NULL`,
 ]);
 
 /** Work on a document's text that is not finished: its first reading, or what a member asked for, one of each at most.

@@ -23,6 +23,7 @@ import {
   checkOf,
   codes,
   day,
+  determined,
   digest,
   dredging,
   finding,
@@ -699,6 +700,30 @@ test("what no file can show is said where it is: a container, an archive's copy,
   assert.deepEqual(
     unconfirmed.flatMap((one) => (one.code === "edition_not_checked" ? [one.leg] : [])),
     [3, 4],
+  );
+});
+
+// canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
+// canon:zx7qjw — A determination rests on published, held or accepted findings
+test("a case with a determination recreates, and an edition the determination rests on is named and said to be unchecked", async () => {
+  const doc = caseOf({ determinations: [determined] });
+  const check = await checkOf(doc);
+  assert.deepEqual([check.differs, results(check)], [[], { lease: "recreated" }]);
+  assert.deepEqual(check.restsOn, [{ determination: 0, on: 1, edition: determined.rests[1].published }]);
+  assert.deepEqual(
+    of(check, "lease").unconfirmed.filter(({ code }) => code === "determined_edition_not_checked"),
+    [{ code: "determined_edition_not_checked", determination: 0, on: 1 }],
+  );
+
+  // A fault in one is the case's, and counts against every finding.
+  const [norm] = determined.norms;
+  const compliant = { ...determined, norms: [{ ...norm, outcome: "compliant" }] } as const;
+  const cause = { says: "Nobody asked for a vote", shownBy: [{ to: "finding", finding: "lease" }] } as const;
+  const faulty = await checkOf(caseOf({ determinations: [{ ...compliant, cause }] }));
+  assert.deepEqual(results(faulty), { lease: "did_not_recreate" });
+  assert.deepEqual(
+    faulty.differs.map((one) => (one.code === "check_fails" ? [one.fault.check, one.fault.determination] : one.code)),
+    [["determination_overstated", 0]],
   );
 });
 

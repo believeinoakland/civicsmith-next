@@ -38,7 +38,7 @@ Weighed against `SURVEY.md`'s five reasons, each against `slice/find` and `slice
 13. **What the assistant answered is never kept here.** It is read from its run and goes as any answer does: once their device has it, or after a day (`7z23py`). The list stays. *Against:* a member away longer than a day finds the list and no answer, and asks again.
 14. **It is their question over a project, a question or the record.** The assistant's run sees only that (`4d7cme`), while the search sees all that they do. *Against:* some news goes unread by the assistant, and is in the list all the same.
 15. **It waits while its member is deactivated,** and goes on if they return before its last day. No one takes it over, unlike a watch (`zk9t2b`): nobody else may know of it, and it fetches nothing. *Against:* none seen.
-16. **What ended is cleared after 30 days,** and at once if they ask; never while a litigation hold covers it: one over a project, a hold on that project; one over a question or the record, any hold in the team, since it belongs to no project (`5qbxm3`; DEC-113 is of transcripts on devices, which this is not). After 30 days it is out of their sight either way, so that nothing tells them of a hold. *Against:* an old question's list is lost, though the things in it are in the record; and a member who clears one over the record learns that a hold stands somewhere in the team, not where.
+16. **What ended is cleared after 30 days,** and at once if they ask; never while a litigation hold covers it: one over a project, a hold on that project; one over a question or the record, any hold in the team, since it belongs to no project (`5qbxm3`). That last is a session's rule. DEC-113 is of transcripts on devices, which this is not; but there Bob passed over "(B) any hold stops all scheduled deletion in the group", and this keeps more than he chose for those. After 30 days it is out of their sight either way, so that nothing tells them of a hold. *Against:* an old question's list is lost, though the things in it are in the record; and a member who clears one over the record learns that a hold stands somewhere in the team, not where.
 17. **A question that ended is never started again;** another is asked (old R34). *Against:* its first look starts afresh.
 18. **In a closed project it goes on,** as other watches a member asked for do (item 368 (1) (c)). The assistant doesn't read over a project that isn't open.
 19. **They are told when it needs them:** its search can't be made, as where they left the project it looks in; it knows as many things as it may; or the assistant no longer reads, which for a long one happens after a year. *Against:* one more kind of item.
@@ -49,6 +49,8 @@ Weighed against `SURVEY.md`'s five reasons, each against `slice/find` and `slice
 
 ### Truly Bob's
 None. The refusals the canon doesn't state are those above: a selection (11), 50 running, a last day that isn't after today, one that ended (17), what the member doesn't see or hasn't joined (20), and clearing under a hold (16).
+
+**No limit, but retention:** what ended is cleared after 30 days (16). It keeps a member from nothing and guards against no abuse, so it isn't told as a protective one.
 
 ## Choices of structure, with tradeoffs
 

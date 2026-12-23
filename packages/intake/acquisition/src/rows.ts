@@ -2,6 +2,7 @@
 import type { DocumentFacts } from "@civicsmith/found-passages";
 import type { PageProducer, ReadingProvenance, StatedWhy } from "@civicsmith/found-reading";
 import { type Chain, canonicalChain, readChain } from "@civicsmith/found-text-chain";
+import { documentFacts } from "@civicsmith/intake-capture";
 import type { Id, Instant, JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { ContentUnread, DocumentProfile, ReadingAsked, ReadingId, TextComplete } from "../contract.ts";
@@ -15,8 +16,6 @@ export interface DocumentRow {
   readonly capture: Sha256Hex;
   readonly bytes: number;
   readonly mediaType: string | null;
-  readonly address: string | null;
-  readonly name: string | null;
   readonly released: Instant;
   readonly current: ReadingId | null;
 }
@@ -88,8 +87,6 @@ export const documentOf = (row: Row): DocumentRow => ({
   capture: String(row.capture) as Sha256Hex,
   bytes: Number(row.bytes),
   mediaType: textOrNull(row.media_type),
-  address: textOrNull(row.address),
-  name: textOrNull(row.name),
   released: String(row.released) as Instant,
   current: textOrNull<ReadingId>(row.current),
 });
@@ -124,6 +121,15 @@ export const readingOf = (row: Row): ReadingRow => ({
 export const documentRow = (state: AcquisitionState, document: string): DocumentRow | null => {
   const row = state.row(sql`SELECT * FROM ${DOCUMENT} WHERE document = ${document}`);
   return row === null ? null : documentOf(row);
+};
+
+/** What capture calls a document now, and the address it has it at. */
+export const named = (
+  state: AcquisitionState,
+  document: Id<string>,
+): { readonly name: string | null; readonly address: string | null } => {
+  const [facts] = documentFacts(state.given.capturing, [document]);
+  return { name: facts?.name ?? null, address: facts?.address ?? null };
 };
 
 export const readingRow = (state: AcquisitionState, reading: string | null): ReadingRow | null => {

@@ -3,13 +3,18 @@
 import type { Figure, Undetermined } from "@civicsmith/found-calc";
 import type { JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
+  AcceptedWork,
   CaseCalculation,
+  CaseDetermination,
   CaseDocument,
   CaseLeg,
+  CaseOutcome,
   ChainFinding,
   Cite,
   CitedEdition,
+  DeterminedOn,
   Evidence,
+  JudgedRef,
   Material,
   SentenceEvidence,
 } from "../contract.ts";
@@ -26,6 +31,7 @@ import {
   unlessWithheld,
   whenWords,
 } from "./content.ts";
+import { cureStands, fellShort } from "./determined.ts";
 import { rowsOf } from "./extracts.ts";
 import { type Lists, listsOf } from "./facts.ts";
 import { type Say, sayIn } from "./words.ts";
@@ -102,6 +108,28 @@ const editionTexts = (say: Say, edition: CitedEdition): readonly string[] => [
   strengthWords(say, edition.strength),
 ];
 
+/** All that is stated of an edition the team published, by its case and number. */
+const publishedTexts = (say: Say, of: { readonly case: string; readonly edition: number }, published: CitedEdition) => [
+  of.case,
+  editionNumber(of.edition),
+  ...editionTexts(say, published),
+];
+
+/** All that is stated of another team's work this team accepted. */
+const acceptedTexts = (say: Say, accepted: AcceptedWork): readonly string[] => [
+  accepted.team,
+  accepted.case,
+  editionNumber(accepted.edition),
+  say(`accepted.${accepted.recreated}`),
+  ...accepted.missing,
+  say(accepted.shownTheirs ? "accepted.shown_theirs" : "accepted.not_shown_theirs"),
+  ...accepted.unconfirmed,
+  accepted.accepted.at,
+  accepted.accepted.reason,
+  ...accepted.openIssues,
+  ...editionTexts(say, accepted),
+];
+
 /** What a finding against an office says in each of its parts, the office's name among them. */
 export function officeTexts(against: ChainFinding["againstOffice"]): readonly string[] {
   if (against === null) return [];
@@ -113,6 +141,80 @@ export function officeTexts(against: ChainFinding["againstOffice"]): readonly st
     ),
     ...(recommendation === null ? [] : [recommendation]),
   ];
+}
+
+/** One finding a determination rests on, with all that is stated of it. */
+function determinedOnTexts(
+  say: Say,
+  chain: ReadonlyMap<string, ChainFinding>,
+  on: DeterminedOn,
+): readonly (string | null)[] {
+  if (on.from === "this_case") return [chain.get(on.finding)?.claim ?? null];
+  if (on.from === "published") return [on.finding, on.claim, ...publishedTexts(say, on, on.published)];
+  const { finding, claim, accepted, stake, publishedOn } = on;
+  return [
+    finding,
+    claim,
+    ...acceptedTexts(say, accepted),
+    typeof stake === "string" ? say(`determination.their_stake_${stake}`) : stake.says,
+    publishedOn,
+  ];
+}
+
+/** All that is stated of a determination: the act and who acted, what it rests on, each norm with its outcome, why the
+ *  act fell short where it did, and who determined it and when; and what it found, by which a sentence is refused that
+ *  says it found otherwise. */
+// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+function determinationTexts(say: Say, chain: ReadonlyMap<string, ChainFinding>, one: CaseDetermination): Evidence {
+  const { act, rests, norms, cause, by, at } = one;
+  const held = texts(
+    act.what,
+    act.office,
+    whenWords(say, act.when),
+    ...act.actedBy,
+    ...rests.flatMap((on) => determinedOnTexts(say, chain, on)),
+    ...norms.flatMap(({ title, citedAs, portion, inForce, binding, outcome, asked, done, questions }) => [
+      title,
+      citedAs,
+      portion,
+      say(`determination.${outcome}`),
+      say(`force.${inForce.answer}`, { because: inForce.because }),
+      say(`binding.${binding.answer}`, { body: binding.body, because: binding.because }),
+      asked.says,
+      done === null ? say("determination.done_not_shown") : done.says,
+      ...questions,
+    ]),
+    cause !== "not_established" ? cause.says : fellShort(norms) ? say("determination.cause_not_established") : null,
+    creditWords(say, by),
+    at,
+  );
+  return { ...held, determined: norms.map(({ outcome }) => outcome) };
+}
+
+/** All that is stated of an outcome, and of a harm addressed or a cure, each act judged, the norm and what was found.
+ *  */
+function outcomeTexts(say: Say, document: CaseDocument, one: CaseOutcome): Evidence {
+  const judged = ({ determination, norm }: JudgedRef): readonly (string | null)[] => {
+    const made = document.determinations[determination];
+    if (made === undefined) return [];
+    const by = made.norms[norm];
+    return [
+      made.act.what,
+      made.act.office,
+      whenWords(say, made.act.when),
+      ...(by === undefined ? [] : [by.title, by.citedAs, by.portion, say(`determination.${by.outcome}`)]),
+    ];
+  };
+  const told = [one.on, one.says, creditWords(say, one.carriedBy), one.carriedAt];
+  if (one.is === "success") return texts(...told);
+  if (one.is === "cure")
+    return texts(
+      ...told,
+      ...judged(one.breach),
+      ...judged(one.curedBy),
+      cureStands(document, one) === "after" ? null : say("outcome.order_not_shown"),
+    );
+  return texts(...told, ...judged(one.breach), one.how === null ? null : say(`outcome.how.${one.how}`));
 }
 
 export function caseEvidence(document: CaseDocument): SentenceEvidence {
@@ -168,30 +270,8 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
   /** What a leg states of the thing it rests on; for a finding or a calculation of the case, what stands there. */
   const legTexts = (leg: CaseLeg): readonly string[] => {
     if ("passages" in leg) return leg.passages.map((passage) => passage.quoted);
-    if ("published" in leg)
-      return [
-        leg.target.case,
-        editionNumber(leg.target.edition),
-        leg.target.finding,
-        ...editionTexts(say, leg.published),
-      ];
-    if ("accepted" in leg) {
-      const { accepted } = leg;
-      return [
-        accepted.team,
-        accepted.case,
-        editionNumber(accepted.edition),
-        leg.target.finding,
-        say(`accepted.${accepted.recreated}`),
-        ...accepted.missing,
-        say(accepted.shownTheirs ? "accepted.shown_theirs" : "accepted.not_shown_theirs"),
-        ...accepted.unconfirmed,
-        accepted.accepted.at,
-        accepted.accepted.reason,
-        ...accepted.openIssues,
-        ...editionTexts(say, accepted),
-      ];
-    }
+    if ("published" in leg) return [leg.target.finding, ...publishedTexts(say, leg.target, leg.published)];
+    if ("accepted" in leg) return [leg.target.finding, ...acceptedTexts(say, leg.accepted)];
     if ("standard" in leg) {
       const { title, madeBy, citedAs, access, binding, text } = leg.standard;
       return [
@@ -235,6 +315,7 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       material.archivedCopy,
       "citedAs" in material.travels ? material.travels.citedAs : null,
       ...material.custody.map((hop) => ("day" in hop ? hop.day : hop.at)),
+      ...(material.is === "observation" ? [] : material.releases.map(({ day }) => day)),
       ...material.attestations.map((one) => ("day" in one ? one.day : "at" in one ? one.at : null)),
       ...rowsOf(material).flatMap(({ register, cells, file: { origin }, standing }) => [
         register.name,
@@ -285,6 +366,14 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
               whenWords(say, act.when),
               "reason" in act ? act.reason : null,
             );
+      }
+      case "determination": {
+        const determination = document.determinations[cite.item];
+        return determination === undefined ? null : determinationTexts(say, chain, determination);
+      }
+      case "outcome": {
+        const outcome = document.outcomes[cite.item];
+        return outcome === undefined ? null : outcomeTexts(say, document, outcome);
       }
       case "level": {
         const searched = document.searched.levels[cite.level];

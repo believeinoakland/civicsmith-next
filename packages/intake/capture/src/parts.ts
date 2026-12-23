@@ -18,6 +18,7 @@ import {
   type BrowserFault,
   fenceOf,
   fetchPart,
+  judgeOrder,
   type Order,
   type OrderCode,
   openVisit,
@@ -168,7 +169,9 @@ export async function takeParts(
   order: Order,
   given: PartsWork,
   until: number,
-  holder: string,
+  /** What the files are kept for until the page names them, and what is told once, where the order is signed in and
+   *  stands, before the source is first asked for a part. */
+  { holder, asking }: { readonly holder: string; readonly asking: () => Promise<void> },
 ): Promise<PartsEnd> {
   const { fetching } = state.given;
   const read = given.plan === false ? null : readPlan(given.plan);
@@ -184,6 +187,7 @@ export async function takeParts(
   const served = new Map<string, PartServedAs>();
   let work: PartsWork = given;
   let since = 0;
+  let told = order.signIn === null;
 
   const note = (): number => {
     work = { ...work, plan: planJson(plan) };
@@ -239,6 +243,10 @@ export async function takeParts(
         settleFetch(plan, { outcome: "reused", known, bytes });
         continue;
       }
+    }
+    if (!told && judgeOrder(fetching, ctx, order).ok) {
+      told = true;
+      await asking();
     }
     const part = await fetchPart(fetching, ctx, order, work.visit, plan, {
       mostBytes: captureLimits.partBytes,
@@ -372,11 +380,14 @@ async function wholeOf(
 }
 
 /** What earlier captures hold of a part's address, by which one of them may stand in for a fetch now. What came with a
- *  page that was signed in to stands in for nothing: the source may serve it to that member alone. */
+ *  page that was signed in to stands in for nothing: the source may serve it to that member alone. Nor does what came
+ *  with a page over an unprotected connection: anyone on the way could have changed it, and the source may offer better
+ *  by now. */
 // canon:bm1s5j — The system's own capture works signed in, on a site with a sign-in form on its page included
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 function knownPart(state: CaptureState, address: string): KnownAsset | null {
   const rows = state.rows(
-    sql`SELECT document, capture, bytes, media_type, served FROM ${PART} WHERE address_key = ${keyOf(address)} AND capture IS NOT NULL AND served IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${ARRIVAL} a WHERE a.document = ${PART}.document AND a.at = ${PART}.served ->> '$.pageAt' AND a.by_member = ${PART}.served ->> '$.by' AND a.signed_in = 1) ORDER BY rowid DESC LIMIT 200`,
+    sql`SELECT document, capture, bytes, media_type, served FROM ${PART} WHERE address_key = ${keyOf(address)} AND capture IS NOT NULL AND served IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${ARRIVAL} a WHERE a.document = ${PART}.document AND a.at = ${PART}.served ->> '$.pageAt' AND a.by_member = ${PART}.served ->> '$.by' AND (a.signed_in = 1 OR a.unprotected = 1)) ORDER BY rowid DESC LIMIT 200`,
   );
   const [latest] = rows;
   if (latest === undefined) return null;

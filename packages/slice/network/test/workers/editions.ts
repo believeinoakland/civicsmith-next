@@ -238,6 +238,8 @@ function documentOf(w: World, of: Id<"CASE">, { project, question, papers }: Abo
     },
     timeline: { theyDid: [], weDid: [] },
     actions: [],
+    determinations: [],
+    outcomes: [],
     lens: { sets: [], statements: [], fingerprint: lensFingerprint([]), pinsNotAdopted: [] },
     contradictions: [],
     people: [],

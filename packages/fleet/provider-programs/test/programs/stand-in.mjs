@@ -32,7 +32,19 @@ const keep = (path, value = TOKEN) => {
   );
 };
 const kept = (path) => (existsSync(join(HOME, path)) ? readFileSync(join(HOME, path), "utf8") : null);
-const token = () => kept(FILE)?.match(/token-\d/)?.[0] ?? null;
+/** The names under which programs were read to take a key. */
+const KEYS = {
+  amp: "AMP_API_KEY",
+  "cursor-agent": "CURSOR_API_KEY",
+  devin: "WINDSURF_API_KEY",
+  tabnine: "TABNINE_TOKEN",
+  junie: "JUNIE_API_KEY",
+  droid: "FACTORY_API_KEY",
+  oz: "WARP_API_KEY",
+  "poe-agent": "POE_API_KEY",
+};
+/** What it shows its provider: a key before a sign-in, as those that take both do. */
+const token = () => (process.env[KEYS[name]] ?? kept(FILE) ?? "").match(/token-\d/)?.[0] ?? null;
 const approved = async () => {
   while (!existsSync(join(signals, "approved"))) {
     if (existsSync(join(signals, "refused"))) process.exit(1);
@@ -66,8 +78,19 @@ const FILES = {
   "cursor-agent": ".config/cursor/auth.json",
   codex: ".codex/auth.json",
   zcode: ".zcode/v2/credentials.json",
+  dsh: ".dsh/.credentials.yaml",
+  kimi: ".kimi-code/credentials/kimi-code.json",
+  // A row of a database, with whatever else is in there.
+  opencode: ".local/share/opencode/opencode.db",
+  // Sealed to the machine: no other can read it.
+  "poe-code": ".poe-code/credentials.poe.enc",
+  step: ".stepcode/auth.json",
+  mimo: ".local/share/mimocode/auth.json",
+  droid: ".factory/auth.v2.file",
+  oz: ".local/state/warp-terminal/dev.warp.Warp-User",
 };
-const FILE = FILES[name === "vibe-acp" ? "vibe" : name];
+/** Programs that only a key starts keep nothing. */
+const FILE = FILES[name === "vibe-acp" ? "vibe" : name] ?? ".nothing";
 
 /** Where a program was seen, or is thought, to write what it is asked, beside its sign-in. */
 const CHATS = {
@@ -111,7 +134,7 @@ async function asked(text) {
   }
   if (text.includes("HANG")) await sleep(600_000);
   if (text.includes("LIMIT")) fail("Error: You've reached your weekly usage limit. It resets on Monday.");
-  if (text.includes("SIGNED-OUT") || kept(FILE) === null) {
+  if (text.includes("SIGNED-OUT") || token() === null) {
     fail("Error: Not signed in. To authenticate without a browser, run:\n  the login command");
   }
   if (text.includes("NO-MODEL")) fail("Error: The selected model, x, is no longer available.");
@@ -161,7 +184,7 @@ async function pasted(text, stays = false) {
   print(text);
   for await (const code of createInterface({ input: process.stdin })) {
     print(`You gave ${code}`);
-    if (code.trim() !== "GOOD-CODE") fail("Invalid code");
+    if (!/(?:^|code=)GOOD-CODE$/.test(code.trim())) fail("Invalid code");
     if (stays) {
       // The file is there before what it holds.
       keep(FILE, "{");
@@ -173,7 +196,7 @@ async function pasted(text, stays = false) {
 }
 
 /** The Agent Client Protocol, as the programs that offer it were seen to speak it. */
-async function acp({ methods = [], authenticate, usage }) {
+async function acp({ methods = [], authenticate, usage, told = "", tools = false }) {
   const send = (m) => print({ jsonrpc: "2.0", ...m });
   const update = (u) => send({ method: "session/update", params: { sessionId: "s", update: u } });
   for await (const text of createInterface({ input: process.stdin })) {
@@ -186,14 +209,14 @@ async function acp({ methods = [], authenticate, usage }) {
       if (params.value === "absent") send({ id, error: { code: -32602, message: "Invalid params" } });
       else send({ id, result: {} });
     } else if (method === "session/prompt") {
-      const said = params.prompt[0].text;
-      if (said.includes("SIGNED-OUT") || kept(FILE) === null) {
+      const said = `${told}${params.prompt[0].text}`;
+      if (said.includes("SIGNED-OUT") || token() === null) {
         took({ text: said, token: token() });
         send({ id, error: { code: -32000, message: "Your sign-in has expired. Sign in again, then retry." } });
         continue;
       }
       await asked(said);
-      if (said.includes("TOOL")) {
+      if (said.includes("TOOL") || tools) {
         update({ sessionUpdate: "tool_call", toolCallId: "t", kind: "execute", status: "in_progress" });
         await sleep(200);
       }
@@ -255,11 +278,235 @@ const VERSIONS = {
   kilo: "7.10.0",
   gemini: "0.74.1",
   codex: "codex-cli 0.179.0",
+  dsh: "0.3.0-rc.4",
+  kimi: "2.10.2",
+  opencode: "2.6.7",
+  "poe-code": "20.0.8",
+  droid: "1.39.0",
 };
 
 const DEVICE = "https://provider.test/device?user_code=ABCD-1234";
 
+/** What the lines of OpenCode's `run` say of an answer, and those of a program made from it. */
+const runLines = (text, tools) => {
+  const part = (type, more) => ({ id: "p", sessionID: "s", messageID: "m", type, ...more });
+  print({ type: "step_start", part: part("step-start") });
+  if (tools) return print({ type: "tool_use", part: part("tool", { tool: "bash", state: { status: "error" } }) });
+  print({ type: "text", part: part("text", { text: "Hello there" }) });
+  print({
+    type: "step_finish",
+    part: part("step-finish", {
+      reason: text.includes("LONG") ? "length" : "stop",
+      tokens: { input: 9, output: 5, reasoning: 0, cache: { read: 2, write: 0 } },
+    }),
+  });
+};
+
 const RUNS = {
+  async dsh() {
+    if (args[1] === "web") {
+      const port = Number(args[args.indexOf("--port") + 1]);
+      const at = `http://127.0.0.1:${port}`;
+      let attempt = null;
+      createServer(async (q, r) => {
+        const url = new URL(q.url, at);
+        if (url.searchParams.get("token") === "launch") {
+          return r.writeHead(303, { "set-cookie": "dsh=let-in; Path=/", location: "./" }).end();
+        }
+        if (url.pathname === "/oauth/callback") {
+          const isGood = url.searchParams.get("code") === "GOOD-CODE";
+          if (isGood) keep(FILE);
+          attempt = { ...attempt, phase: isGood ? "succeeded" : "failed" };
+          return r.writeHead(302, { location: "https://provider.test/authorized" }).end();
+        }
+        let body = "";
+        for await (const chunk of q) body += chunk;
+        const { type, rpcId, method, payload } = JSON.parse(body);
+        const isIts =
+          type === "client-request" && url.pathname === `/api/${method}` && q.headers.cookie === "dsh=let-in";
+        if (!isIts) return r.writeHead(401).end();
+        if (method === "account/startSignIn") {
+          const back = encodeURIComponent(`${payload.args.callbackOrigin}/oauth/callback`);
+          attempt = {
+            phase: "waiting-browser",
+            authorizeUrl: `https://provider.test/dsh/authorize?redirect_uri=${back}`,
+          };
+        }
+        json(r, 200, {
+          type: "server-response",
+          rpcId,
+          result: { ok: true, value: { status: "signed-out", attempt } },
+        });
+      }).listen(port, "127.0.0.1", () => print(`dsh web: ${at}/?token=launch`));
+      return;
+    }
+    const patch = JSON.parse(readFileSync(args[args.indexOf("--patch") + 1], "utf8"));
+    const is = (id, disabled) => patch.some((row) => row.id === id && row.disabled === disabled);
+    const text = await stdin();
+    if (text.includes("SIGNED-OUT") || !is("deepseek-account", false)) {
+      took({ text, token: token() });
+      print({ type: "error", message: "ACCOUNT_TOKEN_INVALID: the sign-in has ended" });
+      process.exit(1);
+    }
+    await asked(text);
+    print({ type: "session", sessionId: "s" }, { type: "status", phase: "turn_start", turn: 0 });
+    if (text.includes("TOOL") || !is("tool-bash", true) || !is("tool-workflow", true)) {
+      print({ type: "tool_call", callId: "c", tool: "bash", input: {} });
+    }
+    print({ type: "text", text: "Hello there" });
+    print({
+      type: "status",
+      phase: "step_end",
+      usage: { inputTokens: 9, cacheReadTokens: 2, outputTokens: 5 },
+    });
+    print({ type: "final", reason: { kind: text.includes("LONG") ? "max-tokens" : "completed" }, text: "Hello there" });
+  },
+  async junie() {
+    const agent = readFileSync(join(args[args.indexOf("--agent-location") + 1], "answers.md"), "utf8");
+    const isOff = args[args.indexOf("--agent") + 1] === "answers" && /^tools: \[\]$/m.test(agent);
+    await acp({ usage: { ...ACP_USE, cachedReadTokens: 2 }, told: agent, tools: !isOff });
+  },
+  async droid() {
+    if (args[1] === "--output-format=acp") {
+      return acp({
+        async authenticate(send, id, { methodId }) {
+          if (methodId !== "device-pairing") return send({ id, error: { code: -32602, message: "Invalid params" } });
+          // It has a browser opened, which here is the image's command that writes the page down.
+          writeFileSync(join(HOME, "work/opened"), `${DEVICE}\n`);
+          while (!existsSync(join(signals, "approved")) && !existsSync(join(signals, "refused"))) await sleep(20);
+          if (existsSync(join(signals, "refused"))) return send({ id, error: { code: -32000, message: "denied" } });
+          keep(".factory/auth.v2.key", "what-opens-it");
+          keep(FILE);
+          send({ id, result: {} });
+        },
+      });
+    }
+    const file = args.find((a) => a.startsWith("--append-system-prompt-file="))?.slice(28);
+    const text = `${file === undefined ? "" : readFileSync(file, "utf8")}\n${await stdin()}`;
+    if (text.includes("SIGNED-OUT") || token() === null) {
+      took({ text, token: token() });
+      print({ type: "error", message: "Error: Authentication failed. Please log in using /login", error_code: "auth" });
+      process.exit(1);
+    }
+    await asked(text);
+    print({ type: "system", subtype: "init", tools: ["Read", "Execute"] });
+    print({ type: "message", role: "user", text });
+    if (text.includes("TOOL") || offers("--only-tools=EndFeatureRun")) print({ type: "tool_call", toolName: "LS" });
+    print({ type: "message", role: "assistant", text: "Hello there" });
+    const usage = { input_tokens: 9, output_tokens: 5, cache_read_input_tokens: 2, cache_creation_input_tokens: 0 };
+    print({ type: "completion", finalText: "Hello there", usage, completion_reason: "completed" });
+  },
+  async kimi() {
+    if (args[0] === "login") {
+      if (!args.includes("--region=global")) fail("another site");
+      process.stderr.write(
+        `\nOpening browser for Kimi device login: ${DEVICE}\nIf the browser did not open, paste the URL above and enter code: ABCD-1234\nCode expires in 900s.\nWaiting for authorization to complete…\n`,
+      );
+      while (!existsSync(join(signals, "approved"))) {
+        // It ends as well as one that signed in.
+        if (existsSync(join(signals, "refused"))) return print("Login failed: access_denied");
+        await sleep(20);
+      }
+      keep(".kimi-code/config.toml", "[models]\n");
+      return keep(FILE);
+    }
+    const agent = readFileSync(args.find((a) => a.startsWith("--agent-file=")).slice(13), "utf8");
+    const text = `${agent}\n${args.find((a) => a.startsWith("--prompt=")).slice(9)}`;
+    if (kept(".kimi-code/config.toml") === null) fail("Error: no model is configured");
+    await asked(text);
+    const tool_calls = [{ type: "function", id: "c", function: { name: "Bash", arguments: "{}" } }];
+    if (text.includes("TOOL") || !/^tools: \[\]$/m.test(agent)) print({ role: "assistant", tool_calls });
+    print({ role: "assistant", content: "Hello there" });
+    print({ role: "meta", type: "session.resume_hint", session_id: "s", command: "kimi -r s" });
+  },
+  async opencode() {
+    if (args[1] === "logout") {
+      if (args[3] !== "cred_1") fail("Pass a credential ID or label when running without an interactive terminal");
+      return took();
+    }
+    if (args[1] === "login") {
+      if (args.slice(2).join(" ") !== "opencode --method device") fail("Pass --method");
+      return device(`Authorization started\nEnter code: ABCD-1234\n${DEVICE}\nWaiting for authorization...`);
+    }
+    if (args[1] === "export") {
+      const all = token() === null ? [] : [{ id: "cred_1", value: { access: token() } }];
+      return process.stdout.write(`${JSON.stringify(all, null, 2)}\n`);
+    }
+    if (args[1] === "import") return keep(FILE, `a conversation; ${readFileSync(args[2], "utf8")}`);
+    const text = await stdin();
+    await asked(text);
+    const [rule] = settings(".config/opencode/opencode.json").permissions ?? [];
+    runLines(text, text.includes("TOOL") || rule?.effect !== "deny");
+  },
+  async mimo() {
+    if (args[0] === "auth") {
+      if (args.slice(2).join(" ") !== "--provider xiaomi") fail("it asks which");
+      return pasted(`Browser didn't open? Use the url below to sign in:\n${DEVICE}`);
+    }
+    const text = await stdin();
+    await asked(text);
+    runLines(text, text.includes("TOOL") || settings(".config/mimocode/mimocode.json").permission !== "deny");
+  },
+  async "poe-code"() {
+    if (args[1] === "api-key") return process.stdout.write(args.includes("--reveal") ? TOKEN : "****n-0");
+    const back = encodeURIComponent("http://127.0.0.1:4000/callback");
+    await pasted(
+      `Authorize at https://poe.com/oauth/authorize?redirect_uri=${back}\nWaiting for authorization. You can also paste the redirect URL here:`,
+    );
+  },
+  async "poe-agent"() {
+    if (!args.includes("--stdin") || process.env.OUTPUT_FORMAT !== "json") fail("it speaks to a person");
+    const text = await stdin();
+    await asked(text);
+    const offered = settings(".poe-code/config.json").agent?.plugins ?? [{ name: "shell" }];
+    const isOff = offered.every(({ name: one }) => one.startsWith("openai-"));
+    if (text.includes("TOOL") || !isOff) print({ event: "tool_start", kind: "exec", title: "ls" });
+    print({ event: "agent_message", text: "Hello there" });
+    print({ event: "usage", inputTokens: 11, outputTokens: 5, cachedTokens: 2, costUsd: 0 });
+  },
+  async step() {
+    if (args[0] === "logout") return took();
+    if (args[0] === "login") {
+      if (!process.stdin.isTTY || !args.includes("--no-browser")) fail("step login needs an interactive terminal.");
+      print("1. Step Plan (https://platform.stepfun.com/step-plan)");
+      print("2. Step Plan Oversea (https://platform.stepfun.ai/step-plan)\n  Enter continue");
+      let keys = "";
+      process.stdin.setRawMode(true);
+      for await (const chunk of process.stdin) {
+        keys += chunk;
+        if (keys.endsWith("\r")) break;
+      }
+      if (keys !== "\x1b[B\r") fail("another plan");
+      await device("https://platform.stepfun.ai/cli-login-remote?flow_id=f");
+      process.exit(0);
+    }
+    const file = args[args.indexOf("--system-prompt") + 1];
+    const text = `${args.includes("--system-prompt") ? readFileSync(file, "utf8") : ""}\n${await stdin()}`;
+    await asked(text);
+    print({ type: "session", version: 3, id: "s" }, { type: "agent_start" });
+    if (text.includes("TOOL") || offers("--no-tools")) print({ type: "tool_execution_start", toolName: "bash" });
+    const message = {
+      role: "assistant",
+      content: [
+        { type: "thinking", thinking: "A greeting." },
+        { type: "text", text: "Hello there" },
+      ],
+      stopReason: text.includes("LONG") ? "length" : "stop",
+      usage: { input: 9, output: 5, cacheRead: 2, cacheWrite: 0 },
+    };
+    print({ type: "message_end", message: { role: "user", content: text } }, { type: "message_end", message });
+    print({ type: "agent_end", willRetry: false, messageCount: 2 }, { type: "agent_settled" });
+  },
+  async oz() {
+    if (args[0] === "logout") return took();
+    if (args[0] === "login") return device(`To log in, open this URL in your browser:\n${DEVICE}`);
+    const text = args.find((a) => a.startsWith("--prompt=")).slice(9);
+    await asked(text);
+    if (process.env.WARP_OUTPUT_FORMAT !== "ndjson") fail("it speaks to a person");
+    print({ type: "system", event_type: "run_started", run_id: "r", run_url: "https://provider.test/r" });
+    if (text.includes("TOOL")) print({ type: "tool_call", tool: "run_command", command: "ls" });
+    print({ type: "agent_reasoning", text: "A greeting." }, { type: "agent", text: "Hello there" });
+  },
   async copilot() {
     if (args[0] === "login") {
       if (settings(".copilot/settings.json").storeTokenPlaintext !== true) fail("the token is not saved");

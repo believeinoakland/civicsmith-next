@@ -25,6 +25,9 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/sources"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {
@@ -79,6 +82,9 @@
       "path": "../../slice/looks"
     },
     {
+      "path": "../../slice/plans"
+    },
+    {
       "path": "../../slice/projects"
     },
     {
@@ -89,6 +95,9 @@
     },
     {
       "path": "../../slice/understanding"
+    },
+    {
+      "path": "../../slice/web-search"
     },
     {
       "path": "../../substrate/entities"

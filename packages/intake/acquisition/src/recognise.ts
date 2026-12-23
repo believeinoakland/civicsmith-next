@@ -28,7 +28,7 @@ import { columnName, cornersOf } from "./cells.ts";
 import { civicTypes, isSourceKey, WHOLE } from "./civic-types.ts";
 import { accept, refuse } from "./outcome.ts";
 import { utf8 } from "./platform.ts";
-import type { ContentHeld, DocumentRow, ReadingRow } from "./rows.ts";
+import { type ContentHeld, type DocumentRow, named, type ReadingRow } from "./rows.ts";
 import type { AcquisitionState } from "./state.ts";
 import { PAGE, UNIT } from "./tables.ts";
 import { CONTENT_CHARS, json } from "./values.ts";
@@ -60,7 +60,7 @@ const isPage = (format: FormatKey | null): boolean => format === "html";
 
 /** What is asked of the recognizers beside the text. */
 const asked = (state: AcquisitionState, row: DocumentRow, format: FormatKey | null) => ({
-  locator: row.address,
+  locator: named(state, row.document).address,
   contentType: mediaTypeOf(format, row.mediaType),
   view: state.given.view(),
   // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first

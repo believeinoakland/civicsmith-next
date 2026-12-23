@@ -1,15 +1,15 @@
 # Search engines for Civicsmith: what they cost, and what fits
 
-22 December 2026, for Bob; second version, the same day. Prices and terms were read that day unless marked *reported*, which means known only from a search summary. No engine has been tried.
+22 December 2026, for Bob; second version, the same day. Prices and terms were read that day unless marked *reported*, which means known only from a search summary. Ceramic and Exa were tried on 23 December; and Google's own page was compared with Exa's; no other engine has been tried.
 
-**What you need to do:** answer the question on `e0k0v5` in the viewer, and say whether you want the trial at the end.
+**Decided.** Bob chose Exa, through Cloudflare, on 23 December (harvest map §6 item 382). Nothing here needs you.
 
 ## The short answer
 
 1. **Members on a Claude plan pay nothing extra for search.** It is part of the plan. ChatGPT plans, used through Codex, have it too, and we found no separate charge.
 2. **A separate engine matters only for an AI with no search of its own.** The main case is Cloudflare's built-in AI, which needs no account with any AI company.
-3. **For those, Cloudflare's own web search is the best fit.** It runs in the account the team already has and costs from a few cents to about $3.50 a month.
-4. **How well any of them finds local records is unknown.** No published test covers it.
+3. **For those, Cloudflare's own web search is the easiest to set up.** It runs in the account the team already has. It offers a choice of index. **Exa's found every record we looked for.** We don't recommend Ceramic's, the default, which matches exact words only. Exa costs a whole team about $1.50, $12.50 or $96 a month there.
+4. **Brave might do as well for less, but hasn't been tried.** No published test covers local records.
 
 ## What it would cost a month
 
@@ -37,11 +37,12 @@ On a plan, searches count toward the plan's ordinary limits. Anthropic: "Usage o
 
 | Engine | Small | Middling | Busy | What the team must set up |
 |---|---|---|---|---|
-| **Cloudflare web search** (Ceramic's index) | $0.05 | $0.45 | $3.40 | Prepaid credit in its own Cloudflare account; a card |
+| **Cloudflare web search, Exa's index** (recommended) | $1.50 | $12.50 | $96 | Prepaid credit in its own Cloudflare account; a card |
+| Cloudflare web search, Ceramic's index | $0.05 | $0.45 | $3.40 | The same |
 | Parallel, fast setting | $0 | $0 | $8 | Account, key, card |
 | Brave | $0 | $3.50 | $60 | Account, key, card |
 | Tavily | $0 | $5.60 | $96 | Account, key; a card only past 1,000 searches |
-| Exa | $0 | $2 | $81 | Account, key |
+| Exa, directly | $0 | $2 | $81 | Account, key |
 | Mojeek Business (£3 per 1,000) | $0.80 | $6.50 | $50 | Account, key, card |
 | Microsoft Web IQ | $1.40 | $12 | $91 | Paid Azure account; Microsoft's approval |
 | Kagi | $2.40 | $20 | $156 | Account, key, prepaid balance |
@@ -49,7 +50,7 @@ On a plan, searches count toward the plan's ordinary limits. Anthropic: "Usage o
 
 These are for the whole team, after each engine's free monthly allowance.
 
-**Reading the results costs more than searching.** A member on an API key also pays the AI to read what each search returns. We estimate 2,000 tokens a search, which at $4 a million is under a cent: roughly $2, $14 and $100 a month for the three teams, whichever engine is used. On a plan, that too is part of the plan.
+**Reading the results costs more than searching.** A member on an API key also pays the AI to read what each search returns. In the trial Exa sent about 18,000 characters a search. At $4 a million tokens that is roughly 2 cents a search to read. It comes to about $4, $31 and $240 a month for the three teams, less if Civicsmith passes on shorter extracts. On a plan, reading is part of the plan.
 
 ## The test each engine was put to
 
@@ -61,10 +62,10 @@ An engine fails only where its own words forbid that, or where there is no way i
 
 | Engine | Strengths | Limits |
 |---|---|---|
-| **Cloudflare web search** | No new account; cheapest; runs beside the built-in AI | In beta since October. English pages only *(reported)*, 10 results a search, no date or PDF setting. Quality untested |
+| **Cloudflare web search** | No new account; cheapest; runs beside the built-in AI | In beta since October. English pages only *(reported)*, 10 results a search, no date or PDF setting. **Matches exact words only:** its own guide says it "does not infer meaning, intent, or synonyms". No independent benchmark includes it; one small test had it well behind Exa *(reported)* |
 | **Brave** | Own index. `site:` and `filetype:pdf` work, which suits agendas and contracts | Keeps searches up to 90 days |
 | **Parallel** | First of six in one independent test *(reported)*, at its $5 setting | Keeps a perpetual license over searches; states no limit on how long it keeps them |
-| **Exa** | Second in that test *(reported)*; also sold through Cloudflare, at about $1.50, $12.50 and $96 | Trains its AI on searches unless paid $1,000 a month |
+| **Exa** | Second in that test *(reported)*; also sold through Cloudflare, at about $1.50, $12.50 and $96 | Trains its AI on searches unless paid $1,000 a month. Its privacy policy says "you should not input personal information"; that is advice, not a term of the contract, but searches about officials go against it |
 | **Mojeek** | Own index; says in words that AI assistants may use it | Weakest evidence of quality; keeps searches up to 90 days, unless switched off |
 | **Kagi** | Best privacy: most logs gone in 7 days, none tied to the account | Dearest |
 | **Tavily** | Easy to start | Last of six in that test *(reported)*; keeps a perpetual license over searches. Bars searches containing "special categories of data", which include a person's political opinions |
@@ -89,16 +90,40 @@ You.com also fits, at about $1, $8.50 and $65. We found no reason to prefer it.
 ## What we recommend
 
 - An AI with its own search uses it, as you ruled. A Gemini key is the exception, for the reason above.
-- Any other AI uses Cloudflare's web search by default. An administrator can change it, and a member can choose their own.
+- Any other AI uses Cloudflare's web search by default, with Exa's index and not Ceramic's. An administrator can change it, and a member can choose their own.
 - Google opens in the member's own browser whenever the member does the searching.
 
-*Cost:* an administrator must first add credit in Cloudflare; until then an AI with no search can't search. The service is in beta, so it may change. Its results are untested on local records.
+*Cost:* an administrator must first add credit in Cloudflare; until then an AI with no search can't search. The service is in beta, so it may change. Exa trains its AI on searches, and asks in its privacy policy that no personal information be typed into them, which searches about officials can't avoid.
 
 ## The trial
 
-Take 40 public documents we know exist: Oakland and Alameda County agendas, contracts, budgets, audits, court filings and local news. Write the search a member would plausibly make for each, and count how often each engine finds it in its first ten results.
+On 23 December we ran 20 searches an Oakland team would really make, each in two wordings, through Cloudflare. What counts as finding the record was written down first: usually the official document itself. Readers who weren't told which engine gave which list scored them. Exa's results:
 
-Cloudflare's search can be tried first, in your own Cloudflare account, for about a cent. The others need accounts you would open; the searches themselves should cost under $2 in all, before any minimum payment.
+| | Plain question | Keywords |
+|---|---|---|
+| Record in the first 3 results | 14 of 20 | **20 of 20** |
+| Record in the first 10 | **20 of 20** | **20 of 20** |
+| Useful results, out of 10 | 8.8 | 9.0 |
+| Results on another city or subject | 0 | 0.1 |
+| Results from official sources | 4.5 | 7.5 |
+
+**Limits.** One region, 20 subjects, one day. The readers judged from titles, addresses and extracts, not by opening each page. Of the 20 pages Exa ranked as the record for keyword searches, we could open 4 from here to check; a fifth, on the sewer agreement, has since been taken down. The rest couldn't be checked from here. The scoring was by Claude models. The searches and scores are in `survey/search-engines/trial/`; the results themselves were not kept. Ceramic was tried too. Its terms forbid publishing test results without its consent, so they aren't here.
+
+### Against Google
+
+The same 20 keyword searches were then run on Google at your request, typed one at a time by a session in a visible browser. One reader scored Google's and Exa's lists together without being told which was which. Google shows 6 to 9 ordinary results on its first page; Exa's lists were cut to 9 to match.
+
+| | Google | Exa |
+|---|---|---|
+| Record is the first result | 12 of 20 | **19 of 20** |
+| Record in the first 3 | 16 of 20 | **20 of 20** |
+| Record anywhere on the first page | 18 of 20 | **20 of 20** |
+| Results that help | 77% | 92% |
+| Results from official sources | 60% | 79% |
+
+The two Google missed were the auditor's report on police overtime and the city's agreement to sell its share of the Coliseum. Its AI summary, which wasn't scored, named or linked the record on 16 of the 20, the overtime report among them. Google's page was read by eye, and it leaned toward local results as the searches went on.
+
+**Bing** couldn't be tried: it asked for a challenge that proves a person is searching, and we stopped there.
 
 ## A useful addition
 

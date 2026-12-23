@@ -59,7 +59,7 @@ function takeUses(state: AcquisitionState, ctx: CallContext): boolean {
         const since = changes.findLast((change) => change.document === document)?.at ?? state.instant();
         runIn(
           tx,
-          sql`INSERT INTO ${DOCUMENT} (document, capture, bytes, media_type, address, name, released) VALUES (${document}, ${one.capture}, ${one.bytes}, ${one.mediaType}, ${one.address}, ${one.name}, ${since})`,
+          sql`INSERT INTO ${DOCUMENT} (document, capture, bytes, media_type, released) VALUES (${document}, ${one.capture}, ${one.bytes}, ${one.mediaType}, ${since})`,
         );
         runIn(tx, sql`INSERT INTO ${WORK} (document, kind, since, due) VALUES (${document}, 'first', ${now}, ${now})`);
         continue;

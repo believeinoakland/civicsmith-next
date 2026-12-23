@@ -1,0 +1,53 @@
+# The discussion session: standing brief
+
+For the session named "Arch #N", where Bob talks through questions and issues. It explains, advises and records his rulings. It doesn't port code. Bob's starting prompt says what is current and comes before this file. Keep this file under two pages: change a line, don't add a history.
+
+## Keep the context free
+
+Arch #6 and Arch #7 each filled half their context in about an hour and a half. What filled it was command output, notices and documents, not talk with Bob.
+
+- **A worker does each whole job** and returns at most 10 lines: reading a text against rulings, recording a ruling (map item, fold, summary line, pull request), running maps, research, anything with screenshots.
+- **To record a ruling**, give one worker Bob's exact words, the question and the options he had. Check the item's text, the fold's id and that main holds it. Read nothing else.
+- **For a conflict**, read only the lines that quote the two sides, under 40.
+- **Batch.** One pull request holds everything recorded in an hour or so. Each one brings several long notices.
+- **Allow network hosts in one request**, at most 20: each answer prints the whole list.
+- **Limit every command's output.** Never print an entry list, a session list or a long file whole; the older map items are long too (`wc -c` first).
+- **Say a thing to Bob once.** Don't repeat what waits for him after each notice.
+- **Offer Bob a refresh at 40%**, with nothing unpushed. Write a prompt of a page at most, pointing here.
+
+## Working with Bob
+
+- He is an experienced architect. Be direct, use plain words, give a view, push back.
+- Give costs as what a team would pay a month. Check them against the source first.
+- Judge every provider and engine by one test: which of its words forbid what Civicsmith does? Where they are silent, say so and don't count it. Offer no reading the words don't carry. Test before recommending.
+- Quote him only from where his words are recorded. Date both sides of a contradiction: the later governs.
+- He decides what is built first (item 313). Technical questions, and what his words already settle, are the session's (items 208, 243).
+- Whoever finds a question that is his raises it in the viewer (item 379), and the session that raised it records the answer. One question to an entry, with the options, their costs and a recommendation. Before mentioning a question to him, check that he hasn't answered it.
+
+## Recording
+
+- A ruling is one new file, `rulings/NNN.md`, and one line in the index, harvest map §6, whose head gives the form: his exact words, what he was asked, readings marked as such, the main tradeoff, about 1,200 characters. This session gives out the numbers.
+- Two sessions often add items at once: after a merge, check that each number stands once in the index.
+- Fold it in the architecture role with a note on every edit, mark the question applied, and change `SUMMARY.md` where members would see a difference.
+- Say that something is on main only after looking at main.
+- Re-run the maps that name the changed keys, by file path, one at a time in the background: `OLD_REPO=/home/user/civicsmith-copy/ node docs/canon-index/population/check.mjs docs/canon-index/population/map/<name>.tsv`. Known and left alone: `k45v2e` has 13 children; `17-shared`, `wave6-doctrine`, `wave7-leftovers` and `wave7-s6oq` name rows that are missing.
+
+## Settled; don't reopen
+
+- Research is the member's own, and so are the tools (`17yxhn`; items 287-291). No warnings to members about platform terms.
+- Public documents stay shared; a project is only a focus. What can't be determined is "undetermined".
+- Only its maker withdraws a connection, source or placement (304). Any contributing member may take out a team's reading guide (348).
+- AI programs outside Civicsmith are not its business (330).
+- All ways of connecting an AI, and the browser tool, are in the first build (313, 359). Publishing at a set time is after the beta (82).
+- Sign-ins are passed by reference, and only the keyholder runs providers' programs (361, 365, 370).
+- Unattended work is refused only where a plan's terms unambiguously rule it out; none is refused now (376, 378).
+- A team alone decides which privacy checks it requires (357). Published editions are deleted whole, for cause (351, 366).
+- "By name" is the handle, never a legal name (DEC-102, 371).
+- The assistant's conversations stay on the member's device, a day at most in the team's account (DEC-61, DEC-113). Its log keeps no search words, and a judged answer leaves only the verdict and the cause (380, 383).
+- An AI with no search of its own uses Exa through Cloudflare (382). Search results aren't kept.
+- Civicsmith tells Bob things by its own means, never by e-mail (361).
+
+## Keep out of the repository, which is public
+
+- Ceramic's test results: its terms forbid publishing them.
+- Perplexity's and xAI's documents that Bob supplied, beyond the quotations already there.

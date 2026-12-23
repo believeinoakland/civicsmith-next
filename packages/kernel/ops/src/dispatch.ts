@@ -123,9 +123,11 @@ const boundOf = ({ code, field, value, figure }: OutsideBound): OutsideBound =>
   });
 
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-const whyOf = ({ heldFor, outside }: RefusedWhy): RefusedWhy => ({
+const whyOf = ({ heldFor, outside, browser, askAgain }: RefusedWhy): RefusedWhy => ({
   ...(heldFor === undefined ? {} : { heldFor }),
   ...(outside === undefined ? {} : { outside: boundOf(outside) }),
+  ...(browser === undefined ? {} : { browser }),
+  ...(askAgain === undefined ? {} : { askAgain }),
 });
 
 /** A refusal's detail as the contract states it, without anything else the handler's refusal carries. */

@@ -42,6 +42,7 @@ import type {
   FileUpload,
   IdsExhausted,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageStore,
   PartMalformed,
@@ -119,10 +120,12 @@ import {
   nextEdition as nextEditionImpl,
   publishedCases as publishedCasesImpl,
   publishedEdition as publishedEditionImpl,
+  publishedRemovedUnderHold as publishedRemovedUnderHoldImpl,
   restingDocuments as restingDocumentsImpl,
   signaturesOf as signaturesOfImpl,
   signingKeys as signingKeysImpl,
 } from "./src/reads.ts";
+import { publicationRebuild as publicationRebuildImpl } from "./src/rebuild.ts";
 import { startPublication as startPublicationImpl } from "./src/start.ts";
 import { CASE_KIND as CASE_KINDImpl, PUBLICATION_PACKAGE as PUBLICATION_PACKAGEImpl } from "./src/tables.ts";
 import { verifyDocketEntry as verifyDocketEntryImpl, verifyEdition as verifyEditionImpl } from "./src/verify.ts";
@@ -174,6 +177,13 @@ export type PublicationStart = {
 
 /** The published record, as the packages above hold it. */
 export type Publication = Branded<object, "Publication">;
+
+/** Takes publication's handle, and returns what publication does over its own tables once a team's copy is put back: what
+ *  each edition names and rests on, and every word a later order may look for, are read again from the signed texts. The
+ *  archives of an edition not yet written, and the destruction of one deleted and not yet destroyed, begin again. The
+ *  composition root registers it with the package that puts a copy back. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const publicationRebuild: (publication: Publication) => OwnerRebuild = publicationRebuildImpl;
 
 /** A registration with a kernel package was refused; the detail names the package (`kernel`) and carries its code. */
 export type RegistrationRefused = "registration_refused";
@@ -237,7 +247,8 @@ export type PublishedList =
   | { readonly of: "editionsNaming"; readonly named: { readonly id: Id<string> } | { readonly capture: Sha256Hex } }
   | { readonly of: "restingDocuments" }
   | { readonly of: "docketOf"; readonly case: Id<"CASE"> }
-  | { readonly of: "movesAfter" };
+  | { readonly of: "movesAfter" }
+  | { readonly of: "publishedRemovedUnderHold" };
 
 /** The text is not a position in that list. */
 export type PositionUnknown = "position_unknown";
@@ -786,11 +797,12 @@ export type EntryDay = string;
  *    each finding's claim, role and strength again. What another edition carries or says of its own stays there;
  *  - `material`: one document or observation, by its capture's digest: every file of it; and in every signed text all
  *    that is said of it but its id and digest, the passages quoted from it, the timeline's items and a contradiction's
- *    side taken from it, and each sentence that cites it, or a leg on it, and quotes it; and each table or figure a
- *    calculation was given from it, which holds its words again, with a workbook that is given one. A calculation's
- *    results are its own, and are named as a part of their own. The words so withheld are withheld too wherever they
- *    are the whole of a field, as a `field`'s are, but for what the case's list of documents says of it (its title,
- *    where it came from, whose hands it was in), which may be as true of another document;
+ *    side taken from it, each sentence that cites it, or a leg on it, and quotes it, and what a determination or an
+ *    outcome states that is shown by it, or by a leg on it, and by nothing else the case carries, or that quotes it;
+ *    and each table or figure a calculation was given from it, which holds its words again, with a workbook that is
+ *    given one. A calculation's results are its own, and are named as a part of their own. The words so withheld are
+ *    withheld too wherever they are the whole of a field, as a `field`'s are, but for what the case's list of documents
+ *    says of it (its title, where it came from, whose hands it was in), which may be as true of another document;
  *  - `file`: one file of an edition's case file, by its path. That of the signed text is the edition's whole text,
  *    and what the next edition says of it goes with it, as an `edition`'s does;
  *  - `field`: one field of an edition's case document with all beneath it, by its path, as `CaseMalformed`'s detail
@@ -1647,3 +1659,28 @@ export const movesAfter: (
   after: PublishedPosition | null,
   limit: number,
 ) => { readonly items: readonly Move[]; readonly next: PublishedPosition | null } = movesAfterImpl;
+
+/** Takes the handle, a position and a limit, and returns a page of the deleted editions whose files and texts were
+ *  destroyed while a litigation hold stood in the team, or could not be asked, oldest first: one for each edition,
+ *  however many files it had, written with the first removal made so; with its project, the ground, the key that signed
+ *  the deletion as an actor, since the published record names no member, and when. Neither ground of a deletion waits
+ *  for a hold, so each removal is recorded beside it here, for the package that keeps the holds, which alone can tell
+ *  the hold's placer and the administrators. A position given with nothing after it is given back. Internal: it applies
+ *  no sight, and is shown to no reader. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export const publishedRemovedUnderHold: (
+  publication: Publication,
+  after: PublishedPosition | null,
+  limit: number,
+) => {
+  readonly removed: readonly {
+    readonly edition: EditionRef;
+    readonly project: Id<string>;
+    readonly ground: DeletionGround["is"];
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly hold: "in_place" | "unknown";
+  }[];
+  readonly next: PublishedPosition | null;
+} = publishedRemovedUnderHoldImpl;

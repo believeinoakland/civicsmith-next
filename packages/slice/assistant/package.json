@@ -16,6 +16,7 @@
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
+    "@civicsmith/intake-sources": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
@@ -34,10 +35,12 @@
     "@civicsmith/slice-guides": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
+    "@civicsmith/slice-plans": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-standing": "workspace:*",
     "@civicsmith/slice-steps": "workspace:*",
     "@civicsmith/slice-understanding": "workspace:*",
+    "@civicsmith/slice-web-search": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*"
   },
   "devDependencies": {

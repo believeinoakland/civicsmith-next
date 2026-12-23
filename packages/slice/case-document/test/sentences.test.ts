@@ -11,7 +11,19 @@ import {
   orderedWords,
   type Sentence,
 } from "../contract.ts";
-import { calculation, caseOf, everyForm, finding, input, processorTime, said, workbook } from "./support.ts";
+import {
+  calculation,
+  caseOf,
+  complied,
+  cure,
+  determination,
+  everyForm,
+  finding,
+  input,
+  processorTime,
+  said,
+  workbook,
+} from "./support.ts";
 
 const PASSAGE = "The lease was approved without a vote on March 3, 2024, for $4,200, by Jane Doe of the Parks Board.";
 const at = (finding: string): Cite => ({ to: "finding", finding });
@@ -301,6 +313,52 @@ test("a sentence may give the day an unnamed source's document came in, as its r
 });
 
 // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+test("a sentence that says a determination found what it did not is contradicted, and one that says it as open or of another is not", () => {
+  const doc = caseOf({ determinations: [determination(), complied()], outcomes: [cure()] });
+  const [breach, kept]: readonly Cite[] = [
+    { to: "determination", item: 0 },
+    { to: "determination", item: 1 },
+  ];
+  assert.ok(breach && kept);
+  const on = (text: string, ...cites: Cite[]) =>
+    checkSentences([said(text, { cites })], caseEvidence(doc)).flatMap(({ code, cite }) =>
+      code === "sentence_contradicted" ? [cite] : [],
+    );
+  for (const text of [
+    "The team determined that the act was compliant.",
+    "The act was fully compliant.",
+    "The act was found to be in compliance.",
+    "The Board complied with the rules.",
+  ]) {
+    assert.deepEqual(on(text, breach), [breach], text);
+    assert.deepEqual(on(text, kept), [], text);
+    assert.deepEqual(on(text, breach, kept), [], text);
+    assert.deepEqual(on(text, breach, { to: "outcome", item: 0 }), [], text);
+  }
+  for (const text of [
+    "The act was noncompliant.",
+    "The act was found non-compliant.",
+    "The act wasn't compliant.",
+    "The Board did not comply.",
+    "The Board has not complied.",
+  ]) {
+    assert.deepEqual(on(text, kept), [kept], text);
+    assert.deepEqual(on(text, breach), [], text);
+  }
+  for (const text of [
+    "The team did not find that the act was compliant.",
+    "We asked whether the act was compliant.",
+    "The Board said that it was compliant.",
+    "The Board has since complied.",
+    "A compliant lease goes to a vote.",
+    "Was the act compliant?",
+    "\u201cThe act was compliant,\u201d the Board wrote.",
+  ])
+    assert.deepEqual(on(text, breach), [], text);
+});
+
+// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
 test("a claim not adopted and stated as established is contradicted, and one said to be open is not", () => {
   assert.deepEqual(codes("This established that the lease was a favor.", { cites: [at("f2")] }), [
     "sentence_contradicted",
@@ -380,10 +438,28 @@ test("each cite of a case holds what the document states of it and nothing furth
     [{ to: "calculation", calculation: workbook().calculation }, ["paid for dredging", "$9,300,000"]],
     [{ to: "finding", finding: "lease" }, ["The office of the port clerk", "The agenda left it out"]],
     [{ to: "leg", finding: "lease", leg: 12 }, ["Pier Code 12", "The Port of Oakland", "no body here adopted it"]],
+    [
+      { to: "determination", item: 0 },
+      ["harbor lease", "Dee Park", "Pier Watch", "edition 1", "They rent the pier", "2026-06-03", "section 4"],
+    ],
+    [
+      { to: "determination", item: 0 },
+      [fixed["determination.done_not_shown"], "When was the code adopted?", "ana-ruiz"],
+    ],
+    [{ to: "determination", item: 1 }, ["CASE-2026-0005-new-lease", "edition 1", "https://example.org/new"]],
+    [{ to: "outcome", item: 0 }, ["2026-08-20", "Leases now go to a vote"]],
+    [
+      { to: "outcome", item: 1 },
+      ["The Port repaid", "harbor lease", "Port rules, section 4", "noncompliant", fixed["outcome.how.compensated"]],
+    ],
+    [{ to: "outcome", item: 3 }, ["new lease to a vote", "\ncompliant", fixed["outcome.order_not_shown"]]],
   ];
   for (const [cite, words] of holds)
     for (const word of words) assert.ok(texts(cite).includes(word), `${JSON.stringify(cite)} ${word}`);
   assert.equal(of({ to: "leg", finding: "lease", leg: 4 })?.role, "cuts_against");
+  // The page says nothing of a cause where no act fell short, so neither does the evidence.
+  const unstated = fixed["determination.cause_not_established"];
+  assert.ok(!texts({ to: "determination", item: 1 }).includes(unstated));
   // A document's word is its passages': what else its text may say is not in the case.
   assert.ok(!texts({ to: "leg", finding: "lease", leg: 0 }).includes("City Clerk"));
 

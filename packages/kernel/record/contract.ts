@@ -29,12 +29,14 @@ import type {
   BoundStore,
   Clock,
   EveryScopeDeclaration,
+  EveryScopeStores,
   ExpungeGround,
   GroundIncomplete,
   HoldAnswer,
   HoldInPlace,
   HoldUnknown,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageName,
   Randomness,
@@ -68,6 +70,7 @@ import {
 } from "./src/held.ts";
 import {
   bindRecordPackage as bindRecordPackageImpl,
+  CITES as CITESImpl,
   createRecord as createRecordImpl,
   declareMechanicalOperation as declareMechanicalOperationImpl,
   onProject as onProjectImpl,
@@ -93,6 +96,7 @@ import {
   readBundle as readBundleImpl,
   wholeRestriction as wholeRestrictionImpl,
 } from "./src/reads.ts";
+import { recordRebuild as recordRebuildImpl } from "./src/rebuild.ts";
 import {
   registerReleaseJudge as registerReleaseJudgeImpl,
   releaseRestriction as releaseRestrictionImpl,
@@ -120,21 +124,22 @@ export type RecordKernel = Branded<object, "RecordKernel">;
 
 /** Takes the clock every write's instant is read from and the randomness it draws from (only for the key under which
  *  the change feed's positions read under a context are made opaque), and returns a record kernel holding no package
- *  yet and only the record's own checks, which the gate runs on every write and the audit on every held bundle: ids and
- *  front matter readable; state and transitions legal for the type at the bundle's stamp, each transition with a
- *  state-history entry the write adds, giving one sentence why and naming the write's author and instant; retirement
- *  refused while a live edge the record reads cites the bundle; a binding transition authored by a member; every edge's
- *  kind registered and its target resolving to a held or a preserved retired bundle, a bundle removed by gated deletion
- *  resolving only for edges held before, or to a row its owner's resolver answers held (`registerRowKind`); a project's
- *  citations within the bound on its state surface, refused before anything is written; written files complete, with a
- *  refreshed last-updated instant (each write's log entry is the version the write path adds to history, in the same
- *  commit); base coherence; and a mechanical write changing only its operation's fields. Required edges, being a
- *  type's, are checks its owner registers. Every guarantee the store states about a bundle is enforced here, on the
- *  write side, whatever gate the producing surface ran first. Every registration (packages, the team reader, the
- *  project reader, the use reader, the passage reader, the newer documents' reader, the readers of a type's files'
- *  references and of its focus, projectors, checks, audit checks, edge kinds, row kinds and mechanical operations) is
- *  made at startup: once the record has served a read or a write, one is a defect and throws. So is a write of any kind
- *  under the context of a call made for a member who is away, which only reads. */
+ *  yet, the one kind of edge the record registers itself (`CITES`) and only the record's own checks, which the gate
+ *  runs on every write and the audit on every held bundle: ids and front matter readable; state and transitions legal
+ *  for the type at the bundle's stamp, each transition with a state-history entry the write adds, giving one sentence
+ *  why and naming the write's author and instant; retirement refused while a live edge the record reads cites the
+ *  bundle; a binding transition authored by a member; every edge's kind registered and its target resolving to a held
+ *  or a preserved retired bundle, a bundle removed by gated deletion resolving only for edges held before, or to a row
+ *  its owner's resolver answers held (`registerRowKind`); a project's citations within the bound on its state surface,
+ *  refused before anything is written; written files complete, with a refreshed last-updated instant (each write's log
+ *  entry is the version the write path adds to history, in the same commit); base coherence; and a mechanical write
+ *  changing only its operation's fields. Required edges, being a type's, are checks its owner registers. Every
+ *  guarantee the store states about a bundle is enforced here, on the write side, whatever gate the producing surface
+ *  ran first. Every registration (packages, the team reader, the project reader, the use reader, the passage reader,
+ *  the newer documents' reader, the readers of a type's files' references and of its focus, projectors, checks, audit
+ *  checks, edge kinds, row kinds and mechanical operations) is made at startup: once the record has served a read or a
+ *  write, one is a defect and throws. So is a write of any kind under the context of a call made for a member who is
+ *  away, which only reads. */
 // canon:vvzh0h — A guarantee the store states is enforced by something the store controls
 // canon:rbywqt — Where the gate runs
 // canon:q7cwva — A promotion's instant is the real time of the write
@@ -151,7 +156,10 @@ export const createRecord: (clock: Clock, randomness: Randomness) => RecordKerne
  *  ids of the bundles a gated deletion removed and of those a purge cleared), kept in each scope, and no id kind. A
  *  purge clears them all but the key and the ids it cleared, which hold no content: a reader of the feed then keeps its
  *  place, and a projection learns what to drop. A purge of one bundle leaves the cascades it was the source of, which
- *  name it alone, for the scopes still to replay them. The handles that binding returns are the ones
+ *  name it alone, for the scopes still to replay them. The key and the last position given travel with an export, for
+ *  administrators only, so that in a copy put back a place kept in a feed is read as it was and no position is given
+ *  again; the ids a purge cleared never leave, and a copy put back does not tell what was purged from what was never
+ *  held (`purgedBundle`). The handles that binding returns are the ones
  *  `bindRecordPackage` takes. */
 // canon:s12nnt — The record keeps one set of bundle tables in each scope
 export const RECORD_PACKAGE: EveryScopeDeclaration = RECORD_PACKAGEImpl;
@@ -164,6 +172,16 @@ export const RECORD_PACKAGE: EveryScopeDeclaration = RECORD_PACKAGEImpl;
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const RECORD_READINGS: OwnerReadings = RECORD_READINGSImpl;
+
+/** Takes the handles that binding `RECORD_PACKAGE` returned and the reader of every project's id, those ended or hidden
+ *  included, and returns what the record does over its own tables once a team's copy is put back: in every scope, and in
+ *  each project's, the edges are read again from the document of every live bundle, and the bundles a gated deletion
+ *  removed are noted again from the deletion record. The projects are read as the work begins, from the rows put back. The
+ *  composition root registers it with the package that puts a copy back. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:qa6me6 — An edge is written on the object that depends on its target
+export const recordRebuild: (stores: EveryScopeStores, projects: () => readonly Id<string>[]) => OwnerRebuild =
+  recordRebuildImpl;
 
 /** A package's hold on the record: it writes bundles of the package's own types, registers the package's checks and
  *  edge kinds, and reads bundles in the package's scope. Held by that package alone. */
@@ -522,9 +540,16 @@ export const declareBundleType: (
 // ---- edges ----
 
 /** A kind of edge, registered by the reviewed package that adds it, with its meaning: lower-case words of `[a-z0-9]`
- *  joined by underscores, such as `cites`. Made only by `registerEdgeKind`. */
+ *  joined by underscores. Made only by `registerEdgeKind`, but for the record's own (`CITES`). */
 // canon:8cyw13 — The vocabulary of edge kinds is closed
 export type EdgeKind = Branded<string, "EdgeKind">;
+
+/** The kind `cites`: the citing object depends on the target as evidence. It is the one kind the record registers itself,
+ *  as `createRecord` makes it, since bundles of many owners cite and none of them could own it. An owner writes it with
+ *  no registration of its own; one that registers a kind of that name is refused `edge_kind_taken`. */
+// canon:8cyw13 — The vocabulary of edge kinds is closed
+// canon:x3ec1n — The relationship vocabulary
+export const CITES: EdgeKind = CITESImpl;
 
 /** An edge's status. A severed edge discharges support and keeps the connection. */
 // canon:axwz0e — Edge
@@ -549,7 +574,7 @@ export type DerivedEdge = { readonly from: Id<string>; readonly edge: Edge };
 
 /** The kind's name is not lower-case words of `[a-z0-9]` joined by underscores, or its meaning is empty. */
 export type EdgeKindMalformed = "edge_kind_malformed";
-/** Another package already registered a kind of that name; the detail names it. */
+/** Another package, or the record itself, already registered a kind of that name; the detail names it. */
 export type EdgeKindTaken = "edge_kind_taken";
 
 /** Takes a package's hold, a kind's name and its meaning, and registers the kind, returning it; or refuses. Called at

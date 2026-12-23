@@ -202,6 +202,7 @@ import {
   arrivalsOf as arrivalsOfImpl,
   broughtByMember as broughtByMemberImpl,
   documentFacts as documentFactsImpl,
+  documentsAt as documentsAtImpl,
   factsChanged as factsChangedImpl,
   heldDocuments as heldDocumentsImpl,
   stillWaiting as stillWaitingImpl,
@@ -639,7 +640,9 @@ export type FormatNotTaken = "format_not_taken";
  *  the host's hold, the redirect's or the rendering's; its status, until when to wait, the size stated
  *  and the limit, the format of a file that is not taken (`null` beside `format_not_taken` for one that can't be told),
  *  and where a refused redirect led, `null` where the browser stopped it without saying, or where the page that asks for
- *  a password was served; each route tried; and what could be done next, the lightest first.
+ *  a password was served; for a source's refusal, whether it came over an unprotected connection, so that anyone on the
+ *  way could have made it in the source's name, which its look says too; each route tried; and what could be done next,
+ *  the lightest first.
  *
  *  A page that asks for a password where another was asked for is what the source refused with: `source_refused`,
  *  `login`. It is one a redirect led to from another page, or one built in the browser that sent nothing but a shell; a
@@ -652,6 +655,7 @@ export type FormatNotTaken = "format_not_taken";
 // canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
 // canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
 // canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export type NotCaptured = {
   readonly outcome: "not_captured";
   readonly why:
@@ -674,6 +678,7 @@ export type NotCaptured = {
   readonly limitBytes: number | null;
   readonly format: FormatKey | null;
   readonly target: string | null;
+  readonly unprotected: boolean | null;
   readonly tried: readonly Tried[];
   readonly next: readonly NextStep[];
 };
@@ -908,7 +913,8 @@ export type RunMissing = "run_missing";
 /** Takes an address, how a page is captured and how the fetch is signed in (`null` for not), and records the request
  *  for the call's own run, answering it, or the request the run already made of that address. It is judged at once by
  *  the run's owner, through fetch, and is refused `address_not_covered` unless the address stands word for word in what
- *  the system fetched during the run. The system then captures it in a call of its own: the assistant captures nothing,
+ *  the system fetched during the run, or in a document of the record that the run read and that is not confidential. The
+ *  system then captures it in a call of its own: the assistant captures nothing,
  *  whether an archive is asked to save the address follows the team's setting, no member's weighing is given, and the
  *  document enters at `collected`. It expires a day on, and never waits for a member's approval.
  *
@@ -1656,6 +1662,14 @@ export const documentFacts: (
   capturing: Capturing,
   documents: readonly Id<string>[],
 ) => readonly (DocumentFacts | null)[] = documentFactsImpl;
+
+/** Takes the handle and an address, and returns every document an arrival here gives that address, by whatever route it
+ *  came, the last served first, as `heldAt` has them; one whose address was cut back is at none. For the packages that
+ *  must find a document by its address and keep no address of their own, which a cut would have to reach
+ *  (`intake/acquisition`). Internal: it applies no sight, and what it tells is shown to nobody by itself. */
+// canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const documentsAt: (capturing: Capturing, address: string) => readonly InformationId[] = documentsAtImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the documents of which
  *  something changed by no write to their bundle: a name or an address cut back, a new word on how the source stands, a
@@ -2850,8 +2864,10 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  are cleared once nothing holds the bytes (`documentsGone`). Whatever cites it is flagged. The bytes are gone from
  *  the store within the consumer's next run, unless another document holds them still, or a file of the same bytes
  *  waits outside the record: the caller is told of the documents they may see, and `CAPTURE_ITEMS` and `intake/sources`
- *  tell whoever may act on the rest, as far as the ground allows. The reason is kept for good, so it never holds what
- *  was removed. The ids, its looks in the log and past published editions stay.
+ *  tell whoever may act on the rest, as far as the ground allows. Where it came signed in, what the member's browser
+ *  remembers of each place that it or its parts were asked for through is forgotten, and the member signs in there
+ *  again. The reason is kept for good, so it never holds what was removed. The ids, its looks in the log and past
+ *  published editions stay.
  *
  *  The litigation hold is asked of the document through `kernel/store`'s `askHold`. Under one the confidential ground
  *  is refused, and so it is while the hold cannot be asked. The other three proceed, recording the hold, or that it

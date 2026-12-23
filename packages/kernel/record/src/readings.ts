@@ -19,6 +19,7 @@ import {
   CASCADES,
   DELETIONS,
   FEED,
+  FEED_KEYS,
   RECORD_PACKAGE,
   RELEASES,
   RESTRICTIONS,
@@ -114,6 +115,7 @@ export const RECORD_READINGS: OwnerReadings = Object.freeze({
     [CASCADES.name]: SAYS_NOTHING,
     [RESTRICTIONS.name]: SAYS_NOTHING,
     [RELEASES.name]: SAYS_NOTHING,
+    [FEED_KEYS.name]: SAYS_NOTHING,
   }),
   accounts,
 });

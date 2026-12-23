@@ -80,7 +80,6 @@ import {
   promote,
   RECORD_PACKAGE,
   readPassage,
-  registerEdgeKind,
   registerNewerDocumentsReader,
   registerPassageReader,
   registerProjectReader,
@@ -420,7 +419,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
   // The registries the documents' package leans on: entities, ties and time, over the dimensions they declare.
   const aboveRecord = corpus(ABOVE, [FINDING]);
-  value(registerEdgeKind(aboveRecord, "cites", "the finding rests on what it names"));
   const jurisdiction = () => ({ view, conflicts: [] });
   const sees = (ctx: CallContext, document: string) => heldAndVisible(aboveRecord, ctx, document as Id<string>).ok;
   const entities = value(

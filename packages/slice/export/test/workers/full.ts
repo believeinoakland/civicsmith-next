@@ -36,7 +36,6 @@ import {
   RECORD_PACKAGE,
   RECORD_READINGS,
   type RecordHold,
-  registerEdgeKind,
   registerPassageReader,
   registerProjectReader,
   registerTeamReader,
@@ -182,7 +181,6 @@ export async function fullWorld(
     store: value(bindPackage(database, DOCS)),
     hold: value(bindRecordPackage(record, stores.corpus, DOCS, [DOC_TYPE])),
   };
-  value(registerEdgeKind(docs.hold, "cites", "the document rests on what it names"));
   const combined = combine([HARBOR] as unknown as Profile[]);
   if (!combined.ok) assert.fail("a test profile is refused");
   const current: Jurisdiction = { view: combined.view, conflicts: combined.conflicts };
@@ -253,6 +251,7 @@ export async function fullWorld(
     exporter: value(nameExporter(database, EXPORT_PACKAGE.name)),
     captured: value(openFiles(env.FILES, name, "captured")),
     published: value(openFiles(env.FILES, name, "published")),
+    imported: value(openFiles(env.FILES, name, "imported")),
     team: () => "harbor-team" as never,
     entities,
     time,

@@ -139,10 +139,12 @@ export const dayOf: (at: Instant) => CaseDay = dayOfImpl;
 
 /** Who did something, as the case may show it: at the first two levels no member is named; at `cover`, their cover, as
  *  the team's roster has it; at `name`, their handle, as the record has it. Neither is typed for the case, and a handle
- *  is never a legal name: at `name`, one that is not of a handle's form is refused as malformed. A cover is whatever
- *  words an administrator gave, so nothing in the case can tell that it is one: that, and that the member chose the
- *  level, `person_without_basis` judges. */
+ *  is never a legal name: at `name`, one that is not of a handle's form is refused as malformed. A cover is never one
+ *  either, but it is whatever words an administrator gave or the member chose as they joined, so nothing can tell that
+ *  it is not: the member is told where they choose. That it is their cover, and that they chose the level,
+ *  `person_without_basis` judges. */
 // canon:31kwke — Attribution level
+// canon:c8qt8r — A cover is a distinguishing label, never a legal name
 // canon:t9bwdt — The record shows handles
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 export type Credit =
@@ -173,15 +175,17 @@ export type HowTheyKnow = { readonly words: string } | { readonly notSafeToSay: 
 
 /** The unnamed source of what a member relays: withheld, and how they know. Which member knows them and vouches for them
  *  stands among the material's attestations (`VouchedByDay`), and whether anything independent supports them is told by
- *  the legs that rest on the material (`independentOf`), so neither is stated here again: the page says both, that nobody
- *  vouches and that nothing supports them included. */
+ *  the legs of the findings that rest on the material (`independentOf`), so neither is stated here again: the page says
+ *  both, that nobody vouches and that nothing in those findings supports them included. */
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
 export type RelayedSource = WithheldSource & { readonly knows: HowTheyKnow };
 
 /** What shows, independently of the source and of the team, that a withheld source's document is genuine: the office
  *  that issued it, a copy from a public source, or something else; which one, by name or address; and how it shows it.
- *  That the document looks right, or that whoever handed it over says so, shows nothing. No check can judge whether what
- *  is said here is independent of both: the publisher reads it before signing, and every reader of the case after. */
+ *  That the document looks right, or that whoever handed it over says so, shows nothing. Such a document keeps its
+ *  letter, and a finding may rest on it though no member the case names vouches for its source, since what shows it
+ *  genuine is itself the independent evidence. No check can judge whether what is said here is independent of both: the
+ *  publisher reads it before signing, and every reader of the case after. */
 // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
 export type ShownGenuine = {
   readonly by: "issuer" | "public_copy" | "other";
@@ -224,9 +228,9 @@ export const orderedWords: (by: OrderRef, format: CaseFormat) => string = ordere
 
 /** What a sentence rests on: a finding of the case, one of its legs, a document or observation, a calculation, an item
  *  of the timeline, whose own lane holds the team's own acts as its record holds them, such as a request sent, or one
- *  of the team's outward acts; what was searched, one level's answer or one search; what the case leaves out, a bias
- *  statement in force, a contradiction it discloses, or the edition before. Each is named by the key the document gives
- *  it, or by its place from zero in the document's own list. */
+ *  of the team's outward acts; what the team determined, or an outcome; what was searched, one level's answer or one
+ *  search; what the case leaves out, a bias statement in force, a contradiction it discloses, or the edition before.
+ *  Each is named by the key the document gives it, or by its place from zero in the document's own list. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 export type Cite =
@@ -236,6 +240,8 @@ export type Cite =
   | { readonly to: "calculation"; readonly calculation: Id<"CALC"> }
   | { readonly to: "timeline"; readonly lane: "they_did" | "we_did"; readonly item: number }
   | { readonly to: "action"; readonly item: number }
+  | { readonly to: "determination"; readonly item: number }
+  | { readonly to: "outcome"; readonly item: number }
   | { readonly to: "level"; readonly level: SearchLevel }
   | { readonly to: "look"; readonly item: number }
   | { readonly to: "exclusion"; readonly item: number }
@@ -256,13 +262,16 @@ export type Sentence = {
 
 /** What a cite holds, as its reader may see it: its texts (a passage's quoted words, a finding's claim, a
  *  calculation's figures as printed); for a finding, and for a leg that rests on one the case holds, the claim and
- *  whether it is adopted; and for a leg, its role. A text that is one number and nothing else is read as a value whose
- *  unit is not stated, so an edition's number is given as `edition 2`. */
+ *  whether it is adopted; for a leg, its role; and for a determination alone, the outcome it found by each norm. A text
+ *  that is one number and nothing else is read as a value whose unit is not stated, so an edition's number is given as
+ *  `edition 2`. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type Evidence = {
   readonly texts: readonly string[];
   readonly claim: { readonly text: string; readonly adopted: boolean } | null;
   readonly role: LegRole | null;
+  // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+  readonly determined?: readonly NormJudged["outcome"][];
 };
 
 /** What sentences are checked against: a reader of what each cite holds, `null` for one that names nothing; and the
@@ -289,7 +298,10 @@ export type SentenceFactNotCited = "sentence_fact_not_cited";
 /** The sentence says other than the record holds: the claim of a finding it cites, by itself or by a leg that rests on
  *  it, denied or stated as established where it is not
  *  adopted, or a leg that cuts against a finding read as supporting it. It is told where the sentence uses the claim's
- *  own words, in any tense; a denial in other words is not. The refusal is final. */
+ *  own words, in any tense; a denial in other words is not. Or it says that an act complied, or did not, where no
+ *  determination it cites found so by any norm, and nothing else it cites says so: told of `compliant`, `complied` and
+ *  their denials, and not where the sentence says it as open, as another's word or of a later time. The refusal is
+ *  final. */
 // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
 export type SentenceContradicted = "sentence_contradicted";
 
@@ -727,18 +739,21 @@ export type ContentAuthorByDay =
   | WithheldSource
   | { readonly undetermined: true; readonly day: CaseDay; readonly basis: string };
 
-/** That neither a timestamp nor a public archive vouches for the team's copy of a document, and that an owner relies on it all the
- *  same: who, credited as they chose, when and why. The page marks the document "self-attested only". Of a withheld
- *  source's document it states the day alone. */
+/** That something outside the team that would vouch for its copy of a document is lacking, and that an owner relies on
+ *  it all the same: who, credited as they chose, when and why. Two things vouch for a copy: a timestamp, and a public
+ *  archive's own copy, which is asked of a document that came from an address and of no other, there being nothing to
+ *  archive. Where the case has not every one that is asked, the page marks the document "self-attested only" and says
+ *  which is lacking. Of a withheld source's document this states the day alone. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:0pr841 — Publish a document whose co-attestation failed, by an acknowledgment
 export type SelfAttested = { readonly by: Credit; readonly at: CaseMoment; readonly reason: string };
 
-/** That a safety check once held a document's file back, and how it was released to use: what each engine found or warned
- *  of, by its own name for it; and that two members released it, with the reason each gave and neither named, or that a
- *  second engine found it clean, and which. */
+/** That a scan hold once kept a document's file back, and how it was released to use: the day it was; what each engine
+ *  found or warned of, by its own name for it; and that two members released it, with the reason each gave and neither
+ *  named, or that a second engine found it clean, and which. */
 // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
 export type ReleasedFromHold = {
+  readonly day: CaseDay;
   readonly found: readonly { readonly engine: string; readonly is: "found" | "warned"; readonly name: string }[];
 } & (
   | { readonly how: "members"; readonly reasons: readonly [string, string] }
@@ -747,21 +762,21 @@ export type ReleasedFromHold = {
 
 /** One document or observation a finding of the case rests on, keyed by its capture's digest: what it is; its title;
  *  its extracted text's digest, stated only where it travels whole with its text, since a short text is found by trying
- *  words until some give the digest; its custody, hop by hop; who vouches for it; how it travels; and where it came from.
- *  A document states who wrote its content and its source, and from a named source also the address it came from and
- *  its archived copy's. A withheld source has neither, but its receipts, and its document states every when by the day,
- *  and what is said of an earlier timestamp. It is a photo or a document a member supplied, since what this team's copy
- *  fetched has the site for its source: so its file travels only as a copy, without the dates inside the original.
- *  Every document states its capture grade, how faithfully its copy was obtained, by the record's own letter whoever its
- *  source is, `null` where the record cannot tell it; the page says what it counts for, one lower for a withheld source's
- *  not shown to be genuine. It states whether it is self-attested only, `null` where a timestamp or an archive vouches for
- *  the copy or no relied-on finding rests on it; and every release of its file from a hold. An archived copy given by its
- *  address is one that an archive's attestation names.
- *  An observation is a member's own account: the first to vouch for it is the member who wrote it, credited as they
- *  chose, and it has no other author. Its `source` is `null`, or withheld where the account relays somebody who asked not
- *  to be named, with why and how they know; it then states when, and of an earlier timestamp, as a withheld source's
- *  document does, and is marked as from a withheld source. A copy's original is named by its digest here and never carried, but where
- *  it held nothing to clean.
+ *  words until some give the digest; its custody, hop by hop; who vouches for it; how it travels; and where it came
+ *  from. A document states who wrote its content and its source, and from a named source also the address it came from
+ *  and its archived copy's. A withheld source has neither, but its receipts, and its document states every when by the
+ *  day, and what is said of an earlier timestamp. It is a photo or a document a member supplied, since what this team's
+ *  copy fetched has the site for its source: so its file travels only as a copy, without the dates inside the original.
+ *  Every document states its capture grade, how faithfully its copy was obtained, by the record's own letter whoever
+ *  its source is, `null` where the record cannot tell it; the page says what it counts for, one lower for a withheld
+ *  source's not shown to be genuine. It states who relies on it though self-attested only, `null` where all that is
+ *  asked vouches for the copy or no relied-on finding rests on it; and every release of its file from a scan hold. An
+ *  archived copy given by its address is one that an archive's attestation names. An observation is a member's own
+ *  account: the first to vouch for it is the member who wrote it, credited as they chose, and it has no other author.
+ *  Its `source` is `null`, or withheld where the account relays somebody who asked not to be named, with why and how
+ *  they know; it then states when, and of an earlier timestamp, as a withheld source's document does, and is marked as
+ *  from a withheld source. A copy's original is named by its digest here and never carried, but where it held nothing
+ *  to clean.
  *
  *  Material from an unnamed source stands under an opaque id, since the number of an older one tells its place among
  *  what came in, and its words may name somebody; what is held under an older id is captured again to be published. A
@@ -1220,6 +1235,137 @@ export type OutwardAct =
 // canon:pnhs15 — Evidence packages are classified in three risk tiers, undetermined where no member stated one
 export type RiskTier = "file_freely" | "file_with_caution" | "not_without_counsel" | "undetermined";
 
+// ---- what the team determined, and what came of it ----
+
+/** What shows something that a determination or an outcome states: a part of this case, or something in the team's
+ *  record that the case does not carry, which is said to be so and no more. Nothing is carried for the sake of either:
+ *  a document crosses only as evidence that a finding rests on. */
+// canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+export type ShownBy =
+  | Extract<Cite, { readonly to: "finding" | "leg" | "material" | "calculation" | "timeline" | "action" }>
+  | { readonly notCarried: true };
+
+/** Something stated, in words, and what shows it. The words are held to what shows them as a sentence is
+ *  (`checkSentences`), wherever all of that is in the case. */
+export type SaidAndShown = { readonly says: string; readonly shownBy: readonly ShownBy[] };
+
+/** One norm an act was judged against, and what the team determined of the act by it: the norm by its id in the team's
+ *  record, its title, how it is cited, and the portion judged, `null` for the whole; whether it was in force on the
+ *  act's date, and whether it binds the office, each with what the answer rests on or why it is undetermined; the
+ *  outcome; what the norm asked and what was done, the second `null` where the record does not show it; and the
+ *  questions an unclear outcome leaves open, by their words. A norm not in force is judged by nobody, so it has no word
+ *  here. No outcome is ever made of several. */
+// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+// canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
+// canon:nh6ewp — The published form of an obligation-against-act finding
+export type NormJudged = {
+  readonly norm: Id<string>;
+  readonly title: string;
+  readonly citedAs: string;
+  readonly portion: string | null;
+  readonly inForce: { readonly answer: "in_force" | "undetermined"; readonly because: string };
+  readonly binding: StandardBinding;
+  readonly outcome: "compliant" | "noncompliant" | "unclear";
+  readonly asked: SaidAndShown;
+  readonly done: SaidAndShown | null;
+  readonly questions: readonly string[];
+};
+
+/** One finding a determination rests on: a finding of this case, by its key, where it stands here at the very version
+ *  determined on; one of another edition the team published, an earlier one of this case included, but never this one
+ *  or a later; or another team's that this team accepted, with what is said of any accepted work, that team's declared
+ *  stake as last read, that it declares none, or that none was read, and the day its edition was published, `null`
+ *  where that is not known. One checked for publication and held has no form here, since nothing of it is public: a
+ *  determination on one waits until it is published. */
+// canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
+// canon:zx7qjw — A determination rests on published, held or accepted findings
+// canon:baeeyv — Accepted findings are read-only, marked as another team's, and never stronger than their edition
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+export type DeterminedOn =
+  | { readonly from: "this_case"; readonly finding: string }
+  | {
+      readonly from: "published";
+      readonly case: Id<"CASE">;
+      readonly edition: number;
+      readonly finding: Id<"INQ">;
+      readonly claim: string;
+      readonly published: CitedEdition;
+    }
+  | {
+      readonly from: "accepted";
+      readonly finding: string;
+      readonly claim: string;
+      readonly accepted: AcceptedWork;
+      readonly stake: { readonly says: string } | "none_declared" | "not_read";
+      readonly publishedOn: CaseDay | null;
+    };
+
+/** What a member of the team determined of one act of an office, as it stands when the case is prepared: the
+ *  determination's id; the act, in words, the office judged, when the act was, `null` where that is undetermined, and
+ *  those who decided, signed or carried it out, by name, beside the office and never in its place; the findings it
+ *  rests on; each norm; why the act fell short, or that the cause is not established, which is all that is stated where
+ *  it fell short of none, and the page then says nothing of a cause; and by whom, credited as they chose, and when. It
+ *  is a conclusion the team draws from its findings: it has no strength of its own, and no finding rests on it. One
+ *  that reads undetermined, or whose place another took, is not stated. */
+// canon:16nmcn — Determination
+// canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
+// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+// canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
+// canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+export type CaseDetermination = {
+  readonly determination: Id<"DETR">;
+  readonly act: {
+    readonly what: string;
+    readonly office: string;
+    readonly when: DateTime | null;
+    readonly actedBy: readonly string[];
+  };
+  readonly rests: readonly DeterminedOn[];
+  readonly norms: readonly NormJudged[];
+  readonly cause: SaidAndShown | "not_established";
+  readonly by: Credit;
+  readonly at: CaseMoment;
+};
+
+/** One norm of a determination this case states, each by its place from zero. */
+export type JudgedRef = { readonly determination: number; readonly norm: number };
+
+/** One outcome that a member carried into this edition: the day it is dated; the words the member gave for a reader,
+ *  which are held to what shows it as any sentence is; what shows it; and who carried it, credited as they chose, and
+ *  when. It is one of three, and nothing else of the record behind it is stated: not a figure, an order of events, a
+ *  cause or how much harm there was, which stay inside but for what the member's words say:
+ *
+ *  - `success`: something changed for the better, by the record's id for it;
+ *  - `harm_addressed`: one part of what a breach did was addressed, by the record's id for it, and how, in one of the
+ *    offered words or `null`; never by how much of it;
+ *  - `cure`: a later act that complied with the norm a breach was of, each by the determination that found so. Where
+ *    the dates stated do not show which came first, the page says that it is the team's word. */
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+// canon:fnwdmj — Success record
+// canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
+// canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
+// canon:gvzb94 — An action uses five kinds of link, from a closed list
+// canon:yvg4gd — Published text names a harmed person only with consent or where naming people is allowed, and a whistleblower source stays protected
+export type CaseOutcome = {
+  readonly on: string;
+  readonly says: string;
+  readonly shownBy: readonly ShownBy[];
+  readonly carriedBy: Credit;
+  readonly carriedAt: CaseMoment;
+} & (
+  | { readonly is: "success"; readonly success: Id<"GAIN"> }
+  | {
+      readonly is: "harm_addressed";
+      readonly consequence: Id<"HARM">;
+      readonly breach: JudgedRef;
+      readonly how: "remedied" | "mitigated" | "compensated" | "acknowledged" | "cannot_be_undone" | null;
+    }
+  | { readonly is: "cure"; readonly breach: JudgedRef; readonly curedBy: JudgedRef }
+);
+
 // ---- what the case discloses ----
 
 /** A stake the team declared, in its own words, and since when it is so declared. */
@@ -1501,6 +1647,10 @@ export type CaseDocument = {
   // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
   readonly timeline: { readonly theyDid: readonly TimelineItem[]; readonly weDid: readonly TimelineItem[] };
   readonly actions: readonly OutwardAct[];
+  /** What the team determined on the findings of this case, and what the outcomes below name. */
+  readonly determinations: readonly CaseDetermination[];
+  /** What members carried into this edition of what came of it. */
+  readonly outcomes: readonly CaseOutcome[];
   readonly lens: BiasManifest;
   readonly contradictions: readonly DisclosedContradiction[];
   readonly people: readonly NamedPerson[];
@@ -1584,7 +1734,8 @@ export const writeFinding: (finding: ChainFinding, format: CaseFormat) => string
  *    document, one shown to be genuine, or an account that relays somebody; and `credit`, the level of the member who
  *    vouches for it, the one that says most of who they are where several do, or `null` where none does. Where the source
  *    is withheld, only those who know them count, and with none of those it is `team`, since the team's word is then all
- *    that stands behind the source;
+ *    that stands behind the source. Of a document shown to be genuine it is `null` unless the case names one of them:
+ *    what shows it genuine stands behind it, and it needs nobody's word;
  *  - for a standard, an occurrence, a derived connection or a calculation, `sourceWithheld` and `credit` likewise, from
  *    the documents of the case it is held in or its inputs say they were read from: the first of `document`,
  *    `shown_genuine` and `account` that any of them is, and of the levels of those that a member vouches for, the one
@@ -1618,16 +1769,17 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *  - a calculation: its question, terms and period, the figures it was given and what it came to, as printed, with how
  *    many rows were set aside and how many withdrawn money facts were left out, where any were, and that it was given
  *    transfers between funds where it was; a workbook's results being the values of the cells it names;
- *  - a timeline item, an outward act, a level's answer, a search, an exclusion, a bias statement, a contradiction or
- *    the edition before: all the document states of it, for an edition deleted that it was, when, on which ground, and which entry
- *    says why. */
+ *  - a timeline item, an outward act, a determination, an outcome, a level's answer, a search, an exclusion, a bias
+ *    statement, a contradiction or the edition before: all the document states of it, for an edition deleted that it
+ *    was, when, on which ground, and which entry says why. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 export const caseEvidence: (document: CaseDocument) => SentenceEvidence = caseEvidenceImpl;
 
 /** One record of the publishing team's that a case names, by the id a field of its facts gives, and what the thing is
- *  there: another team's finding it accepted is `imported`, and an end of a derived connection an `entity`. */
+ *  there: another team's finding it accepted is `imported`, an end of a derived connection an `entity`, any norm a
+ *  `standard`, a success record a `success`, and one part of what a breach did a `consequence`. */
 export type RecordNamed = {
   readonly id: Id<string>;
   readonly as:
@@ -1640,12 +1792,16 @@ export type RecordNamed = {
     | "calculation"
     | "standard"
     | "obligation"
-    | "entity";
+    | "entity"
+    | "determination"
+    | "success"
+    | "consequence";
 };
 
 /** Takes a case document and returns every record it names, each once, by the most it is there: a question that is a
  *  finding of the case is that. A record is named by a field that gives an id: the case and its project; a finding's
  *  question, what it was divided from and beside; what a leg rests on; a document, an observation or a calculation; a
+ *  determination, its norms and the published findings it rests on; an outcome's own record; a
  *  question of the edition before; and the case whose docket names an order. An id in words somebody
  *  wrote names nothing. It is the one list of those fields: what a published edition is said to name, and which lines of
  *  a weekly seal are opened for it and found in it, all go by it. */
@@ -1688,10 +1844,12 @@ export type DocumentCheck =
   /** A leg of a finding is a hunch. */
   // canon:h3n85m — A case cannot be published while a hunch it leans on is uncleared
   | "hunch_uncleared"
-  /** A relied-on finding rests on an anonymous account or attestation, or on a source whose identity is withheld and for
-   *  whom no member the case names vouches, whatever its letter, that nothing independent bears out. */
+  /** A relied-on finding rests on an anonymous account or attestation, or on a source whose identity is withheld and
+   *  for whom no member the case names vouches, whatever its letter, that nothing independent bears out. A withheld
+   *  source's document that is shown to be genuine is neither: what shows it bears it out. */
   // canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
   // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+  // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
   | "anonymous_uncorroborated"
   /** A leg is stated to be independent evidence beside another that the document itself shows it is not: they rest
    *  on the same document, capture, address or calculation, or on the word of the same named person. */
@@ -1749,10 +1907,13 @@ export type DocumentCheck =
    *  what rests on a standard that does not bind the body measured, or of which that is undetermined, and on no
    *  standard or obligation that binds. The title rests on what every relied-on finding does, and a sentence on all it
    *  cites: a document or observation it cites is every standard and obligation that a leg of the case says is held
-   *  there, a calculation those held in what its inputs were read from, and the edition before another published
-   *  edition. A sentence that cites none of these, and no finding or leg, rests on what the title does. Words a
-   *  sentence quotes are another's and are not judged; nor is what rests on another published edition, since whether
-   *  what stands beneath that binds is not in the document. */
+   *  there, a calculation those held in what its inputs were read from, a determination its norms, a harm addressed or
+   *  a cure the breach it is of, a success what shows it, and the edition before another published edition. What a
+   *  determination says of a norm rests on that norm, and its act and its cause on all of them; an outcome's own words
+   *  rest on what a sentence that cites it does. A sentence that cites none of these, and no finding or leg, rests on
+   *  what the title does. Words a sentence quotes are another's and are not judged; nor is what rests on another
+   *  published edition, or on something the case does not carry, since whether what stands beneath that binds is not in
+   *  the document. */
   // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
   // canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
   | "benchmark_called_violation"
@@ -1787,9 +1948,9 @@ export type DocumentCheck =
   // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
   // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
   | "withheld_source_unexplained"
-  /** A document that a relied-on finding rests on has no timestamp and no archive's copy vouching for it, and it is not
-   *  said that an owner relies on it all the same, or the reason or their name is blank; or that is said of one that has
-   *  either, or that no relied-on finding rests on. */
+  /** A document that a relied-on finding rests on has no timestamp, or came from an address and has no archive's copy,
+   *  and it is not said that an owner relies on it all the same, or the reason or their name is blank; or that is said
+   *  of one that lacks neither, or that no relied-on finding rests on. */
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
   | "self_attested_undisclosed"
   /** A leg on content states another letter for how its document was captured than the document itself does. */
@@ -1800,6 +1961,33 @@ export type DocumentCheck =
   // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
   // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
   | "acceptance_incomplete"
+  /** A determination rests on no finding, or on one said to be this case's that is none, or on this edition of the case
+   *  or a later one; it rests on none of this case's, in any edition, and no outcome names it; it is stated twice; it
+   *  judges by no norm, or by one norm and portion twice; or its act, its office, a name, a norm, an answer of force or
+   *  binding, what was asked or done, the cause or a claim is blank, or what is said of another team's finding is what
+   *  `acceptance_incomplete` refuses. Or what was asked, what was done or the cause is shown by nothing, or by a part
+   *  the case does not have; or the cause by nothing the case carries. */
+  // canon:zx7qjw — A determination rests on published, held or accepted findings
+  // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+  // canon:nh6ewp — The published form of an obligation-against-act finding
+  // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+  | "determination_unsupported"
+  /** An act is found noncompliant with a norm that does not bind the office, or of which that is undetermined; what was
+   *  done is not stated, and the outcome is not unclear; an unclear outcome names no question, or another names one; or
+   *  a cause is given though no norm was found noncompliant. */
+  // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
+  // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
+  // canon:nh6ewp — The published form of an obligation-against-act finding
+  | "determination_overstated"
+  /** An outcome is blank, is stated twice, or is shown by nothing or by a part the case does not have; or a success is
+   *  shown by the team's own acts alone. A harm addressed or a cure names a breach that no determination of the case
+   *  finds; or a cure is no other determination that an act of the same office complied with the same norm and
+   *  portion, or its act came before the breach by the dates of both. */
+  // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+  // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+  // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
+  // canon:gvzb94 — An action uses five kinds of link, from a closed list
+  | "outcome_unsupported"
   /** Something tells the hour that material from an unnamed source came in, or narrows it. A day it may have come in is
    *  any that the material's receipts, its custody, the project's record of it or a member's word for it gives, or the
    *  one as of which its author is undetermined. A time in words, or one a device put in a file's name, is by its
@@ -1819,19 +2007,20 @@ export type DocumentCheck =
    *    time of day beside it; a time of day in what a hop did; or one, where no day but another is named, in how the
    *    source knows, why a name is withheld, why its author is undetermined, why it was relied on though self-attested, or
    *    why it was released from a hold;
-   *  - in the team's own words of what it did and chose, such a day with a time of day beside it, or a time of day where
-   *    the thing told of is itself dated within a day of one: its own acts, what came of a search, what a hop of other
-   *    material did, a comment, an exclusion, a stake, a tie, a reason, a set of reasons' statement, what is disclosed of
-   *    a calculation, the publisher's words on a contradiction, and what is opened of its thinking; and in other
-   *    material's title, the two written in digits as a device names a file;
+   *  - in the team's own words of what it did and chose, such a day with a time of day beside it, or a time of day
+   *    where the thing told of is itself dated within a day of one: its own acts, what came of a search, what a hop of
+   *    other material did, a comment, an exclusion, a stake, a tie, a reason, a set of reasons' statement, what is
+   *    disclosed of a calculation, the publisher's words on a contradiction, the cause a determination gives, an
+   *    outcome, and what is opened of its thinking; and in other material's title, the two written in digits as a
+   *    device names a file;
    *  - a sentence that gives such a day with a time of day that nothing it cites gives: a text cited gives one where it
    *    names such a day too, or no day at all, and not where every day it names is another;
    *  - in any case, the id of a receipt, anywhere, words quoted included, since its fingerprint then gives the hour.
    *
    *  What an earlier edition stated is not judged, since it is public already. These are not judged and only a reader
-   *  can: words quoted from a document, but for that id; a table's cells; what others did, in the timeline; the case's
-   *  title, its questions and claims and its form against an office; another document's title in words; and what was
-   *  asked in a search. */
+   *  can: words quoted from a document, but for that id; a table's cells; what others did, in the timeline and in an
+   *  act the team judged; the case's title, its questions and claims and its form against an office; another document's
+   *  title in words; and what was asked in a search. */
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
   // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
   | "hour_told"
@@ -1939,9 +2128,9 @@ export type RecordCheck =
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   // canon:0pq0q9 — The check covers every place a case names someone
   | "person_without_basis"
-  /** The acceptance of another team's finding is no longer in force; or what the case states of it is not what the record
-   *  holds: whether the edition is shown to be that team's, how it recreated, what was missing, what was not confirmed, or
-   *  the issues still open. */
+  /** The acceptance of another team's finding, under a leg or a determination, is no longer in force; or what the case
+   *  states of it is not what the record holds: whether the edition is shown to be that team's, how it recreated, what
+   *  was missing, what was not confirmed, or the issues still open. */
   // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
   | "acceptance_lapsed"
   /** What was left out, or the acknowledgment, is the last edition's words again. */
@@ -1960,7 +2149,8 @@ export type RecordCheck =
    *  record gives. Said to the publisher alone, since why may name a withheld source or member. */
   // canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
   | "independence_misstated"
-  /** What the case states of a published edition, its own last one or one a leg rests on, is not what was published. */
+  /** What the case states of a published edition, its own last one or one a leg or a determination rests on, is not
+   *  what was published. */
   // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
   | "edition_misstated"
   /** A member who signs has no attestation listed, or a tie disclosed to the project is not. */
@@ -1996,6 +2186,19 @@ export type RecordCheck =
   // canon:htx6k7 — A confidential act is seen inside the team and never in anything published
   // canon:11j3g7 — The risk classification is included in the evidence package's metadata
   | "actions_misstated"
+  /** What the team determined is not as the record holds it: a determination of the project's on a finding of this
+   *  case, published before, is left out though it stands and waits for no publication; one is stated otherwise than it
+   *  is, that something shows it which the case does carry included; or one stated reads undetermined, or was
+   *  superseded. */
+  // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
+  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+  | "determination_misstated"
+  /** The outcomes are not those that members carried to this case: one that holds and waits for no publication is left
+   *  out, one is stated that nobody carried or that holds no more, or otherwise than the record has it; or one says
+   *  that the team's own action brought the change about, on nothing but evidence that is the team's own act. */
+  // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+  // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+  | "outcome_misstated"
   /** The bias manifest is not the one in force for the project: a set or revision, a statement, or an adoption that
    *  pins a revision not adopted is missing or other than the record holds; or a finding was concluded under another than
    *  is stated. */
@@ -2049,24 +2252,29 @@ export type HourToldBy =
   | "record_words";
 
 /** One fault a check found, and where: the finding by its key, the leg by its place, the document or observation, the
- *  calculation, the axis, the statement or account, and the sentence, each `null` where it is not that; and, of
- *  `hour_told` alone, what tells the hour. */
+ *  calculation, the determination and the outcome, each by its place, the axis, the statement or account, and the
+ *  sentence, each `null` where it is not that; and, of `hour_told` alone, what tells the hour. */
 export type CheckFault = {
   readonly check: DocumentCheck;
   readonly finding: string | null;
   readonly leg: number | null;
   readonly material: Sha256Hex | null;
   readonly calculation: Id<"CALC"> | null;
+  readonly determination: number | null;
+  readonly outcome: number | null;
   readonly axis: Axis | null;
   readonly part: "account" | StatementKind | null;
   readonly sentence: number | null;
   readonly hour: HourToldBy | null;
 };
 
-/** Takes a case document and returns every fault its document checks find, in the order `CHECKS` lists them; none is
- *  a case that passes them. A relied-on finding's chain is judged to its whole depth. A supporting finding may stand
+/** Takes a case document and returns every fault its document checks find, in the order `CHECKS` lists them; none is a
+ *  case that passes them. A relied-on finding's chain is judged to its whole depth. A supporting finding may stand
  *  below the bar, and an axis the bar leaves unset is never asked. Its sentences are judged by `checkSentences` over
- *  `caseEvidence`; one of the account given as the team's own reason is judged as a fact. Never throws. */
+ *  `caseEvidence`; one of the account given as the team's own reason is judged as a fact. So are the words of an
+ *  outcome, and of what a determination says was asked, was done and was the cause, by all that shows them, the names
+ *  the act gives among those they may use; but where something the case does not carry shows them too, only that they
+ *  contradict nothing is judged, and the rest needs the record. Never throws. */
 // canon:36t8tj — The checks before signing
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export const checkCaseDocument: (document: CaseDocument) => readonly CheckFault[] = checkCaseDocumentImpl;
@@ -2287,6 +2495,8 @@ export type EditionSection =
   | "left_out"
   | "findings"
   | "accepted_work"
+  | "determinations"
+  | "outcomes"
   | "materials"
   | "calculations"
   | "timeline"
@@ -2363,10 +2573,12 @@ export type FixedLabel =
   | "citation"
   | "cite_action"
   | "cite_contradiction"
+  | "cite_determination"
   | "cite_exclusion"
   | "cite_lens"
   | "cite_level"
   | "cite_look"
+  | "cite_outcome"
   | "cite_previous_edition"
   | "cite_timeline"
   | "claim"
@@ -2589,6 +2801,40 @@ export type FixedWordKey =
   // canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
   | `action.${OutwardAct["is"]}`
   | "action.reason"
+  // canon:16nmcn — Determination
+  | "determination.no_strength"
+  | "determination.act"
+  | "determination.acted_by"
+  | `determination.on.${DeterminedOn["from"]}`
+  | "determination.its_claim"
+  | "determination.their_stake"
+  | "determination.their_stake_none_declared"
+  | "determination.their_stake_not_read"
+  | "determination.norm"
+  | "determination.norm_portion"
+  | `determination.${NormJudged["outcome"]}`
+  // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+  | `force.${NormJudged["inForce"]["answer"]}`
+  | "determination.asked"
+  | "determination.done"
+  | "determination.done_not_shown"
+  | "determination.question"
+  // canon:nh6ewp — The published form of an obligation-against-act finding
+  | "determination.cause"
+  | "determination.cause_not_established"
+  | "determination.made_by"
+  // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+  | `outcome.${CaseOutcome["is"]}`
+  | "outcome.carried_by"
+  | "outcome.breach"
+  | "outcome.cured_by"
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  | "outcome.order_not_shown"
+  | "outcome.judged"
+  // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
+  | `outcome.how.${Exclude<Extract<CaseOutcome, { is: "harm_addressed" }>["how"], null>}`
+  | "shown.by"
+  | "shown.not_carried"
   // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
   | "order.withheld"
   // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
@@ -2653,6 +2899,7 @@ export type FixedWordKey =
   | "source.vouched_by_nobody"
   | "source.supported"
   | "source.supported_by_nothing"
+  | "source.supported_by_genuine"
   // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
   | `source.genuine_${ShownGenuine["by"]}`
   | "source.genuine_not_shown"
@@ -2661,7 +2908,9 @@ export type FixedWordKey =
   | "capture.grade"
   | "capture.co_attested_timestamp"
   | "capture.co_attested_archive"
-  | "capture.self_attested_only"
+  | "capture.self_attested_no_timestamp"
+  | "capture.self_attested_no_archive"
+  | "capture.self_attested_neither"
   | "capture.self_attested_relied_on"
   // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
   | `release.${ReleasedFromHold["how"]}`

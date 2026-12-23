@@ -61,7 +61,7 @@ function shortened(row: Row, address: string, kept: string): Row {
   const fetch = row.fetch === null ? null : (JSON.parse(text(row, "fetch")) as FetchSeen);
   // An address that names no host stands whole where the origin's name does.
   const whole = [address, ...(fetch === null ? [] : [fetch.retrievedFrom])].filter((at) => hostOf(at) === at);
-  const named = (who: string): string => (whole.includes(who) ? kept : who);
+  const named = (who: Hop["who"]): Hop["who"] => (who !== null && whole.includes(who) ? kept : who);
   const hops = hopsOf(row).map((hop) => {
     const { locator } = hop.asserts;
     return {

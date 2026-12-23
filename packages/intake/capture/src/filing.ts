@@ -1,7 +1,7 @@
 // The one place a file becomes a document, or is found to be one already: the bundle, its home in the register, the
 // receipt of its arrival, what it is owed, and capture's own rows, in the caller's transaction.
 
-import { type ArchiveSaveChoice, oweAttestations, type SourcePlace } from "@civicsmith/intake-fetch";
+import { type ArchiveSaveChoice, keepDocumentPlace, oweAttestations, type SourcePlace } from "@civicsmith/intake-fetch";
 import type { Id, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -190,7 +190,15 @@ export function fileArrival(
   });
   if (taken.archive !== null) openLater(state, tx, document, parent, taken.archive, at);
   oweAttestations(state.given.fetching, tx, ctx, capture, document, filing.archiveSave, statedOf(tx, filing));
+  keepParents(state, tx, document, filing);
   return { ok: true, value: { document, held: null, at } };
+}
+
+/** Has a file cut from what came signed in, or served with it, forget every sign-in that came through. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+function keepParents(state: CaptureState, tx: Transaction, document: Id<string>, { parent, signedIn }: Filing): void {
+  if (parent !== null && signedIn === true)
+    keepDocumentPlace(state.given.fetching, tx, document, { document: parent.document });
 }
 
 /** What fetch is told of an arrival that no receipt says. */
@@ -275,6 +283,7 @@ function sighted(
     oweAttestations(state.given.fetching, tx, ctx, filing.taken.capture, document, archiveSave, statedOf(tx, filing));
   }
   arrive(tx, document, filing, at, "same_bytes", isNew);
+  keepParents(state, tx, document, filing);
   const [weighed] = runIn(
     tx,
     sql`SELECT turn FROM ${WEIGHING} WHERE document = ${document} AND by_member IS NOT NULL LIMIT 1`,

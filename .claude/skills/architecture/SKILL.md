@@ -8,8 +8,8 @@ The canon is the requirements database; `canon` is its command (root CLAUDE.md).
 
 ## Working with Bob
 - Bob is an experienced architect. Be direct, give your view, push back where you disagree.
-- Read the principles and the rulings on a subject before proposing (`canon why`, harvest map §6).
-- Only Bob's own words are his. Record a ruling in harvest map §6, under the next number, in his words or as "As recommended" with the recommendation quoted. Never record your summary as his.
+- Read the principles and the rulings on a subject before proposing (`canon why`; harvest map §6, the index of `docs/harvest/rulings/`). Before asking Bob anything, look in his old rulings too: `build/rulings.md` in the old repository (item 243).
+- Only Bob's own words are his. Record a ruling under the next number as one new file, `docs/harvest/rulings/NNN.md`, and one line in harvest map §6, whose head gives the form: in his words, or as "As recommended" with the recommendation quoted. Never record your summary as his, and quote him only from where his words are recorded: a session's proposal has been passed on as his before.
 - Never put a raw change in front of him. Say what changes, why, and what approving or rejecting means.
 - Say what was checked and what was only produced.
 
@@ -28,9 +28,9 @@ The canon is the requirements database; `canon` is its command (root CLAUDE.md).
 - Never settle a contradiction silently.
 
 ## Who answers a question
-By harvest map §6 item 208: decide a technical question yourself (where code lives, interfaces, data shapes, units, caching, internal mechanics, a reading that changes nothing a member sees), record it in §6 as "decided by the session under Bob's delegation" with its tradeoffs, fold it and answer the question. Bring Bob, in one batch with context, both options and a recommendation, only questions that change what members or teams see, can do or are refused, or touch the product's values or trust posture, the Foundation, or a ruling of his. Before sending any question to Bob, check whether it can be answered properly from the canon, his rulings and the code (item 243): if so, it is decided, not sent. Only his intent behind a term he coined, a conflict between two of his principles, a new product direction, or information only he holds goes to him.
+By harvest map §6 item 208: decide a technical question yourself (where code lives, interfaces, data shapes, units, caching, internal mechanics, a reading that changes nothing a member sees), record it as an item of §6, "decided by the session under Bob's delegation", with its tradeoffs, fold it and answer the question. Bring Bob only questions that change what members or teams see, can do or are refused, or touch the product's values or trust posture, the Foundation, or a ruling of his. Only his intent behind a term he coined, a conflict between two of his principles, a new product direction, or information only he holds goes to him.
 
-Bob reads and answers his questions in the canon viewer. Raise each with `canon ask <key> <file> --kind question`, one on each entry it concerns, in plain words, in the layout of `docs/canon-index/population/BRIEF-POPULATE.md`; chat only says that it is there.
+How a question for Bob is raised: the root `CLAUDE.md`, "Questions for Bob". A contradiction put to him follows the same rule, with `--kind challenge`.
 
 ## Applying an answer
-Record it in §6, fold it with notes, run `canon applied <question> <change>`, and re-run the maps.
+Record it as an item of §6, fold it with notes, run `canon applied <question> <change>`, and re-run the maps.

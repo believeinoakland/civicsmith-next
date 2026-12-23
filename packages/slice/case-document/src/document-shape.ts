@@ -31,6 +31,7 @@ import type {
   AttestationByDay,
   BiasManifest,
   CarriedSide,
+  CaseDetermination,
   CaseDocument,
   CaseFalsifier,
   CaseFinding,
@@ -39,6 +40,7 @@ import type {
   CaseLeg,
   CaseLegFacts,
   CaseMoment,
+  CaseOutcome,
   ChainFinding,
   ChecksVersion,
   Cite,
@@ -54,12 +56,14 @@ import type {
   CustodyHop,
   CustodyHopByDay,
   DeclaredStake,
+  DeterminedOn,
   DisclosedContradiction,
   DividedFrom,
   DraftablePart,
   EarlierTimestamp,
   FindingRole,
   HowTheyKnow,
+  JudgedRef,
   LensStatement,
   LevelSearched,
   Look,
@@ -68,6 +72,7 @@ import type {
   MemberAttestation,
   NamedPerson,
   NamedSource,
+  NormJudged,
   OfficePart,
   OpenedThinking,
   OutwardAct,
@@ -79,11 +84,13 @@ import type {
   RelayedSource,
   ReleasedFromHold,
   RiskTier,
+  SaidAndShown,
   Searched,
   SearchLevel,
   SearchOutcome,
   SelfAttested,
   Sentence,
+  ShownBy,
   ShownGenuine,
   Stakes,
   StandardAccess,
@@ -177,7 +184,9 @@ const namedSource: Shape<NamedSource> = tagged<NamedSource, "basis">("basis", {
 // ---- sentences ----
 
 const level = oneOf<SearchLevel>({ meaning: true, content: true, documents: true, internet: true });
-const cite: Shape<Cite> = tagged<Cite, "to">("to", {
+type ShowingCite = Extract<ShownBy, { readonly to: unknown }>;
+/** The cites that name what may show something: evidence and what was done, and none of what is only said. */
+const showing = {
   finding: object({ to: word("finding"), finding: text }),
   leg: object({ to: word("leg"), finding: text, leg: count }),
   material: object({ to: word("material"), material: digest }),
@@ -188,6 +197,11 @@ const cite: Shape<Cite> = tagged<Cite, "to">("to", {
     item: count,
   }),
   action: object({ to: word("action"), item: count }),
+};
+const cite: Shape<Cite> = tagged<Cite, "to">("to", {
+  ...showing,
+  determination: object({ to: word("determination"), item: count }),
+  outcome: object({ to: word("outcome"), item: count }),
   level: object({ to: word("level"), level }),
   look: object({ to: word("look"), item: count }),
   exclusion: object({ to: word("exclusion"), item: count }),
@@ -254,16 +268,17 @@ const accepted: Shape<AcceptedWork> = object<AcceptedWork>({
   openIssues: list(text),
 });
 const NOT_FREE = { reading_room: true, paywalled: true, undetermined: true } as const;
+const binding: Shape<StandardBinding> = object({
+  answer: oneOf<StandardBinding["answer"]>({ binds: true, benchmark: true, undetermined: true }),
+  body: text,
+  because: text,
+});
 const standard: Shape<CitedStandard> = object({
   title: text,
   madeBy: text,
   citedAs: text,
   access: oneOf<StandardAccess>({ free: true, ...NOT_FREE }),
-  binding: object({
-    answer: oneOf<StandardBinding["answer"]>({ binds: true, benchmark: true, undetermined: true }),
-    body: text,
-    because: text,
-  }),
+  binding,
   text: orNull(text),
   heldIn: list(digest),
 });
@@ -494,8 +509,8 @@ const found = list(object({ engine: text, is: oneOf<"found" | "warned">({ found:
 const twoReasons: Shape<readonly [string, string]> = (value, at) =>
   list(text)(value, at) ?? ((value as readonly unknown[]).length === 2 ? null : at);
 const release: Shape<ReleasedFromHold> = tagged<ReleasedFromHold, "how">("how", {
-  members: object({ how: word("members"), found, reasons: twoReasons }),
-  second_engine: object({ how: word("second_engine"), found, engine: text }),
+  members: object({ how: word("members"), day, found, reasons: twoReasons }),
+  second_engine: object({ how: word("second_engine"), day, found, engine: text }),
 });
 const materialFields = {
   sha256: digest,
@@ -604,6 +619,90 @@ const outwardAct: Shape<OutwardAct> = tagged<OutwardAct, "is">("is", {
   stopped_pursuing: object({ is: word("stopped_pursuing"), what: text, when: dateTime, reason: orNull(text) }),
 });
 
+// ---- what the team determined, and what came of it ----
+
+const shownBy: Shape<readonly ShownBy[]> = list(
+  chosen<ShownBy>((row) =>
+    has(row, "notCarried") ? object({ notCarried: yes }) : tagged<ShowingCite, "to">("to", showing),
+  ),
+);
+const saidAndShown: Shape<SaidAndShown> = object({ says: text, shownBy });
+const cause: Shape<SaidAndShown | "not_established"> = (value, at) =>
+  value === "not_established" ? null : saidAndShown(value, at);
+// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+const normJudged: Shape<NormJudged> = object({
+  norm: id<string>(),
+  title: text,
+  citedAs: text,
+  portion: orNull(text),
+  inForce: object({ answer: oneOf({ in_force: true, undetermined: true }), because: text }),
+  binding,
+  outcome: oneOf<NormJudged["outcome"]>({ compliant: true, noncompliant: true, unclear: true }),
+  asked: saidAndShown,
+  done: orNull(saidAndShown),
+  questions: list(text),
+});
+type Stake = Extract<DeterminedOn, { readonly from: "accepted" }>["stake"];
+const theirStake: Shape<Stake> = (value, at) =>
+  value === "none_declared" || value === "not_read" ? null : object({ says: text })(value, at);
+// canon:zx7qjw — A determination rests on published, held or accepted findings
+const determinedOn: Shape<DeterminedOn> = tagged<DeterminedOn, "from">("from", {
+  this_case: object({ from: word("this_case"), finding: text }),
+  published: object({
+    from: word("published"),
+    case: id("CASE"),
+    edition: ordinal,
+    finding: id("INQ"),
+    claim: text,
+    published: object(editionFields),
+  }),
+  accepted: object({
+    from: word("accepted"),
+    finding: text,
+    claim: text,
+    accepted,
+    stake: theirStake,
+    publishedOn: orNull(day),
+  }),
+});
+// canon:16nmcn — Determination
+const determination: Shape<CaseDetermination> = object<CaseDetermination>({
+  determination: id("DETR"),
+  act: object({ what: text, office: text, when: orNull(dateTime), actedBy: list(text) }),
+  rests: list(determinedOn),
+  norms: list(normJudged),
+  cause,
+  by: credit,
+  at: moment,
+});
+const judged: Shape<JudgedRef> = object({ determination: count, norm: count });
+type Putting = Extract<CaseOutcome, { readonly is: "harm_addressed" }>["how"];
+const carriedFields = { on: day, says: text, shownBy, carriedBy: credit, carriedAt: moment };
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+const outcome: Shape<CaseOutcome> = tagged<CaseOutcome, "is">("is", {
+  success: object({
+    ...carriedFields,
+    is: word("success"),
+    success: id("GAIN"),
+  }),
+  harm_addressed: object({
+    ...carriedFields,
+    is: word("harm_addressed"),
+    consequence: id("HARM"),
+    breach: judged,
+    how: orNull(
+      oneOf<Exclude<Putting, null>>({
+        remedied: true,
+        mitigated: true,
+        compensated: true,
+        acknowledged: true,
+        cannot_be_undone: true,
+      }),
+    ),
+  }),
+  cure: object({ ...carriedFields, is: word("cure"), breach: judged, curedBy: judged }),
+});
+
 // ---- what the case discloses ----
 
 const stake: Shape<DeclaredStake> = object({ says: text, since: moment });
@@ -691,6 +790,8 @@ const PARTS: Readonly<Record<Extract<DraftablePart, string>, true>> = {
   what_changed: true,
   account: true,
   accepted_work: true,
+  determinations: true,
+  outcomes: true,
   materials: true,
   calculations: true,
   timeline: true,
@@ -821,6 +922,8 @@ export const caseDocument: Shape<CaseDocument> = object<CaseDocument>({
   searched,
   timeline: object({ theyDid: list(timelineItem), weDid: list(timelineItem) }),
   actions: list(outwardAct),
+  determinations: list(determination),
+  outcomes: list(outcome),
   lens,
   contradictions: list(contradiction),
   people: list(person),

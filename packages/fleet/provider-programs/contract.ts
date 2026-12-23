@@ -63,8 +63,9 @@ declare const kind: unique symbol;
 export type ProgramId = string & { readonly [kind]: "ProgramId" };
 
 /** How a sign-in ends: the provider's page asks for the code Civicsmith shows; the page gives a code the member brings
- *  back; or the page is all there is, and the program learns of it by itself. */
-export type SignInEnd = "code-shown" | "code-pasted" | "page-only";
+ *  back; the page sends their browser on to an address on their own computer that shows nothing, which they bring back
+ *  whole; or the page is all there is, and the program learns of it by itself. */
+export type SignInEnd = "code-shown" | "code-pasted" | "address-pasted" | "page-only";
 
 /** How a program's own tools are off: it offers none to the model; it offers some and refuses every use of them; or no
  *  switch of its own is known. Under all three a use that shows in what the program reports ends the answer, and the
@@ -84,18 +85,22 @@ export interface ProviderWords {
 }
 
 /** One program: whose it is and its name, which are the provider's own words; the version the images here hold, `null`
- *  where it is taken from the provider when the image is built; how its sign-in ends; whether a call must name a
- *  model, and whether it may; the longest prompt and instructions it takes together, in bytes of UTF-8; whether its answer comes in pieces
- *  as it is made, or whole at its end; whether it states the tokens used; how its tools are off; how far its sign-in,
- *  its answers and its switches are known; and the provider's `words` that a member is shown before they connect, none
- *  where what was read of its terms leaves no doubt. */
+ *  where it is taken from the provider when the image is built; how its sign-in ends, `null` where the program has none
+ *  that can be done from another machine; whether it can be given a key in place of a sign-in (`openKey`), which is said
+ *  only of a key that starts the program and is taken by no model's address; whether a call must name a model, and
+ *  whether it may; the longest prompt and instructions it takes together, in bytes of UTF-8; whether its answer comes in
+ *  pieces as it is made, or whole at its end; whether it states the tokens used; how its tools are off; how far its
+ *  sign-in, or its key where it has no other way, its answers and its switches are known; and the provider's `words`
+ *  that a member is shown before they connect, none where what was read of its terms leaves no doubt. Every program has a
+ *  sign-in or takes a key. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export interface ProgramFacts {
   readonly program: ProgramId;
   readonly provider: string;
   readonly name: string;
   readonly version: string | null;
-  readonly signInEnds: SignInEnd;
+  readonly signInEnds: SignInEnd | null;
+  readonly takesKey: boolean;
   readonly modelNeeded: boolean;
   readonly modelTaken: boolean;
   readonly promptBytes: number;
@@ -196,7 +201,8 @@ export type RunCode =
   | "busy";
 
 /** The page the member opens; the code they type there, where the page asks for one; the form by which their own browser
- *  hands the code the page gives them to the keyholder, where it gives one (`code-pasted`); and when the sign-in lapses,
+ *  hands the code or the address the page gives them to the keyholder, where it gives one (`code-pasted`,
+ *  `address-pasted`); and when the sign-in lapses,
  *  an ISO 8601 instant. The page is the provider's own: a member reads its address before they open it. What the page
  *  gives may be the account's token itself, so no caller takes it from them. The form ends with the browser sent on to
  *  the main program's own address, carrying what `ProgramReturned` of `fleet/keyholder` says, under this `signIn`. */
@@ -210,10 +216,28 @@ export interface SignInOpened {
   readonly lapses: string;
 }
 
-/** Why a sign-in was not opened. */
-export type OpenCode =
+/** A key begun to be given: the form by which the person's own browser hands it to the keyholder, and when that lapses,
+ *  an ISO 8601 instant. The key stands in place of a sign-in from then on: it is kept, lent to the program alone while it
+ *  runs, and named by `signIn` and `holder` as a sign-in is. No caller takes it from them. */
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+export interface KeyOpened {
+  readonly ok: true;
+  readonly signIn: SignInId;
+  readonly holder: Holder;
+  readonly give: GiveForm;
+  readonly lapses: string;
+}
+
+/** Why a key was not begun to be given. */
+export type OpenKeyCode =
   | Exclude<RefCode, "sign-in-unknown">
   | Exclude<RunCode, "busy">
+  /** The program connects in another way than the one asked for: by `ProgramFacts`, it has no sign-in, or takes no key. */
+  | "way-not-offered";
+
+/** Why a sign-in was not opened. */
+export type OpenCode =
+  | OpenKeyCode
   /** The program gave no page to sign in on: its provider did not answer it, or it speaks in a way not known here. */
   | "no-sign-in-page";
 
@@ -228,11 +252,12 @@ export type FinishCode =
   | RunCode
   /** The member has not finished on the provider's page yet. Asked again, it may have ended. */
   | "sign-in-waiting"
-  /** This sign-in ends with a code from the provider's page, and none was given by the form yet. */
+  /** This sign-in ends with what the form brings, a code, an address or a key, and none was given yet. */
   | "code-needed"
   /** The request carried a code. A code is taken by the keyholder's form alone. It was sent nowhere. */
   | "code-by-form"
-  /** The provider refused: the code is wrong or used, or the member did not approve. The sign-in is gone. */
+  /** The provider refused: the code is wrong or used, or the member did not approve. The sign-in is gone. A key is not
+   *  judged here. */
   | "sign-in-refused"
   /** It was not finished in the time it had, or its container ended, or the provider accepted it and the keyholder did
    *  not keep what the program wrote of it. The sign-in is gone. */
@@ -334,7 +359,7 @@ export interface VersionNotInstalled {
 /** The sign-in is gone: its container is ended and what was kept of it is erased, at once or, should the keyholder not
  *  answer, as soon as it does; until then it is sealed and nobody can open it. `programSignedOut` says whether the
  *  program's own sign-out ran and ended well first; where it did not, or where the program has none, the provider may
- *  hold the sign-in as good until the member ends it there. */
+ *  hold the sign-in as good until the member ends it there, as it does a key until they withdraw it. */
 export interface SignedOut {
   readonly ok: true;
   readonly programSignedOut: boolean;
@@ -369,6 +394,16 @@ export interface ProviderPrograms {
     readonly program: ProgramId;
     readonly member: string;
   }): Promise<SignInOpened | Refused<OpenCode> | Unanswered>;
+
+  /** Starts the named program in a container of its own, ready for the key by which its provider lets it run without a
+   *  sign-in. `finishSignIn` ends it once the key was given by the form. Whether the key is good shows at the first answer:
+   *  nothing is asked of the provider before. */
+  // canon:mcrxm7 — Subscriptions, API keys and the built-in Cloudflare AI are all supported from the first build of the multi-AI assistant
+  // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+  openKey(request: {
+    readonly program: ProgramId;
+    readonly member: string;
+  }): Promise<KeyOpened | Refused<OpenKeyCode> | Unanswered>;
 
   /** Ends a sign-in, once the member has approved, and given by the form the code the provider's page gave where it gives
    *  one; the caller asks again while the answer is `sign-in-waiting`. `code` is `null` or left out: a code given here is

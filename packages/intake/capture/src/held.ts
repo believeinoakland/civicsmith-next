@@ -227,6 +227,9 @@ export function documentFacts(
   });
 }
 
+export const documentsAt = (capturing: Capturing, address: string): readonly InformationId[] =>
+  versionsOf(arrivalsAt(CaptureState.of(capturing), keyOf(address))).map(({ document }) => idOf<"INFO">(document));
+
 export function factsChanged(capturing: Capturing, after: CaptureFeedPosition | null, limit: number) {
   const most = Number.isInteger(limit) && limit > 0 ? Math.min(limit, 1000) : 1;
   const changed = CaptureState.of(capturing)

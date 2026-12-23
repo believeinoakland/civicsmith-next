@@ -1,6 +1,7 @@
 // What leaves with a document, what a copy put back makes again, and how much one answer holds.
 import assert from "node:assert/strict";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import { arrivalsOf, cutPaidAddress } from "@civicsmith/intake-capture";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { askHold, purge, tombstones, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -18,13 +19,31 @@ import {
   unitsHeld,
 } from "../../contract.ts";
 import { pdf } from "./made.ts";
-import { actor, DUES, everyRow, FOR_TIPS, world } from "./support.ts";
+import { actor, DUES, everyRow, FOR_TIPS, from, value, world } from "./support.ts";
 
 const page = { after: null, limit: 200 };
 const PARA = { kind: "doc-para", ref: "¶1", para: 0 };
 const WORD = "quibblesome";
 
 export const Cases = casesObject({
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "what a member searched a paid service for stands nowhere here once its address is cut back": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read("The case summary.\n", from(`https://service.example.com/found/9?q=${WORD}`));
+    const ctx = await w.as("ann");
+    const arrived = arrivalsOf(w.capturing, document as Id<string>)[0]?.at as Instant;
+    value(
+      await askHold(w.start.store, { form: "whole" }, (hold) =>
+        transact(
+          w.start.store,
+          { producedBy: { component: ACQUISITION_PACKAGE.name, version: "1.0.0" }, actor: actor("ann") },
+          (tx) => cutPaidAddress(w.capturing, tx, hold, ctx, document as Id<string>, arrived, null),
+        ),
+      ),
+    );
+    assert.ok(!everyRow(w).includes(WORD));
+    assert.equal((await w.stands(document)).text, "read");
+  },
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
   "an expunging takes a document's words from every table and from the index, leaving tombstones": async (

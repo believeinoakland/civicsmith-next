@@ -40,7 +40,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
-import type { BundleType, EdgeKind, RecordHold } from "@civicsmith/kernel-record";
+import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -176,9 +176,9 @@ export type HeldCases = {
 };
 
 /** What determinations is given at startup: its store handle; its holds on ops, the record, the scheduler, work, bound
- *  with `COMPARISON_WORK`, and items, bound with `DETERMINATIONS_ITEMS`; its hold on questions it opens; the edge kind
- *  `cites`; the handles it reads by; the reader of held cases; authority's readers; the
- *  kinds of lawful demand the active profiles list; the clock and the randomness. */
+ *  with `COMPARISON_WORK`, and items, bound with `DETERMINATIONS_ITEMS`; its hold on questions it opens; the handles it
+ *  reads by; the reader of held cases; authority's readers; the kinds of lawful demand the active profiles list; the
+ *  clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type DeterminationsStart = {
   readonly store: PackageStore;
@@ -188,7 +188,6 @@ export type DeterminationsStart = {
   readonly work: WorkHold;
   readonly items: ItemHold;
   readonly opener: QuestionOpener;
-  readonly cites: EdgeKind;
   readonly inquiries: Inquiries;
   readonly contradictions: Contradictions;
   readonly publication: Publication;
@@ -485,6 +484,10 @@ export type CauseAsked = { readonly says: Wording; readonly shownBy: readonly Ev
 /** A cause is stated and nothing shows it. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export type CauseUnshown = "cause_unshown";
+/** A cause is stated, and no norm is found noncompliant: nothing fell short for it to explain. A case that stated one
+ *  could not be prepared (`determination_overstated` of `slice/case-document`). */
+// canon:nh6ewp — The published form of an obligation-against-act finding
+export type CauseOfNoBreach = "cause_of_no_breach";
 
 // ---- determining ----
 
@@ -517,6 +520,7 @@ export type DeterminationRefused =
   | QuestionNotOpen
   | PersonUnacknowledged
   | CauseUnshown
+  | CauseOfNoBreach
   | ComparisonUnknown
   | TooMany;
 
@@ -1284,9 +1288,9 @@ export declare const outcomesCarried: Op<
 >;
 
 /** Takes the handle, a project, outcomes it carried and the edition that states them, and records that they wait no
- *  more. Called by the package that signs a case once the edition is in the published record, and again if it was
- *  stopped: a second call changes nothing. It refuses an edition not published, or an outcome not carried to that
- *  case. */
+ *  more. Called through what `slice/case-preparation` is given (`registerDeterminations`) once the edition is in the
+ *  published record, and again if it was stopped: a second call changes nothing. It refuses an edition not published,
+ *  or an outcome not carried to that case. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 export declare const outcomesPublished: (
   determinations: Determinations,

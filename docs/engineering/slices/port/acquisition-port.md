@@ -14,13 +14,15 @@
 | `withdrawStated` | answers `StatedWithdrawn` (new): `holds` is `null` while the document is out of use | it is the member's to withdraw, and the document says nothing (`81qzj2`) | none |
 | `forgetText`, and `DocumentForgetter` of `intake/capture` | gain `hold`, the hold's answer | without it a forgetter can leave no tombstone through the store | `intake/file-safety` (takes four, type-checks), `slice/find`, `slice/content` |
 | `fleet/ocr-worker`: `PageRequest.picture`, `PageReading.cap` and `measuredBy` (now nullable), refusal `picture-not-taken` | one picture, by its rectangle or its member's digest | `xn4v9a` | acquisition alone |
+| `intake/capture`: `documentsAt` | new: the documents of an address, with no sight | see "Landing" | acquisition alone |
+| `slice/content`: `forgetContent` | takes `hold` as well | it leaves tombstones | none yet |
 | `found/reading`: `readPicture`, `PictureGiven`, `PictureRead` | new | the judgment of one picture | acquisition alone |
 | `found/formats-container`: `readContainerByRanges` | new, moved from `found/formats` | the OCR worker reads one member without the file | `found/formats`, `fleet/ocr-worker` |
 | `found/recognisers`: `AssessmentWhy` | three codes for rows | what the civic readers' comparisons say | acquisition alone |
 
 ## Tests
 
-**97 in this package**: 87 cases in workerd over the real `intake/capture`, `intake/file-safety`, record, registries and kernel, with workers that answer as a case has them; 10 in plain Node. Four were added in the changed packages, and a row to a fifth. All pass, as do the tests of the six other changed packages; `biome check` is clean, no citation is stale, and 12 packages that depend on these type-check.
+**98 in this package**: 88 cases in workerd over the real `intake/capture`, `intake/file-safety`, record, registries and kernel, with workers that answer as a case has them; 10 in plain Node. Four were added in the changed packages, and a row to a fifth. All pass, as do the tests of the six other changed packages; `biome check` is clean, no citation is stale, and 12 packages that depend on these type-check.
 
 *Old tests:* 61 files, 463 tests, triaged by file and title, not line by line. 25 files (139 tests) are dropped whole: migrations of old rows, the old ledger, relays and their envelopes, words, module lists. The other 36 files (324 tests) mix behavior that stands with forms that don't (HTTP codes, ops of the old wire, pieces the ledger owes, listeners in module order). What stands is proved anew by the cases here, not test for test; no old test was copied.
 
@@ -30,7 +32,7 @@
 
 ## Notices taken
 
-`nhqf49fde` (`x48v7a`), `nx48yt991` (`2kmeh7`), `npq6qkbp1` (`63h1kb`), `n4qb2kpry` (`0ndpa4`), `n8e4nx8y8` (`jnzxdh`), `nxtrhbmj7` (`xn4v9a`), `n8ty132v2` (`m7q03v`), `nzvxr9jn1` (`pv4be6`), and the contract notices `n9nathq6r`, `nwmcrzfkp`, `n64v4nz08`, `ndyvzrf38`, `nj7vc1q2p`. Met in code, or asking nothing of it. They stay open in the canon: closing them was not asked of this unit.
+`nhqf49fde` (`x48v7a`), `nx48yt991` (`2kmeh7`), `npq6qkbp1` (`63h1kb`), `n4qb2kpry` (`0ndpa4`), `n8e4nx8y8` (`jnzxdh`), `nxtrhbmj7` (`xn4v9a`), `n8ty132v2` (`m7q03v`), `nzvxr9jn1` (`pv4be6`), and the contract notices `n9nathq6r`, `nwmcrzfkp`, `n64v4nz08`, `ndyvzrf38`, `nj7vc1q2p`. Met in code, or asking nothing of it. Closed as this landed, see "Landing".
 
 ## Decided here, each with its tradeoff
 
@@ -88,3 +90,20 @@ After the blind check (`acquisition-verify.md`): 29 findings, all fixed, none re
 - **V28** fixed: see the contract change. **V29** fixed: removed; one list of what costs no text.
 
 **Found besides, and left to others.** `kernel/ops` passes no detail of a refusal but `items` and why (its contract says so), so details this contract promises do not reach a caller of an op: the reader's code of `cells_unreadable`, the cell of `table_malformed`, the field of `measurement_malformed`, the bounds of a place. `found/formats` reads a workbook's cells only from the whole file; a reader by ranges would lift the 20 MB of V20, within the 50 MB a spreadsheet may have.
+
+## Landing (23 December 2026)
+`main` was merged in with no conflict. `kernel/record` now registers the edge kind `cites` itself, so the cases' world no longer does. The whole tree type-checks. Tests were run of what both sides or this step changed, and pass: all of this package's, now 98 with one new case, and all of `intake/capture`'s after the merge, then its cases of facts again after the change below. `ci` runs the rest.
+
+**A defect found here and fixed.** This package kept each document's address and name for itself, in a table that is exported. When a member marks a paid result, its address is cut back in every place that kept it (`pv4be6`), but capture could not reach this copy, so the words the member had searched for stayed in it. No address or name is kept here now. Capture is asked each time: `documentFacts` for a document's own, and the new `documentsAt` for the documents of an address, which an agenda's files are found by. A document whose address was cut back is at no address. Of several documents at one address, the last served is now taken, not the last to come into use, and addresses are compared in capture's normalized form.
+
+**Notices.** All 16 on this package were read and are closed with the pull request: the 13 above, and three more that ask nothing of the code.
+- `n9j4f7xjp` (`72p2gr`): recording a reply may start a planning run. Nothing here starts one.
+- `n55tcm4d3` (`arfq6z`): the log keeps no words of a web search. Only the internet level changed; this package logs at the other two.
+- `nwya5v2b0` (`n8zqgv`): a file never scanned goes before every scan. That is file safety's order, not the order of reading.
+
+**What `slice/content` now has.** Every package it depends on has its code. From this one: `citedFacts`, `passageText` and `registerReadingListener`; `DocumentForgetter` now gives `forgetContent` the answer on a hold, which its tombstones need. What its notes said blocked it is on `main`: `connectionFrom` in `substrate/ties`, `NotCitable` in `kernel/record`, and a space of its own for each owner's derived files in `kernel/store`. **It still waits for nothing below it.** Until it registers its listener, and `slice/find` its text index, no document is read in a running team; its cases can register a stand-in for the index. Reading a document in the member's own language needs `slice/assistant`'s translator, which it has a slot for.
+
+Nothing here is Bob's to answer.
+
+## Text for harvest map §6
+> **What a captured document contains, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/port/acquisition-port.md`, which holds every other point with its tradeoff). (a) *An office file is said to be read in part until every picture in it is read,* since the reader does not say which picture a place shows (`x48v7a`). *Tradeoff:* one unread keeps every place listed. (b) *No floor on how sure an engine must be:* what it read is shown, labeled, since none was measured (`e4cfh9`). *Tradeoff:* faint text is shown with its mistakes. (c) *An engine is called worse only by the same test pages as before* (`t9nges`). *Tradeoff:* new test pages raise nothing at first. (d) *A register behind a fee is read as one only where a member fetched it in their own browser* (`x05tda`). *Tradeoff:* the same page saved and uploaded stays plain text. (e) *A page that ends the program three times is given up,* until a member asks for the whole document again. *Tradeoff:* it cannot be asked for alone. (f) *No address is kept beside the text:* capture is asked, so that a paid result's search words go everywhere at once (`pv4be6`). *Tradeoff:* one more read each time.

@@ -1,18 +1,38 @@
 // Binding packages to the record, the producing team's seam, and the registrations a hold makes at startup: edge
 // kinds, gate and audit checks, and mechanical operations, each with its refusals.
 import assert from "node:assert/strict";
+import type { ObjectTypeName } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   bindRecordPackage,
+  CITES,
   createRecord,
   declareMechanicalOperation,
+  dependentsOf,
+  promote,
   RECORD_PACKAGE,
   registerAuditCheck,
   registerCheck,
   registerEdgeKind,
   registerTeamReader,
 } from "../../contract.ts";
-import { CASE, changesIn, MEMO_TYPE, MEMOS, NOTE_TYPE, NOTES, refusedWith, typeOf, value, world } from "./support.ts";
+import {
+  CASE,
+  caseStore,
+  changesIn,
+  documentOf,
+  inline,
+  inTx,
+  MEMO_TYPE,
+  MEMOS,
+  NOTE_TYPE,
+  NOTES,
+  refusedWith,
+  typeOf,
+  value,
+  world,
+  writeNote,
+} from "./support.ts";
 
 const check = {
   name: "a_check",
@@ -73,11 +93,36 @@ export const Cases = casesObject({
     const w = await world(s);
     refusedWith(registerEdgeKind(w.notes, "Cites", "x"), "edge_kind_malformed");
     refusedWith(registerEdgeKind(w.notes, "derived_from", " "), "edge_kind_malformed");
-    const taken = registerEdgeKind(w.casesHold, "cites", "another meaning");
+    assert.equal(value(registerEdgeKind(w.notes, "derived_from", "made from it")), "derived_from");
+    const taken = registerEdgeKind(w.casesHold, "derived_from", "another meaning");
     refusedWith(taken, "edge_kind_taken");
     assert.equal(!taken.ok && taken.heldBy, "@civicsmith/slice-notes");
-    assert.equal(value(registerEdgeKind(w.casesHold, "derived_from", "made from it")), "derived_from");
   },
+
+  // canon:x3ec1n — The relationship vocabulary
+  "the record registers `cites` itself: owners in two scopes write it with no registration, and none may take it":
+    async (s) => {
+      const w = await world(s);
+      const taken = registerEdgeKind(w.notes, CITES, "another meaning");
+      refusedWith(taken, "edge_kind_taken");
+      assert.equal(!taken.ok && taken.heldBy, RECORD_PACKAGE.name);
+      const cited = value(writeNote(w));
+      const references = [{ kind: CITES, target: cited.bundle, status: "confirmed", note: "rests on it" }];
+      const note = value(writeNote(w, { fields: { references } }));
+      assert.deepEqual(
+        value(dependentsOf(w.notes, w.ctx.ann, cited.bundle)).map(({ from, edge }) => [from, edge.kind]),
+        [[note.bundle, CITES]],
+      );
+      const made = inTx(caseStore(w), (tx) =>
+        promote(w.cases, tx, w.ctx.ann, {
+          target: { create: "case" as ObjectTypeName, year: 2026, slug: null },
+          writer: { writer: "authored" },
+          files: [inline("bundle.md", documentOf("case", { references }))],
+          resolves: [],
+        }),
+      );
+      assert.equal(value(made).landed, "promoted");
+    },
 
   // canon:w090xd — The catalog is added to, never changed in place
   // canon:39sxw1 — An invariant binds only together with its executable check

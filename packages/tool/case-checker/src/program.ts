@@ -149,12 +149,14 @@ function sayDifference(say: Say, one: Difference, words: Fixed): string {
     case "complete_edition_differs":
       return say(`differs.${one.code}`, one.code === "key_signs_nothing" ? { key: one.key } : {});
     case "check_fails": {
-      const { check, leg, sentence, axis, part, ...at } = one.fault;
+      const { check, leg, sentence, axis, part, determination, outcome, ...at } = one.fault;
       const values = {
         ...at,
         axis: axis === null ? null : sayAxes(words, [axis]),
         part: part === null ? null : part === "account" ? words["section.account"] : words[`statement.${part}`],
         leg: leg === null ? null : nth(leg),
+        determination: determination === null ? null : nth(determination),
+        outcome: outcome === null ? null : nth(outcome),
         sentence: sentence === null ? null : nth(sentence),
       };
       return say("differs.check_fails", { ...values, why: say(`check.${check}`, values) });
@@ -316,8 +318,12 @@ function* checkLines(say: Say, open: OpenCaseFile, check: CaseCheck, asked: Aske
   );
   for (const one of check.signatures) yield saySignature(say, one);
   for (const one of check.notJudged) yield say(`not_judged.${one}`);
-  for (const { finding, leg, edition } of check.restsOn)
-    yield say("rests_on", { finding, leg: nth(leg), manifest: edition.manifest, address: edition.address });
+  for (const one of check.restsOn) {
+    const { manifest, address } = one.edition;
+    yield "finding" in one
+      ? say("rests_on", { finding: one.finding, leg: nth(one.leg), manifest, address })
+      : say("rests_on.determined", { determination: nth(one.determination), on: nth(one.on), manifest, address });
+  }
 
   // canon:renb8p — Recreating is not endorsing
   yield words["check.what_it_shows"];

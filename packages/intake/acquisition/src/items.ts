@@ -20,7 +20,7 @@ import { restingOn } from "./calibrating.ts";
 import { readAgain, textOf } from "./declare.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { documentRow, type ReadingRow } from "./rows.ts";
+import { named, type ReadingRow } from "./rows.ts";
 import { inUse, ownSession, sees } from "./sight.ts";
 import { type AcquisitionState, runIn } from "./state.ts";
 import { CALIBRATION, TOLD } from "./tables.ts";
@@ -106,7 +106,7 @@ export function tellEnd(state: AcquisitionState, tx: Transaction, work: Claimed,
 
 const documentRef = (id: string): ItemRef => ({ kind: "document", id });
 const titled = (state: AcquisitionState, document: string): ItemSubject => {
-  const name = documentRow(state, document)?.name ?? null;
+  const name = named(state, document as Id<string>).name;
   return { ...documentRef(document), title: name === null || name.trim() === "" ? null : name };
 };
 const op = (given: unknown): AnyOp => given as AnyOp;
