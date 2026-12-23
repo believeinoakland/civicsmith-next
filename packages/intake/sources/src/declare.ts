@@ -308,6 +308,29 @@ export const giversStated: typeof C.giversStated = lookOp({
   args: { document: text, ...paged },
 });
 
+export const sayKnowsSource: typeof C.sayKnowsSource = authoredOp({
+  name: "say_knows_source",
+  weighs: REVERSIBLE,
+  on: SOURCE,
+  args: { source: text, knows: flag },
+});
+
+export const recordShownGenuine: typeof C.recordShownGenuine = authoredOp({
+  name: "record_shown_genuine",
+  weighs: REASONED,
+  on: DOCUMENT,
+  args: {
+    document: text,
+    shown: orNull(fields({ by: oneOf("issuer", "public_copy", "other"), who: text, how: text })),
+    reason: text,
+  },
+});
+
+export const shownGenuineStated: typeof C.shownGenuineStated = lookOp({
+  name: "shown_genuine_stated",
+  args: { document: text, ...paged },
+});
+
 export const recordDisclosure: typeof C.recordDisclosure = authoredOp({
   name: "record_disclosure",
   weighs: REASONED,

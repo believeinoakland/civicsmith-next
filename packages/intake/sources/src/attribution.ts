@@ -19,7 +19,9 @@ import type {
   TimestampsShown,
 } from "../contract.ts";
 import { stillPublic } from "./evidence.ts";
+import { genuineNow } from "./genuine.ts";
 import { detailRow, History, waitingWithdrawals } from "./history.ts";
+import { knowsBy } from "./knowing.ts";
 import { type Behind, originOf } from "./origin.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idOf, SourcesState } from "./state.ts";
@@ -126,18 +128,21 @@ function attributed(state: SourcesState, document: string, audience: Audience): 
         .sort((a, b) => (a.fingerprint < b.fingerprint ? -1 : 1)),
       shown,
       withheld: shown.some(({ is }) => is === "name") ? null : "nothing_allows_naming",
+      said: [...knowsBy(state, source)].sort(byKey).map(([by, knows]) => ({ by, knows })),
     };
   });
   const isUnstated = arrivals.some(({ gave }) => gave === "unstated");
   const isNamed = told.some(({ withheld }) => withheld === null);
   const areAllNamed = !isUnstated && told.every(({ withheld }) => withheld === null);
   const without = arrivals.find(({ gave }) => gave === "no_one");
+  const genuine = genuineNow(state, document);
   if (without !== undefined)
-    return { rests: "no_source", sources: [], timestamps: areAllNamed ? "any" : { since: without.at } };
+    return { rests: "no_source", sources: [], timestamps: areAllNamed ? "any" : { since: without.at }, genuine };
   return {
     rests: isNamed ? "named" : isUnstated ? "undetermined" : "withheld",
     sources: told,
     timestamps: areAllNamed ? "any" : ("day_end" satisfies TimestampsShown),
+    genuine,
   };
 }
 

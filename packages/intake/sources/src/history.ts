@@ -15,6 +15,7 @@ import type {
   SourceEntry,
   SourceRung,
 } from "../contract.ts";
+import { knowsBy } from "./knowing.ts";
 import { idOf, type SourcesState } from "./state.ts";
 import { CONSENT, DETAIL, ENTRY, ITEM, READER, REMOVED } from "./tables.ts";
 import { isSet, json, textOrNull } from "./values.ts";
@@ -228,5 +229,6 @@ export function sourceTold(view: View, source: string): Source {
     pseudonymConsented: history.consents.audiences("pseudonym"),
     history: history.entries.map((entry) => history.told(entry)),
     withdrawalWaiting: waitingWithdrawals(view.state, source).some((item) => view.item(item)),
+    known: view.ctx === null ? null : (knowsBy(view.state, source).get(view.ctx.caller) ?? null),
   };
 }

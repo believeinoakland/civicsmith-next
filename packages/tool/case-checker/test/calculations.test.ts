@@ -388,6 +388,21 @@ test("a figure that is a range is its source's cell only with both its ends", as
     assert.deepEqual(await under(other), [{ on: "binding", sheet: "Paid", range: "C1", cell: "C1" }], other);
 });
 
+// canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
+test("a figure's own characters are its cell's though two locales would read them differently", async () => {
+  const figure: Figure = { value: "1050", sign: "+", precision: "exact", currency: "USD", asRead: "$1,050" };
+  const text = writeCalculationInput(figure);
+  const [rents] = workbook().inputs;
+  assert.ok(rents);
+  const rate = input({ name: "rate", is: "figure", figure, sha256: digest(text) } as Partial<CalculationInput>);
+  const under = async (cell: string) => {
+    const copy = sheet(["1050000", "3000000", "150000"], cell);
+    return parts((await made(workbook({ inputs: [rents, rate] }, { copy }), [text])).answer);
+  };
+  for (const same of ["$1,050", "1.05E+3"]) assert.deepEqual(await under(same), [], same);
+  assert.deepEqual(await under("1,050"), [{ on: "binding", sheet: "Paid", range: "C1", cell: "C1" }]);
+});
+
 test("many bindings of one workbook are each compared, and a range of whole columns costs what its cells do", async () => {
   const [amounts, rate] = workbook().workbook.bindings;
   assert.ok(amounts && rate);

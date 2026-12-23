@@ -30,7 +30,8 @@ import {
 import type { ArrivalUnknown, PaidMark, Sources } from "../contract.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { add, idOf, runIn, SourcesState } from "./state.ts";
-import { CONSENT_EVIDENCE, DETAIL, GIVER, ITEM, PAID, REMOVED } from "./tables.ts";
+import { CONSENT_EVIDENCE, DETAIL, ENTRY, GENUINE, GIVER, ITEM, PAID, REMOVED } from "./tables.ts";
+import { documentsOf, tell } from "./telling.ts";
 import { bit, isSet, msOf, within } from "./values.ts";
 import { seesHeld } from "./view.ts";
 
@@ -91,8 +92,9 @@ export async function markPaidResult(
       const cut = cutPaidAddress(state.given.capturing, tx, hold, ctx, document as Id<string>, own.at, keep);
       if (!cut.ok) return cut;
       mark(state, tx, ctx, document, own, service.trim(), cut.value.wholeElsewhere);
-      if (address !== null && cut.value.address !== null && !cut.value.wholeElsewhere)
-        cutCited({ state, tx, by: ctx.caller, hold }, address, cut.value.address);
+      const { address: left, wholeElsewhere } = cut.value;
+      if (address !== null && left !== null && left !== address && !wholeElsewhere)
+        cutCited({ state, tx, by: ctx.caller, hold }, address, left);
       return cut;
     }),
   );
@@ -138,8 +140,9 @@ type Cutting = {
   readonly hold: HoldAnswer;
 };
 
-/** Cuts the address where a member gave it here, as evidence, a public citation or a reason, and nothing more. A
- *  sentence of theirs that holds it stays. */
+/** Cuts the address where a member gave it here, as evidence, a public citation, a reason or what shows a document
+ *  genuine, and nothing more. A sentence of theirs that holds it stays. Says of each document whose attribution gave it
+ *  that this changed. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 function cutCited(cutting: Cutting, address: string, kept: string): void {
   const { state, tx } = cutting;
@@ -147,11 +150,15 @@ function cutCited(cutting: Cutting, address: string, kept: string): void {
   const cut = (text: unknown): SqlValue => (isIt(text) ? kept : (text as SqlValue));
   const cutJson = (value: unknown): SqlValue =>
     value === null ? null : JSON.stringify(JSON.parse(String(value)), (_, part: unknown) => (isIt(part) ? kept : part));
-  rewrite(cutting, DETAIL, state.rows(sql`SELECT * FROM ${DETAIL} ORDER BY write_order`), (row) => ({
-    ...row,
-    evidence: cutJson(row.evidence),
-    public_at: cutJson(row.public_at),
-  }));
+  const told = new Set<string>();
+  const details = state.rows(
+    sql`SELECT d.*, e.source AS of_source FROM ${DETAIL} d JOIN ${ENTRY} e ON e.entry = d.entry ORDER BY d.write_order`,
+  );
+  rewrite(cutting, DETAIL, details, ({ of_source, ...row }) => {
+    const publicAt = cutJson(row.public_at);
+    if (publicAt !== row.public_at) for (const each of documentsOf(state, String(of_source))) told.add(each);
+    return { ...row, evidence: cutJson(row.evidence), public_at: publicAt };
+  });
   rewrite(
     cutting,
     CONSENT_EVIDENCE,
@@ -170,9 +177,20 @@ function cutCited(cutting: Cutting, address: string, kept: string): void {
   }
   for (const row of runIn(tx, sql`SELECT item, act_reason FROM ${ITEM} WHERE instr(act_reason, ${address}) > 0`))
     if (isIt(row.act_reason)) runIn(tx, sql`UPDATE ${ITEM} SET act_reason = ${kept} WHERE item = ${String(row.item)}`);
+  for (const row of runIn(
+    tx,
+    sql`SELECT seq, document, who, how, reason FROM ${GENUINE} WHERE instr(who, ${address}) > 0 OR instr(how, ${address}) > 0 OR instr(reason, ${address}) > 0`,
+  )) {
+    if (isIt(row.who) || isIt(row.how)) told.add(String(row.document));
+    runIn(
+      tx,
+      sql`UPDATE ${GENUINE} SET who = ${cut(row.who)}, how = ${cut(row.how)}, reason = ${cut(row.reason)} WHERE seq = ${Number(row.seq)}`,
+    );
+  }
   for (const row of runIn(tx, sql`SELECT position, reason FROM ${REMOVED} WHERE instr(reason, ${address}) > 0`))
     if (isIt(row.reason))
       runIn(tx, sql`UPDATE ${REMOVED} SET reason = ${kept} WHERE position = ${Number(row.position)}`);
+  tell(tx, [...told], false);
 }
 
 /** Writes rows of a table that is only added to again, changed; what each held before is destroyed. Those the change

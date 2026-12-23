@@ -69,9 +69,9 @@ Questions for Bob: none.
 
 ## Landing
 
-Merged with `main` at pull requests 299, 301 and 302, 23 December 2026. The conflicts were in `OWED.md` and `slice/publication`'s `CLAUDE.md`, and both keep what each side said. `slice/case-drafts` and `slice/steps` landed meanwhile, each with a resting reader: their cases now give the third argument, every project, and assert what they did.
+Merged with `main` at pull requests 299, 301, 302 and 304, 23 December 2026. The conflicts were in `OWED.md` and `slice/publication`'s `CLAUDE.md`, and both keep what each side said. `slice/case-drafts` and `slice/steps` landed meanwhile, each with a resting reader: their cases now give the third argument, every project, and assert what they did.
 
-The whole tree type-checks. After the first merge two packages were run: `slice/publication`, 90 pass, and `slice/case-drafts`, 75 pass. After the second, `slice/steps` and `slice/inquiry` were started here and stopped at a time limit with no result, so `ci` alone shows theirs, as it does the rest.
+The whole tree type-checks. After the first merge two packages were run: `slice/publication`, 90 pass, and `slice/case-drafts`, 75 pass. After the second, `slice/steps` and `slice/inquiry` were started here and stopped at a time limit with no result, so `ci` alone shows theirs, as it does the rest. After the third no code of this unit changed.
 
 **`slice/import`'s code can start.** Every change its contract's report asks for first is in `main` with this: in `kernel/store`, `kernel/provenance`, `slice/case-document`, `intake/fetch`, `intake/capture` and `slice/public-read`; and the code of `intake/file-safety`, `slice/operations` and `slice/inquiry` is there.
 
