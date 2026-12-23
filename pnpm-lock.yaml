@@ -112,6 +112,12 @@ importers:
         specifier: workspace:*
         version: link:../../found/ai-gate
     devDependencies:
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
       '@types/node':
         specifier: ^22
         version: 22.20.8
@@ -121,6 +127,9 @@ importers:
 
   packages/fleet/ai-tester:
     dependencies:
+      '@civicsmith/fleet-agent':
+        specifier: workspace:*
+        version: link:../agent
       '@civicsmith/fleet-keyholder':
         specifier: workspace:*
         version: link:../keyholder
@@ -5084,9 +5093,15 @@ importers:
         specifier: workspace:*
         version: link:../../kernel/store
     devDependencies:
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       typescript:
         specifier: 7.1.2
         version: 7.1.2

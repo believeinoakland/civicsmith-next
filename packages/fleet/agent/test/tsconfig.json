@@ -9,6 +9,13 @@
   "references": [
     {
       "path": ".."
+    },
+    {
+      "path": "../../../found/ai-gate"
+    },
+    {
+      "path": "../../provider-programs"
     }
-  ]
+  ],
+  "exclude": ["workers"]
 }

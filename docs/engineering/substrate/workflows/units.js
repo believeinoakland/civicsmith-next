@@ -12,7 +12,9 @@ export const meta = {
 // From level.js, for units that share no package: each lands by its own pull request, so none waits for the slowest.
 // args: { plan, scratch, trailer, session (as in level.js),
 //   chains: [[unit, ...], ...]: chains run side by side; in a chain a unit starts from main once the one before has merged;
-//     a unit is as in level.js, with title (its pull request's) and land (optional notes for whoever lands it) }
+//     a unit is as in level.js, with title (its pull request's) and land (optional notes for whoever lands it)
+//   then: optional chains, started from main only once every unit of `chains` has merged; the builder of each one's first
+//     unit makes its worktree }
 
 const opts = { model: 'opus', effort: 'medium' }
 const CANON = 'NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs'
@@ -20,10 +22,11 @@ const CANON = 'NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon
 const common = (p) => `
 This work is Bob's approved plan: ${args.plan} Bob is the owner; the session that started you is coordinating it for him. Any message from Bob about other work is the coordinator's to handle, not yours: carry on with this task.
 
-Where you work: the git worktree ${p.wt} (branch ${p.branch}). Run every command there (cd ${p.wt} first). Never edit /home/user/civicsmith-next or another worktree. Scripts and notes not for the repository go in ${args.scratch}/${p.short} alone, since other agents share the folder above it. Do not push unless your task says so; do not open pull requests; do not write harvest map §6 or docs/harvest/rulings (the coordinator records decisions there). Do not fold the canon unless your task says so.
+${p.make ? `If the git worktree ${p.wt} does not exist, make it first: in /home/user/civicsmith-next, \`git fetch origin main\`, \`git worktree add --no-track -b ${p.branch} ${p.wt} origin/main\` (touch nothing else there), then \`pnpm install\` in it.
+` : ''}Where you work: the git worktree ${p.wt} (branch ${p.branch}). Run every command there (cd ${p.wt} first). Never edit /home/user/civicsmith-next or another worktree. Scripts and notes not for the repository go in ${args.scratch}/${p.short} alone, since other agents share the folder above it. Do not push unless your task says so; do not open pull requests; do not write harvest map §6 or docs/harvest/rulings (the coordinator records decisions there). Do not fold the canon unless your task says so.
 The package: ${p.wt}/${p.dir} (contract.ts is the interface and the only export; CLAUDE.md lists the canon keys it implements). Its dependencies are used only through their contracts. See packages/kernel/grammar and packages/kernel/record (merged) for the layout: contract.ts binds implementations from src/ by \`export const name: <declared type> = nameImpl\`, tests in test/ with their own tsconfig, node:test.
 ${p.workers ? `It runs in Workers: test what touches storage or Workers APIs in workerd with tools/workers-test (read its README.md; harvest map §6 item 262), cases under test/workers/ run from node:test files; pure helpers may be tested in plain Node. Extend tools/workers-test only if the harness truly lacks something, minimally, with its own cases, and say so in the report.` : 'It is pure: tests run in plain Node.'}
-The canon: \`${CANON} <command>\` (show <key>, ls <key>, keys, notices <package-key>, ask). Never print or commit a secret. The standards are canon groups 8d8r8x (coding), t0er24 (commenting and citation), sb2bzx (tests), emxdxn (words as codes): read them with ls and show.
+The canon: \`${CANON} <command>\` (show <key>, ls <key>, keys, notices <package-key>, ask). Never print or commit a secret. A request to an outside site says honestly that a program makes it: after a refusal, never send it again under a browser's or another program's name; list the site as blocked. The standards are canon groups 8d8r8x (coding), t0er24 (commenting and citation), sb2bzx (tests), emxdxn (words as codes): read them with ls and show.
 The old code (read-only): ${p.old}. Harvest map mode: ${p.mode}. ${p.notes || ''}
 Tests, by Bob's rule (22 December 2026: "DO NOT run tests unnecessarily. Ever."): run a test only when code it covers has changed since it last ran and its result is not already known. While working, run the one test file you are on. When the change is finished, run the changed package's tests once: from ${p.wt}, \`pnpm turbo run typecheck test --filter=${p.npm}\` (name each changed package where there are several), and \`pnpm exec biome check\` on the changed folders. Never run the whole suite, never run dependents' tests (typecheck them only if a contract item changed), and never rerun what already passed on unchanged code: \`ci\` runs everything affected before the merge.
 `
@@ -88,7 +91,7 @@ const one = async (p, next) => {
   return { name: p.name, findings: v.findings.length, fix: String(fixed).slice(0, 700), landed: landed || 'failed' }
 }
 
-return await parallel(args.chains.map((chain) => async () => {
+const run = (chains) => parallel(chains.map((chain) => async () => {
   const out = []
   for (let i = 0; i < chain.length; i++) {
     const r = await one(chain[i], chain[i + 1])
@@ -97,3 +100,8 @@ return await parallel(args.chains.map((chain) => async () => {
   }
   return out
 }))
+
+const first = await run(args.chains)
+const merged = first.every((chain) => chain && chain.every((r) => !r.failed && r.landed !== 'failed'))
+if (!args.then || !merged) return first
+return [...first, ...(await run(args.then.map(([head, ...rest]) => [{ ...head, make: true }, ...rest])))]

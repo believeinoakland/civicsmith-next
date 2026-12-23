@@ -10,7 +10,7 @@ import type {
   TestAsked,
   TestMalformed,
 } from "../contract.ts";
-import { type AdapterName, CALLS, SETTINGS, TEST_ADAPTERS } from "./adapters.ts";
+import { type AdapterName, adapterOf, CALLS } from "./adapters.ts";
 import { isCount, isFields, isTestId, isText } from "./wire.ts";
 
 const isNamed = (v: unknown): v is string => isText(v) && v.trim() !== "" && v.length <= 500;
@@ -107,10 +107,10 @@ export function readAsked(
   | { readonly ok: true; readonly asked: TestAsked; readonly address: URL }
   | { readonly ok: false; readonly code: TestMalformed | AdapterUnknown | AddressRefused | PricesUnstated } {
   if (!isWellFormed(value)) return { ok: false, code: "test_malformed" };
-  if (!TEST_ADAPTERS.some(({ name }) => name === value.ai.adapter)) return { ok: false, code: "adapter_unknown" };
-  const taken = SETTINGS[value.ai.adapter as AdapterName];
-  if (Object.keys(value.own?.settings ?? {}).some((name) => !taken.includes(name)))
-    return { ok: false, code: "test_malformed" };
+  const adapter = adapterOf(value.ai.adapter);
+  if (adapter === undefined) return { ok: false, code: "adapter_unknown" };
+  // An adapter takes none by which a call could cost more than it is weighed at.
+  if (!adapter.settings(value.own?.settings ?? {})) return { ok: false, code: "test_malformed" };
   const address = addressOf(value.ai.address);
   if (address === null) return { ok: false, code: "address_refused" };
   if (!areEnough(value.ai, value.ceiling)) return { ok: false, code: "prices_unstated" };

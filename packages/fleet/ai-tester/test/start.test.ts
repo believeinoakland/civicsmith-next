@@ -42,6 +42,16 @@ const REFUSED: readonly (readonly [says: string, code: Code, given: unknown])[] 
     "test_malformed",
     { ...given, own: small({ settings: { max_completion_tokens: 99_999 } }) },
   ],
+  [
+    "a setting that has the provider keep what is said",
+    "test_malformed",
+    { ...given, own: small({ settings: { store: true } }) },
+  ],
+  [
+    "a setting that names another model",
+    "test_malformed",
+    { ...given, own: small({ settings: { model: "another" } }) },
+  ],
   ["a ceiling of nothing", "test_malformed", { ...given, ceiling: { amount: "0.00", currency: "USD" } }],
   ["no part", "test_malformed", { ...given, parts: [] }],
   ["a part twice", "test_malformed", { ...given, parts: ["ask", "ask"] }],
