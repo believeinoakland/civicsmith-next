@@ -193,8 +193,19 @@ export const Cases = casesObject({
     const begun = await w.done("ann", prefillFilter, asked);
     assert.deepEqual(begun.filter.names, ["Jane Roe"]);
     assert.deepEqual([...begun.filled].sort(), ["days", "names", "places"]);
+    assert.deepEqual(begun.without, []);
+    // A row must meet every field, so whoever is known by a name alone is not asked for beside a number.
+    const fund = await entity(w, "institution", "The Harbor Fund", { space: "fund", value: "101-20" });
+    const columns = listing().columns.map((column) =>
+      column.heading === "filer" ? { ...column, role: { holds: "identifier", is: "filer", space: "fund" } } : column,
+    );
+    w.here.listed[0] = listing({ columns: columns as never });
+    w.here.facts.set(TIPS, about(jane, fund));
+    const both = await w.done("ann", prefillFilter, asked);
+    assert.deepEqual(both.filter.identifiers, [{ is: "filer", space: "fund", value: "101-20" }]);
+    assert.deepEqual([both.filter.names, both.without], [null, [jane]]);
     w.here.facts.delete(TIPS);
-    assert.deepEqual(await w.done("ann", prefillFilter, asked), { filter: ANY, filled: [], unread: true });
+    assert.deepEqual(await w.done("ann", prefillFilter, asked), { filter: ANY, filled: [], without: [], unread: true });
     assert.equal(await w.refused("ann", prefillFilter, { ...asked, project: HUSH }), "project_unknown");
     assert.equal(await w.refused("ann", prefillFilter, { ...asked, register: "none" }), "register_unknown");
   },

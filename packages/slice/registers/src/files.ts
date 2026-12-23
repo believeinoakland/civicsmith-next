@@ -14,7 +14,7 @@ import {
 import { accept, refuse } from "./outcome.ts";
 import { joined } from "./segment.ts";
 import { type RegistersState, runIn } from "./state.ts";
-import { BARRING, INDEX, LOOSE_FILE, PIECE, READING } from "./tables.ts";
+import { BARRING, COUNTING, INDEX, LOOSE_FILE, PIECE, READING } from "./tables.ts";
 import { HOUR } from "./values.ts";
 
 /** The bucket cannot be reached: nothing is known, and the work is tried again. */
@@ -104,7 +104,7 @@ const KEPT = HOUR;
 export const hurry = (tx: Transaction): void =>
   void runIn(
     tx,
-    sql`UPDATE ${LOOSE_FILE} SET since = 0 WHERE NOT EXISTS (SELECT 1 FROM ${READING} WHERE doing IN ('waiting', 'reading'))`,
+    sql`UPDATE ${LOOSE_FILE} SET since = 0 WHERE NOT EXISTS (SELECT 1 FROM ${READING} WHERE doing IN ('waiting', 'reading') UNION ALL SELECT 1 FROM ${COUNTING} WHERE doing IN ('waiting', 'reading'))`,
   );
 
 const isNamed = (state: RegistersState, digest: string): boolean =>

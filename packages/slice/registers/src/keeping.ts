@@ -50,6 +50,13 @@ export function addressIn(written: string, bases: AreaBases): AddressKept | null
   };
 }
 
+/** A kept cell without the neighborhood and the district worked out here for an address that stood in it. */
+export function asServed(written: string): string {
+  if (!written.startsWith(`${ADDRESS_LEFT_OUT} `)) return written;
+  const parts = written.split("; ");
+  return parts.length === 4 ? parts.slice(0, 2).join("; ") : written;
+}
+
 /** The names of what was kept of an address, by which a place is asked. */
 export const placesOf = ({ town, postalCode, neighborhood, district }: AddressKept): readonly string[] =>
   [town, postalCode, isNamed(neighborhood) ? neighborhood.name : null, isNamed(district) ? district.name : null].filter(
@@ -62,6 +69,11 @@ const isFigure = ({ holds }: ColumnRole): boolean => holds === "identifier" || h
 const DIGIT = /\d/;
 /** What may follow a street where a cell holds an address and nothing else: a unit, a town, a state, a postal code. */
 const UNIT = /^[\s,.;-]*(?:(?:apt|apartment|unit|suite|ste|no|floor|fl|rm|room|#)\.?\s*[#\w-]{0,6})?[\s,.;-]*/i;
+
+/** A postal code of nine digits where the words before it say that it is one: a state in two letters, or its name. */
+const CODE = /(\b(?:(?!N[OR]\b)[A-Z]{2}|(?:[Zz][Ii][Pp]|[Pp]ostal)(?:\s*[Cc]ode)?)[\s.,:#]*\d{5})[-\s]\d{4}(?!\d)/g;
+/** Words with each such code cut to its first five, which tell no house. */
+const codesCut = (words: string): string => words.replace(CODE, "$1");
 
 /** What is made of one row: its cells as they are kept, and which held a contact. */
 export type Cleaned = { readonly cells: readonly string[]; readonly emptied: readonly number[] };
@@ -99,11 +111,11 @@ export class Cleaner {
         emptied.push(n);
         return this.#address(cell, cells);
       }
-      if (role.holds === "place" && role.is === "postal_code") return this.#postalCode(cell);
       if (isFigure(role) || !DIGIT.test(cell)) return cell;
       const found = this.#finder.in(cell);
       const [first] = found;
-      if (first === undefined) return cell;
+      if (first === undefined)
+        return role.holds === "place" && role.is === "postal_code" ? this.#postalCode(cell) : codesCut(cell);
       emptied.push(n);
       if (found.length === 1 && first.is === "street_address" && this.#isAddressAlone(cell, first.from, first.to))
         return this.#address(cell, cells);
@@ -113,7 +125,7 @@ export class Cleaner {
         out += cell.slice(at, from) + (is === "phone" ? PHONE_LEFT_OUT : ADDRESS_LEFT_OUT);
         at = to;
       }
-      return out + cell.slice(at);
+      return codesCut(out + cell.slice(at));
     });
     return { cells: kept, emptied };
   }
@@ -137,17 +149,25 @@ export class Cleaner {
       return value === "" ? null : value;
     };
     const whole = this.#locate({ whole: cell });
-    const read =
-      whole.town !== null
-        ? whole
-        : this.#locate({
-            street: cell,
-            town: at(this.#town),
-            region: at(this.#region),
-            postalCode: at(this.#postal),
-          });
+    const column = { town: at(this.#town), region: at(this.#region), postalCode: at(this.#postal) };
+    // Where the cell names another town than its row does, the row's state and postal code are of that other place.
+    const isOther = whole.town !== null && column.town !== null && this.#townOf(column.town) !== placeKey(whole.town);
+    const read = isOther
+      ? whole
+      : this.#locate({
+          street: cell,
+          town: whole.town ?? column.town,
+          region: column.region,
+          postalCode: whole.postalCode ?? column.postalCode,
+        });
     this.#noteBases(read);
     return addressWritten(read);
+  }
+
+  /** The name of a town given apart, as addresses in it are told. */
+  #townOf(town: string): string {
+    const read = this.#locate({ street: null, town, region: null, postalCode: null });
+    return placeKey(read.town ?? town);
   }
 
   #noteBases({ town, neighborhood, district }: Locality): void {
@@ -168,8 +188,8 @@ export class Cleaner {
   #postalCode(cell: string): string {
     const { postalCode } = this.#locate({ street: null, town: null, region: null, postalCode: cell });
     if (postalCode !== null) return postalCode;
-    const [, first] = /^\s*(\d{5})-?\d{4}\s*$/.exec(cell) ?? [];
-    return first ?? cell;
+    const [, first] = /^\s*(\d{5})[-\s]*\d{4}\s*$/.exec(cell) ?? [];
+    return first ?? codesCut(cell);
   }
 }
 

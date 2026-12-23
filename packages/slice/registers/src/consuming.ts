@@ -10,10 +10,10 @@ import { describe, noteDescribed } from "./describing.ts";
 import { looseDue, sweepLoose } from "./files.ts";
 import { rowsNext, takeRows } from "./indexing.ts";
 import { must } from "./outcome.ts";
-import { cutReading, goOn } from "./reading.ts";
+import { cutReading, forgetCount, goOn } from "./reading.ts";
 import { barGone, isBarring } from "./removing.ts";
 import { type RegistersState, runIn, setReached } from "./state.ts";
-import { ALERT, FILE, IMPORT, KNOWN, PLAN, READING, SEGMENT } from "./tables.ts";
+import { ALERT, COUNTING, IMPORT, KNOWN, PLAN, READING, SEGMENT } from "./tables.ts";
 import { at, DAY, numberOrNull, PLAN_KEPT, RUN_MS, sooner } from "./values.ts";
 import { pauseNow } from "./watching.ts";
 
@@ -29,7 +29,7 @@ const instant = (ms: number | null) => (ms === null ? null : at(ms));
 const readings = (state: RegistersState) =>
   state
     .rows(
-      sql`SELECT reading, because, as_member, due, import FROM ${READING} WHERE doing IN ('waiting', 'reading') AND due IS NOT NULL ORDER BY because = 'watched', due, reading`,
+      sql`SELECT reading, because, as_member, due, import FROM ${READING} WHERE doing IN ('waiting', 'reading') AND due IS NOT NULL UNION ALL SELECT reading, because, as_member, due, import FROM ${COUNTING} WHERE doing IN ('waiting', 'reading') AND due IS NOT NULL ORDER BY because, due, reading`,
     )
     // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
     .filter((row) => state.given.activeMember(String(row.as_member) as Actor) === true || row.import === null)
@@ -94,10 +94,7 @@ async function keepUp(state: RegistersState): Promise<boolean> {
       sql`DELETE FROM ${PLAN} WHERE made_ms <= ${state.now() - PLAN_KEPT} RETURNING reading`,
     )) {
       const reading = numberOrNull(row.reading);
-      if (reading === null) continue;
-      runIn(tx, sql`DELETE FROM ${FILE} WHERE reading = ${reading}`);
-      cutReading(state, tx, reading, { why: "member_gone" } as never);
-      runIn(tx, sql`DELETE FROM ${READING} WHERE reading = ${reading}`);
+      if (reading !== null) forgetCount(state, tx, reading);
     }
     for (const { register } of runIn(tx, sql`SELECT register FROM ${KNOWN} WHERE described IS NOT NULL`)) {
       const now = describe(state, String(register));

@@ -1,8 +1,11 @@
 // The index of a kept file, and how rows that came are told from rows held: by code that needs no storage.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { combine, get } from "@civicsmith/found-jurisdictions";
 import type { ColumnRole, RowFilter } from "../contract.ts";
+import { columnsOf, Taker } from "../src/arriving.ts";
 import { filterFault, NO_FILTER, RowReader, unanswerable, Wanted } from "../src/filter.ts";
+import { Cleaner } from "../src/keeping.ts";
 import {
   type Came,
   cameRead,
@@ -227,4 +230,110 @@ test("a list parted anywhere by the first two bytes of its digests has each row 
   }
   for (const row of rows.slice(0, 50))
     assert.deepEqual(looseOf(row, 3).subarray(0, 2), (row.key as Uint8Array).subarray(0, 2));
+});
+
+/** The cells kept of one row, and which of them held a contact, by the profile the tests have. */
+function cleaned(...given: readonly (readonly [cell: string, role: ColumnRole])[]) {
+  const profile = get("test-port-ellery" as never);
+  const made = combine(profile === null ? [] : [profile]);
+  if (!made.ok) assert.fail("the profile does not combine");
+  return new Cleaner(
+    made.view,
+    given.map(([, role]) => role),
+  ).clean(given.map(([cell]) => cell));
+}
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+test("a contact is left out of a column of postal codes too, and no code tells a house wherever it stands", () => {
+  const code: ColumnRole = { holds: "place", is: "postal_code" };
+  const words: ColumnRole = { holds: "words" };
+  const kept = (cell: string, role: ColumnRole) => {
+    const { cells, emptied } = cleaned([cell, role]);
+    return [cells[0], emptied.length];
+  };
+  assert.deepEqual(kept("510-555-0177", code), ["[telephone number left out]", 1]);
+  assert.match(String(kept("12 Quay Street", code)[0]), /^\[street address left out\] /);
+  for (const cell of ["94612", "94612-1234", "94612 1234", "946121234", " 94612-1234 "])
+    assert.equal(kept(cell, code)[0], "94612", cell);
+  assert.deepEqual(kept("K1A 0B1", code), ["K1A 0B1", 0]);
+  assert.deepEqual(kept("moved to ZIP 94612-1234 in May", words), ["moved to ZIP 94612 in May", 0]);
+  assert.deepEqual(kept("Port Ellery, QX 94612-1234", words), ["Port Ellery, QX 94612", 0]);
+  assert.deepEqual(kept("Case 12345-2024, no 12345-2024", words), ["Case 12345-2024, no 12345-2024", 0]);
+});
+
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+test("an address takes the postal code and the state of its row where it gives none, unless it is of another town", () => {
+  const read = (home: string, town: string, region: string, code: string) =>
+    cleaned(
+      [home, { holds: "address" }],
+      [town, { holds: "place", is: "town" }],
+      [region, { holds: "place", is: "region" }],
+      [code, { holds: "place", is: "postal_code" }],
+    ).cells[0]?.replace("[street address left out] ", "");
+  assert.equal(read("12 Quay Street, Port Ellery", "", "QX", "94612"), "Port Ellery; 94612; Ropewalk; District 2");
+  assert.equal(
+    read("12 Quay Street, Port Ellery", "Pt Ellery", "", "94612"),
+    "Port Ellery; 94612; Ropewalk; District 2",
+  );
+  assert.equal(read("12 Quay Street, Port Ellery 94607", "", "", "94612"), "Port Ellery; 94607; Ropewalk; District 2");
+  assert.match(String(read("12 Quay Street, Port Ellery", "", "TX", "")), /^Port Ellery; undetermined; undetermined/);
+  assert.match(
+    String(read("12 Quay Street, Port Ellery", "Elsewhere", "TX", "99999")),
+    /^Port Ellery; undetermined; R/,
+  );
+});
+
+test("a row is too long by the bytes of its kept cells, and not by what is left out", async () => {
+  const columns = [
+    { heading: "id", keeps: true, role: { holds: "words" } },
+    { heading: "note", keeps: true, role: { holds: "words" } },
+    { heading: "more", keeps: false, why: "not_said" },
+  ] as const;
+  const described = { columns, keyed: ["id"] } as never;
+  const at = columnsOf(described, ["id", "note", "more"]) ?? assert.fail("the headings are the register's");
+  const profile = combine([]);
+  if (!profile.ok) assert.fail("no profile does not combine");
+  const taker = new Taker({
+    described,
+    columns: at,
+    filter: NO_FILTER,
+    cleaner: new Cleaner(profile.view, [{ holds: "words" }, { holds: "words" }]),
+    isHeld: () => false,
+    hold: async () => "" as never,
+    keepsText: false,
+  });
+  const take = (...cells: readonly string[]) => taker.take([{ cells, line: 1, over: false }]);
+  await take("1", "short", "x".repeat(1_100_000));
+  assert.deepEqual([taker.tally.wanted, taker.tally.undetermined], [1, 0]);
+  await take("2", "\u20ac".repeat(400_000), "");
+  assert.deepEqual([taker.tally.wanted, taker.tally.undetermined], [1, 1]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:nnapet — The store is accretive
+test("a row held is told by its cells before its key, so that none is taken for another's change", () => {
+  const of = (cells: readonly string[]) => digestsOf(cells, [0]);
+  const [first, amended, third] = [of(["1", "a"]), of(["1", "b"]), of(["1", "c"])];
+  const byKey = (row: typeof first, n: number): Held => ({ known: row.key as Uint8Array, cells: row.cells, seg: 1, n });
+  const byCells = (row: typeof first, n: number): Held => ({ known: looseOf(row, 0), cells: row.cells, seg: 2, n });
+  const run = (held: readonly Held[], ...rows: readonly (typeof first)[]) => {
+    const { stand, changed, kept, lost, added } = match({
+      came: rows.map((row, line) => ({ ...row, offset: line, length: 1, line, wanted: true, piece: 0 })),
+      held,
+      covers: () => true,
+      isLoose: ({ seg }) => seg === 2,
+      hasKey: true,
+      barred: new Set(),
+      isWhole: true,
+    });
+    return [stand, changed, lost]
+      .map((some) => some.map(({ seg, n }) => `${seg}:${n}`))
+      .concat([[added, kept.length].map(String)]);
+  };
+  const both = [byKey(first, 0), byCells(amended, 0)];
+  assert.deepEqual(run(both, amended), [["2:0"], [], ["1:0"], ["0", "0"]]);
+  assert.deepEqual(run(both, third), [[], ["1:0"], ["2:0"], ["0", "1"]]);
+  const shared = [byKey(first, 0), byKey(amended, 1)];
+  assert.deepEqual(run(shared, first, amended), [["1:0", "1:1"], [], [], ["0", "0"]]);
+  assert.deepEqual(run(shared, third), [[], [], ["1:0", "1:1"], ["1", "1"]]);
 });

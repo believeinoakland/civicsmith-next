@@ -17,7 +17,18 @@ const namesOf = (which: (table: (typeof tables)[number]) => boolean): readonly s
 test("plans, proposals, keys and what is made from files never leave, and every table that travels has a reading", () => {
   assert.deepEqual(
     namesOf(({ exportClass }) => exportClass === "never"),
-    ["asked", "barring", "loose_file", "piece", "plan", "proposal", "segment_index", "service"],
+    [
+      "asked",
+      "barring",
+      "counting",
+      "counting_file",
+      "loose_file",
+      "piece",
+      "plan",
+      "proposal",
+      "segment_index",
+      "service",
+    ],
   );
   assert.deepEqual(
     Object.keys(REGISTERS_READINGS.tables).sort(),

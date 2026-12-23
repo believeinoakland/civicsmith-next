@@ -10,7 +10,7 @@ import { isEverything, RowReader, Wanted } from "./filter.ts";
 import type { AreaBases, Cleaner } from "./keeping.ts";
 import { type Came, cameWritten, digestsOf } from "./matching.ts";
 import { joined, utf8 } from "./segment.ts";
-import { PIECE_BYTES } from "./values.ts";
+import { PIECE_BYTES, REGISTER_LIMITS } from "./values.ts";
 
 /** How a file's columns are read: the place each kept one stands at, and which of them are the key; how many columns a
  *  row has; and what is left out. */
@@ -113,6 +113,7 @@ export class Taker {
     const fits = cells.length === width || (cells.length === width + 1 && cells[width]?.trim() === "");
     if (over || !fits) return null;
     const cleaned = this.#cleaner.clean(at.map((n) => cells[n] ?? ""));
+    if (utf8(cleaned.cells.join("")).length > REGISTER_LIMITS.rowBytes) return null;
     return keyed.every((n) => cleaned.cells[n]?.trim() !== "") ? cleaned : null;
   }
 

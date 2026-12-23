@@ -54,7 +54,8 @@ export const KNOWN = table(
 // ---- imports, plans and readings ----
 
 /** Every import as it stands. `filter_key` is its filter as filters are compared. `watched` is whether a member wants
- *  it watched, and `off` why it is not, where a member said so; `by_name`, whether its filter was found to ask by a person's name as it was last to be read. `last` is its last reading. */
+ *  it watched; `by_name`, whether its filter was found to ask by a person's name as it was last to be read. `last` is
+ *  its last reading. */
 export const IMPORT = table(
   "import",
   "mutable",
@@ -62,7 +63,7 @@ export const IMPORT = table(
   "import",
   "exported",
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, import TEXT NOT NULL UNIQUE, register TEXT NOT NULL, parts TEXT, filter TEXT NOT NULL, filter_key TEXT NOT NULL, project TEXT, behind TEXT NOT NULL, behind_at TEXT NOT NULL, from_document INTEGER NOT NULL DEFAULT 0, watched INTEGER NOT NULL, off TEXT, whole_only INTEGER NOT NULL DEFAULT 0, by_name INTEGER NOT NULL DEFAULT 0, ended_day TEXT, ended_by TEXT, ended_at TEXT, ended_ms INTEGER, last INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, import TEXT NOT NULL UNIQUE, register TEXT NOT NULL, parts TEXT, filter TEXT NOT NULL, filter_key TEXT NOT NULL, project TEXT, behind TEXT NOT NULL, behind_at TEXT NOT NULL, from_document INTEGER NOT NULL DEFAULT 0, watched INTEGER NOT NULL, whole_only INTEGER NOT NULL DEFAULT 0, by_name INTEGER NOT NULL DEFAULT 0, ended_day TEXT, ended_by TEXT, ended_at TEXT, ended_ms INTEGER, last INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_by_register ON ${t} (register, filter_key)`,
     sql`CREATE INDEX ${t}_by_behind ON ${t} (behind)`,
   ]),
@@ -81,36 +82,37 @@ export const PLAN = table(
   ]),
 );
 
-/** Each reading of a register, for an import or, with none, for a plan's count. `described` is the register as it was
- *  when the reading began, by which it goes to its end. `doing` is written last of what each step does. */
+/** The shape of a reading, and of a count. `described` is the register as it was when it began, by which it goes to its
+ *  end. `doing` is written last of what each step does. `held_by` is why `intake/fetch` did not ask the source, while a
+ *  reading waits for that. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
-export const READING = table(
-  "reading",
-  "mutable",
-  ["reading"],
-  "import",
-  "exported",
+const readingsMade = () =>
   created((t) => [
-    sql`CREATE TABLE ${t} (reading INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, import TEXT, register TEXT NOT NULL, filter TEXT NOT NULL, because TEXT NOT NULL, as_member TEXT NOT NULL, began TEXT NOT NULL, ended TEXT, doing TEXT NOT NULL, cut TEXT, described TEXT NOT NULL, bytes INTEGER NOT NULL DEFAULT 0, rows_read INTEGER NOT NULL DEFAULT 0, counts TEXT NOT NULL, emptied TEXT NOT NULL, told INTEGER NOT NULL DEFAULT 0, due INTEGER, claim INTEGER, tries INTEGER NOT NULL DEFAULT 0, paused_ms INTEGER)`,
+    sql`CREATE TABLE ${t} (reading INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, import TEXT, register TEXT NOT NULL, filter TEXT NOT NULL, because TEXT NOT NULL, as_member TEXT NOT NULL, began TEXT NOT NULL, ended TEXT, doing TEXT NOT NULL, cut TEXT, described TEXT NOT NULL, bytes INTEGER NOT NULL DEFAULT 0, rows_read INTEGER NOT NULL DEFAULT 0, counts TEXT NOT NULL, emptied TEXT NOT NULL, told INTEGER NOT NULL DEFAULT 0, due INTEGER, claim INTEGER, tries INTEGER NOT NULL DEFAULT 0, held_by TEXT)`,
     sql`CREATE INDEX ${t}_by_import ON ${t} (import, reading)`,
     sql`CREATE INDEX ${t}_by_due ON ${t} (due)`,
-  ]),
-);
+  ]);
+/** Each reading of a register for an import. */
+export const READING = table("reading", "mutable", ["reading"], "import", "exported", readingsMade());
+/** Each plan's count, which reads as an import does and keeps nothing. It says what a member asked before they brought
+ *  anything in, so none travels. Its numbers are below 0, by which it is told from a reading. */
+export const COUNTING = table("counting", "mutable", ["reading"], null, "never", readingsMade());
 
-/** Each file a reading reads: from where; what is done of it (`todo`, `arriving`, `matching`, `keeping`, `done`); where
- *  that stands, as JSON; and the file as it came, once the whole of it has. */
+/** The shape of each file read: from where, and where that answers to one number, the filter it is asked by; what is
+ *  done of it (`todo`, `arriving`, `aside`, `matching`, `keeping`, `done`); where that stands, as JSON; what was counted
+ *  as it arrived; and the file as it came, once the whole of it has. */
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
-export const FILE = table(
-  "file",
-  "mutable",
-  ["reading", "n"],
-  null,
-  "exported",
+const filesMade = () =>
   created((t) => [
-    sql`CREATE TABLE ${t} (reading INTEGER NOT NULL, n INTEGER NOT NULL, part TEXT NOT NULL, address TEXT, inside TEXT, document TEXT, answers INTEGER NOT NULL DEFAULT 0, doing TEXT NOT NULL, cursor TEXT, source TEXT, PRIMARY KEY (reading, n))`,
+    sql`CREATE TABLE ${t} (reading INTEGER NOT NULL, n INTEGER NOT NULL, part TEXT NOT NULL, address TEXT, inside TEXT, document TEXT, answers INTEGER NOT NULL DEFAULT 0, asks TEXT, doing TEXT NOT NULL, cursor TEXT, tally TEXT, source TEXT, PRIMARY KEY (reading, n))`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-  ]),
-);
+  ]);
+export const FILE = table("file", "mutable", ["reading", "n"], null, "exported", filesMade());
+export const COUNTING_FILE = table("counting_file", "mutable", ["reading", "n"], null, "never", filesMade());
+
+/** The tables that hold a reading, or a count, of a number. */
+export const readingsOf = (reading: number): TableDeclaration => (reading < 0 ? COUNTING : READING);
+export const filesOf = (reading: number): TableDeclaration => (reading < 0 ? COUNTING_FILE : FILE);
 
 /** Each file set aside while a reading goes on: the rows as they came, and what was judged of them. Every one is let go
  *  of when the reading ends. `fence` says where in it what is looked for begins. */
@@ -143,7 +145,9 @@ export const LOOSE_FILE = table(
  *  columns and its key; the file its rows came from, and the line each stood on there; what its areas were told by; and,
  *  once it is in use, its index and where the parts of that stand. `token` is what the ids of its rows begin with.
  *  `state` is `filed` until its index is made. `changes` is `again` where only its index is to be made again, and `empty`
- *  while a row removed still stands in the file. */
+ *  while a row removed still stands in the file. `bytes` is the size of its records, and `blank` how many blank lines
+ *  follow them, which hold no record: two files of the same rows differ by them alone, since the record holds the same
+ *  bytes as one document. */
 export const SEGMENT = table(
   "segment",
   "mutable",
@@ -151,7 +155,8 @@ export const SEGMENT = table(
   "document",
   "exported",
   created((t) => [
-    sql`CREATE TABLE ${t} (seg INTEGER PRIMARY KEY, token TEXT NOT NULL UNIQUE, document TEXT NOT NULL UNIQUE, capture TEXT NOT NULL, register TEXT NOT NULL, part TEXT NOT NULL, reading INTEGER NOT NULL, state TEXT NOT NULL, rows INTEGER NOT NULL, columns TEXT NOT NULL, keyed TEXT NOT NULL, left_out TEXT NOT NULL, described TEXT NOT NULL, source TEXT NOT NULL, lines TEXT NOT NULL, areas TEXT NOT NULL, at TEXT NOT NULL, from_document TEXT, changes TEXT)`,
+    sql`CREATE TABLE ${t} (seg INTEGER PRIMARY KEY, token TEXT NOT NULL UNIQUE, document TEXT NOT NULL UNIQUE, capture TEXT NOT NULL, register TEXT NOT NULL, part TEXT NOT NULL, reading INTEGER NOT NULL, state TEXT NOT NULL, rows INTEGER NOT NULL, columns TEXT NOT NULL, keyed TEXT NOT NULL, left_out TEXT NOT NULL, described TEXT NOT NULL, source TEXT NOT NULL, lines TEXT NOT NULL, areas TEXT NOT NULL, at TEXT NOT NULL, from_document TEXT, changes TEXT, bytes INTEGER NOT NULL, blank INTEGER NOT NULL DEFAULT 0)`,
+    sql`CREATE INDEX ${t}_by_size ON ${t} (rows, bytes)`,
     sql`CREATE INDEX ${t}_by_register ON ${t} (register, part, seg)`,
     sql`CREATE INDEX ${t}_by_reading ON ${t} (reading)`,
     sql`CREATE INDEX ${t}_by_from ON ${t} (from_document)`,
@@ -375,6 +380,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PLAN,
   READING,
   FILE,
+  COUNTING,
+  COUNTING_FILE,
   PIECE,
   LOOSE_FILE,
   SEGMENT,

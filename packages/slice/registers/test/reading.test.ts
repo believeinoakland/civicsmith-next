@@ -5,6 +5,8 @@ import { crc32, deflateRawSync } from "node:zlib";
 import { amountIn, compareAmounts, dayIn, headingReads, wordsOf } from "../src/cells.ts";
 import { BEGINNING, type DelimitedRecord, type DelimiterName, RecordReader, recordWritten } from "../src/delimited.ts";
 import { DeflateBroken, Inflater } from "../src/inflate.ts";
+import { readOn } from "../src/reading-file.ts";
+import type { OpenFile } from "../src/source.ts";
 import { bytesOf, filesIn, type Packed } from "../src/zip.ts";
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
@@ -52,6 +54,81 @@ test("a delimited file reads alike wherever its pieces are cut, each record with
     recordsOf(written, "comma").map(({ cells }) => cells),
     whole.map(({ cells }) => cells),
   );
+});
+
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+test("a blank cell alone on its line is a record where it stands in marks, and a line with nothing on it is none", () => {
+  const text = 'name\nRoe\n""\n\n\r\nPoe\n""';
+  for (let size = 1; size <= text.length; size++)
+    assert.deepEqual(
+      recordsOf(text, "comma", size).map(({ cells, line }) => [line, ...cells]),
+      [
+        [1, "name"],
+        [2, "Roe"],
+        [3, ""],
+        [6, "Poe"],
+        [7, ""],
+      ],
+    );
+});
+
+/** The records of a file given in pieces of a size. */
+async function readIn(bytes: Uint8Array, size: number, form: Parameters<typeof readOn>[1]["form"]) {
+  const open: OpenFile = async () => {
+    let at = 0;
+    return {
+      came: "served",
+      facts: {
+        bytes: bytes.length,
+        strong: "x",
+        etag: null,
+        changed: null,
+        at: "" as never,
+        servedBy: null,
+        made: null,
+      },
+      stretch: {
+        begins: 0,
+        next: async () => (at >= bytes.length ? null : bytes.slice(at, (at += size))),
+        stop: async () => undefined,
+      },
+    };
+  };
+  const found: DelimitedRecord[] = [];
+  const budget = { until: Number.POSITIVE_INFINITY, now: () => 0, bytes: Number.POSITIVE_INFINITY };
+  const end = await readOn(open, { form, inside: null }, null, budget, async (records) => void found.push(...records));
+  assert.equal(end.end, "whole");
+  return found.map(({ cells }) => cells);
+}
+
+// canon:2nan1z — A CSV is read up to the spreadsheets' limit, and always through the CSV reader's own decode
+test("a byte that is not UTF-8 is read by itself, and garbles no other cell however the file comes", async () => {
+  const latin = (text: string) => Uint8Array.from(text, (one) => one.charCodeAt(0));
+  const parts = [
+    utf8("Poé,€5 𝒳\n"),
+    latin("Muñoz,"),
+    utf8("Róe\n"),
+    latin("\u0093Ocaña\u0094,\u00e0\u00a0,x\n"),
+    utf8("Zoé,é"),
+  ];
+  const bytes = new Uint8Array(Buffer.concat(parts));
+  const form = { as: "delimited", encoding: null, delimiter: "comma", headings: { stand: "first_row" } } as const;
+  for (const size of [1, 7, bytes.length])
+    assert.deepEqual(await readIn(bytes, size, form), [
+      ["Poé", "€5 𝒳"],
+      ["Muñoz", "Róe"],
+      ["“Ocaña”", "à\u00a0", "x"],
+      ["Zoé", "é"],
+    ]);
+});
+
+test("a list or an object in a cell of JSON keeps its numbers as they are written", async () => {
+  const text = '[{"n": 2.50, "of": [1, {"a": 2.0, "b": "3", "c": null}], "is": true}, {"n": 12345678901234567890}]';
+  assert.deepEqual(await readIn(utf8(text), 1_000, { as: "json_rows" }), [
+    ["n", "of", "is"],
+    ["2.50", '[1,{"a":2.0,"b":"3","c":null}]', "true"],
+    ["12345678901234567890", "", ""],
+  ]);
 });
 
 test("a record longer than is taken is told once, with no cell, and the next is read on its own line", () => {

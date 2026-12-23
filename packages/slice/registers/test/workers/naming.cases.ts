@@ -4,6 +4,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   correctRegister,
   expungeRegisterWords,
+  importRegister,
   lookAtRegister,
   measureRegister,
   nameRegister,
@@ -109,6 +110,34 @@ export const Cases = casesObject({
     } as const;
     await w.done("ann", expungeRegisterWords, asked);
     assert.equal(await w.refused("ann", expungeRegisterWords, asked), "nothing_to_expunge");
+  },
+
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "a register corrected beneath a reading that kept nothing yet cuts it, wherever the reading stood": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    served(w);
+    const { register } = await w.done("ann", nameRegister, LICENSES);
+    for (const [i, at] of ["arriving", "matching", "keeping"].entries()) {
+      const { plan: id } = await plan(w, { register });
+      // The bucket is away from the moment the file has come so far.
+      const doing = () =>
+        state.storage.sql.exec(`SELECT doing FROM "${w.table("file")}" ORDER BY reading DESC LIMIT 1`).toArray()[0]
+          ?.doing;
+      w.failing(() => doing() === at);
+      const { import: made } = await w.done("ann", importRegister, { plan: id });
+      await w.settle();
+      const columns = READ.columns.slice(0, i % 2 === 0 ? 2 : 3);
+      const stated = { ...LICENSES, read: { ...READ, columns: columns as never } };
+      await w.done("bo", correctRegister, { register, stated });
+      w.failing(() => false);
+      await w.pass(HOUR);
+      const { last } = await importOf(w, made.import);
+      assert.deepEqual([last.cut, last.rows.added], [{ why: "register_changed" }, 0], at);
+    }
+    assert.deepEqual((await search(w)).items, []);
   },
 
   "what is said of a register that can't be so is refused, and says which": async (state, env) => {

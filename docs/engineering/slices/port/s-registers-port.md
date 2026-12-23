@@ -37,7 +37,7 @@ Only the composition root and `slice/content`'s slot use what changed in registe
 
 ## Tests
 
-**75 here:** 57 cases in workerd over the real packages, 17 in plain Node (4 on what is declared, 6 on the index and the matching, 7 on reading files), 1 on the shapes a model is told. Every refusal code is met but two that the layers below give first: `not_a_session` (the door says `session_required`) and `address_not_https` (`intake/fetch`'s, passed on). Added below: 3 cases in `intake/capture`, 1 in `intake/acquisition`. All pass, with the whole tests of the five other packages changed (686) and of `edge/words` (39); `biome check` is clean, no citation is stale, and every package over a changed contract type-checks.
+*As first written; after the fixes there are 101 (Fixes, below).* **75 here:** 57 cases in workerd over the real packages, 17 in plain Node (4 on what is declared, 6 on the index and the matching, 7 on reading files), 1 on the shapes a model is told. Every refusal code is met but two that the layers below give first: `not_a_session` (the door says `session_required`) and `address_not_https` (`intake/fetch`'s, passed on). Added below: 3 cases in `intake/capture`, 1 in `intake/acquisition`. All pass, with the whole tests of the five other packages changed (686) and of `edge/words` (39); `biome check` is clean, no citation is stale, and every package over a changed contract type-checks.
 
 *Old tests:* none; the old T52 was never built. *Not tested:* a real register's file; a register of millions of rows; CourtListener itself; a real copy put back (its tables are emptied by hand).
 
@@ -64,3 +64,49 @@ None new for Bob.
 ## Left for others, in `OWED.md`
 
 The profiles' section of registers and Oakland's neighborhoods; the root's wiring; projects' and case-preparation's part; money's reading of rows; the screens. The service's ways of asking (`docket-entries` by docket, newest first) are from research of October 2026: check them with a real key before alerts are offered. PR 305 (`AreaRead.map`, Oakland's neighborhoods) had not merged, so this is built on `main`'s form: an address whose neighborhood no profile tells says so, and none is guessed.
+
+## Fixes
+
+23 December 2026, for the 26 findings in `s-registers-verify.md`. Each was checked against the code and the contract. **26 fixed, none rejected.** V7 and V8 are narrower than one might wish, as said there. No assertion was weakened; the case that a file expunged takes its rows with it asserts more than it did.
+
+| Id | | What was done |
+|---|---|---|
+| V1 | fixed | The record holds the same bytes as one document, so a kept file that may equal another ends in blank lines, which hold no row, and is a document of its own. A file held from use whose rows come again is still one file. |
+| V2 | fixed | The copy left by a removal is told apart in the same way. |
+| V3 | fixed | Each answer is read by the filter for its own number (`FILE.asks`). |
+| V4 | fixed | `""` alone on a line is a record; only a line with nothing on it is blank. |
+| V5 | fixed | Only a byte that is no part of a UTF-8 character is read as Windows-1252, wherever stretches end. |
+| V6 | fixed | A postal code column is looked through for contacts too. A nine-digit code is cut to five there and, in other words, after a state's two letters or "ZIP". A bare `12345-6789` in a column of words stays, since it may be a case number. |
+| V7 | fixed | A row's digests leave out the neighborhood and the district. The town and the postal code stay in them, so a profile that reads either otherwise would still show as a change. |
+| V8 | fixed | With any line of the file unread, a missing row is `not_found`. *Against:* a source that always has a bad line never gives `gone`. |
+| V9 | fixed | Rows held under one key are told by their cells; removing one of them bars no other. |
+| V10 | fixed | A row is set against what is held by its cells before it is taken for a change of its key's row. |
+| V11 | fixed | A plan's sample sets all its rows, to about 100,000, against those held. What rests on part of them, or on a filter where rows are held, says `estimated`. |
+| V12 | fixed | A plan uses the import's own matching, removed rows included. |
+| V13 | fixed | Sizes are noted only by a reading that changed what is held; the pace of a plan comes from readings the member may see. |
+| V14 | fixed | A search lists an import once a reading of it has come to its end. |
+| V15 | fixed | Counts have tables of their own, never exported. Expunging an import removes the count, and the address and file that held its number. |
+| V16 | fixed | Every step asks, in the commit that writes, whether its reading is still under way. A file filed as it was stopped is told of. |
+| V17 | fixed | A correction is asked about at every step. One made in the instant a file is being filed cuts the reading, and that one file's rows stay, as when a profile changes. |
+| V18 | fixed | `unknown` is written where the hold could not be asked. |
+| V19 | fixed | The row's postal code and state are taken, unless its town is another than the address names. |
+| V20 | fixed | What arrived is counted for each file, and a file begun anew is counted anew. |
+| V21 | fixed | A number of no space is asked at the address of each space; where one has none, the whole file is read. |
+| V22 | fixed | Such a register is refused (`columns_unsaid`), and a watched import of it is cut (`register_changed`). |
+| V23 | fixed | A limit on any register whose rows came from the document is answered. |
+| V24 | fixed | The answer names whom the filter does not ask for (`without`). |
+| V25 | fixed | Numbers within a list or an object stay as written. A row's size is that of its kept cells in bytes; a source record of over 8,388,608 characters is still not taken. |
+| V26 | fixed | Every use of the bucket is tried, tags are counted, the missing cases are written, and `paused_ms` and `off` are gone. |
+
+**Found by the new cases:** `takeOverStanding` never worked where the member's browser was never read, since following's turns can't say so. The reading now keeps why it waits (`held_by`), and taking over works. What following owes is in `OWED.md`.
+
+**Contract changes,** seen by no other package's contract (none uses the changed items; `slice/projects`, `slice/case-preparation` and `edge/words` type-check): `prefillFilter` answers `without`, for V24; and two comments, `ColumnsUnsaid` (V22) and `REGISTER_LIMITS` (V25).
+
+**Tests:** 101, all passing: 76 cases in workerd and 25 in plain Node. Two case files are new, `apart` and `stopped`. `biome check` is clean, and no citation is stale.
+
+**Seen and left:**
+
+- A line with one comma too many whose last cell is blank passes for a line that ends in a comma, so its cells are read one column off.
+- The log of looks keeps the address asked, with a number in it, after the import is expunged; that log is `slice/looks`'.
+
+**Possible question for Bob:** rows held before the profiles list a town's neighborhoods stay without one until the source changes them, since their street was not kept. Reading them again could fill it in, as no change of the register's. *Recommended:* fill it in; until then the rows say `undetermined`. It does not arise for Oakland if its neighborhoods merge before any register is brought in.

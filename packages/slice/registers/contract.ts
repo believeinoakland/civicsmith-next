@@ -654,7 +654,8 @@ export type RegisterStated = {
 };
 
 /** The most characters of a name or a heading, the most columns and the most files of a register, and the most bytes of
- *  one row's kept cells: a longer row is not taken, and is counted `undetermined`. */
+ *  one row's kept cells: a longer row is not taken, and is counted `undetermined`, as is a record of more than 8,388,608
+ *  characters in its source, whatever its columns. */
 export const REGISTER_LIMITS: {
   readonly nameChars: 200;
   readonly headingChars: 200;
@@ -811,13 +812,16 @@ export const registerProjectFacts: (registers: Registers, reader: ProjectFactsRe
 
 /** Takes a register and a project, and answers a filter filled in from what the project is about, as far as the
  *  register's columns allow: by number where the registry holds one of that register's for a person or organization,
- *  and by name where it does not; which fields were filled; and `unread` where the project's facts could not be read.
+ *  and by name where it does not; which fields were filled; `without`, whom of them the filter does not ask for, since a row
+ *  must meet every field, so that one known by a number and one known by a name alone can't be asked for at once, or the
+ *  register keeps no column for them; and `unread` where the project's facts could not be read.
  *  It is a beginning for the member to change, and brings nothing in. Admitted to a member's session. */
 export const prefillFilter: Op<
   { readonly register: string; readonly project: string },
   {
     readonly filter: RowFilter;
     readonly filled: readonly (keyof RowFilter)[];
+    readonly without: readonly EntityId[];
     readonly unread: boolean;
   },
   ArgumentsMalformed | NotASession | RegisterUnknown | ProjectUnknown,
@@ -920,7 +924,8 @@ export type ImportPlan = {
 
 /** The register has no part of that key; the detail names it. */
 export type PartUnknown = "part_unknown";
-/** Nobody has said how the register's rows are read or what its columns hold. */
+/** Nobody has said how the register's rows are read or what its columns hold; or its key names a column that is left
+ *  out, so that no row would be known again. */
 export type ColumnsUnsaid = "columns_unsaid";
 /** The active profiles list the register no longer, so it is not read again; what is held of it stays. */
 export type NoLongerListed = "no_longer_listed";

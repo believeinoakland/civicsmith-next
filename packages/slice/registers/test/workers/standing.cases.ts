@@ -12,6 +12,7 @@ import {
   readImportAgain,
   registerInterestTurns,
   registerProjectFacts,
+  registers,
   registersRebuild,
   setStandingEnd,
   setWatched,
@@ -151,6 +152,29 @@ export const Cases = casesObject({
     assert.deepEqual([now.last.doing, now.last.as], ["done", "ann"]);
   },
 
+  // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+  "a watched import whose member's browser was never read waits, and goes on as whoever takes it over": async (
+    state,
+    env,
+  ) => {
+    const w = await held(state, env as never);
+    const made = await brought(w, { project: TIPS }, "bo");
+    const [kept] = state.storage.sql
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%intake_fetch%browser'")
+      .toArray();
+    state.storage.sql.exec(`DELETE FROM "${String(kept?.name)}"`);
+    assert.equal(await w.refused("ann", takeOverStanding, { standing: made.import }), "act_standing");
+    await w.pass(WEEK + HOUR);
+    assert.equal((await importOf(w, made.import)).last.doing, "reading");
+    const taken = await w.done("ann", takeOverStanding, { standing: made.import });
+    assert.equal(taken.behind.member, "ann");
+    serve_(w, filed(...THREE.slice(1)), '"2"');
+    await w.pass(HOUR);
+    const { last } = await importOf(w, made.import);
+    assert.deepEqual([last.as, last.doing], ["ann", "done"]);
+    assert.equal((await search(w, {}, { standing: true })).items.length, 2);
+  },
+
   // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
   "a reading or a count that ended is told to whoever began it, once, and what a watch found to its project": async (
     state,
@@ -236,7 +260,25 @@ export const Cases = casesObject({
   // canon:00hq97 — Lawful but confidential material found on examination may be redacted or expunged
   "an import is expunged with its filter and its history, and its rows stay": async (state, env) => {
     const w = await held(state, env as never);
-    const made = await brought(w, { project: TIPS, filter: { organizations: ["harbor"] } });
+    const rowsFor = [{ is: "filer", space: "person", address: "https://filings.example.gov/of/{value}" }] as const;
+    w.here.listed[0] = listing({ rowsFor });
+    serve_(w, filed(THREE[0] as never), '"77"', "https://filings.example.gov/of/7755");
+    const numbered = { identifiers: [{ is: "filer", space: "person", value: "7755" } as const] };
+    const one = await plan(w, { project: TIPS, filter: numbered, by: "count" });
+    // What a plan counts is its maker's, and is in nothing that travels.
+    const travels = () =>
+      JSON.stringify(
+        ["reading", "file"].map((name) => [...state.storage.sql.exec(`SELECT * FROM "${w.table(name)}"`)]),
+      );
+    assert.ok(!travels().includes("7755"));
+    await w.settle();
+    const { import: byNumber } = await w.done("ann", importRegister, { plan: one.plan });
+    await w.settle();
+    assert.ok(travels().includes("7755"));
+    const two = await plan(w, { project: TIPS, filter: { organizations: ["harbor"] }, by: "count" });
+    await w.settle();
+    const { import: made } = await w.done("ann", importRegister, { plan: two.plan });
+    await w.settle();
     const asked = {
       of: { import: made.import },
       ground: { ground: "confidential" },
@@ -249,8 +291,22 @@ export const Cases = casesObject({
     const done = await w.done("ann", expungeRegisterWords, { ...asked, ground: { ground: "unlawful_to_hold" } });
     assert.equal(done.underHold, true);
     const { items } = await w.done("ann", imports, { register: null, project: null, watched: false, ...paged });
-    assert.deepEqual([items, cellsOf(await search(w), "first")], [[], ["Jane", "Janet"]]);
+    assert.deepEqual(
+      [items.map((one) => one.import), cellsOf(await search(w), "first").sort()],
+      [[byNumber.import], ["Jane", "Janet"]],
+    );
     assert.ok(!everyRow(w).includes('"harbor"'));
+    assert.deepEqual(
+      [...state.storage.sql.exec(`SELECT * FROM "${w.table("counting")}" WHERE filter LIKE '%harbor%'`)],
+      [],
+    );
+    await w.done("ann", expungeRegisterWords, {
+      of: { import: byNumber.import },
+      ground: { ground: "unlawful_to_hold" },
+      reason: "It names a source.",
+    });
+    assert.ok(!travels().includes("7755"));
+    assert.deepEqual([...state.storage.sql.exec(`SELECT * FROM "${w.table("counting_file")}"`)], []);
   },
 
   // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
@@ -275,6 +331,29 @@ export const Cases = casesObject({
     assert.deepEqual([cellsOf(rows, "first"), rows.items[1]?.row], [["Jane", "Edgar", "Janet"], row]);
     const { last } = await importOf(w, made.import);
     assert.deepEqual([last.doing, last.rows.held, last.rows.gone, last.rows.added], ["done", 2, 1, 0]);
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a copy put back in the middle of a file counts each of its rows once": async (state, env) => {
+    const w = await held(state, env as never);
+    const rows = Array.from({ length: 1_500 }, (_, i) => ({ id: i + 1, last: `Roe ${i}`, amount: "5" }));
+    const text = `${filed(...rows)}\r\nfits,no,heading`;
+    w.pages.set(FILE_AT, { type: "text/csv", body: text, etag: '"1"', breaks: 60_000 });
+    const { plan: id } = await plan(w);
+    const { import: begun } = await w.done("ann", importRegister, { plan: id });
+    await w.fire();
+    const midway = (await importOf(w, begun.import)).last;
+    assert.ok(midway.doing === "reading" && midway.rowsRead > 0 && midway.rowsRead < 1_500, JSON.stringify(midway));
+    for (const table of ["piece", "loose_file", "plan"]) state.storage.sql.exec(`DELETE FROM "${w.table(table)}"`);
+    w.pages.set(FILE_AT, { type: "text/csv", body: text, etag: '"1"' });
+    registersRebuild(w.registers).rebuild((await w.as("scheduler")) as never);
+    await w.wake();
+    await w.pass(HOUR);
+    const { last } = await importOf(w, begun.import);
+    assert.deepEqual([last.rowsRead, last.bytesRead], [1_501, text.length]);
+    assert.deepEqual([last.rows.added, last.rows.undetermined], [1_500, 1]);
+    const [listed] = (await w.done("ann", registers, { which: "all", ...paged })).items;
+    assert.equal(listed?.rows.figure, 1_501);
   },
 
   "each slot is filled once, the package is started once, and until a turn is given nothing is watched": async (

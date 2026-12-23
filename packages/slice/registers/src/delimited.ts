@@ -128,7 +128,8 @@ export class RecordReader {
       if (code === CR && at + 1 >= length && !isLast) return null;
       const after = at >= length ? length : code === CR && text.charCodeAt(at + 1) === LF ? at + 2 : at + 1;
       const over = after - from > this.#most;
-      const isBlank = cells.length === 1 && cells[0] === "";
+      // One empty cell in marks is a record of one column, and a line with nothing on it is none.
+      const isBlank = cells.length === 1 && at === from;
       return { cells: over ? [] : cells, after, lines, over, isBlank };
     }
   }

@@ -3,6 +3,7 @@
 // of any size is worked through a part at a time. Pure.
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { recordWritten } from "./delimited.ts";
+import { asServed } from "./keeping.ts";
 import { compareBytes, DIGEST_BYTES, KNOWN_BYTES } from "./segment.ts";
 
 /** The first sixteen bytes of a text's digest. */
@@ -16,8 +17,11 @@ export function digestOf(text: string): Uint8Array {
 /** What a row is known by: its key, `null` where its register has none; and its cells as they are kept. */
 export type Digests = { readonly key: Uint8Array | null; readonly cells: Uint8Array };
 
-/** The digests of a row, given its kept cells and which of them are its key. */
-export function digestsOf(cells: readonly string[], key: readonly number[]): Digests {
+/** The digests of a row, given its kept cells and which of them are its key. What was worked out here of where an address
+ *  stands is no part of them: it follows from the profiles, and the source wrote none of it. */
+// canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+export function digestsOf(kept: readonly string[], key: readonly number[]): Digests {
+  const cells = kept.map(asServed);
   return {
     key: key.length === 0 ? null : digestOf(`key ${recordWritten(key.map((n) => cells[n] ?? ""))}`),
     cells: digestOf(`cells ${recordWritten(cells)}`),
@@ -142,6 +146,17 @@ export function partOf(bytes: Uint8Array, size: number, from: number, to: number
 export const keyOf = (digest: Uint8Array): string => String.fromCharCode(...digest);
 export const keyOfHeld = ({ seg, n }: Pick<Held, "seg" | "n">): string => `${seg}:${n}`;
 
+function groupedBy<T>(rows: readonly T[], by: (row: T) => string): ReadonlyMap<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const key = by(row);
+    const group = groups.get(key);
+    if (group === undefined) groups.set(key, [row]);
+    else group.push(row);
+  }
+  return groups;
+}
+
 const isAlike = (held: Held, cells: Uint8Array): boolean => compareBytes(held.cells, cells, 8) === 0;
 
 // ---- setting one against the other ----
@@ -181,23 +196,18 @@ export type Matching = {
   readonly hasKey: boolean;
   /** What rows that were removed were known by. */
   readonly barred: ReadonlySet<string>;
-  /** Whether the file was read whole, so that a key it lacks is gone from the register. */
+  /** Whether the file was read whole, and every line of it, so that a key it lacks is gone from the register. */
   readonly isWhole: boolean;
 };
 
-/** Sets the rows that came against those held. A row is known by its key where no other row of the file has that key;
- *  each of several that share one, by its cells. No row is dropped, or taken for another's change. */
+/** Sets the rows that came against those held. A row is known by its key where no other row, of the file or held, has that
+ *  key; each of several that share one, by its cells. No row is dropped, or taken for another's change. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:nnapet — The store is accretive
 export function match({ came, held, covers, isLoose, hasKey, barred, isWhole }: Matching): Matched {
-  const byKnown = new Map(held.map((row) => [keyOf(row.known), row]));
-  const byKey = new Map<string, (Came & { readonly piece: number })[]>();
-  for (const row of came) {
-    const key = keyOf(orderOf(row));
-    const with_ = byKey.get(key);
-    if (with_ === undefined) byKey.set(key, [row]);
-    else with_.push(row);
-  }
+  // Rows held that came to share a key as their register was given it are all known by it.
+  const byKnown = groupedBy(held, (row) => keyOf(row.known));
+  const byKey = groupedBy(came, (row) => keyOf(orderOf(row)));
   const kept: Kept[] = [];
   const stand: Held[] = [];
   const changed: Held[] = [];
@@ -209,56 +219,41 @@ export function match({ came, held, covers, isLoose, hasKey, barred, isWhole }: 
     turn: number | null,
     was: Held | null,
   ) => void kept.push({ piece, offset, length, line, turn, was: was === null ? null : { seg: was.seg, n: was.n } });
-  const meet = (row: Held): void => {
+  /** Whether one of these rows is held as this one reads, and was met by none before it. */
+  const meets = (rows: readonly Held[], cells: Uint8Array | null): boolean => {
+    const row = rows.find((one) => !met.has(keyOfHeld(one)) && (cells === null || isAlike(one, cells)));
+    if (row === undefined) return false;
     met.add(keyOfHeld(row));
     stand.push(row);
+    return true;
   };
 
   for (const [key, rows] of byKey) {
     rows.sort((a, b) => a.line - b.line || a.piece - b.piece);
-    const [only] = rows;
-    if (only === undefined) continue;
-    if (only.key !== null && barred.has(key)) {
-      passedOver += rows.filter(({ wanted }) => wanted).length;
-      continue;
-    }
-    const known = only.key === null ? undefined : byKnown.get(key);
-    if (rows.length === 1 && only.key !== null) {
-      const loose = known === undefined ? byKnown.get(keyOf(looseOf(only, 0))) : undefined;
-      if (known !== undefined) {
-        if (isAlike(known, only.cells)) meet(known);
-        else {
-          met.add(keyOfHeld(known));
-          changed.push(known);
-          keep(only, null, known);
-        }
-      } else if (loose !== undefined) meet(loose);
-      else if (barred.has(keyOf(looseOf(only, 0)))) passedOver += 1;
-      else if (only.wanted) {
-        added += 1;
-        keep(only, null, null);
-      }
-      continue;
-    }
-    // The key is on several rows, or there is none: each is known by its cells, and rows alike by their turn.
-    let isTaken = false;
+    const isKeyed = rows[0]?.key !== null;
+    // A row that was removed, or stood in a file expunged, is known by what is barred, and is looked for no longer.
+    const isBarred = isKeyed && barred.has(key);
+    const known = isKeyed && !isBarred ? (byKnown.get(key) ?? []) : [];
     const turns = new Map<string, number>();
     for (const row of rows) {
-      if (known !== undefined && !isTaken && isAlike(known, row.cells)) {
-        isTaken = true;
-        meet(known);
-        continue;
-      }
+      if (meets(known, row.cells)) continue;
       const cells = keyOf(row.cells);
       const turn = turns.get(cells) ?? 0;
       turns.set(cells, turn + 1);
       const loose = keyOf(looseOf(row, turn));
-      const stood = byKnown.get(loose);
-      if (barred.has(loose)) passedOver += 1;
-      else if (stood !== undefined) meet(stood);
-      else if (row.wanted) {
+      if (!barred.has(loose) && meets(byKnown.get(loose) ?? [], null)) continue;
+      if (barred.has(loose) || isBarred) {
+        if (row.wanted) passedOver += 1;
+        continue;
+      }
+      const [was] = known;
+      if (rows.length === 1 && known.length === 1 && was !== undefined) {
+        met.add(keyOfHeld(was));
+        changed.push(was);
+        keep(row, null, was);
+      } else if (row.wanted) {
         added += 1;
-        keep(row, turn, null);
+        keep(row, isKeyed && rows.length === 1 && known.length === 0 ? null : turn, null);
       }
     }
   }
@@ -266,7 +261,7 @@ export function match({ came, held, covers, isLoose, hasKey, barred, isWhole }: 
   const gone: Held[] = [];
   const lost: Held[] = [];
   for (const row of held) {
-    if (met.has(keyOfHeld(row)) || !covers(row)) continue;
+    if (met.has(keyOfHeld(row)) || barred.has(keyOf(row.known)) || !covers(row)) continue;
     // One known by its cells may read otherwise now, and a source asked by a filter tells only of what meets it.
     (isWhole && hasKey && !isLoose(row) && !byKey.has(keyOf(row.known)) ? gone : lost).push(row);
   }

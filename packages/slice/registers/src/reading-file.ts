@@ -10,7 +10,7 @@ import { DeflateBroken, Inflater } from "./inflate.ts";
 import { joined } from "./segment.ts";
 import { type OpenFile, rangesOf, type ServedFacts, type Stretch, type Unread } from "./source.ts";
 import { base64, decoderOf, fromBase64 } from "./text.ts";
-import { ONE_GO_MAX, REGISTER_LIMITS } from "./values.ts";
+import { ONE_GO_MAX, RECORD_CHARS } from "./values.ts";
 import { bytesOf, filesIn, isArchive, type Packed, type Ranges } from "./zip.ts";
 
 /** Where the reading of a file was left off. `at` is the offset in what is served of the next byte to ask for; `tail`,
@@ -170,7 +170,7 @@ class Run {
           });
     const hash = startSha256(from.hash);
     const text = new Decoded(from.encoding, fromBase64(from.tail));
-    const records = new RecordReader(this.#how.delimiter, REGISTER_LIMITS.rowBytes, from.carry);
+    const records = new RecordReader(this.#how.delimiter, RECORD_CHARS, from.carry);
     const ends = packed === null ? Number.POSITIVE_INFINITY : packed.begins + packed.bytes;
     let { at, hashed } = from;
     let taken = 0;
@@ -300,8 +300,8 @@ async function wholeOf(stretch: Stretch, facts: ServedFacts): Promise<Uint8Array
 const LF = 10;
 
 /** The bytes opened so far as text, up to the last line that has ended: a character may be cut between two pieces, and a
- *  line end never is. Bytes that are not UTF-8 are read as Windows-1252, a stretch at a time, so that no character is
- *  lost. */
+ *  line end never is. Each byte that is no part of a character in UTF-8 is read as Windows-1252, and no other is, so that
+ *  no character is lost and a file reads alike however it comes. */
 // canon:2nan1z — A CSV is read up to the spreadsheets' limit, and always through the CSV reader's own decode
 class Decoded {
   encoding: string | null;
@@ -358,9 +358,39 @@ class Decoded {
     try {
       return decoderOf("utf-8", true).decode(bytes);
     } catch {
-      return decoderOf("windows-1252").decode(bytes);
+      return mixedText(bytes);
     }
   }
+}
+
+/** How many bytes a character of UTF-8 that begins at a place has, or 0 where none does. */
+function characterAt(bytes: Uint8Array, at: number): number {
+  const first = bytes[at] ?? 0;
+  if (first < 0x80) return 1;
+  const size = first < 0xc2 ? 0 : first < 0xe0 ? 2 : first < 0xf0 ? 3 : first < 0xf5 ? 4 : 0;
+  for (let i = 1; i < size; i++) if (((bytes[at + i] ?? 0) & 0xc0) !== 0x80) return 0;
+  // Longer than need be, half of a pair, or past the last character there is.
+  const second = bytes[at + 1] ?? 0;
+  if ((first === 0xe0 && second < 0xa0) || (first === 0xed && second > 0x9f)) return 0;
+  if ((first === 0xf0 && second < 0x90) || (first === 0xf4 && second > 0x8f)) return 0;
+  return size;
+}
+
+function mixedText(bytes: Uint8Array): string {
+  const [whole, single] = [decoderOf("utf-8"), decoderOf("windows-1252")];
+  let text = "";
+  let from = 0;
+  for (let at = 0; at < bytes.length; ) {
+    const size = characterAt(bytes, at);
+    if (size > 0) {
+      at += size;
+      continue;
+    }
+    text += whole.decode(bytes.subarray(from, at)) + single.decode(bytes.subarray(at, at + 1));
+    at += 1;
+    from = at;
+  }
+  return text + whole.decode(bytes.subarray(from));
 }
 
 // ---- a form that is only read whole ----
@@ -418,7 +448,24 @@ async function sheetRows(
 }
 
 type Loose = { readonly [key: string]: unknown };
-const isRow = (value: unknown): value is Loose => typeof value === "object" && value !== null && !Array.isArray(value);
+/** A number of a JSON text, as it is written there. */
+class AsWritten {
+  readonly text: string;
+  constructor(text: string) {
+    this.text = text;
+  }
+}
+const isRow = (value: unknown): value is Loose =>
+  typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof AsWritten);
+/** A value within a cell as JSON, its numbers as they were written. */
+function jsonWritten(value: unknown): string {
+  if (value instanceof AsWritten) return value.text;
+  if (Array.isArray(value)) return `[${value.map(jsonWritten).join(",")}]`;
+  if (!isRow(value)) return JSON.stringify(value);
+  return `{${Object.entries(value)
+    .map(([key, held]) => `${JSON.stringify(key)}:${jsonWritten(held)}`)
+    .join(",")}}`;
+}
 
 /** The list of rows a JSON text holds: itself a list, or the longest among its fields; its first record the headings,
  *  every field any row has, in the order met. A number is read as it is written. */
@@ -426,7 +473,7 @@ function jsonRows(bytes: Uint8Array): readonly DelimitedRecord[] | null {
   let value: unknown;
   try {
     const asWritten = (_: string, held: unknown, context?: { readonly source?: string }) =>
-      typeof held === "number" ? (context?.source ?? held) : held;
+      typeof held === "number" ? new AsWritten(context?.source ?? String(held)) : held;
     value = JSON.parse(decoderOf().decode(bytes), asWritten as (key: string, value: unknown) => unknown);
   } catch {
     return null;
@@ -438,7 +485,7 @@ function jsonRows(bytes: Uint8Array): readonly DelimitedRecord[] | null {
   if (rows.length === 0) return null;
   const headings = [...new Set(rows.flatMap((row) => Object.keys(row)))];
   const written = (cell: unknown): string =>
-    cell === null || cell === undefined ? "" : typeof cell === "object" ? JSON.stringify(cell) : String(cell);
+    cell === null || cell === undefined ? "" : typeof cell === "string" ? cell : jsonWritten(cell);
   return [
     { cells: headings, line: 1, over: false },
     ...rows.map((row, n) => ({ cells: headings.map((heading) => written(row[heading])), line: n + 2, over: false })),

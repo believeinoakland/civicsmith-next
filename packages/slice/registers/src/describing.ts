@@ -329,6 +329,12 @@ export type KeptColumn = { readonly heading: string; readonly role: ColumnRole }
 export const keptColumns = ({ columns }: Pick<Described, "columns">): readonly KeptColumn[] =>
   columns.flatMap((column) => (column.keeps ? [{ heading: column.heading, role: column.role }] : []));
 
+/** Whether the key names a column that is left out, so that no row would be known again by it. */
+export function isKeyLeftOut(described: Pick<Described, "columns" | "keyed">): boolean {
+  const kept = new Set(keptColumns(described).map(({ heading }) => heading));
+  return described.keyed.some((heading) => !kept.has(heading));
+}
+
 // ---- when what is said of one changes ----
 
 /** The limit on a register's use as it stands, for a register whatever has become of it. */

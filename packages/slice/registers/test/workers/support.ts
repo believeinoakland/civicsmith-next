@@ -374,6 +374,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     /** What each project is about. */
     facts: new Map<string, ProjectFacts | null>(),
     zone: "America/Los_Angeles" as string | null,
+    /** What the active profiles say, as registers is given it. */
+    view,
     hold: false as boolean | null,
     /** Whether the file scanner answers. */
     scanning: true,
@@ -981,7 +983,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     contents,
     following,
     entities,
-    view: () => view,
+    view: () => here.view,
     listed: () => ({ registers: here.listed, limits: here.limits }),
     zone: () => here.zone,
     contribute,

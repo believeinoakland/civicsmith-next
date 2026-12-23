@@ -44,7 +44,7 @@ import { PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { ownSession, seesRow } from "./sight.ts";
 import { asked, type RegistersState } from "./state.ts";
-import { ALERT, CAME, IMPORT, PLAN, READING, SERVICE } from "./tables.ts";
+import { ALERT, CAME, COUNTING, IMPORT, PLAN, READING, SERVICE } from "./tables.ts";
 import { at, jsonOrNull, pageOf, textOrNull, WEEK } from "./values.ts";
 import { behindOf, hasEnded } from "./watching.ts";
 
@@ -181,7 +181,7 @@ function* endedOnes(state: RegistersState, ctx: CallContext): Generator<Item> {
     });
   }
   for (const row of state.rows(
-    sql`SELECT r.*, p.plan, p.project FROM ${PLAN} p JOIN ${READING} r ON r.reading = p.reading WHERE p.by = ${ctx.caller} AND p.made_ms > ${state.now() - WEEK} AND r.doing IN ('done', 'cut') ORDER BY r.reading`,
+    sql`SELECT r.*, p.plan, p.project FROM ${PLAN} p JOIN ${COUNTING} r ON r.reading = p.reading WHERE p.by = ${ctx.caller} AND p.made_ms > ${state.now() - WEEK} AND r.doing IN ('done', 'cut') ORDER BY r.reading`,
   )) {
     const cut = jsonOrNull<ReadingCut>(row.cut);
     if (!seesRow(ctx, row) || cut?.why === "stopped") continue;

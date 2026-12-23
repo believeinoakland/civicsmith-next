@@ -28,6 +28,9 @@ export const REGISTER_LIMITS = Object.freeze({
   files: 200,
   rowBytes: 1_048_576,
 } as const);
+/** The most characters of one record of a source, whatever its columns, so that a mark left open is no whole file. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+export const RECORD_CHARS = 8_388_608;
 export const FILTER_LIMITS = Object.freeze({ entries: 200, entryChars: 200 } as const);
 
 /** The most of a file read in one go, where its source serves it only whole or its form can only be read whole. */

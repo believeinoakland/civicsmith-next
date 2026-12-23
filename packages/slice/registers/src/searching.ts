@@ -324,12 +324,15 @@ const isHeld = (thrown: unknown): false => {
   throw thrown;
 };
 
-/** What a search covered of a register: by which parts and filters its rows came in, as far as the call may see. */
+/** What a search covered of a register: by which parts and filters its rows came in, as far as the call may see. One no
+ *  reading of which came to its end is not among them, since it would read as though all it asks for had come in. */
 // canon:wwwc20 — A "no" always says which kind it is
 // canon:m3nb22 — A count is a disclosure
 function searchedTold(state: RegistersState, ctx: CallContext, register: string): Searched {
   const by = state
-    .rows(sql`SELECT * FROM ${IMPORT} WHERE register = ${register} ORDER BY seq`)
+    .rows(
+      sql`SELECT i.* FROM ${IMPORT} i WHERE i.register = ${register} AND EXISTS (SELECT 1 FROM ${READING} r WHERE r.import = i.import AND r.doing = 'done') ORDER BY i.seq`,
+    )
     .filter((row) => seesRow(ctx, row));
   return {
     register: register as RegisterId,

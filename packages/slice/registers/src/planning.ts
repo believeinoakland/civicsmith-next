@@ -4,7 +4,7 @@
 import type { Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import { entityOf } from "@civicsmith/substrate-entities";
+import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import type {
   Figure,
   ImportFor,
@@ -17,31 +17,41 @@ import type {
   RegisterId,
   RowFilter,
 } from "../contract.ts";
-import { columnsOf, Taker } from "./arriving.ts";
+import { type Columns, columnsOf, Taker } from "./arriving.ts";
 import type { DelimitedRecord } from "./delimited.ts";
 import {
   type Described,
   describe,
   isGone,
+  isKeyLeftOut,
   keptColumns,
   officersWait,
   partsOf,
   together,
   toldOf,
 } from "./describing.ts";
-import { filterFault, filterKey, NO_FILTER, unanswerable } from "./filter.ts";
+import { filterFault, filterKey, isEverything, NO_FILTER, unanswerable } from "./filter.ts";
 import { Cleaner } from "./keeping.ts";
-import { digestsOf, heldRead, keyOf, looseOf } from "./matching.ts";
+import { type Came, cameRead, type Held, heldRead, match } from "./matching.ts";
 import { BY_CALLER, documentFault } from "./naming.ts";
 import { accept, refuse } from "./outcome.ts";
-import { type Beginning, begin, type Counts, cutReading, isUnderWay, readingOf, readingRow } from "./reading.ts";
+import {
+  type Beginning,
+  barredOf,
+  begin,
+  type Counts,
+  cutReading,
+  isUnderWay,
+  readingOf,
+  readingRow,
+} from "./reading.ts";
 import { readOn } from "./reading-file.ts";
 import { indexOf, passedIn, segmentsOf } from "./segments.ts";
-import { mayJoinIn, seesHeldProject } from "./sight.ts";
+import { mayJoinIn, seesHeldProject, seesRow } from "./sight.ts";
 import { fromAddress, fromDocument, type OpenFile } from "./source.ts";
 import { asked, type RegistersState, runIn } from "./state.ts";
-import { IMPORT, PLAN, READING } from "./tables.ts";
-import { json, msOf, numberOrNull, PLAN_KEPT, RUN_MS, written } from "./values.ts";
+import { COUNTING, IMPORT, PLAN, READING } from "./tables.ts";
+import { FILTER_LIMITS, json, msOf, numberOrNull, PLAN_KEPT, RUN_MS, written } from "./values.ts";
 import { notWatched, unwatchable } from "./watching.ts";
 
 export type Asked = {
@@ -57,8 +67,8 @@ type Planned = { readonly described: Described; readonly files: Beginning["files
 /** The most addresses a filter's numbers are asked at, in place of the register's whole file. */
 const ASKED_MOST = 20;
 
-/** The files an import reads: the parts asked for; or, where the filter asks for numbers alone that the source answers
- *  one at a time, those answers. */
+/** The files an import reads: the parts asked for; or, where the filter asks for numbers that the source answers one at a
+ *  time, those answers. */
 function filesFor(
   described: Described,
   { parts, filter, from }: Asked,
@@ -71,24 +81,46 @@ function filesFor(
   if (from.at === "document") {
     const [file] = files;
     if (file === undefined || files.length > 1) return { unknown: "" };
-    return [{ part: file.part, address: null, inside: file.inside, document: from.document, answers: false }];
+    return [
+      { part: file.part, address: null, inside: file.inside, document: from.document, answers: false, asks: null },
+    ];
   }
+  const answers = files.length === 1 ? answersFor(described, filter) : null;
+  if (answers !== null) return answers.map((one) => ({ part: files[0]?.part ?? "", ...one }));
+  return files.map(({ part, address, inside }) => ({
+    part,
+    address,
+    inside,
+    document: null,
+    answers: false,
+    asks: null,
+  }));
+}
+
+/** The addresses that answer to a filter's numbers, each with the filter its answer is read by, since it tells nothing of
+ *  the others' rows; `null` where they do not answer for all of them. */
+// canon:wwwc20 — A "no" always says which kind it is
+function answersFor(
+  described: Described,
+  filter: RowFilter,
+): readonly Omit<Beginning["files"][number], "part">[] | null {
   const { identifiers } = filter;
-  if (identifiers !== null && identifiers.length <= ASKED_MOST && files.length === 1) {
-    const answers = identifiers.map(({ is, space, value }) => {
-      const one = described.rowsFor.find((held) => held.is === is && (space === null || held.space === space));
-      return one?.address.replaceAll("{value}", encodeURIComponent(value.trim())) ?? null;
-    });
-    if (answers.every((address) => address !== null))
-      return answers.map((address) => ({
-        part: files[0]?.part ?? "",
-        address,
-        inside: null,
-        document: null,
-        answers: true,
-      }));
+  if (identifiers === null) return null;
+  const answers = new Map<string, Omit<Beginning["files"][number], "part">>();
+  for (const { is, space, value } of identifiers) {
+    const columns = keptColumns(described).flatMap(({ role }) =>
+      role.holds === "identifier" && role.is === is && (space === null || role.space === space) ? [role.space] : [],
+    );
+    // A number of no space may stand in any column of its kind, and each space has an address of its own.
+    for (const asked of new Set(space === null ? columns : [space])) {
+      const one = described.rowsFor.find((held) => held.is === is && held.space === asked);
+      if (one === undefined) return null;
+      const address = one.address.replaceAll("{value}", encodeURIComponent(value.trim()));
+      const asks = { ...filter, identifiers: [{ is, space: asked, value }] };
+      answers.set(written([address, asked]), { address, inside: null, document: null, answers: true, asks });
+    }
   }
-  return files.map(({ part, address, inside }) => ({ part, address, inside, document: null, answers: false }));
+  return answers.size > 0 && answers.size <= ASKED_MOST ? [...answers.values()] : null;
 }
 
 /** Judges whether an import may be planned, or begun, as asked, in the order its refusals are listed. */
@@ -105,7 +137,8 @@ export function judgeImport(
   // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
   if (described.access !== "open" && given.from.at === "source") return refuse("act_required");
   const kept = keptColumns(described);
-  if (described.form === null || kept.length === 0 || described.files.length === 0) return refuse("columns_unsaid");
+  if (described.form === null || kept.length === 0 || described.files.length === 0 || isKeyLeftOut(described))
+    return refuse("columns_unsaid");
   const files = filesFor(described, given);
   if ("unknown" in files) return refuse("part_unknown", { part: files.unknown });
   const fault = filterFault(given.filter, true);
@@ -140,6 +173,8 @@ const NOTHING: Figure = { figure: null, why: "not_stated" };
 type Figures = Pick<ImportPlan, "asks" | "keeps" | "adds" | "changes" | "holds" | "inStretches" | "leftOut">;
 /** Up to so many kept files are looked through for the rows of a sample; beyond that a count tells. */
 const LOOKED_THROUGH = 8;
+/** Of a sample no more pieces are looked for once it has so many rows. */
+const SAMPLED_MOST = 100_000;
 
 type Sampled =
   | {
@@ -184,20 +219,23 @@ async function sample(
     state.given.view(),
     keptColumns(described).map(({ role }) => role),
   );
-  const makeTaker = (): Taker | null =>
-    columns === null
+  const came: Came[] = [];
+  const takerFor = (given: Columns | null): Taker | null =>
+    given === null
       ? null
       : new Taker({
           described,
-          columns,
+          columns: given,
           filter,
           cleaner,
           isHeld: () => false,
-          // Nothing of a sample is kept.
-          hold: async () => "" as Sha256Hex,
+          // Nothing of a sample is kept but what its rows are known by, until they are set against those held.
+          hold: async (list) => {
+            if (came.length < SAMPLED_MOST) for (const row of cameRead(list, given.keyed.length > 0)) came.push(row);
+            return "" as Sha256Hex;
+          },
           keepsText: false,
         });
-  const wanted: string[][] = [];
   const end = await readOn(open, { form, inside: file.inside }, null, budgetOf(state, 1_048_576), async (records) => {
     const each = [...records] as DelimitedRecord[];
     if (columns === null && !isOther) {
@@ -206,22 +244,15 @@ async function sample(
       columns = columnsOf(described, first.cells);
       isOther = columns === null;
     }
-    taker ??= makeTaker();
-    if (taker === null) return;
-    for (const record of each) {
-      const before = taker.tally.wanted;
-      await taker.take([record]);
-      if (taker.tally.wanted > before && wanted.length < 2_000 && columns !== null) {
-        const at = columns.at;
-        wanted.push([...cleaner.clean(at.map((n) => record.cells[n] ?? "")).cells]);
-      }
-    }
+    taker ??= takerFor(columns);
+    await taker?.take(each);
   });
   if (isOther) return { fault: "not_that_register" };
   if (end.end === "unread") return { fault: "source_unread", packageCode: end.unread.code };
   if (end.end === "cut") return wholeOnly(described, state, file);
   const done = taker as Taker | null;
-  const kept = columns as ReturnType<typeof columnsOf>;
+  await done?.flush();
+  const kept = columns as Columns | null;
   if (end.end === "no_rows" || end.end === "unchanged" || done === null || kept === null)
     return { fault: file.document === null ? "source_unread" : "not_that_register", packageCode: "no_rows" };
 
@@ -236,7 +267,14 @@ async function sample(
   const scaled = (figure: number): Figure =>
     isWhole ? counted(figure) : scale === null ? NOTHING : { figure: Math.round(figure * scale), how: "estimated", at };
   const { tally } = done;
-  const met = await metOf(state, described.register, file.part, wanted, kept.keyed);
+  const met = await metOf(state, described.register, file.part, came, kept.keyed);
+  const { sampled } = met ?? { sampled: 0 };
+  // Whether a row that the filter does not want is a held one amended takes a count to tell.
+  const isSure = sampled === tally.wanted && (isEverything(filter) || met?.isNew === true);
+  const share = (count: number): Figure => {
+    const figure = scaled(sampled === 0 ? 0 : Math.round((count * tally.wanted) / sampled));
+    return isSure || figure.figure === null ? figure : { ...figure, how: "estimated" };
+  };
   return {
     fault: null,
     figures: {
@@ -248,7 +286,7 @@ async function sample(
             changes: { figure: null, why: "not_asked" },
             holds: { figure: null, why: "not_asked" },
           }
-        : shares(met, tally.wanted, wanted.length, scaled)),
+        : { adds: share(met.adds), changes: share(met.changes), holds: share(met.holds) }),
       inStretches: file.document !== null || facts.strong !== null || isWhole,
       leftOut: kept.leftOut,
     },
@@ -259,12 +297,6 @@ const budgetOf = (state: RegistersState, bytes: number) => ({
   now: () => state.now(),
   bytes,
 });
-
-type Met = { readonly adds: number; readonly changes: number; readonly holds: number };
-function shares(met: Met, wanted: number, sampled: number, scaled: (figure: number) => Figure) {
-  const of = (count: number) => scaled(sampled === 0 ? 0 : Math.round((count * wanted) / sampled));
-  return { adds: of(met.adds), changes: of(met.changes), holds: of(met.holds) };
-}
 
 /** A register whose source serves it only whole: nothing of its rows is told, but how large it is. */
 function wholeOnly(described: Described, state: RegistersState, file: Beginning["files"][number]): Sampled {
@@ -283,43 +315,66 @@ function wholeOnly(described: Described, state: RegistersState, file: Beginning[
   };
 }
 
-/** How rows of a sample stand against those held; `null` where that takes a count. */
+/** How the rows of a sample stand against those held, as an import would find them, and of how many it was asked, with
+ *  whether none is held at all; `null` where that takes a count. */
+type Met = {
+  readonly adds: number;
+  readonly changes: number;
+  readonly holds: number;
+  readonly sampled: number;
+  readonly isNew: boolean;
+};
 async function metOf(
   state: RegistersState,
   register: string,
   part: string,
-  rows: readonly (readonly string[])[],
+  came: readonly Came[],
   keyed: readonly number[],
 ): Promise<Met | null> {
   const segments = segmentsOf(state, register, part);
-  if (segments.length === 0) return { adds: rows.length, changes: 0, holds: 0 };
   if (segments.length > LOOKED_THROUGH) return null;
-  const held = new Map<string, string>();
+  const held: Held[] = [];
   for (const { seg } of segments) {
     const index = indexOf(state, seg);
     const passed = passedIn(state, seg);
-    for (const { known, cells, n } of index === null ? [] : heldRead(await index.known(0, 255), seg))
-      if (!passed.has(n)) held.set(keyOf(known), keyOf(cells));
+    for (const row of index === null ? [] : heldRead(await index.known(0, 255), seg))
+      if (!passed.has(row.n)) held.push(row);
   }
-  const met = { adds: 0, changes: 0, holds: 0 };
-  for (const row of rows) {
-    const digests = digestsOf(row, keyed);
-    const cells = digests.key === null ? undefined : held.get(keyOf(digests.key));
-    if (cells === keyOf(digests.cells.subarray(0, 8)) || held.has(keyOf(looseOf(digests, 0)))) met.holds += 1;
-    else if (cells !== undefined) met.changes += 1;
-    else met.adds += 1;
-  }
-  return met;
+  const { added, changed, stand } = match({
+    came: came.map((row) => ({ ...row, piece: 0 })),
+    held,
+    covers: () => false,
+    isLoose: () => false,
+    hasKey: keyed.length > 0,
+    barred: barredOf(state, register, part),
+    isWhole: false,
+  });
+  return {
+    adds: added,
+    changes: changed.length,
+    holds: stand.length,
+    sampled: came.length,
+    isNew: segments.length === 0,
+  };
 }
 
-/** About how many minutes so many bytes take, by the pace of the readings made here before. */
-function minutesFor(state: RegistersState, asks: Figure): number | null {
+/** About how many minutes so many bytes take, by the pace of the readings made here before that the call may see. */
+// canon:m3nb22 — A count is a disclosure
+function minutesFor(state: RegistersState, ctx: CallContext, asks: Figure): number | null {
   if (asks.figure === null) return null;
   let bytes = 0;
   let took = 0;
-  for (const row of state.rows(
-    sql`SELECT bytes, began, ended FROM ${READING} WHERE doing = 'done' AND bytes > 0 ORDER BY reading DESC LIMIT 20`,
-  )) {
+  const seen = [
+    ...state
+      .rows(
+        sql`SELECT r.bytes, r.began, r.ended, i.project FROM ${READING} r JOIN ${IMPORT} i ON i.import = r.import WHERE r.doing = 'done' AND r.bytes > 0 ORDER BY r.reading DESC LIMIT 200`,
+      )
+      .filter((row) => seesRow(ctx, row)),
+    ...state.rows(
+      sql`SELECT bytes, began, ended FROM ${COUNTING} WHERE doing = 'done' AND bytes > 0 AND as_member = ${ctx.caller} ORDER BY reading LIMIT 20`,
+    ),
+  ];
+  for (const row of seen.sort((a, b) => (String(a.ended) < String(b.ended) ? 1 : -1)).slice(0, 20)) {
     bytes += Number(row.bytes);
     took += Math.max(1_000, msOf(String(row.ended)) - msOf(String(row.began)));
   }
@@ -338,7 +393,7 @@ export async function planImport(
   const { described, files } = judged.value;
   const each: Figures[] = [];
   for (const file of files) {
-    const sampled = await sample(state, ctx, described, given.filter, file);
+    const sampled = await sample(state, ctx, described, file.asks ?? given.filter, file);
     if (sampled.fault !== null)
       return refuse(sampled.fault, sampled.packageCode === undefined ? {} : { packageCode: sampled.packageCode });
     each.push(sampled.figures);
@@ -365,7 +420,7 @@ export async function planImport(
     } as const;
     const reading = by === "count" ? begin(state, tx, beginning) : null;
     // A count's own id is its plan's, by which fetch is directed.
-    if (reading !== null) runIn(tx, sql`UPDATE ${READING} SET id = ${plan} WHERE reading = ${reading}`);
+    if (reading !== null) runIn(tx, sql`UPDATE ${COUNTING} SET id = ${plan} WHERE reading = ${reading}`);
     runIn(
       tx,
       sql`INSERT INTO ${PLAN} (plan, by, made_ms, project, asked, figures, described, reading) VALUES (${plan}, ${ctx.caller}, ${state.now()}, ${given.for === "team" ? null : given.for.project}, ${written(given)}, ${written(figures)}, ${written(described)}, ${reading})`,
@@ -423,7 +478,7 @@ export function planTold(state: RegistersState, ctx: CallContext, row: Row): Imp
     from: given.from,
     for: given.for,
     ...figures,
-    minutes: minutesFor(state, figures.asks),
+    minutes: minutesFor(state, ctx, figures.asks),
     watched: watchedTold(state, ctx, given, described, figures),
     counted: count,
   };
@@ -483,7 +538,12 @@ export async function prefillFilter(
   { register, project }: { readonly register: string; readonly project: string },
 ): Promise<
   Outcome<
-    { readonly filter: RowFilter; readonly filled: readonly (keyof RowFilter)[]; readonly unread: boolean },
+    {
+      readonly filter: RowFilter;
+      readonly filled: readonly (keyof RowFilter)[];
+      readonly without: readonly EntityId[];
+      readonly unread: boolean;
+    },
     "register_unknown" | "project_unknown"
   >
 > {
@@ -492,40 +552,52 @@ export async function prefillFilter(
   if (!seesHeldProject(state, ctx, project)) return refuse("project_unknown");
   const reader = state.slots.facts;
   const facts = reader === null ? null : asked(() => reader(ctx, project as never));
-  if (facts === null) return accept({ filter: NO_FILTER, filled: [], unread: reader !== null });
+  if (facts === null) return accept({ filter: NO_FILTER, filled: [], without: [], unread: reader !== null });
   const roles = keptColumns(described).map(({ role }) => role);
   const numbers = roles.flatMap((role) => (role.holds === "identifier" && role.space !== null ? [role] : []));
-  const identifiers: NonNullable<RowFilter["identifiers"]>[number][] = [];
-  const names: string[] = [];
-  const organizations: string[] = [];
   const has = (holds: string) => roles.some((role) => role.holds === holds);
+  type Known<T> = { readonly entity: EntityId; readonly by: readonly T[] };
+  const identifiers: Known<NonNullable<RowFilter["identifiers"]>[number]>[] = [];
+  const names: Known<string>[] = [];
+  const organizations: Known<string>[] = [];
   for (const { entity } of facts.about) {
     const read = entityOf(state.given.entities, ctx, entity);
     if (!read.ok) continue;
     const { kind, label, identifiers: held } = read.value;
-    const by = numbers.flatMap(({ is, space }) =>
+    const own = numbers.flatMap(({ is, space }) =>
       held.filter((one) => one.space === space).map(({ value }) => ({ is, space, value })),
     );
-    if (by.length > 0) identifiers.push(...by);
-    else if (kind === "person") {
-      if (has("name")) names.push(label);
-    } else if (has("organization")) organizations.push(label);
-    else if (has("name")) names.push(label);
+    if (own.length > 0) identifiers.push({ entity, by: own });
+    else if (kind !== "person" && has("organization")) organizations.push({ entity, by: [label] });
+    else if (has("name")) names.push({ entity, by: [label] });
   }
-  const list = <T>(values: readonly T[]): readonly T[] | null => (values.length === 0 ? null : values.slice(0, 200));
+  const asksFor = new Set<EntityId>();
+  /** As many as a list of a filter holds, `null` for none. */
+  const list = <T>(known: readonly Known<T>[]): readonly T[] | null => {
+    const values: T[] = [];
+    for (const { entity, by } of known) {
+      if (values.length + by.length > FILTER_LIMITS.entries) break;
+      values.push(...by);
+      asksFor.add(entity);
+    }
+    return values.length === 0 ? null : values;
+  };
   const { days } = facts;
   const isBounded = days !== null && (days.from !== null || days.to !== null);
+  const places = facts.places.slice(0, FILTER_LIMITS.entries);
   // A row is wanted that meets every field, so one the project knows only by name and another only by number can't be
-  // asked for at once: the numbers, which are surer, are taken.
+  // asked for at once: the numbers, which are surer, are taken, and the answer names whoever is left.
+  const isByNumber = identifiers.length > 0;
   const filter: RowFilter = {
     ...NO_FILTER,
     identifiers: list(identifiers),
     // An organization's name stands among the names too, so that people and organizations are asked for together.
-    names: identifiers.length > 0 || names.length === 0 ? null : list([...names, ...organizations]),
-    organizations: identifiers.length > 0 || names.length > 0 ? null : list(organizations),
+    names: isByNumber || names.length === 0 ? null : list([...names, ...organizations]),
+    organizations: isByNumber || names.length > 0 ? null : list(organizations),
     days: has("day") && isBounded ? days : null,
-    places: has("place") || has("address") ? list(facts.places) : null,
+    places: (has("place") || has("address")) && places.length > 0 ? places : null,
   };
   const filled = (Object.keys(filter) as (keyof RowFilter)[]).filter((field) => filter[field] !== null);
-  return accept({ filter, filled, unread: false });
+  const without = facts.about.map(({ entity }) => entity).filter((entity) => !asksFor.has(entity));
+  return accept({ filter, filled, without, unread: false });
 }

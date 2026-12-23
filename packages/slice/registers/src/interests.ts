@@ -14,7 +14,7 @@ import { judgeImport } from "./planning.ts";
 import { begin, cutReading, goOn, isUnderWay, type Reading, readingOf, readingRow } from "./reading.ts";
 import { seesRow } from "./sight.ts";
 import { RegistersState, runIn } from "./state.ts";
-import { ALERT, FILE, IMPORT, PLAN, READING } from "./tables.ts";
+import { ALERT, filesOf, IMPORT, PLAN, READING } from "./tables.ts";
 import { json, jsonOrNull, RUN_MS, textOrNull } from "./values.ts";
 import { behindOf, hasEnded, notWatched } from "./watching.ts";
 
@@ -132,7 +132,7 @@ const coversOf =
   (address, reached) => {
     if (reached === "by_redirect") return true;
     const asked = state
-      .rows(sql`SELECT address FROM ${FILE} WHERE reading = ${reading}`)
+      .rows(sql`SELECT address FROM ${filesOf(reading)} WHERE reading = ${reading}`)
       .map((row) => String(row.address));
     const { form } = described;
     if (form?.as === "delimited" && form.headings.stand === "at_address") asked.push(form.headings.address);

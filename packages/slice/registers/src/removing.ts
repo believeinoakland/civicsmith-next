@@ -23,18 +23,19 @@ import { namedRow } from "./describing.ts";
 import { hurry, letGo, readHeld } from "./files.ts";
 import type { Place } from "./ids.ts";
 import { seenImport } from "./importing.ts";
-import { digestsOf, looseOf } from "./matching.ts";
+import { digestsOf, heldRead, keyOf, looseOf } from "./matching.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { cutReading, isUnderWay, markRow, readingRow, tellRows } from "./reading.ts";
+import { cutReading, forgetCount, isUnderWay, markRow, readingRow, tellRows } from "./reading.ts";
 import { findRow, type Missing, placesOfRow } from "./rows.ts";
 import { type IndexParts, joined, KNOWN_BYTES, utf8 } from "./segment.ts";
-import { cellsAt, indexOf, looseIn, type Segment, segmentAt, segmentIn } from "./segments.ts";
+import { cellsAt, indexOf, looseIn, passedIn, type Segment, segmentAt, segmentIn, segmentsOf } from "./segments.ts";
 import { documentSeen, hasJoined } from "./sight.ts";
 import { fromDocument } from "./source.ts";
 import { add, RegistersState, runIn } from "./state.ts";
 import {
   BARRED,
   BARRING,
+  COUNTING_FILE,
   FILE,
   GONE,
   IMPORT,
@@ -82,12 +83,15 @@ const unfinished = (state: RegistersState, home: Place): readonly Place[] =>
     ({ seg }) => state.row(sql`SELECT seg FROM ${SEGMENT} WHERE seg = ${seg} AND changes = 'empty'`) !== null,
   );
 
-/** A kept file with the cells of some of its rows empty, a piece at a time. */
+/** A kept file with the cells of some of its rows empty, a piece at a time, `told` being given the size of its records
+ *  as they end. It ends with so many blank lines, by which it differs from any other whose rows are all empty. */
 async function* emptied(
   state: RegistersState,
   ctx: CallContext,
   segment: Segment,
   rows: ReadonlySet<number>,
+  blank: number,
+  told: (bytes: number) => void,
 ): AsyncGenerator<Uint8Array> {
   const open = await fromDocument(state, ctx, segment.document)(0, null);
   if (open.came !== "served") throw new TypeError("registers: a kept file could not be read");
@@ -95,13 +99,16 @@ async function* emptied(
   const decoder = decoderOf();
   const nothing = recordWritten(segment.columns.map(() => ""));
   let n = -1;
+  let size = 0;
   const take = (text: string, isLast: boolean): Uint8Array => {
     const out: string[] = [];
     for (const { cells } of records.read(text, isLast)) {
       out.push(rows.has(n) ? nothing : recordWritten(cells));
       n += 1;
     }
-    return utf8(out.join(""));
+    const bytes = utf8(out.join(""));
+    size += bytes.length;
+    return bytes;
   };
   for (;;) {
     const piece = await open.stretch.next();
@@ -110,8 +117,14 @@ async function* emptied(
     yield take(decoder.decode(piece, { stream: true }), false);
   }
   const last = take(decoder.decode(new Uint8Array(0)), true);
+  told(size);
   if (last.length > 0) yield last;
+  yield utf8("\n".repeat(blank));
 }
+
+/** How many blank lines tell the copy of a file from every kept one of as many rows. */
+const blankOf = (state: RegistersState, { rows }: Segment): number =>
+  Number(state.row(sql`SELECT MAX(blank) AS blank FROM ${SEGMENT} WHERE rows = ${rows}`)?.blank ?? 0) + 1;
 
 /** What a row is known by, worked out from its cells. */
 async function knownOf(state: RegistersState, ctx: CallContext, segment: Segment, n: number): Promise<Uint8Array> {
@@ -119,7 +132,20 @@ async function knownOf(state: RegistersState, ctx: CallContext, segment: Segment
   const [cells = []] = await cellsAt(state, ctx, segment, rows);
   const digests = digestsOf(cells, segment.keyed);
   const turn = looseIn(state, segment.seg).get(n) ?? (digests.key === null ? 0 : null);
-  return turn === null && digests.key !== null ? digests.key : looseOf(digests, turn ?? 0);
+  if (turn !== null || digests.key === null) return looseOf(digests, turn ?? 0);
+  return (await isShared(state, segment, n, digests.key)) ? looseOf(digests, 0) : digests.key;
+}
+
+/** Whether another row held has the key of this one, as after their register was given it: what bars the one by its key
+ *  would bar both. */
+async function isShared(state: RegistersState, segment: Segment, n: number, key: Uint8Array): Promise<boolean> {
+  const first = key[0] ?? 0;
+  for (const { seg } of segmentsOf(state, segment.register, segment.part)) {
+    const passed = passedIn(state, seg);
+    for (const row of heldRead((await indexOf(state, seg)?.known(first, first)) ?? new Uint8Array(0), seg))
+      if (keyOf(row.known) === keyOf(key) && !passed.has(row.n) && (seg !== segment.seg || row.n !== n)) return true;
+  }
+  return false;
 }
 
 type RemoveCode = Missing | GroundCode | "hold_in_place" | "hold_unknown";
@@ -140,33 +166,41 @@ export async function removeRow(
     const segment = segmentAt(state, one.seg);
     return segment === null ? [] : [{ segment, n: one.n }];
   });
-  let underHold = false;
+  let hold: "in_place" | "unknown" | null = null;
   for (const { segment } of segments) {
     const over = { form: "bundle", bundle: segment.document } as const;
-    const refused = await askHold(state.given.store, over, (hold) => {
-      underHold ||= hold.stands !== false;
-      const code = holdFault(ground, hold);
+    const refused = await askHold(state.given.store, over, (asked) => {
+      // One that stands is told before one that could not be asked.
+      if (asked.stands === true) hold = "in_place";
+      else if (asked.stands === null) hold ??= "unknown";
+      const code = holdFault(ground, asked);
       return code === null ? accept(true as const) : refuse(code);
     });
     if (!refused.ok) return refused;
   }
+  const stood = hold as "in_place" | "unknown" | null;
   const [latest] = left.length > 0 ? [] : placesOfRow(state, home);
   const of = segments.find(({ segment }) => segment.seg === latest?.seg);
   const known = of === undefined ? null : await knownOf(state, ctx, of.segment, of.n);
   const copies: InformationId[] = [];
   for (const [i, { segment, n }] of segments.entries()) {
     const already = state.rows(sql`SELECT n FROM ${REMOVED} WHERE seg = ${segment.seg}`).map((row) => Number(row.n));
+    const blank = blankOf(state, segment);
+    let bytes = 0;
+    const text = emptied(state, ctx, segment, new Set([...already, n]), blank, (size) => {
+      bytes = size;
+    });
     const given = await giveWayToCopy(
       state.given.capturing,
       ctx,
       { document: segment.document, ground, reason, removed: EMPTIED },
-      emptied(state, ctx, segment, new Set([...already, n])),
+      text,
       (open, copy) => {
         const tx = state.join(open);
         const [held = null] = heldDocuments(state.given.capturing, ctx, [copy]);
         runIn(
           tx,
-          sql`UPDATE ${SEGMENT} SET document = ${copy}, capture = ${String(held?.capture)}, state = 'filed', changes = 'again' WHERE seg = ${segment.seg}`,
+          sql`UPDATE ${SEGMENT} SET document = ${copy}, capture = ${String(held?.capture)}, state = 'filed', changes = 'again', bytes = ${bytes}, blank = ${blank} WHERE seg = ${segment.seg}`,
         );
         if (i > 0 || left.length > 0) return;
         for (const one of segments) {
@@ -187,7 +221,7 @@ export async function removeRow(
         forgetPlaces(tx, home);
         hurry(tx);
         tellRows(state, tx, { register: segment.register, reading: null }, "removed", [home]);
-        if (underHold)
+        if (stood !== null)
           add(tx, UNDER_HOLD, {
             position: RegistersState.next(tx, UNDER_HOLD, "position"),
             home: home.seg,
@@ -195,7 +229,7 @@ export async function removeRow(
             ground: written(ground),
             by: ctx.caller,
             at: state.instant(),
-            hold: "in_place",
+            hold: stood,
           });
       },
     );
@@ -209,7 +243,13 @@ export async function removeRow(
   await state.arm();
   const sources = new Set(segments.flatMap(({ segment }) => segment.fromDocument ?? []));
   const stillHeld = [...sources].filter((document) => documentSeen(state, ctx, document) !== null);
-  return accept({ row: id as RowId, ground, underHold, copies, stillHeld: stillHeld as InformationId[] });
+  return accept({
+    row: id as RowId,
+    ground,
+    underHold: stood !== null,
+    copies,
+    stillHeld: stillHeld as InformationId[],
+  });
 }
 
 /** The first place an id names, whether or not the row was removed. */
@@ -242,7 +282,8 @@ export const forgetterOf =
   (state: RegistersState): DocumentForgetter =>
   (open, document, ground, by, hold) => {
     const tx = state.join(open);
-    runIn(tx, sql`UPDATE ${FILE} SET document = NULL WHERE document = ${document}`);
+    for (const table of [FILE, COUNTING_FILE])
+      runIn(tx, sql`UPDATE ${table} SET document = NULL WHERE document = ${document}`);
     for (const taken of runIn(tx, sql`SELECT seg, source FROM ${SEGMENT} WHERE from_document = ${document}`))
       runIn(
         tx,
@@ -386,8 +427,15 @@ function forgetImport(
   must(expungeHistory(record, tx, ctx, { bundle: id, versions: "every", ground, hold }), "the expunging of an import");
   must(expunge(tx, IMPORT, { import: id }, ground, ctx.caller, hold), "the expunging of an import's row");
   // A plan of the same rows says the filter too.
-  for (const plan of runIn(tx, sql`SELECT plan, asked FROM ${PLAN}`))
-    if (written(json<{ readonly filter: object }>(plan.asked).filter) === row.filter)
-      runIn(tx, sql`DELETE FROM ${PLAN} WHERE plan = ${plan.plan ?? null}`);
+  for (const plan of runIn(tx, sql`SELECT plan, asked, reading FROM ${PLAN}`)) {
+    if (written(json<{ readonly filter: object }>(plan.asked).filter) !== row.filter) continue;
+    runIn(tx, sql`DELETE FROM ${PLAN} WHERE plan = ${plan.plan ?? null}`);
+    if (plan.reading !== null) forgetCount(state, tx, Number(plan.reading));
+  }
+  // So does the address that answered to one number of it.
+  runIn(
+    tx,
+    sql`UPDATE ${FILE} SET address = NULL, source = NULL, asks = NULL WHERE answers = 1 AND reading IN (SELECT reading FROM ${READING} WHERE import = ${id})`,
+  );
   runIn(tx, sql`UPDATE ${READING} SET filter = '{}', import = NULL WHERE import = ${id}`);
 }

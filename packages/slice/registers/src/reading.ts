@@ -13,7 +13,7 @@ import {
   recordSourceStatus,
 } from "@civicsmith/intake-capture";
 import { useOf } from "@civicsmith/intake-file-safety";
-import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type Sha256Hex, startSha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { DirectingAct } from "@civicsmith/kernel-provenance";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -68,7 +68,10 @@ import { add, RegistersState, runIn } from "./state.ts";
 import {
   BARRED,
   BARRING,
+  COUNTING,
+  COUNTING_FILE,
   FILE,
+  filesOf,
   IMPORT,
   KNOWN,
   LOOSE,
@@ -77,6 +80,7 @@ import {
   NAMED,
   PIECE,
   READING,
+  readingsOf,
   SEGMENT,
   VERSION,
 } from "./tables.ts";
@@ -93,6 +97,7 @@ import {
   STRETCH_BYTES,
   textOrNull,
   written,
+  writtenOrNull,
 } from "./values.ts";
 
 export type Counts = ImportReading["rows"];
@@ -133,7 +138,7 @@ export const readingOf = (row: Row): Reading => ({
   counts: json<Reading["counts"]>(row.counts),
 });
 export const readingRow = (state: RegistersState, reading: number): Row | null =>
-  state.row(sql`SELECT * FROM ${READING} WHERE reading = ${reading}`);
+  state.row(sql`SELECT * FROM ${readingsOf(reading)} WHERE reading = ${reading}`);
 /** The causes for which a file is judged again by itself. For any other it stays held until a member acts. */
 // canon:hdw49z — The wait for a scan has no promised length, and the document says that it is waiting and since when
 const STILL_CHECKED: ReadonlySet<string> = new Set([
@@ -228,20 +233,62 @@ export type Beginning = {
     readonly document: string | null;
     /** Whether what the address serves is an answer to a query, and not the register's whole file. */
     readonly answers: boolean;
+    /** The filter such an answer is read by, `null` for the reading's own. */
+    readonly asks: RowFilter | null;
   }[];
 };
 
-/** Writes a reading as begun, due at once, and answers its number. */
-export function begin(state: RegistersState, tx: Transaction, { files, ...made }: Beginning): number {
-  const reading = RegistersState.next(tx, READING, "reading");
+/** What was counted of a file as it arrived. */
+type Arrived = {
+  readonly bytes: number;
+  readonly rows: number;
+  readonly undetermined: number;
+  readonly bytesKept: number;
+  readonly emptied: { readonly [heading: string]: number };
+};
+const NOTHING_CAME: Arrived = { bytes: 0, rows: 0, undetermined: 0, bytesKept: 0, emptied: {} };
+/** Two counts of cells by their columns as one. */
+function summed(one: Arrived["emptied"], other: Arrived["emptied"]): Arrived["emptied"] {
+  const all = { ...one };
+  for (const [heading, cells] of Object.entries(other)) all[heading] = (all[heading] ?? 0) + cells;
+  return all;
+}
+/** Writes what a reading has counted so far of what arrived: what its files did, so that a file begun anew counts once. */
+export function sumArrived(tx: Transaction, reading: number): void {
+  let all = NOTHING_CAME;
+  for (const { tally } of runIn(tx, sql`SELECT tally FROM ${filesOf(reading)} WHERE reading = ${reading}`)) {
+    const one = jsonOrNull<Arrived>(tally) ?? NOTHING_CAME;
+    all = {
+      bytes: all.bytes + one.bytes,
+      rows: all.rows + one.rows,
+      undetermined: all.undetermined + one.undetermined,
+      bytesKept: all.bytesKept + one.bytesKept,
+      emptied: summed(all.emptied, one.emptied),
+    };
+  }
+  const table = readingsOf(reading);
+  const [row] = runIn(tx, sql`SELECT counts FROM ${table} WHERE reading = ${reading}`);
+  const { undetermined, bytesKept, emptied } = all;
+  const counts = { ...json<Reading["counts"]>(row?.counts), undetermined, bytesKept };
   runIn(
     tx,
-    sql`INSERT INTO ${READING} (reading, id, import, register, filter, because, as_member, began, doing, described, counts, emptied, due) VALUES (${reading}, ${state.newId("READ")}, ${made.import}, ${made.described.register}, ${written(made.filter)}, ${made.because}, ${made.member}, ${state.instant()}, 'waiting', ${written(made.described)}, ${written(NO_COUNTS)}, '{}', ${state.now()})`,
+    sql`UPDATE ${table} SET bytes = ${all.bytes}, rows_read = ${all.rows}, counts = ${written(counts)}, emptied = ${written(emptied)} WHERE reading = ${reading}`,
+  );
+}
+
+/** Writes a reading as begun, due at once, and answers its number: below 0 for a count, which is for no import. */
+export function begin(state: RegistersState, tx: Transaction, { files, ...made }: Beginning): number {
+  const isCount = made.import === null;
+  const next = RegistersState.next(tx, isCount ? COUNTING : READING, "reading");
+  const reading = isCount ? -next : next;
+  runIn(
+    tx,
+    sql`INSERT INTO ${readingsOf(reading)} (reading, id, import, register, filter, because, as_member, began, doing, described, counts, emptied, due) VALUES (${reading}, ${state.newId("READ")}, ${made.import}, ${made.described.register}, ${written(made.filter)}, ${made.because}, ${made.member}, ${state.instant()}, 'waiting', ${written(made.described)}, ${written(NO_COUNTS)}, '{}', ${state.now()})`,
   );
   for (const [n, file] of files.entries())
     runIn(
       tx,
-      sql`INSERT INTO ${FILE} (reading, n, part, address, inside, document, answers, doing) VALUES (${reading}, ${n}, ${file.part}, ${file.address}, ${file.inside}, ${file.document}, ${file.answers ? 1 : 0}, 'todo')`,
+      sql`INSERT INTO ${filesOf(reading)} (reading, n, part, address, inside, document, answers, asks, doing) VALUES (${reading}, ${n}, ${file.part}, ${file.address}, ${file.inside}, ${file.document}, ${file.answers ? 1 : 0}, ${writtenOrNull(file.asks)}, 'todo')`,
     );
   if (made.import !== null) runIn(tx, sql`UPDATE ${IMPORT} SET last = ${reading} WHERE import = ${made.import}`);
   return reading;
@@ -266,9 +313,9 @@ export function cutReading(state: RegistersState, tx: Transaction, reading: numb
   clear(state, tx, reading);
   runIn(
     tx,
-    sql`UPDATE ${READING} SET doing = 'cut', cut = ${written(cut)}, ended = ${state.instant()}, due = NULL, claim = NULL WHERE reading = ${reading}`,
+    sql`UPDATE ${readingsOf(reading)} SET doing = 'cut', cut = ${written(cut)}, ended = ${state.instant()}, due = NULL, claim = NULL WHERE reading = ${reading}`,
   );
-  runIn(tx, sql`UPDATE ${FILE} SET cursor = NULL WHERE reading = ${reading}`);
+  runIn(tx, sql`UPDATE ${filesOf(reading)} SET cursor = NULL WHERE reading = ${reading}`);
   if (cut.why === "source_whole")
     runIn(
       tx,
@@ -276,34 +323,57 @@ export function cutReading(state: RegistersState, tx: Transaction, reading: numb
     );
 }
 
-/** Notes that what is held of a register changed. */
-export const noteRead = (state: RegistersState, tx: Transaction, register: string): void =>
-  void runIn(
+/** Forgets a plan's count, with what it asked. */
+export function forgetCount(state: RegistersState, tx: Transaction, reading: number): void {
+  clear(state, tx, reading);
+  runIn(tx, sql`DELETE FROM ${COUNTING_FILE} WHERE reading = ${reading}`);
+  runIn(tx, sql`DELETE FROM ${COUNTING} WHERE reading = ${reading}`);
+}
+
+/** Notes that a reading changed what is held of its register, and with it how large the files were that it read whole:
+ *  that one was read and nothing found changed is told to nobody who does not see it, by no date either. */
+// canon:m3nb22 — A count is a disclosure
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export function noteRead(state: RegistersState, tx: Transaction, register: string, reading: number): void {
+  const at = state.instant();
+  runIn(
     tx,
-    sql`INSERT INTO ${KNOWN} (register, last_read) VALUES (${register}, ${state.instant()}) ON CONFLICT (register) DO UPDATE SET last_read = excluded.last_read`,
+    sql`INSERT INTO ${KNOWN} (register, last_read) VALUES (${register}, ${at}) ON CONFLICT (register) DO UPDATE SET last_read = excluded.last_read`,
   );
+  const figure = (value: number) => ({ figure: value, how: "counted", at }) as const;
+  for (const { part, tally } of runIn(
+    tx,
+    sql`SELECT part, tally FROM ${FILE} WHERE reading = ${reading} AND answers = 0 AND source IS NOT NULL AND tally IS NOT NULL`,
+  )) {
+    const { bytes, rows } = json<Arrived>(tally);
+    noteMeasured(state, tx, register, { [String(part)]: { bytes: figure(bytes), rows: figure(rows) } });
+  }
+}
 
 /** Ends a reading once every file it kept is in use and its rows taken out; until then it says what it waits for. */
 export function settleReading(state: RegistersState, tx: Transaction, reading: number): void {
-  const [row] = runIn(tx, sql`SELECT * FROM ${READING} WHERE reading = ${reading}`);
+  const [row] = runIn(tx, sql`SELECT * FROM ${readingsOf(reading)} WHERE reading = ${reading}`);
   if (row === undefined || !isUnderWay(String(row.doing))) return;
-  const [left] = runIn(tx, sql`SELECT COUNT(*) AS files FROM ${FILE} WHERE reading = ${reading} AND doing <> 'done'`);
+  const [left] = runIn(
+    tx,
+    sql`SELECT COUNT(*) AS files FROM ${filesOf(reading)} WHERE reading = ${reading} AND doing <> 'done'`,
+  );
   if (Number(left?.files) > 0) return;
   const [waits] = runIn(
     tx,
     sql`SELECT COUNT(*) AS files FROM ${SEGMENT} WHERE reading = ${reading} AND state = 'filed'`,
   );
   if (Number(waits?.files) > 0) {
-    runIn(tx, sql`UPDATE ${READING} SET doing = 'awaiting_verdict', due = NULL WHERE reading = ${reading}`);
+    runIn(tx, sql`UPDATE ${readingsOf(reading)} SET doing = 'awaiting_verdict', due = NULL WHERE reading = ${reading}`);
     return;
   }
   clear(state, tx, reading);
   const { counts, register } = readingOf(row);
   if (counts.added + counts.changed + counts.gone + counts.notFound > 0 && row.import !== null)
-    noteRead(state, tx, register);
+    noteRead(state, tx, register, reading);
   runIn(
     tx,
-    sql`UPDATE ${READING} SET doing = 'done', ended = ${state.instant()}, due = NULL, claim = NULL WHERE reading = ${reading}`,
+    sql`UPDATE ${readingsOf(reading)} SET doing = 'done', ended = ${state.instant()}, due = NULL, claim = NULL WHERE reading = ${reading}`,
   );
 }
 
@@ -316,7 +386,7 @@ function claim(state: RegistersState, reading: number): Row | null {
   const [row] = state.write(null, (tx) =>
     runIn(
       tx,
-      sql`UPDATE ${READING} SET claim = ${now + CLAIM_MS} WHERE reading = ${reading} AND doing IN ('waiting', 'reading') AND (claim IS NULL OR claim <= ${now}) RETURNING *`,
+      sql`UPDATE ${readingsOf(reading)} SET claim = ${now + CLAIM_MS} WHERE reading = ${reading} AND doing IN ('waiting', 'reading') AND (claim IS NULL OR claim <= ${now}) RETURNING *`,
     ),
   );
   return row ?? null;
@@ -337,7 +407,7 @@ export async function goOn(
     state.write(null, (tx) =>
       runIn(
         tx,
-        sql`UPDATE ${READING} SET claim = NULL, due = ${due} WHERE reading = ${number} AND doing IN ('waiting', 'reading')`,
+        sql`UPDATE ${readingsOf(number)} SET claim = NULL, due = ${due} WHERE reading = ${number} AND doing IN ('waiting', 'reading')`,
       ),
     );
   try {
@@ -345,7 +415,7 @@ export async function goOn(
       const held = readingRow(state, number);
       if (held === null || !isUnderWay(String(held.doing)) || held.doing === "awaiting_verdict") return true;
       const [file] = state.rows(
-        sql`SELECT * FROM ${FILE} WHERE reading = ${number} AND doing <> 'done' ORDER BY n LIMIT 1`,
+        sql`SELECT * FROM ${filesOf(number)} WHERE reading = ${number} AND doing <> 'done' ORDER BY n LIMIT 1`,
       );
       const reading = readingOf(held);
       if (file === undefined) {
@@ -377,6 +447,7 @@ export async function goOn(
 type Next = "asked" | "did" | "cut" | { readonly wait: number };
 
 async function advance(on: OnFile): Promise<Next> {
+  if (whatChanged(on.state, on.reading)) return cut(on, { why: "register_changed" });
   switch (String(on.file.doing)) {
     case "todo":
       return await cover(on);
@@ -399,15 +470,38 @@ function writeFile(
 ): void {
   runIn(
     tx,
-    sql`UPDATE ${FILE} SET doing = ${doing}, cursor = ${cursor === null ? null : written(cursor)} WHERE reading = ${reading.reading} AND n = ${n}`,
+    sql`UPDATE ${filesOf(reading.reading)} SET doing = ${doing}, cursor = ${cursor === null ? null : written(cursor)} WHERE reading = ${reading.reading} AND n = ${n}`,
   );
-  runIn(tx, sql`UPDATE ${READING} SET doing = 'reading' WHERE reading = ${reading.reading} AND doing = 'waiting'`);
+  runIn(
+    tx,
+    sql`UPDATE ${readingsOf(reading.reading)} SET doing = 'reading' WHERE reading = ${reading.reading} AND doing = 'waiting'`,
+  );
 }
 
-const cut = ({ state, reading }: Step, why: ReadingCut): "cut" => {
-  state.write(null, (tx) => cutReading(state, tx, reading.reading, why));
-  return "cut";
-};
+/** Whether the reading is still under way and its file where this step found it: a member may have stopped it since. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+function isStill(tx: Transaction, { reading: { reading }, n, file }: OnFile): boolean {
+  const [now] = runIn(
+    tx,
+    sql`SELECT r.doing, f.doing AS on_file FROM ${readingsOf(reading)} r JOIN ${filesOf(reading)} f ON f.reading = r.reading WHERE r.reading = ${reading} AND f.n = ${n}`,
+  );
+  return now !== undefined && isUnderWay(String(now.doing)) && now.on_file === file.doing;
+}
+/** Writes what a step came to, in one commit, unless its reading ended meanwhile, when nothing of it is kept. */
+function settled(on: OnFile, actor: Actor | null, next: Next, work: (tx: Transaction) => void): Next {
+  return on.state.write(actor, (tx) => {
+    if (!isStill(tx, on)) return "cut";
+    work(tx);
+    return next;
+  });
+}
+
+const cut = (on: OnFile, why: ReadingCut): Next =>
+  settled(on, null, "cut", (tx) => cutReading(on.state, tx, on.reading.reading, why));
+
+/** The filter a file is read by. */
+const filterOf = ({ reading, file }: Pick<OnFile, "reading" | "file">): RowFilter =>
+  jsonOrNull<RowFilter>(file.asks) ?? reading.filter;
 
 // ---- which rows held the import covers ----
 
@@ -461,15 +555,16 @@ function knowAnew({ state, reading, file }: OnFile): boolean {
 async function cover(on: OnFile): Promise<Next> {
   const { state, ctx, reading, n, cursor, until } = on;
   if (reading.import !== null && knowAnew(on)) return { wait: state.now() + SETTLING };
-  if (!isEverything(reading.filter) && waitsFor(on)) return { wait: state.now() + SETTLING };
+  const filter = filterOf(on);
+  if (!isEverything(filter) && waitsFor(on)) return { wait: state.now() + SETTLING };
   const goingOn = { ...cursor };
-  if (!isEverything(reading.filter)) {
-    const wanted = new Wanted(reading.filter);
+  if (!isEverything(filter)) {
+    const wanted = new Wanted(filter);
     for (const segment of heldFilesOf(on)) {
       if (segment.seg <= cursor.covered) continue;
       if (state.now() >= until && goingOn.covered > cursor.covered) break;
       const index = indexOf(state, segment.seg);
-      const rows = index === null ? [] : await rowsMeeting(state, ctx, segment, reading.filter, wanted);
+      const rows = index === null ? [] : await rowsMeeting(state, ctx, segment, filter, wanted);
       Object.assign(goingOn, { covered: segment.seg, covers: goingOn.covers + rows.length });
       if (index === null || rows.length === 0) continue;
       const list = await index.known(0, 255);
@@ -478,19 +573,19 @@ async function cover(on: OnFile): Promise<Next> {
       for (const [i, { n: row }] of [...heldRead(list, segment.seg)].entries())
         if (isIn.has(row)) kept.push(list.subarray(i * KNOWN_BYTES, (i + 1) * KNOWN_BYTES));
       const digest = await hold(state, joined(kept));
-      state.write(null, (tx) => {
+      const next = settled(on, null, "did", (tx) => {
         runIn(
           tx,
           sql`INSERT OR REPLACE INTO ${PIECE} (reading, n, kind, k, rows, digest, fence) VALUES (${reading.reading}, ${n}, 'covers', ${segment.seg}, ${kept.length}, ${digest}, '[]')`,
         );
         writeFile(on, tx, "todo", { ...goingOn });
       });
+      if (next === "cut") return next;
     }
   }
   const last = heldFilesOf(on).at(-1)?.seg ?? 0;
-  const isDone = isEverything(reading.filter) || goingOn.covered >= last;
-  state.write(null, (tx) => writeFile(on, tx, isDone ? "arriving" : "todo", goingOn));
-  return "did";
+  const isDone = isEverything(filter) || goingOn.covered >= last;
+  return settled(on, null, "did", (tx) => writeFile(on, tx, isDone ? "arriving" : "todo", goingOn));
 }
 
 /** The numbers of the latest rows of a kept file that meet a filter. */
@@ -563,10 +658,12 @@ function notRead(on: OnFile, { code, later, counts }: Unread): Next {
     if (file.document !== null && code === "file_not_in_use") return cut(on, { why: "held_from_use" });
     return cut(on, { why: "source", code });
   }
-  if (counts)
-    state.write(null, (tx) =>
-      runIn(tx, sql`UPDATE ${READING} SET tries = ${tries + 1} WHERE reading = ${reading.reading}`),
-    );
+  state.write(null, (tx) =>
+    runIn(
+      tx,
+      sql`UPDATE ${readingsOf(reading.reading)} SET tries = ${counts ? tries + 1 : tries}, held_by = ${counts ? null : code} WHERE reading = ${reading.reading}`,
+    ),
+  );
   return { wait: counts ? Math.max(later, state.now() + (TRIES[tries] ?? HOUR)) : later };
 }
 
@@ -599,8 +696,6 @@ async function arrive(on: OnFile): Promise<Next> {
   const { described } = reading;
   const { form } = described;
   if (form === null) return cut(on, { why: "register_changed" });
-  const changed = whatChanged(state, reading);
-  if (changed) return cut(on, { why: "register_changed" });
   let columns = cursor.columns;
   if (columns === null) {
     const apart = await headingsApart(on);
@@ -621,7 +716,7 @@ async function arrive(on: OnFile): Promise<Next> {
     new Taker({
       described,
       columns: given,
-      filter: reading.filter,
+      filter: filterOf(on),
       cleaner,
       isHeld,
       hold: (bytes) => hold(state, bytes),
@@ -681,33 +776,33 @@ async function arrive(on: OnFile): Promise<Next> {
   const before = cursor.left?.hashed ?? 0;
   const source: SourceFile | null = end.end === "whole" ? sourceOf(on, end.bytes, end.sha256, facts) : null;
   const known = headings === null ? null : limitKnown(listsNow(state).limits, [textOrNull(file.address)], headings);
-  state.write(null, (tx) => {
+  const came = jsonOrNull<Arrived>(file.tally) ?? NOTHING_CAME;
+  const tally: Arrived = {
+    bytes: came.bytes + passed - before,
+    rows: came.rows + done.tally.rowsRead,
+    undetermined: came.undetermined + done.tally.undetermined,
+    bytesKept: came.bytesKept + done.tally.bytes,
+    emptied: summed(came.emptied, done.tally.emptied),
+  };
+  const files = filesOf(reading.reading);
+  const wrote = settled(on, null, "asked", (tx) => {
     for (const [i, piece] of done.pieces.entries()) keepPiece(tx, reading.reading, n, cursor.pieces + i, piece);
-    const row = readingRow(state, reading.reading);
-    const emptied = json<Record<string, number>>(row?.emptied);
-    for (const [heading, cells] of Object.entries(done.tally.emptied))
-      emptied[heading] = (emptied[heading] ?? 0) + cells;
-    const held = json<Reading["counts"]>(row?.counts);
-    const counts = {
-      ...held,
-      undetermined: held.undetermined + done.tally.undetermined,
-      bytesKept: (held.bytesKept ?? 0) + done.tally.bytes,
-    };
+    runIn(tx, sql`UPDATE ${files} SET tally = ${written(tally)} WHERE reading = ${reading.reading} AND n = ${n}`);
+    sumArrived(tx, reading.reading);
     runIn(
       tx,
-      sql`UPDATE ${READING} SET bytes = bytes + ${passed - before}, rows_read = rows_read + ${done.tally.rowsRead}, counts = ${written(counts)}, emptied = ${written(emptied)}, tries = 0 WHERE reading = ${reading.reading}`,
+      sql`UPDATE ${readingsOf(reading.reading)} SET tries = 0, held_by = NULL WHERE reading = ${reading.reading}`,
     );
     if (source !== null)
-      runIn(tx, sql`UPDATE ${FILE} SET source = ${written(source)} WHERE reading = ${reading.reading} AND n = ${n}`);
+      runIn(tx, sql`UPDATE ${files} SET source = ${written(source)} WHERE reading = ${reading.reading} AND n = ${n}`);
     // A register a member named has the limit the profiles give its headings from the moment they are known.
     // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
     if (known !== null)
       runIn(tx, sql`UPDATE ${NAMED} SET limit_key = ${written(known)} WHERE register = ${reading.register}`);
     writeFile(on, tx, end.end === "whole" ? "aside" : "arriving", next);
   });
-  if (source !== null) noteSizes(on, source);
-  if (end.end === "left_off" && end.unread !== null) return notRead(on, end.unread);
-  return "asked";
+  if (wrote !== "cut" && end.end === "left_off" && end.unread !== null) return notRead(on, end.unread);
+  return wrote;
 }
 
 function keepPiece(tx: Transaction, reading: number, n: number, k: number, piece: SetAside): void {
@@ -757,33 +852,12 @@ function originOf(state: RegistersState, document: string): SourceFile["origin"]
     : { came: "given", at, published: address };
 }
 
-/** Learned as the whole of a file passed: how large it is, and how many rows it has. */
-function noteSizes({ state, reading, file }: OnFile, source: SourceFile): void {
-  if (Number(file.answers) === 1) return;
-  const row = readingRow(state, reading.reading);
-  const others = Number(
-    state.row(
-      sql`SELECT COUNT(*) AS files FROM ${FILE} WHERE reading = ${reading.reading} AND doing IN ('aside', 'matching', 'keeping', 'done')`,
-    )?.files,
-  );
-  const at = state.instant();
-  const figure = (value: number) => ({ figure: value, how: "counted", at }) as const;
-  state.write(null, (tx) =>
-    noteMeasured(state, tx, reading.register, {
-      [String(file.part)]: {
-        bytes: figure(source.bytes),
-        rows: others === 1 ? figure(Number(row?.rows_read)) : { figure: null, why: "not_asked" },
-      },
-    }),
-  );
-}
-
 /** Ends a reading whose source says that its one file is as it was last read. */
 function unchanged(on: OnFile): Next {
   const { state, reading, n } = on;
   const held = countHeld(state, reading);
   logLook(on, null, null);
-  state.write(null, (tx) => {
+  return settled(on, null, "cut", (tx) => {
     runIn(
       tx,
       sql`UPDATE ${READING} SET counts = ${written({ ...NO_COUNTS, held })} WHERE reading = ${reading.reading}`,
@@ -794,7 +868,6 @@ function unchanged(on: OnFile): Next {
     );
     settleReading(state, tx, reading.reading);
   });
-  return "cut";
 }
 const countHeld = (state: RegistersState, reading: Reading): number => {
   const [last] = state.rows(
@@ -889,22 +962,29 @@ async function takeTurn(on: OnFile): Promise<Next> {
   const isCount = reading.import === null;
   const active = others.filter((other) => state.given.activeMember(String(other.as_member) as Actor) === true);
   if (!isCount && active.length > 0) return { wait: state.now() + SETTLING };
-  state.write(null, (tx) => {
+  return settled(on, null, "did", (tx) => {
     // One whose member left gives its turn up, and sets its rows against what is held anew once it goes on.
     if (!isCount) for (const other of others) giveUpTurn(tx, other);
     const { counts } = readingOf(readingRow(state, reading.reading) as Row);
     writeFile(on, tx, "matching", { ...cursor, counted: counts });
   });
-  return "did";
+}
+
+/** Sets back what a reading counted as it set a file's rows against those held, which it does anew. What it found gone
+ *  or not found stays marked, and is not counted again. */
+export function uncount(tx: Transaction, reading: number, cursor: string | null): void {
+  const counted = jsonOrNull<Cursor>(cursor)?.counted ?? null;
+  if (counted === null) return;
+  const [row] = runIn(tx, sql`SELECT counts FROM ${READING} WHERE reading = ${reading}`);
+  const { held, passedOver } = counted;
+  const counts = { ...json<Counts>(row?.counts), held, passedOver };
+  runIn(tx, sql`UPDATE ${READING} SET counts = ${written(counts)} WHERE reading = ${reading}`);
 }
 
 function giveUpTurn(tx: Transaction, other: Row): void {
   const [reading, n] = [Number(other.reading), Number(other.n)];
   const cursor = json<Cursor>(other.cursor);
-  const [row] = runIn(tx, sql`SELECT counts FROM ${READING} WHERE reading = ${reading}`);
-  const { gone, notFound, held, passedOver } = cursor.counted ?? NO_COUNTS;
-  const counts = { ...json<Counts>(row?.counts), gone, notFound, held, passedOver };
-  runIn(tx, sql`UPDATE ${READING} SET counts = ${written(counts)} WHERE reading = ${reading}`);
+  uncount(tx, reading, String(other.cursor));
   runIn(tx, sql`DELETE FROM ${PIECE} WHERE reading = ${reading} AND n = ${n} AND kind = 'kept'`);
   runIn(
     tx,
@@ -952,7 +1032,7 @@ async function setAgainst(on: OnFile): Promise<Next> {
       if (known.has(row.n)) loose.add(keyOfHeld(row));
     }
   }
-  const covers = isEverything(reading.filter) ? null : await coveredIn(on, from, to);
+  const covers = isEverything(filterOf(on)) ? null : await coveredIn(on, from, to);
   const matched = match({
     came,
     held: latest,
@@ -960,13 +1040,17 @@ async function setAgainst(on: OnFile): Promise<Next> {
     isLoose: (row) => loose.has(keyOfHeld(row)),
     hasKey,
     barred: barredOf(state, reading.register, String(file.part)),
-    isWhole: Number(file.answers) === 0,
+    // A row held may be on a line that could not be read.
+    isWhole: Number(file.answers) === 0 && (jsonOrNull<Arrived>(file.tally)?.undetermined ?? 0) === 0,
   });
   const isCount = reading.import === null;
   const { bytes, fence } = keptWritten(matched.kept, cursor.pieces);
   const digest = isCount || matched.kept.length === 0 ? null : await hold(state, bytes);
   const isLast = to === PARTS - 1;
-  state.write(ctx.caller, (tx) => {
+  // What this reading kept already of a file it began anew is counted as added, and not as held besides.
+  const own = new Set(segments.filter((segment) => segment.reading === reading.reading).map(({ seg }) => seg));
+  const stood = matched.stand.filter(({ seg }) => !own.has(seg)).length;
+  return settled(on, ctx.caller, "did", (tx) => {
     if (digest !== null)
       runIn(
         tx,
@@ -979,18 +1063,20 @@ async function setAgainst(on: OnFile): Promise<Next> {
       ...before,
       gone: before.gone + moved.gone,
       notFound: before.notFound + moved.notFound,
-      held: before.held + matched.stand.length,
+      held: before.held + stood,
       passedOver: before.passedOver + matched.passedOver,
       // What an import adds is counted as its rows are taken out of the files that keep them.
       ...(isCount ? { added: before.added + matched.added, changed: before.changed + matched.changed.length } : {}),
     };
-    runIn(tx, sql`UPDATE ${READING} SET counts = ${written(counts)} WHERE reading = ${reading.reading}`);
+    runIn(
+      tx,
+      sql`UPDATE ${readingsOf(reading.reading)} SET counts = ${written(counts)} WHERE reading = ${reading.reading}`,
+    );
     const next = { ...cursor, next: to + 1 };
     if (!isLast) return writeFile(on, tx, "matching", next);
     if (isCount) return finishFile(on, tx);
     writeFile(on, tx, "keeping", next);
   });
-  return "did";
 }
 
 /** The rows held that the filter covers, of those whose digest begins in this part. */
@@ -1108,7 +1194,7 @@ function finishFile({ state, reading, n, cursor }: OnFile, tx: Transaction): voi
   };
   runIn(
     tx,
-    sql`UPDATE ${FILE} SET doing = 'done', cursor = ${written(left)} WHERE reading = ${reading.reading} AND n = ${n}`,
+    sql`UPDATE ${filesOf(reading.reading)} SET doing = 'done', cursor = ${written(left)} WHERE reading = ${reading.reading} AND n = ${n}`,
   );
   settleReading(state, tx, reading.reading);
 }
@@ -1149,6 +1235,56 @@ async function* keptFrom(
   }
 }
 
+/** How many blank lines a kept file may end with, for which room is left in the largest. */
+const BLANK_ROOM = 65_536;
+/** How many blank lines tell a file from every other kept that may hold the same rows; none where no other can. */
+// canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
+const blankAfter = (state: RegistersState, rows: number, bytes: number): number =>
+  Number(
+    state.row(sql`SELECT MAX(blank) + 1 AS blank FROM ${SEGMENT} WHERE rows = ${rows} AND bytes = ${bytes}`)?.blank ??
+      0,
+  );
+/** Whether a document was filed here, and holds the rows of no kept file yet: a run stopped before it could say so. */
+const isOurs = (state: RegistersState, document: string): boolean =>
+  arrivalsOf(state.given.capturing, document as Id<string>)[0]?.came === "register_part" &&
+  state.row(sql`SELECT seg FROM ${SEGMENT} WHERE document = ${document}`) === null;
+/** Whether a kept row is noted as known by its cells: every one is where its register has no key. */
+const isLooseKept = ({ cursor }: Pick<OnFile, "cursor">, turn: number | null): turn is number =>
+  turn !== null && (turn > 0 || (cursor.columns?.keyed.length ?? 0) > 0);
+
+/** The kept file of the same part that has these very rows, as the same rows' later versions or as new, and that file
+ *  safety held from use as an earlier reading ended; `null` for none. */
+async function waitingAs(
+  on: OnFile,
+  rows: readonly Kept[],
+  bytes: number,
+  text: (blank: number) => AsyncIterable<Uint8Array>,
+): Promise<{ readonly seg: number; readonly blank: number } | null> {
+  const { state, reading, file } = on;
+  for (const held of state.rows(
+    sql`SELECT seg, blank, capture, reading FROM ${SEGMENT} WHERE rows = ${rows.length} AND bytes = ${bytes} AND state = 'filed' AND changes IS NULL AND register = ${reading.register} AND part = ${String(file.part)}`,
+  )) {
+    const seg = Number(held.seg);
+    const before = readingRow(state, Number(held.reading));
+    if (before !== null && isUnderWay(String(before.doing)) && before.reading !== reading.reading) continue;
+    const versions = new Map(
+      state
+        .rows(sql`SELECT n, home, home_n FROM ${VERSION} WHERE seg = ${seg}`)
+        .map(({ n, home, home_n }) => [Number(n), `${home}:${home_n}`]),
+    );
+    const loose = looseIn(state, seg);
+    const isAlike = rows.every(({ turn, was }, n) => {
+      const home = was === null ? undefined : keyOfHeld(homeOf(state, was));
+      return versions.get(n) === home && loose.get(n) === (isLooseKept(on, turn) ? turn : undefined);
+    });
+    if (!isAlike) continue;
+    const hash = startSha256();
+    for await (const piece of text(Number(held.blank))) hash.update(piece);
+    if (hash.digest() === held.capture) return { seg, blank: Number(held.blank) };
+  }
+  return null;
+}
+
 /** Keeps the next so many new rows as one file, a capture with its receipt. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
@@ -1165,7 +1301,7 @@ async function keepNext(on: OnFile): Promise<Next> {
     let i = 0;
     for (; i < rows.length; i++) {
       const { length } = rows[i] as Kept;
-      if (count + i >= KEPT_ROWS_MAX || size + length > KEPT_FILE_MAX) break;
+      if (count + i >= KEPT_ROWS_MAX || size + length > KEPT_FILE_MAX - BLANK_ROOM) break;
       size += length;
     }
     if (i > 0) chosen.push({ text, rows: rows.slice(0, i) });
@@ -1176,14 +1312,14 @@ async function keepNext(on: OnFile): Promise<Next> {
   }
   if (count === 0) {
     logLook(on, null, null);
-    state.write(null, (tx) => finishFile(on, tx));
-    return "did";
+    return settled(on, null, "did", (tx) => finishFile(on, tx));
   }
+  const rows = chosen.flatMap((one) => one.rows);
   const source = json<SourceFile>(file.source);
   const said = `${described.name}, ${String(file.part)}`;
   const day = state.instant().slice(0, 10);
   const name = `${said.replace(/[\\/:*?"<>|]+/g, " ").slice(0, 160)}, rows kept ${day}, ${cursor.files + 1}.csv`;
-  async function* text(): AsyncGenerator<Uint8Array> {
+  async function* text(blank: number): AsyncGenerator<Uint8Array> {
     yield heading;
     for (const { text: digest, rows } of chosen) {
       const first = rows[0] as Kept;
@@ -1193,35 +1329,38 @@ async function keepNext(on: OnFile): Promise<Next> {
         rows.map(({ offset, length }) => all.subarray(offset - first.offset, offset - first.offset + length)),
       );
     }
+    if (blank > 0) yield utf8("\n".repeat(blank));
   }
   const { origin, document } = source;
-  const kept = await admitRegisterPart(
-    state.given.capturing,
-    ctx,
-    {
-      route: "register_part",
-      locator: { locator: "address", address: origin.came === "served" ? origin.address : described.address },
-      fetch:
-        document === null
-          ? {
-              retrievedFrom: cursor.served?.made?.retrievedFrom ?? String(file.address),
-              onBehalfOf: reading.member,
-              directedBy: directedBy(reading),
-              signedInAs: null,
-            }
-          : null,
-      servedBy: document === null ? (cursor.served?.servedBy ?? null) : null,
-      fromDocument: document,
-      file: source.sha256,
-      fileOf: source.of,
-      inside: source.inside,
-      fileAt: origin.at,
-      dropped: (cursor.columns?.leftOut ?? []).map((one) => one.heading),
-    },
-    text(),
-    name,
-    reading.member,
-  );
+  const observed = {
+    route: "register_part",
+    locator: { locator: "address", address: origin.came === "served" ? origin.address : described.address },
+    fetch:
+      document === null
+        ? {
+            retrievedFrom: cursor.served?.made?.retrievedFrom ?? String(file.address),
+            onBehalfOf: reading.member,
+            directedBy: directedBy(reading),
+            signedInAs: null,
+          }
+        : null,
+    servedBy: document === null ? (cursor.served?.servedBy ?? null) : null,
+    fromDocument: document,
+    file: source.sha256,
+    fileOf: source.of,
+    inside: source.inside,
+    fileAt: origin.at,
+    dropped: (cursor.columns?.leftOut ?? []).map((one) => one.heading),
+  } as const;
+  const waiting = await waitingAs(on, rows, size, text);
+  let blank = waiting?.blank ?? blankAfter(state, rows.length, size);
+  const admit = () => admitRegisterPart(state.given.capturing, ctx, observed, text(blank), name, reading.member);
+  let kept = await admit();
+  // Bytes the record holds already as something else are no file of these rows' own, and a file is told by its document.
+  while (kept.ok && waiting === null && !isOurs(state, kept.value.document) && blank < BLANK_ROOM) {
+    blank += 1;
+    kept = await admit();
+  }
   if (!kept.ok) {
     if (kept.code === "files_unavailable") return { wait: state.now() + 2 * MINUTE };
     if (kept.code === "member_gone") return { wait: state.now() + HOUR };
@@ -1229,27 +1368,25 @@ async function keepNext(on: OnFile): Promise<Next> {
     throw new TypeError(`registers: a kept file was refused (${kept.code})`);
   }
   const { document: filed, capture } = kept.value;
-  const rows = chosen.flatMap((one) => one.rows);
   const drawn = state.newId("").slice(1);
   state.write(null, (tx) => {
-    // The same rows may have been filed by a run that stopped before it could say so.
-    const [stands] = runIn(tx, sql`SELECT seg FROM ${SEGMENT} WHERE document = ${filed}`);
-    // Or by a reading whose rows are still to be judged: this one waits for the same verdict.
-    if (stands !== undefined)
-      runIn(tx, sql`UPDATE ${SEGMENT} SET reading = ${reading.reading} WHERE document = ${filed} AND state = 'filed'`);
-    if (stands === undefined) {
+    // One held from use since an earlier reading: this one waits for the same verdict.
+    if (waiting !== null)
+      runIn(tx, sql`UPDATE ${SEGMENT} SET reading = ${reading.reading} WHERE seg = ${waiting.seg} AND state = 'filed'`);
+    else {
       const seg = RegistersState.next(tx, SEGMENT, "seg");
       runIn(
         tx,
-        sql`INSERT INTO ${SEGMENT} (seg, token, document, capture, register, part, reading, state, rows, columns, keyed, left_out, described, source, lines, areas, at, from_document) VALUES (${seg}, ${drawn}, ${filed}, ${capture}, ${reading.register}, ${String(file.part)}, ${reading.reading}, 'filed', ${rows.length}, ${written(columns)}, ${written(cursor.columns?.keyed ?? [])}, ${written((cursor.columns?.leftOut ?? []).map((one) => one.heading))}, ${written(thenOf(described))}, ${written(source)}, ${base64(linesWritten(rows.map(({ line }) => line)))}, ${written(cursor.areas)}, ${state.instant()}, ${document})`,
+        sql`INSERT INTO ${SEGMENT} (seg, token, document, capture, register, part, reading, state, rows, columns, keyed, left_out, described, source, lines, areas, at, from_document, bytes, blank) VALUES (${seg}, ${drawn}, ${filed}, ${capture}, ${reading.register}, ${String(file.part)}, ${reading.reading}, 'filed', ${rows.length}, ${written(columns)}, ${written(cursor.columns?.keyed ?? [])}, ${written((cursor.columns?.leftOut ?? []).map((one) => one.heading))}, ${written(thenOf(described))}, ${written(source)}, ${base64(linesWritten(rows.map(({ line }) => line)))}, ${written(cursor.areas)}, ${state.instant()}, ${document}, ${size}, ${blank})`,
       );
       for (const [i, { turn, was }] of rows.entries()) {
-        if (turn !== null && (turn > 0 || (cursor.columns?.keyed.length ?? 0) > 0))
-          runIn(tx, sql`INSERT INTO ${LOOSE} (seg, n, turn) VALUES (${seg}, ${i}, ${turn})`);
+        if (isLooseKept(on, turn)) runIn(tx, sql`INSERT INTO ${LOOSE} (seg, n, turn) VALUES (${seg}, ${i}, ${turn})`);
         if (was !== null) nextVersion(tx, was, { seg, n: i });
       }
       noteDescribed(state, tx, describe(state, reading.register) ?? described);
     }
+    // What is filed is told of, as whatever else a reading brought in before it was stopped.
+    if (!isStill(tx, on)) return;
     const going: Cursor = { ...cursor, files: cursor.files + 1, from: next ?? cursor.from };
     if (next !== null) return writeFile(on, tx, "keeping", going);
     finishFile({ ...on, cursor: going }, tx);

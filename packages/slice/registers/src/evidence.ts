@@ -279,10 +279,14 @@ export function rowPlaces(registers: Registers): RowPlaces {
       return accept(fitting(all, sizeOf, ROWS_ANSWER_MAX));
     },
     limitOn: (document) => {
-      const row = state.row(
-        sql`SELECT register FROM ${SEGMENT} WHERE document = ${document} OR from_document = ${document} LIMIT 1`,
-      );
-      return row === null ? null : limitNow(state, String(row.register));
+      // Rows of several registers may have been taken from one document: a limit on any is a limit on it.
+      for (const { register } of state.rows(
+        sql`SELECT DISTINCT register FROM ${SEGMENT} WHERE document = ${document} OR from_document = ${document} ORDER BY register`,
+      )) {
+        const limit = limitNow(state, String(register));
+        if (limit !== null) return limit;
+      }
+      return null;
     },
   });
 }

@@ -141,7 +141,7 @@ export const Cases = casesObject({
     const whole = uses;
     assert.equal(made.last.rows.added, 40);
     const before = (await rowsOf(w)).length;
-    for (failing = 1; failing <= whole; failing += 3) {
+    for (failing = 1; failing <= whole; failing += 1) {
       uses = 0;
       const next = many(40 + failing, 1);
       serve_(w, filed(...next), `"${failing}x"`);

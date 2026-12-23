@@ -8,6 +8,8 @@ for (const cases of [
   "filtering",
   "evidence",
   "standing",
+  "apart",
+  "stopped",
   "naming",
   "alerts",
   "assisted",

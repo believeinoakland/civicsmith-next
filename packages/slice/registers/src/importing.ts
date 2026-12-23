@@ -341,11 +341,11 @@ export async function setWatched(
         );
       runIn(
         tx,
-        sql`UPDATE ${IMPORT} SET watched = 1, off = NULL, behind = ${ctx.caller}, behind_at = ${state.instant()} WHERE import = ${id}`,
+        sql`UPDATE ${IMPORT} SET watched = 1, behind = ${ctx.caller}, behind_at = ${state.instant()} WHERE import = ${id}`,
       );
       moveBundle(state, tx, ctx, id, "watched", "Watched by a member.");
     } else {
-      runIn(tx, sql`UPDATE ${IMPORT} SET watched = 0, off = 'member' WHERE import = ${id}`);
+      runIn(tx, sql`UPDATE ${IMPORT} SET watched = 0 WHERE import = ${id}`);
       moveBundle(state, tx, ctx, id, "kept", "No longer watched.");
     }
   });
@@ -400,11 +400,11 @@ export function isAbandoned(state: RegistersState, ctx: CallContext, row: Row): 
   return notWatched(state, ctx, row) === null && behindOf(state, row).active !== true;
 }
 
-/** Whether following says that the browser of the member behind a watched import was never read. */
-const isUnread = (state: RegistersState, ctx: CallContext, row: Row): boolean => {
-  if (notWatched(state, ctx, row) !== null) return false;
-  const turn = turnOf(state, String(row.import));
-  return !turn.runs && (turn.why as readonly string[]).includes("browser_unread");
+/** Whether the last reading waits because the browser of the member it presents as was never read. */
+// canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+const isUnread = (state: RegistersState, row: Row): boolean => {
+  const last = readingRow(state, Number(row.last));
+  return last !== null && isUnderWay(String(last.doing)) && last.held_by === "browser_unread";
 };
 
 export async function takeOverStanding(
@@ -426,7 +426,7 @@ export async function takeOverStanding(
     keep(state, ctx);
     state.write(ctx.caller, (tx) => takeOverAlert(state, tx, ctx, row));
   } else {
-    if (!isAbandoned(state, ctx, row) && !isUnread(state, ctx, row)) return refuse("act_standing");
+    if (!isAbandoned(state, ctx, row) && !isUnread(state, row)) return refuse("act_standing");
     keep(state, ctx);
     state.write(ctx.caller, (tx) => {
       reviseBundle(state, tx, ctx, "import", standing, saidOf(row, { behind: ctx.caller }));
@@ -436,7 +436,7 @@ export async function takeOverStanding(
       );
       runIn(
         tx,
-        sql`UPDATE ${READING} SET as_member = ${ctx.caller}, due = ${state.now()} WHERE reading = ${row.last ?? null} AND doing IN ('waiting', 'reading')`,
+        sql`UPDATE ${READING} SET as_member = ${ctx.caller}, due = ${state.now()}, held_by = NULL WHERE reading = ${row.last ?? null} AND doing IN ('waiting', 'reading')`,
       );
     });
   }

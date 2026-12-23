@@ -162,7 +162,7 @@ async function index(state: RegistersState, ctx: CallContext, segment: Segment):
     tellRows(state, tx, count, "changed", homes);
     // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
     if (before.size > 0) flagFiles(state, tx, ctx, [...before]);
-    noteRead(state, tx, register);
+    noteRead(state, tx, register, reading);
     const row = readingRow(state, reading);
     if (row === null) return;
     addCounts(tx, readingOf(row), segment.rows - versions.length - doubled.length, versions.length);

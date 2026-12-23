@@ -162,6 +162,30 @@ export const Cases = casesObject({
     assert.equal(asks(w), before);
   },
 
+  // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+  "an alert of a project not active any more, or while nobody can tell of a pause, waits and says why": async (
+    state,
+    env,
+  ) => {
+    const w = await connected(state, env as never);
+    answer(w, at("99"), entries("99", 1));
+    await w.done("ann", askForAlert, asking("99", TIPS));
+    await w.settle();
+    const running = async () => (await w.done("ann", alerts, { project: TIPS, ...paged })).items[0]?.running;
+    const before = asks(w);
+    w.here.closed.add(TIPS);
+    await w.pass(2 * DAY);
+    assert.deepEqual([await running(), asks(w)], [{ runs: false, why: ["project_deactivated"] }, before]);
+    w.here.closed.delete(TIPS);
+    const [pause] = state.storage.sql
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%slice_operations%pause'")
+      .toArray();
+    state.storage.sql.exec(`ALTER TABLE "${String(pause?.name)}" RENAME TO away`);
+    assert.deepEqual(await running(), { runs: false, why: ["pause_unread"] });
+    state.storage.sql.exec(`ALTER TABLE away RENAME TO "${String(pause?.name)}"`);
+    assert.deepEqual(await running(), { runs: true });
+  },
+
   "with no key to seal under, a service's key is not kept": async (state, env) => {
     const w = await world(state, env, { keyless: true });
     answer(w, TRY, "{}");

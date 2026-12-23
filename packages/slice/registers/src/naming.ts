@@ -36,7 +36,7 @@ import { fromAddress, fromDocument, type OpenFile, rangesOf } from "./source.ts"
 import { RegistersState, runIn } from "./state.ts";
 import { NAMED } from "./tables.ts";
 import { decoderOf } from "./text.ts";
-import { isLine, json, ONE_GO_MAX, REGISTER_LIMITS, RUN_MS, said, written } from "./values.ts";
+import { isLine, json, ONE_GO_MAX, RECORD_CHARS, REGISTER_LIMITS, RUN_MS, said, written } from "./values.ts";
 import { bytesOf, filesIn, isArchive } from "./zip.ts";
 
 export const BY_CALLER: DirectedByNone = { directed: "none" };
@@ -155,7 +155,7 @@ async function formOf(bytes: Uint8Array): Promise<RegisterForm | null> {
   // The delimiter that parts every record into the same number of cells, and into the most.
   let best: { readonly delimiter: DelimiterName; readonly cells: number } | null = null;
   for (const delimiter of Object.keys(DELIMITERS) as DelimiterName[]) {
-    const records = [...new RecordReader(delimiter, REGISTER_LIMITS.rowBytes).read(text)].slice(0, 20);
+    const records = [...new RecordReader(delimiter, RECORD_CHARS).read(text)].slice(0, 20);
     const widths = new Set(records.map(({ cells }) => cells.length));
     const [cells = 0] = widths;
     if (widths.size === 1 && cells > (best?.cells ?? 1)) best = { delimiter, cells };
@@ -375,10 +375,13 @@ export async function correctRegister(
   if (row === null) return refuse(toldOf(state, ctx, register) === null ? "register_unknown" : "register_known");
   const before = json<RegisterStated>(row.stated);
   // canon:yw3b6b — A hidden project answers as an id that names nothing
-  const isHeld = heldOf(state, ctx, register) !== null;
-  if (isHeld && isOtherReading(before, stated)) return refuse("register_in_use");
+  const isInUse = () => heldOf(state, ctx, register) !== null && isOtherReading(before, stated);
+  if (isInUse()) return refuse("register_in_use");
   const judged = await judgeStated(state, ctx, stated, register);
   if (!judged.ok) return judged;
+  // A file of it may have been kept while it was judged.
+  if (isInUse()) return refuse("register_in_use");
+  const isHeld = heldOf(state, ctx, register) !== null;
   state.write(ctx.caller, (tx) => {
     reviseBundle(state, tx, ctx, "register", register, stated);
     runIn(
@@ -443,7 +446,7 @@ function rowsIn(
   whole: boolean,
 ): Figure {
   if (form?.as !== "delimited" || size.figure === null) return { figure: null, why: "not_stated" };
-  const records = new RecordReader(form.delimiter, REGISTER_LIMITS.rowBytes);
+  const records = new RecordReader(form.delimiter, RECORD_CHARS);
   let rows = [...records.read(decoderOf().decode(bytes), whole)].length;
   if (form.headings.stand === "first_row") rows = Math.max(0, rows - 1);
   const at = state.instant();

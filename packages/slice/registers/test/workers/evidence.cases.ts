@@ -80,8 +80,10 @@ export const Cases = casesObject({
     serve_(w, filed(one, twice, two, two));
     const made = await brought(w);
     assert.deepEqual([made.last.rows.added, (await search(w)).items.length], [4, 4]);
+    let turn = 1;
     const again = async (...rows: typeof THREE) => {
-      serve_(w, filed(...rows), `"${Math.random()}"`);
+      turn += 1;
+      serve_(w, filed(...rows), `"${turn}"`);
       await w.again(made.import);
       await w.settle();
       const { added, changed, gone, notFound, held: stood } = (await importOf(w, made.import)).last.rows;
@@ -371,6 +373,7 @@ export const Cases = casesObject({
     const again = await brought(w);
     assert.deepEqual([again.last.rows.added, again.last.rows.passedOver], [0, 3]);
     assert.deepEqual(cellsOf(await search(w), "amount"), ["20"]);
+    assert.equal((await rowOf(w, "Jane")).standing.standing, "not_read");
     // What a reading sets aside goes within hours of its end.
     await w.pass(3 * HOUR);
     assert.ok(!(await w.files()).includes("Edgar"));
@@ -410,5 +413,34 @@ export const Cases = casesObject({
       reason: "It may not be held.",
     });
     assert.deepEqual(gone.stillHeld, [document]);
+  },
+
+  "a document that rows of two registers came from is under the limit of either": async (state, env) => {
+    const w = await held(state, env as never);
+    w.here.limits.length = 0;
+    w.here.listed.push(listing({ key: "open", access: "account" }), listing({ key: "under", access: "account" }));
+    const document = await w.read(filed(...THREE));
+    await brought(w, { register: "open", document });
+    assert.equal(rowPlaces(w.registers).limitOn(document), null);
+    w.here.limits.push(LIMIT);
+    w.here.listed[2] = listing({ key: "under", access: "account", limit: LIMIT.limit });
+    await brought(w, { register: "under", document });
+    assert.deepEqual(rowPlaces(w.registers).limitOn(document), USE);
+  },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "a row removed while the hold could not be asked is told so, and not as under one": async (state, env) => {
+    const w = await held(state, env as never);
+    await brought(w);
+    const jane = await rowOf(w, "Jane");
+    w.here.hold = null;
+    const asked = { row: jane.row, ground: { ground: "unlawful_to_hold" }, reason: "It may not be held." } as const;
+    const gone = await w.done("ann", removeRow, asked);
+    assert.equal(gone.underHold, true);
+    const { removed } = rowsRemovedUnderHold(w.registers, null, 10);
+    assert.deepEqual(
+      removed.map(({ row, hold }) => [row, hold]),
+      [[jane.row, "unknown"]],
+    );
   },
 });
