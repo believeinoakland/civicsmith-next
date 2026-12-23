@@ -27,7 +27,7 @@ The contract is `packages/app/plane/contract.ts`. How it was built and measured 
 - *Settled:* while a copy is put back everybody else is told so (`slice/restore`'s contract).
 - *Decided by the session:* bodies over 16 MiB are refused (parts are 8 MiB); a request from another site's page is refused; producers of items are waited for 8 seconds.
 - *Built from Bob's ruling:* how long a member stays signed in (`cagrsg`). The server ends a session 15 minutes after its last use on a shared computer and 12 hours after it on the member's own, whose cookie outlives a closed browser; the page locks an own one after 30 minutes away.
-- *Decided by the session:* no more than 256 KiB of a body is read before it is known who asks, and that is all a stranger may send, but for a file of 8 MiB with an act open to strangers; an address that sends over 60 requests a minute with no credential waits, 10 seconds at most, and is never refused (`src/strangers.ts`).
+- *Decided by the session:* no more than 256 KiB of a body is read before it is known who asks, and that is all a stranger may send, but for a file of 8 MiB with an act open to strangers; an address that sends the program's own addresses over 60 requests a minute with no credential waits, 10 seconds at most, and is never refused (`src/strangers.ts`). What is published is read without waiting, since a newsroom or a school may read from one address; so the public's reading itself is not slowed.
 
 ## What others must do
 

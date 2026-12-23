@@ -274,9 +274,9 @@ export type PlaneCode =
  *  page neither gives nor is told. A program sends its credential in `Authorization: Bearer`, which goes before a cookie. With
  *  neither, the caller is one with no credential.
  *
- *  **Asking too often.** An address that sends more than 60 requests a minute with no credential, or with one that is
- *  none, waits half a second longer for each further one, 10 seconds at most. None is refused for it, and a member at the
- *  same address waits for nobody. */
+ *  **Asking too often.** An address that sends the program's own addresses (`PATHS`) more than 60 requests a minute with
+ *  no credential, or with one that is none, waits half a second longer for each further one, 10 seconds at most. None is
+ *  refused for it, a member at the same address waits for nobody, and neither does whoever reads what is published. */
 // canon:cagrsg — Your team's page
 // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session

@@ -5,6 +5,8 @@ import { restoreUnready } from "@civicsmith/slice-restore";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { FILE_KINDS, type FileAskedOf, type Installed, PATHS } from "../../contract.ts";
 import { compose } from "../../src/compose.ts";
+import { answer } from "../../src/door.ts";
+import { Strangers } from "../../src/strangers.ts";
 import {
   CLAIM,
   HOME,
@@ -214,6 +216,52 @@ export const Cases = casesObject({
     await store.alarm();
     const signedOut = await post({ op: "sign_out", args: {} }, { cookie });
     assert.match(signedOut.headers.get("set-cookie") ?? "", /Max-Age=0/u);
+  },
+
+  "each request with no credential, or one that is none, is counted once at every address of the program's own": async (
+    state,
+    env,
+  ) => {
+    const instance = await compose(state.storage, settings(env), RELEASE);
+    let counted = 0;
+    class Noted extends Strangers {
+      readonly #repeats: boolean;
+      constructor(repeats: boolean) {
+        super({ now: () => 0 });
+        this.#repeats = repeats;
+      }
+      override isRepeating(): boolean {
+        return this.#repeats;
+      }
+      override counts(): number {
+        counted += 1;
+        return 0;
+      }
+    }
+    const file = `${PATHS.files}/safe_view?asked=${encodeURIComponent('{"document":"INFO-none","file":null}')}`;
+    const posted = (body: object) => ({
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "content-type": "application/json" },
+    });
+    const each: readonly (readonly [string, RequestInit])[] = [
+      [PATHS.ask, posted({ op: "own_facts", args: {} })],
+      [PATHS.items, posted({ limit: 5 })],
+      [PATHS.offered, { method: "POST" }],
+      [file, {}],
+      [PATHS.signInPage, {}],
+      ["/?as=data", {}],
+    ];
+    for (const repeats of [false, true])
+      for (const authorization of [null, "Bearer none-of-ours", `Bearer ${OPERATOR}`])
+        for (const [path, init] of each) {
+          counted = 0;
+          const request = new Request(`${HOME}${path}`, init);
+          if (authorization !== null) request.headers.set("authorization", authorization);
+          await answer({ ...instance, strangers: new Noted(repeats) }, RELEASE, request, () => {});
+          const isNone = path.startsWith("/api/") && authorization !== `Bearer ${OPERATOR}`;
+          assert.equal(counted, isNone ? 1 : 0, `${path} ${authorization} ${repeats}`);
+        }
   },
 
   "a program missing what it needs to start says so to every request, and changes nothing": async (state, env) => {

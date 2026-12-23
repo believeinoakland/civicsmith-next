@@ -1224,7 +1224,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     safety,
     contents,
     counted: attemptCounter(credentials.root),
-    strangers: new Strangers(),
+    strangers: new Strangers(clock),
     /** Called as each request and each firing begins. */
     begins: profiles.forget,
     /** Whether the copy is somebody's, so that its clock may run: it was claimed, or put back, and is not being put back

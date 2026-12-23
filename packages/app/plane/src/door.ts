@@ -214,10 +214,17 @@ const COUNTED: Readonly<Record<string, "credential" | "rate" | "handover">> = {
   hand_over_absent: "handover",
 };
 
-/** Counts a refusal at the door. A member's own session that ran out is no attempt, though who keeps sending one is
- *  slowed. */
-function count({ counted, strangers }: Instance, code: string, headers: Headers): void {
-  if (UNKNOWN_SESSION.has(code)) strangers.counts(headers.get(FROM.source) ?? "", Date.now());
+const passes = (milliseconds: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+/** Counts one more request with no credential, or with one that is none, and holds it back as long as its address is to
+ *  wait. */
+async function waits({ strangers }: Instance, headers: Headers): Promise<void> {
+  const wait = strangers.counts(headers.get(FROM.source) ?? "");
+  if (wait > 0) await passes(wait);
+}
+
+/** Counts a refusal at the door with the attempts to get in. A member's own session that ran out is none. */
+function count({ counted }: Instance, code: string, headers: Headers): void {
   const byBearer = UNKNOWN_SESSION.has(code) && !presented(headers).byCookie;
   const kind = byBearer ? "credential" : Object.hasOwn(COUNTED, code) ? COUNTED[code] : undefined;
   if (kind !== undefined) counted(kind, headers.get(FROM.country));
@@ -226,6 +233,18 @@ function count({ counted, strangers }: Instance, code: string, headers: Headers)
 /** What clears the session's cookie, where a refusal says that it stands for nothing any more. */
 const clearing = (code: string, headers: Headers): Readonly<Record<string, string>> =>
   UNKNOWN_SESSION.has(code) && presented(headers).byCookie ? CLEARED : {};
+
+/** Answers a refusal that is not this package's own, once it is counted, and where its credential is none has waited. */
+async function turnedAway(
+  instance: Instance,
+  said: { readonly ok: false; readonly code: string },
+  headers: Headers,
+): Promise<Response> {
+  count(instance, said.code, headers);
+  await instance.settlesAttempts();
+  if (UNKNOWN_SESSION.has(said.code)) await waits(instance, headers);
+  return told(said as Told, 200, clearing(said.code, headers));
+}
 
 // ---- what is asked ----
 
@@ -302,14 +321,18 @@ async function mostOf(
   return { ok: true, value: isOpen ? line + 1 + MOST_GIVEN : MOST_UNKNOWN };
 }
 
-/** Holds a request back for a moment where its address keeps asking with no credential, or one that is none. A member's
- *  own waits for nobody. */
-async function slowed({ ops, strangers }: Instance, { headers }: Request): Promise<void> {
-  const [{ credential }, address] = [presented(headers), headers.get(FROM.source) ?? ""];
-  if (credential !== undefined && !strangers.isRepeating(address, Date.now())) return;
-  if (credential !== undefined && (await admitCaller(ops, credential)).ok) return;
-  const wait = strangers.counts(address, Date.now());
-  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+/** Holds a request back for a moment, before anything of it is read, where its address keeps asking with no credential,
+ *  or one that is none, which is then refused here; and returns `null` where the request goes on. A member's own waits
+ *  for nobody, and is judged here only where its address keeps asking: elsewhere the refusal of one that is none counts
+ *  it. */
+async function slowed(instance: Instance, { headers }: Request): Promise<Response | null> {
+  const { credential } = presented(headers);
+  if (credential === undefined) await waits(instance, headers);
+  else if (instance.strangers.isRepeating(headers.get(FROM.source) ?? "")) {
+    const ctx = await admitCaller(instance.ops, credential);
+    if (!ctx.ok) return turnedAway(instance, ctx, headers);
+  }
+  return null;
 }
 
 /** Reads what is asked: JSON, or a line of it and a file's bytes. */
@@ -318,7 +341,6 @@ async function askedOf(instance: Instance, request: Request): Promise<Outcome<Lo
   if (request.method !== "POST") return malformed;
   const type = (request.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase();
   if (type !== "application/json" && type !== FRAMED) return malformed;
-  await slowed(instance, request);
   const read = await bodyOf(request, (begun) => mostOf(instance, request, begun, type === FRAMED));
   if (!read.ok) return read;
   const body = read.value;
@@ -332,11 +354,10 @@ async function askedOf(instance: Instance, request: Request): Promise<Outcome<Lo
 }
 
 /** Answers a request whose body was not taken: by this package's own code, or by the one its credential is refused with. */
-function unread(instance: Instance, { headers }: Request, code: string): Response {
-  if (code === "request_malformed" || code === "request_too_large") return refused(code);
-  count(instance, code, headers);
-  return told({ ok: false, code } as Told, 200, clearing(code, headers));
-}
+const unread = async (instance: Instance, { headers }: Request, code: string): Promise<Response> =>
+  code === "request_malformed" || code === "request_too_large"
+    ? refused(code)
+    : turnedAway(instance, { ok: false, code }, headers);
 
 // ---- the ops ----
 
@@ -363,11 +384,7 @@ async function ask(instance: Instance, request: Request, asked: Loose): Promise<
     browser: from("user-agent"),
     browserHints: Object.fromEntries(HINTS.flatMap((name) => (headers.has(name) ? [[name, headers.get(name)]] : []))),
   });
-  if (!said.ok) {
-    count(instance, said.code, headers);
-    await instance.settlesAttempts();
-    return told(said as Told, 200, clearing(said.code, headers));
-  }
+  if (!said.ok) return turnedAway(instance, said, headers);
   if (asked.dryRun === true) return told(said);
   if (asked.op === SIGN_OUT) return told(said, 200, CLEARED);
   if (asked.op !== SIGN_IN) return told(said);
@@ -390,8 +407,7 @@ async function admitted(
   answer: (ctx: CallContext) => Promise<Response>,
 ): Promise<Response> {
   const ctx = await admitCaller(instance.ops, presented(request.headers).credential);
-  if (!ctx.ok) count(instance, ctx.code, request.headers);
-  return ctx.ok ? answer(ctx.value) : told(ctx as Told, 200, clearing(ctx.code, request.headers));
+  return ctx.ok ? answer(ctx.value) : turnedAway(instance, ctx, request.headers);
 }
 
 async function items(instance: Instance, ctx: CallContext, { producer, after, limit }: Loose): Promise<Response> {
@@ -579,6 +595,9 @@ export async function answer(
   const { pathname } = url;
   const underway = restorationUnderway(instance.restoring);
   if (fromElsewhere(request)) return refused("origin_refused");
+  // What is published is anyone's to read, so only the program's own addresses are held back.
+  const turned = pathname.startsWith("/api/") ? await slowed(instance, request) : null;
+  if (turned !== null) return turned;
   if (pathname === PATHS.ask) {
     const asked = await askedOf(instance, request);
     if (underway && !(asked.ok && PUTTING_BACK.has(asked.value.op))) return refused("being_put_back");
