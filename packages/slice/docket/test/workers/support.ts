@@ -27,7 +27,7 @@ import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { type About, type Finding, type Paper, publish } from "./editions.ts";
 import { type Key, sign } from "./keys.ts";
-import { DAY } from "./time.ts";
+import { DAY, really } from "./time.ts";
 import { bytesOf, type CallerName, id, type Options, TIPS, value, world as wire } from "./world.ts";
 
 export * from "./time.ts";
@@ -43,12 +43,17 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const w = await wire(state, env, options);
   const { clock, ops, above, as } = w;
 
+  /** Lets the object commit what it has written. Each request is its own in production; run on without a timer between
+   *  them, a case is one storage operation, which the platform ends at 30 seconds on a slow machine. */
+  const turn = (): Promise<void> => really(0);
+
   /** Calls an op as another package would, by a caller: an authored op's answer is what it wrote. */
   async function ask<A, T extends JsonValue, K extends string, N extends Nature>(
     who: Who,
     op: Op<A, T, K, N>,
     args: A,
   ): Promise<{ readonly ok: true; readonly value: T } | Refusal> {
+    await turn();
     const ctx = typeof who === "string" ? await as(who) : who;
     const answer = (await call(above, ctx, op, args)) as Outcome<Answer<T, N>, string>;
     if (!answer.ok) return answer;
@@ -84,6 +89,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       const alarm = w.alarm();
       // What another package did arms nothing here, so one firing asks every consumer afresh.
       if (i > 0 && (alarm === null || alarm > clock.now())) return;
+      await turn();
       const report = await fire(w.scheduler);
       assert.deepEqual(report.threw, [], "a consumer threw");
     }
@@ -95,6 +101,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       const alarm = w.alarm();
       if (alarm === null || alarm > until) break;
       if (alarm > clock.now()) clock.advance(alarm - clock.now());
+      await turn();
       const report = await fire(w.scheduler);
       assert.deepEqual(report.threw, [], "a consumer threw");
     }
