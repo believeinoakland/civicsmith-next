@@ -4,7 +4,7 @@ import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import { deleteBundle, registerProjectReader } from "@civicsmith/kernel-record";
 import { append, askHold, declareTable, type Row, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { expungeDocument, homesOf, PROVENANCE_PACKAGE, registerBytes } from "../../contract.ts";
+import { expungeDocument, homesOf, PROVENANCE_PACKAGE, receiptsOf, registerBytes } from "../../contract.ts";
 import {
   ANNS,
   actor,
@@ -14,6 +14,7 @@ import {
   contexts,
   createDocument,
   digest,
+  earlyFromBrowser,
   homed,
   inTx,
   refusedWith,
@@ -129,4 +130,16 @@ export const Cases = casesObject({
       [early.inner.bundle, early.letter.bundle, memo.document].sort(),
     );
   },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "a receipt from a member's browser, recorded before either was asked, says whether its address was protected, and no more":
+    async (s) => {
+      const w = await world(s);
+      for (const [n, scheme] of ["http", "https"].entries()) {
+        const bytes = digest(scheme);
+        const { source } = earlyFromBrowser(w, 1000 + n, bytes, `${scheme}://old.example.gov/agenda`);
+        const read = receiptsOf(w.provenance, w.ctx.ann, bytes).at(-1);
+        assert.deepEqual(read?.source, { ...source, unprotected: scheme === "http", copy: null });
+      }
+    },
 });

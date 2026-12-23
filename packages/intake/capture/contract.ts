@@ -35,6 +35,7 @@ import type {
   HandOverMeans,
   Header,
   MandateReader,
+  MemberGone,
   NextStep,
   OrderCode,
   OwnHost,
@@ -86,6 +87,7 @@ import type {
   AssistantCapture,
   CapturerAsSource,
   ContainerTooDeep,
+  CopyStated,
   CorroboratingEdge,
   DirectingAct,
   EvidenceClass,
@@ -103,6 +105,7 @@ import type {
   RestrictionMalformed,
   RestrictionNotProject,
   RestrictionUnseen,
+  RestingReader as RestsOnDocuments,
   RetirementCited,
   UseReader,
   UseReaderRegistered,
@@ -1118,7 +1121,12 @@ export type Arrival =
       readonly where: { readonly address: string } | { readonly custody: string } | null;
     }
   /** They fetched it in their own browser, under the ticket `intake/fetch` gave them, which is spent as the upload
-   *  begins. */
+   *  begins. `copy` is what the browser stated of the copy: whether it is the file as it was sent or a page as it was
+   *  shown, when that device says it was taken, and what was left out; `null`, as where it is not given, for nothing
+   *  stated. It is kept as stated, on the arrival's receipt (`OwnBrowser` of `kernel/provenance`), where the address
+   *  being one over http is said too: the letter is then C at most, whatever the member puts on it, and
+   *  `GradeNote.unprotected` says why. */
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
   // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
   | {
@@ -1126,6 +1134,7 @@ export type Arrival =
       readonly ticket: string;
       readonly means: HandOverMeans;
       readonly signedInAs: "member" | "team" | null;
+      readonly copy?: CopyStated | null;
     }
   /** They made it or obtained it in person: when, with what device or in what setting, who has held it, and their
    *  attestation. */
@@ -1182,7 +1191,7 @@ export type PublicNotLimited = "public_not_limited";
 export type LimitRefused =
   PublicNotLimited | RestrictionMalformed | RestrictionUnseen | RestrictionNotProject | ProjectsUnreadable;
 /** An observation is stated that cannot be what happened, as `kernel/provenance` judges it, or an instant that is
- *  later than now or no instant. */
+ *  later than now or no instant. When a copy was taken, by its device's clock, may be later than now. */
 export type ArrivalMalformed = ObservationMalformed;
 
 /** Takes what a member states of a file, and begins its upload, answering it. Nothing is said of whether the bytes
@@ -1361,10 +1370,14 @@ export const admitPulled: (
   | HeldOpenly
 > = admitPulledImpl;
 
-/** Takes the handle, the context of a member's call, what provenance is to record of another team's edition, a file
- *  of it as its bytes arrive, its name, its media type and the capture letter the edition states for it (`null` for
- *  none), and files it as analysis, whatever it says of itself; or refuses, the detail saying how many bytes had come
- *  when a file over its limit was stopped. For the package that imports a published case. */
+/** Takes the handle, the context of a member's call or of the scheduler's, what provenance is to record of another
+ *  team's edition, a file of it as its bytes arrive, its name, its media type, the capture letter the edition states for
+ *  it (`null` for none) and, in the scheduler's call alone, the member whose bringing in it finishes; and files it as
+ *  analysis, whatever it says of itself, as brought in by that member; or refuses, the detail saying how many bytes had
+ *  come when a file over its limit was stopped. In the scheduler's call the member is to be active still
+ *  (`member_gone`), and that they held contribute as they asked is the calling package's to have seen. Naming none
+ *  there, or another than the caller in a member's own call, is a defect and throws. For the package that imports a
+ *  published case. */
 // canon:rwrmga — Every submission carries its classification and its criticality
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
 export const admitImported: (
@@ -1375,10 +1388,11 @@ export const admitImported: (
   name: string | null,
   mediaType: string | null,
   letter: CaptureLetter | null,
+  member?: Actor,
 ) => Promise<
   Outcome<
     Captured | AlreadyHeld,
-    NotASession | CapabilityMissing | AssistantCapture | ArrivalMalformed | OverLimit | FilesUnavailable,
+    NotASession | CapabilityMissing | MemberGone | AssistantCapture | ArrivalMalformed | OverLimit | FilesUnavailable,
     { readonly bytes?: number }
   >
 > = admitImportedImpl;
@@ -1552,16 +1566,15 @@ export const limitToProjects: Op<
   "authored"
 > = limitToProjectsImpl;
 
-/** Takes documents and the projects they are to be limited to, and answers the ids of what of one package's own rests on
- *  any of them and is seen by somebody who sees none of those projects: a norm whose text one of them states, a published
- *  case that carries one; or `null` when that can't be told. An edge of the record needs no saying here. It is asked in
- *  the transaction that limits them, and awaits nothing; a throw reads as `null`. It judges no sight: capture names to
- *  the member only what they see. */
+/** Takes documents, the projects they are to be limited to and every project there is, and answers the ids of what of one
+ *  package's own rests on any of them and is seen by somebody who sees none of those projects: a norm whose text one of
+ *  them states, a published case that carries one; and, where the package keeps facts drawn from documents, of what cites
+ *  a fact that goes with one (`kernel/record`'s `restingOutside`, for which every project is given); or `null` when that
+ *  can't be told. An edge of the record to the document itself needs no saying here. It is asked in the transaction that
+ *  limits them, before they are limited, and awaits nothing; a throw reads as `null`. It judges no sight: capture names
+ *  to the member only what they see. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export type RestingReader = (
-  documents: readonly Id<string>[],
-  within: readonly Id<string>[],
-) => readonly Id<string>[] | null;
+export type RestingReader = RestsOnDocuments;
 /** The package's reader of what rests on a document is already registered. */
 export type RestingReaderRegistered = "resting_reader_registered";
 /** The package is not one of `CaptureStart.resting`. */

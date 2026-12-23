@@ -19,3 +19,4 @@ workersSuite(new URL("./workers/sight.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/citing.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/search.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/purge.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/resting.cases.ts", import.meta.url));

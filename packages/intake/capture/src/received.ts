@@ -1,10 +1,10 @@
 // What reaches the record by another package's hand: a file that waits in the inbox and is pulled from it, a file of a
 // case another team published, and a source cited that cannot be captured.
-import { armAttestations, readPublicAddress } from "@civicsmith/intake-fetch";
+import { armAttestations, type MemberGone, readPublicAddress } from "@civicsmith/intake-fetch";
 import { type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { ImportedEdition } from "@civicsmith/kernel-provenance";
-import { joinTransaction, putFile, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, joinTransaction, putFile, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AlreadyHeld,
   Captured,
@@ -165,11 +165,13 @@ export async function admitImported(
   name: string | null,
   mediaType: string | null,
   letter: "A" | "B" | "C" | null,
+  named?: Actor,
 ): Promise<
   Outcome<
     Captured | AlreadyHeld,
     | "not_a_session"
     | "capability_missing"
+    | MemberGone
     | "assistant_capture"
     | "observation_malformed"
     | OverLimit
@@ -179,8 +181,15 @@ export async function admitImported(
 > {
   const state = CaptureState.of(capturing);
   if (ctx.class === "assistant") return refuse("assistant_capture");
-  if (!ownSession(state, ctx)) return refuse("not_a_session");
-  if (!state.given.contribute(ctx)) return refuse("capability_missing");
+  const member = named ?? ctx.caller;
+  if (ctx.class === "scheduler") {
+    if (named === undefined) throw new TypeError("capture: a file filed in the scheduler's call names its member");
+    if (state.given.activeMember(named) !== true) return refuse("member_gone");
+  } else {
+    if (member !== ctx.caller) throw new TypeError("capture: a member files another team's file in their own name");
+    if (!ownSession(state, ctx)) return refuse("not_a_session");
+    if (!state.given.contribute(ctx)) return refuse("capability_missing");
+  }
   let came = 0;
   const pieces = piecesOf(file);
   const holder = `import:${state.drawn()}`;
@@ -210,18 +219,18 @@ export async function admitImported(
     route: "imported",
     came: "imported",
     parent: null,
-    signedIn: observed.fetch.signedInAs !== null,
+    signedIn: observed.fetch === null ? null : observed.fetch.signedInAs !== null,
     place: null,
     unprotected: false,
-    member: ctx.caller,
+    member,
     evidence: "document",
     letter: { letter: letter === "A" || letter === "B" ? "B" : "C", by: null, rests: "imported" },
     weighing: { classification: "analysis", criticality: "supporting", by: null },
     purpose: { question: null, project: null },
-    asker: ctx.caller,
+    asker: member,
     limitedTo: null,
     archiveSave: "declined",
-    fetched: true,
+    fetched: observed.fetch !== null,
     transport: null,
     validators: null,
     rendered: null,

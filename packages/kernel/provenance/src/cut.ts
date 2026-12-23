@@ -12,9 +12,18 @@ import {
   sql,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import type { ContentAuthority, CutUnauthored, FetchSeen, Hop, Provenance, ReceiptCut } from "../contract.ts";
+import type {
+  ContentAuthority,
+  CutUnauthored,
+  FetchSeen,
+  Hop,
+  OwnBrowser,
+  Provenance,
+  ReceiptCut,
+  ReceivedSource,
+} from "../contract.ts";
 import { isCutBack } from "./address.ts";
-import { hostOf } from "./chain.ts";
+import { hostOf, isUnprotected } from "./chain.ts";
 import { Kernel, must, runIn } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { text } from "./rows.ts";
@@ -50,6 +59,16 @@ function cutFrom(own: Transaction, arrival: Row): readonly Row[] {
   );
 }
 
+/** The source a row keeps once the address its chain came at is cut back. A browser's written before `unprotected` was
+ *  asked is read by that address, which the shorter one may give over another scheme, so the row states it from now on. */
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+function sourceStated(row: Row, address: string): string | null {
+  if (row.source === null) return null;
+  const source = JSON.parse(text(row, "source")) as Pick<ReceivedSource, "source"> &
+    Partial<Pick<OwnBrowser, "unprotected">>;
+  return json(source.source === "own_browser" ? { unprotected: isUnprotected(address), ...source } : source);
+}
+
 /** The row with the shorter address in place of the one its chain came at, and of the one it was fetched from. Its own
  *  column names none any more, so that it is read at no address, unless what it came at was no longer than that. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
@@ -76,6 +95,7 @@ function shortened(row: Row, address: string, kept: string): Row {
   const authority = JSON.parse(text(row, "authority")) as ContentAuthority;
   return {
     ...held,
+    source: sourceStated(row, address),
     hops: json(hops),
     fetch: fetch === null ? null : json({ ...fetch, retrievedFrom: kept }),
     authority: json(

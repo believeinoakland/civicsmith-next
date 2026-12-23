@@ -13,6 +13,7 @@ for (const cases of [
   "plans",
   "marks",
   "proposing",
+  "expunging",
   "telling",
   "interests",
   "reading-others",

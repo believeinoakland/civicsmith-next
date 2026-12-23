@@ -12,7 +12,7 @@ import {
   startSha256,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { Observation } from "@civicsmith/kernel-provenance";
+import { isCopyStated, type Observation } from "@civicsmith/kernel-provenance";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AlreadyHeld,
@@ -114,6 +114,8 @@ export function beginUpload(state: CaptureState, ctx: CallContext, stated: FileS
     const { where } = arrival;
     if (where !== null && "address" in where && !isStatedAddress(where.address)) return refuse("observation_malformed");
   }
+  if (arrival.came === "own_browser" && arrival.copy != null && !isCopyStated(arrival.copy))
+    return refuse("observation_malformed");
   if (!seesPurpose(state, ctx, stated.purpose)) return refuse("purpose_unknown");
   if (stated.bytes > LARGEST) return refuse("over_limit_archive");
   const posted = arrival.came === "own_browser" || (arrival.came === "given" && isPosted(arrival.where));
@@ -126,7 +128,15 @@ export function beginUpload(state: CaptureState, ctx: CallContext, stated: FileS
   const begun = state.commit(ctx.caller, (tx): Outcome<true, "hand_over_absent"> => {
     let handed: HandOver | null = null;
     if (arrival.came === "own_browser") {
-      const taken = takeHandOver(state.given.fetching, tx, ctx, arrival.ticket, arrival.means, arrival.signedInAs);
+      const taken = takeHandOver(
+        state.given.fetching,
+        tx,
+        ctx,
+        arrival.ticket,
+        arrival.means,
+        arrival.signedInAs,
+        arrival.copy,
+      );
       if (!taken.ok) return taken;
       handed = taken.value;
     }
@@ -311,10 +321,15 @@ function filingOf(ctx: CallContext, { stated, handOver, file }: WholeUpload, tak
   // canon:w3w457 — What a member's own browser brings in never earns the grade of the system's own capture
   const letter = { letter: stated.letter, by: ctx.caller, rests: "member" } as const;
   if (arrival.came === "own_browser") {
-    const { address, began, means, signedInAs } = handOver as HandOver;
+    const { address, began, means, signedInAs, ...told } = handOver as HandOver;
+    // An upload begun before these two were kept states neither.
+    const { unprotected = /^http:/i.test(address), copy = null } = told as Partial<HandOver>;
     return {
       ...common,
-      letter,
+      // Anyone on the way could have changed it unseen, so it counts for no more than an archive's copy.
+      // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+      letter: unprotected ? { ...letter, letter: "C" } : letter,
+      unprotected,
       address,
       served: { by: "stated", at: null },
       route: "own_browser",
@@ -323,7 +338,7 @@ function filingOf(ctx: CallContext, { stated, handOver, file }: WholeUpload, tak
       observed: () => ({
         route: "own_browser",
         locator: { locator: "address", address },
-        source: { source: "own_browser", began, means, signedInAs },
+        source: { source: "own_browser", began, means, signedInAs, unprotected, copy },
       }),
     };
   }

@@ -144,11 +144,11 @@ export const Cases = casesObject({
       [bos],
     );
     const resting = followsResting(w.following);
-    assert.deepEqual(resting([id(document) as never], [TIPS]), [watch?.watch]);
+    assert.deepEqual(resting([id(document) as never], [TIPS], []), [watch?.watch]);
     const [met] = (await w.done("ann", followLooks, { followed: team, reading: null, ...paged })).items;
     const met_ = met?.document ?? assert.fail("nothing was met");
-    assert.deepEqual(resting([met_], [TIPS]), [team]);
-    assert.deepEqual(resting([met_], [DUES]), [team, own]);
+    assert.deepEqual(resting([met_], [TIPS], []), [team]);
+    assert.deepEqual(resting([met_], [DUES], []), [team, own]);
   },
 
   // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows

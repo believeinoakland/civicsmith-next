@@ -1,7 +1,7 @@
 // A file a member brings, or pulls from the inbox: its parts, its filing, what it is limited to, and every refusal.
 import assert from "node:assert/strict";
 import { beginOwnBrowserFetch, OWN_BROWSER_COSTS } from "@civicsmith/intake-fetch";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { hasFile } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -25,6 +25,7 @@ import {
   waitingFiles,
 } from "../../contract.ts";
 import {
+  actor,
   bytesOf,
   type CallerName,
   DAY,
@@ -37,6 +38,7 @@ import {
   NOTHING,
   PAGE,
   refusedWith,
+  rowsOf,
   stated,
   TIPS,
   value,
@@ -143,6 +145,63 @@ export const Cases = casesObject({
     assert.deepEqual(
       items.map(({ route, confirmed }) => [route, confirmed]),
       [["publisher", "same_bytes"]],
+    );
+  },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  // canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
+  "a page a browser tool copied over http is C at most, and says so with what the tool stated of its copy": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const old = PAGE.replace("https:", "http:");
+    const begin = async (address: string) =>
+      (await w.done("ann", beginOwnBrowserFetch, { address: address as never, costsShown: [...OWN_BROWSER_COSTS] }))
+        .ticket;
+    const copy = {
+      copy: "as_shown",
+      takenAt: "2031-01-01T00:00:00Z" as Instant,
+      left: [{ what: "scripts", count: 4 }],
+    } as const;
+    const arrival = { came: "own_browser", means: "browser_tool", signedInAs: null } as const;
+    const ticket = await begin(old);
+    const document = await documentOf(w.bring("ann", LETTER, { arrival: { ...arrival, ticket, copy }, letter: "B" }));
+    const { grade } = await w.heldBy("bo", document);
+    assert.deepEqual([grade.letter, grade.unprotected, grade.rests], ["C", true, "member"]);
+    const [receipt] = await w.receipts("bo", sha256(LETTER));
+    assert.ok(receipt?.source?.source === "own_browser");
+    assert.deepEqual([receipt.source.unprotected, receipt.source.copy], [true, copy]);
+    // The same page over https, with nothing stated of the copy, is an arrival of its own, at the letter put on it.
+    const again = value(
+      await w.bring("ann", LETTER, { arrival: { ...arrival, ticket: await begin(PAGE) }, letter: "B" }),
+    );
+    assert.equal(again.outcome, "already_held");
+    assert.deepEqual([again.grade.letter, again.grade.unprotected], ["B", false]);
+    const [, second] = await w.receipts("bo", sha256(LETTER));
+    assert.ok(second?.source?.source === "own_browser");
+    assert.deepEqual([second.source.unprotected, second.source.copy], [false, null]);
+    for (const wrong of [
+      { ...copy, copy: "as_sent" },
+      { ...copy, copy: "as_printed" },
+      { ...copy, takenAt: "today" },
+      { ...copy, left: [{ what: "adverts", count: 1 }] },
+    ])
+      refusedWith(
+        await w.ask(
+          "ann",
+          beginUpload,
+          stated(bytesOf("x"), { arrival: { ...arrival, ticket, copy: wrong as never } }),
+        ),
+        "observation_malformed",
+      );
+    assert.equal(
+      await w.atDoor(
+        "ann",
+        "begin_upload",
+        stated(bytesOf("x"), { arrival: { ...arrival, ticket, copy: 7 as never } }),
+      ),
+      "arguments_malformed",
     );
   },
 
@@ -323,6 +382,7 @@ export const Cases = casesObject({
       locator: { locator: "address", address },
       fetch: { retrievedFrom: address, onBehalfOf: "ann", directedBy: { directed: "none" }, signedInAs: null },
       publisher: "the other team",
+      publisherShown: true,
       edition: sha256("edition"),
     } as unknown as Parameters<typeof admitImported>[2];
     const admit = async (who: CallerName, letter: "A" | "C" | null, body: string) =>
@@ -333,10 +393,65 @@ export const Cases = casesObject({
     assert.deepEqual(held.weighing, { classification: "analysis", criticality: "supporting", by: null });
     assert.equal(value(await admit("ann", null, "two")).grade.letter, "C");
     refusedWith(await admit("run", null, "x"), "assistant_capture");
-    refusedWith(await admit("scheduler", null, "x"), "not_a_session");
+    refusedWith(await admit("operator", null, "x"), "not_a_session");
     w.here.idle.add("ann");
     refusedWith(await admit("ann", null, "x"), "capability_missing");
   },
+
+  // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a file of a published case is filed after its member has gone, as brought in by them, and not once they left the team":
+    async (state, env) => {
+      const w = await world(state, env);
+      const given = {
+        route: "imported",
+        locator: { locator: "address", address: "https://other.example.org/" },
+        fetch: null,
+        publisher: "the other team",
+        publisherShown: false,
+        edition: sha256("edition"),
+      } as const;
+      const address = "https://other.example.org/case/1/minutes.txt" as const;
+      const directedBy = { directed: "act", kind: "import", act: "BRING-1" as Id<string> } as const;
+      const fetched = {
+        ...given,
+        fetch: { retrievedFrom: address, onBehalfOf: actor("ann"), directedBy, signedInAs: null },
+      } as const;
+      const scheduler = await w.as("scheduler");
+      const admit = (observed: Parameters<typeof admitImported>[2], body: string, member?: string) =>
+        admitImported(
+          w.capturing,
+          scheduler,
+          observed,
+          arriving(body),
+          "minutes.txt",
+          null,
+          "B",
+          ...(member === undefined ? [] : [actor(member)]),
+        );
+      for (const [observed, body, isFetched] of [
+        [given, "their minutes", false],
+        [fetched, "their agenda", true],
+      ] as const) {
+        const { document, capture } = value(await admit(observed, body, "ann"));
+        const held = await w.heldBy("bo", document);
+        assert.deepEqual([held.grade.letter, held.grade.rests], ["B", "imported"]);
+        const [arrived] = arrivalsOf(w.capturing, document);
+        assert.deepEqual(
+          [arrived?.came, arrived?.by, arrived?.signedIn],
+          ["imported", "ann", isFetched ? false : null],
+        );
+        const [receipt] = await w.receipts("bo", capture);
+        assert.deepEqual([receipt?.fetched, receipt?.class], [isFetched, "scheduler"]);
+      }
+      await assert.rejects(admit(given, "no one's"), TypeError);
+      const asBo = admitImported(w.capturing, await w.as("ann"), given, arriving("x"), null, null, null, actor("bo"));
+      await assert.rejects(asBo, TypeError);
+      w.here.gone.add("ann");
+      refusedWith(await admit(given, "too late", "ann"), "member_gone");
+      await w.fire();
+      assert.deepEqual(rowsOf(w, "named_file"), []);
+    },
 
   // canon:xvfx4f — Grade C is a capture through a web archive, or a citation with no archived bytes
   "a source that cannot be captured is held as a citation at C, with no bytes": async (state, env) => {

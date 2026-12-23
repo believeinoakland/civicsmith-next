@@ -43,7 +43,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { RecordHold } from "@civicsmith/kernel-record";
+import type { LimitAsked, RecordHold, RestingReader, StandsOutside } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -150,6 +150,7 @@ import { registerTimeItems as registerTimeItemsImpl, TIME_ITEMS as TIME_ITEMSImp
 import { LATE_STAGE as LATE_STAGEImpl } from "./src/lateness.ts";
 import { timeRebuild as timeRebuildImpl } from "./src/put-back.ts";
 import { TIME_READINGS as TIME_READINGSImpl } from "./src/readings.ts";
+import { eventsOutside as eventsOutsideImpl, eventsResting as eventsRestingImpl } from "./src/resting.ts";
 import { startTime as startTimeImpl } from "./src/start.ts";
 
 // ---- binding ----
@@ -1154,6 +1155,23 @@ export const eventIdsConcerning: (
   entity: unknown,
   kind: EventKind,
 ) => Outcome<readonly EventId[], EntityUnknown | VocabularyUnknown> = eventIdsConcerningImpl;
+
+/** Takes the handle, and returns the reader by which is told what here rests on documents that are about to be limited to
+ *  some projects, by no edge of the record: each event that such a document states anything of, where another
+ *  attestation keeps it seen outside those projects; each event or relation resting on something else that names an
+ *  event seen by those documents alone; what a member placed in a stage, gave for skipping one or stated a definition
+ *  by; and what cites, outside those projects, an event or a participant that goes with the documents. What a machine
+ *  only proposed rests on nothing. The composition root gives it to `intake/capture`'s `registerRestingReader`, and names
+ *  this package among `CaptureStart.resting`. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const eventsResting: (time: Time) => RestingReader = eventsRestingImpl;
+
+/** Takes the handle and what is asked, and returns how an event stands, by any id it answers to, with whoever sees none
+ *  of the projects named once the documents are limited to them; one not held stands `apart`. For the packages above,
+ *  whose own facts name events. Internal: it applies no sight. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const eventsOutside: (time: Time, asked: LimitAsked) => (event: Id<string>) => StandsOutside = eventsOutsideImpl;
 
 /** Takes the handle, and answers the names `kernel/dimension` gave time's kinds: one per role of taking part
  *  (`event_<role>`), `event_concerns`, one per event relation (`event_<kind>`), and `placed_in_stage`, each with a hub

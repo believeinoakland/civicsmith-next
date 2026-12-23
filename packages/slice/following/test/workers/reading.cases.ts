@@ -135,7 +135,7 @@ export const Cases = casesObject({
     },
 
   // canon:v4vvtc — What is followed, and how each is read
-  // canon:4xs9y5 — Every ceiling is one the platform or the tools set, or one a person chose
+  // canon:pwc60v — A Worker has a 128 MB memory ceiling
   "a dataset past every bound of memory is compared row by row, and one that is no table by its lines": async (
     state,
     env,

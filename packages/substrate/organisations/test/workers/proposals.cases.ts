@@ -101,6 +101,39 @@ export const Cases = casesObject({
     refusedWith(await accept(misfit), "vocabulary_unknown", "accepting refuses as recordLine does");
   },
 
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+  "a proposal with a person's phone or street in it is refused as the member's own act would be, and stays open":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const line = {
+        kind: "holds",
+        from: await entity(w, "person", "Pat Lee"),
+        to: await entity(w, "office", "Town Clerk"),
+        capacity: "elected",
+        passage: onPage(doc),
+      };
+      const person = (label: string) => ({ person: { label, passage: onPage(doc) } });
+      for (const [proposal, code] of [
+        [person("Jo Park, 12 Quay Street"), "street_address_in_text"],
+        [person("Jo Park 510-555-0100"), "phone_in_text"],
+        [{ line: { ...line, role: null } }, null],
+      ] as const) {
+        const sent = await act(w, proposeToOrganisations, { request: null, proposal }, w.ctx.assistant);
+        const { proposal: id } = value(sent);
+        const accept = (taken: object) => act(w, acceptOrganisationsProposal, { proposal: id, taken } as never);
+        const answer = await accept({ uptake: "as_proposed" });
+        if (code === null) assert.ok(answer.ok);
+        else {
+          refusedWith(answer, code);
+          assert.match(
+            String(value(await accept({ uptake: "edited", content: person("Jo Park") })).written.made),
+            /^ENT-/,
+          );
+        }
+      }
+    },
+
   // canon:3c03sk — Proposal
   "proposals of one request, or of none, are each held under their own id, and taking one up leaves the others": async (
     s,

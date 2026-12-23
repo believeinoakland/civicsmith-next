@@ -306,11 +306,12 @@ function restingAbove(
   documents: readonly Id<string>[],
   within: readonly Id<string>[],
 ): readonly Id<string>[] | null {
+  const projects = state.given.everyProject();
   const found: Id<string>[] = [];
   for (const owner of state.given.resting) {
     let answer: readonly Id<string>[] | null = null;
     try {
-      answer = state.resting.get(owner)?.(documents, within) ?? null;
+      answer = state.resting.get(owner)?.(documents, within, projects) ?? null;
     } catch {
       // A reader that throws cannot tell, and its error goes no further.
     }

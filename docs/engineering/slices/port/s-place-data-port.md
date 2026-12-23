@@ -90,3 +90,21 @@ The other cities; four vote words and the county court's register; `slice/follow
 **Blocked:** `oaklandlibrary.org`, whose hours might show 24 December 2027, is outside this session's network.
 
 **Questions:** none for Bob.
+
+## Landing
+
+Merged with `main` at pull request 303, 23 December 2026. The one conflict was in `OWED.md`, and keeps what each side said. The whole tree type-checks. No package was changed by both sides, so no test was run again: `ci` runs them.
+
+**The data.** One city, Oakland: 101,237 addresses, 129 names of neighborhoods and 7 council districts, in one file of 151 KB, `src/places/oakland.ts`. It holds each address's two areas and no point. It is part of the program, apart from the profile, so a view doesn't copy it, and it is opened at the first address asked. `scripts/place-table.mjs` writes it again from the sources; nothing does so by itself.
+
+**The cities left,** all 13 others of Alameda County: Alameda, Albany, Berkeley, Dublin, Emeryville, Fremont, Hayward, Livermore, Newark, Piedmont, Pleasanton, San Leandro and Union City. An address in them is told its town and no area.
+
+**Not made here, and so still listed in `OWED.md`.** `slice/following` reading `member_types` and `register_words`: which event each kind of entry becomes is for that package to say, with its own tests. `found/civil-time` giving a closure list's citation: it changes what every count's trace holds.
+
+**Contract notices.** None stood on `found/jurisdictions`, `found/readers-civic` or `found/civil-time`, so none was closed.
+
+**Questions for Bob:** none was raised. That requests were sent to Legistar under a browser's name ("Blocked", V12) is a fact for the coordinator to tell him, not a question.
+
+## Text for harvest map §6
+
+> **Where Oakland's neighborhoods and council districts are, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; carries out item 400 for Oakland; `../../engineering/slices/port/s-place-data-port.md`, which holds every other point with its tradeoff). (a) *A city's addresses are kept apart from its profile, each with its areas already told, and no point.* *Tradeoff:* another map means writing the table again. (b) *Water meters of 2013 stand for address points,* the only open list found. *Tradeoff:* an address built since is undetermined. (c) *A house within 8 m of a neighborhood's line, or 4 m of a district's, is undetermined* (`3gq50j`), as is one whose meter stands apart from its street's next numbers in another area. *Tradeoff:* some 3 in 100 lose their neighborhood. (d) *An area told says whose map it is,* since Oakland has no official map of neighborhoods. (e) *Districts are the redistricting commission's of 2022,* placed from its drawing: 99.2 in 100 agree with the City's own service requests. (f) *Read by the session:* the City doesn't close on the Friday before a holiday on a Saturday, by its guide for staff and the council's calendars, though its street sweeping page lists those days. *Tradeoff:* nothing read speaks of 24 December 2027 itself. (g) *A postal code that no address of the table has is not Oakland's.* The county's 13 other cities have no data yet.

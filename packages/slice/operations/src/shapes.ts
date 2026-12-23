@@ -1,6 +1,7 @@
 // Values as they enter from outside: each reader checks types alone and answers the value with its own fields. What a
 // request or a sweep says is judged field by field in `fields.ts`. Pure.
-import type { FrequencyReason, StandingProposal, StandingWork } from "../contract.ts";
+import type { ExpungeGround } from "@civicsmith/kernel-store";
+import type { FrequencyReason, StandingProposal, StandingWordsItem, StandingWork } from "../contract.ts";
 import { ARCHIVE_SAVES, isObject, PAGES_AS } from "./fields.ts";
 
 type Loose = { readonly [key: string]: unknown };
@@ -56,4 +57,37 @@ export function standingProposal(value: unknown): StandingProposal | null {
     default:
       return null;
   }
+}
+
+/** What an expunging names: an object of one of the four forms, with its own fields alone. */
+export function standingWords(value: unknown): StandingWordsItem | null {
+  if (!isObject(value)) return null;
+  const { instead } = value;
+  const isInstead =
+    instead === null ||
+    (isObject(instead) &&
+      keysAre(instead, ["title", "description"]) &&
+      isText(instead.title) &&
+      isTextOrNull(instead.description));
+  const isOne =
+    (keysAre(value, ["act", "instead"]) && isText(value.act) && isInstead) ||
+    (keysAre(value, ["pausedAt"]) && isText(value.pausedAt)) ||
+    (keysAre(value, ["proposal"]) && isText(value.proposal)) ||
+    (keysAre(value, ["declined", "project"]) && isText(value.declined) && isText(value.project));
+  return isOne ? (value as StandingWordsItem) : null;
+}
+
+/** A ground of one of the four forms, each with its own fields alone; whether an order or a demand is named in them is
+ *  judged by the act. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export function expungeGround(value: unknown): ExpungeGround | null {
+  if (!isObject(value)) return null;
+  const isOne =
+    (keysAre(value, ["ground"]) && isOneOf(value.ground, ["unlawful_to_hold", "confidential"])) ||
+    (keysAre(value, ["ground", "order"]) && value.ground === "court_order" && isText(value.order)) ||
+    (keysAre(value, ["ground", "demandKind", "demand"]) &&
+      value.ground === "lawful_demand" &&
+      isText(value.demandKind) &&
+      isText(value.demand));
+  return isOne ? (value as ExpungeGround) : null;
 }

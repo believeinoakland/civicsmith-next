@@ -21,6 +21,7 @@ import type { Accepted, Branded, Id, Instant, Outcome, Refused, Sha256Hex } from
 import type { CallContext, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type {
   CaptureUnseen,
+  CopyStated,
   DirectedByNone,
   DirectingAct,
   DirectingActKind,
@@ -66,6 +67,7 @@ import {
   forgetSavedPassword as forgetSavedPasswordImpl,
   giveUpTeamAccount as giveUpTeamAccountImpl,
   hostPaces as hostPacesImpl,
+  judgeOwnBrowserAddress as judgeOwnBrowserAddressImpl,
   mendSourceSignIns as mendSourceSignInsImpl,
   requestArchiveSave as requestArchiveSaveImpl,
   requestTimestamp as requestTimestampImpl,
@@ -309,7 +311,9 @@ export const readDriveAddress: (address: PublicAddress) => DriveAddress | null =
 
 /** What an act that directs fetches authorizes, as the package that keeps it answers now: the member it is done for;
  *  whether it names that address, asked of the address itself and again of each address a redirect leads to; whether it
- *  only finishes what a member asked for in their own session, which a pause of unattended fetching does not stop; and
+ *  only finishes what a member asked for in their own session, which a pause of unattended fetching does not stop (so
+ *  it is `true` of another team's case being brought in, and `false` of a watch on its docket, both of the kind
+ *  `import`); and
  *  whether that member directed the run to use their sign-in at that place. An address an assistant's run asks for is
  *  covered only where the run's owner found it word for word in what the system fetched during the run, or in a document
  *  of the record that the run read and that is not confidential.
@@ -410,7 +414,7 @@ export type Order = {
 
 /** The call may direct no such fetch: a stranger's or the operator's; an assistant's, save under the act that is its
  *  own run; the scheduler's with no act; one made for a member who is away; or a fetch signed in that is the
- *  scheduler's, is under a sweep or something followed, is a member's under a run, is under another member's request,
+ *  scheduler's, is under a sweep, something followed or an import, is a member's under a run, is under another member's request,
  *  or is opened by what is the other class's to open it by. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 export type FetchNotCallers = "fetch_not_callers";
@@ -1463,8 +1467,25 @@ export type HandOverTicket = Branded<string, "HandOverTicket">;
 /** The member was not shown every cost. */
 export type CostsUnshown = "costs_unshown";
 
+/** An address as a member's own browser would be sent to it, and whether it is one over http, so that anyone between the
+ *  source and the member could change what comes unseen. No scheme is tried here but the one given, since only the
+ *  member's browser asks. */
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+export type OwnBrowserAddress = { readonly address: PublicAddress; readonly unprotected: boolean };
+
+/** Takes an address, and answers it as `beginOwnBrowserFetch` would take it now, or refuses it with the code that would
+ *  meet; it begins nothing, writes nothing and asks the source nothing. It is for the page that receives a copy from a
+ *  tool in the member's browser, before it takes any of it. Admitted to every member's session. */
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+export const judgeOwnBrowserAddress: Op<
+  { readonly address: string },
+  OwnBrowserAddress,
+  ArgumentsMalformed | AddressCode | OwnHost,
+  "look"
+> = judgeOwnBrowserAddressImpl;
+
 /** Takes an address and the costs the member was shown, and begins one fetch of it in their own browser, answering its
- *  ticket and when that ends, an hour on. The interface then opens the address on the member's device, over their own
+ *  ticket, when that ends, an hour on, and whether the address is unprotected, as `judgeOwnBrowserAddress` does. The interface then opens the address on the member's device, over their own
  *  network, and Civicsmith asks the source nothing. Its effect cannot be taken back once the source is asked. Where a
  *  tool installed in the browser already holds the copy, the page was open and the source asked before this: nothing is
  *  opened, and this begins as the member files the copy. Admitted to a member's session alone, so that none is ever
@@ -1474,7 +1495,7 @@ export type CostsUnshown = "costs_unshown";
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export const beginOwnBrowserFetch: Op<
   { readonly address: PublicAddress; readonly costsShown: readonly OwnBrowserCost[] },
-  { readonly ticket: HandOverTicket; readonly address: PublicAddress; readonly until: Instant },
+  OwnBrowserAddress & { readonly ticket: HandOverTicket; readonly until: Instant },
   ArgumentsMalformed | NotASession | AddressCode | OwnHost | CostsUnshown,
   "authored"
 > = beginOwnBrowserFetchImpl;
@@ -1485,7 +1506,9 @@ export const beginOwnBrowserFetch: Op<
 export type HandOverMeans = "page" | "saved_file" | "browser_tool";
 
 /** What a hand-over states of the bytes the member brings: the address, the member, when they began and by what means
- *  the bytes came, and whose account the browser was signed in under at the source, as the member says. That the bytes
+ *  the bytes came, and whose account the browser was signed in under at the source, as the member says; whether the
+ *  address is one over http, so that the connection was unprotected; and what the browser stated of the copy, `null`
+ *  where it stated nothing (`kernel/provenance`'s `OwnBrowser` keeps both). That the bytes
  *  are what the address served is the member's statement, bound by nothing: they are received, not fetched, and take
  *  the grade of received material. */
 // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
@@ -1497,14 +1520,17 @@ export type HandOver = {
   readonly began: Instant;
   readonly means: HandOverMeans;
   readonly signedInAs: FetchMade["signedInAs"];
+  readonly unprotected: boolean;
+  readonly copy: CopyStated | null;
 };
 
 /** No hand-over of the caller's own is open under that ticket: it is over, was taken, or is another's. */
 export type HandOverAbsent = "hand_over_absent";
 
 /** Takes fetch's handle, the open transaction of the commit that begins the bytes' upload, which it joins, the call's
- *  context, a ticket from outside, the means and the account the member states, and spends the ticket, returning what
- *  the capture is to record once the bytes are in; or refuses, before any are sent. It is spent once, in the session of
+ *  context, a ticket from outside, the means and the account the member states, and what the browser stated of the copy
+ *  (`null`, as where it is not given, for nothing), and spends the ticket, returning what the capture is to record once
+ *  the bytes are in; or refuses, before any are sent. It is spent once, in the session of
  *  the member who began it, and only if the commit lands. The upload may outlast the ticket. */
 // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 // canon:fxd85v — Another package's handle may join a transaction open in the same scope
@@ -1515,6 +1541,7 @@ export const takeHandOver: (
   ticket: unknown,
   means: HandOverMeans,
   signedInAs: FetchMade["signedInAs"],
+  copy?: CopyStated | null,
 ) => Outcome<HandOver, HandOverAbsent> = takeHandOverImpl;
 
 // ---- whether captures ask a public archive ----

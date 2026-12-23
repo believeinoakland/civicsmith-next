@@ -28,6 +28,7 @@ import { replacedAt, stringsOf } from "./paths.ts";
 import { type Place, page } from "./positions.ts";
 import {
   EDITIONS,
+  ENTRIES,
   FINDINGS,
   KEYS,
   LINKS,
@@ -333,6 +334,17 @@ export const editionsNaming: typeof Contract.editionsNaming = (publication, name
     }),
     next,
   };
+};
+
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const casesResting: typeof Contract.casesResting = (publication, captures) => (documents) => {
+  const bytes = captures(documents).filter((one) => one !== null);
+  const names = JSON.stringify([...documents, ...bytes]);
+  return Kernel.of(publication)
+    .rows(
+      sql`SELECT case_id FROM ${NAMINGS} WHERE name IN (SELECT value FROM json_each(${names})) UNION SELECT case_id FROM ${ENTRIES} WHERE captured_sha256 IN (SELECT value FROM json_each(${names})) ORDER BY case_id`,
+    )
+    .map((row) => text(row, "case_id") as Id<string>);
 };
 
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners

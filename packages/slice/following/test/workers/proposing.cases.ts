@@ -1,17 +1,32 @@
 // What is proposed to follow: by the assistant or a member, taken up as a member's own act or set aside.
 import assert from "node:assert/strict";
+import { readBundle } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptFollow,
   askForFollow,
   declineFollow,
+  FOLLOW_TEAM_TEXT,
   type FollowProposal,
   followHistory,
   follows,
   openFollowProposals,
   proposeFollow,
 } from "../../contract.ts";
-import { type CallerName, HOUR, HUSH, paged, SETTINGS, SITE, TIPS, type World, world } from "./support.ts";
+import {
+  type CallerName,
+  entity,
+  following,
+  HOUR,
+  HUSH,
+  id,
+  paged,
+  SETTINGS,
+  SITE,
+  TIPS,
+  type World,
+  world,
+} from "./support.ts";
 
 const DATA = `${SITE}/permits.csv`;
 const permits = (given: Partial<FollowProposal> = {}): FollowProposal => ({
@@ -28,7 +43,53 @@ const open = async (w: World, who: CallerName) =>
   (await w.done(who, openFollowProposals, { request: null, after: null, limit: 50 })).items;
 const asIs = (proposal: string) => ({ proposal, taken: { uptake: "as_proposed" } }) as never;
 
+/** What a search is told of a follow. */
+const told = async (w: World, follow: string) => {
+  const held = readBundle(w.start.record, await w.as("bo"), id(follow));
+  assert.ok(held.ok && held.value.type === FOLLOW_TEAM_TEXT.type);
+  return FOLLOW_TEAM_TEXT.read(held.value);
+};
+
 export const Cases = casesObject({
+  // canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  "a search is told of the identifier a follow asks for and whom it concerns, and never of an address": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const body = await entity(w, "body", "The Port Commission");
+    const subject = (whose: string | null) =>
+      ({
+        of: "register_query",
+        address: `${SITE}/filers/1376154`,
+        identifier: "1376154",
+        is: "filer",
+        entity: whose,
+      }) as const;
+    const { follow } = await following(w, "ann", subject(body));
+    const part = { part: "identifier", text: "1376154", machineWritten: false };
+    assert.deepEqual(await told(w, follow), { title: null, parts: [part], about: [body], values: {} });
+    const proposal = await propose(
+      w,
+      "run",
+      permits({ subject: { ...subject(null), address: `${SITE}/filings/1376154` } }),
+    );
+    const taken = await w.done("bo", acceptFollow, asIs(proposal));
+    assert.deepEqual(await told(w, taken.follow), {
+      title: null,
+      parts: [{ ...part, machineWritten: true }],
+      about: [],
+      values: {},
+    });
+    const register = await following(w, "ann", {
+      of: "register",
+      address: `${SITE}/filers`,
+      about: { of: "entity", id: body },
+    });
+    assert.deepEqual(await told(w, register.follow), { title: null, parts: [], about: [body], values: {} });
+  },
+
   // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
   // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -58,6 +119,7 @@ export const Cases = casesObject({
     );
     const [made] = (await w.done("ann", followHistory, { followed: done.follow, ...paged })).items;
     assert.ok(made?.did === "made" && made.from?.proposal === proposal);
+    assert.deepEqual(await told(w, done.follow), { title: null, parts: [], about: [], values: {} });
     assert.equal(await w.refused("bo", acceptFollow, asIs(proposal)), "proposal_unknown");
     await w.wake();
     await w.pass(HOUR);

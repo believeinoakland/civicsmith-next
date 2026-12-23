@@ -47,6 +47,11 @@ export type Said = {
   readonly machine: readonly string[];
 };
 
+/** Which of the texts that stood as a machine proposed them still do once a member wrote others. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export const stillMachine = ({ fields, machine }: Said, now: object): readonly string[] =>
+  machine.filter((field) => Reflect.get(fields, field) === Reflect.get(now, field));
+
 const bodyOf = (said: Said): string => `${ACT_HEADING}\n\n${canonicalJson(plain(said) as JsonValue)}\n`;
 
 /** What an act's document says, or `null` for one that does not read. */
@@ -203,6 +208,7 @@ const wordsOf = (kind: "request" | "sweep", item: BundleView): ReturnType<TeamTe
 
 // canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
 export const OPERATIONS_TEAM_TEXTS: readonly TeamText[] = Object.freeze([
+  { type: TYPES.watch.name as ObjectTypeName, fields: [], awaitsReview: [], read: () => null },
   {
     type: TYPES.request.name as ObjectTypeName,
     fields: [],

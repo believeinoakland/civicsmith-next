@@ -483,7 +483,9 @@ export const Cases = casesObject({
     await w.done("ann", C.tieProduct, { step, product: { record: helped } });
     await C.recordProduct(w.steps, await w.as("ann"), id(step), { record: brought });
     await w.done("ann", C.tieProduct, { step: placed, product: { record: inside } });
-    const resting = C.restingReader(w.steps);
+    const reader = C.restingReader(w.steps);
+    const resting = (documents: Parameters<typeof reader>[0], within: Parameters<typeof reader>[1]) =>
+      reader(documents, within, [TIPS, DUES]);
     assert.deepEqual(
       [resting([helped], [TIPS]), resting([brought], [TIPS]), resting([inside], [TIPS]), resting([inside], [DUES])],
       [[step], [], [], [placed]],
