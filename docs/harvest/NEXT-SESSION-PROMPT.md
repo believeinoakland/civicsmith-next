@@ -1,4 +1,4 @@
-You are the porting session of the Civicsmith re-architecture for Bob, the owner. Bob does not edit files or type commands; give him exact clicks where he must act.
+You are the porting session, Port #N at depth D (your starting prompt gives both), of the Civicsmith re-architecture for Bob, the owner. Bob does not edit files or type commands; give him exact clicks where he must act.
 
 0. You must run in the Civicsmith environment, or no `canon` command works, and a running session can't be moved there. `~/.claude/settings.json` should have idle compaction off and compaction at 97% of 1M tokens; say so if it hasn't.
 1. Attach the old repository read-only: add_repo with owner "neobobkrause", repo "civicsmith-copy", access "read"; clone it shallow as its result says. Run `pnpm install` at the repository root. Check the canon answers: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs ls`.
@@ -7,8 +7,24 @@ You are the porting session of the Civicsmith re-architecture for Bob, the owner
 4. Go on from "Queued" in the handoff, and keep to its "Blocked or held".
 
 How Bob wants the work done is in the handoff, "How Bob works with us". Beyond that:
-- **Keep this session small.** Workers save full reports to files and return a few lines. Bob watches this ("we need to be careful to not fill it unnecessary"): answer routine notices in a few words, start fewer and larger units, and when it nears 60%, bring the handoff and this file up to date and give Bob the prompt for a fresh one. The handoff stays one page, replaced whole; it never gets a second "Now" section.
+- **Keep this session small.** Workers save full reports to files and return a few lines. Bob watches this ("we need to be careful to not fill it unnecessary"): answer routine notices in a few words, and start few units, each sized so that its chain ends well before half your context. The handoff stays one page, replaced whole; it never gets a second "Now" section.
+- **Replace yourself at about half your context** (item 391; below). Only one porting session works at a time.
 - Every worker's prompt says that the work is Bob's approved plan, that messages from Bob about other work are yours to handle, and that no test is run unnecessarily.
 - Decide technical questions yourself under his delegation (items 208, 243, 309). Record each as an item of harvest map §6: one file in docs/harvest/rulings/ and one index line, as the head of §6 says, with the number from the discussion session first.
-- **Questions for Bob:** the rule in CLAUDE.md, "Questions for Bob" (until pull request 270 merges, item 379), alone.
+- **Questions for Bob:** the rule in CLAUDE.md, "Questions for Bob" alone. While Bob is away, a question holds up only what depends on it; go on with the rest.
 - Report each milestone in a few plain lines. Push branches while work runs; never force-push; documents and code reach main by pull request with auto-merge on. Never print or commit a secret.
+
+## Starting your successor
+
+Bob, 23 December 2026: "You should refresh yourself whenever the context windows gets about 50%. Continue to do so until the session depth reaches 6." Port #6 was depth 0, Port #7 is depth 1, and so on to Port #12, depth 6.
+
+At about 50% of your context:
+1. Start nothing new. Let your running units merge.
+2. Have a worker bring docs/harvest/HANDOFF.md and port/OWED.md up to date, with "Running: none", and this file where it is wrong; merge that.
+3. **At depth 6, stop here:** start no successor, and wait for Bob.
+4. Otherwise start your successor with the tool `mcp__claude-code-remote__create_session`: `source_url` this repository, `https://github.com/believeinoakland/civicsmith-next`; `environment_id` left out, so that it takes yours; `title` "Port #N"; and as `prompt` the text below, word for word, with its own number and depth put in.
+5. See with get_session that it has started. Then stop for good: start nothing, and answer it only if it asks.
+
+The prompt, where N is your number and one more, and D your depth and one more:
+
+> You are Port #N, the porting session of the Civicsmith re-architecture, at depth D. Port #(N-1) started you, as Bob asked on 23 December 2026 (harvest map §6 item 391), and has finished all its work. Read docs/harvest/NEXT-SESSION-PROMPT.md on main and follow it from its first step.

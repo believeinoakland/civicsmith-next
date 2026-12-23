@@ -1260,6 +1260,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **388** [Which package asks the engines that search the web, and how](rulings/388.md). 23 December, a session, under Bob's delegation
 - **389** [How a team's copy put back asks who gets in first](rulings/389.md). 23 December, a session, under Bob's delegation
 - **390** [How a captured file is judged fit to use, as built](rulings/390.md). 23 December, a session, under Bob's delegation
+- **391** [The porting session starts its own successor at about half its context, to a depth of 6, and only one porting session works at a time](rulings/391.md). 23 December, Bob
 
 ### Leaning, not yet firm
 
