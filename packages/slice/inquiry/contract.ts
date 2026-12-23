@@ -1952,14 +1952,22 @@ export type NothingToReopen = "nothing_to_reopen";
 /** Takes a question, how the member saw it and why, and returns it to work: one concluded, whose own conclusion then no
  *  longer stands; one set aside; or a finding of a published case, whose edition stays as published while the question
  *  may again be reworded, grouped and divided. It says who reopened it, when and why, and flags what rests on it. It
- *  changes no project's stance. Rung: reasoned. */
+ *  changes no project's stance. One the machine surfaced and nobody took up is asked by the member who reopens it, so
+ *  it takes too the persons they mean to name, and warns of them as `takeUpQuestion` does; of any other question it
+ *  warns of nobody. Rung: reasoned. */
+// canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 // canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date
 // canon:ddfese — A finding in a published case is reopened before it is divided or regrouped, and is never set down
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 export const reopenQuestion: Op<
-  { readonly question: string; readonly seen: string; readonly reason: string },
+  {
+    readonly question: string;
+    readonly seen: string;
+    readonly reason: string;
+    readonly acknowledged: readonly string[];
+  },
   QuestionJudged,
-  ActRefused | QuestionDivided | QuestionMoved | NothingToReopen | TextMalformed,
+  ActRefused | QuestionDivided | QuestionMoved | NothingToReopen | PersonUnacknowledged | TextMalformed,
   "authored"
 > = reopenQuestionImpl;
 

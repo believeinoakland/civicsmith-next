@@ -55,7 +55,7 @@ export const Cases = casesObject({
     );
     assert.equal(await w.refused("ann", C.withdrawLeg, { question, leg, reason }), "in_published_case");
     w.clock.advance(1000);
-    await w.done("ann", C.reopenQuestion, { question, seen: await w.seen(question), reason });
+    await w.done("ann", C.reopenQuestion, { question, seen: await w.seen(question), reason, acknowledged: [] });
     assert.deepEqual(
       [await aside(), await reword(), await group(), await divide()],
       ["published_finding", "accepted", "accepted", "accepted"],

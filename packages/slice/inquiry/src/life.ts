@@ -200,8 +200,16 @@ export async function concludeRun(
 export const reopenRun = (
   state: InquiryState,
   ctx: CallContext,
-  args: { readonly question: string; readonly seen: string; readonly reason: string },
-): Answer<C.QuestionJudged, ActRefused | C.QuestionDivided | C.QuestionMoved | C.NothingToReopen | C.TextMalformed> =>
+  args: {
+    readonly question: string;
+    readonly seen: string;
+    readonly reason: string;
+    readonly acknowledged: readonly string[];
+  },
+): Answer<
+  C.QuestionJudged,
+  ActRefused | C.QuestionDivided | C.QuestionMoved | C.NothingToReopen | C.PersonUnacknowledged | C.TextMalformed
+> =>
   act(state, ctx, args.question, (tx, question) => {
     const { state: stands, extras } = question;
     if (stands === "divided") return refuse("question_divided");
@@ -210,6 +218,14 @@ export const reopenRun = (
     if (isOpen && !isHeldByCase(state, question)) return refuse("nothing_to_reopen");
     const reason = lineOf(args.reason, TEXT_MAX.reason);
     if (reason === null) return refuse("text_malformed");
+    // A question the machine raised and nobody took up is taken up by the member who sets it going again.
+    const isTakenUp = isUntaken(question);
+    // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
+    if (isTakenUp) {
+      const subjects = extras.about.map((one) => one.subject);
+      const warn = warned(state, ctx, question.words, subjects, args.acknowledged);
+      if (!warn.ok) return warn;
+    }
     const next = {
       ...question,
       state: "open" as const,
@@ -217,9 +233,8 @@ export const reopenRun = (
         ...extras,
         conclusion: null,
         reopenedAt: state.instant(),
-        // A question the machine raised and nobody took up is taken up by the member who sets it going again.
         askedBy: extras.askedBy ?? ctx.caller,
-        takenUp: isUntaken(question) ? { by: ctx.caller, at: state.instant(), reworded: false } : extras.takenUp,
+        takenUp: isTakenUp ? { by: ctx.caller, at: state.instant(), reworded: false } : extras.takenUp,
       },
     };
     const made = writeQuestion(state, tx, ctx, question, next);

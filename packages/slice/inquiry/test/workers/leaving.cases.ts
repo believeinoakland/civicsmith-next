@@ -232,10 +232,10 @@ export const Cases = casesObject({
     const conclude = { question, version: "first", falsifier: NONE, drafted: null };
     await w.done("ann", C.concludeQuestion, { ...conclude, seen: await w.seen(question) });
     const why = `${SAID} said so.`;
-    await w.done("ann", C.reopenQuestion, { question, seen: await w.seen(question), reason: why });
+    await w.done("ann", C.reopenQuestion, { question, seen: await w.seen(question), reason: why, acknowledged: [] });
     const aside = { question, seen: await w.seen(question), to: "deferred", reason: why } as const;
     await w.done("ann", C.setQuestionAside, aside);
-    await w.done("ann", C.reopenQuestion, { question, seen: await w.seen(question), reason });
+    await w.done("ann", C.reopenQuestion, { question, seen: await w.seen(question), reason, acknowledged: [] });
     await w.done("ann", C.makeTeamQuestion, { question, seen: await w.seen(question), reason: why });
     assert.ok(everything(w).includes(SAID));
     assert.equal(await code(w, question, [{ at: "version", version: "first" }]), "accepted");

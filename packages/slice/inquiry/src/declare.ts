@@ -267,7 +267,7 @@ export const PARSE = {
     falsifier: S.falsifier,
     drafted,
   }),
-  reopenQuestion: parser<ArgsOf<typeof C.reopenQuestion>>({ ...reasoned, seen }),
+  reopenQuestion: parser<ArgsOf<typeof C.reopenQuestion>>({ ...reasoned, seen, acknowledged }),
   setQuestionAside: parser<ArgsOf<typeof C.setQuestionAside>>({
     ...reasoned,
     seen,

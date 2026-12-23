@@ -108,7 +108,7 @@ export const Cases = casesObject({
     const above = await w.open("Is the lease void?");
     const { leg } = await w.cite(above.question, onQuestion(question));
     const reopen = async (seen?: string) =>
-      w.refused("bo", C.reopenQuestion, { question, seen: seen ?? (await w.seen(question)), reason });
+      w.refused("bo", C.reopenQuestion, { question, seen: seen ?? (await w.seen(question)), reason, acknowledged: [] });
     assert.equal(await reopen(), "nothing_to_reopen");
     await w.conclude(question, CLAIM);
     await w.settle();
@@ -158,7 +158,7 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", C.citeLeg, { ...cites(above.question, question) }), "target_retired");
     const args = { question, seen: await w.seen(question), version: "x", falsifier: NONE, drafted: null };
     assert.equal(await w.refused("ann", C.concludeQuestion, args), "question_aside");
-    await w.done("ann", C.reopenQuestion, { question, seen: await w.seen(question), reason });
+    await w.done("ann", C.reopenQuestion, { question, seen: await w.seen(question), reason, acknowledged: [] });
     assert.equal((await w.shown(question)).state, "open");
   },
   // canon:m3nb22 — A count is a disclosure
@@ -239,7 +239,10 @@ export const Cases = casesObject({
     assert.deepEqual([parent.state, parent.dividedInto, parent.basis.legs.length], ["divided", [first, second], 2]);
     await w.audit();
     assert.equal(await divide(), "question_divided");
-    assert.equal(await w.refused("ann", C.reopenQuestion, { question, seen: parent.seen, reason }), "question_divided");
+    assert.equal(
+      await w.refused("ann", C.reopenQuestion, { question, seen: parent.seen, reason, acknowledged: [] }),
+      "question_divided",
+    );
     assert.equal(await w.refused("ann", C.withdrawLeg, { question, leg: one, reason }), "question_divided");
   },
 
@@ -318,7 +321,7 @@ export const Cases = casesObject({
     assert.notEqual(await w.seen(question), seen);
     const args = { question, seen: await w.seen(question), version: "old", falsifier: NONE, drafted: null };
     assert.equal((await w.done("ann", C.concludeQuestion, args)).conclusion.claim, CLAIM);
-    await w.done("ann", C.reopenQuestion, { question, seen: await w.seen(question), reason });
+    await w.done("ann", C.reopenQuestion, { question, seen: await w.seen(question), reason, acknowledged: [] });
     assert.equal((await w.shown(question)).state, "open");
     await w.audit();
   },

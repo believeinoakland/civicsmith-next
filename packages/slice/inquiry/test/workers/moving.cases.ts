@@ -108,7 +108,12 @@ export const Cases = casesObject({
     assert.deepEqual(await conditions(w, question), []);
     w.clock.advance(DAY);
     const reopen = async () =>
-      w.done("ann", C.reopenQuestion, { question: beneath.question, seen: await w.seen(beneath.question), reason });
+      w.done("ann", C.reopenQuestion, {
+        question: beneath.question,
+        seen: await w.seen(beneath.question),
+        reason,
+        acknowledged: [],
+      });
     await reopen();
     assert.deepEqual(await conditions(w, question), ["reopened"]);
     await w.conclude(beneath.question, "It was after all");
