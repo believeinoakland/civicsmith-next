@@ -12,6 +12,17 @@
 import type { ConnectionName, KeyDoorId, ProviderId } from "@civicsmith/fleet-keyholder";
 import type { Ask, ProgramId, SignInRef } from "@civicsmith/fleet-provider-programs";
 import type { AiPart, JsonValue, Message } from "@civicsmith/found-ai-gate";
+import { ADAPTERS as ADAPTERSImpl } from "./src/adapters/index.ts";
+import { BOUNDS as BOUNDSImpl, PART_BOUNDS as PART_BOUNDSImpl } from "./src/bounds.ts";
+import { agent as agentImpl } from "./src/client.ts";
+import { agentConfiguration as agentConfigurationImpl } from "./src/configuration.ts";
+import { answerDesk as answerDeskImpl } from "./src/desk.ts";
+import {
+  INSTRUCTIONS_VERSION as INSTRUCTIONS_VERSIONImpl,
+  instructionsFor as instructionsForImpl,
+} from "./src/instructions.ts";
+import { RULES as RULESImpl } from "./src/rules.ts";
+import { nextStep as nextStepImpl } from "./src/table.ts";
 
 // ---- how much a run may do ----
 
@@ -25,15 +36,15 @@ import type { AiPart, JsonValue, Message } from "@civicsmith/found-ai-gate";
 export type Bound =
   "minutes" | "passes" | "calls" | "tokens" | "sent" | "looks" | "pages" | "web" | "captures" | "people" | "proposals";
 /** Every bound, in the order they are asked, so that of two spent at once the first is the one named. */
-export declare const BOUNDS: readonly Bound[];
+export const BOUNDS: readonly Bound[] = BOUNDSImpl;
 /** A figure for each bound. Zero allows none. */
 export type Bounds = { readonly [B in Bound]: number };
 
 /** The most each part may be allowed, and what it is allowed where a member says nothing. */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
-export declare const PART_BOUNDS: {
+export const PART_BOUNDS: {
   readonly [P in AiPart]: { readonly usual: Bounds; readonly most: Bounds };
-};
+} = PART_BOUNDSImpl;
 
 // ---- the table a run walks ----
 
@@ -56,14 +67,14 @@ export type Next =
  *  or an end. What was composed is always checked before it is sent, and is mended once at most. */
 // canon:8yk35n — Control flow is code; judgment is inside a step
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
-export declare const nextStep: (part: AiPart, at: Place, came: StepCame | null) => Next;
+export const nextStep: (part: AiPart, at: Place, came: StepCame | null) => Next = nextStepImpl;
 
 // ---- what an AI is told ----
 
 /** The version of everything below that an AI is told. It changes whenever a word of it does, or a tool's form. A run
  *  keeps it, and a test of an AI is of one version. */
 // canon:n2q6py — A run is a recorded object that keeps the conditions it was formed under
-export declare const INSTRUCTIONS_VERSION: string;
+export const INSTRUCTIONS_VERSION: string = INSTRUCTIONS_VERSIONImpl;
 
 /** Names one rule. */
 declare const ruleId: unique symbol;
@@ -72,7 +83,7 @@ export type RuleId = string & { readonly [ruleId]: "RuleId" };
 /** The rules an AI follows, each in the plain language it was approved in. */
 // canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
 // canon:esqt04 — The assistant
-export declare const RULES: readonly { readonly rule: RuleId; readonly words: string }[];
+export const RULES: readonly { readonly rule: RuleId; readonly words: string }[] = RULESImpl;
 
 /** Takes a part and a step that asks an AI, and returns what the AI is told: what the step is for and the form of its
  *  answer, and the rules that hold in it, each quoted from `RULES` whole. Every sentence of it that binds is one of
@@ -84,7 +95,7 @@ export declare const RULES: readonly { readonly rule: RuleId; readonly words: st
 // canon:247219 — A rule the assistant is told is an instruction; a rule the system refuses is a fence
 // canon:afg9r0 — The assistant holds no copy of the rules; it asks the system
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
-export declare const instructionsFor: (part: AiPart, step: Exclude<StepName, "send">) => string;
+export const instructionsFor: (part: AiPart, step: Exclude<StepName, "send">) => string = instructionsForImpl;
 
 // ---- the adapters ----
 
@@ -131,8 +142,9 @@ export type Outgoing =
     }
   | { readonly by: "program"; readonly ask: Ask };
 
-/** What came back, read whole: a provider's answer, streamed or not, or a program's text with whether it was whole
- *  (`null` where the program does not say). */
+/** What came back, read whole: a provider's answer, streamed or not, its headers' names in small letters, and among them
+ *  `date`, by the clock of whoever received it, from which a wait the provider asks for is reckoned; or a program's text
+ *  with whether it was whole (`null` where the program does not say). */
 export type Incoming =
   | {
       readonly by: "request";
@@ -165,8 +177,10 @@ export type OwnSearch = OwnSearchMade & {
 
 /** An AI's answer, in the one form all providers' are read into: its words; the tools it calls, a call's `takes` being
  *  `null` where what it sent could not be read; the searches it made of its own; why it stopped; the model its provider
- *  says answered; what was metered; and its own turn, to be sent back. An answer cut at its length is never taken for a
- *  whole one, and one of a program that does not say is `length_unknown`. */
+ *  says answered; what was metered; the cost its provider stated, or `null`; and its own turn, to be sent back. One that
+ *  stopped for `calls` and has none is not done with the provider's own tools: it goes on once its own turn is sent back
+ *  with nothing after it. An answer cut at its length is never taken for a whole one, and one of a program that does not
+ *  say is `length_unknown`. */
 export type Answered = {
   readonly text: string;
   readonly calls: readonly { readonly id: string; readonly tool: string; readonly takes: JsonValue }[];
@@ -174,6 +188,7 @@ export type Answered = {
   readonly stopped: "finished" | "calls" | "length" | "length_unknown" | "refused";
   readonly model: string | null;
   readonly metered: { readonly [M in Metered]: number | null };
+  readonly cost: { readonly amount: string; readonly currency: string } | null;
   readonly kept: readonly JsonValue[];
 };
 
@@ -225,12 +240,12 @@ export type Adapter = {
 
 /** Every adapter of this release: one for each form in which a provider, or a host of its models, is asked; one for a
  *  plan whose form differs from its provider's own, as in taking no limit on what is written; one for the hosting
- *  platform's built-in AI; and one for a provider's own program, which takes words and gives words, so its tools are
- *  described in what it is told and its calls read out of what it says. `fleet/ai-tester` tests an AI through the same
+ *  platform's built-in AI; and one for each provider's own program, named `program-` and the program's id, which takes
+ *  words and gives words, so its tools are described in what it is told and its calls read out of what it says. `fleet/ai-tester` tests an AI through the same
  *  adapter that the assistant asks it by. */
 // canon:69w1v3 — The assistant supports several AI providers, chosen by team, project and member; Anthropic is one of them
 // canon:mcrxm7 — Subscriptions, API keys and the built-in Cloudflare AI are all supported from the first build of the multi-AI assistant
-export declare const ADAPTERS: readonly Adapter[];
+export const ADAPTERS: readonly Adapter[] = ADAPTERSImpl;
 
 // ---- what one call presents ----
 
@@ -394,7 +409,7 @@ export type Desk = {
 /** Answers a request of the worker's by the desk given. The main program's entrypoint for the worker is this and
  *  nothing more. That entrypoint has no public address, and no other program is bound to it. Never throws. */
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
-export declare const answerDesk: (desk: Desk, request: Request) => Promise<Response>;
+export const answerDesk: (desk: Desk, request: Request) => Promise<Response> = answerDeskImpl;
 
 // ---- the client the main program uses ----
 
@@ -495,7 +510,7 @@ export type AgentBinding = {
 
 /** The worker behind `binding`. A copy with none has no assistant: every method then answers `worker_absent`. */
 // canon:s185ka — Without the assistant's worker, the assistant says the capability is unavailable
-export declare const agent: (binding: AgentBinding | null | undefined) => Agent;
+export const agent: (binding: AgentBinding | null | undefined) => Agent = agentImpl;
 
 // ---- what an installation gives the worker ----
 
@@ -507,7 +522,9 @@ export declare const agent: (binding: AgentBinding | null | undefined) => Agent;
  *  the copy has none; providers' own programs are asked through it, and have no binding here. A federated account is
  *  a binding under the name its deployment gives it, of this worker and no other, since the provider's trust is of
  *  the one worker that calls; and a store that keeps a key for its owner is one under the store's name. Neither has a
- *  fixed name to be listed here. `version` is the build.
+ *  fixed name to be listed here: `accounts` is the setting that lists them, a JSON object that has under each binding's
+ *  name an object with `by`, which is `federated` or `reference`, and, where the provider's address is the account's
+ *  own, `address`, an `https` one. No binding it does not list is ever called for an account. `version` is the build.
  *  `invocationLogs` is off. */
 export type AgentConfiguration = {
   readonly stretches: "STRETCHES";
@@ -517,9 +534,10 @@ export type AgentConfiguration = {
   readonly ai: "AI";
   readonly gatewayId: "GATEWAY_ID";
   readonly keyholder: "KEYHOLDER";
+  readonly accounts: "ACCOUNTS";
   readonly version: "VERSION";
   readonly invocationLogs: false;
 };
 /** The worker's configuration, for the programs that bundle and install it. It names no copy's resource. */
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
-export declare const agentConfiguration: AgentConfiguration;
+export const agentConfiguration: AgentConfiguration = agentConfigurationImpl;
