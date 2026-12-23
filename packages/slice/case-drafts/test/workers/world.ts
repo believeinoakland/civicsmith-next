@@ -166,6 +166,7 @@ import {
   DRAFTING_WORK,
   draftsResting,
   registerDraftComposer,
+  registerDraftHolds,
   startCaseDrafts,
 } from "../../contract.ts";
 import { type Composing, composerOf } from "./composer.ts";
@@ -312,8 +313,12 @@ const viewOf = () => {
   return { view: made.view, conflicts: made.conflicts };
 };
 
-/** What a case may change of what case-drafts is given, and whether a composer is registered. */
-export type Options = { readonly start?: Partial<CaseDraftsStart>; readonly composer?: boolean };
+/** What a case may change of what case-drafts is given, and whether a composer and a reader of holds are registered. */
+export type Options = {
+  readonly start?: Partial<CaseDraftsStart>;
+  readonly composer?: boolean;
+  readonly holds?: boolean;
+};
 
 export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {
   const clock = keepTime(START);
@@ -332,6 +337,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     idle: new Set<string>(),
     left: new Set<string>(),
     hold: false as boolean | null,
+    /** What a litigation hold is told to be on: every project and case alike, but where a case sets it apart. */
+    holdOn: (_project: string, _of: string | null): boolean | null => here.hold,
     /** The projects nobody but their creator ever joined. */
     ownMatters: new Set<string>([MINE]),
     /** The projects that are counsel matters. */
@@ -960,6 +967,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   value(registerRestingReader(capturing, CASE_DRAFTS_PACKAGE.name, draftsResting(caseDrafts)));
   /** What the composer answers, which a case sets. */
   const composing: Composing = { hidden: new Set(), stands: true, evidence: {}, wait: null, asked: [] };
+  if (options.holds !== false) value(registerDraftHolds(caseDrafts, (project, of) => here.holdOn(project, of)));
   if (options.composer !== false) value(registerDraftComposer(caseDrafts, composerOf(composing)));
   whole.ctx = value(await admitCaller(ops, "scheduler"));
   await startScheduler(scheduler);

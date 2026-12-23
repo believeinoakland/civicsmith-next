@@ -117,11 +117,11 @@ What still refuses:
 
 ## Landing
 
-Merged with `main` at pull requests 319, 322, 318 and 323, 23 December 2026. The only conflicts were in `OWED.md`, and both sides are kept. The tree type-checks. The packages both sides changed pass: `e2e/journeys`, `slice/following` and `app/plane`. `slice/registers`, which landed meanwhile, brought its reader and has it registered; its rows are the whole team's, so a document one was taken from is not limited afterward.
+Merged with `main` at pull requests 318, 319, 320, 322 and 323, 23 December 2026. The only conflicts were in `OWED.md`, and both sides are kept. The tree type-checks. The packages both sides changed pass: `e2e/journeys`, `slice/following` and `app/plane`. `slice/registers`, which landed meanwhile, brought its reader and has it registered; its rows are the whole team's, so a document one was taken from is not limited afterward.
 
 The change this report lists for `substrate/time`, an event's day compared without its zone, stays listed: a team that puts right a wrong zone may need its events' days to follow, so it is not settled by what was done for lines.
 
-**Notices.** The 45 listed above were read again with their diffs and need no work; they close with this pull request. That a case's drafts are kept under a hold (`6v3f9w`, `nshh1kgmt`) is `slice/case-drafts`' to build: the record keeps no draft.
+**Notices.** The 45 listed above were read again with their diffs and need no work; they close with this pull request. That a case's drafts are kept under a hold (`6v3f9w`, `nshh1kgmt`) was `slice/case-drafts`' to build, and is built (pull request 320): the record keeps no draft.
 
 ## Text for harvest map §6
 

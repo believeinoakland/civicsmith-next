@@ -283,6 +283,8 @@ export const document = (sha: Sha256Hex, its: string, over: object = {}): Materi
     selfAttested: { by: { level: "team" }, at: PREPARED, reason: "The page takes no archive" },
     captureGrade: "B",
     releases: [],
+    sealed: false,
+    leftVisible: [],
     ...over,
   }) as unknown as Material;
 

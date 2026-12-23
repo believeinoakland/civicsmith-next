@@ -244,7 +244,7 @@ export const Cases = casesObject({
       assert.deepEqual(judged.bounds, { ok: true, within: "inside" });
       const same = await survivesIn(w.contents, ctx, { document: kept, address: cited.address }, kept);
       assert.deepEqual(value(same), { grade: "A" });
-      assert.deepEqual(await carry(w.contents, ctx, [kept, listed]), [
+      assert.deepEqual(await carry(w.contents, ctx, [kept, listed], () => []), [
         { as: "register_extract", useLimit: LIMIT },
         { as: "whole", is: "document", container: null },
       ]);

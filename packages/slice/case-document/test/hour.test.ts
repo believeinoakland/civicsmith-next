@@ -564,6 +564,7 @@ test("a time of day is found in the words on how the material came and was kept,
     release: (reason) => ({
       releases: [{ how: "members", day: day("2024-03-20"), found: [], reasons: ["It is safe", reason] }],
     }),
+    left_visible: (reason) => ({ leftVisible: [{ what: "home_address", reason }] }),
   };
   for (const [name, on] of Object.entries(ways)) {
     assert.deepEqual(told(withLetter(on("It was in our hands at 9:40 pm"))), [{ material: LETTER }], name);
@@ -734,6 +735,8 @@ test("each fault says what tells the hour, so that whoever prepares the case kno
       beside({ account: [said(`It came on ${at}.`, { cites: [{ to: "material", material: LETTER }] })] }),
       withLetter({ source: { ...source(), knows: { words: `They told us on ${at}` } } }),
       other({ selfAttested: { ...RELIED_ON, reason: `It came on ${at}` } }),
+      other({ leftVisible: [{ what: "home_address", reason: `Seen on ${at}` }] }),
+      withLetter({ leftVisible: [{ what: "home_address", reason: `Seen on ${at}` }] }),
     ],
     record_words: [
       withLetter({ title: `Taken in ${at}` }),

@@ -119,6 +119,9 @@ export const RELIED_ON: SelfAttested = {
   reason: "The clerk's page takes no archive",
 };
 type Documentary = Extract<Material, { readonly releases: unknown }>;
+/** Whether something so carried states a sealed fingerprint. */
+const isSealed = (travels: Material["travels"] | undefined): boolean =>
+  travels !== undefined && "copy" in travels && !("nothingToClean" in travels && travels.nothingToClean);
 /** A document that is self-attested only, unless all that would confirm it is given. */
 export const document = (
   sha: Sha256Hex,
@@ -144,6 +147,8 @@ export const document = (
     selfAttested: confirmed ? null : RELIED_ON,
     captureGrade: "B",
     releases: [],
+    sealed: isSealed(over.travels as Material["travels"] | undefined),
+    leftVisible: [],
     ...over,
   } as Documentary;
 };
@@ -199,6 +204,8 @@ export const unnamed = (
   selfAttested: null,
   captureGrade: "B",
   releases: [],
+  sealed: isSealed(over.travels ?? { as: "cleaned_copy", copy: sha, nothingToClean: false }),
+  leftVisible: [],
   earlierTimestamp: "left_out",
   ...over,
 });

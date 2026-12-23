@@ -61,7 +61,9 @@ export const materialsOf = (lists: Lists, leg: CaseLeg): readonly Material[] =>
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 export function withheldDigests({ materials, calculations }: CaseDocument): ReadonlyMap<Sha256Hex, Material | null> {
-  const digestsOf = ({ sha256, text }: Material): readonly Sha256Hex[] => (text === null ? [sha256] : [sha256, text]);
+  // A covered copy's text is its own, and is carried with it.
+  const digestsOf = ({ sha256, text, travels }: Material): readonly Sha256Hex[] =>
+    text === null || travels.as === "covered_copy" ? [sha256] : [sha256, text];
   const withheld = new Map<Sha256Hex, Material | null>();
   for (const one of materials)
     if (one.travels.as !== "whole") for (const digest of digestsOf(one)) withheld.set(digest, one);

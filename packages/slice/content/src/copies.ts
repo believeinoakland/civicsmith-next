@@ -14,7 +14,7 @@ import { type FileIs, isSupplied, lookAt, originsOf } from "./kinds.ts";
 import { marksStanding } from "./marks.ts";
 import { refuse } from "./outcome.ts";
 import { ContentState, runIn } from "./state.ts";
-import { COPY, COPY_FILE } from "./tables.ts";
+import { COPY, COPY_FILE, COVERED } from "./tables.ts";
 import { bit, DAY, isSet, MINUTE, textOrNull, written, writtenOrNull } from "./values.ts";
 import { type Holder, Viewer } from "./viewer.ts";
 
@@ -237,7 +237,7 @@ async function makeClaimed(
 
 /** Puts a copy's file among the derived ones, said to be there before it is, so that one that is never named is found
  *  and removed; or answers `false` where it cannot be put now. */
-async function keepFile(state: ContentState, digest: Sha256Hex, bytes: Uint8Array): Promise<boolean> {
+export async function keepFile(state: ContentState, digest: Sha256Hex, bytes: Uint8Array): Promise<boolean> {
   const until = state.now() + 2 * CLAIM_MS;
   const isGoing = state.write(null, (tx) => {
     const [row] = runIn(tx, sql`SELECT going_until FROM ${COPY_FILE} WHERE digest = ${digest}`);
@@ -258,13 +258,13 @@ const FILES_AT_ONCE = 50;
 const unnamed = (tx: Transaction, now: number): readonly string[] =>
   runIn(
     tx,
-    sql`SELECT digest FROM ${COPY_FILE} f WHERE held_until <= ${now} AND (going_until IS NULL OR going_until <= ${now}) AND NOT EXISTS (SELECT 1 FROM ${COPY} c WHERE c.digest = f.digest) LIMIT ${FILES_AT_ONCE}`,
+    sql`SELECT digest FROM ${COPY_FILE} f WHERE held_until <= ${now} AND (going_until IS NULL OR going_until <= ${now}) AND NOT EXISTS (SELECT 1 FROM ${COPY} c WHERE c.digest = f.digest) AND NOT EXISTS (SELECT 1 FROM ${COVERED} v WHERE v.digest = f.digest) LIMIT ${FILES_AT_ONCE}`,
   ).map(({ digest }) => String(digest));
 
 /** When a file that no copy names may next be removed, or `null` where every one is named. */
 export function filesDue(state: ContentState): number | null {
   const row = state.row(
-    sql`SELECT MIN(MAX(held_until, coalesce(going_until, 0))) AS due FROM ${COPY_FILE} f WHERE NOT EXISTS (SELECT 1 FROM ${COPY} c WHERE c.digest = f.digest)`,
+    sql`SELECT MIN(MAX(held_until, coalesce(going_until, 0))) AS due FROM ${COPY_FILE} f WHERE NOT EXISTS (SELECT 1 FROM ${COPY} c WHERE c.digest = f.digest) AND NOT EXISTS (SELECT 1 FROM ${COVERED} v WHERE v.digest = f.digest)`,
   );
   return row?.due === null || row?.due === undefined ? null : Number(row.due);
 }
@@ -290,6 +290,10 @@ export async function clearFiles(state: ContentState): Promise<boolean> {
 
 // ---- reading one ----
 
+/** Whether a file is a copy of the document in which something is covered. */
+export const isCoveredCopy = (state: ContentState, document: string, copy: string): boolean =>
+  state.row(sql`SELECT 1 AS held FROM ${COVERED} WHERE document = ${document} AND digest = ${copy}`) !== null;
+
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export const readCopy: typeof ReadCopy = async (contents: Contents, ctx, document, copy, range) => {
   const state = ContentState.of(contents);
@@ -298,10 +302,12 @@ export const readCopy: typeof ReadCopy = async (contents: Contents, ctx, documen
   if (holder.heldFrom !== null) return refuse("document_not_in_use");
   const stands = copyOf(state, document);
   const digest = stands?.is === "photo" ? stands.copy.digest : stands?.is === "clean" ? stands.copy.copy : null;
-  if (stands === null || digest !== copy) return refuse("copy_unknown");
+  const isCovered = isCoveredCopy(state, document, copy);
+  if (!isCovered && digest !== copy) return refuse("copy_unknown");
   if (![range.offset, range.length].every((one) => Number.isSafeInteger(one) && one >= 0) || range.length === 0)
     return refuse("range_malformed");
-  if (stands.is !== "clean" || !stands.copy.same) return readFile(state.given.derived, copy, range);
+  if (isCovered || stands === null || stands.is !== "clean" || !stands.copy.same)
+    return readFile(state.given.derived, copy, range);
   // The document held nothing to clean, so that its copy is the file itself.
   const read = await readBytes(state, ctx, document, range);
   if (read.ok) return read;

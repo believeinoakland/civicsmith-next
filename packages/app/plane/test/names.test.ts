@@ -27,6 +27,7 @@ const EMPTY = [
   "slice/bias registerWorkOrder",
   "slice/bias registerWorkProducts",
   "slice/case-drafts registerDraftComposer",
+  "slice/case-drafts registerDraftHolds",
   "slice/content registerTranslator",
   "slice/contradiction registerMeasured",
   "slice/docket registerLateDisclosures",

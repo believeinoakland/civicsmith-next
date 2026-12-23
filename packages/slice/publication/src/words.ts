@@ -175,6 +175,7 @@ const DOCUMENT: Readonly<Record<PlainText<CaseDocument>, boolean>> = {
   "materials[].custody[].who.member.name": true,
   "materials[].custody[].who.named": true,
   "materials[].custody[].who.reason": true,
+  "materials[].leftVisible[].reason": true,
   "materials[].origin": true,
   "materials[].releases[].engine": false,
   "materials[].releases[].found[].engine": false,
