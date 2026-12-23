@@ -552,7 +552,76 @@ function extend(
   return { due, trace };
 }
 
+const datesOf = (d: Due): readonly DateTime[] => ("candidates" in d ? d.candidates : [d]);
+
+const reaches = (d: Due, from: string): boolean => datesOf(d).some((x) => x.value.slice(0, 10) >= from);
+
+// Two readings of one due date: the date where they agree, else the earliest and the latest.
+function either(a: Due, b: Due): Due {
+  const all = [...datesOf(a), ...datesOf(b)].sort((x, y) => (x.value < y.value ? -1 : x.value > y.value ? 1 : 0));
+  const lo = all[0] as DateTime;
+  const hi = all[all.length - 1] as DateTime;
+  return lo.value === hi.value ? lo : { candidates: [lo, hi] };
+}
+
+// The local days a rule's time starts on, or null where they can't be told.
+function startDays(q: RuleQuery): { first: string; last: string } | null {
+  if (isUndetermined(q.anchor)) return null;
+  const zs = newZones();
+  const { rule, anchor, jurisdiction: j } = q;
+  const zone = viewZone(j) ?? (typeof anchor === "string" ? "UTC" : anchor.zone);
+  if (zoneRefusal(zs, zone)) return null;
+  const list = typeof rule.closures === "string" ? rule.closures : null;
+  const cal = calendar(j, list, q.office ?? null, q.factOf ?? null);
+  const a = anchorDays(zs, anchor, zone, rule, j, cal, { closures: list, skipped: [], roll: [], notes: [] });
+  return isNo(a) ? null : { first: dayText(a.first), last: dayText(a.last) };
+}
+
+/** A rule counted by the text in force: its earlier one, its later one, or both where the time runs across the change. */
+// canon:9d0fng — Where a source leaves an extension's start open, both readings are counted and the due date is uncertain
 export function evaluateRule(q: RuleQuery): RuleAnswer | RuleUndetermined | SpanRefusal {
+  const { amended, ...earlier } = q.rule;
+  if (amended === undefined || amended === null) return countRule(q);
+  if (!isObj(amended) || typeof amended.from !== "string" || parseDay(amended.from) === null)
+    return ruleInvalid("amended", "rule_amended");
+  const { from, ...changed } = amended;
+  const start = startDays({ ...q, rule: earlier });
+  const byLater = () => countRule({ ...q, rule: { ...earlier, ...changed } as TimeRule });
+  if (start && start.first >= from) return byLater();
+  const held = countRule({ ...q, rule: earlier });
+  if (isNo(held)) return held;
+  const extended = held.extension;
+  const isDueOpen = start === null || start.last >= from || reaches(held.due, from);
+  if (!isDueOpen && !(extended && reaches(extended.due, from))) return held;
+  const later = byLater();
+  if (isNo(later)) {
+    if (isDueOpen || isRefusal(later)) return later;
+    const { extension: _, ...rest } = held;
+    return { ...rest, trace: { ...held.trace, extension: later } };
+  }
+  const extension =
+    extended && later.extension
+      ? { ...extended, due: either(extended.due, later.extension.due) }
+      : (extended ?? later.extension);
+  return {
+    ...held,
+    due: isDueOpen ? either(held.due, later.due) : held.due,
+    trace: { ...held.trace, notes: [...held.trace.notes, note("rule_amended_open", { from })], amended: later.trace },
+    ...(extension ? { extension } : {}),
+    ...(held.observed && isDueOpen
+      ? {
+          observed: held.observed.map((o) => {
+            const other = later.observed?.find((x) => x.closures === o.closures);
+            if (!("due" in o) || other === undefined) return o;
+            return "due" in other ? { ...o, due: either(o.due, other.due) } : other;
+          }),
+        }
+      : {}),
+  };
+}
+
+// A rule counted by the one text it is given.
+function countRule(q: RuleQuery): RuleAnswer | RuleUndetermined | SpanRefusal {
   const zs = newZones();
   const { rule, anchor, jurisdiction: j } = q;
   const office = q.office ?? null;

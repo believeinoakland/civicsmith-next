@@ -6,7 +6,7 @@ import type { JsonValue, Profile, ProfileId } from "../../contract.ts";
 
 const R = String.raw;
 
-const attributed = (id: string, use: string, text: string, review: JsonValue) => ({
+const attributed = (id: string, use: string, text: string, review: { readonly [field: string]: JsonValue }) => ({
   id,
   version: 1,
   use,
@@ -14,7 +14,8 @@ const attributed = (id: string, use: string, text: string, review: JsonValue) =>
   notes: "A made-up template for tests.",
   authored_by: "Ada Example",
   contributors: ["Ben Example"],
-  reviews: [review],
+  reviews: [{ version: 1, ...review }],
+  sources: [{ citation: "P.E.B.L. § 1", basis: "TEST" }],
   approved_by: "Cy Example",
   approved_at: "2026-09-01",
   basis: "TEST",
@@ -879,13 +880,14 @@ export const portEllery: Profile = {
       template: attributed(
         "TPL-test-records-request",
         "file",
-        "To the {{counterparty_role}}: under {{law}}, {{group}} asks for the records described below.",
+        "To the {{addressee_role}}: under {{laws}}, {{team}} asks for the records described below.",
         {
           reviewer: "Dee Example",
-          kind: "professional",
+          kind: "lawyer",
           organisation: "Marlow Commons Legal Society (test)",
           credential: "solicitor (test)",
           scope: "the whole text",
+          whole: true,
           outcome: "no_concerns",
           at: "2026-08-20",
         },
@@ -928,12 +930,19 @@ export const portEllery: Profile = {
           },
         ],
       },
-      template: attributed(
-        "TPL-test-bylaw-complaint",
-        "file",
-        "To the {{counterparty_role}}: {{act}} does not conform to {{standards}}.",
-        { reviewer: "Dee Example", kind: "member", scope: "the whole text", outcome: "no_concerns", at: "2026-08-21" },
-      ),
+      // One nobody has reviewed or approved, which no person wrote.
+      template: {
+        id: "TPL-test-bylaw-complaint",
+        version: 1,
+        use: "file",
+        text: "To the {{addressee_role}}: {{act}} does not conform to {{norms}}.",
+        notes: "A made-up template for tests.",
+        authored_by: "Civicsmith",
+        contributors: [],
+        reviews: [],
+        sources: [{ citation: "P.E.B.L. § 7", basis: "TEST" }],
+        basis: "TEST",
+      },
       basis: "TEST",
     },
     {
@@ -956,13 +965,14 @@ export const portEllery: Profile = {
       template: attributed(
         "TPL-test-commitment-brief",
         "brief",
-        "For counsel: {{group}} asks whether {{act}} ({{act_date}}) breaches {{standards}}, on {{findings}}.",
+        "For counsel: {{team}} asks whether {{act}} ({{act_day}}) breaches {{norms}}, on {{findings}}.",
         {
           reviewer: "Dee Example",
           kind: "professional",
           organisation: "Marlow Commons Legal Society (test)",
           credential: "solicitor (test)",
           scope: "the whole text",
+          whole: true,
           outcome: "concerns",
           at: "2026-08-22",
         },
@@ -978,33 +988,38 @@ export const portEllery: Profile = {
       venue: { name: "the Harbour District office", how: "mail", basis: "TEST" },
       templates: [
         {
-          ...attributed("TPL-test-recognition", "file", "To the {{counterparty_role}}: {{group}} recognises {{act}}.", {
+          ...attributed("TPL-test-recognition", "file", "To the {{addressee_role}}: {{team}} recognises {{act}}.", {
             reviewer: "Dee Example",
             kind: "member",
             scope: "the whole text",
+            whole: true,
             outcome: "no_concerns",
             at: "2026-08-23",
           }),
           purpose: "initial",
           name: "Letter of recognition",
-          sources: [{ citation: "P.E.B.L. § 11" }],
+          sources: [{ citation: "P.E.B.L. § 11", basis: "TEST" }],
         },
         {
           ...attributed(
             "TPL-test-recognition-follow-up",
             "file",
-            "To the {{counterparty_role}}: {{group}} thanks you again for {{act}}.",
+            "To the {{addressee_role}}: {{team}} thanks you again for {{act}}.",
             {
               reviewer: "Dee Example",
               kind: "member",
               scope: "the whole text",
+              whole: true,
               outcome: "no_concerns",
               at: "2026-08-24",
             },
           ),
           purpose: "follow_up",
           name: "Follow-up letter of recognition",
-          sources: [{ citation: "P.E.B.L. § 11(3)" }, { citation: "Test Stat. § 2.7" }],
+          sources: [
+            { citation: "P.E.B.L. § 11(3)", basis: "TEST" },
+            { citation: "Test Stat. § 2.7", basis: "TEST" },
+          ],
         },
       ],
       basis: "TEST",

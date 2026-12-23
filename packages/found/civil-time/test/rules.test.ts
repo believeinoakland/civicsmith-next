@@ -12,6 +12,7 @@ import {
   ev,
   evaluateRule,
   first,
+  firstUncovered2027,
   HFX,
   LA,
   localDay,
@@ -356,11 +357,75 @@ test("a correction governs whenever the reader says the governing value is one, 
   );
 });
 
+// canon:9d0fng — Where a source leaves an extension's start open, both readings are counted and the due date is uncertain
+test("a rule whose text changes is counted by the text its time starts under, and by both where the time runs across the day", () => {
+  const t = port();
+  const base = custom({
+    units: "days",
+    amount: 5,
+    count: "calendar",
+    closures: "town",
+    extension: { days: 4, count: "calendar", when: "by notice" },
+    observed: { closures: "court", status: "researched", basis: "TEST" },
+  });
+  const later = { count: "business", extension: { days: 4, count: "business", when: "by notice" }, citation: "later" };
+  const rule = { ...base, amended: { from: "2026-03-16", ...later } };
+  const on = (value: string) => run(t, rule, day(value, HFX));
+  const days = (d: any) => (d.candidates ?? [d]).map((c: any) => c.value);
+  const plain = (r: any, value: string) => run(t, r, day(value, HFX));
+
+  // The town is closed on Sundays and on 03-17. From 03-16, five business days: 18, 19, 20, 21, 23.
+  assert.deepEqual(on("2026-03-16"), plain({ ...base, ...later }, "2026-03-16"));
+  assert.deepEqual(days(on("2026-03-16").due), ["2026-03-23"]);
+  assert.equal(on("2026-03-16").trace.citation, "later");
+  assert.deepEqual(on("2026-03-02"), plain(base, "2026-03-02"), "ended with its extension before the change");
+
+  // From 03-12: five days end on 03-17; five business days are 13, 14, 16, 18, 19.
+  const across = on("2026-03-12");
+  assert.deepEqual(days(across.due), ["2026-03-17", "2026-03-19"]);
+  assert.deepEqual(days(across.extension.due), ["2026-03-21", "2026-03-24"]);
+  assert.deepEqual(across.trace.notes, [{ code: "rule_amended_open", fills: { from: "2026-03-16" } }]);
+  assert.deepEqual([across.trace.citation, across.trace.amended.citation], ["a test citation", "later"]);
+  assert.equal(across.observed[0].due.candidates.length, 2);
+  assert.equal(overdueOn({ due: across, at: "2026-03-18T12:00:00Z", side: "body" }).code, "possibly_overdue");
+
+  // From 03-09 the five days end on 03-14, before the change, and only the extension runs across it:
+  // four business days more are 16, 18, 19, 20.
+  const extended = on("2026-03-09");
+  assert.deepEqual(days(extended.due), ["2026-03-14"]);
+  assert.deepEqual(days(extended.extension.due), ["2026-03-18", "2026-03-20"]);
+
+  // An anchor that spans the day is counted by both.
+  assert.deepEqual(days(run(t, rule, edtf("2026-03-14/2026-03-16", HFX)).due), ["2026-03-19", "2026-03-23"]);
+  for (const amended of ["2026-03-16", {}, { from: "2026-02-30" }]) {
+    const r = run(t, { ...base, amended }, day("2026-03-12", HFX));
+    assert.deepEqual([r.code, r.field, r.why.code], ["rule_invalid", "amended", "rule_amended"]);
+  }
+});
+
+// canon:9d0fng — Where a source leaves an extension's start open, both readings are counted and the due date is uncertain
+test("a records request is answered in calendar days until the law changes, in business days after it, and between the two across it", () => {
+  const v = first();
+  v.view.holidays.push({
+    year: 2027,
+    list: "city",
+    days: [{ date: "2027-01-01", name: "New Year's Day" }],
+    citation: "a test list",
+  });
+  assert.equal(val(ev(v, "records_response", day("2026-12-01", LA))), "2026-12-11");
+  assert.equal(val(ev(v, "records_response", day("2027-01-04", LA))), "2027-01-19", "the 18th is a closure");
+  const across = ev(v, "records_response", day("2026-12-23", LA));
+  assert.deepEqual(
+    across.due.candidates.map((c: any) => c.value),
+    ["2027-01-04", "2027-01-08"],
+  );
+});
+
 // canon:xxheea — A time rule is profile data with a citation, a status and a confirmation horizon, taken from a primary source
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 test("an uncovered year, a withheld fact, an unmeasured basis, an undetermined anchor and a rule form not counted are each undetermined with why", () => {
   const v = first();
-  const y = ev(v, "records_response", day("2026-12-28", LA));
+  const y = ev(firstUncovered2027(), "records_response", day("2026-12-28", LA));
   assert.equal(y.code, "calendar_uncovered");
   assert.deepEqual(y.why, { code: "uncovered_list", fills: { list: "judicial", year: "2027" } });
   assert.equal(y.trace.rule, "records_response", "the head of the trace rides with an undetermined count");
@@ -463,7 +528,7 @@ test("a due date carries its basis kind; law sets only a rule's; a dependency mo
     basis: "rule",
     rule: ruleOf(v, "records_response"),
     anchor: day("2026-12-28", LA),
-    jurisdiction: v,
+    jurisdiction: firstUncovered2027(),
   });
   assert.deepEqual([undet.undetermined, undet.basisKind, undet.lawSet], [true, "rule", true]);
 });
@@ -659,12 +724,12 @@ test("every undetermined count says why as a code with string fills: rule forms,
   lst.view.holidays = lst.view.holidays.filter((h: any) => h.list !== "judicial");
   lst.conflicts = [{ code: "holidays", at: "holidays", values: [] }];
   coded(go(lst, rule({ closures: "judicial" })), "closure_list_withheld");
-  const yr = first();
+  const yr = firstUncovered2027();
   yr.conflicts = [{ code: "holidays", at: "holidays.2027", values: [] }];
   coded(ev(yr, "records_response", day("2026-12-28", LA)), "list_year_withheld", "fact_withheld");
   coded(go(v, rule(), day("2026-12-28", zone), { office: "clerk" }), "uncovered_office_office", "calendar_uncovered");
   coded(
-    go(v, rule({ closures: "judicial" }), day("2026-12-30", zone), { office: { venue: "court" } }),
+    go(firstUncovered2027(), rule({ closures: "judicial" }), day("2026-12-30", zone), { office: { venue: "court" } }),
     "uncovered_list_office",
   );
   coded(go(v, rule(), day("2026-12-28", zone)), "uncovered_office");

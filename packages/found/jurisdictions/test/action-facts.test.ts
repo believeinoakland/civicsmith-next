@@ -869,7 +869,7 @@ test("A view says of each kind of action whether it holds its guide, misses it, 
   const first: any = combine([FIRST]);
   const kindsBy = (state: string): string[] =>
     first.view.action_kinds.filter((k: any) => k.guide === state).map((k: any) => k.kind);
-  assert.deepEqual(kindsBy("none"), ["media", "request_for_comment", "other"]);
+  assert.deepEqual(kindsBy("none"), ["media", "request_for_comment", "other", "thanks"]);
   assert.deepEqual(kindsBy("missing"), []);
 });
 
@@ -893,8 +893,11 @@ test("A procedure guide may name a date to confirm it by, kept beside its giver'
   const guides: any[] = get(FIRST).procedure_guides;
   const statesYear = (g: any) => g.items.some((it: any) => /\b(?:19|20)\d{2}\b/.test(`${it.route} ${it.expect ?? ""}`));
   assert.deepEqual(
-    guides.filter(statesYear).map((g: any) => [g.kind, rereadDue(g)]),
-    [["consent_decree_motion", { due: "on", date: "2027-03-22" }]],
+    guides.filter(statesYear).map((g: any) => [g.kind, g.confirm_by, rereadDue(g)]),
+    [
+      ["records_request", "2027-01-01", { due: "now" }],
+      ["consent_decree_motion", "2027-03-22", { due: "on", date: "2027-03-22" }],
+    ],
   );
 });
 
@@ -955,7 +958,7 @@ test("A kind's templates: each attributed, with purpose (once per kind), name an
       "template_unattributed",
       `${K}.templates[1].approved_by`,
     ),
-    "every template names who approved it",
+    "the day of an approval names who gave it",
   );
   assert.ok(
     hasError(
@@ -1009,7 +1012,7 @@ test("A kind's templates: each attributed, with purpose (once per kind), name an
           p.action_kinds[hp].templates[0].sources = bad;
           if (bad === undefined) delete p.action_kinds[hp].templates[0].sources;
         }),
-        "value_invalid",
+        bad === undefined ? "template_unattributed" : "value_invalid",
         `${K}.templates[0].sources`,
       ),
       JSON.stringify(bad),
@@ -1030,7 +1033,7 @@ test("A kind's templates: each attributed, with purpose (once per kind), name an
   assert.ok(
     breakT((p: any) => {
       p.action_kinds[br].template.name = "Complaint";
-      p.action_kinds[br].template.sources = [{ citation: "P.E.B.L. § 9" }];
+      p.action_kinds[br].template.sources = [{ citation: "P.E.B.L. § 9", basis: "TEST" }];
     }).ok,
   );
   assert.ok(
@@ -1070,7 +1073,7 @@ test("A kind's templates: each attributed, with purpose (once per kind), name an
     TEST,
     other((b: any) => {
       b.action_kinds[br].templates = [
-        { ...b.action_kinds[br].template, purpose: "initial", name: "N", sources: [{ citation: "C" }] },
+        { ...b.action_kinds[br].template, purpose: "initial", name: "N", sources: [{ citation: "C", basis: "TEST" }] },
       ];
       delete b.action_kinds[br].template;
     }),
@@ -1365,11 +1368,16 @@ test("The test profile supplies every action fact, with values differing from th
   assert.ok(both.ok);
   assert.ok(
     !both.conflicts.some((c: any) =>
-      /legal_facts|procedure_guides|phrasings|templates|facts\[|time_zone\]|records_laws|owed_by|consequence|starter|defends|shape/.test(
+      /legal_facts|procedure_guides|phrasings|facts\[|time_zone\]|records_laws|owed_by|consequence|starter|defends|shape/.test(
         c.at,
       ),
     ),
     JSON.stringify(both.conflicts.map((c: any) => c.at)),
+  );
+  assert.deepEqual(
+    both.conflicts.map((c: any) => c.at).filter((at: string) => /templates/.test(at)),
+    ["action_kinds[records_request].templates[initial]"],
+    "each holds its own letter for one purpose",
   );
 });
 
@@ -1473,6 +1481,22 @@ test("The first profile's procedure guides: every route rests on a law the profi
     else states(period(d.amount, d.units, d.count));
     if (d.extension)
       states(period(d.extension.days, "days", d.extension.count).map((w) => `extending that time by up to ${w}`));
+    if (d.amended) {
+      const [year, month, day] = d.amended.from.split("-").map(Number);
+      assert.deepEqual([month, day], [1, 1]);
+      states(
+        period(d.amended.amount ?? d.amount, d.units, d.amended.count).map(
+          (w) => `from 1 January ${year}, within ${w}`,
+        ),
+      );
+      for (const w of period(d.amended.amount ?? d.amount, d.units, d.amended.count)) allowed.add(w);
+      states(
+        period(d.amended.extension.days, "days", d.amended.extension.count).map(
+          (w) => `a notice extending that time by up to ${w}`,
+        ),
+      );
+      for (const w of period(d.amended.extension.days, "days", d.amended.extension.count)) allowed.add(w);
+    }
   }
   const answers = (whose: string): string =>
     guide("grand_jury").items.find((it: any) => it.citation.includes("§ 933(c)") && it.route.includes(whose)).expect;
@@ -1936,11 +1960,16 @@ test("The first profile holds each sourced action fact, with its citation, or le
   const y27 = f.holidays.filter((h: any) => h.year === 2027);
   assert.deepEqual(
     y27.map((h: any) => h.list),
-    ["federal"],
+    ["federal", "judicial"],
   );
   const days = y27[0].days.map((d: any) => d.date);
   for (const d of ["2027-06-18", "2027-07-05", "2027-12-24", "2027-12-31", "2027-10-11"] as any[])
     assert.ok(days.includes(d), d);
+  assert.deepEqual(
+    y27[1].days.map((d: any) => d.date.slice(5)),
+    "01-01 01-18 02-12 02-15 04-09 05-31 06-18 07-05 09-06 09-24 11-11 11-25 11-26 12-24".split(" "),
+    "the days the Judicial Council's schedule of 2027 gives, each on the day the courts keep it",
+  );
 
   assert.ok(
     f.counterparties.every((c: any) => !("time_zone" in c)) &&
@@ -1948,7 +1977,7 @@ test("The first profile holds each sourced action fact, with its citation, or le
   );
 
   assert.equal(f.phrasings, undefined);
-  assert.ok(f.action_kinds.every((k: any) => !k.templates && !k.template && !(k.venue && k.venue.facts)));
+  assert.ok(f.action_kinds.every((k: any) => !(k.venue && k.venue.facts)));
 
   const t45: any = [
     ...f.legal_facts,

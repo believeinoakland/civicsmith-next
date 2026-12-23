@@ -184,7 +184,7 @@ test("every undetermined answer and every refusal says which kind of no, as a co
       { valid: { from: { value: "2026-01-01", event: "EVT-1" }, to: null, precision: "day", zone: LA } },
       day("2026-06-01", LA),
     ),
-    s.ev(v, "records_response", day("2026-12-28", LA)),
+    s.ev(s.firstUncovered2027(), "records_response", day("2026-12-28", LA)),
     s.evaluateRule({ rule: { rule: "x", units: "weeks", amount: 1 }, anchor: day("2026-12-28", LA), jurisdiction: v }),
     s.ev(v, "records_response", day("2026-10-01", LA), { factOf: () => ({ status: "disputed" }) }),
     s.overdueOn({
