@@ -7,7 +7,12 @@
   },
   "scripts": {
     "typecheck": "tsc -b test test/workers",
-    "test": "node ../../../tools/build-cache/src/suite.ts"
+    "test": "node ../../../tools/build-cache/src/suite.ts",
+    "test:pages": "node ../../../tools/build-cache/src/suite.ts pages",
+    "test:races": "node ../../../tools/build-cache/src/suite.ts races",
+    "test:rebuilt": "node ../../../tools/build-cache/src/suite.ts rebuilt",
+    "test:refusals": "node ../../../tools/build-cache/src/suite.ts refusals",
+    "test:uploads": "node ../../../tools/build-cache/src/suite.ts uploads"
   },
   "dependencies": {
     "@civicsmith/found-formats": "workspace:*",

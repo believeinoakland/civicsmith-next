@@ -34,24 +34,30 @@ const zones = [
   "Pacific/Chatham",
 ];
 const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
-// Independent readings of a local day and of a wall time: the runtime's own calendar formatting.
-const oracleDay = (ms: number, zone: string) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
-    new Date(ms),
-  );
+// Independent readings of a local day and of a wall time: the runtime's own calendar formatting. One reader for each
+// zone, since making one costs a hundred times what a reading does.
+const readerOf = (options: Intl.DateTimeFormatOptions) => {
+  const byZone = new Map<string, Intl.DateTimeFormat>();
+  return (zone: string): Intl.DateTimeFormat => {
+    const reader = byZone.get(zone) ?? new Intl.DateTimeFormat("en-CA", { ...options, timeZone: zone });
+    byZone.set(zone, reader);
+    return reader;
+  };
+};
+const dayReader = readerOf({ year: "numeric", month: "2-digit", day: "2-digit" });
+const wallReader = readerOf({
+  hourCycle: "h23",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
+const oracleDay = (ms: number, zone: string) => dayReader(zone).format(new Date(ms));
 const oracleWall = (ms: number, zone: string) => {
   const v: any = {};
-  for (const p of new Intl.DateTimeFormat("en-CA", {
-    timeZone: zone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(new Date(ms)))
-    v[p.type] = p.value;
+  for (const p of wallReader(zone).formatToParts(new Date(ms))) v[p.type] = p.value;
   return `${v.year}-${v.month}-${v.day}T${v.hour}:${v.minute}:${v.second}`;
 };
 const oracleOffset = (ms: number, zone: string) => Date.parse(`${oracleWall(ms, zone)}Z`) - ms;

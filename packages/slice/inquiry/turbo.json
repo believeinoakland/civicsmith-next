@@ -1,0 +1,57 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": ["$TURBO_EXTENDS$", "!test/**/{asking,citing,handle,life,moving,versions}.{test,cases}.ts"]
+    },
+    "test:asking": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{citing,declared,handle,inquiry,kinds,leaving,life,moving,newer,published,shapes,versions}.{test,cases}.ts"
+      ]
+    },
+    "test:citing": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{asking,declared,handle,inquiry,kinds,leaving,life,moving,newer,published,shapes,versions}.{test,cases}.ts"
+      ]
+    },
+    "test:handle": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{asking,citing,declared,inquiry,kinds,leaving,life,moving,newer,published,shapes,versions}.{test,cases}.ts"
+      ]
+    },
+    "test:life": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{asking,citing,declared,handle,inquiry,kinds,leaving,moving,newer,published,shapes,versions}.{test,cases}.ts"
+      ]
+    },
+    "test:moving": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{asking,citing,declared,handle,inquiry,kinds,leaving,life,newer,published,shapes,versions}.{test,cases}.ts"
+      ]
+    },
+    "test:versions": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{asking,citing,declared,handle,inquiry,kinds,leaving,life,moving,newer,published,shapes}.{test,cases}.ts"
+      ]
+    }
+  }
+}

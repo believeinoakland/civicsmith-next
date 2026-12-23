@@ -7,7 +7,13 @@
   },
   "scripts": {
     "typecheck": "tsc -b test",
-    "test": "node ../../../tools/build-cache/src/suite.ts"
+    "test": "node ../../../tools/build-cache/src/suite.ts",
+    "test:docx": "node ../../../tools/build-cache/src/suite.ts docx",
+    "test:long-bodies": "node ../../../tools/build-cache/src/suite.ts long-bodies",
+    "test:many": "node ../../../tools/build-cache/src/suite.ts many",
+    "test:many-sheets": "node ../../../tools/build-cache/src/suite.ts many-sheets",
+    "test:pictures": "node ../../../tools/build-cache/src/suite.ts pictures",
+    "test:stretches": "node ../../../tools/build-cache/src/suite.ts stretches"
   },
   "dependencies": {
     "@civicsmith/found-formats-container": "workspace:*",

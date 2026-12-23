@@ -2,6 +2,7 @@
 // all of them share, the same environment everywhere, and at the end what ran, what didn't have to, and what failed.
 //   cli.ts check [folder ...]        typecheck and test the packages named, or those changed since main
 //   cli.ts since <commit> [flags]    typecheck and test what a change since that commit affects
+//   cli.ts part <folder> <part>      test one part of a package (parts.ts)
 //   cli.ts canon                     the canon tool's own tests, which aren't Turborepo's
 //   cli.ts [run] <turbo's own arguments>
 
@@ -12,9 +13,9 @@ import { fileURLToPath } from "node:url";
 import { watchOf } from "./changes.ts";
 import { environment, hostOf, settingsChanged, toolchainOf } from "./machine.ts";
 import { hashOf, runOnce } from "./once.ts";
-import { pastTheCache, undeclaredReaches, withoutTests } from "./reaches.ts";
+import { partTasks, pastTheCache, undeclaredReaches, withoutTests } from "./reaches.ts";
 import { startRelay } from "./relay.ts";
-import { codeOf, type Ending, failuresOf, isWork, type Summary, totalsOf } from "./report.ts";
+import { codeOf, type Ending, endsOf, failuresOf, isWork, type Summary, totalsOf } from "./report.ts";
 import { machineStore, storeOf } from "./stores.ts";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -22,6 +23,7 @@ const git = (...args: string[]): string =>
   execFileSync("git", args, { cwd: ROOT, maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }).toString();
 
 const CHECKS = ["typecheck", "test", "--continue=dependencies-successful"];
+const isTest = (task: string): boolean => /^test(:|$)/.test(task);
 /** Turborepo's own commands that run no task. Any other first word but `run` names a task, as Turborepo has it. */
 const NO_TASKS =
   /^(bin|completion|daemon|devtools|docs|exec|generate|gen|g|get-mfe-port|help|hook|info|link|login|logout|ls|prune|query|setup|telemetry|unlink|--version|--help|-h)$/;
@@ -38,15 +40,18 @@ function sinceArguments([base = "", ...flags]: readonly string[]): string[] {
   return [...CHECKS, ...(here && !settingsChanged(ROOT, base) ? [`--filter=...[${base}]`] : []), ...flags];
 }
 
+/** The name of the package in a folder, given from the root, from `packages` or whole. */
+function nameIn(folder: string): string {
+  const place = [folder, join(ROOT, "packages", folder), join(ROOT, folder)]
+    .map((each) => resolve(each))
+    .find((each) => existsSync(join(each, "package.json")) && resolve(each) !== resolve(ROOT));
+  if (place === undefined) throw new Error(`${folder} is no package's folder`);
+  return JSON.parse(readFileSync(join(place, "package.json"), "utf8")).name as string;
+}
+
 /** Turborepo's arguments for `check`: the packages in the folders named, or those that differ from main. */
 function checkArguments(folders: readonly string[]): string[] {
-  const filters = folders.map((folder) => {
-    const place = [folder, join(ROOT, "packages", folder), join(ROOT, folder)]
-      .map((each) => resolve(each))
-      .find((each) => existsSync(join(each, "package.json")) && resolve(each) !== resolve(ROOT));
-    if (place === undefined) throw new Error(`${folder} is no package's folder`);
-    return JSON.parse(readFileSync(join(place, "package.json"), "utf8")).name as string;
-  });
+  const filters = folders.map(nameIn);
   if (filters.length === 0) filters.push(`[${git("merge-base", "origin/main", "HEAD").trim()}]`);
   return [...CHECKS, ...filters.map((filter) => `--filter=${filter}`)];
 }
@@ -93,12 +98,17 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
     console.error("`turbo watch` would run tests past the cache's rules: use `pnpm check <folder>`.");
     return 1;
   }
-  const args =
+  const asked =
     verb === "check"
       ? checkArguments(rest)
       : verb === "since"
         ? sinceArguments(rest)
-        : words.filter((word, at) => word !== "run" || at !== words.indexOf("run"));
+        : verb === "part"
+          ? [`test:${rest[1]}`, `--filter=${nameIn(rest[0] ?? "")}`]
+          : words.filter((word, at) => word !== "run" || at !== words.indexOf("run"));
+  // Whoever asks for the tests asks for every part of them.
+  const parts = asked.includes("test") ? partTasks(ROOT) : [];
+  const args = asked.flatMap((word) => (word === "test" ? [word, ...parts] : [word]));
   const own = environment(ROOT, process.env);
   if (args.some((arg) => /^(--dry|--graph|--help$|-h$)/.test(arg))) return bare(["run", ...args], own);
 
@@ -113,7 +123,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const changed = watchOf(ROOT);
   const reaches = undeclaredReaches(ROOT);
   const planned = plannedOf(turbo, args, own);
-  const barred = new Set(planned.flatMap((it) => (it.task === "test" && reaches.has(it.package) ? [it.hash] : [])));
+  const barred = new Set(planned.flatMap((it) => (isTest(it.task) && reaches.has(it.package) ? [it.hash] : [])));
   const store = storeOf(process.env);
   const relay = await startRelay(ownPasses(), store, { barred: (hash) => barred.has(hash), changed });
 
@@ -127,13 +137,22 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
     env: { ...own, ...relay.env },
     stdio: ["ignore", "pipe", "pipe"],
   });
+  // In `ci`, whose runs are long and watched, each suite says a line as it ends.
+  const ended = endsOf();
   let said = "";
-  for (const stream of [child.stdout, child.stderr])
-    stream.on("data", (piece: Buffer) => {
+  let read = 0;
+  for (const stream of [child.stdout, child.stderr]) {
+    stream.setEncoding("utf8");
+    stream.on("data", (piece: string) => {
       file.write(piece);
-      said += piece.toString();
-      if (inCi) process.stdout.write(piece);
+      said += piece;
+      for (let end = said.indexOf("\n", read); inCi && end >= 0; end = said.indexOf("\n", read)) {
+        const line = ended(said.slice(read, end));
+        if (line !== null) console.log(line);
+        read = end + 1;
+      }
     });
+  }
   // Turborepo ends its tasks itself; what has passed by then has been kept.
   let signal: string | null = null;
   for (const each of ["SIGINT", "SIGTERM"] as const)
@@ -148,7 +167,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const ending: Ending = { code: status, planned: planned.length, fromMachine: relay.fromMachine, signal };
   const written = said.match(/^\s*Summary:\s+(\S+\.json)\s*$/m)?.[1];
   if (written === undefined) {
-    if (!inCi) process.stdout.write(said);
+    process.stdout.write(said);
     console.log(signal === null ? "FAILED: Turborepo gave no summary" : `CUT OFF by ${signal}`);
     return codeOf(null, ending) || 1;
   }
@@ -180,9 +199,9 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   for (const [name, lines] of reaches)
     notes.push(warned(`${name} is never kept, since it reads what it doesn't declare: ${lines.join("; ")}`));
   const totals = [...totalsOf(summary, ending), ...notes.map((line) => (line.startsWith("::") ? line : `  ${line}`))];
-  if (!inCi) process.stdout.write(failuresOf(summary, (path) => readFileSync(join(ROOT, path), "utf8")));
+  process.stdout.write(failuresOf(summary, (path) => readFileSync(join(ROOT, path), "utf8")));
   console.log(totals.join("\n"));
-  if (!inCi) console.log(`  the whole output: ${relative(process.cwd(), log) || log}`);
+  console.log(`  the whole output: ${inCi ? "the run's file `output`" : relative(process.cwd(), log) || log}`);
   if (inCi && relay.trouble() !== null) console.log(`::warning::The build cache failed: ${relay.trouble()}`);
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\`\`\`\n${totals.join("\n")}\n\`\`\`\n`);

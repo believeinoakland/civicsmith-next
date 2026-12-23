@@ -81,6 +81,15 @@ jobs:
           else
             pnpm exec biome ci --no-errors-on-unmatched
           fi
+      # The log above holds a line for each suite and the failures; every test's own line is in this file.
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.changed.outputs.packages == 'true'
+        with:
+          name: output
+          path: .turbo/check-*.log
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
       # On a push to main only: publish the merged packages' citations and uses to the canon, incrementally by
       # package, then raise the notices the merge missed (items 139, 184; never a halt, item 191;
       # docs/engineering/NOTICES-DESIGN.md, part 2). It needs the repository secrets CANON_URL and CANON_TOKEN

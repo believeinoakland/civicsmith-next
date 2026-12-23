@@ -67,6 +67,25 @@ export function totalsOf(summary: Summary, ending: Ending): string[] {
   ];
 }
 
+/** Reads a run's output line by line, and gives one line of its own for each suite that ends: what Node's test runner
+ *  says of it, in the lines it closes with. Null for every other line. */
+export function endsOf(): (line: string) => string | null {
+  const counts = new Map<string, number>();
+  return (line) => {
+    const [, name = "", task = "", what = "", said = ""] =
+      line.match(/^@civicsmith\/([^\s:]+):(\S+): ℹ (tests|fail|duration_ms) ([\d.]+)$/) ?? [];
+    if (what === "") return null;
+    const suite = `${name} ${task}`;
+    if (what !== "duration_ms") {
+      counts.set(`${suite} ${what}`, Number(said));
+      return null;
+    }
+    const failures = counts.get(`${suite} fail`) ?? 0;
+    const passed = failures === 0 ? "passed" : `FAILED (${failures})`;
+    return `${passed}: ${suite}, ${counts.get(`${suite} tests`) ?? 0} tests, ${Math.round(Number(said) / 1000)} s`;
+  };
+}
+
 /** Each failed task's own failures: what Node's test runner lists at its end, or else the end of the log. */
 export function failuresOf(summary: Summary, read: (path: string) => string): string {
   return summary.tasks

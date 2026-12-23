@@ -38,7 +38,6 @@ import {
   rowNumberOf,
   SCOPES,
   StoreState,
-  tableExists,
   Unopened,
 } from "./state.ts";
 import { dropExposureViews, execute, MigratingToken, write } from "./statements.ts";
@@ -113,8 +112,9 @@ export function stepsRun(store: StoreState, entry: PackageEntry, scope: Scope, t
 // canon:28aawv — The append-only surfaces
 // canon:k297kf — Of two promotions at the same instant, the first written is the earlier
 function guardAppendOnly(store: StoreState, physical: string, key: readonly string[]): void {
-  if (!tableExists(store, physical)) return;
-  if (!columnsOf(store, physical).includes("write_order")) {
+  const columns = columnsOf(store, physical);
+  if (columns.length === 0) return;
+  if (!columns.includes("write_order")) {
     store.exec(`ALTER TABLE ${physical} ADD COLUMN write_order INTEGER`);
   }
   store.exec(`CREATE INDEX IF NOT EXISTS ${physical}__write_order ON ${physical} (write_order)`);
@@ -132,14 +132,36 @@ function guardAppendOnly(store: StoreState, physical: string, key: readonly stri
 // What the object's schema holds, by name: each object's type, the table it belongs to and its statement.
 type SchemaObject = { readonly type: string; readonly table: string; readonly statement: string };
 
-function schemaOf(store: StoreState): ReadonlyMap<string, SchemaObject> {
-  const rows = store.exec("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name <> 'sqlite_sequence'");
+// Reads the schema's objects from the row after the one given on.
+function schemaOf(store: StoreState, after: number): ReadonlyMap<string, SchemaObject> {
+  const rows = store.exec(
+    "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE rowid > ? AND name <> 'sqlite_sequence'",
+    after,
+  );
   return new Map(
     rows.map((row) => [
       String(row.name),
       { type: String(row.type), table: String(row.tbl_name), statement: String(row.sql) },
     ]),
   );
+}
+
+// The schema's row after which a statement can change what is not its table's. One that creates only adds rows, each
+// numbered after the last, and one that adds a column to the table changes that table's row alone, so what stood before
+// is not read again: a start makes hundreds of tables, and reading all of them for each took most of its time. Any other
+// statement may change every object.
+function changesAfter(store: StoreState, text: string, physical: string): number {
+  const adds = new RegExp(`^\\s*(?:CREATE|ALTER\\s+TABLE\\s+${physical}\\s+ADD)\\s`, "i");
+  if (!adds.test(text)) return 0;
+  return Number(store.exec("SELECT max(rowid) AS last FROM sqlite_master")[0]?.last ?? 0);
+}
+
+// The statement that makes an append-only table, given its `write_order` column at once. Added to a table that stands,
+// a column makes the engine read its whole schema again, which grows with every table a start has made.
+function withWriteOrder(text: string, physical: string): string {
+  if (/\bwrite_order\b/i.test(text)) return text;
+  const opening = new RegExp(`^\\s*CREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?${physical}\\s*\\(`, "i");
+  return text.replace(opening, (found) => `${found}write_order INTEGER, `);
 }
 
 const sameObject = (was: SchemaObject | undefined, is: SchemaObject | undefined): boolean =>
@@ -154,6 +176,7 @@ type AppendOnlyShape = { readonly before: readonly string[]; readonly after: rea
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:mxqax7 — No package issues SQL directly; storage is reached only through the store's handle
 function changedOnlyItsTable(
+  store: StoreState,
   before: ReadonlyMap<string, SchemaObject>,
   after: ReadonlyMap<string, SchemaObject>,
   physical: string,
@@ -161,8 +184,9 @@ function changedOnlyItsTable(
   appendOnly: AppendOnlyShape | null,
 ): boolean {
   const own = after.get(physical) ?? before.get(physical);
-  const virtual = own !== undefined && /^CREATE VIRTUAL TABLE/i.test(own.statement);
-  const ours = (name: string): boolean => name === physical || (virtual && name.startsWith(`${physical}_`));
+  const virtual = (): boolean =>
+    own === undefined ? isVirtual(store, physical) : /^CREATE VIRTUAL TABLE/i.test(own.statement);
+  const ours = (name: string): boolean => name === physical || (name.startsWith(`${physical}_`) && virtual());
   for (const name of new Set([...before.keys(), ...after.keys()])) {
     const was = before.get(name);
     const is = after.get(name);
@@ -193,19 +217,22 @@ export function migrateTable(
   const appendOnly = table.mode === "append-only";
   const done = stepsRun(store, entry, scope, table.name);
   if (done > table.migrations.length) throw new MigrationRefused();
-  if (done < to) dropExposureViews(store, physical);
+  if (done > 0 && done < to) dropExposureViews(store, physical);
   for (const migration of table.migrations.slice(done, to)) {
     const migrating = new MigratingToken(physical);
     try {
       for (const statement of migration.statements(migrating as unknown as MigratingTable)) {
-        const written = write(statement, { store, owner: entry, scope, migrating }, "migrate");
-        if (typeof written === "string") throw new MigrationRefused();
-        const before = schemaOf(store);
+        const asked = write(statement, { store, owner: entry, scope, migrating }, "migrate");
+        if (typeof asked === "string") throw new MigrationRefused();
+        const written = appendOnly ? { ...asked, text: withWriteOrder(asked.text, physical) } : asked;
+        const unchanged = changesAfter(store, written.text, physical);
+        const before = schemaOf(store, unchanged);
         const columns = appendOnly ? columnsOf(store, physical) : [];
         if (!execute(store, written).ok) throw new MigrationRefused();
         const shape = appendOnly ? { before: columns, after: columnsOf(store, physical) } : null;
         const views = written.exposures.map((use) => use.view);
-        if (!changedOnlyItsTable(before, schemaOf(store), physical, views, shape)) throw new MigrationRefused();
+        if (!changedOnlyItsTable(store, before, schemaOf(store, unchanged), physical, views, shape))
+          throw new MigrationRefused();
       }
     } finally {
       migrating.isOpen = false;

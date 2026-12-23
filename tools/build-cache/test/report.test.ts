@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { codeOf, type Ending, failuresOf, type Summary, totalsOf } from "../src/report.ts";
+import { codeOf, type Ending, endsOf, failuresOf, type Summary, totalsOf } from "../src/report.ts";
 
 const task = (name: string, status: string, seconds: number | null, exitCode = 0) => ({
   taskId: `@civicsmith/${name}`,
@@ -65,4 +65,22 @@ test("of a failed task only the failures are shown, or the log's end where it li
   const end = failuresOf(SUMMARY, () => long).split("\n");
   assert.equal(end[1], "line 50");
   assert.equal(end.at(-3), "(50 more lines in d#test.log)");
+});
+
+test("a suite that ends says one line, with its failures counted, and nothing else is said of it", () => {
+  const ended = endsOf();
+  const log = [
+    "@civicsmith/a:test:one: ✔ fine (3.1ms)",
+    "@civicsmith/a:test:one: ℹ tests 12",
+    "@civicsmith/b:test: ℹ tests 3",
+    "@civicsmith/b:test: ℹ fail 2",
+    "@civicsmith/a:test:one: ℹ fail 0",
+    "@civicsmith/a:test:one: ℹ duration_ms 17321.4",
+    "@civicsmith/b:test: ℹ duration_ms 900",
+    "@civicsmith/b:test: ✖ failing tests:",
+  ];
+  assert.deepEqual(
+    log.map(ended).filter((line) => line !== null),
+    ["passed: a test:one, 12 tests, 17 s", "FAILED (2): b test, 3 tests, 1 s"],
+  );
 });

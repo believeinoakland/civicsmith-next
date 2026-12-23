@@ -1,0 +1,41 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": ["$TURBO_EXTENDS$", "!test/**/{costs,finds,planning,waits}.{test,cases}.ts"]
+    },
+    "test:costs": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{declared,doing,expunging,finds,leaving,planning,proposals,shapes,sight,steps,waits}.{test,cases}.ts"
+      ]
+    },
+    "test:finds": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{costs,declared,doing,expunging,leaving,planning,proposals,shapes,sight,steps,waits}.{test,cases}.ts"
+      ]
+    },
+    "test:planning": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{costs,declared,doing,expunging,finds,leaving,proposals,shapes,sight,steps,waits}.{test,cases}.ts"
+      ]
+    },
+    "test:waits": {
+      "dependsOn": ["^code"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{costs,declared,doing,expunging,finds,leaving,planning,proposals,shapes,sight,steps}.{test,cases}.ts"
+      ]
+    }
+  }
+}

@@ -3,7 +3,8 @@
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, posix } from "node:path";
+import { dirname, join, matchesGlob, posix } from "node:path";
+import { partsOf } from "./parts.ts";
 
 type Manifest = {
   readonly name: string;
@@ -11,13 +12,19 @@ type Manifest = {
   readonly dependencies?: Record<string, string>;
   readonly devDependencies?: Record<string, string>;
 };
-type Task = { readonly inputs?: readonly string[]; readonly env?: readonly string[] };
-type Tasks = { readonly test?: Task; readonly code?: Task };
+type Task = {
+  readonly inputs?: readonly string[];
+  readonly env?: readonly string[];
+  readonly dependsOn?: readonly string[];
+};
+type Tasks = Readonly<Record<string, Task | undefined>>;
 type Package = {
   readonly folder: string;
   readonly manifest: Manifest;
   readonly tasks: Tasks;
   readonly files: string[];
+  /** The parts its tests are run in, beside the task `test` (parts.ts). */
+  readonly parts: readonly string[];
 };
 
 const ROOT = "$TURBO_ROOT$/";
@@ -59,7 +66,50 @@ function packagesOf(root: string): Package[] {
     // The canon's tool has its own tests, which Turborepo doesn't run.
     if (!read("package.json").name?.startsWith("@civicsmith/")) return [];
     const tasks: Tasks = files.includes(`${folder}/turbo.json`) ? (read("turbo.json").tasks ?? {}) : {};
-    return [{ folder, manifest: read("package.json"), tasks, files }];
+    return [{ folder, manifest: read("package.json"), tasks, files, parts: partsOf(join(root, folder)) }];
+  });
+}
+
+const TESTS = /\.(test|cases)\.ts$/;
+
+// What is wrong with what a package's parts count. A part may leave out the tests of the others and nothing else, so
+// that a mended test runs its own part alone. A test file is another's only if nothing this part runs could name it:
+// not its own test file nor the cases that names, and not what all of them share.
+function wrongParts(root: string, { folder, tasks, files, parts }: Package): string[] {
+  const own = files.map((file) => file.slice(folder.length + 1));
+  const text = (file: string): string => readFileSync(join(root, folder, file), "utf8").replace(/^\s*\/\/.*$/gm, "");
+  const nameOf = (file: string): string => posix.basename(file).replace(TESTS, "");
+  const shared = own.filter((file) => file.startsWith("test/") && CODE.test(file) && !TESTS.test(file));
+  const names = (from: string, file: string): boolean => {
+    const written = text(from);
+    if (written.includes(posix.basename(file))) return true;
+    // A path made with a value in it: the value is one of the words in quotes beside it.
+    if (/\b(readdir|glob)(Sync)?\(/.test(written)) return true;
+    return /\$\{[^}]*\}\.(test|cases)\.ts/.test(written) && new RegExp(`["'\`]${nameOf(file)}["'\`]`).test(written);
+  };
+  return ["test", ...parts.map((part) => `test:${part}`)].flatMap((name) => {
+    const { inputs = [], dependsOn = [] } = tasks[name] ?? {};
+    const lines: string[] = [];
+    if (name !== "test" && !(inputs.includes("$TURBO_DEFAULT$") && dependsOn.includes("^code")))
+      lines.push(`"${name}" counts too little: "^code" in its dependsOn and "$TURBO_DEFAULT$" in its inputs`);
+    const left = inputs.flatMap((input) => (input.startsWith("!") ? [input.slice(1)] : []));
+    const out = own.filter((file) => left.some((pattern) => matchesGlob(file, pattern)));
+    const its = new Set(
+      name === "test"
+        ? own.filter((file) => /\.test\.ts$/.test(file) && !parts.includes(nameOf(file)))
+        : [`test/${name.slice("test:".length)}.test.ts`],
+    );
+    const more = [...its, ...shared].filter((file) => own.includes(file));
+    for (const file of more)
+      for (const other of own) if (TESTS.test(other) && !its.has(other) && names(file, other)) its.add(other);
+    // What a case imports of another's file counts for it too.
+    for (const file of its)
+      for (const other of own)
+        if (own.includes(file) && TESTS.test(other) && !its.has(other) && names(file, other)) its.add(other);
+    for (const file of out)
+      if (its.has(file) || !(TESTS.test(file) || /^(CLAUDE\.md|README\.md|biome\.json)$/.test(file)))
+        lines.push(`"${name}" leaves out ${file}, on which it rests`);
+    return lines.map((line) => `${folder}/turbo.json: ${line}`);
   });
 }
 
@@ -97,10 +147,11 @@ export function undeclaredReaches(root: string): Map<string, string[]> {
 
   const found = new Map<string, string[]>();
   for (const each of packages) {
-    const lines: string[] = [];
+    const lines = wrongParts(root, each);
     const { folder, tasks } = each;
-    const needed = (file: string): ("test" | "code")[] =>
-      /^(test|container)\//.test(file.slice(folder.length + 1)) ? ["test"] : ["test", "code"];
+    const tests = ["test", ...each.parts.map((part) => `test:${part}`)];
+    const needed = (file: string): string[] =>
+      /^(test|container)\//.test(file.slice(folder.length + 1)) ? tests : [...tests, "code"];
     const lacking = (file: string, declares: (task: Task) => boolean): string =>
       needed(file)
         .filter((task) => !declares(tasks[task] ?? {}))
@@ -175,6 +226,11 @@ export const withoutTests = (root: string): string[] =>
       ? []
       : [name],
   );
+
+/** The tasks that run the parts of the packages of the checkout at `root`, by name. */
+export const partTasks = (root: string): string[] => [
+  ...new Set(packagesOf(root).flatMap(({ parts }) => parts.map((part) => `test:${part}`))),
+];
 
 /** What the packages of the checkout at `root` declare outside themselves, as patterns from the root. */
 export function declaredOutside(root: string): string[] {
