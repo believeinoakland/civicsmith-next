@@ -9,7 +9,7 @@ import type { Credentials } from "./credentials.ts";
 import { DAY } from "./credentials.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
-import { BROWSERS, KEYS } from "./tables.ts";
+import { BROWSERS, KEY_APPROVALS, KEYS } from "./tables.ts";
 
 /** How long each is told, in milliseconds: long enough for somebody who is away some weeks. */
 const TOLD = 30 * DAY;
@@ -22,23 +22,24 @@ function approvals(cr: Credentials, ctx: CallContext, kind: ItemKind<C.KeyItemCo
   if (!cr.administrator(ctx).ok) return [];
   return cr
     .rows(
-      sql`SELECT signing_key, member, status_by, status_at FROM ${KEYS} WHERE status = 'approved'
-        AND status_at > ${cr.ahead(-TOLD)} ORDER BY status_at DESC, signing_key`,
+      sql`SELECT a.signing_key, a.member, a.by, a.at, k.status FROM ${KEY_APPROVALS} a
+        JOIN ${KEYS} k ON k.signing_key = a.signing_key
+        WHERE a.at > ${cr.ahead(-TOLD)} ORDER BY a.at DESC, a.signing_key`,
     )
     .map((row) => {
       const about = { kind: "signing_key", id: String(row.signing_key) as Id<string> };
       return {
         kind,
-        key: `${row.signing_key} ${row.status_at}`,
+        key: `${row.signing_key} ${row.at}`,
         subject: { ...about, title: null },
         instances: [],
         case: "installation",
-        summary: { code: "key_approved", values: { by: String(row.status_by), member: String(row.member) } },
+        summary: { code: "key_approved", values: { by: String(row.by), member: String(row.member) } },
         detail: { code: "if_not_meant", values: {} },
         basis: { rests: [about], derivation: null },
         door: null,
-        options: [act(H.setKeyStatus, about)],
-        raised: { at: row.status_at as Instant },
+        options: row.status === "approved" ? [act(H.setKeyStatus, about)] : [],
+        raised: { at: row.at as Instant },
         deadline: null,
         addressed: [{ to: "administrators" }],
       };

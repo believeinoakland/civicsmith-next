@@ -180,7 +180,8 @@ function issueSession(
 
 /** Notes that the member signed in from the browser that presents `held`, and answers what it is to hold: the same,
  *  where a browser anyone signed in from here was given it, and else a new one, so that nobody chooses it. The member is
- *  told of one they never signed in from, but not of the first of all, which is the one they joined with. */
+ *  told of one they never signed in from, but not at their first sign-in of all: whether there was one before is asked
+ *  of their sessions, whose rows stay, since a browser unused for long is forgotten. */
 // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
 function noteBrowser(cr: Credentials, tx: Transaction, member: Actor, session: SessionId, held: unknown): BrowserMark {
   const now = cr.now();
@@ -190,7 +191,8 @@ function noteBrowser(cr: Credentials, tx: Transaction, member: Actor, session: S
     BROWSER_FORM.test(held) &&
     cr.one(sql`SELECT digest FROM ${BROWSERS} WHERE digest = ${digestOf(held)}`) !== null;
   const mark = (isKnown ? held : `csb_${drawHex(cr.randomness, 32)}`) as BrowserMark;
-  const isFirst = cr.one(sql`SELECT digest FROM ${BROWSERS} WHERE member = ${member}`) === null;
+  const isFirst =
+    cr.one(sql`SELECT session FROM ${SESSIONS} WHERE member = ${member} AND session <> ${session}`) === null;
   exec(
     tx,
     sql`INSERT INTO ${BROWSERS} (digest, member, session, first_at, told, used_at) VALUES (${digestOf(mark)}, ${member},

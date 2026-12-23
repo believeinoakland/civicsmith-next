@@ -124,8 +124,8 @@ export const ITEMS = {
   signing_key_approved: {
     name: "A signing key was approved",
     says: {
-      key_approved: "{by} approved a signing key for {member}. It can sign for {member} from now on.",
-      if_not_meant: "If this wasn't meant, ask who did it, and revoke the key.",
+      key_approved: "{by} approved a signing key for {member}, so that it can sign for {member}.",
+      if_not_meant: "If this wasn't meant, ask who did it, and see that the key is revoked.",
     },
   },
   browser_not_seen_before: {

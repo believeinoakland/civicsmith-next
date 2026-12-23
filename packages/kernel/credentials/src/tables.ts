@@ -96,6 +96,14 @@ export const KEYS = table("keys", "administrators_only", ["signing_key"], (t) =>
   sql`CREATE INDEX ${t}_by_member ON ${t} (member, at)`,
 ]);
 
+/** Each approval of a signing key, by whom and when, which its revocation leaves standing. */
+// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+export const KEY_APPROVALS = table("key_approvals", "administrators_only", ["signing_key", "at"], (t) => [
+  sql`CREATE TABLE ${t} (signing_key TEXT NOT NULL, member TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL,
+    PRIMARY KEY (signing_key, at))`,
+  sql`CREATE INDEX ${t}_by_at ON ${t} (at)`,
+]);
+
 /** AI credentials, with their principal (a member, or `NULL` for the team), minter, scope and term. */
 export const AI_CREDENTIALS = table("ai_credentials", "never", ["credential"], (t) => [
   sql`CREATE TABLE ${t} (credential TEXT PRIMARY KEY, principal TEXT,
@@ -174,6 +182,7 @@ export const CREDENTIALS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze(
     RESET_LINKS,
     RECOVERY_CODES,
     KEYS,
+    KEY_APPROVALS,
     AI_CREDENTIALS,
     BEARERS,
     RUNS,
@@ -193,6 +202,7 @@ export const CREDENTIALS_READINGS: OwnerReadings = Object.freeze({
   owner: PACKAGE_NAME,
   tables: Object.freeze({
     [KEYS.name]: SAYS_NOTHING,
+    [KEY_APPROVALS.name]: SAYS_NOTHING,
     [RUNS.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),

@@ -81,10 +81,12 @@ export const Cases = casesObject({
       "after 30 days it is told no more",
     );
     assert.ok(!w.everything().includes(first.browser.slice(4)), "only its digest is kept");
+    w.clock.advance(401 * DAY);
+    assert.equal((await told((await entering("ann")).session)).length, 1, "nor is one after years away their first");
   },
 
   // canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
-  "every administrator is told of a signing key approved, and of none revoked": async (state) => {
+  "every administrator is told of a signing key approved, though it is revoked at once": async (state) => {
     const w = world(state);
     const fay = await w.founded();
     const ann = await w.member("ann", fay);
@@ -98,6 +100,10 @@ export const Cases = casesObject({
     assert.deepEqual(item?.addressed, [{ to: "administrators" }]);
     assert.deepEqual(await told(ann), []);
     await w.done(fay, setKeyStatus, { ...key, status: "revoked" });
-    assert.deepEqual(await told(fay), []);
+    const [after, ...more] = await told(fay);
+    assert.deepEqual([after?.id, after?.options, more], [item?.id, [], []], "with nothing left to take back");
+    w.clock.advance(31 * DAY);
+    const later = await w.done(undefined, signIn, { handle: "fay", password: PASSWORD });
+    assert.deepEqual(await told(later.session), []);
   },
 });

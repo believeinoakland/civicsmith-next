@@ -318,7 +318,7 @@ export type SessionIssued = {
  *  name, or refuses alike whatever did not match; paused after too many refusals (`sign_in_paused`). A session ends when
  *  it was not used for 15 minutes on a shared computer, and for 12 hours on the member's own; and 30 days after sign-in,
  *  however much it is used. A member is told once, and nobody else is, of a browser they never signed in from
- *  (`SECURITY_ITEMS`), but not of the first of all. Admitted to a caller with no credential. */
+ *  (`SECURITY_ITEMS`), but not at their first sign-in of all to this copy. Admitted to a caller with no credential. */
 // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
 // canon:cagrsg — Your team's page
 // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
@@ -656,9 +656,10 @@ export type SecurityItemKinds = readonly [ItemKind<SecurityItemCode>, ItemKind<K
  *  hours at the end of which the level of the day just past was high. It keeps its id while the level lasts, says since
  *  when and, once over, until when, and is answered for a week after, so that a night's attempts are not missed. It
  *  offers `securityPeriod`. The second goes to the administrators too, for each signing key approved, by whom (`by`) and
- *  whose (`member`), for 30 days or until it is revoked. The third goes to one member alone, once for each browser their
- *  account was signed in to from that they had never used, but the first: it says when, and never where, for 30 days,
- *  and offers to end that sign-in while it lasts, and to change the password. */
+ *  whose (`member`), for 30 days, revoked meanwhile or not, and offers to revoke it while it is approved. The third
+ *  goes to one member alone, once for each browser their account was signed in to from that they had never used, but at
+ *  their first sign-in of all to this copy: it says when, and never where, for 30 days, and offers to end that sign-in
+ *  while it lasts, and to change the password. */
 // canon:a2kr29 — When the team's security level becomes high, administrators are told once, as Noticed
 // canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
