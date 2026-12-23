@@ -26,10 +26,20 @@ import { accept, refuse } from "./outcome.ts";
 import { keepFeedKey, nextPosition } from "./positions.ts";
 import { PAGE_LIMIT } from "./reads.ts";
 import { rowKindOf, rowSeen } from "./row-kinds.ts";
-import { bundleRow, bundleRows, inSight, query, type Reach, restrictionOf, statement, visible } from "./rows.ts";
+import {
+  type BundleRow,
+  bundleRow,
+  bundleRows,
+  inSight,
+  query,
+  type Reach,
+  restrictionOf,
+  statement,
+  visible,
+} from "./rows.ts";
 import { BUNDLES, CASCADES, FEED } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
-import { add, feed, land, liveOf, prepareOwnWrite, readReach, write, writeReach } from "./write.ts";
+import { add, feed, land, liveOf, prepareOwnWrite, readReach, readReaches, write, writeReach } from "./write.ts";
 
 // Keeps the cascade in its scope's feed, in the commit that sets it off. Nothing outside a project cites into it, so a
 // project's cascades have nowhere to be replayed and are kept in none.
@@ -216,15 +226,31 @@ export function agedFlags(
     reach,
     statement`SELECT b.* FROM ${BUNDLES} AS b WHERE b.project IS ${reach.project} AND b.flag_at IS NOT NULL AND b.flag_at < ${cutoff} AND ${inSight(ctx.sight, "b.id")} ORDER BY b.flag_at, b.id LIMIT ${size} OFFSET ${from}`,
   );
-  const flags: ReevaluationFlag[] = rows.map((row) => {
-    const setAt = row.flagAt as Instant;
-    const event: CascadeEvent = Object.freeze({
-      cause: row.flagCause as CascadeEvent["cause"],
-      source: row.flagSource as Id<string>,
-    });
-    return Object.freeze({ bundle: row.id, setAt, event, later: laterEvents(reach, row.id, setAt, event) });
+  return { flags: rows.map((row) => flagFrom(reach, row)), next: from + rows.length };
+}
+
+/** The flag a bundle's row holds, with every event that reached the bundle since. */
+function flagFrom(reach: Reach, row: BundleRow): ReevaluationFlag {
+  const setAt = row.flagAt as Instant;
+  const event: CascadeEvent = Object.freeze({
+    cause: row.flagCause as CascadeEvent["cause"],
+    source: row.flagSource as Id<string>,
   });
-  return { flags, next: from + rows.length };
+  return Object.freeze({ bundle: row.id, setAt, event, later: laterEvents(reach, row.id, setAt, event) });
+}
+
+// canon:cqpe2q — A cascade flags every direct dependent
+export function flagOn(
+  given: RecordHold,
+  ctx: CallContext,
+  bundle: Id<string>,
+): Outcome<ReevaluationFlag | null, BundleUnknown> {
+  const hold = Hold.of(given);
+  for (const reach of readReaches(hold)) {
+    const live = liveOf(hold, reach, ctx, bundle);
+    if (live !== null) return accept(live.row.flagAt === null ? null : flagFrom(reach, live.row));
+  }
+  return refuse("bundle_unknown");
 }
 
 // The events that reached a flagged bundle after the one that set its flag, oldest first, from its feed rows.

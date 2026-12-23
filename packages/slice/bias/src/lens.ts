@@ -70,7 +70,7 @@ export const fingerprintOf = (statements: readonly LensStatement[]): LensFingerp
         one.locked,
       ]),
     ),
-  ) as LensFingerprint;
+  ) as string as LensFingerprint;
 
 /** The statements that pinned revisions come to, with what came of each override. An override names a statement of a
  *  set made for the team, whichever level put that set in force; its lock holds only where the team did. */

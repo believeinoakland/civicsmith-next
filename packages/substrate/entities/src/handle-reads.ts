@@ -21,7 +21,7 @@ import type {
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { mentionsIn, strongestAfter } from "./reads.ts";
-import { entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
+import { entitiesByFolds, entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
 import { reachOf } from "./relations.ts";
 import { referenceKey } from "./shapes.ts";
 import { EntitiesState, text } from "./state.ts";
@@ -43,6 +43,14 @@ export function entityOf(
   if (typeof id !== "string") return refuse("arguments_malformed");
   const [entity] = entityIdOf(id) === null ? [] : entitiesOf(state, ctx, [id]);
   return entity === undefined ? refuse("entity_unknown") : accept(entity);
+}
+
+/** The most texts one read of names takes. */
+const NAMES_MAX = 1000;
+
+export function entitiesNamed(entities: Entities, ctx: CallContext, aliases: readonly string[]): readonly Entity[] {
+  if (aliases.length > NAMES_MAX) throw new RangeError("entities: more names are asked than one read takes");
+  return entitiesByFolds(EntitiesState.of(entities), ctx, aliases);
 }
 
 // canon:w9cfn5 — Mechanical equivalence between subjects goes exactly as far as the registry declares

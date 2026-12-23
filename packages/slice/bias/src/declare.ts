@@ -277,7 +277,7 @@ export const biasDebts: typeof C.biasDebts = look("bias_debts", PARSE.biasDebts)
 export const resolveBiasDebt: typeof C.resolveBiasDebt = authored("resolve_bias_debt", PARSE.resolveBiasDebt);
 export const statementEvidence: typeof C.statementEvidence = look("statement_evidence", PARSE.statementEvidence);
 export const keepStatement: typeof C.keepStatement = authored("keep_statement", PARSE.keepStatement);
-export const readPolicy: typeof C.readPolicy = look("read_policy", PARSE.readPolicy);
+export const readPolicy: typeof C.readPolicy = look("read_policy_sentences", PARSE.readPolicy);
 export const proposeStatements: typeof C.proposeStatements = must(
   declareOp<
     ArgsOf<typeof C.proposeStatements>,
