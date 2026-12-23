@@ -73,7 +73,7 @@ export const imported = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>(
     shown: "This is that team's work.",
     key_revoked: "The key it was signed with has been revoked.",
     key_not_listed: "The team does not list the key it was signed with.",
-    signature_not_held: "The signature is missing.",
+    signature_not_held: "Its signature is wrong, did not come, or could not be checked.",
     address_of_the_case:
       "The key is listed at the address the case itself gives. Whoever made the file wrote that address.",
     publisher_unread: "because the publisher's page can't be read",

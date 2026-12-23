@@ -13,8 +13,8 @@ export type Pkg = { readonly at: string; readonly name: string; readonly hasCode
 const isBuilt = (contract: string): boolean => /from "\.\/src\//.test(contract);
 
 /** The folders of the tier `edges`: the composition root and the browser tool's entry, distribution, the walks, the
- *  words and the interface. Nothing imports them, this package neither; one that says anything asks this package for
- *  the words, and binds its own codes to them itself. */
+ *  words and the interface. Nothing below them imports one, and this package neither; one that says anything asks this
+ *  package for the words, and binds its own codes to them itself. */
 // canon:5nqts2 — Edge packages
 // canon:shz139 — Edges: words, the interface, the composition root and distribution; nothing imports them
 const EDGES: readonly string[] = ["app", "dist", "e2e", "edge", "ui"];

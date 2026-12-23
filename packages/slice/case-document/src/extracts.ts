@@ -53,6 +53,22 @@ export function isOfCells(quoted: string, { cells }: RegisterExtract): boolean {
 
 const blank = (words: string): boolean => plain(onlySeen(words)) === "";
 
+/** What `slice/registers` writes in a cell where part of it was left out as the file arrived. */
+const LEFT_OUT = ["[telephone number left out]", "[street address left out]"] as const;
+
+/** Whether a row's file is not stated as it must be: by its digest and its size, or, of an answer alone, by neither. The
+ *  digest of an answer of one row lets what was left out of the row be found by trying, and its size how long that is. An
+ *  answer may have lost what the extract doesn't show, so one that states neither is never wrong. */
+// canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+function isFileMisstated({ cells, leftOut, file }: RegisterExtract): boolean {
+  if ((file.sha256 === null) !== (file.bytes === null)) return true;
+  if (file.of !== "answer") return file.sha256 === null;
+  const isLessened =
+    leftOut.length > 0 ||
+    cells.some(({ written }) => written === null || LEFT_OUT.some((mark) => written.includes(mark)));
+  return isLessened && file.sha256 !== null;
+}
+
 /** The extracts that are not as they must be by themselves, by their document. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
@@ -71,13 +87,7 @@ export function unsoundExtracts({ materials, chain }: CaseDocument): readonly Ma
       material.is !== "document" ||
       new Set(rows.map(({ address }) => address)).size !== rows.length ||
       rows.some(({ address }) => !cited.has(`${material.sha256} ${address}`)) ||
-      // The digest of an answer of one row lets what was left out of the row be found by trying, and its size how long
-      // that is.
-      rows.some(({ cells, leftOut, file }) => {
-        const isLessened =
-          file.of === "answer" && (leftOut.length > 0 || cells.some(({ written }) => written === null));
-        return [file.sha256, file.bytes].some((one) => (one === null) !== isLessened);
-      }) ||
+      rows.some(isFileMisstated) ||
       rows.some(({ register, cells, useLimit }) =>
         [
           register.name,

@@ -99,7 +99,7 @@ export const content = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
 export const contentCarriedIs = vocabulary<Codes<At<Content.Carried, "is">>>()({
   document: "Document",
   photo: "Photo",
-  member_document: "Document written by a member",
+  member_document: "Document that a member supplied",
   observation: "A member's own account",
   covered: "A document with something to cover",
   archive: "An archive",

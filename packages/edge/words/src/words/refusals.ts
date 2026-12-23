@@ -2735,8 +2735,8 @@ export const REFUSALS = {
     "Do it yourself: everything here can be done without it.",
   ],
   columns_unsaid: [
-    "Nobody has said yet how this register's file is written, or what its columns hold.",
-    "Look at the register's file, and say what each column holds.",
+    "Nobody has said yet how this register's file is written, or what its columns hold; or a column that tells its rows apart is left out.",
+    "Look at the register's file, say what each column holds, and keep those that tell the rows apart.",
   ],
   filter_malformed: [
     "Something in what you ask for is empty, too long, or not an amount, a day or a number.",
