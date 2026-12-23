@@ -149,6 +149,18 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
+  // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+  "a document of more pages than are read is refused whole, and the log says by which limit": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(pdf(Array.from({ length: 5001 }, () => ({}))));
+    const stands = await w.stands(document);
+    assert.equal(stands.text === "not_read" && stands.why.why, "refused");
+    assert.deepEqual(await looksOf(w, document), [
+      ["looked_indeterminate", "text_undetermined", "document_over_limit", "text_tried", "no_text_possible"],
+    ]);
+  },
+
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   "what a file holds and does not show is read, and says so": async (state, env) => {
     const w = await world(state, env);

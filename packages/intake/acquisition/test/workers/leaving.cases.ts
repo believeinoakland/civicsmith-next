@@ -1,13 +1,16 @@
 // What leaves with a document, what a copy put back makes again, and how much one answer holds.
 import assert from "node:assert/strict";
-import { purge, tombstones } from "@civicsmith/kernel-store";
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import { askHold, purge, tombstones, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  ACQUISITION_PACKAGE,
   ACQUISITION_READINGS,
   ASSISTANT_READS,
   acquisitionRebuild,
   contentOf,
   documentsNaming,
+  forgetText,
   interpretPart,
   proposeReading,
   readText,
@@ -15,7 +18,7 @@ import {
   unitsHeld,
 } from "../../contract.ts";
 import { pdf } from "./made.ts";
-import { DUES, everyRow, FOR_TIPS, world } from "./support.ts";
+import { actor, DUES, everyRow, FOR_TIPS, world } from "./support.ts";
 
 const page = { after: null, limit: 200 };
 const PARA = { kind: "doc-para", ref: "¶1", para: 0 };
@@ -54,6 +57,30 @@ export const Cases = casesObject({
       );
     assert.equal(await w.refused("ann", readText, { document, from: null, limit: 1 }), "document_unknown");
     assert.equal((await w.stands(kept)).text, "read");
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "an expunging on a ground that names no order removes nothing": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(`A ${WORD} line.\n`);
+    const over = { form: "bundle", bundle: document } as const;
+    const answer = await askHold(w.start.store, over, (hold) =>
+      transact(
+        w.start.store,
+        { producedBy: { component: ACQUISITION_PACKAGE.name, version: "1.0.0" }, actor: actor("ann") },
+        (tx) =>
+          forgetText(w.acquiring, tx, document, { ground: "court_order", order: " " }, actor("ann"), hold) as Outcome<
+            true,
+            string
+          >,
+      ),
+    );
+    assert.equal(!answer.ok && answer.code, "ground_incomplete");
+    const { items } = await w.done("ann", readText, { document, from: null, limit: 9 });
+    assert.deepEqual(
+      items.map(({ text }) => text),
+      [`A ${WORD} line.`],
+    );
   },
 
   // canon:0c6kn6 — Purge

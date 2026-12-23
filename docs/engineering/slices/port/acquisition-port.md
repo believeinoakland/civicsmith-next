@@ -10,6 +10,8 @@
 |---|---|---|---|
 | `startAcquisition` | the refusal's detail is `{ package, packageCode }` | a detail named `code` meets the refusal's own | the composition root |
 | `ACQUISITION_READINGS`, `acquisitionRebuild` | new | the export asks a reading of every table that travels; a copy put back makes its search words again | the composition root |
+| `interpretCited` | answers a promise | the alarm it sets is awaited (`kr2j97`) | none yet; `slice/inquiry` will |
+| `withdrawStated` | answers `StatedWithdrawn` (new): `holds` is `null` while the document is out of use | it is the member's to withdraw, and the document says nothing (`81qzj2`) | none |
 | `forgetText`, and `DocumentForgetter` of `intake/capture` | gain `hold`, the hold's answer | without it a forgetter can leave no tombstone through the store | `intake/file-safety` (takes four, type-checks), `slice/find`, `slice/content` |
 | `fleet/ocr-worker`: `PageRequest.picture`, `PageReading.cap` and `measuredBy` (now nullable), refusal `picture-not-taken` | one picture, by its rectangle or its member's digest | `xn4v9a` | acquisition alone |
 | `found/reading`: `readPicture`, `PictureGiven`, `PictureRead` | new | the judgment of one picture | acquisition alone |
@@ -18,11 +20,11 @@
 
 ## Tests
 
-**69 in this package**: 59 cases in workerd over the real `intake/capture`, `intake/file-safety`, record, registries and kernel, with workers that answer as a case has them; 10 in plain Node. Four were added in the changed packages, and a row to a fifth. All pass, as do the tests of the six other changed packages; `biome check` is clean, no citation is stale, and 12 packages that depend on these type-check.
+**97 in this package**: 87 cases in workerd over the real `intake/capture`, `intake/file-safety`, record, registries and kernel, with workers that answer as a case has them; 10 in plain Node. Four were added in the changed packages, and a row to a fifth. All pass, as do the tests of the six other changed packages; `biome check` is clean, no citation is stale, and 12 packages that depend on these type-check.
 
 *Old tests:* 61 files, 463 tests, triaged by file and title, not line by line. 25 files (139 tests) are dropped whole: migrations of old rows, the old ledger, relays and their envelopes, words, module lists. The other 36 files (324 tests) mix behavior that stands with forms that don't (HTTP codes, ops of the old wire, pieces the ledger owes, listeners in module order). What stands is proved anew by the cases here, not test for test; no old test was copied.
 
-*Not tested:* the real PDF and OCR workers behind this package (their own tests do); a file held in parts or near the largest size, memory included; and the codes `files_unavailable`, `cells_unreadable`, `document_over_limit`, `picture_not_readable`, `place_gone`, `words_lacking`, `engine-differs`, `below-floor` as this package tells them. The staff roster, the organization chart, two of the three court registers and the budget book run only through their refusal and their own package's tests.
+*Not tested:* the real PDF and OCR workers behind this package (their own tests do); a file held in parts or near the largest size, memory included; and the codes `words_lacking`, `engine-differs` and `below-floor` as this package tells them. The staff roster, the organization chart, two of the three court registers and the budget book run only through their refusal and their own package's tests.
 
 *Found by testing, and fixed:* a run that stopped between landings lost what it had read and began again without end; a whole reading made again dropped the pages an engine had read; a register a member fetched was never read, since nobody told its reader so; a looked-up name was logged so that nobody could see it.
 
@@ -40,9 +42,9 @@
 6. **No floor on an engine's confidence** (`CONFIDENCE_FLOOR`, null), as before: none was measured. *Against:* faint text is shown, labeled.
 7. **A drift is judged by the same probe alone,** otherwise "incomparable". *Against:* a new probe raises nothing.
 8. **Dates are drawn only where the kind's reader says what the date is of.** *Against:* few kinds do.
-9. **An agenda's files are found by the link shapes of the profile's systems,** and tied only where both are held. *Against:* a file captured later is tied once the part is interpreted again.
+9. **An agenda's files are found by the link shapes of the profile's systems,** and tied only where both are in use; they are looked for again as a document at one of the agenda's links comes into use. *Against:* that is asked of every interpreted agenda, once a batch.
 10. **"A member fetched it in their own browser" is capture's `own_browser` alone,** for a fee-bearing register. *Against:* one saved and uploaded as given is not read as a register.
-11. **Files that are not web pages are compared by their text;** a list read in part by its substance. *Against:* a moved picture is no change.
+11. **Files that are not web pages are compared by their text, all of it;** a list read in part by its substance. Two are told as the same only where all the text of both was read, a picture beside it aside. *Against:* a moved picture is no change.
 12. **Bounds,** all in `values.ts`: tried again after 2, then 15 minutes; a claim of 15 minutes; a kind's reader is given 4 million characters; a workbook's hidden parts are looked for up to 20 MiB, and otherwise it says it did not look.
 
 ## Questions
@@ -55,3 +57,34 @@ None for Bob, and none on the canon.
 - **`slice/find` and `slice/content`:** the index and the listener, without which nothing is read. `slice/content` also answers the record's passages through `citedFacts`. **`slice/assistant`:** the transcriber.
 - **`found/formats`:** an unread picture's place naming its member (decision 2).
 - **The edge:** words for the codes.
+
+## Fixes
+
+After the blind check (`acquisition-verify.md`): 29 findings, all fixed, none rejected. Each defect and gap has a case but V20 and V21, which are of memory alone and have one for the bound on cells. New cases are in `faults.cases.ts` and `places.cases.ts` unless another file is named.
+
+- **V1, V2** fixed (`comparing`): the whole text is digested; two captures are the same only where all the text of both was read; where they differ and one passes 4 million characters, `not_compared`. *Kept:* a photograph nobody read beside read text keeps none from being the same, as the contract has it.
+- **V3** fixed: the reader of the kind, the names, the digest and the look are made again as pages read again or transcribed end.
+- **V4** fixed: a whole reading begun again is cleared first; one of some pages goes on from the reading that holds them, and asks no model twice for a page.
+- **V5** fixed: a picture's words count with the page that shows them, and an answer never runs on past the limit.
+- **V6** fixed: a request goes behind the others after each page or picture. *Order kept:* what serves an objective's gap still goes first (`pnt2q9`).
+- **V7** fixed: after three tries the end is written without the kind's reader (`reader_failed`); if that fails too, it is tried daily, and `stalled` says so. A part's kinds are written one by one; the one that ends the program three times is `not_done`, `reader-ended`.
+- **V8, V18** fixed: a quotation is looked for to the end of its place, over the seams of its pieces, with whether a machine read any of it. *Against:* one quoted of a whole long document is a walk over all its text.
+- **V9** fixed: what has no paragraph follows the paragraphs with no place, and takes none from them.
+- **V10** fixed: a name in a sheet has its row, or the cell its reader names. Cells are named from where a sheet's rows begin, not always from column A. Names of one part past a million characters are `not_done`, `names_over`, since one row keeps them.
+- **V11** fixed: a table's and a cell's place are found by the cell its paragraphs stand in.
+- **V12, V13** fixed: both ask whether the document is in use.
+- **V14** fixed: see the contract change.
+- **V15** fixed: a reason that lands meanwhile leaves the dates waiting.
+- **V16** fixed (`comparing`): where both captures came from a member's own browser.
+- **V17** fixed: the first the record held of the bytes that the caller may see, in use or not.
+- **V19** fixed: the text stops where the cells do, `ofPart` is said, and the log's bound is the characters given.
+- **V20** fixed: a page to be transcribed is cut from its file by ranges; two web pages are compared by markup up to 8 MB each, and past that by text, which then settles no sameness; cells are read of a file up to 20 MB, and past that refused (`cells_unreadable`; the part says `limit.table.bytes`).
+- **V21** fixed: both walk a few hundred units at a time.
+- **V22** fixed: see decision 9; of several documents at an address, the latest in use is taken.
+- **V23** fixed (`measuring`): only a measurement of the version in use counts, and a new version is owed at once.
+- **V24** fixed: tried again as a step is, then `reader_failed`; never read as plain text.
+- **V25, V26** fixed: a cut reading is put back and read again; `edges` asserts each budget line's cell.
+- **V27** fixed, but for `words_lacking`. It found that `document_over_limit` was never told, `found/formats` naming the figure `limit`; mended.
+- **V28** fixed: see the contract change. **V29** fixed: removed; one list of what costs no text.
+
+**Found besides, and left to others.** `kernel/ops` passes no detail of a refusal but `items` and why (its contract says so), so details this contract promises do not reach a caller of an op: the reader's code of `cells_unreadable`, the cell of `table_malformed`, the field of `measurement_malformed`, the bounds of a place. `found/formats` reads a workbook's cells only from the whole file; a reader by ranges would lift the 20 MB of V20, within the 50 MB a spreadsheet may have.

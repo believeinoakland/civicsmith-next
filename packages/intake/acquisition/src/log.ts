@@ -62,8 +62,8 @@ const standsBy = ({ state, left }: ReadingRow): TextLookStands => {
 /** What stopped a reading short, where a limit or a step given up on did. */
 // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
 function boundOf({ why, left }: ReadingRow): LookBound | null {
-  if (why?.why === "refused" && "bound" in why.refusal && typeof why.refusal.bound === "number")
-    return bound("document_over_limit", Math.max(1, why.refusal.bound));
+  if (why?.why === "refused" && why.refusal.code === "over-limit")
+    return bound("document_over_limit", Math.max(1, why.refusal.limit));
   return left?.rest === true || why?.why === "reader-ended" || why?.why === "reader-failed"
     ? bound("step_tries", STEP_TRIES)
     : null;
