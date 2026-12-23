@@ -93,14 +93,13 @@ test("what an act does is protected exactly where the act is signed, final, irre
 });
 
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
-test("an act said to be beyond undoing is one whose weight says so, but for two that are owed the weight", () => {
-  // `slice/content` and `substrate/organisations` declare these without `neverUndone`, against their own comments. Once
-  // they state it, the words move to `WARNED_ACTS` and this list is empty.
-  const owed = ["expunge_organisations_item", "open_observation"];
-  const said = ops
-    .filter((op) => /\bbe undone\b/.test(ACTS[op.name as string as keyof typeof ACTS]?.[1] ?? ""))
-    .map(({ name }) => name as string);
-  assert.deepEqual(said.sort(), owed);
+test("no act is said to be beyond undoing that isn't protected", () => {
+  assert.deepEqual(
+    Object.entries(ACTS)
+      .filter(([, [, does]]) => /\bbe undone\b/.test(does))
+      .map(([name]) => name),
+    [],
+  );
 });
 
 test("every kind of item has a name and a sentence for each code it says, and for no other", () => {

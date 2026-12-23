@@ -378,7 +378,6 @@ export const ACTS = {
   attest_text: ["Vouch that this text matches the page", "Your word stands beside the text, under your name."],
   mark_citable: ["Mark to cite", "The passage can be cited from now on."],
   mark_photo: ["Mark what to cover", "A new copy is made with these areas covered."],
-  open_observation: ["Open to the whole team", "Every member can read this account from now on. This can't be undone."],
   propose_citable: ["Propose to cite", "The passage is marked. Whether it is cited is a member's decision."],
   record_observation: ["Write down what you saw", "It is recorded as your own account, under your name."],
   type_part: ["Type what it says", "Your typing is kept as it is. Another member can vouch for it."],
@@ -680,10 +679,6 @@ export const ACTS = {
   ],
   define_check: ["Write a check on ties", "Nothing is checked by it until it is switched on."],
   disclose_tie: ["Tell this project about your tie", "Its members can read it from now on."],
-  expunge_organisations_item: [
-    "Remove this for good",
-    "What was said is destroyed. That something was removed stays. This can never be undone.",
-  ],
   import_source_lines: ["Enter positions from this source", "They are entered as machine work, each with its row."],
   link_source_to_person: ["Say that this source is this person", "It is recorded, under your name."],
   propose_to_organisations: ["Propose", "It waits until a member decides."],
@@ -762,6 +757,11 @@ export const ACTS = {
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
 // canon:a7gkpc — What an act does is protected where the act is signed, terminal, irreversible or outward, since it is the warning before the act
 export const WARNED_ACTS = {
+  open_observation: ["Open to the whole team", "Every member can read this account from now on. This can't be undone."],
+  expunge_organisations_item: [
+    "Remove this for good",
+    "What was said is destroyed. That something was removed stays. This can never be undone.",
+  ],
   transcribe_pages: [
     "Have pages typed out",
     "Pictures of these pages leave your team's Civicsmith for the AI provider of the account that pays.",

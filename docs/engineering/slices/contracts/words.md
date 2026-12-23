@@ -21,8 +21,6 @@ Written with the package, 23 December 2026. What it is and how a word is added: 
 
 | Who | What |
 | --- | --- |
-| `slice/content` | `openObservation` can never be undone and its weight doesn't say so (`neverUndone`). Until it does, its warning isn't protected; then `open_observation` moves to `WARNED_ACTS` |
-| `substrate/organisations` | The same of `expunge` (`expunge_organisations_item`) |
 | Every unit that gives a package its code | Write its words in `packages/edge/words`, in the same change: its acts, items, refusals and types. `test/bound.test.ts` says which are missing. For `slice/action`, `import`, `determinations`, `projects` and `filings`, the codes that packages already built pass on are worded |
 | Edge packages (`app/*`, `dist/*`, `e2e/*`, `ui/*`) | Nothing imports them, so their codes are not worded here: each binds its own to a sentence of `src/words/screens.ts`, by a map typed over its codes |
 | `ui/*` (`e-ui`) | Fill `{holder}` and `{body}` in a norm's words, and say "criteria stated" or "no criteria stated" and "Not public" of a policy (`qczjb6`). Give the choices an op's arguments write themselves (which list, which order) words as the screen's own. Add each screen's sentences to `src/words/screens.ts`. Say a refusal with `refusalWords`, given the op's description; show the items it names, and `nothingWritten` for an act. Escape what `say` returns. The old list's 7,885 screen words, 486 of the installer and 359 of the wizards were not carried: each belongs to a screen to be built, and the old list is where to look first |
@@ -40,8 +38,10 @@ Written with the package, 23 December 2026. What it is and how a word is added: 
 
 **Decided by the session**
 - A code this list has no words for is told by its code, with what to do. *Tradeoff:* a member reads a code; the alternative hides that anything was refused for a reason.
-- The note for each grade is the same sentence, the one approved for all four. The canon has no words for a B or a C by itself.
+- The note for each grade is the same sentence, the old design's for all four. The canon has no words for a B or a C by itself.
 - `Read by an AI` was wrong twice over: the chain's `ai` step is text put in order from another reading. Both steps are now said as machine work.
 - The three tiers of risk are said in the canon's own words (`pnhs15`).
 
-**Possibly Bob's:** the weights' names. He approved "Asks for a reason", "Ends something" ("opening it again takes a reason") and "You sign this" in the old list; the canon, settled later, names them as members read them, "Reasoned", "Terminal", "Signed" (`w872jp`, `21ce86`), and has a terminal act beyond walking back. Built as the canon says, in `WEIGHTS` (`src/words/marks.ts`). No sentence here has been read by him but the fixed terms', carried from the wording he approved; he may want to read `refusals.ts` and `acts.ts`.
+**Settled, though it looked open: the weights' names.** The old list's last names for them, "Asks for a reason", "Ends something" and "You sign this", were the design session's own detail (DEC-384, "response: none needed"), not Bob's. He chose the mark on heavier acts by the names Reasoned, Terminal, Signed and Irreversible (DEC-295, "A", 16 October), and the canon says so (`w872jp`, `21ce86`). Built so in `WEIGHTS` (`src/words/marks.ts`).
+
+**What Bob has approved of these words** is said in the unit's report, under "How many, and whose". No sentence here has been read by him; he may want to read `refusals.ts` and `acts.ts`.

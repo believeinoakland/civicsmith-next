@@ -1,6 +1,6 @@
 // The marks: fixed terms that stand beside things in the record, and what each weight, gap, origin and place on the path
 // means. Each carries a note on what it means, for whoever translates it.
-// Carried from the old word list, in the wording approved there, where it still says what is true.
+// Carried from the old design's word list, where it still says what is true.
 
 import type { CaptureScale, ConnectionScale, TestimonyScale } from "@civicsmith/kernel-dimension";
 import type { GradeLetter } from "@civicsmith/kernel-grammar";
