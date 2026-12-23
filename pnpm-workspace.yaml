@@ -1,6 +1,7 @@
 # Every package is one folder under packages/<tier>/<name> (canon pg6v0z).
 packages:
   - "packages/*/*"
+  - "tools/checks"
   - "tools/workers-test"
 
 # Why each patch is made is in the CLAUDE.md of the package that holds it.
