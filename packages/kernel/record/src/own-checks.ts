@@ -241,7 +241,9 @@ const edgeKindsRegistered = (): CatalogEntry =>
 
 // A bundle removed by gated deletion still resolves for the edges held before it, which its history keeps; it is never
 // newly cited, being neither live nor a preserved retired one. A row its owner answers held resolves, and is never
-// retired or deleted by the record.
+// retired or deleted by the record. An edge the version replaced already held is carried and not judged again where its
+// target does not resolve: it did when it was first written, and a writer who may not see what another cited may still
+// write to the bundle that cites it.
 // canon:aj9ta0 — Every edge's target resolves
 // canon:1zq178 — A retired object is not citable by any path
 const edgeTargetsResolve = (): CatalogEntry =>
@@ -251,9 +253,9 @@ const edgeTargetsResolve = (): CatalogEntry =>
     ["edge_target_unresolved", "edge_target_retired", "edge_target_deleted"],
     (subject, read, context) => {
       const found: Judged[] = [];
-      const citedBefore = new Set(
-        (subject.replaces?.edges ?? []).filter((edge) => edge.status !== "severed").map((edge) => edge.target),
-      );
+      const before = subject.replaces?.edges ?? [];
+      const heldBefore = new Set(before.map((edge) => `${edge.kind} ${edge.target}`));
+      const citedBefore = new Set(before.filter((edge) => edge.status !== "severed").map((edge) => edge.target));
       // Each distinct target is judged once per write: many edges may cite one target, and each judgment reads storage.
       // A target is a held row (always resolving, never retired or deleted by the record), a bundle, or unresolved.
       const kindOf = new Map<string, "row" | "bundle" | "unresolved">();
@@ -267,7 +269,7 @@ const edgeTargetsResolve = (): CatalogEntry =>
         }
         if (kind === "row") continue;
         if (kind === "unresolved") {
-          found.push(error("edge_target_unresolved"));
+          if (!heldBefore.has(`${edge.kind} ${edge.target}`)) found.push(error("edge_target_unresolved"));
           continue;
         }
         if (edge.status === "severed" || citedBefore.has(edge.target)) continue;
