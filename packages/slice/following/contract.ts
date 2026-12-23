@@ -11,15 +11,24 @@
 // evidence and the team's; whose reading found it is not told.
 
 import type { Acquiring, ViewReader } from "@civicsmith/intake-acquisition";
-import type { Capturing, DocumentUnknown, InformationId, PageAs, WatchedReader } from "@civicsmith/intake-capture";
+import type {
+  Capturing,
+  DocumentUnknown,
+  InformationId,
+  PageAs,
+  RestingReader,
+  WatchedReader,
+} from "@civicsmith/intake-capture";
 import type { AddressCode, ArchiveSaveChoice, Fetching, OtherRoutes, OwnHost, Through } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
 import type {
   ActiveMemberReader,
+  ActiveProjectReader,
   ArgumentsMalformed,
   CapabilityMissing,
   ContributeReader,
   CustodyReader,
+  JoinedReader,
   NotASession,
   NotJoined,
   PauseReader,
@@ -41,7 +50,16 @@ import type {
 import type { Provenance } from "@civicsmith/kernel-provenance";
 import type { BundleType, RecordHold, VersionKey } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
-import type { Actor, Clock, CorpusScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import type {
+  Actor,
+  Clock,
+  CorpusScope,
+  OwnerReadings,
+  OwnerRebuild,
+  PackageDeclaration,
+  PackageStore,
+  Randomness,
+} from "@civicsmith/kernel-store";
 import type {
   Acceptance,
   OpenProposal,
@@ -76,6 +94,77 @@ import type { Entities } from "@civicsmith/substrate-entities";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { FollowReader, Time } from "@civicsmith/substrate-time";
+import {
+  acceptFollow as acceptFollowImpl,
+  answerWatchQuestion as answerWatchQuestionImpl,
+  askForFollow as askForFollowImpl,
+  changeFollow as changeFollowImpl,
+  clearSecondLook as clearSecondLookImpl,
+  compareVersions as compareVersionsImpl,
+  declineFollow as declineFollowImpl,
+  FOLLOW_WORK as FOLLOW_WORKImpl,
+  FOLLOWING_PACKAGE as FOLLOWING_PACKAGEImpl,
+  flagSecondLook as flagSecondLookImpl,
+  followHistory as followHistoryImpl,
+  followLooks as followLooksImpl,
+  followReadings as followReadingsImpl,
+  followSubject as followSubjectImpl,
+  follows as followsImpl,
+  giveReading as giveReadingImpl,
+  linkWatch as linkWatchImpl,
+  markWatched as markWatchedImpl,
+  meetingsNamed as meetingsNamedImpl,
+  nameMeetings as nameMeetingsImpl,
+  openFollowProposals as openFollowProposalsImpl,
+  planWatches as planWatchesImpl,
+  policyVersions as policyVersionsImpl,
+  policyWatches as policyWatchesImpl,
+  portalEntries as portalEntriesImpl,
+  proposeFollow as proposeFollowImpl,
+  readFollowNow as readFollowNowImpl,
+  rowsLeftOut as rowsLeftOutImpl,
+  secondLooks as secondLooksImpl,
+  setFollowEnd as setFollowEndImpl,
+  stopFollow as stopFollowImpl,
+  takeOverFollow as takeOverFollowImpl,
+  unlinkWatch as unlinkWatchImpl,
+  watchMarks as watchMarksImpl,
+} from "./src/declare.ts";
+import {
+  FOLLOW_BUNDLE as FOLLOW_BUNDLEImpl,
+  FOLLOW_ID as FOLLOW_IDImpl,
+  POLICY_WATCH_ID as POLICY_WATCH_IDImpl,
+} from "./src/ids.ts";
+import {
+  COPY_DUE as COPY_DUEImpl,
+  FOLLOW_CHANGED as FOLLOW_CHANGEDImpl,
+  FOLLOW_PAUSED as FOLLOW_PAUSEDImpl,
+  FOLLOW_UNREAD as FOLLOW_UNREADImpl,
+  FOLLOWING_ITEMS as FOLLOWING_ITEMSImpl,
+  KEEP_OR_STOP as KEEP_OR_STOPImpl,
+  MARKED_CHANGED as MARKED_CHANGEDImpl,
+  POLICY_CHANGED as POLICY_CHANGEDImpl,
+} from "./src/items.ts";
+import { marksReader as marksReaderImpl, registerMarkable as registerMarkableImpl } from "./src/marks.ts";
+import { dutyTold as dutyToldImpl } from "./src/plans.ts";
+import {
+  followReader as followReaderImpl,
+  followsResting as followsRestingImpl,
+  publisherRoutes as publisherRoutesImpl,
+  standingBehind as standingBehindImpl,
+  watchedReader as watchedReaderImpl,
+} from "./src/readers.ts";
+import {
+  FOLLOWING_READINGS as FOLLOWING_READINGSImpl,
+  followingRebuild as followingRebuildImpl,
+} from "./src/readings.ts";
+import {
+  registerFollowOrder as registerFollowOrderImpl,
+  registerPlanReader as registerPlanReaderImpl,
+  registerStandingQuestions as registerStandingQuestionsImpl,
+  startFollowing as startFollowingImpl,
+} from "./src/start.ts";
+import { FOLLOW_LIMITS as FOLLOW_LIMITSImpl, SECOND_LOOK_NOTE_MAX as SECOND_LOOK_NOTE_MAXImpl } from "./src/values.ts";
 
 // ---- binding ----
 
@@ -86,14 +175,14 @@ import type { FollowReader, Time } from "@civicsmith/substrate-time";
  *  of a captured document: a reading keeps documents, addresses, codes and counts. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:25nyjs — A watch mark is read back only to the member who set it
-export declare const FOLLOWING_PACKAGE: PackageDeclaration<CorpusScope>;
+export const FOLLOWING_PACKAGE: PackageDeclaration<CorpusScope> = FOLLOWING_PACKAGEImpl;
 
 /** A follow's id kind: prefix `FOLLOW`, opaque, so that no gap tells of a follow the reader may not see. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const FOLLOW_ID: IdKind<"FOLLOW">;
+export const FOLLOW_ID: IdKind<"FOLLOW"> = FOLLOW_IDImpl;
 /** The id kind of a policy's standing watch: prefix `PWATCH`, opaque, so that no gap tells of a policy not public. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const POLICY_WATCH_ID: IdKind<"PWATCH">;
+export const POLICY_WATCH_ID: IdKind<"PWATCH"> = POLICY_WATCH_IDImpl;
 
 /** A follow's id. */
 export type FollowId = Id<"FOLLOW">;
@@ -122,16 +211,30 @@ export type FollowedId =
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:97q32s — A member authors every transition that binds
-export declare const FOLLOW_BUNDLE: BundleType;
+export const FOLLOW_BUNDLE: BundleType = FOLLOW_BUNDLEImpl;
 
 /** Following's handle, given by the composition root to the packages that fill its slots or read by it. */
 export type Following = Branded<object, "Following">;
 
+/** What following's exported rows name, for an export: nothing a check follows. The composition root registers it with
+ *  the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const FOLLOWING_READINGS: OwnerReadings = FOLLOWING_READINGSImpl;
+
+/** Takes the handle, and answers what following does over its own rows once a team's copy is put back. None of its
+ *  tables is made from another. A capture under way as the copy was taken does not travel, so a look that waited for one
+ *  says that nothing was sent, and its address is asked again; every other look that waited is judged again; and the
+ *  day's upkeep is done at once, which works out anew when each document is next looked at before a meeting. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const followingRebuild: (following: Following) => OwnerRebuild = followingRebuildImpl;
+
 /** What following is given at startup: its store handle; its holds on ops, the record (with `FOLLOW_BUNDLE`), the
  *  scheduler, work (with `FOLLOW_WORK`) and the catalog of items (with `FOLLOWING_ITEMS`); the handles of fetch,
  *  capture, file safety, acquisition, provenance, the log of looks, operations, entities, time, the norms core and
- *  obligations; the reader of the active profiles' view; the readers of the contribute capability, of a caller's
- *  position in a project, of a project's owners, of who administers and of who is active; and the clock. */
+ *  obligations; the reader of the active profiles' view, and of the zone the team's days are read in (`null` while it has
+ *  stated none, when they are read in UTC); the readers of the contribute capability, of a caller's position in a
+ *  project, of whether a member who makes no call has joined one, of a project's owners and of whether it is active, of
+ *  who administers and of who is active; the clock; and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FollowingStart = {
   readonly store: PackageStore;
@@ -152,15 +255,20 @@ export type FollowingStart = {
   readonly norms: Norms;
   readonly obligations: Obligations;
   readonly view: ViewReader;
+  readonly zone: () => string | null;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
+  readonly joined: JoinedReader;
   readonly owners: ProjectReader;
+  readonly activeProject: ActiveProjectReader;
   readonly custody: CustodyReader;
   readonly activeMember: ActiveMemberReader;
   readonly clock: Clock;
+  readonly randomness: Randomness;
 };
 
-/** A registration with another package was refused; the detail names the package and carries its code. */
+/** A registration with another package was refused; the detail names the package, and carries its code as
+ *  `packageCode`. */
 export type RegistrationRefused = "registration_refused";
 
 /** What following registers with the scheduler. The first two fetch, and want no wake while fetching is paused; the
@@ -177,7 +285,8 @@ export type RegistrationRefused = "registration_refused";
  *  a week for each policy it watches. Both also keep the bytes of each new version, and ask an archive once for each
  *  where a member chose that. `following-findings`: no request; it reads each new version once. `following-upkeep`: no
  *  request; once a day it reads its own rows, the policies held and the calendars of the bodies named. None asks an AI.
- *  A team that follows nothing and holds no policy from a public address pays nothing, since none is woken. */
+ *  A team that follows nothing and holds no policy from a public address is woken for the last alone, once a day, and
+ *  only once it holds a document, since nothing tells of a policy newly declared. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 // canon:amzw46 — A claim carries its time and expires by itself
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -214,19 +323,20 @@ export type FollowingConsumer =
  *  may see each; with the record the focus of a follow, the kind of a policy watch's row and a judge that releases no
  *  follow; with time which bodies are followed over which days (`followReader`); with operations what is looked at for
  *  the whole team already and when a body's meetings come; registers its consumers and the producers of
- *  `FOLLOWING_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition root,
- *  at startup, after those it depends on. The root then fills the slots below, and joins `standingBehind` and
- *  `watchedReader` with those of `slice/operations`. */
+ *  `FOLLOWING_ITEMS`; with capture what it does as a document is expunged, for which the root names this package among
+ *  `CaptureStart.forgetters`; provides every op below; and returns the handle, or refuses. Called once by the
+ *  composition root, at startup, after those it depends on. The root then fills the slots below, joins `standingBehind`
+ *  and `watchedReader` with those of `slice/operations`, and gives capture `followsResting`. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
-export declare const startFollowing: (
+export const startFollowing: (
   start: FollowingStart,
 ) => Outcome<
   Following,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
-  { readonly package?: string; readonly code?: string }
->;
+  { readonly package?: string; readonly packageCode?: string }
+> = startFollowingImpl;
 
 // ---- shared by the ops ----
 
@@ -300,9 +410,11 @@ export type FollowSubject =
       readonly is: IdentifierIs;
       readonly entity: string | null;
     }
-  /** A data portal's dataset, as its answer in rows: JSON or delimited text; and the field that tells one row from
-   *  another. An address that filters the rows is a dataset of its own. Each version is kept, with the instant from
-   *  which it is the one served. */
+  /** A data portal's dataset, as its answer in rows, and the field that tells one row from another. Any text is read,
+   *  of whatever size: JSON, a value to a line included; XML; a web page's longest table; fields parted by commas, tabs,
+   *  semicolons or bars, or set in columns of a fixed width; records of a name and a value to a line; and of any other
+   *  text each line is a row of its own, which nothing but its words tells from another. An address that filters the
+   *  rows is a dataset of its own. Each version is kept, with the instant from which it is the one served. */
   // canon:f3zmz5 — Vintage, of a table
   | { readonly of: "dataset"; readonly address: string; readonly key: string }
   /** A policy portal: the pages on which it lists its policies, and the address prefixes its policies lie under. A
@@ -314,12 +426,12 @@ export type FollowSubject =
 
 /** The bounds on a subject: the longest identifier and the longest key field, in characters, and the most listing pages
  *  and prefixes of a policy portal. */
-export declare const FOLLOW_LIMITS: {
+export const FOLLOW_LIMITS: {
   readonly identifierChars: 100;
   readonly keyChars: 200;
   readonly listings: 10;
   readonly prefixes: 20;
-};
+} = FOLLOW_LIMITSImpl;
 
 /** How often a subject is read. Without a member's choice it is `daily`; nothing is read more often. */
 // canon:e7asd4 — How a follow's reads are taken and handed on
@@ -490,7 +602,7 @@ export type Follow = {
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:m3nb22 — A count is a disclosure
 // canon:9vkpjy — Every act on a project checks the actor's own position
-export declare const followSubject: Op<
+export const followSubject: Op<
   {
     readonly subject: FollowSubject;
     readonly settings: FollowSettings;
@@ -507,7 +619,7 @@ export declare const followSubject: Op<
   | NotJoined
   | DayRefused,
   "authored"
->;
+> = followSubjectImpl;
 
 /** The subject given is another than the one followed, as `followSubject` tells subjects apart, or of another kind. */
 export type OtherSubject = "other_subject";
@@ -523,7 +635,7 @@ export type OtherSubject = "other_subject";
 // canon:e7asd4 — How a follow's reads are taken and handed on
 // canon:wy6nt9 — A member may follow a register's query for one identifier they name, and nothing wider
 // canon:9vkpjy — Every act on a project checks the actor's own position
-export declare const changeFollow: Op<
+export const changeFollow: Op<
   {
     readonly follow: string;
     readonly version: string;
@@ -541,7 +653,7 @@ export declare const changeFollow: Op<
   | SubjectRefused
   | OtherSubject,
   "authored"
->;
+> = changeFollowImpl;
 
 /** Takes a follow and a day, or `null` to state none, and sets the last day it is read. After it the follow ends by
  *  itself, is recorded as ended once, and is never due; it stands again by `followSubject`. Every day set stays in its
@@ -549,7 +661,7 @@ export declare const changeFollow: Op<
  *  it. */
 // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
-export declare const setFollowEnd: Op<
+export const setFollowEnd: Op<
   { readonly follow: string; readonly until: string | null },
   Follow,
   | ArgumentsMalformed
@@ -561,7 +673,7 @@ export declare const setFollowEnd: Op<
   | FollowStanding
   | DayRefused,
   "authored"
->;
+> = setFollowEndImpl;
 
 /** Takes a follow and a reason, `null` for none, and stops it. What it brought in stays, and so do the events it led
  *  to. A screen shows one others rely on (`Follow.reliedOn`) without offering this act; it is not refused here, since
@@ -570,12 +682,12 @@ export declare const setFollowEnd: Op<
  *  joined its project. */
 // canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
 // canon:nnapet — The store is accretive
-export declare const stopFollow: Op<
+export const stopFollow: Op<
   { readonly follow: string; readonly reason: string | null },
   { readonly follow: FollowId; readonly stopped: Instant },
   ArgumentsMalformed | NotASession | FollowUnknown | PolicyStands | FollowStanding | ReasonMalformed,
   "authored"
->;
+> = stopFollowImpl;
 
 /** Takes a follow or a policy's watch that paused because the member behind it left the team, or because their browser
  *  was never read, when that member may take it over too, and takes it over: the caller is then behind it, its fetches
@@ -584,12 +696,12 @@ export declare const stopFollow: Op<
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
 // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
-export declare const takeOverFollow: Op<
+export const takeOverFollow: Op<
   { readonly followed: string },
   { readonly followed: FollowedId; readonly behind: Behind },
   ArgumentsMalformed | NotASession | CapabilityMissing | FollowUnknown | NotJoined | FollowStanding,
   "authored"
->;
+> = takeOverFollowImpl;
 
 /** Takes which follows to read (all; those being read; whose turn has come, though they are not read; that are not
  *  being read; whose last whole reading found a change), a kind of subject, a project, and a body, proceeding, standard
@@ -598,7 +710,7 @@ export declare const takeOverFollow: Op<
  *  left out. Admitted to a member's session and to the assistant. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:m3nb22 — A count is a disclosure
-export declare const follows: Op<
+export const follows: Op<
   {
     readonly which: "all" | "running" | "due" | "not_running" | "changed";
     readonly of: FollowSubject["of"] | null;
@@ -610,7 +722,7 @@ export declare const follows: Op<
   FollowingPage<Follow>,
   ArgumentsMalformed | ProjectUnknown | PositionMalformed,
   "look"
->;
+> = followsImpl;
 
 /** Something done to a follow or to a policy's watch, as its history keeps it: by whom, `null` for what the system did;
  *  and when. `ended` is its last day passing, or its policy's end. `not_read` tells of turns that passed with no
@@ -638,17 +750,18 @@ export type FollowEntry = { readonly at: Instant; readonly by: Actor | null } & 
 
 /** Takes a follow or a policy's watch, a position (or `null`) and a limit, and answers what was done to it, newest
  *  first. Admitted to a member's session and to the assistant. */
-export declare const followHistory: Op<
+export const followHistory: Op<
   { readonly followed: string; readonly after: string | null; readonly limit: number },
   FollowingPage<FollowEntry>,
   ArgumentsMalformed | FollowUnknown | PositionMalformed,
   "look"
->;
+> = followHistoryImpl;
 
 // ---- what a reading found ----
 
 /** How many rows of a register, a dataset or a portal's listing are new, gone or read otherwise since the reading
- *  before, and how many could not be matched. */
+ *  before, and how many could not be matched. A row that no key tells from another is counted in none of them where both
+ *  versions hold the same words as often. */
 export type RowCounts = {
   readonly added: number;
   readonly removed: number;
@@ -660,7 +773,8 @@ export type RowCounts = {
 export type RowsUnread =
   /** The page is no register of a kind read here, or the answer holds no rows. */
   | "no_rows"
-  /** It is over `DATASET_COMPARED_MAX`, or over a register's own bound. Every byte is held. */
+  /** A register or a listing is over the bound its reader reads within, or one row of a dataset is longer than is read
+   *  (8 million characters). A dataset itself may be of any size. Every byte is held. */
   // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
   | "over_limit"
   /** The active profiles lack the words its reader reads by. */
@@ -669,10 +783,6 @@ export type RowsUnread =
   | "not_readable"
   /** One of the two holds part of the register alone, or the two are of different lists. */
   | "not_the_same_list";
-
-/** The largest dataset whose rows are compared, in bytes: `found/runtime-limits`' figure for it. A larger one is kept
- *  whole at every version, and its change is told as a difference in the bytes. */
-export declare const DATASET_COMPARED_MAX: number;
 
 /** What a settled reading handed on: the events it wrote or whose date it moved, the lines of seats it wrote, and the
  *  rows it left out (`rowsLeftOut`), which are handed on again at the next whole reading. */
@@ -698,7 +808,11 @@ export type FollowReadingId = Branded<string, "FollowReadingId">;
  *  for nothing to hand on.
  *
  *  A body's reading may go on for days, and the member behind the follow may change meanwhile: each look says as whom
- *  it was made itself (`FollowLook.as`). Readings of one thing are settled in the order they began.
+ *  it was made itself (`FollowLook.as`). It asks for the lists of meetings, matters and seats each time. A meeting's
+ *  items, an item's votes and a matter's own record it asks for where the list says otherwise than when they were last
+ *  read, where the meeting was in the last thirty days or is to come, and else once in thirty days; what it does not ask
+ *  for again is taken as it was read. An item on which nothing was moved, decided or filed has no votes to ask for.
+ *  Readings of one thing are settled in the order they began.
  *
  *  Every figure is of the looks the call may see (`followLooks`), and so is every count drawn from readings, an item's
  *  included. A reading none of whose looks the call may see is answered nowhere, the last reading of a follow or a
@@ -786,12 +900,12 @@ export type FollowLook = {
 /** Takes a follow or a policy's watch, a position (or `null`) and a limit, and answers its readings, newest first, one
  *  that found nothing new included. Admitted to a member's session and to the assistant. */
 // canon:sygewt — Every look is recorded, including one that found nothing
-export declare const followReadings: Op<
+export const followReadings: Op<
   { readonly followed: string; readonly after: string | null; readonly limit: number },
   FollowingPage<FollowReading>,
   ArgumentsMalformed | FollowUnknown | PositionMalformed,
   "look"
->;
+> = followReadingsImpl;
 
 /** What is followed has no reading of that id, or none the call may see; the two answer alike. */
 export type ReadingUnknown = "reading_unknown";
@@ -801,7 +915,7 @@ export type ReadingUnknown = "reading_unknown";
  *  member's session and to the assistant. */
 // canon:sygewt — Every look is recorded, including one that found nothing
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
-export declare const followLooks: Op<
+export const followLooks: Op<
   {
     readonly followed: string;
     readonly reading: string | null;
@@ -811,7 +925,7 @@ export declare const followLooks: Op<
   FollowingPage<FollowLook>,
   ArgumentsMalformed | FollowUnknown | ReadingUnknown | PositionMalformed,
   "look"
->;
+> = followLooksImpl;
 
 /** What is followed is behind an account or a fee: the caller captures it themselves, signed in, and gives the document
  *  by `giveReading`. */
@@ -830,7 +944,7 @@ export type PolicyOver = "policy_over";
  *  outside the record cannot be taken back. */
 // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
-export declare const readFollowNow: Op<
+export const readFollowNow: Op<
   { readonly followed: string },
   { readonly reading: FollowReading; readonly paused: PauseNow },
   | ArgumentsMalformed
@@ -843,7 +957,7 @@ export declare const readFollowNow: Op<
   | AddressClosed
   | BodyUnread,
   "authored"
->;
+> = readFollowNowImpl;
 
 /** The caller never brought the document in, by a signed-in capture, their own browser or a file they gave: bringing in
  *  again what the record holds counts, whoever brought it in first. Or it states another address than the one followed.
@@ -873,7 +987,7 @@ export type NotOneDocument = "not_one_document";
 // canon:047g5p — Re-capturing a held document creates an observation, not a new document
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
 // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
-export declare const giveReading: Op<
+export const giveReading: Op<
   { readonly followed: string; readonly document: string; readonly taken: string | null },
   FollowReading,
   | ArgumentsMalformed
@@ -889,13 +1003,13 @@ export declare const giveReading: Op<
   | DocumentLimited
   | NotJoined,
   "authored"
->;
+> = giveReadingImpl;
 
 /** One row that differs between two versions: the key the source gives it, or the address a listing links to, `null`
- *  for a row with none; what became of it; and each field that reads otherwise, with what it read and reads. An added
- *  row has every field with `was` as `null`, a removed one with `now` as `null`. `undetermined` says why the row was
- *  matched to no other: the key is missing, or stands on several rows of one version. A row is never matched by its
- *  place. */
+ *  for a row with none, and for what a register says of its proceeding; what became of it; and each field that reads
+ *  otherwise, with what it read and reads. An added row has every field with `was` as `null`, a removed one with `now`
+ *  as `null`. `undetermined` says why the row was matched to no other: the key is missing, or stands on several rows of
+ *  one version. A row is never matched by its place. */
 // canon:v4vvtc — What is followed, and how each is read
 export type RowChanged = {
   readonly key: string | null;
@@ -921,7 +1035,7 @@ export type VersionsUnknown = "versions_unknown";
 // canon:k96jgc — Following watches and captures, and never says what a change means
 // canon:v4vvtc — What is followed, and how each is read
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
-export declare const compareVersions: Op<
+export const compareVersions: Op<
   {
     readonly follow: string;
     readonly before: string;
@@ -932,7 +1046,7 @@ export declare const compareVersions: Op<
   FollowingPage<RowChanged> & { readonly counts: RowCounts },
   ArgumentsMalformed | FollowUnknown | NotOfThatKind | VersionsUnknown | RowsUnread | PositionMalformed,
   "look"
->;
+> = compareVersionsImpl;
 
 /** Why a source's row was not handed on, whole or in part. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
@@ -963,12 +1077,12 @@ export type RowLeftOut = {
  *  the next whole reading hands the row on. Admitted to a member's session and to the assistant. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
-export declare const rowsLeftOut: Op<
+export const rowsLeftOut: Op<
   { readonly follow: string; readonly after: string | null; readonly limit: number },
   FollowingPage<RowLeftOut>,
   ArgumentsMalformed | FollowUnknown | NotOfThatKind | PositionMalformed,
   "look"
->;
+> = rowsLeftOutImpl;
 
 /** One policy a followed portal lists: its address; the words of its link, quoted from the listing; the listing that
  *  links to it, and whether it links to it now; since when it has been listed, as this follow saw it; and the document
@@ -987,7 +1101,7 @@ export type PortalEntry = {
  *  listed no longer), a position (or `null`) and a limit, and answers them, the latest listed first. A member brings
  *  one in by capturing it, or drafts a sweep over the listing. Admitted to a member's session and to the assistant. */
 // canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
-export declare const portalEntries: Op<
+export const portalEntries: Op<
   {
     readonly follow: string;
     readonly which: "listed" | "not_held" | "gone";
@@ -997,7 +1111,7 @@ export declare const portalEntries: Op<
   FollowingPage<PortalEntry>,
   ArgumentsMalformed | FollowUnknown | NotOfThatKind | PositionMalformed,
   "look"
->;
+> = portalEntriesImpl;
 
 // ---- the policies the team holds ----
 
@@ -1032,7 +1146,7 @@ export type PolicyWatch = {
  *  the assistant. */
 // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
-export declare const policyWatches: Op<
+export const policyWatches: Op<
   {
     readonly which: "all" | "running" | "due" | "not_running" | "changed";
     readonly policy: string | null;
@@ -1042,7 +1156,7 @@ export declare const policyWatches: Op<
   FollowingPage<PolicyWatch> & { readonly none: "no_public_address" | "policy_over" | "not_yet_made" | null },
   ArgumentsMalformed | PolicyUnknown | PositionMalformed,
   "look"
->;
+> = policyWatchesImpl;
 /** No policy of that id is held, or the call may not see it; the two answer alike. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type PolicyUnknown = "policy_unknown";
@@ -1069,12 +1183,12 @@ export type PolicyVersion = {
 // canon:e7asd4 — How a follow's reads are taken and handed on
 // canon:ksnvxc — Each held policy's published copy is watched on a schedule, and a change is shown "Noticed" for a member to review
 // canon:k96jgc — Following watches and captures, and never says what a change means
-export declare const policyVersions: Op<
+export const policyVersions: Op<
   { readonly policy: string; readonly after: string | null; readonly limit: number },
   FollowingPage<PolicyVersion>,
   ArgumentsMalformed | PolicyUnknown | PositionMalformed,
   "look"
->;
+> = policyVersionsImpl;
 
 // ---- documents watched for a body's meetings ----
 
@@ -1127,7 +1241,7 @@ export type NoticeUnknown = "notice_unknown";
  *  who holds contribute. */
 // canon:v4vvtc — What is followed, and how each is read
 // canon:n3n7eb — Ask for a document to be monitored
-export declare const nameMeetings: Op<
+export const nameMeetings: Op<
   {
     readonly document: string;
     readonly meetings: { readonly body: string; readonly notice: string } | null;
@@ -1135,17 +1249,17 @@ export declare const nameMeetings: Op<
   MeetingsNamed | null,
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | EntityUnknown | NoticeUnknown,
   "authored"
->;
+> = nameMeetingsImpl;
 
 /** Takes a document, and answers whose meetings it is about, `null` where nobody said. Admitted to a member's session
  *  and to the assistant. */
 // canon:v4vvtc — What is followed, and how each is read
-export declare const meetingsNamed: Op<
+export const meetingsNamed: Op<
   { readonly document: string },
   MeetingsNamed | null,
   ArgumentsMalformed | DocumentUnknown,
   "look"
->;
+> = meetingsNamedImpl;
 
 // ---- a watch, and the plan that set it running ----
 
@@ -1211,7 +1325,7 @@ export type WatchOver = "watch_over";
  *  machine. */
 // canon:d3dtqn — Only a member links a watch to the plan that set it running
 // canon:9vkpjy — Every act on a project checks the actor's own position
-export declare const linkWatch: Op<
+export const linkWatch: Op<
   { readonly plan: string; readonly matters: readonly string[] | null; readonly watch: WatchRef },
   { readonly link: WatchLink; readonly stood: boolean },
   | ArgumentsMalformed
@@ -1224,7 +1338,7 @@ export declare const linkWatch: Op<
   | WatchUnknown
   | WatchOver,
   "authored"
->;
+> = linkWatchImpl;
 
 /** No link of that id is held, or the call may not see its plan or its watch; the cases answer alike. */
 export type LinkUnknown = "link_unknown";
@@ -1234,23 +1348,23 @@ export type LinkAnswered = "link_answered";
 /** Takes a link and takes it back: the plan did not set that watch running. The watch goes on, and the link is kept as
  *  taken back. Admitted to a session of a member who holds contribute and has joined the plan's project. */
 // canon:d3dtqn — Only a member links a watch to the plan that set it running
-export declare const unlinkWatch: Op<
+export const unlinkWatch: Op<
   { readonly link: string },
   { readonly link: WatchLinkId },
   ArgumentsMalformed | NotASession | CapabilityMissing | LinkUnknown | NotJoined | LinkAnswered,
   "authored"
->;
+> = unlinkWatchImpl;
 
 /** Takes a plan, a position (or `null`) and a limit, and answers the watches linked to it that the call may see, the
  *  latest linked first. Admitted to a member's session and to the assistant. */
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
 // canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
-export declare const planWatches: Op<
+export const planWatches: Op<
   { readonly plan: string; readonly after: string | null; readonly limit: number },
   FollowingPage<WatchLink>,
   ArgumentsMalformed | PlanUnknown | PositionMalformed,
   "look"
->;
+> = planWatchesImpl;
 
 /** The member is not asked about that link now: its plan is open with a promise still to be met, it is of a policy's
  *  watch, the watch has ended, or the caller is not whom the question is put to; the cases are not told apart. */
@@ -1285,7 +1399,7 @@ export type WatchReliedOn = "watch_relied_on";
 // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
 // canon:m3nb22 — A count is a disclosure
 // canon:9vkpjy — Every act on a project checks the actor's own position
-export declare const answerWatchQuestion: Op<
+export const answerWatchQuestion: Op<
   { readonly link: string; readonly answer: { readonly keep: string } | "stop" },
   WatchLink,
   | ArgumentsMalformed
@@ -1298,7 +1412,7 @@ export declare const answerWatchQuestion: Op<
   | DayRefused
   | ForeignCode,
   "authored"
->;
+> = answerWatchQuestionImpl;
 
 // ---- a member's watch marks, and the team's flags for a second look ----
 
@@ -1317,23 +1431,23 @@ export type ItemUnknown = "item_unknown";
  *  capability. */
 // canon:yjtmcf — Watch mark
 // canon:25nyjs — A watch mark is read back only to the member who set it
-export declare const markWatched: Op<
+export const markWatched: Op<
   { readonly item: MarkedItem; readonly on: boolean },
   { readonly item: MarkedItem; readonly on: boolean; readonly stood: boolean },
   ArgumentsMalformed | NotASession | ItemUnknown,
   "authored"
->;
+> = markWatchedImpl;
 
 /** Takes a position (or `null`) and a limit, and answers what the caller marked and may still see, with since when, the
  *  latest first. Nobody else's mark is ever answered, counted or exported, to an administrator either. Admitted to a
  *  member's session, and to no assistant. */
 // canon:25nyjs — A watch mark is read back only to the member who set it
-export declare const watchMarks: Op<
+export const watchMarks: Op<
   { readonly after: string | null; readonly limit: number },
   FollowingPage<{ readonly item: MarkedItem; readonly since: Instant }>,
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
->;
+> = watchMarksImpl;
 
 /** A flag asking the team to look at an item again: the item; who raised it, when, and their note; and who cleared it
  *  and when, `null` while it is open. */
@@ -1346,7 +1460,7 @@ export type SecondLook = {
   readonly cleared: { readonly by: Actor; readonly at: Instant } | null;
 };
 /** The longest note, in characters; it is one line. */
-export declare const SECOND_LOOK_NOTE_MAX: 500;
+export const SECOND_LOOK_NOTE_MAX: 500 = SECOND_LOOK_NOTE_MAXImpl;
 /** The note is blank, too long, or more than one line. */
 export type NoteMalformed = "note_malformed";
 /** The item has no open flag. */
@@ -1357,27 +1471,27 @@ export type NotFlagged = "not_flagged";
  *  the screen says so before the act. It changes nothing of the item. Admitted to a session of a member who holds
  *  contribute. */
 // canon:crnvxr — Find
-export declare const flagSecondLook: Op<
+export const flagSecondLook: Op<
   { readonly item: MarkedItem; readonly note: string },
   { readonly flag: SecondLook; readonly stood: boolean },
   ArgumentsMalformed | NotASession | CapabilityMissing | ItemUnknown | NoteMalformed,
   "authored"
->;
+> = flagSecondLookImpl;
 
 /** Takes an item, and clears its open flag, which is kept with who cleared it. Admitted to a session of any member who
  *  holds contribute and may see the item. */
 // canon:crnvxr — Find
-export declare const clearSecondLook: Op<
+export const clearSecondLook: Op<
   { readonly item: MarkedItem },
   SecondLook,
   ArgumentsMalformed | NotASession | CapabilityMissing | ItemUnknown | NotFlagged,
   "authored"
->;
+> = clearSecondLookImpl;
 
 /** Takes an item (`null` for any), whether to read open flags alone, a position (or `null`) and a limit, and answers
  *  the flags on items the call may see, the latest first. Admitted to a member's session and to the assistant. */
 // canon:crnvxr — Find
-export declare const secondLooks: Op<
+export const secondLooks: Op<
   {
     readonly item: MarkedItem | null;
     readonly open: boolean;
@@ -1387,7 +1501,7 @@ export declare const secondLooks: Op<
   FollowingPage<SecondLook>,
   ArgumentsMalformed | ItemUnknown | PositionMalformed,
   "look"
->;
+> = secondLooksImpl;
 
 // ---- proposals ----
 
@@ -1407,13 +1521,13 @@ export type FollowWork = { readonly want: string; readonly project: string | nul
 
 /** The kind of work whose results `proposeFollow` receives; accepting one vouches for no statement. */
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
-export declare const FOLLOW_WORK: WorkKind<FollowWork, FollowProposal>;
+export const FOLLOW_WORK: WorkKind<FollowWork, FollowProposal> = FOLLOW_WORKImpl;
 
 /** Takes what a member wants to be told of, and asks for a follow to be worked out, answering the request's id. It goes
  *  to the members' list of work, and nothing here starts a run. Admitted to a session of a member who holds contribute
  *  and, where a project is named, has joined it. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const askForFollow: Op<
+export const askForFollow: Op<
   FollowWork,
   { readonly request: WorkRequestId },
   | ArgumentsMalformed
@@ -1425,29 +1539,29 @@ export declare const askForFollow: Op<
   | RouteAbsent
   | ForeignCode,
   "authored"
->;
+> = askForFollowImpl;
 
 /** Takes a proposal and the request it answers (or `null`), judges it as `followSubject` would, and holds it, fetching
  *  nothing. One for a project is held only from a call that sees it. Admitted to a member's session and to the
  *  assistant. */
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
-export declare const proposeFollow: Op<
+export const proposeFollow: Op<
   Proposed<FollowProposal>,
   ProposalHeld,
   ArgumentsMalformed | SubjectRefused | AddressClosed | ProjectUnknown | DayRefused | ReasonMalformed,
   "propose"
->;
+> = proposeFollowImpl;
 
 /** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, newest first,
  *  to a call that sees the project and the standard each names. Admitted to a member's session and to the assistant. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export declare const openFollowProposals: Op<
+export const openFollowProposals: Op<
   OpenProposalsAsked,
   FollowingPage<OpenProposal<FollowProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = openFollowProposalsImpl;
 
 /** No proposal of that id waits to be decided, or the call may not see all it names; they answer alike. */
 export type ProposalUnknown = "proposal_unknown";
@@ -1457,7 +1571,7 @@ export type ProposalUnknown = "proposal_unknown";
  *  as `followSubject` is. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
-export declare const acceptFollow: Op<
+export const acceptFollow: Op<
   Acceptance<FollowProposal>,
   { readonly follow: FollowId; readonly stood: boolean },
   | ArgumentsMalformed
@@ -1470,18 +1584,18 @@ export declare const acceptFollow: Op<
   | NotJoined
   | DayRefused,
   "authored"
->;
+> = acceptFollowImpl;
 
 /** Takes a proposal and a reason, or `null`, and sets the proposal aside for good, the act kept. Admitted to a session
  *  of a member who holds contribute and, where it is for a project, has joined it. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:9vkpjy — Every act on a project checks the actor's own position
-export declare const declineFollow: Op<
+export const declineFollow: Op<
   SettingAside,
   ProposalSetAside,
   ArgumentsMalformed | NotASession | CapabilityMissing | ProposalUnknown | NotJoined,
   "authored"
->;
+> = declineFollowImpl;
 
 // ---- the slots ----
 
@@ -1506,7 +1620,8 @@ export type PlanReader = {
 /** Takes the handle and the reader the package that keeps plans offers, and registers it; there is one. Until it is, no
  *  watch is linked and no question asked. */
 // canon:d3dtqn — Only a member links a watch to the plan that set it running
-export declare const registerPlanReader: (following: Following, reader: PlanReader) => Outcome<true, SlotFilled>;
+export const registerPlanReader: (following: Following, reader: PlanReader) => Outcome<true, SlotFilled> =
+  registerPlanReaderImpl;
 
 /** What following needs of standing questions. `read` answers one to the call of the member who asked it, with its last
  *  day, whether it has ended and whose it is, and `null` to any other call. `keep` sets its last day and `stop` ends
@@ -1523,10 +1638,10 @@ export type StandingQuestions = {
 /** Takes the handle and what the package that keeps standing questions offers, and registers it; there is one. Until it
  *  is, no standing question is linked to a plan. */
 // canon:6qdt0r — Watch
-export declare const registerStandingQuestions: (
+export const registerStandingQuestions: (
   following: Following,
   questions: StandingQuestions,
-) => Outcome<true, SlotFilled>;
+) => Outcome<true, SlotFilled> = registerStandingQuestionsImpl;
 
 /** What became of a marked thing, in the words every kind of thing shares: its state or stage moved; its own words were
  *  changed; or something was added to it or taken from it. What exactly, the thing's own page tells. */
@@ -1550,11 +1665,11 @@ export type MarkableKindTaken = "markable_kind_taken";
 /** Takes the handle, a kind of item, as `kernel/notice` writes a kind of thing, and the reader its owner offers, and
  *  registers it; there is one for each kind. */
 // canon:yjtmcf — Watch mark
-export declare const registerMarkable: (
+export const registerMarkable: (
   following: Following,
   kind: string,
   reader: MarkableReader,
-) => Outcome<true, MarkableKindTaken>;
+) => Outcome<true, MarkableKindTaken> = registerMarkableImpl;
 
 /** What a reading serves now: a project's open gap, an aspiration in force, or neither; for the order of work alone,
  *  and never told. It is asked with the follow or the policy's watch, its project, and the entry of the registry or the
@@ -1569,7 +1684,8 @@ export type FollowOrder = (followed: {
 /** Takes the handle and the reader the package that keeps objectives and aspirations offers, and registers it; there is
  *  one. Until it is, what has waited longest goes first. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
-export declare const registerFollowOrder: (following: Following, order: FollowOrder) => Outcome<true, SlotFilled>;
+export const registerFollowOrder: (following: Following, order: FollowOrder) => Outcome<true, SlotFilled> =
+  registerFollowOrderImpl;
 
 // ---- for the packages below and above ----
 
@@ -1581,13 +1697,13 @@ export declare const registerFollowOrder: (following: Following, order: FollowOr
  *  whose follow led to them; that somebody follows the body can be told from their standing at all. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:m3nb22 — A count is a disclosure
-export declare const followReader: (following: Following) => FollowReader;
+export const followReader: (following: Following) => FollowReader = followReaderImpl;
 
 /** Takes the handle, and returns the reader `kernel/authority` asks what would pause if a member left: the follows and
  *  the policies' watches they stand behind, a watch of a policy limited to projects answered once for each. The root
  *  joins it with that of `slice/operations`. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export declare const standingBehind: (following: Following) => PauseReader;
+export const standingBehind: (following: Following) => PauseReader = standingBehindImpl;
 
 /** Takes the handle, and returns the reader by which `intake/capture` tells whether an address was watched from one
  *  instant to another with no change found. It reads only follows of no project and the watches of policies the whole
@@ -1595,7 +1711,14 @@ export declare const standingBehind: (following: Following) => PauseReader;
  *  `slice/operations`, with which the root joins it. */
 // canon:c3bj1m — Contemporaneity is established by four routes, strongest first
 // canon:m3nb22 — A count is a disclosure
-export declare const watchedReader: (following: Following) => WatchedReader;
+export const watchedReader: (following: Following) => WatchedReader = watchedReaderImpl;
+
+/** Takes the handle, and returns the reader by which `intake/capture` tells whether something here keeps a document that
+ *  is open to the team from being limited to some projects: each follow and each policy's watch that met it or rests on
+ *  it, and is seen by somebody who sees none of those projects. The composition root gives it to `registerRestingReader`,
+ *  and names this package among `CaptureStart.resting`. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const followsResting: (following: Following) => RestingReader = followsRestingImpl;
 
 /** Takes the handle, a member and a duty, and answers from when that member is no longer told of it, because they
  *  answered so when a plan of theirs ended: the last day they are told on, and since when that has held; or `null`
@@ -1604,11 +1727,11 @@ export declare const watchedReader: (following: Following) => WatchedReader;
  *  packages that put a duty's dates before members. Internal: it applies no sight. */
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
 // canon:m3nb22 — A count is a disclosure
-export declare const dutyTold: (
+export const dutyTold: (
   following: Following,
   member: Actor,
   duty: Id<string>,
-) => { readonly until: string; readonly since: Instant } | null;
+) => { readonly until: string; readonly since: Instant } | null = dutyToldImpl;
 
 /** What following tells of one thing a search or a browse lists: whether the caller watches it, and its open flag for a
  *  second look, with who raised it, when and their note, `null` for none. */
@@ -1638,13 +1761,13 @@ export type MarksRead = {
 /** Takes the handle, and returns what `slice/find` browses by, which the composition root gives to its `registerMarks`:
  *  the shape is that slot's own. */
 // canon:crnvxr — Find
-export declare const marksReader: (following: Following) => MarksRead;
+export const marksReader: (following: Following) => MarksRead = marksReaderImpl;
 
 /** Takes the view of the active profiles, and returns the reader of the other public addresses by which a publisher
- *  serves the same record, as its own systems offer them and the profiles say: none where they say nothing. Pure, and
- *  registered with `intake/fetch` at the start. */
+ *  serves the same record, as its own systems offer them and the profiles say: the same place on each other host they
+ *  name for that one system, and none where they say nothing. Pure, and registered with `intake/fetch` at the start. */
 // canon:0k1v7p — The public sources of any jurisdiction are reached with no setup by a member or administrator
-export declare const publisherRoutes: (view: ViewReader) => OtherRoutes;
+export const publisherRoutes: (view: ViewReader) => OtherRoutes = publisherRoutesImpl;
 
 // ---- what members are told ----
 
@@ -1717,7 +1840,7 @@ export type FollowUnreadCode =
 // canon:yhdy2t — One check across many instances is one item with many instances
 // canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
 // canon:m3nb22 — A count is a disclosure
-export declare const FOLLOW_CHANGED: ItemKind<FollowChangedCode>;
+export const FOLLOW_CHANGED: ItemKind<FollowChangedCode> = FOLLOW_CHANGEDImpl;
 
 /** A policy's published copy changed: a Noticed item for each version judged `changed` or `undetermined`, and for its
  *  confirmed removal, told to all who see the policy, for a member to review. It offers `compareCaptures`, the
@@ -1726,7 +1849,7 @@ export declare const FOLLOW_CHANGED: ItemKind<FollowChangedCode>;
 // canon:e7asd4 — How a follow's reads are taken and handed on
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
-export declare const POLICY_CHANGED: ItemKind<PolicyChangedCode>;
+export const POLICY_CHANGED: ItemKind<PolicyChangedCode> = POLICY_CHANGEDImpl;
 
 /** Something a member marked changed: a Noticed item told to that member alone, once for each day on which it changed,
  *  with every change of the day that they may see. It leaves out a change that `FOLLOW_CHANGED` or `POLICY_CHANGED`
@@ -1739,7 +1862,7 @@ export declare const POLICY_CHANGED: ItemKind<PolicyChangedCode>;
 // canon:yhdy2t — One check across many instances is one item with many instances
 // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
 // canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
-export declare const MARKED_CHANGED: ItemKind<MarkedChangedCode>;
+export const MARKED_CHANGED: ItemKind<MarkedChangedCode> = MARKED_CHANGEDImpl;
 
 /** A follow or a policy's watch paused because the member behind it left: a To-do. A project's follow goes to its
  *  owners; a watch of a policy limited to projects, to the owners of each; any other to nobody yet. Whoever may take it
@@ -1747,7 +1870,7 @@ export declare const MARKED_CHANGED: ItemKind<MarkedChangedCode>;
  *  again. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export declare const FOLLOW_PAUSED: ItemKind<FollowPausedCode>;
+export const FOLLOW_PAUSED: ItemKind<FollowPausedCode> = FOLLOW_PAUSEDImpl;
 
 /** A plan that relied on a watch ended: a To-do for each link whose question is due and whose watch nobody else relies
  *  on, those one answer would settle being one item, addressed as `answerWatchQuestion` says. It leaves by that act, or
@@ -1755,13 +1878,13 @@ export declare const FOLLOW_PAUSED: ItemKind<FollowPausedCode>;
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
 // canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
 // canon:yhdy2t — One check across many instances is one item with many instances
-export declare const KEEP_OR_STOP: ItemKind<KeepOrStopCode>;
+export const KEEP_OR_STOP: ItemKind<KeepOrStopCode> = KEEP_OR_STOPImpl;
 
 /** A new copy is due of an address behind an account or a fee: a Status item for each such follow whose turn has come,
  *  told to the member behind it alone. It offers `captureAddress`, `giveReading` and `setFollowEnd`. */
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-export declare const COPY_DUE: ItemKind<CopyDueCode>;
+export const COPY_DUE: ItemKind<CopyDueCode> = COPY_DUEImpl;
 
 /** Something followed is not being read: a Status item for each follow or policy's watch that is overdue by more than
  *  one whole cadence; whose last reading reached nothing it could read, at any address, or was held back; or that is
@@ -1773,14 +1896,14 @@ export declare const COPY_DUE: ItemKind<CopyDueCode>;
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
-export declare const FOLLOW_UNREAD: ItemKind<FollowUnreadCode>;
+export const FOLLOW_UNREAD: ItemKind<FollowUnreadCode> = FOLLOW_UNREADImpl;
 
 /** The kinds of item following puts before members, for the composition root to bind to the catalog. Each is seen only
  *  by who may see the follow or policy, and the documents, that it is about, and names no other follow of the same
  *  thing. An open flag for a second look is shown where its item is and among those browsed, and raises none. */
 // canon:m3nb22 — A count is a disclosure
 // canon:crnvxr — Find
-export declare const FOLLOWING_ITEMS: readonly [
+export const FOLLOWING_ITEMS: readonly [
   typeof FOLLOW_CHANGED,
   typeof POLICY_CHANGED,
   typeof MARKED_CHANGED,
@@ -1788,4 +1911,4 @@ export declare const FOLLOWING_ITEMS: readonly [
   typeof KEEP_OR_STOP,
   typeof COPY_DUE,
   typeof FOLLOW_UNREAD,
-];
+] = FOLLOWING_ITEMSImpl;
