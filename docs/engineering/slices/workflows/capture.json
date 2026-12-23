@@ -45,6 +45,6 @@
   "branch": "claude/capture",
   "npm": "",
   "title": "Intake's capture, and what it waited on below it",
-  "notes": "Before making the worktree of the next stage, merge origin/main into the branch. Do not open the pull request before pull request 171 has merged; if it has not, wait for it. Gather only what is truly Bob's, in plain words for the canon viewer in the layout of docs/canon-index/population/BRIEF-POPULATE.md with its entry key, into docs/engineering/slices/port/FOR-BOB-capture.md; do not raise it. Decide technical questions and write them as text for a harvest map §6 item in the integration report."
+  "notes": "Before making the worktree of the next stage, merge origin/main into the branch. Do not open the pull request before pull request 171 has merged; if it has not, wait for it. Decide technical questions and write them as text for a harvest map §6 item in the integration report."
  }
 }

@@ -93,6 +93,6 @@
   "wt": "/home/user/wt/contracts-l45",
   "branch": "claude/contracts-l45",
   "title": "Contracts: content, operations, find, following and inquiry",
-  "notes": "Open the one pull request only after the last stage. Gather only the questions that are truly Bob's, each written for the canon viewer in the layout of docs/canon-index/population/BRIEF-POPULATE.md with its entry key, into docs/engineering/slices/contracts/FOR-BOB-l45.md; do not raise them. Write the technical decisions as text for a harvest map §6 item in the integration report, without editing the harvest map."
+  "notes": "Open the one pull request only after the last stage. Write the technical decisions as text for a harvest map §6 item in the integration report, without editing the harvest map."
  }
 }
