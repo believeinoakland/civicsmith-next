@@ -51,6 +51,9 @@ export const within = (value: string, most: number): boolean =>
 /** Whether a value is text a member wrote that is not blank and holds at most so many characters. */
 export const said = (value: string, most: number = WORDS_MAX): boolean => value.trim() !== "" && within(value, most);
 
+/** Whether a typing or an account is not blank, and is no longer than what is kept with a piece, as that is counted. */
+export const isKeepable = (value: string, most: number): boolean => value.trim() !== "" && value.length <= most;
+
 /** The start of a text, at most so long and never ending in half a character. */
 export function headOf(text: string, most: number): string {
   if (text.length <= most) return text;

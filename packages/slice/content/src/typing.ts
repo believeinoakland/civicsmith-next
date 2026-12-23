@@ -21,7 +21,7 @@ import { typingRows } from "./reads.ts";
 import { attestationStands, attestationsOf, shownPiece } from "./standing.ts";
 import { add, type ContentState, runIn } from "./state.ts";
 import { TYPING } from "./tables.ts";
-import { pageOf, said, TYPING_MAX } from "./values.ts";
+import { isKeepable, pageOf, TYPING_MAX } from "./values.ts";
 import { type Holder, Viewer } from "./viewer.ts";
 import { gatherOne } from "./words.ts";
 
@@ -85,7 +85,7 @@ export function typePart(
   const { document, capture, holder } = opened.value;
   const found = placeOf(viewer, document, asked.place);
   if (!found.ok) return found;
-  if (!said(asked.typed, TYPING_MAX)) return refuse("typing_malformed");
+  if (!isKeepable(asked.typed, TYPING_MAX)) return refuse("typing_malformed");
   const { unchecked, order } = found.value;
   // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
   const place = found.value.place.kind === "image" ? asText(found.value.place) : found.value.place;

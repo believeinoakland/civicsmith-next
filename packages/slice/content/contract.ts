@@ -554,7 +554,7 @@ export const proposeCitable: Op<
 
 // ---- typing what a part says ----
 
-/** The longest typing, in characters. */
+/** The longest typing, in characters, one outside Unicode's first plane counted as two. */
 export const TYPING_MAX: 100_000 = TYPING_MAXImpl;
 /** The typing is blank or longer than `TYPING_MAX`. It is never cut. */
 export type TypingMalformed = "typing_malformed";
@@ -961,7 +961,7 @@ export type ObservationId = Id<"OBS">;
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
 export const OBSERVATION: BundleType = OBSERVATIONImpl;
 
-/** The longest account, in characters. */
+/** The longest account, in characters, counted as a typing's are (`TYPING_MAX`). */
 export const OBSERVATION_MAX: 100_000 = OBSERVATION_MAXImpl;
 
 /** Whose words an account relays, where the member tells what somebody said: a person they name; somebody who asked not

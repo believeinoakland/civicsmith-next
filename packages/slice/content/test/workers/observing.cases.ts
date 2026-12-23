@@ -143,11 +143,12 @@ export const Cases = casesObject({
     );
     const piece = { document: observation, address: shown.address };
     assert.deepEqual(contentNamed(w.contents, await w.as("cy"), [piece]), [null]);
-    const asked = { observation, reason: "The project agreed" };
+    const asked = { observation, reason: `The project agreed. ${"It did. ".repeat(100)}` };
     assert.equal(await w.refused("cy", openObservation, asked), "observation_unknown");
     assert.equal(await w.refused("ann", openObservation, asked), "not_the_author");
     assert.equal(await w.refused("bo", openObservation, { observation, reason: "" }), "words_malformed");
     assert.equal((await w.done("bo", openObservation, asked)).keptTo, null);
+    assert.ok(everyRow(w).includes(asked.reason));
     assert.equal(await w.refused("bo", openObservation, asked), "open_already");
     assert.equal((await w.done("cy", readObservation, { observation })).words, SAID);
   },

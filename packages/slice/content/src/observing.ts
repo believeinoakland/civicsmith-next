@@ -65,9 +65,11 @@ import { type Making, makePiece } from "./pieces.ts";
 import { accountParts, NO_FACTS, orderOf, WHOLE } from "./places.ts";
 import { withdrawnOf } from "./standing.ts";
 import { add, ContentState, nextPosition } from "./state.ts";
-import { EXPUNGED, OBSERVED, OBSERVED_WITHDRAWN } from "./tables.ts";
+import { EXPUNGED, OBSERVED, OBSERVED_OPENED, OBSERVED_WITHDRAWN } from "./tables.ts";
 import {
   FEED_MOST,
+  headOf,
+  isKeepable,
   json,
   jsonOrNull,
   limitOf,
@@ -161,7 +163,7 @@ export function recordObservation(
 ): Outcome<ObservationShown, RecordRefused> {
   const { words, where, basis, relays, project, draft } = stated;
   if (project !== null && !isJoined(state, ctx, project)) return refuse("project_not_joined");
-  if (!said(words, OBSERVATION_MAX)) return refuse("account_malformed");
+  if (!isKeepable(words, OBSERVATION_MAX)) return refuse("account_malformed");
   const date = dateOf(stated.observedAt, zoneOf(state));
   if (date === null) return refuse("observed_at_unreadable");
   if (isAhead(date, state.now())) return refuse("observed_at_ahead");
@@ -352,8 +354,12 @@ export const releaseJudge =
     return row !== null && mayNotOpen(state, ctx.caller, String(row.author) as Actor, restrictedTo) === null;
   };
 
-/** A reason as one sentence, as the record holds one. */
-const oneSentence = (reason: string): string => reason.trim().replace(/\s+/gu, " ");
+/** The longest line the record takes for a reason; the words themselves are kept here whole. */
+const LINE_MAX = 500;
+function lineOf(reason: string): string {
+  const line = reason.trim().replace(/\s+/gu, " ");
+  return line.length <= LINE_MAX ? line : `${headOf(line, LINE_MAX - 1)}…`;
+}
 
 export function openObservation(
   state: ContentState,
@@ -365,8 +371,9 @@ export function openObservation(
   if (!said(reason)) return refuse("words_malformed");
   const id = observation as Id<string>;
   state.write(ctx.caller, (tx) => {
-    const opened = releaseRestriction(state.given.record, tx, ctx, { bundle: id, reason: oneSentence(reason) });
+    const opened = releaseRestriction(state.given.record, tx, ctx, { bundle: id, reason: lineOf(reason) });
     if (!opened.ok) throw new TypeError(`content: the opening of an observation was refused (${opened.code})`);
+    add(tx, OBSERVED_OPENED, { document: id, by_member: ctx.caller, at: state.instant(), reason });
   });
   return accept(shownObservation(state, ctx, id));
 }

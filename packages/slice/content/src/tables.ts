@@ -92,6 +92,10 @@ export const OBSERVED = table("observed", { key: ["document"] }, (t) => [
 export const OBSERVED_WITHDRAWN = table("observed_withdrawn", { key: ["document"] }, (t) => [
   sql`CREATE TABLE ${t} (document TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
 ]);
+/** Each observation that was opened to the team, by whom and why, in all their words: the record keeps a line of them. */
+export const OBSERVED_OPENED = table("observed_opened", { key: ["document"] }, (t) => [
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
+]);
 /** Each expunging of an observation that a litigation hold covered, or of which none could tell. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const EXPUNGED = table(
@@ -150,6 +154,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ATTESTATION_WITHDRAWN,
   OBSERVED,
   OBSERVED_WITHDRAWN,
+  OBSERVED_OPENED,
   EXPUNGED,
   MARK,
   MARK_WITHDRAWN,

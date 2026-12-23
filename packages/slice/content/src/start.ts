@@ -91,10 +91,13 @@ function register(state: ContentState, contents: Contents): Detail | null {
 export const registerCited = (contents: Contents, reader: CitedReader): Outcome<true, CitedReaderRegistered> =>
   fill(contents, "cited", reader, "cited_reader_registered");
 
-/** What of a refusal goes past an op: the thing acted on, and the bound a place lies outside. */
-function told(refusal: PlaceFinding & OffendingItems, on: string): OffendingItems {
+/** What of a refusal goes past an op: the thing acted on; the bound a place lies outside; and why a document is out of
+ *  use, `null` where it is not. */
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+function told(refusal: PlaceFinding, on: string, heldFrom: string | null): OffendingItems {
   const { bounds } = refusal;
   return {
+    ...(heldFrom === null ? {} : { heldFor: heldFrom }),
     ...(on === "" ? {} : { items: [on as Id<string>] }),
     ...(bounds === undefined ? {} : { outside: bounds }),
   };
@@ -110,6 +113,8 @@ type Guard<C extends string> = (ctx: CallContext, on: string) => C | null;
 /** Provides every op, and answers the first refusal of a provision. */
 function provide(state: ContentState): ProvisionCode | null {
   const refusals: ProvisionCode[] = [];
+  const toldOf = (ctx: CallContext, code: string, refusal: PlaceFinding, on: string): OffendingItems =>
+    told(refusal, on, code === "document_not_in_use" ? (new Viewer(state, ctx).document(on)?.heldFrom ?? null) : null);
 
   /** Provides an op whose guards are asked before it runs; one that acts on a thing is asked them of that thing by
    *  whoever wants to know what the act needs. */
@@ -131,7 +136,7 @@ function provide(state: ContentState): ProvisionCode | null {
         ? null
         : async (ctx, id) => {
             const code = refusedBy(ctx, id);
-            return code === null ? [] : [{ code, ...told({}, id) }];
+            return code === null ? [] : [{ code, ...toldOf(ctx, code, {}, id) }];
           };
     const provided = provideOp(
       state.given.ops,
@@ -139,9 +144,11 @@ function provide(state: ContentState): ProvisionCode | null {
       async (ctx, args) => {
         const thing = on === null ? "" : on(args);
         const code = refusedBy(ctx, thing);
-        if (code !== null) return refuse(code, told({}, thing)) as Outcome<T, C, OffendingItems>;
+        if (code !== null) return refuse(code, toldOf(ctx, code, {}, thing)) as Outcome<T, C, OffendingItems>;
         const answer = await run(ctx, args);
-        return answer.ok ? answer : (refuse(answer.code, told(answer, thing)) as Outcome<T, C, OffendingItems>);
+        return answer.ok
+          ? answer
+          : (refuse(answer.code, toldOf(ctx, answer.code, answer, thing)) as Outcome<T, C, OffendingItems>);
       },
       null,
       standing,

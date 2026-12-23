@@ -103,6 +103,8 @@ export const Cases = casesObject({
       w.refused("ann", typePart, { document: of, place, typed });
     assert.equal(await refused("  \n"), "typing_malformed");
     assert.equal(await refused("x".repeat(TYPING_MAX + 1)), "typing_malformed");
+    // A character outside the first plane counts for two, so that whatever is taken is kept whole.
+    assert.equal(await refused("\u{1f6a7}".repeat(TYPING_MAX / 2 + 1)), "typing_malformed");
     assert.equal(await refused("x", { kind: "page" }), "place_malformed");
     assert.equal(await refused("x", PAGE(3)), "place_outside");
     assert.equal(await refused("x", PAGE(0), "INFO-none"), "document_unknown");

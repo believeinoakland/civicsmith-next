@@ -142,7 +142,9 @@ export const Cases = casesObject({
       const bytes = bytesOf(TWO);
       const waiting = await w.bring("ann", bytes);
       const asked = { document: waiting, place: PARA(0), quote: null };
-      assert.equal(await w.refused("ann", markCitable, asked), "document_not_in_use");
+      const refused = await w.ask("ann", markCitable, asked);
+      const why = { items: [waiting], heldFor: "awaiting_scan" };
+      assert.deepEqual(refused, { ok: false, code: "document_not_in_use", ...why });
       await w.settle();
       const piece = await mark(w, waiting);
       await w.hold(sha256(bytes));
@@ -187,6 +189,32 @@ export const Cases = casesObject({
     const short = await w.done("run", readContent, { document, address: whole.address });
     assert.equal(short.text.words?.length, 30_000);
     assert.deepEqual("digest" in short.text && short.text.digest, read.text.digest);
+  },
+  // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
+  // canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text that no engine has read
+  "the words an engine read in a picture are cited at the picture's place, and move no other piece": async (
+    state,
+    env,
+  ) => {
+    const ocr = fakeOcr();
+    const w = await world(state, env, { ocr });
+    const rect = [100, 100, 500, 500] as const;
+    const document = await w.read(pdf([{ text: ["A bridge"], pictures: [rect] }]));
+    const picture = { kind: "image", ref: "the sign", page: 0, rect: [...rect], citedAs: "text" };
+    assert.equal(await w.refused("ann", markCitable, { document, place: picture, quote: null }), "place_without_text");
+    const page = await mark(w, document, PAGE(0));
+    ocr.say(`rect ${rect}`, ["WEIGHT LIMIT 3 TONS"]);
+    await w.again(document, "pictures");
+    const read = await mark(w, document, picture, "LIMIT 3 TONS");
+    assert.deepEqual([read.machineRead, read.how, read.stale, read.current], [true, "ocr", false, true]);
+    const after = await w.done("ann", readContent, { document, address: page.address });
+    assert.deepEqual([after.stale, after.machineRead, after.text.words], [false, false, "A bridge"]);
+    ocr.state.engine = { ...ocr.state.engine, version: "9.9.9" };
+    ocr.say(`rect ${rect}`, ["WEIGHT LIMIT 8 TONS"]);
+    await w.again(document, [picture]);
+    const old = await w.done("ann", readContent, { document, address: read.address });
+    assert.deepEqual([old.stale, old.current, old.text.words], [true, false, "WEIGHT LIMIT 3 TONS"]);
+    assert.equal((await w.done("ann", readContent, { document, address: page.address })).stale, false);
   },
   "the pieces of a document are listed in its order, a page at a time": async (state, env) => {
     const w = await world(state, env);

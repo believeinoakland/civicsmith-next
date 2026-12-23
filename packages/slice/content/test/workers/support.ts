@@ -763,9 +763,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       await pass(WEEK + MINUTE);
       await settle();
     },
-    /** Has a document read again by a member's request: whole, or the pages named. */
-    again: async (document: string, pages: readonly number[] | null = null): Promise<void> => {
-      const what = pages === null ? ({ again: "whole" } as const) : ({ again: "pages", pages } as const);
+    /** Has a document read again by a member's request: whole; the pages named; or its pictures beside the text, those
+     *  unread or those named. */
+    again: async (document: string, of: "pictures" | readonly (number | object)[] | null = null): Promise<void> => {
+      const named = typeof of?.[0] === "number" ? { again: "pages", pages: of } : { again: "pictures", pictures: of };
+      const unread = { again: "pictures", pictures: "unread" };
+      const what = (of === null ? { again: "whole" } : of === "pictures" ? unread : named) as never;
       const documents = [{ document, what }];
       const { seen } = await done("ann", rereadCost, { documents });
       await done("ann", readAgain, { documents, seen, reason: "to see it read once more" });
