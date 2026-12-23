@@ -20,10 +20,12 @@ import {
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 
 /** What a reading hands these types beside the text: a web page's or a data file's whole text with its markup, where
- *  its bytes were read for it; and whether the text is a PDF's. */
+ *  its bytes were read for it; the kind its file is; and whether a member fetched it in their own browser, without which
+ *  a register that a fee or an account stands before is not read. */
 interface Beside {
   readonly markup?: string | null;
   readonly contentType?: string | null;
+  readonly memberCapture?: boolean;
 }
 /** The view as those readers take it. Where the active profiles disagree the view itself holds no value. */
 const of = (view: View): Parameters<typeof civic.detectStaffRoster>[1] => ({ view, conflicts: [] });
@@ -165,7 +167,11 @@ const orgChart: ContentType = {
 };
 
 const register = (kind: civic.RegisterKind): ContentType => {
-  const page = (ctx: Asked): civic.RegisterPage => ({ locator: ctx.locator ?? null, text: markupOf(ctx) });
+  const page = (ctx: Asked): civic.RegisterPage => ({
+    locator: ctx.locator ?? null,
+    text: markupOf(ctx),
+    memberCapture: ctx.memberCapture === true,
+  });
   return {
     key: kind,
     version: 1,

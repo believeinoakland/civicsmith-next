@@ -17,6 +17,7 @@ import {
   type SuppliedText,
   stackRegistry,
 } from "@civicsmith/found-recognisers";
+import { arrivalsOf } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import { readForUse } from "@civicsmith/intake-file-safety";
 import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
@@ -61,6 +62,8 @@ const asked = (state: AcquisitionState, row: DocumentRow, format: FormatKey | nu
   locator: row.address,
   contentType: mediaTypeOf(format, row.mediaType),
   view: state.given.view(),
+  // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
+  memberCapture: arrivalsOf(state.given.capturing, row.document).some(({ came }) => came === "own_browser"),
 });
 
 /** A document's kind as its classification has it. */

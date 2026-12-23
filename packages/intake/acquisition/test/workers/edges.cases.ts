@@ -2,11 +2,13 @@
 // what a file holds and does not show, a newer program, and slots filled twice.
 import assert from "node:assert/strict";
 import type { PdfWorker } from "@civicsmith/fleet-pdf-worker";
+import { combine } from "@civicsmith/found-jurisdictions";
 import { looksUnder } from "@civicsmith/slice-looks";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   besideText,
   cellsIn,
+  contentOf,
   interpretedParts,
   interpretPart,
   pagesOf,
@@ -24,6 +26,12 @@ import {
 import { pdf, SCAN, tracked, workbook } from "./made.ts";
 import { FOR_TIPS, fakeOcr, HOUR, MINUTE, value, type World, world } from "./support.ts";
 
+const BUDGET = [
+  `"department","division","dept","department_alias","service_area","service_area_alias","fund","fund_and_desc","org","org_and_desc","project","project_and_desc","prog","prog_and_desc","account_type","rev_orexp","acct_and_desc","category","acct","fy17_18_actuals_final_year","fy18_19_midcycle_adopted","fy18_19_midcycle_adopted_1","fy18_19_midcycle_adopted_2","fy19_20_biennial_working","fy19_20_biennial_working_1","fy19_20_biennial_working_2","fy20_21_biennial_working","fy20_21_biennial_working_1","fy20_21_biennial_working_2","fy19_20_biennial_working_3"`,
+  `"DP010 - Mayor","DV011 - Mayor: Administration","DP01","Mayor","SA0100","Mayor\`s Support","FD_1010","1010 - General Fund: General Purpose","OR_01111","01111 - Mayor: Administration","PJ_1000001","1000001 - DP010 Administrative Project","PG_IP01","IP01 - MAYOR\`S SUPPORT","01 - Civilian Salaries","Expense","51111 - Civilian: Regular","Personnel & OH","51111","1189208","1223918",,"1223918","1381102",,"1381102","1404664",,"1404664",`,
+  `"DP010 - Mayor","DV011 - Mayor: Administration","DP01","Mayor","SA0100","Mayor\`s Support","FD_1010","1010 - General Fund: General Purpose","OR_01111","01111 - Mayor: Administration","PJ_1000001","1000001 - DP010 Administrative Project","PG_IP01","IP01 - MAYOR\`S SUPPORT","01 - Civilian Salaries","Expense","51111 - Civilian: Regular","Personnel & OH","51111",,,,,"38539",,"38539","39309",,"39309",`,
+  `"DP010 - Mayor","DV011 - Mayor: Administration","DP01","Mayor","SA0100","Mayor\`s Support","FD_1010","1010 - General Fund: General Purpose","OR_01111","01111 - Mayor: Administration","PJ_1000001","1000001 - DP010 Administrative Project","PG_IP01","IP01 - MAYOR\`S SUPPORT","01 - Civilian Salaries","Expense","51111 - Civilian: Regular","Personnel & OH","51111",,"62894",,"62894",,,,,,,`,
+].join("\n");
 const page = { after: null, limit: 200 };
 
 const looksOf = async (w: World, document: string) =>
@@ -224,6 +232,28 @@ export const Cases = casesObject({
     const [part] = (await w.done("ann", interpretedParts, { document, ...page })).items;
     assert.ok(part?.kinds.every(({ state: stands }) => stands.stands === "done"));
     assert.equal(part?.for.length, 1);
+  },
+
+  // canon:r41vrc — A budget and a financial report are two types of content, each with its reader
+  "a budget's sheet is known by its columns, and each line read at its own cells": async (state, env) => {
+    const made = combine(["oakland-alameda" as never]);
+    if (!made.ok) assert.fail("the profile does not combine");
+    const w = await world(state, env, { view: made.view });
+    const document = await w.read(BUDGET, { name: "budget.csv", mediaType: "text/csv" });
+    const content = await w.done("ann", contentOf, { document, ...page });
+    // Each amount a line prints is one: seven, four and two of them.
+    assert.deepEqual([content.type, content.why, content.items.length], ["budget_table", null, 13]);
+    assert.ok(content.items.every(({ kind, facts }) => kind === "budget_line" && facts.amount !== null));
+  },
+
+  "a text of three million characters lands in batches, each of its units once": async (state, env) => {
+    const w = await world(state, env);
+    const line = (n: number) => `Line ${n} ${"of the long record of the harbor ".repeat(15)}`.trim();
+    const document = await w.read(Array.from({ length: 6000 }, (_, n) => line(n)).join("\n\n"));
+    const stands = await w.stands(document);
+    assert.equal(stands.text === "read" && stands.complete, "whole");
+    const held = w.index.texts(document);
+    assert.deepEqual([held.length, held[0], held[5999]], [6000, line(0), line(5999)]);
   },
 
   "each slot is filled once, and the package is started once": async (state, env) => {
