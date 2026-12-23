@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { DAY, DUES, MINE, PAGE, TIPS, type World, world } from "./support.ts";
+import { DAY, DUES, HOUR, MINE, PAGE, TIPS, type World, world } from "./support.ts";
 
 const LEASE = "Was the harbor lease put to a vote?";
 const WORK = "Buy the survey of the harbor";
@@ -184,11 +184,54 @@ export const Cases = casesObject({
     );
     await w.done("cy", C.writeToSharers, { step, text: "We are back." });
 
+    w.clock.advance(HOUR);
     await w.draw(DUES, question, false);
     await nothing();
+    // Drawn on again before the day's work has ended the telling, it does not come back.
+    w.clock.advance(HOUR);
+    await w.draw(DUES, question);
+    await nothing();
+    await w.pass(2 * DAY);
+    assert.deepEqual([(await shared(w, "bo"))[0]?.messages, await w.told("bo")], [[], ["shared"]]);
+    await w.done("cy", C.writeToSharers, { step, text: "Back once more." });
+    w.clock.advance(HOUR);
+    await w.draw(DUES, question, false);
     await w.pass(2 * DAY);
     await nothing();
+    await w.draw(DUES, question);
+    await w.pass(2 * DAY);
+    assert.deepEqual((await shared(w, "bo"))[0]?.messages, []);
   },
+
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  // canon:6v3f9w — Nothing named in a litigation hold is purged
+  "what the owners wrote is cleared once nobody can read it again, and by its writer before, but not under a hold":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { step, question } = await told(w);
+      const { written: first } = await w.done("bo", C.writeToSharers, { step, text: "Dana will pay." });
+      await w.done("bo", C.writeToSharers, { step, text: "So will Whitlock." });
+      w.here.hold = true;
+      w.clock.advance(HOUR);
+      await w.draw(DUES, question, false);
+      await w.pass(3 * DAY);
+      const args = { step, what: [first], ground: { ground: "unlawful_to_hold" }, reason: "It names Dana." } as const;
+      assert.equal(await w.refused("cy", C.expungeFromStep, args), "nothing_there");
+      assert.equal(await w.refused("bo", C.expungeFromStep, args), "accepted");
+      assert.deepEqual([w.keeps("Dana"), w.keeps("Whitlock").length], [[], 1]);
+      w.here.hold = false;
+      await w.pass(2 * DAY);
+      assert.deepEqual([w.keeps("Whitlock"), w.held(step).message, w.held(step).telling], [[], undefined, undefined]);
+      // With its costs taken off too, nothing is left to do.
+      const [cost] = (await w.shown(step)).costs;
+      await w.done("ann", C.removeStepCost, { step, cost: cost?.cost ?? "" });
+      await w.pass(2 * DAY);
+      const { sql } = state.storage;
+      const [table] = sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%slice_steps__step'")
+        .toArray();
+      assert.equal(sql.exec(`SELECT cost_due FROM "${table?.name}" WHERE step = ?`, step).one().cost_due, null);
+    },
 
   "a third project that comes to share is told anew, and not what the others wrote before": async (state, env) => {
     const w = await world(state, env);

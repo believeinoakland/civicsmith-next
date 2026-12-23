@@ -34,12 +34,12 @@ All 15, to close with the pull request: `nk4d4dftx` `nscvhm0nm` `n97qc5aad` `nqg
 1. **A wait for a document is met by one the source served since the wait was set.** An archive's copy says when the archive took it, and not when it came here, so an older one leaves the wait `undetermined`. *Against:* a member then has to say that it came.
 2. **That what was awaited came is kept only for a document.** Said of a step, an action or a day, the wait is taken off instead, so that a member's word never makes dropped work read as met (`psdvea`). *Against:* the wait is then only in the history.
 3. **A circle of waits is refused through any wait not ended,** also one on a step that has ended, since that may be started again.
-4. **A shared cost that stopped standing never comes back.** A project hidden for an hour ends it, and the owners are told anew within a day, without the earlier messages. *Against:* a conversation is lost.
+4. **A shared cost that stopped standing never comes back.** A project that stops sharing or is hidden, even for an hour, ends it, and the owners are told anew within a day, without the earlier messages. *Against:* a conversation is lost.
 5. **An owner who comes later is not shown what the others wrote before.** *Against:* they may ask what was said.
 6. **Expunging a step's words takes the same words from every act on that step,** and from the proposal it came from, with its reasons. *Against:* more goes than was named.
 7. **Only a tie a member made by hand rests on a document** when it is to be limited; one an act made says where it came from. *Against:* limiting it takes a product from the step for those outside.
 8. **An address in a wait or a look is no words,** so nothing here expunges it.
-9. **A page's position is the mark of its last thing.** *Against:* where that was deleted between two pages, the next is refused as `position_malformed`, and the list is read again.
+9. **A page's position is the order of its last thing, sealed under a secret of this copy's own,** so it holds once that thing is gone. *Against:* one given before a copy was put back is refused after.
 10. **The history is not an append-only table,** since a step nobody worked on leaves nothing; the code changes no row of it. *Against:* the store does not hold it so.
 11. **No `OwnerRebuild`:** no table is made from another. In a copy put back, who follows, reminders, the project each step was taken in and proposals are gone, as their export class says; costs are told anew; and a step that was in a run stays under way until a member takes it over.
 12. **A run over a project does a step on questions only where the step is not limited to other projects.**
@@ -60,3 +60,51 @@ None is Bob's, and none was raised. On items 399 and 400: this package takes not
 ## Text for harvest map §6
 
 > **Steps, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-steps-port.md`, which holds every point with its tradeoff). (a) *A shared cost that stopped standing never comes back;* the owners are told anew, without what they wrote before. *Tradeoff:* a conversation is lost. (b) *An owner who comes to share later is not shown earlier messages.* (c) *Expunging words of a step takes the same words from every act on it, and from the proposal it came from.* *Tradeoff:* more goes than was named. (d) *A member's word that something awaited came counts for a document alone;* any other wait is taken off. (e) *A document a member tied by hand to a step others see is not limited afterward;* one an act brought is. *Tradeoff:* the step then shows it to fewer.
+
+## Fixes
+
+23 December 2026, after `s-steps-verify.md` (17 findings). Every one was real; 17 fixed, none rejected.
+
+| Finding | | Why, and what was done |
+|---|---|---|
+| V1 | fixed | A look that waits for the log is shown, told of in the history and expunged only by who may see all it names, its result included, as the log judges. |
+| V2 | fixed | An expunging keeps which acts it took words from, and is told only to who may see each; one of an owner's message is in no history. |
+| V3 | fixed | Each project must have shared the step since the telling, or the message, without a break. `slice/inquiry` says since when a project draws on a question. |
+| V4 | fixed | An extent is held to the log's own bound, which `slice/looks` now exports. |
+| V5 | fixed | Why a proposal's words were expunged is no longer kept, since no read shows it. |
+| V6 | fixed | Every look of the step that was offered to the log is settled with it before any words go, and again as they go. |
+| V7 | fixed | The project and the questions a row of the feed names stand in rows of their own, each cleared by its own purge. |
+| V8 | fixed | A question that refers to the step already is answered before it is judged; `proposeStep` answers `step_held` for one likewise. |
+| V9 | fixed | The question is asked of `slice/inquiry`, not of the record. |
+| V10 | fixed | A position holds the order of the last thing, sealed, in all six lists and the queue. |
+| V11 | fixed | A proposal goes with any question or hidden project it stood on, and one to refer to a step goes with the step. |
+| V12 | fixed | A message nobody can read again is cleared within a day, but not under a litigation hold; its writer may expunge it at any time. |
+| V13 | fixed | The log answers a look again with a find that somebody may see who may not see those before; each member is told of the first they may see. |
+| V14 | fixed | `recordRunLook` throws for a member who is away, and both contracts say so. |
+| V15 | fixed | Saying again that a document came writes nothing. |
+| V16 | fixed | A case for each promise named. The case of the stop now puts the look in the log under the step's own message. |
+| V17 | fixed | The order is read by `subjectsLooked`, which answers the look recorded last. |
+
+**Contract changes.** Each package that uses a changed item is this one alone; the ops and types of this contract are as they were, but for what the comments say.
+
+| Contract | Item | Change | Why |
+|---|---|---|---|
+| `slice/inquiry` | `projectsDrawing` | answers `since` too | V3: nobody else hears that a project stopped and drew again |
+| `slice/looks` | `LOOK_DEPTH_MAX` | new | V4: one figure, in one place |
+| `slice/looks` | `answeredAfter`, `AnsweredLook` | a look may be answered again | V13 |
+| `slice/steps` | `expungeFromStep` | a message the caller wrote may be named too; a reason given with a message is not kept | V12, V2 |
+| `slice/steps` | `expungeStepProposal` | the reason is not kept | V5 |
+| `slice/steps` | `stepHistory`, `SharedCost`, `steps-orphans`, `stepsChangedAfter`, `recordRunLook`, `recordProduct` | comments only | V2, V3, V7, V11, V12, V14 |
+
+**Decided here, each with its tradeoff**
+
+1. **An expunging of words from several acts is told only to who sees all of them.** *Against:* who sees some reads that words are gone, and not by whom.
+2. **A member who expunges a proposal's words, or a message's, is asked why, and it is not kept.** The tombstone says who, when and on what ground. *Against:* a member may think that it is.
+3. **A project that moves from one question of a step to another reads as having shared since the later.** *Against:* where it never stopped, its owners are told once more, without the messages.
+4. **What the owners wrote is deleted with no tombstone,** as other things cleared on a schedule are.
+5. **The log judges who sees a find by what it names,** not by who is limited, so it may answer a look once more than anybody needs; no member is told twice of a look by it.
+6. **A look on a lead is still answered once,** since whoever reads the lead reads its looks, but for a find in a limited document.
+
+**Possible questions for Bob:** none that the canon leaves open. Point 2 is the one nearest to his: whether the reason for an expunging should be kept where a member could read it, which would need a read that no contract has.
+
+*Tests:* 8 cases new in `slice/steps` (90 in workerd now), 1 in `slice/looks`, and more asked of 11 cases that stood. One expectation of `slice/looks` now names two more answers, as V13 has it; none was loosened. `slice/looks`, `slice/inquiry` and `slice/steps` were each run whole, and pass; the four packages that import this contract type-check.

@@ -7,7 +7,18 @@ import type { StepAct, StepActId, StepChanged } from "../contract.ts";
 import { drawn } from "./ids.ts";
 import { nextPosition, runIn, type StepsState } from "./state.ts";
 import { type Step, servedBy, stepHeld, takenIn } from "./step.ts";
-import { ACT, CHANGED, OF_A_STEP, PROPOSAL, WAIT, WAIT_IN, WORDS } from "./tables.ts";
+import {
+  ACT,
+  CHANGED,
+  CHANGED_ON,
+  OF_A_STEP,
+  PROPOSAL,
+  PROPOSAL_ON,
+  PROPOSAL_WORDS,
+  WAIT,
+  WAIT_IN,
+  WORDS,
+} from "./tables.ts";
 import { plain } from "./values.ts";
 
 /** Who does an act: a member in a call of theirs, or the system. */
@@ -66,11 +77,25 @@ function tell(
   const position = nextPosition(state, tx, "changed");
   runIn(
     tx,
-    sql`INSERT INTO ${CHANGED} (position, step, bundle, did, by_actor, by_member, at, state, project, questions) VALUES (${position}, ${id}, ${step.bundle}, ${did}, ${doing.by}, ${doing.byMember ? 1 : 0}, ${at}, ${step.state}, ${takenIn(state, id)}, ${canonicalJson(plain(servedBy(state, id)))})`,
+    sql`INSERT INTO ${CHANGED} (position, step, bundle, did, by_actor, by_member, at, state) VALUES (${position}, ${id}, ${step.bundle}, ${did}, ${doing.by}, ${doing.byMember ? 1 : 0}, ${at}, ${step.state})`,
   );
+  const project = takenIn(state, id);
+  const names = [
+    ...(project === null ? [] : [["project", project] as const]),
+    ...servedBy(state, id).map((question) => ["question", question] as const),
+  ];
+  for (const [kind, named] of names)
+    runIn(tx, sql`INSERT INTO ${CHANGED_ON} (position, kind, named) VALUES (${position}, ${kind}, ${named})`);
 }
 
-/** Removes a step with all that stands on it, each wait for it included; what is said of it last is that it went. */
+/** Removes a proposal whole. */
+export function removeProposal(tx: Transaction, proposal: string): void {
+  for (const table of [PROPOSAL_WORDS, PROPOSAL_ON, PROPOSAL])
+    runIn(tx, sql`DELETE FROM ${table} WHERE proposal = ${proposal}`);
+}
+
+/** Removes a step with all that stands on it, each wait for it and each proposal to refer to it included; what is said
+ *  of it last is that it went. */
 // canon:tq4y33 — A step nobody started can be deleted; one that was worked on keeps its record
 export function removeStep(state: StepsState, tx: Transaction, id: string, doing: Doing): void {
   tell(state, tx, id, "deleted", doing, state.instant());
@@ -79,6 +104,8 @@ export function removeStep(state: StepsState, tx: Transaction, id: string, doing
     sql`DELETE FROM ${WAIT_IN} WHERE wait IN (SELECT wait FROM ${WAIT} WHERE kind = 'step' AND awaited = ${id})`,
   );
   runIn(tx, sql`DELETE FROM ${WAIT} WHERE kind = 'step' AND awaited = ${id}`);
+  for (const { proposal } of runIn(tx, sql`SELECT proposal FROM ${PROPOSAL} WHERE step = ${id}`))
+    removeProposal(tx, String(proposal));
   runIn(tx, sql`UPDATE ${PROPOSAL} SET became = NULL WHERE became = ${id}`);
   for (const table of OF_A_STEP) runIn(tx, sql`DELETE FROM ${table} WHERE step = ${id}`);
 }

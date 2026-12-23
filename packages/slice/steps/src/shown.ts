@@ -10,7 +10,7 @@ import { STEP_NEARS_DAYS } from "./limits.ts";
 import { Eyes } from "./sight.ts";
 import { isSession, type StepsState } from "./state.ts";
 import { type Step, takenIn, written } from "./step.ts";
-import { LOOK, OUTCOME, REMINDER } from "./tables.ts";
+import { FOUND, LOOK, OUTCOME, REMINDER } from "./tables.ts";
 import { bit, textOrNull } from "./values.ts";
 import { isWaiting, waitShown, waitsSeen } from "./waits.ts";
 import { stepNow } from "./write.ts";
@@ -22,9 +22,15 @@ type Later = { readonly at: Instant; readonly told: Instant };
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
 function latersOf(eyes: Eyes, step: string): readonly Later[] {
   return eyes.state
-    .rows(sql`SELECT * FROM ${LOOK} WHERE step = ${step} AND found IS NOT NULL ORDER BY found_n`)
-    .filter((row) => eyes.look(String(row.logged)) !== null && eyes.look(String(row.found)) !== null)
-    .map((row) => ({ at: String(row.found_at) as Instant, told: String(row.told_at) as Instant }));
+    .rows(
+      sql`SELECT look, logged FROM ${LOOK} WHERE step = ${step} AND look IN (SELECT look FROM ${FOUND} WHERE step = ${step})`,
+    )
+    .flatMap(({ look, logged }) => {
+      const later = eyes.look(String(logged)) === null ? null : eyes.later(String(look));
+      return later === null
+        ? []
+        : [{ at: String(later.row.found_at) as Instant, told: String(later.row.told_at) as Instant }];
+    });
 }
 
 const isAfter = (one: string, other: string): boolean => Date.parse(one) > Date.parse(other);

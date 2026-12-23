@@ -34,9 +34,9 @@ export const STEP = table("step", "bundle", "exported", (t) => [
   sql`CREATE INDEX ${t}_by_cost ON ${t} (cost_due)`,
 ]);
 
-/** The questions each step serves. */
+/** The questions each step serves, and since when. */
 export const REFERENCE = table("reference", "question", "exported", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, step TEXT NOT NULL, question TEXT NOT NULL, UNIQUE (step, question))`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, step TEXT NOT NULL, question TEXT NOT NULL, at TEXT NOT NULL, UNIQUE (step, question))`,
   sql`CREATE INDEX ${t}_by_question ON ${t} (question)`,
 ]);
 
@@ -58,6 +58,7 @@ export const TAKEN_IN = table("taken_in", "project", "never", (t) => [
 export const ACT = table("act", "bundle", "exported", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, step TEXT NOT NULL, bundle TEXT, did TEXT NOT NULL, by_actor TEXT, at TEXT NOT NULL, question TEXT, wrote INTEGER NOT NULL, said TEXT)`,
   sql`CREATE INDEX ${t}_by_step ON ${t} (step, n)`,
+  sql`CREATE INDEX ${t}_by_did ON ${t} (did)`,
 ]);
 
 /** Every text a member wrote on a step, by the act that wrote it; and the words a look recorded there was made for, by
@@ -100,20 +101,26 @@ export const COST = table("cost", "bundle", "exported", (t) => [
 ]);
 
 /** The looks recorded on each step. `given` is what the log is to be told, `null` once it has the look, which `logged`
- *  then names. `handing` says that the look was offered to the log and its answer not yet kept. `found` is the later
- *  look that found the same thing, `found_n` the order such finds came in, and `told_at` when this one did. */
+ *  then names. `handing` says that the look was offered to the log and its answer not yet kept. */
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 export const LOOK = table("look", "bundle", "exported", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, look TEXT NOT NULL UNIQUE, act TEXT NOT NULL UNIQUE, step TEXT NOT NULL, bundle TEXT, by_actor TEXT, noted INTEGER NOT NULL, given TEXT, logged TEXT, handing INTEGER NOT NULL, gone INTEGER NOT NULL, tries INTEGER NOT NULL, since INTEGER NOT NULL, due INTEGER, found TEXT, found_at TEXT, found_n INTEGER, told_at TEXT)`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, look TEXT NOT NULL UNIQUE, act TEXT NOT NULL UNIQUE, step TEXT NOT NULL, bundle TEXT, by_actor TEXT, noted INTEGER NOT NULL, given TEXT, logged TEXT, handing INTEGER NOT NULL, gone INTEGER NOT NULL, tries INTEGER NOT NULL, since INTEGER NOT NULL, due INTEGER)`,
   sql`CREATE INDEX ${t}_by_step ON ${t} (step)`,
   sql`CREATE INDEX ${t}_by_logged ON ${t} (logged)`,
   sql`CREATE INDEX ${t}_by_due ON ${t} (due)`,
-  sql`CREATE INDEX ${t}_by_found ON ${t} (found, found_n)`,
+]);
+/** The later looks that found what a look of a step's had not, in the order they came: more than one where some may not
+ *  be seen by all. `told_at` is when each was brought to the step. */
+// canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
+export const FOUND = table("found", "bundle", "exported", (t) => [
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, look TEXT NOT NULL, step TEXT NOT NULL, bundle TEXT, found TEXT NOT NULL, found_at TEXT NOT NULL, told_at TEXT NOT NULL, UNIQUE (look, found))`,
+  sql`CREATE INDEX ${t}_by_step ON ${t} (step)`,
+  sql`CREATE INDEX ${t}_by_found ON ${t} (found, n)`,
 ]);
 /** The looks made under a step or a run that a later one answered, as the log's feed says them, for one that comes to
  *  stand on a step only after. A copy put back reads the feed again. */
 export const ANSWERED = table("answered", null, "never", (t) => [
-  sql`CREATE TABLE ${t} (earlier TEXT PRIMARY KEY, found TEXT NOT NULL, found_at TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, earlier TEXT NOT NULL, found TEXT NOT NULL, found_at TEXT NOT NULL, UNIQUE (earlier, found))`,
 ]);
 
 /** The runs in which the system did each step, or does it now. No read names one. */
@@ -153,12 +160,18 @@ export const FOLLOW = table("follow", "question", "never", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, member TEXT NOT NULL, question TEXT NOT NULL, follow INTEGER NOT NULL, UNIQUE (member, question))`,
 ]);
 
-/** What was proposed, apart from every step until a member decides. `project` is the hidden one the run was over, and
- *  `became` the step it was taken up as. `gone` says that its words were expunged. */
+/** What was proposed, apart from every step until a member decides. `became` is the step it was taken up as, and
+ *  `stands_on` how many things it does (`PROPOSAL_ON`). `gone` says that its words were expunged. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const PROPOSAL = table("proposal", "bundle", "never", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, bundle TEXT, request TEXT, propose TEXT NOT NULL, place TEXT, step TEXT, question TEXT, by_actor TEXT NOT NULL, machine INTEGER NOT NULL, project TEXT, at TEXT NOT NULL, decided_by TEXT, decided_at TEXT, uptake TEXT, became TEXT, gone INTEGER NOT NULL, gone_by TEXT, gone_at TEXT, gone_why TEXT)`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, bundle TEXT, request TEXT, propose TEXT NOT NULL, place TEXT, step TEXT, question TEXT, by_actor TEXT NOT NULL, machine INTEGER NOT NULL, stands_on INTEGER NOT NULL, at TEXT NOT NULL, decided_by TEXT, decided_at TEXT, uptake TEXT, became TEXT, gone INTEGER NOT NULL)`,
   sql`CREATE INDEX ${t}_by_became ON ${t} (became)`,
+]);
+/** The questions and projects a proposal goes with once one of them is purged; `hides` marks the hidden project its run
+ *  was over. */
+// canon:a19qth — Purge clears declared tables only, and names the store it clears
+export const PROPOSAL_ON = table("proposal_on", "named", "never", (t) => [
+  sql`CREATE TABLE ${t} (proposal TEXT NOT NULL, named TEXT NOT NULL, hides INTEGER NOT NULL, PRIMARY KEY (proposal, named))`,
 ]);
 export const PROPOSAL_WORDS = table(
   "proposal_words",
@@ -168,9 +181,15 @@ export const PROPOSAL_WORDS = table(
   ["proposal"],
 );
 
-/** What was done on steps, for the packages whose own records stand on them. It names hidden projects. */
+/** What was done on steps, for the packages whose own records stand on them. */
 export const CHANGED = table("changed", "bundle", "never", (t) => [
-  sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, step TEXT NOT NULL, bundle TEXT, did TEXT NOT NULL, by_actor TEXT, by_member INTEGER NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL, project TEXT, questions TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, step TEXT NOT NULL, bundle TEXT, did TEXT NOT NULL, by_actor TEXT, by_member INTEGER NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL)`,
+]);
+/** The questions a step served then, and the project it was taken in, hidden or not: each goes with a purge of its own. */
+// canon:a19qth — Purge clears declared tables only, and names the store it clears
+export const CHANGED_ON = table("changed_on", "named", "never", (t) => [
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, position INTEGER NOT NULL, kind TEXT NOT NULL, named TEXT NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_position ON ${t} (position)`,
 ]);
 /** What was expunged of a step, or of a proposal, which names none, while a litigation hold covered it or could not be
  *  asked. */
@@ -182,6 +201,11 @@ export const UNDER_HOLD = table("under_hold", "bundle", "exported", (t) => [
  *  put back reads the log's feed from the start, and its own positions follow the clock. */
 export const REACHED = table("reached", null, "never", (t) => [
   sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value INTEGER NOT NULL)`,
+]);
+
+/** The secret positions are sealed under, which no answer tells. */
+export const SECRET = table("secret", null, "never", (t) => [
+  sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY, secret TEXT NOT NULL)`,
 ]);
 
 /** The tables whose rows are one step's and go with it, each by its column `step`. */
@@ -196,6 +220,7 @@ export const OF_A_STEP: readonly TableDeclaration[] = Object.freeze([
   REMINDER,
   COST,
   LOOK,
+  FOUND,
   DOING,
   PRODUCT,
   TELLING,
@@ -208,8 +233,11 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ANSWERED,
   FOLLOW,
   PROPOSAL,
+  PROPOSAL_ON,
   PROPOSAL_WORDS,
   CHANGED,
+  CHANGED_ON,
   UNDER_HOLD,
   REACHED,
+  SECRET,
 ]);

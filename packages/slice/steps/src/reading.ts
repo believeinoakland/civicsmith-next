@@ -2,19 +2,21 @@
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import type { QuestionId } from "@civicsmith/slice-inquiry";
+import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
+import type { LookId } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import { lookRow, lookShown } from "./finds.ts";
 import { stepId } from "./ids.ts";
 import { STEPS_PAGE_MAX } from "./limits.ts";
 import { type Answer, accept, refuse } from "./outcome.ts";
 import { batches, pageOf } from "./pages.ts";
+import { orderAfter } from "./positions.ts";
 import { listed, shown } from "./shown.ts";
 import { Eyes } from "./sight.ts";
 import { type StepsState, seesProject } from "./state.ts";
 import { stepRead, written } from "./step.ts";
 import { ACT, REFERENCE, STEP, TAKEN_IN, WAIT } from "./tables.ts";
-import { bit, json, limitOf, textOrNull } from "./values.ts";
+import { bit, json, limitOf, plain, textOrNull } from "./values.ts";
 import { awaitedOf, seesAwaited } from "./waits.ts";
 
 export async function readRun(
@@ -66,15 +68,18 @@ export async function listRun(
 ): Answer<C.StepsPage<C.StepListed>, "question_unknown" | C.PositionMalformed> {
   const eyes = new Eyes(state, ctx);
   const { which, after } = args;
-  if (which.of === "question" && !eyes.thing(which.question)) return refuse("question_unknown");
-  const from = after === null ? null : eyes.step(after);
-  if (after !== null && from === null) return refuse("position_malformed");
+  if (which.of === "question" && !questionOf(state.given.inquiries, ctx, which.question).ok)
+    return refuse("question_unknown");
+  const list = ["steps", plain(which)];
+  const from = orderAfter(state, list, after, Number.MAX_SAFE_INTEGER);
+  if (!from.ok) return from;
   if (which.of === "project" && !seesProject(ctx, which.project)) return accept({ items: [], next: null });
   const states = JSON.stringify(args.states ?? ALL_STATES);
   const page = await pageOf(
-    batches(from?.n ?? Number.MAX_SAFE_INTEGER, (before) => rowsOf(eyes, which, states, before)),
+    state,
+    list,
+    batches(from.value, (before) => rowsOf(eyes, which, states, before)),
     limitOf(args.limit, STEPS_PAGE_MAX),
-    (row) => row.step,
     (row) => {
       const step = stepRead(row);
       return eyes.sees(step) ? listed(eyes, step) : null;
@@ -95,6 +100,10 @@ type SaidHeld = {
   readonly came?: boolean;
   readonly product?: C.Product;
   readonly look?: string;
+  /** The later look an act brought. */
+  readonly found?: LookId;
+  /** The acts whose words an expunging took. */
+  readonly went?: readonly string[];
 };
 
 /** What an act said beside its words, as the call may read it: `undefined` where it may not, or where what it was about
@@ -109,9 +118,18 @@ async function saidShown(eyes: Eyes, row: Row): Promise<C.StepActSaid | null | u
     return { wait: said.wait as C.StepActId, awaited: awaitedOf(state, wait), came: said.came ?? null };
   }
   if (said.look !== undefined) {
-    const look = lookShown(eyes, lookRow(state, said.look));
-    if (look === null || (row.did === "found_later" && look.later === null)) return undefined;
+    const look = await lookShown(eyes, lookRow(state, said.look));
+    // Of several later finds, a reader is told of the first they may see.
+    if (look === null || (said.found !== undefined && look.later?.id !== said.found)) return undefined;
     return { look: look.look };
+  }
+  // An expunging says why, which tells of what went, so it is told only to who may see every act it took from.
+  if (said.went !== undefined) {
+    for (const act of said.went) {
+      const went = state.row(sql`SELECT * FROM ${ACT} WHERE act = ${act}`);
+      if (went === null || (await actShown(eyes, went)) === null) return undefined;
+    }
+    return null;
   }
   if (said.product !== undefined) return (await eyes.product(said.product)) ? { product: said.product } : undefined;
   if (said.cost !== undefined) return { cost: said.cost, amount: String(said.amount), currency: String(said.currency) };
@@ -148,18 +166,11 @@ export async function historyRun(
   const eyes = new Eyes(state, ctx);
   const id = stepId(args.step);
   if (id === null || eyes.step(id) === null) return refuse("step_unknown");
-  const from =
-    args.after === null ? null : state.row(sql`SELECT n FROM ${ACT} WHERE act = ${args.after} AND step = ${id}`);
-  if (args.after !== null && from === null) return refuse("position_malformed");
-  const rows = batches(Number(from?.n ?? Number.MAX_SAFE_INTEGER), (before) =>
+  const list = ["history", id];
+  const from = orderAfter(state, list, args.after, Number.MAX_SAFE_INTEGER);
+  if (!from.ok) return from;
+  const rows = batches(from.value, (before) =>
     state.rows(sql`SELECT * FROM ${ACT} WHERE step = ${id} AND n < ${before} ORDER BY n DESC LIMIT 200`),
   );
-  return accept(
-    await pageOf(
-      rows,
-      limitOf(args.limit, STEPS_PAGE_MAX),
-      (row) => row.act,
-      (row) => actShown(eyes, row),
-    ),
-  );
+  return accept(await pageOf(state, list, rows, limitOf(args.limit, STEPS_PAGE_MAX), (row) => actShown(eyes, row)));
 }

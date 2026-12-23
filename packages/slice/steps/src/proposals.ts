@@ -32,13 +32,15 @@ import { listedOf } from "./shown.ts";
 import { Eyes, limitedTo } from "./sight.ts";
 import { actRefused, positionRefused, runIn, type StepsState, seesProject } from "./state.ts";
 import { stepRead } from "./step.ts";
-import { PROPOSAL, PROPOSAL_WORDS, REFERENCE, STEP, WORDS } from "./tables.ts";
+import { PROPOSAL, PROPOSAL_ON, PROPOSAL_WORDS, REFERENCE, STEP, WORDS } from "./tables.ts";
 import { bit, json, limitOf, lineOf, plain, textOf, textOrNull } from "./values.ts";
 import { stepNow } from "./write.ts";
 
 type QuestionRefused = "question_unknown" | "question_divided" | C.QuestionsOver | C.SeenApart;
 type Held = {
   readonly bundle: string | null;
+  /** The questions and the project it names. */
+  readonly on: readonly string[];
   readonly place: C.StepPlaceAsked | null;
   readonly step: string | null;
   readonly question: string | null;
@@ -70,22 +72,23 @@ function judged(
     const { project, questions } = place.value;
     const same = sameOn(eyes, questions, work);
     if (same.length > 0) return refuseOf("step_held", same);
-    const bundle = project ?? (questions.length === 1 ? (questions[0] ?? null) : null);
-    return accept({ bundle, place: proposal.place, step: null, question: null, work, why });
+    const on = project === null ? questions : [project];
+    const bundle = on.length === 1 ? (on[0] ?? null) : null;
+    return accept({ bundle, on, place: proposal.place, step: null, question: null, work, why });
   }
   const id = stepId(proposal.step);
   const step = id === null ? null : eyes.step(id);
   if (step === null) return refuse("step_unknown");
   const served = eyes.questions(step.id);
+  if (served.some((one) => one === proposal.question)) return refuseOf("step_held", [step.id]);
   const read = questionsJudged(eyes, [proposal.question], served);
   if (!read.ok) return read;
   if (step.place === "project") return refuse("seen_apart");
   const [question] = read.value;
   if (question === undefined) return refuse("question_unknown");
-  if (served.includes(question)) return refuseOf("step_held", [step.id]);
   if (step.place === "team" && limitedTo(eyes.state, eyes.ctx, question) !== null) return refuse("seen_apart");
   if (why === null) return refuse("text_malformed");
-  return accept({ bundle: question, place: null, step: step.id, question, work: null, why });
+  return accept({ bundle: question, on: [question], place: null, step: step.id, question, work: null, why });
 }
 
 /** The hidden project the call's run is over, `null` for any other. An id that names no project hides one. */
@@ -106,14 +109,21 @@ export async function proposeRun(
   return state.transact(ctx, (tx) => {
     const read = judged(new Eyes(state, ctx), args.proposal);
     if (!read.ok) return read;
-    const { bundle, place, step, question, work, why } = read.value;
+    const { bundle, on, place, step, question, work, why } = read.value;
+    const hidden = hiddenRun(state, ctx);
+    const standsOn = new Set<string>(hidden === null ? on : [...on, hidden]);
     const proposal = newProposalId(state.given.work);
     const where = place === null ? null : canonicalJson(plain(place));
     const machine = ctx.class === "interface" ? 0 : 1;
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (proposal, bundle, request, propose, place, step, question, by_actor, machine, project, at, gone) VALUES (${proposal}, ${bundle}, ${args.request}, ${args.proposal.propose}, ${where}, ${step}, ${question}, ${ctx.caller}, ${machine}, ${hiddenRun(state, ctx)}, ${state.instant()}, 0)`,
+      sql`INSERT INTO ${PROPOSAL} (proposal, bundle, request, propose, place, step, question, by_actor, machine, stands_on, at, gone) VALUES (${proposal}, ${bundle}, ${args.request}, ${args.proposal.propose}, ${where}, ${step}, ${question}, ${ctx.caller}, ${machine}, ${standsOn.size}, ${state.instant()}, 0)`,
     );
+    for (const named of standsOn)
+      runIn(
+        tx,
+        sql`INSERT INTO ${PROPOSAL_ON} (proposal, named, hides) VALUES (${proposal}, ${named}, ${named === hidden ? 1 : 0})`,
+      );
     runIn(
       tx,
       sql`INSERT INTO ${PROPOSAL_WORDS} (proposal, bundle, work, why) VALUES (${proposal}, ${bundle}, ${work}, ${why})`,
@@ -147,10 +157,13 @@ export async function askRun(
 }
 
 /** Whether the call may see all a proposal names, and, while no member has taken it up, the hidden project its run was
- *  over. */
+ *  over. One that stood on something purged is seen by nobody, until it goes too. */
 function seesProposal(eyes: Eyes, row: Row): boolean {
   if (eyes.ctx.class === "stranger") return false;
-  if (row.project !== null && row.uptake === null && !seesProject(eyes.ctx, String(row.project))) return false;
+  const on = eyes.state.rows(sql`SELECT * FROM ${PROPOSAL_ON} WHERE proposal = ${textOrNull(row.proposal)}`);
+  if (on.length < Number(row.stands_on)) return false;
+  const hidden = on.find((one) => bit(one.hides));
+  if (hidden !== undefined && row.uptake === null && !seesProject(eyes.ctx, String(hidden.named))) return false;
   if (row.place === null) return eyes.step(String(row.step)) !== null && eyes.thing(String(row.question));
   const place = json<C.StepPlaceAsked>(row.place);
   if (place.on === "project") return seesProject(eyes.ctx, place.project);

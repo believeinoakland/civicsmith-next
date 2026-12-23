@@ -113,6 +113,8 @@ export const Cases = casesObject({
       step.waits.map((one) => one.state),
       ["met", "met"],
     );
+    // Said again, it ends nothing, and nothing more is told of it.
+    await w.done("bo", C.endStepWait, { step: a, wait: second?.wait ?? "", came: true });
     // Said by mistake, it is taken back.
     await w.done("bo", C.endStepWait, { step: a, wait: second?.wait ?? "", came: false });
     assert.equal((await w.shown(a)).waits.length, 1);

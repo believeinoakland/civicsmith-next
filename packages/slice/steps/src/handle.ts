@@ -4,7 +4,7 @@ import type { RestingReader } from "@civicsmith/intake-capture";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { ActReader } from "@civicsmith/kernel-provenance";
-import { type Actor, sql } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { type QuestionId, questionOf, type WorkOrder } from "@civicsmith/slice-inquiry";
 import type { TimelineItem, TimelineSource } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -16,8 +16,8 @@ import { listedAtOnce } from "./shown.ts";
 import { Eyes, isSeenOutside } from "./sight.ts";
 import { StepsState, seesProject } from "./state.ts";
 import { stepHeld } from "./step.ts";
-import { ACT, CHANGED, PRODUCT, REFERENCE, STEP } from "./tables.ts";
-import { bit, idOf, json, limitOf, textOrNull } from "./values.ts";
+import { ACT, CHANGED, CHANGED_ON, PRODUCT, REFERENCE, STEP } from "./tables.ts";
+import { bit, idOf, limitOf, textOrNull } from "./values.ts";
 import { isWaiting } from "./waits.ts";
 
 export function stepOf(
@@ -52,9 +52,16 @@ export async function workLeft(
 
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export function stepsChangedAfter(steps: C.Steps, after: C.StepPosition | null, limit: number) {
-  const rows = StepsState.of(steps).rows(
+  const state = StepsState.of(steps);
+  const rows = state.rows(
     sql`SELECT * FROM ${CHANGED} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${limitOf(limit, FEED_MOST)}`,
   );
+  const positions = JSON.stringify(rows.map((row) => Number(row.position)));
+  const names = state.rows(
+    sql`SELECT * FROM ${CHANGED_ON} WHERE position IN (SELECT value FROM json_each(${positions})) ORDER BY n`,
+  );
+  const namedAt = (row: Row, kind: "project" | "question"): readonly string[] =>
+    names.filter((one) => one.position === row.position && one.kind === kind).map((one) => String(one.named));
   const changes = rows.map(
     (row): C.StepChanged => ({
       position: Number(row.position) as C.StepPosition,
@@ -64,8 +71,8 @@ export function stepsChangedAfter(steps: C.Steps, after: C.StepPosition | null, 
       byMember: bit(row.by_member),
       at: String(row.at) as Instant,
       state: String(row.state) as C.StepState,
-      project: textOrNull<Id<string>>(row.project),
-      questions: json<readonly QuestionId[]>(row.questions),
+      project: namedAt(row, "project").map(idOf)[0] ?? null,
+      questions: namedAt(row, "question") as readonly QuestionId[],
     }),
   );
   return { changes, next: changes.at(-1)?.position ?? after };

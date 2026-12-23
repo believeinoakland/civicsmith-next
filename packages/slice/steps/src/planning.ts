@@ -112,7 +112,7 @@ export function planIn(eyes: Eyes, tx: Transaction, given: Planned): Judged<C.St
     sql`INSERT INTO ${STEP} (step, bundle, place, planned_by, at, work_act, state, started, costed, machine, uptake) VALUES (${id}, ${project}, ${on}, ${ctx.caller}, ${at}, ${planned}, 'planned', 0, 0, ${proposed === null ? null : proposed.machine ? 1 : 0}, ${proposed?.taken ?? null})`,
   );
   for (const question of questions)
-    runIn(tx, sql`INSERT INTO ${REFERENCE} (step, question) VALUES (${id}, ${question})`);
+    runIn(tx, sql`INSERT INTO ${REFERENCE} (step, question, at) VALUES (${id}, ${question}, ${at})`);
   const taken = project ?? given.project;
   if (taken !== null) runIn(tx, sql`INSERT INTO ${TAKEN_IN} (step, project) VALUES (${id}, ${taken})`);
   const step = { id, bundle: project };
@@ -149,14 +149,16 @@ export async function planRun(
 export function referIn(eyes: Eyes, tx: Transaction, step: Step, question: string): Judged<C.StepId, QuestionRefused> {
   const { state, ctx } = eyes;
   const served = eyes.questions(step.id);
-  const read = questionsJudged(eyes, [question], served.includes(question as QuestionId) ? [] : served);
+  // Whatever became of the question since.
+  if (served.some((one) => one === question)) return accept(step.id);
+  const read = questionsJudged(eyes, [question], served);
   if (!read.ok) return read;
   if (step.place === "project") return refuse("seen_apart");
   const [id] = read.value;
-  if (id === undefined || served.includes(id)) return accept(step.id);
+  if (id === undefined) return refuse("question_unknown");
   // A step for the team is seen by everybody, so a limited question's work never shows there.
   if (step.place === "team" && limitedTo(state, ctx, id) !== null) return refuse("seen_apart");
-  runIn(tx, sql`INSERT INTO ${REFERENCE} (step, question) VALUES (${step.id}, ${id})`);
+  runIn(tx, sql`INSERT INTO ${REFERENCE} (step, question, at) VALUES (${step.id}, ${id}, ${state.instant()})`);
   keepAct(state, tx, step, { did: "referred", doing: asMember(ctx), question: id });
   return accept(step.id);
 }

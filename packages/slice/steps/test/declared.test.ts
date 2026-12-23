@@ -14,7 +14,8 @@ test("no row that tells of a hidden project, or that is one member's own, leaves
   const never = named("never");
   for (const table of [
     ...["taken_in", "wait_in", "changed", "doing", "telling", "message", "message_words"],
-    ...["reminder", "follow", "proposal", "proposal_words"],
+    ...["reminder", "follow", "proposal", "proposal_words", "proposal_on"],
+    ...["changed_on", "secret"],
   ])
     assert.ok(never.includes(table), table);
   const travels = tables.filter(({ exportClass }) => exportClass !== "never").map(({ name }) => String(name));

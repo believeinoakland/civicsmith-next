@@ -3,7 +3,7 @@
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import { type Actor, askHold, type Row, sql } from "@civicsmith/kernel-store";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { type AnsweredPosition, answeredAfter, carryLook, type LookId } from "@civicsmith/slice-looks";
 import { shareCost } from "./costs.ts";
@@ -13,9 +13,9 @@ import { DAY_MS } from "./limits.ts";
 import { must } from "./outcome.ts";
 import { runIn, type StepsState, setReached } from "./state.ts";
 import { servedBy } from "./step.ts";
-import { ANSWERED, LOOK, REFERENCE, STEP, WORDS } from "./tables.ts";
-import { idOf } from "./values.ts";
-import { ITS_OWN, removeStep } from "./write.ts";
+import { ACT, ANSWERED, LOOK, PROPOSAL, PROPOSAL_ON, REFERENCE, STEP, WORDS } from "./tables.ts";
+import { idOf, textOrNull } from "./values.ts";
+import { ITS_OWN, removeProposal, removeStep } from "./write.ts";
 
 /** After the packages whose questions and looks they follow. */
 const PHASE = must(parsePhase(6), "the phase of steps' consumers");
@@ -34,13 +34,17 @@ function until(piece: () => boolean): boolean {
   return done > 0;
 }
 
-const consumer = (name: string, dueAt: () => Instant | null, run: (ctx: CallContext) => boolean): ConsumerSpec => ({
+const consumer = (
+  name: string,
+  dueAt: () => Instant | null,
+  run: (ctx: CallContext) => boolean | Promise<boolean>,
+): ConsumerSpec => ({
   name,
   phase: PHASE,
   holdsItself: false,
   wake: dueAt,
   due: dueAt,
-  run: async (ctx) => ({ endedRows: run(ctx) }),
+  run: async (ctx) => ({ endedRows: await run(ctx) }),
 });
 
 /** The first of what waits: what has waited longer than a whole cadence, then what serves most, by the best of a step's
@@ -145,25 +149,50 @@ function looksConsumer(state: StepsState): ConsumerSpec {
   );
 }
 
-// ---- steps on questions that were purged ----
+// ---- what a purge leaves the rest of ----
 
-// canon:a19qth — Purge clears declared tables only, and names the store it clears
-function orphansConsumer(state: StepsState): ConsumerSpec {
-  const orphan = (): Row | null =>
+/** The first step on questions that is left with none, `null` where there is none. */
+const orphan = (state: StepsState): string | null =>
+  textOrNull(
     state.row(
       sql`SELECT s.step FROM ${STEP} s WHERE s.place = 'questions' AND NOT EXISTS (SELECT 1 FROM ${REFERENCE} r WHERE r.step = s.step) ORDER BY s.n LIMIT 1`,
-    );
-  return consumer(
-    "steps-orphans",
-    () => (orphan() === null ? null : state.instant()),
-    (ctx) =>
-      until(() => {
-        const row = orphan();
-        if (row !== null) state.write(ctx, (tx) => removeStep(state, tx, String(row.step), ITS_OWN));
-        return row !== null;
-      }),
+    )?.step,
   );
+/** The first proposal one of whose questions, or the hidden project its run was over, went. */
+const proposalLeft = (state: StepsState): string | null =>
+  textOrNull(
+    state.row(
+      sql`SELECT p.proposal FROM ${PROPOSAL} p WHERE p.stands_on > (SELECT count(*) FROM ${PROPOSAL_ON} o WHERE o.proposal = p.proposal) ORDER BY p.n LIMIT 1`,
+    )?.proposal,
+  );
+/** The first expunging one of whose acts went, which nobody is told of any more. */
+const expungingLeft = (state: StepsState): string | null =>
+  textOrNull(
+    state.row(
+      sql`SELECT a.act FROM ${ACT} a, json_each(a.said, '$.went') w WHERE a.did = 'expunged' AND NOT EXISTS (SELECT 1 FROM ${ACT} o WHERE o.act = w.value) ORDER BY a.n LIMIT 1`,
+    )?.act,
+  );
+
+/** Removes one thing a purge left the rest of, and says whether there was any. */
+function tidyOne(state: StepsState, ctx: CallContext): boolean {
+  const [step, proposal, expunging] = [orphan(state), proposalLeft(state), expungingLeft(state)];
+  if (step === null && proposal === null && expunging === null) return false;
+  state.write(ctx, (tx) => {
+    if (step !== null) removeStep(state, tx, step, ITS_OWN);
+    if (proposal !== null) removeProposal(tx, proposal);
+    for (const table of expunging === null ? [] : [WORDS, ACT])
+      runIn(tx, sql`DELETE FROM ${table} WHERE act = ${expunging}`);
+  });
+  return true;
 }
+
+// canon:a19qth — Purge clears declared tables only, and names the store it clears
+const orphansConsumer = (state: StepsState): ConsumerSpec =>
+  consumer(
+    "steps-orphans",
+    () => ((orphan(state) ?? proposalLeft(state) ?? expungingLeft(state)) === null ? null : state.instant()),
+    (ctx) => until(() => tidyOne(state, ctx)),
+  );
 
 // ---- costs that projects share ----
 
@@ -173,15 +202,19 @@ function costsConsumer(state: StepsState): ConsumerSpec {
     const row = state.row(sql`SELECT min(cost_due) AS due FROM ${STEP} WHERE cost_due IS NOT NULL`);
     return row === null || row.due === null ? null : at(Number(row.due));
   };
+  // What the owners wrote is cleared here once it stands no longer, which waits while any litigation hold does.
+  // canon:6v3f9w — Nothing named in a litigation hold is purged
   return consumer("steps-costs", dueAt, (ctx) =>
-    until(() => {
-      const waiting = state.rows(
-        sql`SELECT step, cost_due AS since FROM ${STEP} WHERE cost_due <= ${state.now()} ORDER BY cost_due LIMIT 500`,
-      );
-      const next = firstOf(state, waiting, DAY_MS);
-      if (next !== null) shareCost(state, ctx, String(next.step));
-      return next !== null;
-    }),
+    askHold(state.given.store, { form: "whole" }, ({ stands }) =>
+      until(() => {
+        const waiting = state.rows(
+          sql`SELECT step, cost_due AS since FROM ${STEP} WHERE cost_due <= ${state.now()} ORDER BY cost_due LIMIT 500`,
+        );
+        const next = firstOf(state, waiting, DAY_MS);
+        if (next !== null) shareCost(state, ctx, String(next.step), stands === false);
+        return next !== null;
+      }),
+    ),
   );
 }
 

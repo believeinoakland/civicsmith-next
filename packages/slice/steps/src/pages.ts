@@ -1,24 +1,27 @@
-// Pages of lists that some reader may not see all of. A page's position is the mark of the last thing it answered,
-// which its reader has seen, so it tells nothing of what was passed over.
+// Pages of lists that some reader may not see all of.
+import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { Row } from "@civicsmith/kernel-store";
 import type { StepsPage } from "../contract.ts";
+import { positionAt } from "./positions.ts";
+import type { StepsState } from "./state.ts";
 
-/** A page of what rows give, `null` for a row the call may not see, which is passed over unsaid. */
+/** A page of what the rows of a list give, `null` for a row the call may not see, which is passed over unsaid. */
 // canon:m3nb22 — A count is a disclosure
 export async function pageOf<T>(
+  state: StepsState,
+  list: JsonValue,
   rows: Iterable<Row>,
   most: number,
-  markOf: (row: Row) => unknown,
   one: (row: Row) => T | null | Promise<T | null>,
 ): Promise<StepsPage<T>> {
   const items: T[] = [];
-  let last = "";
+  let last = 0;
   for (const row of rows) {
     const made = await one(row);
     if (made === null) continue;
-    if (items.length === most) return { items, next: last };
+    if (items.length === most) return { items, next: positionAt(state, list, last) };
     items.push(made);
-    last = String(markOf(row));
+    last = Number(row.n);
   }
   return { items, next: null };
 }

@@ -121,12 +121,16 @@ export const Cases = casesObject({
       legs.push((await w.done("ann", citeLeg, { ...cited, ...more })).leg.leg);
     }
     const step = await w.plan("Count the votes", await w.open(FEES));
+    const before = await w.plan("Ask who voted", question);
     const { seen } = await w.done("ann", readQuestion, { question });
     const parts = legs.map((leg, i) => ({ question: `Was part ${i} so?`, drafted: null, about: [], legs: [leg] }));
     await w.done("ann", divideQuestion, { question, seen, reason: "Two questions.", parts, acknowledged: [] });
     assert.equal(await code(w, { place: on(question) }), "question_divided");
     assert.equal(await w.refused("ann", C.referStep, { step, question }), "question_divided");
     assert.equal(await w.refused("ann", C.askForSteps, { over: "question", id: question }), "question_divided");
+    // One that referred to a step before is answered as it stands.
+    const { step: same } = await w.done("ann", C.referStep, { step: before, question });
+    assert.deepEqual(same.place, on(question));
   },
 
   // canon:ddebj4 — Before a step is created, an existing one doing the same work is looked for and referred to instead

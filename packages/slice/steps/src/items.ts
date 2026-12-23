@@ -20,12 +20,13 @@ import * as D from "./declare.ts";
 import { chosen, follows } from "./following.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { orderAfter, positionAt } from "./positions.ts";
 import { isHeldByAction } from "./shown.ts";
 import { Eyes } from "./sight.ts";
 import { isSession, type StepsState } from "./state.ts";
 import { type Step, servedBy, stepRead, written } from "./step.ts";
-import { LOOK, MESSAGE, REMINDER, STEP, TELLING } from "./tables.ts";
-import { json, textOrNull } from "./values.ts";
+import { FOUND, LOOK, MESSAGE, REMINDER, STEP } from "./tables.ts";
+import { json } from "./values.ts";
 
 const op = (one: unknown): AnyOp => one as AnyOp;
 
@@ -190,9 +191,13 @@ function foundItem(eyes: Eyes, row: Row): Item<FoundLaterCode> | null {
   if (found === null) return null;
   const steps = new Map<string, { readonly step: Step; readonly judges: boolean }>();
   let raised: string | null = null;
-  for (const one of state.rows(sql`SELECT * FROM ${LOOK} WHERE found = ${found.id} ORDER BY found_n`)) {
+  for (const one of state.rows(
+    sql`SELECT f.*, l.logged FROM ${FOUND} f JOIN ${LOOK} l ON l.look = f.look WHERE f.found = ${found.id} ORDER BY f.n`,
+  )) {
     const step = eyes.step(String(one.step));
-    if (step === null || eyes.look(String(one.logged)) === null) continue;
+    // Of several finds that answer a look, the reader is told of the first they may see.
+    if (step === null || eyes.look(String(one.logged)) === null || eyes.later(String(one.look))?.found.id !== found.id)
+      continue;
     const questions = eyes.questions(step.id);
     if (!isToldOf(eyes, step, questions)) continue;
     steps.set(step.id, { step, judges: questions.length > 0 });
@@ -274,17 +279,12 @@ function messageItem(eyes: Eyes, row: Row): Item<SharedCostCode> | null {
 // ---- the lists a page goes through in turn ----
 
 type List = {
-  /** What a position in the list is told by, and the order the thing of that mark has. */
-  readonly markOf: (row: Row) => string;
-  readonly orderOf: (state: StepsState, mark: string, me: string) => Row | null;
   readonly rows: (state: StepsState, me: string, from: number) => readonly Row[];
   readonly item: (eyes: Eyes, row: Row) => Item<never> | null;
 };
 const BATCH = 50;
 const LISTS: readonly List[] = [
   {
-    markOf: (row) => String(row.step),
-    orderOf: (state, mark) => state.row(sql`SELECT n FROM ${STEP} WHERE step = ${mark}`),
     rows: (state, _me, from) =>
       state.rows(
         sql`SELECT * FROM ${STEP} WHERE state IN ('planned', 'under_way') AND day < ${dayNow(state)} AND n > ${from} ORDER BY n LIMIT ${BATCH}`,
@@ -292,8 +292,6 @@ const LISTS: readonly List[] = [
     item: overdueItem as List["item"],
   },
   {
-    markOf: (row) => String(row.step),
-    orderOf: (state, mark, me) => state.row(sql`SELECT n FROM ${REMINDER} WHERE step = ${mark} AND member = ${me}`),
     rows: (state, me, from) =>
       state.rows(
         sql`SELECT * FROM ${REMINDER} WHERE member = ${me} AND on_day <= ${dayNow(state)} AND n > ${from} ORDER BY n LIMIT ${BATCH}`,
@@ -301,28 +299,23 @@ const LISTS: readonly List[] = [
     item: reminderItem as List["item"],
   },
   {
-    markOf: (row) => String(row.found),
-    orderOf: (state, mark) => state.row(sql`SELECT min(found_n) AS n FROM ${LOOK} WHERE found = ${mark}`),
     rows: (state, _me, from) =>
       state.rows(
-        sql`SELECT found, max(found_at) AS found_at, min(found_n) AS n FROM ${LOOK} WHERE found IS NOT NULL GROUP BY found HAVING min(found_n) > ${from} ORDER BY n LIMIT ${BATCH}`,
+        sql`SELECT found, max(found_at) AS found_at, min(n) AS n FROM ${FOUND} GROUP BY found HAVING min(n) > ${from} ORDER BY min(n) LIMIT ${BATCH}`,
       ),
     item: foundItem as List["item"],
   },
   {
-    markOf: (row) => String(row.telling),
-    orderOf: (state, mark) => state.row(sql`SELECT n FROM ${TELLING} WHERE telling = ${mark}`),
     rows: (state, _me, from) => [...tellingRows(state, null, from, true)],
     item: costItem as List["item"],
   },
   {
-    markOf: (row) => String(row.message),
-    orderOf: (state, mark) => state.row(sql`SELECT n FROM ${MESSAGE} WHERE message = ${mark}`),
     rows: (state, _me, from) => state.rows(sql`SELECT * FROM ${MESSAGE} WHERE n > ${from} ORDER BY n LIMIT ${BATCH}`),
     item: messageItem as List["item"],
   },
 ];
 
+const listOf = (index: string, me: string) => ["items", index, me];
 /** Where a page goes on from: the list, and the order in it; `null` for a text that is no position. */
 function placeOf(
   state: StepsState,
@@ -330,10 +323,9 @@ function placeOf(
   after: string | null,
 ): { readonly list: number; readonly from: number } | null {
   if (after === null) return { list: 0, from: 0 };
-  const [index = "", mark = ""] = after.split(".", 2);
-  const list = LISTS[Number(index)];
-  const n = textOrNull(/^\d$/.test(index) ? list?.orderOf(state, mark, me)?.n : null);
-  return n === null ? null : { list: Number(index), from: Number(n) };
+  const [index = "", position = ""] = after.split(".", 2);
+  const from = orderAfter(state, listOf(index, me), position, 0);
+  return from.ok ? { list: Number(index), from: from.value } : null;
 }
 
 export const producer = (state: StepsState): ItemProducerSpec => ({
@@ -355,7 +347,8 @@ export const producer = (state: StepsState): ItemProducerSpec => ({
           const item = list.item(eyes, row);
           if (item === null) continue;
           items.push(item as Item);
-          if (items.length === limit) return accept({ items, next: `${index}.${list.markOf(row)}` });
+          if (items.length === limit)
+            return accept({ items, next: `${index}.${positionAt(state, listOf(String(index), ctx.caller), from)}` });
         }
       from = 0;
     }

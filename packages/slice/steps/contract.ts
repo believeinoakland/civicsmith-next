@@ -249,7 +249,9 @@ export type StepsConsumer =
   // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
   | "steps-looks"
   /** Removes what is left of each step on questions whose every question was purged. A question's reference never ends
-   *  otherwise while it is the step's last, so such a step is known by having none. */
+   *  otherwise while it is the step's last, so such a step is known by having none. Likewise a proposal that named
+   *  something purged, or whose run was over a hidden project that was, and an expunging that took words said of a
+   *  question that was. */
   // canon:a19qth — Purge clears declared tables only, and names the store it clears
   | "steps-orphans"
   /** Works out, once a day for each step with a cost, whom to tell of it, and keeps what is told. */
@@ -896,8 +898,9 @@ export const removeStepCost: Op<
  *  It is told once for each change of the totals or of the projects, to the active owners of each project, while two or
  *  more share the step and none is hidden. With a hidden one among them nobody is told. What was told is answered only
  *  while every project named in it still shares the step and none of them is hidden: when one stops sharing or is made
- *  hidden, it is withdrawn whole, messages and all, from everybody alike. A hidden project that joins afterwards
- *  changes nothing of it. */
+ *  hidden, it is withdrawn whole, messages and all, from everybody alike, and does not come back if that project shares
+ *  the step again: its owners are told anew. What nobody can read again is cleared within a day, once no litigation hold
+ *  stands. A hidden project that joins afterwards changes nothing of it. */
 // canon:26b6nt — Owners of projects sharing a costed step are told the total and who shares, unless any sharing project is hidden
 // canon:1249ha — Questions and some notices name the discoverable projects that draw on them
 export type SharedCost = {
@@ -1007,8 +1010,9 @@ export type StepAct = {
   readonly said: StepActSaid | null;
 };
 /** Takes a step, a position (or `null`) and a limit, and answers what was done to it, the newest first. An act about a
- *  question, a find or something awaited that the call may not see, or that is no longer there, is left out. A
- *  reminder, and an owner's message, are no act on the step. */
+ *  question, a find or something awaited that the call may not see, or that is no longer there, is left out, and so is
+ *  an expunging of what any such act wrote. A reminder, and an owner's message or its expunging, are no act on the
+ *  step. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:m3nb22 — A count is a disclosure
 export const stepHistory: Op<
@@ -1136,12 +1140,13 @@ export type NothingThere = "nothing_there";
 /** No active profile lists a lawful demand of the kind named. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindUnlisted = "demand_kind_unlisted";
-/** Takes a step, what is to go, each by the act that wrote it, by an owner's message the caller may read, or by a look
- *  recorded on the step that the log has not taken yet, the ground and why, and removes those words for good wherever
+/** Takes a step, what is to go, each by the act that wrote it, by an owner's message the caller may read or wrote, or by
+ *  a look recorded on the step that the log has not taken yet, the ground and why, and removes those words for good wherever
  *  they show, a proposal the step came from among them, leaving a tombstone. Who did what and when stays. The present
  *  words of the work may go so: the step then has none until a member rewords it. A look named loses its subject's
  *  words and its note, and is never handed to the log. The words of a look the log has taken go by the log's own act
- *  (`expungeWords`), and then show here no more.
+ *  (`expungeWords`), and then show here no more. The history keeps why; where an owner's message is among what goes, which
+ *  is no act on the step, it does not.
  *
  *  While a litigation hold covers the step, the confidential ground waits, and the other three go on. A step placed in
  *  a project is covered by a hold on that project; any other, while any hold stands, whatever project it was taken in.
@@ -1165,7 +1170,8 @@ export const expungeFromStep: Op<
 
 /** Takes a proposal of a step in any state, still open, taken up or set aside, that names nothing the caller may not
  *  see, the ground and why, and removes its words for good: the work and why it was proposed, and the reason given for
- *  setting it aside. It leaves a tombstone, and an open one is open no more. A step it became keeps its own words,
+ *  setting it aside. It leaves a tombstone, and an open one is open no more. Why is held to its bounds and not kept,
+ *  since no read shows it and nobody could take it away again. A step it became keeps its own words,
  *  which go by `expungeFromStep`. A proposal is covered while any litigation hold stands: the confidential ground then
  *  waits, and the other three go on. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -1295,7 +1301,8 @@ export type RunNotDoing = "run_not_doing";
  *  becomes of the run or the step; or refuses. It is for `slice/assistant`, which says it of each step a look was made
  *  for, and of no other step of the run; and of none asked for after a member took the step over. Given again it
  *  answers the same, so it is repeated after an interruption. A revisit the log only counted has no look to give.
- *  Whoever may not see the look in the log is not shown it on the step. */
+ *  Whoever may not see the look in the log is not shown it on the step. It throws in a call made for a member who is
+ *  away. */
 // canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
@@ -1322,7 +1329,7 @@ export const runLeft: (steps: Steps, run: RunId, how: RunLeft) => void = runLeft
  *  stands, so it is repeated after an interruption. What a member had tied by hand keeps that tie, with who made it and
  *  when, and counts from then on as made by the act (`byHand` is `false`), so it is not untied. It is for
  *  `slice/assistant`, for what a run brought, and for `slice/action`, for what came back to a records request a step
- *  needed. */
+ *  needed. It throws in a call made for a member who is away. */
 // canon:5awp35 — Why a document is held is read from the record, never written separately
 // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -1351,7 +1358,8 @@ export type StepChanged = {
 };
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what was done since, in
  *  order. It is for `slice/projects`, whose milestones wait for steps, and for whoever counts the weeks in which a
- *  project's members worked. Internal: it applies no sight, and names hidden projects. */
+ *  project's members worked. Internal: it applies no sight, and names hidden projects; a project or a question purged
+ *  since is named no more. */
 // canon:a796a9 — A step is done when it has ended, and a member may take a stuck item off a milestone, on the record
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal

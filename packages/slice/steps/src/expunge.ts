@@ -19,6 +19,7 @@ import type * as C from "../contract.ts";
 import { type ActRefused, actedOn, type Barred } from "./acting.ts";
 import { handOver } from "./consumers.ts";
 import { toldTo } from "./costs.ts";
+import { lookShown } from "./finds.ts";
 import { FEED_MOST, STEP_TEXT_MAX } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse, refuseOf } from "./outcome.ts";
 import { proposalSeen } from "./proposals.ts";
@@ -26,8 +27,8 @@ import { actShown } from "./reading.ts";
 import { Eyes } from "./sight.ts";
 import { actRefused, nextPosition, runIn, StepsState } from "./state.ts";
 import type { Step } from "./step.ts";
-import { ACT, LOOK, MESSAGE_WORDS, PROPOSAL, PROPOSAL_WORDS, UNDER_HOLD, WORDS } from "./tables.ts";
-import { limitOf, textOf, textOrNull } from "./values.ts";
+import { ACT, LOOK, MESSAGE, MESSAGE_WORDS, PROPOSAL, PROPOSAL_WORDS, UNDER_HOLD, WORDS } from "./tables.ts";
+import { idOf, limitOf, textOf, textOrNull } from "./values.ts";
 import { asMember, keepAct } from "./write.ts";
 
 type GroundRefused = "ground_incomplete" | C.DemandKindUnlisted;
@@ -86,10 +87,21 @@ type Going = {
   readonly messages: readonly string[];
 };
 
-/** Reads what is named against what the member may see, or says which of it holds no words for them. */
+/** Hands over again each look of a step that was offered to the log and whose answer was not kept: the log may have it,
+ *  and it is the log's once it answers, never in both. */
+// canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+function settleOffered(state: StepsState, ctx: CallContext, step: string): void {
+  for (const offered of state.rows(sql`SELECT * FROM ${LOOK} WHERE step = ${step} AND handing = 1`))
+    handOver(state, ctx, offered);
+}
+
+/** Reads what is named against what the member may see, or says which of it holds no words for them. A message is theirs
+ *  to name while they may read it, and always where they wrote it. */
 async function goingOf(eyes: Eyes, step: Step, what: readonly string[]): Promise<Judged<Going, C.NothingThere>> {
   const { state } = eyes;
-  const messages = new Set(toldTo(eyes, step.id)?.messages.map((row) => String(row.message)));
+  const mine = state.rows(sql`SELECT * FROM ${MESSAGE} WHERE step = ${step.id} AND by_actor = ${eyes.ctx.caller}`);
+  const messages = new Set([...(toldTo(eyes, step.id)?.messages ?? []), ...mine].map((row) => String(row.message)));
   const going = { words: [] as string[], looks: [] as string[], messages: [] as string[] };
   const absent: string[] = [];
   const isHeld = (act: string): boolean =>
@@ -100,7 +112,7 @@ async function goingOf(eyes: Eyes, step: Step, what: readonly string[]): Promise
     if (messages.has(name)) {
       const held = state.row(sql`SELECT 1 AS held FROM ${MESSAGE_WORDS} WHERE message = ${name}`);
       (held === null ? absent : going.messages).push(name);
-    } else if (look !== null) {
+    } else if (look !== null && (await lookShown(eyes, look)) !== null) {
       const note = String(look.act);
       const held = [name, note].filter(isHeld);
       if (held.length === 0) absent.push(name);
@@ -127,6 +139,35 @@ function wherever(state: StepsState, step: string, words: readonly string[]) {
   return { acts, proposals };
 }
 
+/** Keeps in the history that words went, with the acts named, by which it is told only to who may see each of them. One
+ *  that concerns one question alone goes with it. The words of a message are none of the history's, nor is why they
+ *  went, so a reason given for both is not kept. */
+// canon:m3nb22 — A count is a disclosure
+function keepExpunging(
+  state: StepsState,
+  tx: Transaction,
+  ctx: CallContext,
+  step: Step,
+  words: readonly string[],
+  reason: string | null,
+): void {
+  // A look's own words are under the look, which its act tells of.
+  const acts = runIn(
+    tx,
+    sql`SELECT act, question FROM ${ACT} WHERE step = ${step.id} AND act IN (SELECT coalesce(l.act, w.value) FROM json_each(${JSON.stringify(words)}) w LEFT JOIN ${LOOK} l ON l.look = w.value) ORDER BY n`,
+  );
+  const [question = null, ...others] = new Set(
+    acts.flatMap((row) => (row.question === null ? [] : [idOf(row.question)])),
+  );
+  keepAct(state, tx, step, {
+    did: "expunged",
+    doing: asMember(ctx),
+    question: others.length === 0 ? question : null,
+    wrote: reason,
+    said: { went: acts.map((row) => String(row.act)) },
+  });
+}
+
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export async function expungeRun(
@@ -146,27 +187,19 @@ export async function expungeRun(
   if (refused !== null) return refuse(refused);
   const reason = textOf(args.reason, STEP_TEXT_MAX.note);
   if (reason === null) return refuse("text_malformed");
-  // One already offered to the log may be there: it is the log's once it answers, and never in both.
-  // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
-  for (const name of what) {
-    const offered = state.row(
-      sql`SELECT * FROM ${LOOK} WHERE look = ${name} AND step = ${first.value.id} AND handing = 1`,
-    );
-    if (offered !== null) handOver(state, ctx, offered);
-  }
+  settleOffered(state, ctx, first.value.id);
   const read = await goingOf(new Eyes(state, ctx), first.value, what);
   if (!read.ok) return read;
   const { bundle } = first.value;
-  return askHold(state.given.store, bundle === null ? { form: "whole" } : { form: "bundle", bundle }, (hold) =>
-    state.transact(ctx, (tx): Judged<{ readonly expunged: true }, Barred | C.NothingThere | Held> => {
+  return askHold(state.given.store, bundle === null ? { form: "whole" } : { form: "bundle", bundle }, (hold) => {
+    settleOffered(state, ctx, first.value.id);
+    return state.transact(ctx, (tx): Judged<{ readonly expunged: true }, Barred | C.NothingThere | Held> => {
       const again = actedOn(new Eyes(state, ctx), args.step);
       if (!again.ok) return again;
       const { words, looks, messages } = read.value;
       // The log took it while the hold was asked: its words are there now.
       const taken = looks.filter(
-        (look) =>
-          state.row(sql`SELECT 1 AS held FROM ${LOOK} WHERE look = ${look} AND (logged IS NOT NULL OR handing = 1)`) !==
-          null,
+        (look) => state.row(sql`SELECT 1 AS held FROM ${LOOK} WHERE look = ${look} AND logged IS NOT NULL`) !== null,
       );
       if (taken.length > 0) return refuseOf("nothing_there", taken);
       const { acts, proposals } = wherever(state, first.value.id, words);
@@ -182,11 +215,11 @@ export async function expungeRun(
         }
       for (const proposal of proposals) runIn(tx, sql`UPDATE ${PROPOSAL} SET gone = 1 WHERE proposal = ${proposal}`);
       for (const look of looks) runIn(tx, sql`UPDATE ${LOOK} SET gone = 1, due = NULL WHERE look = ${look}`);
-      keepAct(state, tx, first.value, { did: "expunged", doing: asMember(ctx), wrote: reason });
+      if (words.length > 0) keepExpunging(state, tx, ctx, first.value, words, messages.length === 0 ? reason : null);
       keepHold(state, tx, ctx, { step: first.value.id, bundle }, ground, hold);
       return accept({ expunged: true });
-    }),
-  );
+    });
+  });
 }
 
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -206,17 +239,14 @@ export async function expungeProposalRun(
   if (absent()) return refuseOf("nothing_there", [proposal]);
   const refused = groundRefused(state, ground);
   if (refused !== null) return refuse(refused);
-  const reason = textOf(args.reason, STEP_TEXT_MAX.note);
-  if (reason === null) return refuse("text_malformed");
+  // Why is not kept: no read would show it, so nobody could take it away again.
+  if (textOf(args.reason, STEP_TEXT_MAX.note) === null) return refuse("text_malformed");
   return askHold(state.given.store, { form: "whole" }, (hold) =>
     state.transact(ctx, (tx): Judged<{ readonly expunged: true }, C.NothingThere | HoldInPlace | HoldUnknown> => {
       if (absent()) return refuseOf("nothing_there", [proposal]);
       const cleared = clear({ tx, by: ctx.caller, ground, hold }, PROPOSAL_WORDS, { proposal });
       if (!cleared.ok) return cleared;
-      runIn(
-        tx,
-        sql`UPDATE ${PROPOSAL} SET gone = 1, gone_by = ${ctx.caller}, gone_at = ${state.instant()}, gone_why = ${reason} WHERE proposal = ${proposal}`,
-      );
+      runIn(tx, sql`UPDATE ${PROPOSAL} SET gone = 1 WHERE proposal = ${proposal}`);
       keepHold(state, tx, ctx, { step: null, bundle: null }, ground, hold);
       return accept({ expunged: true });
     }),

@@ -2,14 +2,15 @@
 // the timeline.
 import assert from "node:assert/strict";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
-import { registerAuthority } from "@civicsmith/slice-looks";
+import { registerAuthority, subjectsLooked } from "@civicsmith/slice-looks";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { DAY, id, MINUTE, TIPS, type World, world } from "./support.ts";
+import { DAY, HOUR, id, MINE, MINUTE, TIPS, type World, world } from "./support.ts";
 
 const LEASE = "Was the harbor lease put to a vote?";
 const FEES = "Who set the dock fees?";
+const AIM = "What would the harbor cost to repair?";
 const address = { kind: "address", address: "https://city.example.org/lease" } as const;
 const bundle = (one: string) => ({ form: "bundle", bundle: id(one) }) as const;
 const full = async (w: World, step: string, question: string | null) => {
@@ -40,6 +41,52 @@ export const Cases = casesObject({
     assert.deepEqual([shown.takenIn, shown.waits.map((one) => [one.awaited.on, one.setIn])], [null, [["day", null]]]);
     await w.settle();
     assert.equal((await w.shown(taken)).state, "planned");
+    // Nothing kept here names it any more, the feed for the packages above included.
+    const { changes } = C.stepsChangedAfter(w.steps, null, 100);
+    assert.deepEqual([...new Set(changes.map((one) => `${one.step} ${one.project}`))], [`${taken} null`]);
+    assert.deepEqual(w.keeps(TIPS), []);
+  },
+
+  // canon:a19qth — Purge clears declared tables only, and names the store it clears
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  "words that stood on something purged go with it: a proposal's, and why words said of it were expunged": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [lease, fees] = [await w.open(LEASE), await w.open(FEES)];
+    const both = { on: "questions", questions: [lease, fees] } as const;
+    const propose = async (who: "team" | "hidden", work: string, place: C.StepPlaceAsked) => {
+      const proposal = { propose: "step", work, place, why: `${work}, said Whitlock.` } as const;
+      return (await w.done(who, C.proposeStep, { request: null, proposal })).proposal ?? assert.fail("not held");
+    };
+    await propose("team", "Ask the first clerk", both);
+    await propose("hidden", "Ask the second clerk", { on: "questions", questions: [fees] });
+    const kept = await propose("team", "Ask the third clerk", { on: "questions", questions: [fees] });
+    const step = await w.plan("Read the minutes", { place: both, start: true });
+    for (const question of [lease, fees])
+      await w.done("ann", C.judgeOutcome, { step, question, outcome: "helped", note: "One note.", was: null });
+    const notes = (await w.history(step)).flatMap((one) => (one.did === "outcome_judged" ? [one.act] : []));
+    const reason = "Both told of Whitlock.";
+    await w.done("ann", C.expungeFromStep, { step, what: notes, ground: { ground: "confidential" }, reason });
+    const told = async () => (await w.history(step)).some((one) => one.did === "expunged");
+    assert.equal(await told(), true);
+
+    await w.cleared(bundle(lease));
+    const open = async () =>
+      (await w.done("ann", C.openStepProposals, { request: null, after: null, limit: 10 })).map((one) => one.id);
+    assert.deepEqual([(await open()).length, (await open()).at(-1), await told()], [2, kept, false]);
+    await w.cleared(bundle(MINE));
+    assert.deepEqual(await open(), [kept]);
+    await w.settle();
+    assert.deepEqual([w.keeps("first clerk"), w.keeps("second clerk"), w.keeps(reason)], [[], [], []]);
+    assert.deepEqual([w.keeps(lease), w.keeps(MINE), await open()], [[], [], [kept]]);
+    // One that a question refer to a step goes with the step.
+    const planned = await w.plan("Walk the harbor", fees);
+    const refer = { propose: "refer", step: planned, question: await w.open(LEASE), why: "It went there." } as const;
+    await w.done("team", C.proposeStep, { request: null, proposal: refer });
+    await w.done("ann", C.deleteStep, { step: planned, question: fees });
+    assert.deepEqual(w.keeps("It went there."), []);
   },
 
   // canon:a19qth — Purge clears declared tables only, and names the store it clears
@@ -135,22 +182,64 @@ export const Cases = casesObject({
   "looks go to the log by what their step serves, and what waits longest first": async (state, env) => {
     const w = await world(state, env);
     const [lease, fees] = [await w.open(LEASE), await w.open(FEES)];
-    const order = (question: string) => (question === fees ? "objective_gap" : null) as never;
+    const aim = await w.open(AIM);
+    const order = (question: string) =>
+      (question === fees ? "objective_gap" : question === aim ? "aspiration" : null) as never;
     assert.ok(C.registerStepOrder(w.steps, order).ok);
     assert.deepEqual(C.registerStepOrder(w.steps, order), { ok: false, code: "step_order_registered" });
     const [first, second] = [
       await w.plan("Read the minutes", { place: { on: "questions", questions: [lease] }, start: true }),
       await w.plan("Walk the harbor", { place: { on: "questions", questions: [fees] }, start: true }),
     ];
-    for (const step of [first, second]) await w.look(step, { subject: address });
+    const third = await w.plan("Count the votes", {
+      place: { on: "questions", questions: [aim] },
+      start: true,
+    });
+    const at = new Date(w.clock.now()).toISOString();
+    const page = (name: string) => ({ kind: "address", address: `https://city.example.org/${name}` }) as const;
+    const pair = async (name: string, ...steps: readonly string[]) => {
+      for (const step of steps) await w.look(step, { at, subject: page(name) });
+    };
+    /** Whose look at a page the log took last: of two made at one instant, it answers the one recorded last. */
+    const last = async (name: string) => {
+      const asked = [{ subject: page(name), entered: null, trace: "none" }] as const;
+      const [read] = subjectsLooked(w.looks, await w.as("ann"), "documents", asked);
+      const authority = read?.looked === true ? read.latest.authority : null;
+      return authority?.kind === "step" ? authority.act : assert.fail("not looked at");
+    };
+    await pair("gap", first, second);
+    await pair("aim", first, third);
+    await pair("both", third, second);
     await w.settle();
-    const places = (step: string) =>
-      state.storage.sql
-        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%slice_looks%_look'")
-        .toArray()
-        .flatMap(({ name }) => state.storage.sql.exec(`SELECT write_order AS n, authority FROM "${name}"`).toArray())
-        .flatMap((row) => (String(row.authority).includes(step) ? [Number(row.n)] : []));
-    assert.ok((places(second)[0] ?? 0) < (places(first)[0] ?? 0));
+    assert.deepEqual([await last("gap"), await last("aim"), await last("both")], [first, first, third]);
+    // What waited longer than the hour between two runs goes before what serves a gap.
+    await pair("late", first);
+    w.clock.advance(HOUR + MINUTE);
+    await pair("late", second);
+    await w.settle();
+    assert.equal(await last("late"), second);
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a run of a consumer does its share and leaves the rest to the next": async (state, env) => {
+    const w = await world(state, env);
+    const step = await w.plan("Read the minutes", {
+      place: { on: "questions", questions: [await w.open(LEASE)] },
+      start: true,
+    });
+    for (let i = 0; i < 205; i += 1)
+      await w.look(step, { subject: { ...address, address: `${address.address}/${i}` } });
+    const waiting = () => {
+      const [table] = state.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE name LIKE '%slice_steps%_look'")
+        .toArray();
+      return Number(state.storage.sql.exec(`SELECT count(*) AS n FROM "${table?.name}" WHERE logged IS NULL`).one().n);
+    };
+    await w.fire();
+    assert.equal(waiting(), 5);
+    assert.ok((w.alarm() ?? Number.POSITIVE_INFINITY) <= w.clock.now() + MINUTE);
+    await w.pass(MINUTE);
+    assert.equal(waiting(), 0);
   },
 
   // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane

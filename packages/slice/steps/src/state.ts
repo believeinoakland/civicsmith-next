@@ -16,9 +16,11 @@ import {
 } from "@civicsmith/kernel-store";
 import type { WorkOrder } from "@civicsmith/slice-inquiry";
 import type { ActionReader, Steps, StepsStart } from "../contract.ts";
+import { drawn } from "./ids.ts";
 import { PRODUCED_BY } from "./names.ts";
 import { must } from "./outcome.ts";
-import { REACHED } from "./tables.ts";
+import { REACHED, SECRET } from "./tables.ts";
+import { textOrNull } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
 const ITSELF = must(parseActor("slice-steps"), "steps' own name as an actor");
@@ -73,6 +75,17 @@ export class StepsState {
   }
   join(open: Transaction): Transaction {
     return joinTransaction(open, this.given.store);
+  }
+
+  /** The secret positions are sealed under, drawn where the store holds none, as at the first start and in a copy put
+   *  back. */
+  secret(): string {
+    const held = () => textOrNull(this.row(sql`SELECT secret FROM ${SECRET} WHERE one = 1`)?.secret);
+    const secret = held();
+    if (secret !== null) return secret;
+    const made = drawn(this.given.randomness, "secret");
+    this.write(null, (tx) => runIn(tx, sql`INSERT INTO ${SECRET} (one, secret) VALUES (1, ${made})`));
+    return made;
   }
 
   /** How far the log's feed was read, `null` at its start. */

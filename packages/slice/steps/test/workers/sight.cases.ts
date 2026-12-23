@@ -1,6 +1,7 @@
 // Who sees a step, and that nothing told of one turns on a hidden project; the lists; who follows a question; and what
 // is told of a later find.
 import assert from "node:assert/strict";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
@@ -130,9 +131,18 @@ export const Cases = casesObject({
       [
         await code({ of: "question", question: mine }),
         await code({ of: "question", question: "INQ-none" }),
+        await code({ of: "question", question: await w.read("The Board approved the lease.") }),
         await code({ of: "team" }, "STEP-none"),
+        await code({ of: "team" }, first.next),
       ],
-      ["question_unknown", "question_unknown", "position_malformed"],
+      ["question_unknown", "question_unknown", "question_unknown", "position_malformed", "position_malformed"],
+    );
+    // A position is good still once the step it was given at is gone, or can be seen no longer.
+    const { next } = await list({ limit: 1 });
+    await w.done("ann", C.deleteStep, { step: d, question });
+    assert.deepEqual(
+      (await list({ limit: 1, after: next })).items.map((one) => one.step),
+      [c],
     );
     assert.equal(await w.refused("bo", C.stepHistory, { step: a, after: "act-none", limit: 1 }), "position_malformed");
     const all: string[] = [];
@@ -143,6 +153,27 @@ export const Cases = casesObject({
       after = page.next;
     } while (after !== null);
     assert.deepEqual(all, ["set_aside", "planned"]);
+  },
+
+  // canon:hjk254 — The assistant never reads material under a keep-away limit
+  "a project kept from the assistant is not named to it": async (state, env) => {
+    const fence = (ctx: CallContext) => (ctx.class === "assistant" ? ("fenced" as const) : ("open" as const));
+    const w = await world(state, env, { start: { fence } });
+    const place = { on: "questions", questions: [await w.open(LEASE)] } as const;
+    const step = await w.plan("Read the minutes", { place, project: TIPS });
+    await w.done("ann", C.setStepWait, { step, awaited: { on: "day", day: "2026-12-29" }, project: TIPS });
+    const names = async (who: "bo" | "team") => {
+      const { takenIn, waits } = await w.shown(step, who);
+      return [takenIn, waits[0]?.setIn];
+    };
+    assert.deepEqual(
+      [await names("bo"), await names("team")],
+      [
+        [TIPS, TIPS],
+        [null, null],
+      ],
+    );
+    assert.deepEqual(await w.listed({ of: "project", project: TIPS }, "run"), []);
   },
 
   // canon:0ffgc0 — Each member may stop following a question, or start following one
@@ -174,6 +205,14 @@ export const Cases = casesObject({
     assert.deepEqual([(await w.done("ann", C.followChoices, PAGE)).items, await told("ann", mine)], [[], false]);
     w.here.parted.clear();
     assert.equal(await told("ann", mine), true);
+    await follow(w, "ann", question, true);
+    const { items, next } = await w.done("ann", C.followChoices, { after: null, limit: 1 });
+    await follow(w, "ann", mine, null);
+    const rest = await w.done("ann", C.followChoices, { after: next, limit: 1 });
+    assert.deepEqual(
+      [...items, ...rest.items],
+      [mine, question].map((one) => ({ question: one, follow: true })),
+    );
     const code = await w.refused("ann", C.followChoices, { after: "INQ-none", limit: 1 });
     assert.equal(code, "position_malformed");
   },
@@ -236,6 +275,18 @@ export const Cases = casesObject({
       after = read.next;
     } while (after !== null);
     assert.deepEqual(pages.flat(), ["reminder", "reminder", "found_later"]);
+    // Acting on what a page told leaves the next page to be read.
+    const { next } = await (async () => {
+      const read = await w.itemsAfter("ann", null, 1);
+      return read.answered ? read : assert.fail("not answered");
+    })();
+    await w.done("ann", C.remindMeOfStep, { step: first, on: null });
+    const rest = await w.itemsAfter("ann", next, 5);
+    assert.ok(rest.answered);
+    assert.deepEqual(
+      rest.items.map((one) => one.summary.code),
+      ["reminder", "found_later"],
+    );
     const bad = await w.itemsAfter("ann", "9.none", 1);
     assert.ok(!bad.answered && bad.failure === "position_malformed");
   },

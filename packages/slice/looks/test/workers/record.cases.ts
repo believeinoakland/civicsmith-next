@@ -492,10 +492,40 @@ export const Cases = casesObject({
       answeredAfter(w.looks, null, 10).answered.map((one) => [one.earlier, one.found, one.foundAt]),
       [
         [early, first, at(10)],
+        // Whoever may not see what the first was made for may see what the second was.
+        [early, second, at(20)],
         [between, second, at(20)],
+        [between, first, at(30)],
         [later, first, at(30)],
       ],
     );
+  },
+
+  // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  "a look answered by a find some may not see is answered again by one they may, whichever was recorded first": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [secret, open] = [capture(w, "a copy given in confidence", TIPS), capture(w, "minutes")];
+    const early = logged(w, absent(w));
+    w.clock.advance(MINUTE);
+    const hidden = logged(w, present(w, secret));
+    w.clock.advance(MINUTE);
+    const found = logged(w, present(w, open));
+    assert.deepEqual(answered(w), [
+      [early, hidden],
+      [early, found],
+    ]);
+    // Another that names no more than those did tells nobody anything new.
+    w.clock.advance(MINUTE);
+    logged(w, present(w, open, { change: "changed" }));
+    assert.equal(answered(w).length, 2);
+    const late = logged(w, absent(w, { at: instant(OPENED) }));
+    assert.deepEqual(answered(w).slice(2), [
+      [late, hidden],
+      [late, found],
+    ]);
   },
 
   "an address looked for on the internet is answered by its capture among the documents, and not the other way": async (

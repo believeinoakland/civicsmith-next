@@ -152,9 +152,9 @@ const ANSWERED_SHAPE: Migration["statements"] = (t) => [
   sql`CREATE INDEX ${t}_by_position ON ${t} (position)`,
 ];
 
-/** Each look of the log a later one answered. */
+/** Each look of the log, with each later one that answered it. */
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
-export const ANSWERED = table("answered", "append-only", { key: ["earlier"] }, created(ANSWERED_SHAPE));
+export const ANSWERED = table("answered", "append-only", { key: ["earlier", "found"] }, created(ANSWERED_SHAPE));
 
 /** Each look on a lead a later one answered, apart as the looks on leads are. */
 // canon:cntv9f — A lead is readable by its author and those it was shared with

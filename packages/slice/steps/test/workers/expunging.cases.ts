@@ -2,10 +2,10 @@
 // a litigation hold does to it.
 import assert from "node:assert/strict";
 import { tombstones } from "@civicsmith/kernel-store";
-import { expungeWords } from "@civicsmith/slice-looks";
+import { carryLook, expungeWords, looksUnder } from "@civicsmith/slice-looks";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { CONFIDENTIAL, DUES, MINE, PAGE, TIPS, UNLAWFUL, type World, world } from "./support.ts";
+import { actor, CONFIDENTIAL, DUES, id, MINE, PAGE, TIPS, UNLAWFUL, type World, world } from "./support.ts";
 
 const LEASE = "Was the harbor lease put to a vote?";
 const SECRET = "Ask Dana Whitlock about her son";
@@ -24,6 +24,21 @@ const expunge = async (
 const planned = async (w: World, work = SECRET) => {
   const question = await w.open(LEASE);
   return { question, step: await w.plan(work, { place: { on: "questions", questions: [question] }, start: true }) };
+};
+
+/** Leaves a waiting look as a stop does between the log's taking it and the step's keeping the answer, and answers its id
+ *  in the log. */
+const stopped = (w: World, state: DurableObjectState, step: string, look: C.StepLook): string => {
+  const { sql } = state.storage;
+  const [table] = sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%slice_steps%_look'").toArray();
+  sql.exec(`UPDATE "${table?.name}" SET handing = 1 WHERE look = ?`, look.look);
+  const by = { by: actor("ann"), class: "interface", run: null } as const;
+  const { at, level, state: looked } = look;
+  const taken = carryLook(w.looks, C.STEPS_PACKAGE, look.look, by, {
+    ...{ at, level, state: looked, subject: look.subject as never, authority: { kind: "step", act: id(step) } },
+    ...{ governed: false, condition: null, bound: null, result: null, change: null, detail: null },
+  });
+  return taken.ok && taken.value.logged === "row" ? taken.value.look : assert.fail(JSON.stringify(taken));
 };
 
 export const Cases = casesObject({
@@ -134,17 +149,78 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const { step } = await planned(w, "Read the minutes");
     const look = await w.look(step, { subject: { kind: "described", words: SECRET } });
-    // As a stop leaves it between the log's taking the look and the step's keeping the answer.
-    const { sql } = state.storage;
-    const [table] = sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%slice_steps%_look'").toArray();
-    sql.exec(`UPDATE "${table?.name}" SET handing = 1`);
+    const logged = stopped(w, state, step, look);
     assert.deepEqual(await expunge(w, step, [look.look]), ["nothing_there", look.look]);
     assert.deepEqual(w.keeps("Whitlock"), []);
     const [taken] = await w.looked(step);
-    assert.deepEqual(taken?.logged?.subject, { kind: "described", words: SECRET });
+    assert.deepEqual([taken?.logged?.id, taken?.logged?.subject], [logged, { kind: "described", words: SECRET }]);
     await w.settle();
     assert.equal((await w.looked(step)).length, 1);
   },
+
+  // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a look the log took before a stop stays linked where the same words go from the step": async (state, env) => {
+    const w = await world(state, env);
+    const { step } = await planned(w);
+    const words = { kind: "described", words: SECRET } as const;
+    const logged = stopped(w, state, step, await w.look(step, { subject: words }));
+    const waiting = await w.look(step, { subject: words });
+    assert.equal(await expunge(w, step, [(await w.shown(step)).work.act]), "accepted");
+    assert.deepEqual(w.keeps("Whitlock"), []);
+    await w.settle();
+    const [taken, gone] = await w.looked(step);
+    assert.deepEqual([taken?.logged?.id, taken?.logged?.subject], [logged, words]);
+    assert.deepEqual([gone?.look, gone?.logged, gone?.subject], [waiting.look, null, { ...words, words: null }]);
+    assert.equal(looksUnder(w.looks, await w.as("ann"), { kind: "step", act: id(step) }, null, 10).ok, true);
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  "an expunging is told only to who may see all it took words from, and an owner's message to nobody in the history":
+    async (state, env) => {
+      const w = await world(state, env);
+      const lease = await w.open(LEASE);
+      const mine = await w.open("Is my rent lawful?", { project: MINE });
+      const other = await w.open("Who pays my rent?", { project: MINE });
+      const step = await w.plan("Buy the survey", {
+        place: { on: "questions", questions: [mine, other] },
+        start: true,
+      });
+      const both = await w.plan("Walk the harbor", { place: { on: "questions", questions: [lease] }, start: true });
+      const judged = { outcome: "helped", was: null } as const;
+      await w.done("ann", C.judgeOutcome, { step, question: mine, note: "It told of rent.", ...judged });
+      await w.done("ann", C.judgeOutcome, { step: both, question: lease, note: "It helped.", ...judged });
+      // The step is the team's to see through one of its questions; the other stays limited.
+      await w.toTeam(other);
+      const seen = async (one: string, who: Name) =>
+        (await w.history(one, who)).flatMap((act) => (act.did === "expunged" ? [act.wrote?.words] : []));
+      const noted = async (one: string) =>
+        (await w.history(one)).find((act) => act.did === "outcome_judged")?.act ?? assert.fail("not judged");
+      assert.equal(
+        await expunge(w, step, [await noted(step)], { who: "ann", reason: "It told of my rent." }),
+        "accepted",
+      );
+      assert.deepEqual([await seen(step, "ann"), await seen(step, "bo")], [["It told of my rent."], []]);
+      // Why it went can go too, and that is told to no more.
+      const [why] = (await w.history(step)).filter((act) => act.did === "expunged");
+      assert.deepEqual(await expunge(w, step, [why?.act ?? ""]), ["nothing_there", why?.act]);
+      assert.equal(await expunge(w, step, [why?.act ?? ""], { who: "ann" }), "accepted");
+      assert.deepEqual([w.keeps("my rent."), await seen(step, "bo")], [[], []]);
+      assert.equal(await expunge(w, both, [await noted(both)]), "accepted");
+      assert.deepEqual(await seen(both, "dee"), [REASON]);
+
+      for (const project of [TIPS, DUES]) await w.draw(project, lease);
+      await w.done("ann", C.addStepCost, { step: both, amount: "3", currency: "USD", what: "The survey." });
+      await w.settle();
+      const write = async (text: string) => (await w.done("bo", C.writeToSharers, { step: both, text })).written;
+      const talk = "The owners' talk named Dana.";
+      assert.equal(await expunge(w, both, [await write(SECRET)], { who: "cy", reason: talk }), "accepted");
+      for (const who of ["bo", "cy", "dee"] as const) assert.deepEqual(await seen(both, who), [REASON]);
+      // Named with a step's own words, those are told of, and why is not.
+      const { act } = (await w.shown(both)).work;
+      assert.equal(await expunge(w, both, [await write(SECRET), act], { who: "cy", reason: talk }), "accepted");
+      assert.deepEqual([await seen(both, "dee"), w.keeps("owners' talk")], [[REASON, undefined], []]);
+    },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "a hold keeps what is confidential, by the project for its own step and by any for another": async (state, env) => {
@@ -166,6 +242,14 @@ export const Cases = casesObject({
       [[step, "unlawful_to_hold", "bo", "in_place"]],
     );
     assert.deepEqual(C.stepsExpungedUnderHold(w.steps, next, 10), { expunged: [], next });
+    // One made while no hold could be asked about is told of as such.
+    w.here.hold = null;
+    const note = (await w.history(step)).find((one) => one.did === "expunged")?.act ?? "";
+    assert.equal(await expunge(w, step, [note], { ground: UNLAWFUL }), "accepted");
+    assert.deepEqual(
+      C.stepsExpungedUnderHold(w.steps, next, 10).expunged.map((one) => [one.step, one.hold]),
+      [[step, "unknown"]],
+    );
   },
 
   "each refusal of an expunging has its cause, and nothing goes": async (state, env) => {
@@ -262,6 +346,8 @@ export const Cases = casesObject({
       [await gone(declined), await gone(taken), await gone(open)],
       ["accepted", "accepted", "nothing_there"],
     );
+    // Why they went is kept nowhere, since nobody could read it or take it away.
+    assert.deepEqual(w.keeps(REASON), []);
     const asked = { request: null, after: null, limit: 10 };
     assert.deepEqual(await w.done("ann", C.openStepProposals, asked), []);
     // The step it became keeps its own words, which go by the step's act, and with them the proposal's.

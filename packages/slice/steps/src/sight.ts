@@ -4,11 +4,13 @@ import { heldAt } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
+import { type Row, sql } from "@civicsmith/kernel-store";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { type Look, type LookId, readLead, readLook } from "@civicsmith/slice-looks";
 import type { Product } from "../contract.ts";
 import { type StepsState, seesProject } from "./state.ts";
 import { type Step, servedBy, stepHeld } from "./step.ts";
+import { FOUND } from "./tables.ts";
 
 export class Eyes {
   readonly state: StepsState;
@@ -16,6 +18,7 @@ export class Eyes {
   readonly #things = new Map<string, boolean>();
   readonly #named = new Map<string, boolean>();
   readonly #looks = new Map<string, Look | null>();
+  readonly #laters = new Map<string, { readonly row: Row; readonly found: Look } | null>();
   readonly #actions = new Map<string, boolean>();
   readonly #leads = new Map<string, boolean>();
 
@@ -70,6 +73,19 @@ export class Eyes {
     return remembered(this.#looks, id, () => {
       const read = readLook(this.state.given.looks, this.ctx, id as LookId);
       return read.ok ? read.value : null;
+    });
+  }
+
+  /** The first of the later looks that found what a look of a step's had not that the call may see, with the row that
+   *  brought it. */
+  // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
+  later(look: string): { readonly row: Row; readonly found: Look } | null {
+    return remembered(this.#laters, look, () => {
+      for (const row of this.state.rows(sql`SELECT * FROM ${FOUND} WHERE look = ${look} ORDER BY n`)) {
+        const found = this.look(String(row.found));
+        if (found !== null) return { row, found };
+      }
+      return null;
     });
   }
 

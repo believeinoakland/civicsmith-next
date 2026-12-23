@@ -31,9 +31,10 @@ export function receiveDrawings(
       if (had !== undefined && Number(had.told) >= order) continue;
       const { draws, stands, concluded } = drawing;
       const written = canonicalJson(plain<never>({ stands, concluded }));
+      const since = had !== undefined && Number(had.draws) === 1 ? String(had.since) : state.instant();
       runIn(
         tx,
-        sql`INSERT INTO ${DRAWING} (question, project, told, draws, drawing) VALUES (${question}, ${project}, ${order}, ${draws ? 1 : 0}, ${written}) ON CONFLICT (question, project) DO UPDATE SET told = excluded.told, draws = excluded.draws, drawing = excluded.drawing`,
+        sql`INSERT INTO ${DRAWING} (question, project, told, draws, since, drawing) VALUES (${question}, ${project}, ${order}, ${draws ? 1 : 0}, ${since}, ${written}) ON CONFLICT (question, project) DO UPDATE SET told = excluded.told, since = excluded.since, draws = excluded.draws, drawing = excluded.drawing`,
       );
       if (had !== undefined && Number(had.draws) === (draws ? 1 : 0) && had.drawing === written) continue;
       const position = nextPosition(state, tx, "drawings");
@@ -91,6 +92,7 @@ export const projectsDrawing = (inquiries: C.Inquiries, question: Id<string>) =>
   drawingRows(InquiryState.of(inquiries), question).map((row) => ({
     project: idOf(row.project),
     drawing: json<Told>(row.drawing),
+    since: String(row.since) as Instant,
   }));
 
 // canon:m3nb22 — A count is a disclosure

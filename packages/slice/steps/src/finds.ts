@@ -15,10 +15,10 @@ import { type CallContext, call, type RunId } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { readContent } from "@civicsmith/slice-content";
 import {
+  LOOK_DEPTH_MAX,
   LOOK_PART_MAX,
   LOOK_STATES,
   LOOK_WORDS_MAX,
-  type Look,
   type LookAhead,
   type LookId,
   type LookRefused,
@@ -37,11 +37,12 @@ import { drawn, stepId } from "./ids.ts";
 import { STEP_TEXT_MAX, STEPS_PAGE_MAX } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse } from "./outcome.ts";
 import { batches, pageOf } from "./pages.ts";
+import { orderAfter } from "./positions.ts";
 import { listed } from "./shown.ts";
 import { Eyes } from "./sight.ts";
 import { runIn, StepsState } from "./state.ts";
 import { type Step, written } from "./step.ts";
-import { ACT, ANSWERED, DOING, LOOK, PRODUCT, WORDS } from "./tables.ts";
+import { ACT, ANSWERED, DOING, FOUND, LOOK, PRODUCT, WORDS } from "./tables.ts";
 import { bit, idOf, isObject, isText, json, limitOf, plain, textOrLeft, textOrNull } from "./values.ts";
 import { asMember, type Doing, ITS_OWN, keepAct, newAct, stepNow } from "./write.ts";
 
@@ -58,8 +59,14 @@ export type LookKept = {
 };
 
 const said = (value: unknown): value is string => isText(value) && value.trim() !== "";
+/** Whether a value nests no deeper than so many levels, as the log counts them. */
+const nestsWithin = (value: unknown, most: number): boolean =>
+  most >= 0 &&
+  (typeof value !== "object" || value === null || Object.values(value).every((one) => nestsWithin(one, most - 1)));
 /** Whether a value written as JSON is within the bytes the log gives one part of a look. */
 function fits(value: unknown): boolean {
+  // An extent, which has a bound of its own, lies two levels down.
+  if (!nestsWithin(value, LOOK_DEPTH_MAX + 2)) return false;
   const text = JSON.stringify(value);
   const count = (units: RegExp): number => text.match(units)?.length ?? 0;
   return text.length + count(/[\u0080-\uffff]/g) + count(/[\u0800-\ud7ff\ue000-\uffff]/g) <= LOOK_PART_MAX;
@@ -69,6 +76,7 @@ type Read<T> = T | null;
 /** A passage with its own fields alone. */
 function passageOf(value: unknown): Read<{ readonly document: Id<string>; readonly extent: JsonValue }> {
   if (!isObject(value) || !said(value.document) || value.extent === undefined) return null;
+  if (!nestsWithin(value.extent, LOOK_DEPTH_MAX)) return null;
   return { document: idOf(value.document), extent: plain(value.extent) };
 }
 
@@ -194,7 +202,7 @@ export async function recordRun(
   const note = textOrLeft(args.note, STEP_TEXT_MAX.note);
   if (note === undefined) return refuse("text_malformed");
 
-  const done = await act(state, ctx, args.step, (tx, step): Judged<string, LookCodes> => {
+  const done = await act(state, ctx, args.step, (tx, step): Judged<C.StepLook, LookCodes> => {
     if (!step.started) return refuse("step_not_started");
     const { bare, words } = parted(subject);
     const kept: LookKept = { at: at.value, level: level.value, subject: bare, state: looked, result };
@@ -213,12 +221,9 @@ export async function recordRun(
       wrote: note,
       said: { look },
     });
-    return accept(look);
+    return accept(waitingShown(state, lookRow(state, look)));
   });
-  if (!done.ok) return done;
-  const made = lookShown(new Eyes(state, ctx), lookRow(state, done.value));
-  if (made === null) throw new TypeError("steps: a look its own act recorded was not read");
-  return accept({ look: made });
+  return done.ok ? accept({ look: done.value }) : done;
 }
 
 function addLook(
@@ -247,53 +252,75 @@ export const lookRow = (state: StepsState, look: string): Row => {
   return row;
 };
 
-/** A look of a step as the call reads it: as the log answers it, once the log has it, and left out where the log
- *  withholds it. */
-// canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
-export function lookShown(eyes: Eyes, row: Row): C.StepLook | null {
-  const { state } = eyes;
-  const note = bit(row.noted) ? written(state, String(row.act) as C.StepActId) : null;
-  const base = { found: "look", look: String(row.look) as C.StepLookId, note } as const;
-  if (row.logged === null) {
-    const { at, level, subject, state: looked } = json<LookKept>(row.given);
-    const words = wordsOf(state, base.look);
-    const seen: SubjectSeen =
-      subject.kind === "described"
-        ? { kind: "described", words }
-        : subject.kind === "reference"
-          ? { ...subject, reference: words }
-          : subject;
-    return { ...base, level, subject: seen, state: looked, at, logged: null, later: null };
+const baseOf = (state: StepsState, row: Row) =>
+  ({
+    found: "look",
+    look: String(row.look) as C.StepLookId,
+    note: bit(row.noted) ? written(state, String(row.act) as C.StepActId) : null,
+  }) as const;
+
+/** A look that waits for the log, as it was given. */
+function waitingShown(state: StepsState, row: Row): C.StepLook {
+  const { at, level, subject, state: looked } = json<LookKept>(row.given);
+  const words = wordsOf(state, String(row.look));
+  const seen: SubjectSeen =
+    subject.kind === "described"
+      ? { kind: "described", words }
+      : subject.kind === "reference"
+        ? { ...subject, reference: words }
+        : subject;
+  return { ...baseOf(state, row), level, subject: seen, state: looked, at, logged: null, later: null };
+}
+
+/** Whether the call may see everything a look that waits for the log names, as the log judges it once it has it. */
+// canon:m3nb22 — A count is a disclosure
+async function seesNamed(eyes: Eyes, { subject, result }: LookKept): Promise<boolean> {
+  for (const one of [subject, result]) {
+    if (one === null) continue;
+    if (one.kind === "capture" && !(await eyes.capture(one.capture))) return false;
+    if (one.kind === "passage" && !eyes.thing(one.passage.document)) return false;
+    if (one.kind === "reference" && !eyes.thing(one.document)) return false;
+    if (one.kind === "entity" && !eyes.thing(one.entity)) return false;
+    if (one.kind === "record" && !eyes.thing(one.id)) return false;
   }
+  return true;
+}
+
+/** A look of a step as the call reads it: as the log answers it, once the log has it, and left out where the log
+ *  withholds it, or would. */
+// canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
+export async function lookShown(eyes: Eyes, row: Row): Promise<C.StepLook | null> {
+  const { state } = eyes;
+  if (row.logged === null) return (await seesNamed(eyes, json(row.given))) ? waitingShown(state, row) : null;
   const logged = eyes.look(String(row.logged));
   if (logged === null) return null;
   const { level, subject, state: looked, at } = logged;
-  const later: Look | null = row.found === null ? null : eyes.look(String(row.found));
-  return { ...base, level, subject, state: looked, at, logged, later };
+  const later = eyes.later(String(row.look))?.found ?? null;
+  return { ...baseOf(state, row), level, subject, state: looked, at, logged, later };
 }
 
 // ---- what a later look found ----
 
-/** Brings a later find to a look of a step that waits for one. */
+/** Brings a later find to a look of a step, once. */
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
 export function bringFind(state: StepsState, tx: Transaction, row: Row, found: string, foundAt: string): void {
-  if (row.found !== null) return;
-  const [last] = runIn(tx, sql`SELECT max(found_n) AS n FROM ${LOOK}`);
+  const look = String(row.look);
+  if (runIn(tx, sql`SELECT 1 AS held FROM ${FOUND} WHERE look = ${look} AND found = ${found}`).length > 0) return;
   runIn(
     tx,
-    sql`UPDATE ${LOOK} SET found = ${found}, found_at = ${foundAt}, found_n = ${Number(last?.n ?? 0) + 1}, told_at = ${state.instant()} WHERE n = ${Number(row.n)}`,
+    sql`INSERT INTO ${FOUND} (look, step, bundle, found, found_at, told_at) VALUES (${look}, ${textOrNull(row.step)}, ${textOrNull(row.bundle)}, ${found}, ${foundAt}, ${state.instant()})`,
   );
   keepAct(state, tx, stepNow(state, String(row.step)), {
     did: "found_later",
     doing: ITS_OWN,
-    said: { look: String(row.look) },
+    said: { look, found },
   });
 }
 /** Brings what the log's feed had said already of a look that comes to stand on a step only now. */
 export function bringKnown(state: StepsState, tx: Transaction, look: string): void {
   const row = lookRow(state, look);
-  const [known] = runIn(tx, sql`SELECT * FROM ${ANSWERED} WHERE earlier = ${textOrNull(row.logged)}`);
-  if (known !== undefined) bringFind(state, tx, row, String(known.found), String(known.found_at));
+  for (const known of runIn(tx, sql`SELECT * FROM ${ANSWERED} WHERE earlier = ${textOrNull(row.logged)} ORDER BY n`))
+    bringFind(state, tx, row, String(known.found), String(known.found_at));
 }
 
 // canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
@@ -306,6 +333,7 @@ export function recordRunLook(
   look: LookId,
 ): Judged<C.StepLookId, C.StepUnknown | C.RunNotDoing | LookUnknown> {
   const state = StepsState.of(steps);
+  if (ctx.away) throw new TypeError("steps: no look is recorded in a call made for a member who is away");
   return state.transact(ctx, (tx): Judged<C.StepLookId, C.StepUnknown | C.RunNotDoing | LookUnknown> => {
     const step = new Eyes(state, ctx).step(id);
     if (step === null) return refuse("step_unknown");
@@ -457,18 +485,19 @@ export async function findsRun(
   const id = stepId(args.step);
   const step = id === null ? null : eyes.step(id);
   if (step === null) return refuse("step_unknown");
-  const from =
-    args.after === null ? null : state.row(sql`SELECT n FROM ${ACT} WHERE act = ${args.after} AND step = ${step.id}`);
-  if (args.after !== null && from === null) return refuse("position_malformed");
-  const rows = batches(Number(from?.n ?? 0), (after) =>
+  const list = ["finds", step.id];
+  const from = orderAfter(state, list, args.after, 0);
+  if (!from.ok) return from;
+  const rows = batches(from.value, (after) =>
     state.rows(
       sql`SELECT a.n, a.act, l.look, p.tied FROM ${ACT} a LEFT JOIN ${LOOK} l ON l.act = a.act LEFT JOIN ${PRODUCT} p ON p.tied = a.act WHERE a.step = ${step.id} AND a.n > ${after} AND a.did IN ('look_recorded', 'product_tied') ORDER BY a.n LIMIT 200`,
     ),
   );
   const page = await pageOf<C.StepLook | C.ProductShown>(
+    state,
+    list,
     rows,
     limitOf(args.limit, STEPS_PAGE_MAX),
-    (row) => row.act,
     async (row) => {
       if (row.look !== null) return lookShown(eyes, lookRow(state, String(row.look)));
       // One untied since is brought by the step no longer.
@@ -492,26 +521,17 @@ export async function behindRun(
   const eyes = new Eyes(state, ctx);
   if (!(await isHeld(eyes, args.product))) return refuse("product_unknown");
   const { kind, target, address } = targetOf(args.product);
-  const from =
-    args.after === null
-      ? null
-      : state.row(
-          sql`SELECT n FROM ${PRODUCT} WHERE tied = ${args.after} AND kind = ${kind} AND target = ${target} AND address = ${address}`,
-        );
-  if (args.after !== null && from === null) return refuse("position_malformed");
-  const rows = batches(Number(from?.n ?? 0), (after) =>
+  const list = ["behind", kind, target, address];
+  const from = orderAfter(state, list, args.after, 0);
+  if (!from.ok) return from;
+  const rows = batches(from.value, (after) =>
     state.rows(
       sql`SELECT * FROM ${PRODUCT} WHERE kind = ${kind} AND target = ${target} AND address = ${address} AND n > ${after} ORDER BY n LIMIT 200`,
     ),
   );
-  const page = await pageOf(
-    rows,
-    limitOf(args.limit, STEPS_PAGE_MAX),
-    (row) => row.tied,
-    async (row) => {
-      const step = eyes.step(String(row.step));
-      return step === null ? null : { step: await listed(eyes, step), tie: productShown(row) };
-    },
-  );
+  const page = await pageOf(state, list, rows, limitOf(args.limit, STEPS_PAGE_MAX), async (row) => {
+    const step = eyes.step(String(row.step));
+    return step === null ? null : { step: await listed(eyes, step), tie: productShown(row) };
+  });
   return accept(page);
 }

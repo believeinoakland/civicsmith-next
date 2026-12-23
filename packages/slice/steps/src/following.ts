@@ -8,6 +8,7 @@ import type * as C from "../contract.ts";
 import { STEPS_PAGE_MAX } from "./limits.ts";
 import { type Answer, accept, refuse } from "./outcome.ts";
 import { batches, pageOf } from "./pages.ts";
+import { orderAfter } from "./positions.ts";
 import { Eyes } from "./sight.ts";
 import { isSession, runIn, StepsState } from "./state.ts";
 import { FOLLOW } from "./tables.ts";
@@ -61,23 +62,16 @@ export async function choicesRun(
 > {
   if (!isSession(ctx)) return refuse("not_a_session");
   const me = ctx.caller;
-  const from =
-    args.after === null
-      ? null
-      : state.row(sql`SELECT n FROM ${FOLLOW} WHERE member = ${me} AND question = ${args.after}`);
-  if (args.after !== null && from === null) return refuse("position_malformed");
+  const list = ["choices", me];
+  const from = orderAfter(state, list, args.after, 0);
+  if (!from.ok) return from;
   const eyes = new Eyes(state, ctx);
-  const rows = batches(Number(from?.n ?? 0), (after) =>
+  const rows = batches(from.value, (after) =>
     state.rows(sql`SELECT * FROM ${FOLLOW} WHERE member = ${me} AND n > ${after} ORDER BY n LIMIT 200`),
   );
-  const page = await pageOf(
-    rows,
-    limitOf(args.limit, STEPS_PAGE_MAX),
-    (row) => row.question,
-    (row) => {
-      const question = String(row.question) as QuestionId;
-      return eyes.thing(question) ? { question, follow: bit(row.follow) } : null;
-    },
-  );
+  const page = await pageOf(state, list, rows, limitOf(args.limit, STEPS_PAGE_MAX), (row) => {
+    const question = String(row.question) as QuestionId;
+    return eyes.thing(question) ? { question, follow: bit(row.follow) } : null;
+  });
   return accept(page);
 }

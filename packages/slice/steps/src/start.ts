@@ -33,6 +33,8 @@ export const startSteps: typeof C.startSteps = (start) => {
   const state = new StepsState(start);
   const held: object = state;
   const handle = held as C.Steps;
+  // Drawn now, so that no read has to.
+  state.secret();
   const seen = stepReader(handle);
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["kernel/record", () => registerRowKind(start.record, STEP_ID, (id, ctx) => seen(ctx, id))],

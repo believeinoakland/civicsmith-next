@@ -10,11 +10,12 @@ import { drawn } from "./ids.ts";
 import { DAY_MS, STEP_TEXT_MAX, STEPS_PAGE_MAX } from "./limits.ts";
 import { type Answer, accept, refuse } from "./outcome.ts";
 import { batches, pageOf } from "./pages.ts";
+import { orderAfter } from "./positions.ts";
 import { shownOf } from "./shown.ts";
 import { Eyes } from "./sight.ts";
 import { actRefused, isSession, runIn, type StepsState } from "./state.ts";
-import { type Step, servedBy, stepHeld, takenIn, written } from "./step.ts";
-import { COST, MESSAGE, MESSAGE_WORDS, STEP, TELLING } from "./tables.ts";
+import { type Step, stepHeld, takenIn, written } from "./step.ts";
+import { COST, MESSAGE, MESSAGE_WORDS, REFERENCE, STEP, TELLING } from "./tables.ts";
 import { idOf, json, limitOf, lineOf, plain, textOf, textOrNull } from "./values.ts";
 import { asMember, keepAct, newAct } from "./write.ts";
 
@@ -99,15 +100,20 @@ export async function removeRun(
 
 // ---- who shares a step ----
 
-/** Every project that shares a step, hidden ones included: each drawing on one of its questions, and the one it was
- *  taken in. A step of a project's own is shared with none. */
-function sharersOf(state: StepsState, step: Step): ReadonlySet<string> {
-  if (step.place === "project") return new Set();
-  const drawing = servedBy(state, step.id).flatMap((question) =>
-    projectsDrawing(state.given.inquiries, question).map(({ project }) => project),
-  );
+/** Every project that shares a step, hidden ones included, with since when it has: each drawing on one of its questions,
+ *  since both it and the step came to the question, and the one it was taken in, which always did. A step of a project's
+ *  own is shared with none. */
+type Sharers = ReadonlyMap<string, number>;
+function sharersOf(state: StepsState, step: Step): Sharers {
+  const sharers = new Map<string, number>();
+  if (step.place === "project") return sharers;
+  for (const row of state.rows(sql`SELECT question, at FROM ${REFERENCE} WHERE step = ${step.id}`))
+    for (const { project, since } of projectsDrawing(state.given.inquiries, idOf(row.question))) {
+      const both = Math.max(Date.parse(since), Date.parse(String(row.at)));
+      sharers.set(project, Math.min(both, sharers.get(project) ?? both));
+    }
   const taken = takenIn(state, step.id);
-  return new Set(taken === null ? drawing : [...drawing, taken]);
+  return taken === null ? sharers : sharers.set(taken, 0);
 }
 
 /** Whether a project can be found by anybody, and could at every moment since an instant. One that is no more is
@@ -120,10 +126,13 @@ function isOpenSince(state: StepsState, project: string, since: string | null): 
   return since === null || found.lastHidden === null || Date.parse(found.lastHidden) <= Date.parse(since);
 }
 
-/** Whether what was told to projects, or written to them, stands: each still shares the step, and none was hidden
- *  since. */
-const stillShared = (state: StepsState, sharers: ReadonlySet<string>, projects: readonly string[], at: string) =>
-  projects.every((project) => sharers.has(project) && isOpenSince(state, project, at));
+/** Whether what was told to projects, or written to them, stands: each has shared the step since, without a break, and
+ *  none was hidden. */
+const stillShared = (state: StepsState, sharers: Sharers, projects: readonly string[], at: string): boolean =>
+  projects.every(
+    (project) =>
+      (sharers.get(project) ?? Number.POSITIVE_INFINITY) <= Date.parse(at) && isOpenSince(state, project, at),
+  );
 
 /** What was last told of a step's cost, while it stands. */
 function toldOf(state: StepsState, step: Step): Row | null {
@@ -132,17 +141,18 @@ function toldOf(state: StepsState, step: Step): Row | null {
   return stillShared(state, sharersOf(state, step), json(row.projects), String(row.at)) ? row : null;
 }
 
-/** Works out whom to tell what a step costs, and keeps it where it is not what was told last. */
+/** Works out whom to tell what a step costs, and keeps it where it is not what was told last; and, where it may, clears
+ *  what was told or written before and stands no longer. */
 // canon:26b6nt — Owners of projects sharing a costed step are told the total and who shares, unless any sharing project is hidden
-export function shareCost(state: StepsState, ctx: CallContext, id: string): void {
+export function shareCost(state: StepsState, ctx: CallContext, id: string, mayClear: boolean): void {
   state.write(ctx, (tx) => {
     const step = stepHeld(state, id);
     if (step === null) return;
     const costs = costsOf(state, id);
-    const told = toldOf(state, step);
+    const told = costs.length === 0 ? null : toldOf(state, step);
     // What stands no longer never comes back: a project that shares again is told anew.
     if (told === null) runIn(tx, sql`UPDATE ${TELLING} SET ended = 1 WHERE step = ${id}`);
-    const projects = [...sharersOf(state, step)].sort();
+    const projects = [...sharersOf(state, step).keys()].sort();
     if (costs.length > 0 && projects.length > 1 && projects.every((one) => isOpenSince(state, one, null))) {
       const [totals, named] = [canonicalJson(plain(totalsOf(costs))), canonicalJson(projects)];
       if (told === null || told.totals !== totals || told.projects !== named)
@@ -150,10 +160,29 @@ export function shareCost(state: StepsState, ctx: CallContext, id: string): void
           tx,
           sql`INSERT INTO ${TELLING} (telling, step, totals, projects, at, ended) VALUES (${drawn(state.given.randomness, "told")}, ${id}, ${totals}, ${named}, ${state.instant()}, 0)`,
         );
-    } else if (costs.length === 0) runIn(tx, sql`UPDATE ${TELLING} SET ended = 1 WHERE step = ${id}`);
-    const due = costs.length === 0 ? null : state.now() + DAY_MS;
+    }
+    if (mayClear) clearUntold(state, tx, step);
+    const left = [TELLING, MESSAGE].some(
+      (table) => state.row(sql`SELECT 1 AS held FROM ${table} WHERE step = ${id}`) !== null,
+    );
+    const due = costs.length > 0 || left ? state.now() + DAY_MS : null;
     runIn(tx, sql`UPDATE ${STEP} SET cost_due = ${due} WHERE step = ${id}`);
   });
+}
+
+/** Clears every telling of a step but the one that stands, and every message that nobody can read again: all of them
+ *  while nothing is told. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+function clearUntold(state: StepsState, tx: Transaction, step: Step): void {
+  const stands = toldOf(state, step);
+  const kept = stands === null ? null : String(stands.telling);
+  runIn(tx, sql`DELETE FROM ${TELLING} WHERE step = ${step.id} AND telling IS NOT ${kept}`);
+  const sharers = sharersOf(state, step);
+  for (const row of state.rows(sql`SELECT * FROM ${MESSAGE} WHERE step = ${step.id}`)) {
+    if (stands !== null && stillShared(state, sharers, json(row.projects), String(row.at))) continue;
+    for (const table of [MESSAGE_WORDS, MESSAGE])
+      runIn(tx, sql`DELETE FROM ${table} WHERE message = ${textOrNull(row.message)}`);
+  }
 }
 
 // ---- what an owner is told ----
@@ -222,13 +251,15 @@ export async function sharedRun(
   args: { readonly step: string | null; readonly after: string | null; readonly limit: number },
 ): Answer<C.StepsPage<C.SharedCost>, "not_a_session" | C.PositionMalformed> {
   if (!isSession(ctx)) return refuse("not_a_session");
-  const from = args.after === null ? null : state.row(sql`SELECT n FROM ${TELLING} WHERE telling = ${args.after}`);
-  if (args.after !== null && from === null) return refuse("position_malformed");
+  const list = ["shared", args.step];
+  const from = orderAfter(state, list, args.after, Number.MAX_SAFE_INTEGER);
+  if (!from.ok) return from;
   const eyes = new Eyes(state, ctx);
   const page = await pageOf(
-    tellingRows(state, args.step, Number(from?.n ?? Number.MAX_SAFE_INTEGER), false),
+    state,
+    list,
+    tellingRows(state, args.step, from.value, false),
     limitOf(args.limit, STEPS_PAGE_MAX),
-    (row) => row.telling,
     (row) => {
       const told = toldTo(eyes, String(row.step));
       return told === null ? null : sharedShown(state, told);

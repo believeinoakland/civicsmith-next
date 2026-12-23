@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import { limitToProjects } from "@civicsmith/intake-capture";
 import type { RunId } from "@civicsmith/kernel-ops";
 import { markCitable } from "@civicsmith/slice-content";
-import { recordLead } from "@civicsmith/slice-looks";
+import { LOOK_DEPTH_MAX, recordLead } from "@civicsmith/slice-looks";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { DUES, id, looking, MINE, MINUTE, PAGE, START, TIPS, type World, world } from "./support.ts";
+import { DAY, DUES, id, looking, MINE, MINUTE, PAGE, START, TIPS, type World, world } from "./support.ts";
 
 const LEASE = "Was the harbor lease put to a vote?";
 const WORK = "Look for the contract itself";
@@ -128,7 +128,21 @@ export const Cases = casesObject({
       await code({ ...found, subject: { kind: "reference", reference: "the lease", document: held } }),
       "accepted",
     );
+    // An extent may nest as deep as the log takes one, and no deeper: what is accepted here always reaches the log.
+    const nested = (levels: number) =>
+      Array.from({ length: levels }).reduce<unknown>((inner) => ({ part: inner }), "page 2");
+    const at = (extent: unknown) => ({ kind: "passage", passage: { document: held, extent } });
+    assert.deepEqual(
+      [
+        await code({ subject: at(nested(LOOK_DEPTH_MAX + 1)) }),
+        await code({ subject: at(nested(100_000)) }),
+        await code({ state: "present", result: at(nested(LOOK_DEPTH_MAX + 1)) }),
+        await code({ subject: at(nested(LOOK_DEPTH_MAX)) }),
+      ],
+      ["subject_refused", "subject_refused", "result_unknown", "accepted"],
+    );
     await w.settle();
+    assert.ok((await w.looked(step)).every((one) => one.logged !== null));
     const [look] = await w.looked(step);
     assert.deepEqual([look?.state, look?.logged?.result], ["present", { kind: "record", id: held }]);
     assert.deepEqual(look?.subject, { kind: "reference", reference: "the lease", document: held });
@@ -182,6 +196,76 @@ export const Cases = casesObject({
     assert.ok(!(await w.history(step, "cy")).some((one) => one.did === "found_later"));
   },
 
+  // canon:m3nb22 — A count is a disclosure
+  "a look the log has not taken yet is shown to those alone who may see all it names": async (state, env) => {
+    const w = await world(state, env);
+    const { step } = await asked(w);
+    const document = await w.read("Told in confidence.");
+    await w.limit(document, [TIPS]);
+    const reference = { kind: "reference", reference: "the side letter", document } as const;
+    const found = { state: "present", result: { kind: "record", id: document } } as const;
+    const looks = [
+      await w.look(step, { subject: reference, note: "Bo asked." }, "bo"),
+      await w.look(step, { subject: { kind: "passage", passage: { document, extent: null } } }, "bo"),
+      await w.look(step, found, "bo"),
+    ].map((one) => one.look);
+    const names = async (who: "bo" | "cy") => [
+      (await w.looked(step, who)).map((one) => one.look),
+      (await w.history(step, who)).filter((one) => one.did === "look_recorded").length,
+    ];
+    assert.deepEqual(
+      [await names("bo"), await names("cy")],
+      [
+        [looks, 3],
+        [[], 0],
+      ],
+    );
+    const [first = ""] = looks;
+    const args = { step, what: [first], ground: { ground: "confidential" }, reason: "It names a person." } as const;
+    assert.equal(await w.refused("cy", C.expungeFromStep, args), "nothing_there");
+    assert.equal(await w.refused("bo", C.expungeFromStep, args), "accepted");
+    await w.pass(2 * DAY);
+    // Its words gone, it stays here for good, and tells no more than it did.
+    assert.deepEqual(
+      [await names("bo"), await names("cy")],
+      [
+        [looks, 3],
+        [[], 0],
+      ],
+    );
+    assert.ok(!(await w.history(step, "cy")).some((one) => one.did === "expunged"));
+  },
+
+  // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
+  // canon:n6g1rj — A find goes once to each joined member of every project drawing on the question, in the queue and never by email
+  "of two later finds each member is told of the first they may see, once": async (state, env) => {
+    const w = await world(state, env);
+    const { step, question } = await asked(w);
+    for (const project of [TIPS, DUES]) await w.draw(project, question);
+    await w.look(step, { subject: address });
+    await w.settle();
+    w.clock.advance(MINUTE);
+    const document = await w.read("The lease, signed.");
+    await w.limit(document, [TIPS]);
+    const other = await w.plan("Ask at the counter", { start: true }, "bo");
+    const present = { subject: address, state: "present", result: { kind: "record", id: document } } as const;
+    await w.look(other, present, "bo");
+    await w.settle();
+    assert.deepEqual([(await w.looked(step, "cy"))[0]?.later, await w.told("cy")], [null, []]);
+    w.clock.advance(MINUTE);
+    await w.fetched("bo", AT, "The lease, signed and scanned.");
+    await w.settle();
+    const read = async (who: "bo" | "cy") => {
+      const later = (await w.looked(step, who))[0]?.later;
+      const acts = (await w.history(step, who)).filter((one) => one.did === "found_later").length;
+      return [later?.result, (await w.shown(step, who)).foundLater === later?.at, acts, await w.told(who)];
+    };
+    assert.deepEqual(await read("bo"), [{ kind: "record", id: document }, true, 1, ["found_later"]]);
+    const [result, ...rest] = await read("cy");
+    assert.notDeepEqual(result, { kind: "record", id: document });
+    assert.deepEqual([result === undefined, ...rest], [false, true, 1, ["found_later"]]);
+  },
+
   // canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
   "a run says which step each of its looks was for, whatever becomes of the run or the step": async (state, env) => {
     const w = await world(state, env);
@@ -200,6 +284,8 @@ export const Cases = casesObject({
       [say("STEP-none", look), say(one, "look-none"), say(one, look, "RUN-9")],
       ["step_unknown", "look_unknown", "run_not_doing"],
     );
+    const away = await w.as("away");
+    assert.throws(() => C.recordRunLook(w.steps, away, id(one), "RUN-1" as RunId, look as never), TypeError);
     const theirs = w.runLook("RUN-3", {});
     assert.equal(say(one, theirs), "look_unknown");
     const kept = say(one, look);
@@ -402,6 +488,11 @@ export const Cases = casesObject({
       [resting([helped], [TIPS]), resting([brought], [TIPS]), resting([inside], [TIPS]), resting([inside], [DUES])],
       [[step], [], [], [placed]],
     );
+    // A piece of a document rests on the document.
+    const cited = await w.read("The Board approved the lease.");
+    const { address: part } = await w.done("ann", markCitable, { document: cited, place: null, quote: null });
+    await w.done("ann", C.tieProduct, { step, product: { piece: { document: cited, address: part } } });
+    assert.deepEqual([resting([cited], [TIPS]), resting([brought, cited], [TIPS])], [[step], [step]]);
     const limiting = { projects: [TIPS], reason: "It was given in confidence." };
     assert.equal(await w.refused("ann", limitToProjects, { documents: [helped], ...limiting }), "rests_elsewhere");
     assert.equal(await w.refused("ann", limitToProjects, { documents: [inside], ...limiting }), "accepted");

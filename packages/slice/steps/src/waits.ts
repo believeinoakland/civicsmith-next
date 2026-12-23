@@ -214,6 +214,8 @@ export async function endRun(
     const row = waitsSeen(eyes, step.id).find((one) => one.wait === args.wait);
     if (row === undefined) return refuse("step_wait_unknown");
     const { came, wait } = args;
+    // Said already, it ends nothing anew.
+    if (came && bit(row.came)) return accept(step.id);
     const isMet = came && row.kind === "document";
     runIn(tx, sql`UPDATE ${WAIT} SET over = 1, came = ${isMet ? 1 : 0} WHERE wait = ${wait}`);
     keepAct(state, tx, step, { did: "wait_ended", doing: asMember(ctx), said: { wait, came } });
