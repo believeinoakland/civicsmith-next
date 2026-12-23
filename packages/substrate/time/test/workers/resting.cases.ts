@@ -79,6 +79,12 @@ export const Cases = casesObject({
       attestation: held.attestations[0]?.id,
     } as never);
     assert.deepEqual(resting(w, doc), []);
+    const asked = { documents: [doc as Id<string>], within: [PROJECT_A], projects: [PROJECT_A] };
+    const stands = eventsOutside(w.time, asked);
+    assert.deepEqual(
+      [held.id, part.id].map((one) => stands(one as string as Id<string>)),
+      ["goes", "goes"],
+    );
     finding(w, [held.id], true);
     assert.deepEqual(resting(w, doc), [], "a finding of the project itself");
     const outside = finding(w, [held.id]);

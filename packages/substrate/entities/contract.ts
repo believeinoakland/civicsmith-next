@@ -62,6 +62,7 @@ import {
 } from "./src/handle-reads.ts";
 import { ENTITIES_READINGS as ENTITIES_READINGSImpl } from "./src/readings.ts";
 import { referencesIn as referencesInImpl } from "./src/resolve.ts";
+import { entitiesResting as entitiesRestingImpl } from "./src/resting.ts";
 import { startEntities as startEntitiesImpl } from "./src/start.ts";
 
 // ---- shapes as they cross the door ----
@@ -282,7 +283,7 @@ export type KindUnknown = "kind_unknown";
 export type TextMalformed = "text_malformed";
 /** A person's label or alias holds what `found/jurisdictions`' `contactFinder` reads as a telephone number or a street
  *  address, which is not taken into the record. A street is told only by the words of the active profiles' language. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 export type ContactInText = "phone_in_text" | "street_address_in_text";
 /** No entity has that id. */
 export type EntityUnknown = "entity_unknown";
@@ -768,3 +769,15 @@ export const entityKinds: (entities: Entities) => {
   readonly declared: Readonly<Record<RelationKind, RelationshipKindName>>;
   readonly resolvesTo: RelationshipKindName;
 } = entityKindsImpl;
+
+/** Takes the handle, and returns the reader by which is told what here rests on documents that are about to be limited to
+ *  some projects, by no edge of the record: each standing declared relation that cites one of them, by its id, and each
+ *  entity a standing scheme identifier of which was read from one, by its. The registry is everybody's, so either is seen
+ *  still once the document is not, without what shows it. A reference, its resolution, a member's testimony to it and a
+ *  report that it is wrong are of one document alone and are read only with it, so they go with it and are not told; and
+ *  what was withdrawn rests on nothing. It applies no sight. The composition root gives the reader to `intake/capture`'s
+ *  `registerRestingReader`, and names this package among `CaptureStart.resting`. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const entitiesResting: (entities: Entities) => (documents: readonly Id<string>[]) => readonly Id<string>[] =
+  entitiesRestingImpl;

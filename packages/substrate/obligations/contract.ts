@@ -25,7 +25,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { RecordHold, RestingReader } from "@civicsmith/kernel-record";
+import type { OutsideReader, RecordHold, RestingReader } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -113,7 +113,7 @@ import {
   stateKnownOn as stateKnownOnImpl,
 } from "./src/handle.ts";
 import { OBLIGATIONS_READINGS as OBLIGATIONS_READINGSImpl } from "./src/readings.ts";
-import { dutiesResting as dutiesRestingImpl } from "./src/resting.ts";
+import { dutiesOutside as dutiesOutsideImpl, dutiesResting as dutiesRestingImpl } from "./src/resting.ts";
 import { startObligations as startObligationsImpl } from "./src/start.ts";
 
 // ---- ids ----
@@ -191,12 +191,11 @@ export type RegistrationRefused = "registration_refused";
  *  to a call only where the call may see what it rests on, and keeps at its one write site the rules the record's gate
  *  keeps for a bundle (one home for an obligation, no amount held on one, a transition never rewritten, "in force"
  *  never stored), since a row never passes the gate; registers the consumer `obligation-transitions` with
- *  `kernel/scheduler` (it derives each adopted obligation's occurrences as of the firing's instant within its budget
- *  and appends a transition only where the state differs from the last recorded, idempotently; an event trigger's
- *  events it reads through `substrate/time`'s `eventsConcerning`, `EVENTS_CONCERNING_MAX` at a time, each window from
- *  the day the one before it was cut in, up to 10, and those with no date apart; an event it could not reach, beside
- *  more on one day than one window answers or past the last window, gets no transition, no "Noticed" and no live
- *  deadline from it, while members' reads still derive it, and `occurrencesOf` states the cut as `transitions`
+ *  `kernel/scheduler` (it derives each adopted obligation's occurrences as of the firing's instant and appends a
+ *  transition only where the state differs from the last recorded, idempotently, going through at most 200 instances of
+ *  their triggers a firing, within its budget, and on from there at the next, so that a pass over any number of events is
+ *  whole and no firing is long; an event it has not come to yet, or could not read, gets no transition, no "Noticed" and
+ *  no live deadline until it does, while members' reads still derive it, and `occurrencesOf` says so as `transitions`
  *  unread); registers its work kinds (a proposed obligation, a proposed power) with
  *  `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
@@ -927,8 +926,9 @@ export type Occurrence = {
 };
 
 /** What a trigger or evidence source could not answer while occurrences were derived: its name and why. The source
- *  `transitions` is the consumer's last pass, whose read of the obligation's events was cut or refused, stated where
- *  the call derives an event's occurrence with no recorded change it may see. */
+ *  `transitions` is the consumer's pass, `truncated` while it has gone through a part of the obligation's events alone
+ *  and `refused` where one could not be read, stated where the call derives an event's occurrence with no recorded
+ *  change it may see. */
 export type SourceUnread = {
   readonly source: string;
   readonly why: "unregistered" | "truncated" | "refused";
@@ -1449,3 +1449,10 @@ export const OBLIGATIONS_WORK_KINDS: readonly [
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const dutiesResting: (obligations: Obligations, whole: () => CallContext) => RestingReader = dutiesRestingImpl;
+
+/** Takes the handle and that function, and returns the reader of how an obligation stands with whoever sees none of the
+ *  projects named once the documents asked are limited to them, by everything each of its versions names: a withdrawn one
+ *  as a standing one, one not held `apart`, and `null` where that turns on a money fact whose table names no document.
+ *  For the packages above, whose own records name obligations. Internal: it applies no sight. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const dutiesOutside: (obligations: Obligations, whole: () => CallContext) => OutsideReader = dutiesOutsideImpl;

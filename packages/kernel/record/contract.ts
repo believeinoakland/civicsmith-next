@@ -108,6 +108,7 @@ import {
   registerRestrictionJudge as registerRestrictionJudgeImpl,
   restingOutside as restingOutsideImpl,
   restrictBundles as restrictBundlesImpl,
+  standsOutside as standsOutsideImpl,
 } from "./src/restrict.ts";
 import { changeState as changeStateImpl } from "./src/state.ts";
 import { RECORD_PACKAGE as RECORD_PACKAGEImpl } from "./src/tables.ts";
@@ -1873,6 +1874,21 @@ export type StandsOutside = "apart" | "loses" | "goes" | "hidden";
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const documentOutside: (hold: RecordHold, asked: LimitAsked) => (bundle: Id<string>) => StandsOutside =
   documentOutsideImpl;
+
+/** Answers, of what is asked, how whatever an id names stands with whoever sees none of the projects named: `null` where
+ *  that can't be told. A package that keeps rows offers one for its own. It applies no sight. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export type OutsideReader = (asked: LimitAsked) => (id: Id<string>) => StandsOutside | null;
+
+/** Takes a package's hold and the readers of how rows stand, each under the prefix of the registered row kind it answers
+ *  for, and returns the reader of how anything the record can name stands: a row as its kind's reader says, and `null`
+ *  where its kind was given none; anything else as `documentOutside` says. For a package whose own facts name whatever
+ *  the record holds, given by the composition root. Each is begun as it is first asked, so that one may itself ask what
+ *  this returns. A prefix of no registered row kind is a defect and throws when the
+ *  reader is asked. Internal: it applies no sight. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const standsOutside: (hold: RecordHold, rows: Readonly<Record<string, OutsideReader>>) => OutsideReader =
+  standsOutsideImpl;
 
 /** Takes how each thing something is seen by stands, all of them needed to see it, and answers how it then stands
  *  itself. Something seen by none of them stands `apart`. Pure. */

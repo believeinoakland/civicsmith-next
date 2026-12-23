@@ -13,7 +13,7 @@ The contract is `packages/app/plane/contract.ts`. How it was built and measured 
 7. **A copy nobody has claimed runs no clock.** `substrate/analysis` writes a row that travels as its consumer first fires, after which no copy could be put back. Packages arm the alarm by their own holds, so it is withheld where the scheduler sets it. *Against:* the list of AIs is fetched only after the claim.
 8. **The alarm is healed after every request, one that failed too, and once more 5.5 seconds later,** and again while requests go on ending, since the scheduler heals at most once in five seconds, and many packages leave work for another that knows nothing of it. *Against:* the object stays awake up to 11 seconds longer.
 9. **The team's stated zone takes the place of the profiles' in the view every package is given** (`a7dtpp`). They read the view's `time_zone` alone. *Against:* where a team states another zone than its profile's, that profile's zone can't be confirmed as a local fact.
-10. **Packages that name documents and offer no resting reader are named to capture all the same,** so that no open document is limited to projects. Leaving them out would limit it and say nothing of what rests there. *Against:* the member is told `rests_elsewhere`, though nothing may rest there.
+10. **A row of a slice named by a member's connection or a frozen set can't be told** as a document is limited (`standsOutside`), so the limiting is refused. The substrate's own rows are each told by their owner. *Against:* the member is told `rests_elsewhere`, though that row may not rest there.
 11. **A hypothesis is told by its id's form (`HYP-`),** as `slice/understanding`'s contract says its own test will. With the slot empty, no event, amount, line, duty or calculation could be written. No package makes such an id yet, so nothing is let through.
 12. **A project is `open` or `deactivated`** to `slice/operations`. None can be closed before `slice/projects` has code.
 13. **Errors are logged by name and place, without their message,** which may quote a member (`p762cz`). *Against:* a defect is harder to read.
@@ -38,7 +38,6 @@ The contract is `packages/app/plane/contract.ts`. How it was built and measured 
 | `kernel/credentials` | The device at a sign-in, own or shared, with the lock and the two limits of `cagrsg`; then `cookieOf` keeps the cookie of an own device past a closed browser |
 | `kernel/store` | Read the schema less often as migrations run: `schemaOf` reads all of it twice for each statement, which is most of a new copy's first start and grows with the square of the tables |
 | `substrate/analysis` | Write no `patterns_run` row in a record with nothing in it, or keep the table from leaving |
-| `substrate/entities`, `ties`, `contracts`, `analysis` | A resting reader each; then move them from `RESTING_UNREAD` to `RESTING` |
 | `slice/projects` | On its start take out `recordOf(CASE_DRAFTS_PACKAGE)`, which binds the record in projects' scope until then; join its stage to `registerProjectStanding` |
 | `slice/understanding` | Its `isHypothesis` in place of `src/own.ts`' |
 

@@ -25,7 +25,10 @@ export class D1Node {
   constructor(path = ":memory:") { this.db = new DatabaseSync(path); }
   prepare(sql) { return new Statement(this.db, sql); }
   async exec(sql) { this.db.exec(sql); }
+  // D1 refuses a batch above 32 MiB, each statement's text and values counted, and SQLite here would take it.
   async batch(statements) {
+    const size = statements.reduce((n, s) => n + Buffer.byteLength(JSON.stringify([s.sql, s.args])), 0);
+    if (size > 32 * 1024 * 1024) throw new Error(`D1_ERROR: Serialized RPC arguments or return values are limited to 32MiB, but the size of this value was: ${size} bytes.`);
     this.db.exec("BEGIN");
     try {
       const out = statements.map((s) => { const r = s.runSync(); return { meta: { changes: r.changes } }; });

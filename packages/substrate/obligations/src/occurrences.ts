@@ -30,6 +30,7 @@ import {
   type EventId,
   type EventKind,
   type EventStatus,
+  eventIdsConcerning,
   eventOf,
   eventsConcerning,
   eventsFor,
@@ -98,8 +99,9 @@ function inWindow(when: AsJson<DateTime> | null, from: string, to: string): bool
 }
 
 /** How an event trigger's events are read: `paged`, a member's or the assistant's read through time's op `eventsFor`,
- *  page by page within the window; `concerning`, any caller's synchronous read through time's `eventsConcerning`, the
- *  scheduler's consumer among them, which `eventsFor` does not admit. */
+ *  page by page within the window; `concerning`, any caller's synchronous read through time's `eventsConcerning`, which
+ *  takes the scheduler's context, as `eventsFor` does not. The scheduler's consumer reads events in parts
+ *  (`instancesOf`). */
 export type EventsRead = "paged" | "concerning";
 
 /** The events of the kind concerning the entity whose whens may lie in the window's days, read through time's
@@ -281,6 +283,51 @@ export async function triggersOf(
     }
   }
   return { items, unread, resting };
+}
+
+/** One instance of a trigger, with what an event's rests on beside its date, or why it could not be read. */
+export type Instance =
+  { readonly trigger: OccurrenceTrigger; readonly resting: EventRests | null } | { readonly unread: SourceUnread };
+
+/** Every instance of the obligation's trigger in the window by its reference, in the order of those, and the reading of
+ *  one, `null` for a reference that is of no instance there after all; for the consumer, which takes them in parts. An
+ *  event trigger's are named by the links to its entity alone, none cut, and each is read only as its part comes; any
+ *  other source answers its whole window at once. */
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+export async function instancesOf(
+  state: ObligationsState,
+  ctx: CallContext,
+  obligation: string,
+  fields: ObligationFields,
+  from: string,
+  to: string,
+): Promise<{
+  readonly refs: readonly string[];
+  readonly read: (ref: string) => Instance | null;
+  readonly unread: SourceUnread | null;
+}> {
+  const t = fields.trigger;
+  if (t.kind !== "event") {
+    const { items } = await triggersOf(state, ctx, obligation, fields, from, to, "concerning");
+    const byRef = new Map(items.map((one) => [one.ref, one]));
+    const read = (ref: string): Instance | null => {
+      const trigger = byRef.get(ref);
+      return trigger === undefined ? null : { trigger, resting: null };
+    };
+    return { refs: [...byRef.keys()].sort(), read, unread: null };
+  }
+  const refused = (code: string): SourceUnread => ({ source: "events", why: "refused", code: code as ForeignCode });
+  const named = eventIdsConcerning(state.time, ctx, t.entity, t.eventKind);
+  if (!named.ok) return { refs: [], read: () => null, unread: refused(named.code) };
+  const ids = entityIds(state, ctx, t.entity);
+  const read = (ref: string): Instance | null => {
+    const event = eventOf(state.time, ctx, ref);
+    if (!event.ok) return event.code === "event_unknown" ? null : { unread: refused(event.code) };
+    const isIn = placeOf(event.value) === null || isPlacedIn(event.value, from, to);
+    if (event.value.kind !== t.eventKind || !isIn || !namesEntity(event.value, ids)) return null;
+    return { trigger: startedBy(event.value), resting: eventRests(event.value) };
+  };
+  return { refs: named.value, read, unread: null };
 }
 
 /** A due date undetermined for want of what to count it from. */
@@ -775,8 +822,8 @@ export async function occurrencesRun(
   });
 }
 
-/** What the transitions' consumer last could not read of the obligation's events, as `transitions`, stated where the
- *  consumer's last pass was cut or refused and the call derives an occurrence of an event with no recorded change it
+/** What the transitions' consumer has not read of the obligation's events, as `transitions`, stated where its pass has
+ *  gone through a part of them so far or could not read one, and the call derives an occurrence of an event with no recorded change it
  *  may see: that occurrence's changes may be missing, so it gets no "Noticed" and no live deadline from the record. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read

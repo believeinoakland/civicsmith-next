@@ -100,7 +100,6 @@ jobs:
           CANON_URL: ${{ secrets.CANON_URL }}
           CANON_TOKEN: ${{ secrets.CANON_TOKEN }}
           BASE: ${{ steps.changed.outputs.base }}
-          TOOL_CHANGED: ${{ steps.changed.outputs.canon }}
         run: |
           if [ -z "$CANON_URL" ] || [ -z "$CANON_TOKEN" ]; then
             echo "::notice::The secrets CANON_URL and CANON_TOKEN are not set: citations, uses and merge notices were not published."
@@ -108,8 +107,8 @@ jobs:
           fi
           [ -d tools/canon/node_modules ] || npm ci --prefix tools/canon --no-audit --no-fund
           canon() { node tools/canon/cli/canon.mjs "$@" --by ci; }
-          # A change to the tool itself, or no base to compare with, republishes the whole index.
-          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null && [ "$TOOL_CHANGED" != "true" ]; then
+          # A change to how citations and uses are read, or no base to compare with, republishes every package.
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null && git diff --quiet "$BASE" HEAD -- tools/canon/cli/extract.mjs tools/canon/package-lock.json; then
             canon sync-cites --since "$BASE"
           else
             canon sync-cites

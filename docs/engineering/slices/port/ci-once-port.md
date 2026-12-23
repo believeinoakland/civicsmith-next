@@ -90,13 +90,27 @@ The main change: Turborepo's own cache folder is off. The relay is the only cach
 | V19 | fixed | The comment is gone. |
 | V20 | fixed | `tools/build-cache/CLAUDE.md` gives the reason. |
 
-Run: this package's type check and tests (both passed), and the canon tool's tests through the new way (51 passed; the second call ran nothing). The changed workflow has not yet run on GitHub.
+Run: this package's type check and tests (both passed), and the canon tool's tests through the new way (51 passed; the second call ran nothing). The changed workflow first ran on GitHub in run 51403335271 (below).
 
 Questions: none for Bob.
 
 ## Landing the fixes
 
 Main had nothing new to merge. `e2e/journeys`, `slice/registers` and `ui/feed` have landed, so their own `test` scripts now go through the cache, as every other package's does. That changed them, so they were run by `pnpm check`: 110 tasks, 71 from the shared cache, 39 ran, 0 failed. No other test was run here. `ui/feed` has no test file yet.
+
+Pull request 324, merged on 23 December. Its own run and the runs of the four other pull requests that had main merged in with the cache on it (314), none of them with 324 itself in it:
+
+| Run | Pull request | Tasks | From the cache | Ran | Failed | Minutes |
+|---|---|---|---|---|---|---|
+| 51400187794 | 320, `s-cover-hold` | 149 | 112 | 37 | 0 | 26.2 |
+| 51400410093 | 305, `s-place-data` | 198 | 48 | 150 | 0 | 32.1 |
+| 51403335271 | 324, this one: every test looked up, as `machine.ts` changed | 222 | 166 | 56 | 0 | 26.2 |
+| 51404378880 | 325, `build-checks` | 147 | 97 | 50 | 0 | 21.7 |
+| 51407594794 | 321, `s-resting-readers2` | 168 | 110 | 58 | 0 | 28.1 |
+
+Together 533 of 884 tasks came from the cache. No test ran twice under the same hash in these five runs, by the hashes in their logs. 99 of the 111 test hashes of 324 are the same on this machine; the other 12 are packages that count the machine's programs, which differ here. Of those 12, 324 found two in the cache (`found/signatures`, `slice/seal-format`), kept a minute earlier by the run that a second push had cancelled (51403202230): what they count holds from one runner to the next, and a cancelled run's passes stand. It found none for the other ten, whose list of programs had changed since `ci` last kept them (323). 55 of its 56 new passes were kept; one request to the cache failed.
+
+**The minutes have hardly fallen.** Each branch changed something low, and the same eight suites, of five to nine minutes each, rest on it: `slice/import`, `slice/inquiry`, `slice/steps`, `slice/contradiction`, `slice/following`, `slice/docket`, `slice/case-drafts` and `intake/capture`. They are what the next unit is for.
 
 ## For harvest map §6
 

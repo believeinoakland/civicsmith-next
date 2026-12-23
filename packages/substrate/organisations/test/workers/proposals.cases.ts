@@ -101,7 +101,7 @@ export const Cases = casesObject({
     refusedWith(await accept(misfit), "vocabulary_unknown", "accepting refuses as recordLine does");
   },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
   "a proposal with a person's phone or street in it is refused as the member's own act would be, and stays open":
     async (s) => {
       const w = await world(s);

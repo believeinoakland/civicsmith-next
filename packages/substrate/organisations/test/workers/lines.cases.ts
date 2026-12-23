@@ -1,6 +1,7 @@
 // The acts on lines and their plain reads: a member's record and withdrawal, the rows a source system holds, one line
 // and an entity's page; sectors and seeded offices.
 import assert from "node:assert/strict";
+import { cascadesSetOff } from "@civicsmith/kernel-record";
 import { setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -28,9 +29,34 @@ import {
   looked,
   onPage,
   refusedWith,
+  value,
+  type World,
   world,
   wrote,
 } from "./support.ts";
+
+/** A person known by a number to a source, a seat, and the import of the source's one row of who holds it. */
+async function seated(w: World) {
+  const [person, seat] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Seat 3")];
+  await legistar(w, person, "P-12");
+  const row = (fields: Record<string, unknown>) => ({
+    kind: "holds",
+    from: person,
+    to: seat,
+    role: null,
+    capacity: "elected",
+    valid: days("2022-01-01", null),
+    system: "person",
+    key: "row-1",
+    identifier: "P-12",
+    ...fields,
+  });
+  const importing = async (fields: Record<string, unknown>) => {
+    const [one] = await wrote(w, importSourceLines, { rows: [row(fields)] }, w.ctx.scheduler);
+    return one as unknown as Record<string, string>;
+  };
+  return { seat, row, importing };
+}
 
 export const Cases = casesObject({
   // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
@@ -308,6 +334,86 @@ export const Cases = casesObject({
     refusedWith(await act(w, importSourceLines, { rows: [{ kind: "holds" }] }, w.ctx.scheduler), "arguments_malformed");
   },
 
+  "a line whose source's row states otherwise later is corrected, the one before kept, and what cites it flagged":
+    async (s) => {
+      const w = await world(s);
+      const { seat, importing } = await seated(w);
+      const { written: first } = await importing({});
+      const ended = { valid: days("2022-01-01", "2024-06-30") };
+      // A row refused leaves the line as it stands.
+      assert.equal((await importing({ ...ended, capacity: "boss" })).refused, "vocabulary_unknown");
+      assert.equal((await importing({ valid: days("2024-01-01", "2022-01-01") })).refused, "validity_malformed");
+      assert.deepEqual(await importing({}), { key: "row-1", held: first });
+      const { corrected, before } = await importing(ended);
+      assert.equal(before, first);
+      const read = (line: string | undefined) => looked<unknown, Line, string>(w, readLine, { line });
+      assert.deepEqual((await read(corrected)).valid, ended.valid);
+      const old = await read(first);
+      assert.deepEqual(
+        [old.valid, old.withdrawn?.reason, old.withdrawn?.replacedBy],
+        [days("2022-01-01", null), null, corrected],
+      );
+      assert.deepEqual(await importing(ended), { key: "row-1", held: corrected });
+      const { cascades } = value(cascadesSetOff(w.docs.hold, w.ctx.scheduler, "meaning", null, 10));
+      assert.deepEqual(
+        cascades.map(({ event }) => event),
+        [{ cause: "source_status", source: first }],
+      );
+      const listed = async (withdrawn: boolean) =>
+        (
+          await looked<unknown, { readonly items: readonly Line[] }, string>(w, linesOf, {
+            entity: seat,
+            kinds: null,
+            direction: "to",
+            withdrawn,
+            after: null,
+            limit: 9,
+          })
+        ).items.map(({ id }) => id);
+      assert.deepEqual([await listed(false), await listed(true)], [[corrected], [first, corrected]]);
+    },
+
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  "a line a member withdrew is not written again until its source's row states otherwise": async (s) => {
+    const w = await world(s);
+    const { importing } = await seated(w);
+    const { written: first } = await importing({});
+    await wrote(w, withdrawLine, { line: first, reason: "She never sat." });
+    for (let n = 0; n < 2; n++) assert.deepEqual(await importing({}), { key: "row-1", held: first });
+    const read = await looked<unknown, Line, string>(w, readLine, { line: first });
+    assert.deepEqual([read.withdrawn?.by, read.withdrawn?.reason], ["ann", "She never sat."]);
+    const ended = { valid: days("2022-01-01", "2024-06-30") };
+    const { written: second } = await importing(ended);
+    assert.ok(second !== undefined && second !== first);
+    assert.deepEqual(await importing(ended), { key: "row-1", held: second });
+  },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a row's days read in another zone are the same days, and a time of day in another is another": async (s) => {
+    const w = await world(s);
+    const { importing } = await seated(w);
+    const from = (value: string, precision: string, zone: string) => ({
+      valid: { valid: { from: value, to: null, precision, zone } },
+    });
+    const { written: first } = await importing(from("2022-01-01", "day", "America/Los_Angeles"));
+    assert.deepEqual(await importing(from("2022-01-01", "day", "America/Halifax")), { key: "row-1", held: first });
+    const { corrected } = await importing(from("2022-01-01T09:00", "minute", "America/Los_Angeles"));
+    const { before } = await importing(from("2022-01-01T09:00", "minute", "America/Halifax"));
+    assert.ok(corrected !== undefined);
+    assert.equal(before, corrected);
+  },
+
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  "rows two of which carry one system and key are refused, and nothing is written": async (s) => {
+    const w = await world(s);
+    const { row, importing } = await seated(w);
+    const twice = [row({}), row({ valid: days("2022-01-01", "2024-06-30") })];
+    refusedWith(await act(w, importSourceLines, { rows: twice }, w.ctx.scheduler), "arguments_malformed");
+    assert.ok("written" in (await importing({})));
+  },
+
+  // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
   "until the hypothesis test is registered a source row is refused hypotheses_unreadable": async (s) => {
     const w = await world(s, { hypothesisTest: false });
     const person = await entity(w, "person", "Pat Lee");
