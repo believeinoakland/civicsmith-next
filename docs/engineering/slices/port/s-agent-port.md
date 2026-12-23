@@ -27,7 +27,7 @@ In `ai-tester`: one test changed since the field it was about is no longer sent;
 | ai-tester: words of `OwnRun.settings`, `TEST_ADAPTERS` | settings are those the shared adapter takes; `model`, `store`, `tool_choice` and labels are now refused, not ignored | `dist/ai-scorer` type-checks |
 
 ## Notices
-`fleet/agent`: `ny6ms3pbc` (a word in `Presents`), `n2eknfge0` (nothing to change). `fleet/ai-tester`: `n0j7gx1fj`, `ngsmn4z17`, `njk5d5fv0`, `n72hg54px`, `nkhjg223m`, `nwercstgg`, `nh9e970m1` (read; nothing to change). None closed: that names the pull request.
+`fleet/agent`: `ny6ms3pbc` (a word in `Presents`), `n2eknfge0` (nothing to change). `fleet/ai-tester`: `n0j7gx1fj`, `ngsmn4z17`, `njk5d5fv0`, `n72hg54px`, `nkhjg223m`, `nwercstgg`, `nh9e970m1` (read; nothing to change). Closed on landing.
 
 ## Found, and to be tried on a live account
 - **The gateway takes no caller without a token** (new gateways can't turn that off), and this worker has no secret. So calls go by `env.AI.gateway(id).run()`, which the platform authenticates. That endpoint is deprecated, and **no page says that it heeds `cf-aig-byok-alias`**. If it doesn't, calls are refused, not charged to credits (`cf-aig-no-wholesale`). *This is the first thing to try: every pasted key rests on it.* One place: `byGateway` in `send.ts`.
@@ -47,7 +47,7 @@ In `ai-tester`: one test changed since the field it was about is no longer sent;
 - *The run's random name for its conversation is kept 25 hours,* for a later stretch.
 
 ## For Bob
-**The words of `RULES`** (`packages/fleet/agent/src/rules.ts`, 23 rules) await his approval (`mhtmea`), as `agent.md` says they would. Until he gives it they are a draft. Not raised in the viewer by this session. No other question for him.
+**The words of `RULES`** (`packages/fleet/agent/src/rules.ts`, 23 rules) await his approval (`mhtmea`), as `agent.md` says they would. Until he gives it they are a draft. Raised on landing: `qhmz6s7f4`. No other question for him.
 Technical: `251ejq` still says one adapter per provider (already listed).
 
 ## Fixes
@@ -93,4 +93,25 @@ The tests of `fleet/agent` are now 137, all passing.
 **Not covered:** OpenRouter's own field for refusing providers that keep data (`provider.data_collection`) is not sent.
 
 **For the coordinator** (not a question raised with Bob): should `StepOrder` carry the words the worker adds, or a run keep the worker's build? Until then, where the two programs are of different builds, the version a run keeps isn't of those few sentences.
-**For Bob:** `RULES` has 23 rules now, `answer_form` being new: "Give the answer in the form asked for, and nothing else." It awaits his approval with the rest.
+**For Bob:** `RULES` has 23 rules now, `answer_form` being new: "Give the answer in the form asked for, and nothing else." It awaits his approval with the rest (`qhmz6s7f4`).
+
+## Landing
+
+23 December 2026. `main` was merged in (pull request 308) with no conflict; it had changed only pages of `docs/`. The whole tree type-checks. No test was run again, since no package was changed by both sides; `ci` runs them.
+
+**Read about and never tried: every provider.** No adapter has asked a real AI anything.
+- *By key or by Cloudflare:* OpenAI (Responses, chat completions), a ChatGPT plan's form, Anthropic's Messages, the built-in AI (Workers AI), and those that take one of these forms: Z.ai, OpenRouter, Mistral, MiniMax and Perplexity, whose own pages were read for what differs. The gateway's handling of a pasted key, of who paid and of a federated account is known from pages alone too.
+- *In a provider's own program, all 28:* Codex, Copilot, Grok Build, Vibe, Hermes, MMX, Claude Code, Qwen Code, CodeBuddy, Ollama, Cursor, Amp, Devin, Tabnine, Kilo, Gemini, Antigravity, Muse, ZCode, DeepSeek Harness, Junie, Kimi Code, OpenCode, Poe Code, Step Code, MiMo Code, Droid and Oz. What this package adds, the text a program is given and the calls read out of its answer, was tried only on written-out answers.
+
+**What `slice/assistant`'s code still waits for.** From this package, nothing. Every package it imports has its code but three, which are contracts alone: `slice/plans`, `slice/projects` and `slice/understanding`. They wait in turn for `slice/import` and `slice/docket`. Without them it could be built but for a run for options as a reply is recorded, the intake interview and a run over a project's objective, and what it gives to understanding. A run that members could use also waits for the composition root (`AssistantDesk`, the worker's bindings) and a live trial of a pasted key. Judging pairs and hypotheses waits for the gate's items.
+
+**Settled on landing** (technical, item 208)
+- *`SAID` stays of the worker's build,* so `StepOrder` carries no more words. What binds in it is a rule, and the two programs are released together. *Against:* while a team's update is half done, a run may record a version that differs in those few sentences.
+- *Nothing is asked to be cached with a provider,* as written above, until a run's cost has been measured.
+- *The gateway's deprecated way is kept* until it is tried. *Against:* it may be withdrawn, and `byGateway` is then rewritten.
+
+**For the coordinator:** none.
+
+## Text for harvest map §6
+
+> **The assistant's worker, and an adapter for each AI provider, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-agent-port.md`, which holds every other point with its tradeoff). No provider was called: every adapter is written from the provider's pages. (a) *A pasted key is used through Cloudflare's gateway by the way the platform itself authenticates,* since a new gateway takes no caller without a token and the worker holds no secret. *Tradeoff:* that way is deprecated, and no page says that it finds a key by its name; if it doesn't, calls are refused, never charged to credits. (b) *Every call asks that nothing of it be logged or kept.* *Tradeoff:* a provider with a closed form may refuse the request until the list says so, the gateway's log shows no use, and long conversations cost more, since nothing is cached. (c) *An answer whose provider doesn't say it is whole counts as cut, and no call to a tool in it is acted on.* *Tradeoff:* some good answers are asked for again. (d) *A brief failure is tried again three times,* four calls at most. (e) *The tester asks an AI by these same adapters;* a provider's own program can't be tested yet, so nothing is offered through one. (f) *The few sentences the worker adds are of its own build.* *Tradeoff:* a half-done update may record another version of them. The 23 rules an AI is told are a draft until Bob approves them (`mhtmea`; question `qhmz6s7f4`).
