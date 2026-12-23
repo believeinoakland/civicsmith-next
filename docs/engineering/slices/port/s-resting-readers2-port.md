@@ -4,7 +4,7 @@
 
 **Done**
 
-1. *What rests on a document by no edge* is told in `substrate/entities`, `ties`, `analysis`, `contracts` and `judgments`. `app/plane`, which landed meanwhile, registers them, so a document can now be limited afterward in the whole program; `slice/projects` brings its reader with its code.
+1. *What rests on a document by no edge* is told in `substrate/entities`, `ties`, `analysis`, `contracts` and `judgments`. `app/plane`, which landed meanwhile, registers them, so a document can now be limited afterward in the whole program ("Once projects is built", below).
 2. *A line or a vote is corrected* when its source's row says otherwise later. The one before is kept, naming what took its place, and the record's cascade flags what cites it.
 3. *Names found by their words:* left in `OWED.md`. It takes an index with its migration and rebuild, and a change of find's lane.
 4. *Obligations' wake,* measured with 700 events of one body in workerd: 5.0 s to read them and about 6 s for one obligation, longer the more there are. Most of it was the order of events, worked out anew at each comparison; now 1.5 s. The wake then goes through 200 instances a firing, about 0.6 s, however many there are.
@@ -104,3 +104,25 @@ The migration of `participant` in this branch now adds `stated`, filled for what
 **Left,** in `OWED.md`: `substrate/time` compares an event's day with its zone, as V6 found of lines, so a team that states another zone has its followed events counted as moved. It was so before this branch.
 
 **Questions:** none is Bob's.
+
+## Once projects is built
+
+Does anything but the composition root then keep material from being limited afterward? **No package does, and projects itself is not waited for.** Everything a project's work names it names by an edge (`selects`, `measured_by`, `says_found`, `recounts`, `draws_on`: `startProjects`), and the record reads edges in every project before it restricts. The `restingReader` in its contract is another thing of the same name: it tells `slice/operations` which sources to propose for watching. An earlier draft of this report, and `OWED.md`, took it for this one. Were its code to keep something drawn from a document by no edge, it would bring a reader and its name in `RESTING`.
+
+What still refuses:
+
+- *The root:* five kinds of row have no reader of how they stand (steps, conflicts, watches of a policy, asks of a part, imported records), so limiting is refused while a member's connection or a frozen set names one. A later package that registers a kind of row adds its own.
+- *One case of the data:* a money fact whose table names no document can't be told from one of the document's own; limiting is refused while something rests on such a fact. It is a refusal on the safe side, and no code is owed for it.
+- *What is meant to:* something outside those projects rests on the document, or it was published, brought in by another member too, or is held openly.
+
+## Landing
+
+Merged with `main` at pull request 319, 23 December 2026. The one conflict was in `OWED.md`, and both sides are kept. The tree type-checks (108 packages). `e2e/journeys`, the one package both sides changed, passes its 11 tests.
+
+The change this report lists for `substrate/time`, an event's day compared without its zone, stays listed: a team that puts right a wrong zone may need its events' days to follow, so it is not settled by what was done for lines.
+
+**Notices.** The 41 listed above were read again with their diffs and need no work; they close with this pull request. That a case's drafts are kept under a hold (`6v3f9w`, `nshh1kgmt`) is `slice/case-drafts`' to build: the record keeps no draft.
+
+## Text for harvest map §6
+
+> **What rests on a document in the substrate, and a source's later row, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-resting-readers2-port.md`, which holds every other point with its tradeoff). (a) *A connection the system made goes with either document, unsaid; one a member asserted, sourced, confirmed or placed holds a limiting back* (read from `72kdx3`). *Tradeoff:* a member's choice of mention on a derived connection goes too. (b) *A contract always holds it back,* as a norm does. *Tradeoff:* a contract's text given in confidence is limited as it is brought in, or never. (c) *What can't be told refuses.* *Tradeoff:* a kind of row nobody gave a reader refuses a limiting that names one. (d) *A line or vote whose source's row later says otherwise is replaced by a new one, the old kept, and what cites it flagged.* *Tradeoff:* a member moves the citation. (e) *What a row no longer lists stays,* since a page may be read in part. *Tradeoff:* a seat struck from a list stands until a member withdraws it. (f) *A line a member withdrew is written again only once its row says something else.* *Tradeoff:* a seat they called false may come back.
