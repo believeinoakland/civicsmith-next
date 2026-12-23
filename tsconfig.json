@@ -309,6 +309,9 @@
     },
     {
       "path": "packages/e2e/journeys/test"
+    },
+    {
+      "path": "packages/edge/words/test"
     }
   ]
 }

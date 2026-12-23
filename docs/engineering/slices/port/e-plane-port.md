@@ -98,7 +98,7 @@ Any AI work (no gate, no adapter); limiting an open document to projects (`rests
 
 ## Landing
 
-23 December 2026. `main` was merged in at pull request 312 with no conflict. The whole tree type-checks (104 of 104). No test was run again: no package was changed by both sides, and only documents were changed here. `ci` runs them.
+23 December 2026. `main` was merged in at pull request 312, and again at 310, which brought `edge/words`; only `OWED.md`, `tsconfig.json` and the lockfile conflicted. The whole tree type-checks. No test was run again: no package was changed by both sides, and only documents were changed here. `ci` runs them.
 
 **Joined without trouble:** every package with code but those below, and the seven members of the fleet that are bound here. Each was started by its contract as it stood.
 
@@ -125,7 +125,7 @@ Beside these, `substrate/entities`, `ties`, `contracts` and `analysis` started, 
 
 ## What the next units can rely on
 
-- **`e-words`:** the codes of `PlaneCode`, eight, are this package's only ones; every other code reaches a person as its own package gives it, with its detail (`Told`). `Release.feedWords` takes the words of a case's feed, and is `null` until there are some.
+- **`e-words`** (landed first, pull request 310): the codes of `PlaneCode`, eight, are this package's only ones, and `ui/shell` gives them their sentences; every other code reaches a person as its own package gives it, with its detail (`Told`). `Release.feedWords` takes `FEED_WORDS`, which the bundler gives.
 - **`e-ui`:** the interface is files at `ASSETS`. It asks at `PATHS`, by the types `Asked`, `ItemsAsked`, `FileAskedOf` and `Told`. `offered` says which ops the caller may call. The session is a cookie no script can read, so the interface neither holds nor sends a secret. A refusal by a package has status 200. Bodies are at most 16 MiB. A public page is asked for as data with `?as=data`; none is drawn by the program. `being_put_back` and `not_started` can answer anything.
 - **`e-dist`:** the entry calls `mainProgram(release)`, and exports `Store` and `worker` as its default. `Release` lists what a release fixes, `Installed` every binding with which may be left out, and `mainConfiguration` the class, the watchdog, the limits and the compatibility date. The program is 5.5 MB minified. It doesn't start without `STORE`, the two buckets and the three keys, and says `not_started`. `test/program.ts` of `e2e/journeys` bundles it as a release would. The seven bindings of the fleet are named there; `fleet/agent`'s is not yet.
 

@@ -66,6 +66,14 @@ test("every act is a member's at its rung, an account on the ground of an observ
     ["withdraw_observation", "reasoned", false],
     ["withdraw_photo_mark", "reasoned", false],
   ]);
+  // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
+  assert.deepEqual(
+    acts
+      .filter(({ weight }) => weight?.neverUndone)
+      .map(({ name }) => String(name))
+      .sort(),
+    ["expunge_observation", "open_observation"],
+  );
   assert.deepEqual(
     described.filter(({ nature }) => nature === "propose").map(({ name, classes }) => [String(name), [...classes]]),
     [["propose_citable", ["assistant"]]],
