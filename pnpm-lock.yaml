@@ -326,6 +326,104 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/dist/bundler:
+    dependencies:
+      '@civicsmith/app-plane':
+        specifier: workspace:*
+        version: link:../../app/plane
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/fleet-agent':
+        specifier: workspace:*
+        version: link:../../fleet/agent
+      '@civicsmith/fleet-ai-tester':
+        specifier: workspace:*
+        version: link:../../fleet/ai-tester
+      '@civicsmith/fleet-archive-worker':
+        specifier: workspace:*
+        version: link:../../fleet/archive-worker
+      '@civicsmith/fleet-browser':
+        specifier: workspace:*
+        version: link:../../fleet/browser
+      '@civicsmith/fleet-file-scanner':
+        specifier: workspace:*
+        version: link:../../fleet/file-scanner
+      '@civicsmith/fleet-keyholder':
+        specifier: workspace:*
+        version: link:../../fleet/keyholder
+      '@civicsmith/fleet-ocr-worker':
+        specifier: workspace:*
+        version: link:../../fleet/ocr-worker
+      '@civicsmith/fleet-pdf-worker':
+        specifier: workspace:*
+        version: link:../../fleet/pdf-worker
+      '@civicsmith/fleet-provider-programs':
+        specifier: workspace:*
+        version: link:../../fleet/provider-programs
+      '@civicsmith/fleet-sheet-worker':
+        specifier: workspace:*
+        version: link:../../fleet/sheet-worker
+      '@civicsmith/found-formats-container':
+        specifier: workspace:*
+        version: link:../../found/formats-container
+      '@civicsmith/found-runtime-limits':
+        specifier: workspace:*
+        version: link:../../found/runtime-limits
+      '@civicsmith/found-signatures':
+        specifier: workspace:*
+        version: link:../../found/signatures
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/slice-ai-accounts':
+        specifier: workspace:*
+        version: link:../../slice/ai-accounts
+      '@civicsmith/slice-web-search':
+        specifier: workspace:*
+        version: link:../../slice/web-search
+      '@civicsmith/tool-case-checker':
+        specifier: workspace:*
+        version: link:../../tool/case-checker
+      '@civicsmith/tool-team-copy':
+        specifier: workspace:*
+        version: link:../../tool/team-copy
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      miniflare:
+        specifier: 5.20261216.0
+        version: 5.20261216.0(@types/node@22.20.8)
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/dist/installer:
+    dependencies:
+      '@civicsmith/dist-bundler':
+        specifier: workspace:*
+        version: link:../bundler
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/e2e/journeys:
     devDependencies:
       '@civicsmith/app-plane':
