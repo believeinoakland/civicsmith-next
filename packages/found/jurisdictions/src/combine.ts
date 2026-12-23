@@ -14,7 +14,7 @@ import { isObj, isTimeZone, listKey, localeKey, memberTypeKey, officesKey, own, 
 import { copy, deepFreeze, get } from "./held.ts";
 import { addressingKey } from "./legislative.ts";
 import { idSpaces, languageWordKinds, vocabularyKeys } from "./lists.ts";
-import { townKey } from "./localities.ts";
+import { townFacts, townKey } from "./localities.ts";
 import { validate } from "./validate.ts";
 
 // A deadline's fields that hold one value under its rule and what it applies to; its citations are joined instead.
@@ -868,8 +868,14 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
       }
     view[sec] = [] as Raw[];
     for (const [k, given] of byKey) {
-      if (agree(given)) view[sec].push(keep(given));
-      else conflict(`${sec}[${k.replace(/\u0000/g, "/")}]`, given);
+      if (agree(given)) {
+        const kept = keep(given);
+        if (sec === "localities")
+          for (const f of townFacts)
+            if (own(kept, f))
+              kept[f] = keep(given.map((g: Raw) => ({ ...g, value: g.value[f], basis: g.value[f].basis })));
+        view[sec].push(kept);
+      } else conflict(`${sec}[${k.replace(/\u0000/g, "/")}]`, given);
     }
   }
   if (has("action_kinds")) {

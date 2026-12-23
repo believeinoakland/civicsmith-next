@@ -299,5 +299,8 @@ export function pointsFaults(given: Raw, fault: Fault): void {
   });
 }
 
+/** The parts of a town that are facts of their own, each with its basis. */
+export const townFacts = Object.freeze(["neighborhoods", "districts", "points"] as const);
+
 /** A town's name as entries are compared by it. */
 export const townKey = (e: Raw): string => String(e?.town).trim().toLowerCase();

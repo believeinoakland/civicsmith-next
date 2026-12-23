@@ -99,7 +99,7 @@ import {
   vocabularyKeys,
   weekdays,
 } from "./lists.ts";
-import { addressFormFaults, areasFaults, pointsFaults, townKey } from "./localities.ts";
+import { addressFormFaults, areasFaults, pointsFaults, townFacts, townKey } from "./localities.ts";
 
 /** Judges a profile, reporting every fault found; never throws. */
 export function validate(profile: unknown): Validation {
@@ -1411,7 +1411,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       if (!isStr(t.town) || seen.has(townKey(t))) err(`${at}.town`, "locality_invalid");
       else seen.add(townKey(t));
       if (own(t, "also") && !(Array.isArray(t.also) && t.also.every(isStr))) err(`${at}.also`, "locality_invalid");
-      for (const f of ["neighborhoods", "districts", "points"]) {
+      for (const f of townFacts) {
         if (!own(t, f) || !entry(`${at}.${f}`, t[f])) continue;
         const isPoints = f === "points";
         fields(`${at}.${f}`, t[f], [isPoints ? "streets" : "areas", "basis"]);
