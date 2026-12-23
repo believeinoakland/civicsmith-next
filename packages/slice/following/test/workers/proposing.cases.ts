@@ -70,7 +70,11 @@ export const Cases = casesObject({
     const { follow } = await following(w, "ann", subject(body));
     const part = { part: "identifier", text: "1376154", machineWritten: false };
     assert.deepEqual(await told(w, follow), { title: null, parts: [part], about: [body], values: {} });
-    const proposal = await propose(w, "run", permits({ subject: { ...subject(null), address: `${SITE}/filings/1376154` } }));
+    const proposal = await propose(
+      w,
+      "run",
+      permits({ subject: { ...subject(null), address: `${SITE}/filings/1376154` } }),
+    );
     const taken = await w.done("bo", acceptFollow, asIs(proposal));
     assert.deepEqual(await told(w, taken.follow), {
       title: null,

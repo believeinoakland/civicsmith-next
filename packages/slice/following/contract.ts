@@ -144,6 +144,7 @@ import {
   unlinkWatch as unlinkWatchImpl,
   watchMarks as watchMarksImpl,
 } from "./src/declare.ts";
+import { followWordsExpungedUnderHold as followWordsExpungedUnderHoldImpl } from "./src/expunge.ts";
 import {
   FOLLOW_BUNDLE as FOLLOW_BUNDLEImpl,
   FOLLOW_ID as FOLLOW_IDImpl,
@@ -845,6 +846,31 @@ export const expungeFollowWords: Op<
   | HoldUnknown,
   "authored"
 > = expungeFollowWordsImpl;
+
+/** A position in the feed of words expunged under a litigation hold. Positions only increase, and are no count. */
+export type FollowWordsPosition = Branded<number, "FollowWordsPosition">;
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the acts that expunged
+ *  words here while a litigation hold stood, or could not be asked, in order, each once however many words it took, for
+ *  the package that keeps the holds, which alone can tell the hold's placer and the administrators: that it was made, in
+ *  which project (`null` for none, or for an item flagged), on what ground, by whom and when, and never of what. `next` is the position to
+ *  read the next page after (the one given, when none is returned). It leaves with no export. Internal: it applies no
+ *  sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const followWordsExpungedUnderHold: (
+  following: Following,
+  after: FollowWordsPosition | null,
+  limit: number,
+) => {
+  readonly expunged: readonly {
+    readonly position: FollowWordsPosition;
+    readonly project: Id<string> | null;
+    readonly ground: ExpungeGround["ground"];
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly hold: "in_place" | "unknown";
+  }[];
+  readonly next: FollowWordsPosition | null;
+} = followWordsExpungedUnderHoldImpl;
 
 // ---- what a reading found ----
 

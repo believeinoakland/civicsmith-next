@@ -1,10 +1,11 @@
 // Expunging the words members wrote here: what a follow said before and why it was stopped, a note on a second look, and
 // a proposal.
 import type { CapabilityMissing } from "@civicsmith/kernel-authority";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHistory, expungeHistory, readBundle, type VersionKey } from "@civicsmith/kernel-record";
 import {
+  type Actor,
   askHold,
   type ExpungeGround,
   expunge,
@@ -21,9 +22,11 @@ import {
 import type { DemandKindUnlisted } from "@civicsmith/slice-looks";
 import type {
   FollowId,
+  Following,
   FollowUnknown,
   FollowWordsExpunged,
   FollowWordsItem,
+  FollowWordsPosition,
   MarkedItem,
   NothingToExpunge,
 } from "../contract.ts";
@@ -31,10 +34,10 @@ import { note } from "./history.ts";
 import { seesItem } from "./marks.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { seesProposal } from "./proposing.ts";
-import { seenFollowed } from "./sight.ts";
-import { add, type FollowingState, runIn } from "./state.ts";
-import { ENTRY, FLAG, PROPOSAL } from "./tables.ts";
-import { json, said, textOrNull, written } from "./values.ts";
+import { followedRow, seenFollowed } from "./sight.ts";
+import { add, FollowingState, runIn } from "./state.ts";
+import { ENTRY, FLAG, PROPOSAL, UNDER_HOLD } from "./tables.ts";
+import { json, limitOf, said, textOrNull, written } from "./values.ts";
 
 type Args = { readonly item: FollowWordsItem; readonly ground: ExpungeGround };
 type Code =
@@ -120,6 +123,13 @@ function covering(state: FollowingState, item: FollowWordsItem): WholeStore | On
   return bundle === null ? { form: "whole" } : { form: "bundle", bundle: bundle as Id<string> };
 }
 
+/** The project an item is of, or `null` for none, or for an item flagged. */
+function projectOf(state: FollowingState, item: FollowWordsItem): string | null {
+  if ("flagged" in item) return null;
+  const row = "follow" in item ? followedRow(state, item.follow) : proposalRow(state, item.proposal);
+  return textOrNull(row?.project);
+}
+
 // ---- doing it ----
 
 /** Takes the reasons out of a follow's history. The store numbers rows as they are written, from past the last one held,
@@ -200,8 +210,43 @@ export const expungeFollowWords = (
     state.commit(ctx.caller, (tx): Outcome<FollowWordsExpunged, Code> => {
       const refused = refusalOf(state, ctx, args, hold);
       if (refused !== null) return refuse(refused);
+      noteHold(state, tx, ctx, projectOf(state, args.item), args.ground, hold);
       const became = "proposal" in args.item ? proposalRow(state, args.item.proposal)?.followed : null;
       take(state, tx, ctx, args, hold);
       return accept({ expunged: true, remains: textOrNull<FollowId>(became) });
     }),
   );
+
+// ---- what went on under a hold ----
+
+/** Notes an expunging that a hold covered, or that could not be told of one. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+function noteHold(
+  state: FollowingState,
+  tx: Transaction,
+  ctx: CallContext,
+  project: string | null,
+  ground: ExpungeGround,
+  hold: HoldAnswer,
+): void {
+  if (hold.stands === false) return;
+  runIn(
+    tx,
+    sql`INSERT INTO ${UNDER_HOLD} (project, ground, by, at, hold) VALUES (${project}, ${ground.ground}, ${ctx.caller}, ${state.instant()}, ${hold.stands === null ? "unknown" : "in_place"})`,
+  );
+}
+
+export function followWordsExpungedUnderHold(following: Following, after: FollowWordsPosition | null, limit: number) {
+  const rows = FollowingState.of(following).rows(
+    sql`SELECT * FROM ${UNDER_HOLD} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${limitOf(limit, 1000)}`,
+  );
+  const expunged = rows.map((row) => ({
+    position: Number(row.position) as FollowWordsPosition,
+    project: textOrNull<Id<string>>(row.project),
+    ground: String(row.ground) as ExpungeGround["ground"],
+    by: String(row.by) as Actor,
+    at: String(row.at) as Instant,
+    hold: String(row.hold) as "in_place" | "unknown",
+  }));
+  return { expunged, next: expunged.at(-1)?.position ?? after };
+}

@@ -23,6 +23,7 @@ import {
   type StandingProposal,
   type StandingWordsItem,
   setFrequency,
+  standingWordsExpungedUnderHold,
   stopAct,
   sweeps,
   watchDocument,
@@ -247,6 +248,12 @@ export const Cases = casesObject({
     w.here.hold = true;
     await expunged(w, item, UNLAWFUL);
     assert.equal(isHeld(w), false);
+    const { expunged: underHold, next } = standingWordsExpungedUnderHold(w.operating, null, 10);
+    assert.deepEqual(
+      underHold.map(({ project, ground, by, hold }) => [project, ground, by, hold]),
+      [[TIPS, "unlawful_to_hold", "bo", "in_place"]],
+    );
+    assert.deepEqual(standingWordsExpungedUnderHold(w.operating, next, 10), { expunged: [], next });
     const [last] = await history(w, act);
     assert.ok(last?.did === "words_expunged" && last.ground === "unlawful_to_hold");
   },

@@ -13,6 +13,7 @@ import {
   flagSecondLook,
   followHistory,
   follows,
+  followWordsExpungedUnderHold,
   openFollowProposals,
   proposeFollow,
   secondLooks,
@@ -168,5 +169,11 @@ export const Cases = casesObject({
     assert.ok(isHeld(w));
     await expunged(w, { follow }, { ...demand, demandKind: "official_contact" } as never);
     assert.equal(isHeld(w), false);
+    const { expunged: underHold, next } = followWordsExpungedUnderHold(w.following, null, 10);
+    assert.deepEqual(
+      underHold.map(({ project, ground, by, hold }) => [project, ground, by, hold]),
+      [[TIPS, "lawful_demand", "bo", "unknown"]],
+    );
+    assert.deepEqual(followWordsExpungedUnderHold(w.following, next, 10), { expunged: [], next });
   },
 });
