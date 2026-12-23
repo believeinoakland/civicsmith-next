@@ -34,8 +34,7 @@
 | `kernel/record` | `OutsideReader`, `standsOutside` new | ties, analysis, organisations, obligations; `app/plane` |
 | entities, ties, analysis, contracts, judgments | `entitiesResting`, `connectionsResting`, `analysesResting`, `calculationsOutside`, `contractsResting`, `proceedingsResting` new | `app/plane` |
 | organisations, obligations | `linesOutside`, `dutiesOutside` new | `app/plane` |
-| `substrate/time` | `eventsOutside` answers a participant too | money, norms, organisations, obligations, unchanged by it |
-| `substrate/time` | `importSourceRows` answers `corrected` and corrects a vote, a mover, a seconder | following (done here) |
+| `substrate/time` | `eventsOutside` answers a participant too; `importSourceRows` answers `corrected` and corrects a vote, a mover, a seconder | following (done here); those that read the first are unchanged by it |
 | `substrate/organisations` | `importSourceLines` may answer `corrected` with `before`; `Line.withdrawn.replacedBy`, optional | following (done here) |
 | `substrate/obligations` | `startObligations`, `SourceUnread`: comments; no event is cut from the consumer's reading any more | none by type |
 | `app/plane` | none; `RESTING_UNREAD` is gone, and the five readers and `standsOutside` are wired | — |
@@ -64,10 +63,6 @@ Read; none asked code but `vkn739`'s, whose title is rewritten where it is cited
 7. **Whom a member resolved a participant to stays** while the row says as before. A row that names somebody else replaces them.
 8. **200 instances a firing, beside the budget of time:** the platform's clock stands still while code runs, so that budget alone bounded nothing. *Against:* 5,000 events take 25 firings each hour.
 
-## Questions
+## Questions, and what is left
 
-None is Bob's and none was raised.
-
-## Left for others
-
-In `OWED.md`: how a slice's rows stand, which `app/plane` can't tell yet; names by their words; an event's place in a later row; `found/civil-time`'s zone formatter, made anew at each call.
+None is Bob's and none was raised. In `OWED.md`: how a slice's rows stand, which `app/plane` can't tell yet; names by their words; an event's place in a later row; `found/civil-time`'s zone formatter, made anew at each call.
