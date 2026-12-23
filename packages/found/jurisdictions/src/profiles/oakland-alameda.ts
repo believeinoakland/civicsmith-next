@@ -5,6 +5,7 @@
 // Patterns are `{re, flags?}` with a JavaScript regular-expression source.
 // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
 import type { Profile, ProfileId } from "../../contract.ts";
+import * as starter from "./oakland-alameda-templates.ts";
 
 const R = String.raw;
 
@@ -12,6 +13,7 @@ const R = String.raw;
 // the Constitution, and the rules of the federal courts and of the Public Utilities Commission.
 // canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
 const CODES_READ = "2026-12-22 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
+const RECORDS_LAW_READ = "2026-12-23 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
 const FEDERAL_RULES_READ =
   "2026-12-22 https://www.uscourts.gov/sites/default/files/document/federal-rules-of-civil-procedure.pdf";
 const DISTRICT_RULES_READ = "2026-12-22 https://cand.uscourts.gov/media-library/uploads/local-rule/civil-local-rules";
@@ -1329,29 +1331,75 @@ export const oaklandAlameda: Profile = {
       venue: {
         name: "the City's public records request portal (NextRequest)",
         how: "portal",
-        basis: "NOT_YET_REREAD",
+        basis: "2026-12-23 https://www.oaklandca.gov/Government/Public-Records",
         receipt: {
           rule: "next_business_day",
           citation: "Oakland City Attorney, Public Records Act staff guide § 5 (2025-04-29)",
           status: "researched",
-          basis: "NOT_YET_REREAD",
+          basis:
+            "2026-12-23 https://www.oaklandca.gov/files/assets/city/v/1/city-attorney/documents/staff-guide-to-processing-public-records-requests_final.pdf",
         },
       },
+      templates: starter.recordsRequestTemplates,
+      evidence: starter.recordsRequestEvidence,
       basis: "entry 372vkk",
     },
-    { kind: "grand_jury", label: "complaint to the civil grand jury", tier: 1, basis: "entry 372vkk" },
-    { kind: "controller_referral", label: "referral to the State Controller", tier: 1, basis: "entry 372vkk" },
+    {
+      kind: "grand_jury",
+      label: "complaint to the civil grand jury",
+      tier: 1,
+      templates: starter.grandJuryTemplates,
+      evidence: starter.grandJuryEvidence,
+      basis: "entry 372vkk",
+    },
+    {
+      kind: "controller_referral",
+      label: "referral to the State Controller",
+      tier: 1,
+      templates: starter.controllerReferralTemplates,
+      evidence: starter.controllerEvidence,
+      basis: "entry 372vkk",
+    },
 
-    { kind: "public_comment", label: "public comment to a body", tier: 1, basis: "entry gjhe2c" },
-    { kind: "media", label: "media outreach", tier: 1, procedure: "none", basis: "entry 372vkk" },
+    {
+      kind: "public_comment",
+      label: "public comment to a body",
+      tier: 1,
+      templates: starter.publicCommentTemplates,
+      basis: "entry gjhe2c",
+    },
+    {
+      kind: "media",
+      label: "media outreach",
+      tier: 1,
+      procedure: "none",
+      templates: starter.mediaTemplates,
+      basis: "entry 372vkk",
+    },
     { kind: "litigation_support", label: "support for litigation", basis: "UNMEASURED" },
     {
       kind: "request_for_comment",
       label: "request for comment on specific claims",
       procedure: "none",
+      templates: starter.requestForCommentTemplates,
       basis: "entry d8jx0s",
     },
-    { kind: "other", label: "other action", procedure: "none", basis: "UNMEASURED" },
+    {
+      kind: "other",
+      label: "other action",
+      procedure: "none",
+      templates: starter.infractionTemplates,
+      basis: "UNMEASURED",
+    },
+    {
+      kind: "thanks",
+      label: "letter of thanks",
+      tier: 1,
+      shape: "recognition",
+      procedure: "none",
+      templates: starter.thanksTemplates,
+      basis: "entry 372vkk",
+    },
 
     {
       kind: "records_petition",
@@ -1375,6 +1423,8 @@ export const oaklandAlameda: Profile = {
       advisory:
         "File with caution: a procedural error can have the petition dismissed, usually without " +
         "prejudice, so refiling is possible but costs time and money. Legal review before filing is recommended.",
+      templates: starter.recordsPetitionTemplates,
+      evidence: starter.superiorCourtEvidence,
       basis: "entry 372vkk",
     },
 
@@ -1387,6 +1437,7 @@ export const oaklandAlameda: Profile = {
         "File with caution: the demand must be made in writing within the period the law sets, and an action to " +
         "void must follow within 15 days of the body's answer, or be barred (Gov. Code § 54960.1(c)). Legal review before " +
         "filing is recommended.",
+      templates: starter.brownActDemandTemplates,
       basis: "entry dt313m",
     },
     {
@@ -1396,25 +1447,39 @@ export const oaklandAlameda: Profile = {
       advisory:
         "File with caution: a party's filings are bound by the venue's own rules of practice and deadlines, and a " +
         "procedural error can cost the party its standing. Legal review before filing is recommended.",
+      templates: starter.partyParticipationTemplates,
       basis: "entry gyxb5n",
     },
     {
       kind: "assessment_challenge",
       label: "challenge to a tax, assessment or fee under Proposition 218",
       tier: 3,
+      templates: starter.assessmentChallengeTemplates,
+      evidence: starter.superiorCourtEvidence,
       basis: "entry 372vkk",
     },
     {
       kind: "taxpayer_action",
       label: "taxpayer action (Code of Civil Procedure § 526a)",
       tier: 3,
+      templates: starter.taxpayerActionTemplates,
+      evidence: starter.superiorCourtEvidence,
       basis: "entry 372vkk",
     },
-    { kind: "consent_decree_motion", label: "motion under a federal consent decree", tier: 3, basis: "entry 372vkk" },
+    {
+      kind: "consent_decree_motion",
+      label: "motion under a federal consent decree",
+      tier: 3,
+      templates: starter.consentDecreeMotionTemplates,
+      evidence: starter.federalCourtEvidence,
+      basis: "entry 372vkk",
+    },
     {
       kind: "constitutional_claim",
       label: "claim involving constitutional interpretation or statutory construction",
       tier: 3,
+      templates: starter.constitutionalClaimTemplates,
+      evidence: starter.eitherCourtEvidence,
       basis: "entry 372vkk",
     },
   ],
@@ -1436,6 +1501,20 @@ export const oaklandAlameda: Profile = {
         count: "calendar",
         when: "unusual circumstances (Gov. Code § 7922.535(c)(1)–(6)), by written notice to the requester",
         citation: "Cal. Gov. Code § 7922.535(b)",
+      },
+      // The section read doesn't say which days are business days, so the later text is counted on the same closures.
+      amended: {
+        from: "2027-01-01",
+        count: "business",
+        extension: {
+          days: 14,
+          count: "business",
+          when: "unusual circumstances (Gov. Code § 7922.535(c)(1)–(6)), by written notice to the requester",
+          citation: "Cal. Gov. Code § 7922.535(b), as amended by Stats. 2026, ch. 899",
+        },
+        citation: "Cal. Gov. Code § 7922.535(a), as amended by Stats. 2026, ch. 899",
+        status: "researched",
+        basis: RECORDS_LAW_READ,
       },
       observed: { closures: "city", status: "researched", basis: "NOT_YET_REREAD" },
       owed_by: "body",
@@ -1882,13 +1961,22 @@ export const oaklandAlameda: Profile = {
 
   lawful_demands: [
     {
-      kind: "official_home_contact",
-      label: "demand by a public official to remove their home address or telephone number",
+      kind: "safe_at_home",
+      label:
+        "written and sworn demand by a participant in the address confidentiality program that their home address or telephone number not be published",
       covers: ["home_address", "phone"],
-      within: { amount: 48, units: "hours" },
-      citation: "Cal. Gov. Code § 7928.215",
-      status: "ruled",
-      basis: "entry 9vk4q9",
+      citation: "Cal. Gov. Code § 6208.1(b)",
+      status: "researched",
+      basis: RECORDS_LAW_READ,
+    },
+    {
+      kind: "health_care_services",
+      label:
+        "written demand by or for a provider, employee, volunteer or patient of designated health care services that their personal information or image not be published",
+      covers: ["home_address", "phone", "other"],
+      citation: "Cal. Gov. Code § 6218(b)",
+      status: "researched",
+      basis: RECORDS_LAW_READ,
     },
   ],
 
@@ -1965,7 +2053,7 @@ export const oaklandAlameda: Profile = {
         {
           route: "Ask the public body for a copy of the records under the California Public Records Act",
           expect:
-            "an answer within 10 days of receiving the request, or a written notice extending that time by up to 14 days in unusual circumstances",
+            "an answer within 10 days of receiving the request, or a written notice extending that time by up to 14 days in unusual circumstances; from 1 January 2027, within 10 business days, or a notice extending that time by up to 14 business days",
           citation: "Cal. Gov. Code § 7922.530(a); Cal. Gov. Code § 7922.535(a); Cal. Gov. Code § 7922.535(b)",
         },
         {
@@ -2026,6 +2114,8 @@ export const oaklandAlameda: Profile = {
         },
       ],
       status: "researched",
+      // The day the time to answer changes, after which the earlier one is told no more.
+      confirm_by: "2027-01-01",
       basis: "NOT_YET_REREAD",
     },
     {
@@ -3052,6 +3142,14 @@ export const oaklandAlameda: Profile = {
     law: "California Public Records Act",
     days: 10,
     extra_days: 14,
+    amended: {
+      from: "2027-01-01",
+      days: 10,
+      extra_days: 14,
+      count: "business",
+      status: "researched",
+      basis: RECORDS_LAW_READ,
+    },
     extension_reasons: [
       {
         reason:
@@ -3259,6 +3357,30 @@ export const oaklandAlameda: Profile = {
       basis: "NOT_YET_REREAD",
     },
 
+    {
+      year: 2027,
+      list: "judicial",
+      citation:
+        "Cal. Code Civ. Proc. § 135, as amended by Stats. 2026, ch. 596; Judicial Council, Holiday Schedule 2027",
+      days: [
+        { date: "2027-01-01", name: "New Year's Day" },
+        { date: "2027-01-18", name: "Martin Luther King, Jr., Day" },
+        { date: "2027-02-12", name: "Lincoln's Birthday" },
+        { date: "2027-02-15", name: "Washington's Birthday" },
+        { date: "2027-04-09", name: "Farmworkers Day (observed)" },
+        { date: "2027-05-31", name: "Memorial Day" },
+        { date: "2027-06-18", name: "Juneteenth (observed)" },
+        { date: "2027-07-05", name: "Independence Day (observed)" },
+        { date: "2027-09-06", name: "Labor Day" },
+        { date: "2027-09-24", name: "Native American Day" },
+        { date: "2027-11-11", name: "Veterans Day" },
+        { date: "2027-11-25", name: "Thanksgiving Day" },
+        { date: "2027-11-26", name: "Day after Thanksgiving" },
+        { date: "2027-12-24", name: "Christmas Day (observed)" },
+      ],
+      status: "researched",
+      basis: `${RECORDS_LAW_READ}; 2026-12-23 https://courts.ca.gov/about/court-holidays`,
+    },
     {
       year: 2018,
       list: "judicial",

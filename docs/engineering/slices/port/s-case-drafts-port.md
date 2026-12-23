@@ -100,11 +100,11 @@ From the blind verification (`s-case-drafts-verify.md`), each checked against th
 
 ## Landing
 
-Merged with `main` at pull request 300, 23 December 2026. The conflict was in `OWED.md` alone, and the two sides had changed no package in common. The whole tree type-checks. No op name here is another package's.
+Merged with `main` at pull requests 300 and 299, 23 December 2026. The conflicts were in `OWED.md` alone. Both sides changed only the contract of `slice/filings`, here by one word of a type, so no test was run again for it. The whole tree type-checks. No op name here is another package's.
 
 Two small changes were made besides:
 
-- **The detail of a refused start is `packageCode`** in fourteen contracts that had `code`, none with code yet: every slice contract without code, but `slice/steps`, whose own branch has made the same change.
+- **The detail of a refused start is `packageCode`** in fourteen contracts that had `code`: every slice contract whose start has no code yet, but `slice/steps`, whose own branch has made the same change.
 - **The cases' clock counts the reading of a stored file's bytes,** as in `slice/following` and `slice/operations`, whose cases failed on a slow machine without it. No assertion changed.
 
 This package's tests were run once after that: 75 pass, 66 of them cases in workerd. `ci` runs the rest.

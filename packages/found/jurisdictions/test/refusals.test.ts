@@ -64,7 +64,7 @@ test("A template's sources need a citation each", () => {
 
   const good: any = profile();
   good.action_kinds.find((x: any) => x.template && typeof x.template === "object").template.sources = [
-    { citation: "Code 1" },
+    { citation: "Code 1", basis: "TEST" },
   ];
   assert.equal(
     errorAt(validate(good), "value_invalid", ".sources"),

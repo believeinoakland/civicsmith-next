@@ -455,14 +455,50 @@ export const templateFields = Object.freeze([
   "authored_by",
   "contributors",
   "reviews",
-  "approved_by",
-  "approved_at",
+  "sources",
   "basis",
 ] as const);
+// Who approved a version and when, said together or not at all.
+export const templateApproval = Object.freeze(["approved_by", "approved_at"] as const);
 export const templateUses = Object.freeze(["file", "brief"] as const);
-export const reviewKinds = Object.freeze(["member", "professional"] as const);
+export const reviewKinds = Object.freeze(["member", "professional", "lawyer"] as const);
 export const reviewOutcomes = Object.freeze(["no_concerns", "concerns", "changes_requested"] as const);
-export const reviewRequired = Object.freeze(["reviewer", "kind", "scope", "outcome", "at"] as const);
+export const reviewRequired = Object.freeze([
+  "reviewer",
+  "kind",
+  "version",
+  "scope",
+  "whole",
+  "outcome",
+  "at",
+] as const);
+// Who a template names as its author where no person wrote it.
+export const noPerson = "Civicsmith";
+export const templateBlanks = Object.freeze([
+  "addressee_role",
+  "addressee_body",
+  "addressee_described",
+  "act",
+  "act_day",
+  "norms",
+  "findings",
+  "laws",
+  "dates",
+  "venue",
+  "venue_how",
+  "team",
+  "today",
+  "records",
+  "period",
+  "form",
+  "cost_limit",
+  "reference",
+  "account",
+  "remedy",
+  "interest",
+  "signer",
+  "contact",
+] as const);
 export const weekdays = Object.freeze(["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const);
 export const factStatuses = Object.freeze(["researched", "ruled"] as const);
 
