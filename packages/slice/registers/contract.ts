@@ -10,6 +10,7 @@
 // one that is not seen as absent. What the evidence shows by itself stays: that these rows are held, and which are kept
 // in one file (`ImportReading`).
 
+import type { AreaRead } from "@civicsmith/found-jurisdictions";
 import type { Extent, SheetRangeExtent } from "@civicsmith/found-passages";
 import type { ViewReader } from "@civicsmith/intake-acquisition";
 import type { Capturing, DocumentUnknown, InformationId } from "@civicsmith/intake-capture";
@@ -90,7 +91,7 @@ import type { AsJson, Entities, EntityId, EntityUnknown, SpaceUnknown } from "@c
  *  dependencies. Registers a member named, imports with their filters and readings, and alerts are exported, each of a
  *  project marked with it; so are the marks left where a row was removed, and of each row what no file says: its id,
  *  the place of each version, how it stands and which reading found it so. Its cells are not: they are made again from
- *  the files kept, which travel as documents, save those of a register whose limit forbids it (`listExported`). Plans,
+ *  the files kept, which are exported as every document is, whoever they name. Plans,
  *  claims, proposals not taken up and everything of an assisted search never are. No table keeps what a member searched
  *  for by `searchRegisters`; what an assisted search keeps, `RegisterWork` says. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
@@ -205,7 +206,7 @@ export type RegistersConsumer =
  *  forgetter, which does what `RowRemovedAlready` says of a document that is removed; registers its consumers and the
  *  producers of `REGISTERS_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the
  *  composition root, at startup, after those it depends on. The root then gives `interestSource` to following,
- *  `rowPlaces` to content, `listExported` to the export and `rowsTakenFrom` to capture, and joins `standingBehind` with
+ *  `rowPlaces` to content and `rowsTakenFrom` to capture, and joins `standingBehind` with
  *  those of operations and following. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -270,20 +271,21 @@ export type DayOrder = "year_month_day" | "month_day_year" | "day_month_year";
 /** What a column holds, which decides what can be searched by it: a name, which may be a person's, whole (`part` is
  *  `null`) or in part; a name that is always an organization's; a number, of what kind, and the space of the active
  *  profiles it belongs to, `null` where nobody has said; an amount, in the currency given; a day, and the order it is
- *  written in, `null` where nobody has said, when only a day that reads one way is read; a place below a street, such
- *  as a city or a postal code; what kind of filing or entry the row is; or other words. */
+ *  written in, `null` where nobody has said, when only a day that reads one way is read; a place wider than a street,
+ *  the town, the state or country (`region`) and the postal code said to be so, `null` for any other; a street address, of which only what
+ *  `ADDRESS_LEFT_OUT` says is kept; what kind of filing or entry the row is; or other words. */
 // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
 export type ColumnRole =
-  | { readonly holds: "organization" | "place" | "entry_kind" | "words" }
+  | { readonly holds: "organization" | "address" | "entry_kind" | "words" }
+  | { readonly holds: "place"; readonly is: "town" | "region" | "postal_code" | null }
   | { readonly holds: "name"; readonly part: NamePart | null }
   | { readonly holds: "day"; readonly order: DayOrder | null }
   | { readonly holds: "identifier"; readonly is: IdentifierIs; readonly space: string | null }
   | { readonly holds: "amount"; readonly currency: string };
 
-/** Why a column is never kept: it holds a street address or a telephone number, whoever's it is; or nobody has said
- *  what it holds. */
+/** Why a column is never kept: it holds a telephone number, whoever's it is; or nobody has said what it holds. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
-export type ColumnLeftOut = "address_or_phone" | "not_said";
+export type ColumnLeftOut = "phone" | "not_said";
 
 /** A column of a register: its heading, as the source writes it; and what it holds, or why it is left out. */
 export type RegisterColumn = { readonly heading: string } & (
@@ -301,19 +303,18 @@ export type RegisterPart = {
 };
 
 /** A limit on how a register's rows are used: its key in the profiles, `null` for one a member stated; the law or the
- *  terms it comes from, and their own words, which go with every row wherever it is shown; and whether no list of its
- *  rows is ever exported.
+ *  terms it comes from, and their own words, which go with every row wherever it is shown. It is information for the
+ *  reader: nothing is left out of an export or a case for it.
  *
  *  **A limit the profiles give cannot be escaped by another name.** The profiles say by which hosts and which headings
  *  a register under one is known. A register a member names whose address or file is at such a host, or whose headings
  *  are those, has that limit whatever was said of it, from the moment either is known. */
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
-// canon:qcvbre — Never deception, fake accounts or automated collection against a platform's terms; a source's limits on use are kept
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+// canon:qcvbre — Never deception, fake accounts or automated collection against a platform's terms; the law's limits on using a source are kept
 export type UseLimit = {
   readonly limit: string | null;
   readonly law: string;
   readonly words: string;
-  readonly noList: boolean;
 };
 
 /** Where a register comes to be listed: from the active profiles, with the basis they give; from profiles that listed
@@ -427,8 +428,8 @@ export type RegisterForm =
   | { readonly as: "json_rows" };
 
 /** What was found in a register's file: how it is written, as far as could be told, and the file within an archive that
- *  was looked at, `null` for none; its size; each column's heading, with `contact` where its heading or first rows read
- *  as a street address or a telephone number; and the limit the profiles give such a file, `null` for none. No cell is
+ *  was looked at, `null` for none; its size; each column's heading, and whether that or its first rows read as
+ *  a street address or a telephone number, `null` for neither; and the limit the profiles give such a file, `null` for none. No cell is
  *  answered or kept. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 export type RegisterFound = {
@@ -436,8 +437,12 @@ export type RegisterFound = {
   readonly form: RegisterForm;
   readonly bytes: Figure;
   readonly rows: Figure;
-  readonly columns: readonly { readonly heading: string; readonly contact: boolean }[];
+  readonly columns: readonly { readonly heading: string; readonly reads: "address" | "phone" | null }[];
   readonly useLimit: UseLimit | null;
+  /** Whether street addresses can be looked for in its cells (`contactFinder`): not where the active profiles name no
+   *  language, and the screen then says that an import would keep them. */
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+  readonly readsStreets: boolean;
 };
 
 /** Takes a file, at its address or as a document the record holds, which is how one behind an account or a fee is
@@ -478,14 +483,14 @@ export type RegisterFile = {
  *  and the file within an archive; how they are written, all alike; what each column holds, by its heading; and the
  *  columns that together tell one row from another, none where nothing does (`RowId`). A column left unsaid is left
  *  out. */
-// canon:qcvbre — Never deception, fake accounts or automated collection against a platform's terms; a source's limits on use are kept
+// canon:qcvbre — Never deception, fake accounts or automated collection against a platform's terms; the law's limits on using a source are kept
 export type RegisterStated = {
   readonly kind: RegisterKind;
   readonly name: string;
   readonly source: string;
   readonly address: string;
   readonly access: RegisterAccess;
-  readonly useLimit: Pick<UseLimit, "law" | "words" | "noList"> | null;
+  readonly useLimit: Pick<UseLimit, "law" | "words"> | null;
   readonly read: {
     readonly files: readonly [RegisterFile, ...RegisterFile[]];
     readonly form: RegisterForm;
@@ -507,16 +512,40 @@ export declare const REGISTER_LIMITS: {
  *  columns are the same part of one name, two files have one name, a limit states no words, or a file of an open
  *  register has no address; the detail names the field. */
 export type StatementMalformed = "statement_malformed";
-/** A column said to be kept reads, by its heading, as a street address or a telephone number; the detail names it. Such
- *  a column is left out of every import. Cells are judged one by one as they arrive (`EMPTIED_CELL`). */
+/** A column said to be kept reads, by its heading, as a telephone number, or as a street address while it is said to
+ *  hold something else; the detail names it. The first is left out of every import, and the second is kept only as a
+ *  column that holds an `address`. Cells are judged one by one as they arrive, whatever their column. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 export type ColumnIsContact = "column_is_contact";
-/** What stands in a kept file in place of a cell that, taken whole, read as a street address or a telephone number. It
- *  is judged of each cell by itself as it arrives, before anything is stored, in every column but those of numbers,
- *  amounts and days, so it needs nothing known of the rest of the file; the reading counts them by column. An address
- *  or a number among other words of a cell is not found by this, which the screen says. */
+/** What stands in a kept file in place of each telephone number, wherever in a cell it stood. It is judged of each cell
+ *  as it arrives, before anything is stored, in every column but those of numbers, amounts and days, by
+ *  `found/jurisdictions`' `contactFinder`; the reading counts the cells by column. Whose a number is, the source seldom
+ *  says, so an office's is left out as a person's is. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
-export declare const EMPTIED_CELL: "[address or telephone number left out]";
+export declare const PHONE_LEFT_OUT: "[telephone number left out]";
+/** What stands in a kept file in place of each street address, found and counted as a telephone number is, and of every
+ *  cell of a column that holds an `address`. In place of a cell that was an address and nothing else there follows, with
+ *  a space before it and "; " between them, what is kept of it (`AddressKept`): the town, the postal code, the
+ *  neighborhood and the council district, each `undetermined` where it can't be told, a neighborhood and a district
+ *  with the code that says why in parentheses after it. They are worked out as the cell
+ *  arrives, by `localityReader` over the active profiles, with the town, the state and the postal code of the row's own columns
+ *  where the cell gives none; the address is sent nowhere and stored nowhere. An address that only a person would know
+ *  for one, such as "100 Broadway" in a column of other words, is not found, which the screen says. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+export declare const ADDRESS_LEFT_OUT: "[street address left out]";
+/** What is kept of an address: never the house number, the unit or the street. A town or a postal code is `null` where
+ *  it can't be told; a neighborhood and a council district are as `localityReader` answers them, each with the bases it
+ *  was worked out by, or with why it can't be told. */
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type AddressKept = {
+  readonly town: string | null;
+  readonly postalCode: string | null;
+  readonly neighborhood: AreaRead;
+  readonly district: AreaRead;
+};
 /** A register is listed already at that address; the detail names it. */
 export type RegisterListed = "register_listed";
 
@@ -580,7 +609,7 @@ export declare const correctRegister: Op<
  *  writes it, whole, in a column of that kind and of that space; `space` may be `null` only where one register is
  *  asked, and then any column of that kind is, since two registers may give one number to different filers. `amount`
  *  and `days`: between the two, both included, `null` for no bound; amounts as decimal text, days as `YYYY-MM-DD`.
- *  `places`: how a place begins. `entryKinds`: whole. A row whose amount or day cannot be read meets no bound on it,
+ *  `places`: how a place begins, or the town, postal code, neighborhood or council district kept of an address. `entryKinds`: whole. A row whose amount or day cannot be read meets no bound on it,
  *  and is counted apart. With every field `null` it is every row. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -647,8 +676,7 @@ export declare const prefillFilter: Op<
 
 /** Where the rows are taken from: the register's source, by this program; or a document the record holds, which a
  *  member captured or gave, as a register behind an account or a fee always is. The document keeps whatever it holds;
- *  only the rows and columns wanted are taken from it. One that a register under `UseLimit.noList` was brought in from
- *  is in no export (`listExported`). */
+ *  only the rows and columns wanted are taken from it. */
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
 export type ImportFrom = { readonly at: "source" } | { readonly at: "document"; readonly document: string };
 
@@ -865,14 +893,15 @@ export type ReadingCut =
  *  rows were read so far; what came of the rows: added, read otherwise than before, gone from the register, not found
  *  (`RowStanding`), held as they stood, `undetermined`, those that did not fit the headings, lacked the key or were too
  *  long, and `passedOver`, those a member removed (`RowRemovedAlready`); the columns left out, and how many cells of
- *  each kept column were emptied (`EMPTIED_CELL`).
+ *  each kept column held a telephone number or a street address, which was left out of them (`PHONE_LEFT_OUT`,
+ *  `ADDRESS_LEFT_OUT`).
  *
  *  A row held that the import covers is looked for by its key whatever it now says, so one amended until the filter no
  *  longer meets it is read otherwise, kept so and not called gone.
  *
  *  **What is kept.** As the source's file arrives, the columns left out and the rows not wanted are dropped, and only
  *  then is anything stored; the file as served is known by its fingerprint and not held. What is kept is delimited text
- *  with the source's headings and its cells as written, in files of at most `KEPT_FILE_MAX`, each a capture with its
+ *  with the source's headings and its cells as `Cell` has them, in files of at most `KEPT_FILE_MAX`, each a capture with its
  *  receipt, held until file safety releases it. A row held already as it stands is not stored again. A row gone is
  *  marked and never removed.
  *
@@ -1078,17 +1107,19 @@ export declare const takeOverStanding: Op<
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type RowId = Branded<string, "RowId">;
 
-/** What a cell reads as, by its column's role: an amount as decimal text with its currency, or a day; `null` for a
- *  column of words; or `undetermined` where it cannot be read so. Nothing is guessed. */
+/** What a cell reads as, by its column's role: an amount as decimal text with its currency, a day, or what was kept of
+ *  an address, in whatever column one stood; `null` for a column of words; or `undetermined` where it cannot be read so. Nothing is guessed. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type CellRead =
   | { readonly amount: string; readonly currency: string }
   | { readonly day: string }
+  | { readonly address: AddressKept }
   | { readonly undetermined: true }
   | null;
 
-/** One cell: its column's heading and role; exactly what the source wrote, `null` where it was emptied as it arrived
- *  (`EMPTIED_CELL`); and what that reads as. */
+/** One cell: its column's heading and role; what the source wrote, with `PHONE_LEFT_OUT` or `ADDRESS_LEFT_OUT` and what
+ *  that says in the place of each telephone number and street address, a postal code only as far as `localityReader`
+ *  keeps one, and `null` where nothing but a telephone number stood; and what that reads as. */
 export type Cell = {
   readonly heading: string;
   readonly role: ColumnRole;
@@ -1136,7 +1167,7 @@ export type RowStanding =
  *  register says, and no fact, money or connection of the record's. */
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
 // canon:j89whz — Until rows are read into facts, a ledger's rows are not connections, and a read says so by its search level
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type RegisterRow = {
   readonly row: RowId;
   readonly register: RegisterId;
@@ -1247,7 +1278,7 @@ export type RowHeld = "row_held";
  *  a member who holds contribute. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:hf5a4g — Every reference points at content, in one target vocabulary
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export declare const citeRow: Op<
   { readonly row: string; readonly document: string | null },
   PieceNamed & { readonly useLimit: UseLimit | null },
@@ -1256,14 +1287,14 @@ export declare const citeRow: Op<
 >;
 
 /** A cited row as it travels in a case: that it is an extract; the register as it was described when the row was read;
- *  the headings and cells cited, as written, `null` for one emptied as it arrived; the file it was read from, with its
+ *  the headings and cells cited, `written` as `Cell` has it; the file it was read from, with its
  *  fingerprint, date and the row's line; the fingerprint of the kept file it is cited in, which does not travel; the
  *  headings left out as it arrived; how the row stands in the register now, and whether a later version of it is held
  *  than the one cited; the names that may be a person's, so that whoever prepares the case weighs each; and the limit
  *  on its use, which is printed with it. A checker holds the cells to what the case quotes, and says that the file
  *  itself must be obtained from its source to go further. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type RowExtract = {
   readonly is: "register_extract";
   readonly register: RegisterThen;
@@ -1782,7 +1813,7 @@ export declare const standingBehind: (registers: Registers) => PauseReader;
  *  a document shows the limit's words with it. Its text is no machine's, so its chain is that of a delimited file read
  *  by its own bytes. */
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type RowPlaces = {
   readonly holds: (document: Id<string>) => boolean;
   readonly size: (document: Id<string>) => { readonly rows: number; readonly columns: number } | null;
@@ -1809,27 +1840,6 @@ export declare const rowsNamed: (
   ctx: CallContext,
   rows: readonly RowId[],
 ) => Promise<readonly (RegisterRow | null)[]>;
-
-/** Whether a document may be in an export. Where it may not, what the export states in its place, so that whoever takes
- *  the record up can bring it in again: the register as it was described, the part, the limit, the files the rows were
- *  read from, and the document's own fingerprint. The filter is not here: it is the import's, which travels marked with
- *  its project. */
-// canon:2x4bv8 — Why the evidence is shared and the thinking is not
-export type ListExported =
-  | { readonly exported: true }
-  | {
-      readonly exported: false;
-      readonly register: RegisterThen;
-      readonly parts: readonly string[];
-      readonly useLimit: UseLimit;
-      readonly sources: readonly Omit<SourceFile, "document">[];
-      readonly sha256: Sha256Hex;
-    };
-/** Takes the handle, and returns whether a document may be in an export: not, for a kept file of a register of which no
- *  list is exported (`UseLimit.noList`), nor for a document that such a register was brought in from. `slice/export`
- *  asks it of every document, for a full export as for a rendering. */
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
-export declare const listExported: (registers: Registers) => (document: Id<string>) => ListExported;
 
 /** Takes the handle, and returns whether rows the whole team holds were taken from a document. While they are,
  *  something outside any project rests on it, so it is not limited to projects afterward: the package that limits a

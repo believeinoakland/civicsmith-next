@@ -14,6 +14,7 @@ import { isObj, isTimeZone, listKey, localeKey, memberTypeKey, officesKey, own, 
 import { copy, deepFreeze, get } from "./held.ts";
 import { addressingKey } from "./legislative.ts";
 import { idSpaces, languageWordKinds, vocabularyKeys } from "./lists.ts";
+import { townFacts, townNames } from "./localities.ts";
 import { validate } from "./validate.ts";
 
 // A deadline's fields that hold one value under its rule and what it applies to; its citations are joined instead.
@@ -56,6 +57,23 @@ const onePerKey: [string, (e: Raw) => string][] = [
   ["legal_facts", (e: Raw) => e.key],
   ["procedure_guides", (e: Raw) => e.kind],
 ];
+
+// Each town under the first name it was given by, any two that share a name together: a name given to two towns is one
+// the profiles disagree on.
+function townKeys(form: Raw, towns: readonly Raw[]): (e: Raw) => string {
+  const namesOf = townNames(form);
+  const leads = new Map<string, string>();
+  const leadOf = (name: string): string => {
+    const lead = leads.get(name) ?? name;
+    return lead === name ? name : leadOf(lead);
+  };
+  for (const town of towns) {
+    const [first, ...others] = namesOf(town).map(leadOf);
+    if (first !== undefined)
+      for (const other of others) if (leadOf(other) !== leadOf(first)) leads.set(leadOf(other), leadOf(first));
+  }
+  return (town) => leadOf(namesOf(town)[0] ?? "");
+}
 
 // A key for "equal in everything but basis, confirm-by date and profile". Object keys are sorted, so the order a profile writes its
 // fields in never makes two equal entries differ.
@@ -847,7 +865,7 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
     }
   }
 
-  for (const sec of ["weekend", "instrument_key"]) {
+  for (const sec of ["weekend", "instrument_key", "address_form"]) {
     if (!has(sec)) continue;
     const given: Raw[] = profiles
       .filter((p: Raw) => p[sec])
@@ -855,7 +873,11 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
     if (agree(given)) view[sec] = keep(given);
     else conflict(sec, given);
   }
-  for (const [sec, keyOf] of onePerKey) {
+  const localityKey = townKeys(
+    view.address_form,
+    profiles.flatMap((p: Raw) => p.localities || []),
+  );
+  for (const [sec, keyOf] of [...onePerKey, ["localities", localityKey] as const]) {
     if (!has(sec)) continue;
     const byKey = new Map<Raw, Raw>();
     for (const p of profiles)
@@ -866,8 +888,14 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
       }
     view[sec] = [] as Raw[];
     for (const [k, given] of byKey) {
-      if (agree(given)) view[sec].push(keep(given));
-      else conflict(`${sec}[${k.replace(/\u0000/g, "/")}]`, given);
+      if (agree(given)) {
+        const kept = keep(given);
+        if (sec === "localities")
+          for (const f of townFacts)
+            if (own(kept, f))
+              kept[f] = keep(given.map((g: Raw) => ({ ...g, value: g.value[f], basis: g.value[f].basis })));
+        view[sec].push(kept);
+      } else conflict(`${sec}[${k.replace(/\u0000/g, "/")}]`, given);
     }
   }
   if (has("action_kinds")) {

@@ -2,6 +2,7 @@
 // roles in place, and a staff directory's entries read as person references. A roster stays a table: the header names
 // roles and a row is read only through them; a contact column is named so that it is left unread.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
+import { localityReader } from "@civicsmith/found-jurisdictions";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
   DirectoryEntry,
@@ -24,7 +25,19 @@ export const MAX_DIRECTORY_ENTRIES: number = readBounds.text.rows.standard;
 const MAX_CELL_CHARS: number = readBounds.sheet.cell_chars.standard;
 const MAX_TEXT_CHARS: number = readBounds.content.held_text_chars.standard;
 
-const ROLES: readonly RosterRole[] = ["name", "title", "unit", "start", "end", "as_of", "employee_id", "contact"];
+/** The parts of an address, which are never read as they are written. */
+const ADDRESS_ROLES: readonly RosterRole[] = ["address", "town", "region", "postal_code"];
+const ROLES: readonly RosterRole[] = [
+  "name",
+  "title",
+  "unit",
+  "start",
+  "end",
+  "as_of",
+  "employee_id",
+  ...ADDRESS_ROLES,
+  "contact",
+];
 
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
@@ -95,13 +108,29 @@ export function readRosterTable(
   const named = cols.columns.filter(
     (c): c is Extract<RosterColumn, { role: RosterRole }> => c.role !== null && c.role !== "contact",
   );
+  const where = named.some((c) => ADDRESS_ROLES.includes(c.role)) ? localityReader(j.view) : null;
   // A cell's value as written, with any contact point inside it left unread.
   const rw = rosterWords(j);
-  const cell = (row: unknown, c: Extract<RosterColumn, { role: RosterRole }>): string | null => {
+  const written = (row: unknown, c: Extract<RosterColumn, { role: RosterRole }>): string | null => {
     const v = Array.isArray(row) ? row[c.index] : isObj(row) ? row[c.header] : undefined;
-    if (v === null || v === undefined || typeof v === "object") return null;
-    const t = withoutContacts(rw, String(v)).text;
-    return t || null;
+    return v === null || v === undefined || typeof v === "object" ? null : String(v);
+  };
+  const cell = (row: unknown, c: Extract<RosterColumn, { role: RosterRole }>): string | null =>
+    withoutContacts(rw, written(row, c) ?? "", true).text || null;
+  // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+  const localityOf = (row: unknown) => {
+    const part = (role: RosterRole): string | null =>
+      named
+        .filter((c) => c.role === role)
+        .map((c) => written(row, c)?.trim() || null)
+        .find((x) => x !== null) ?? null;
+    const read = where?.({
+      street: part("address"),
+      town: part("town"),
+      region: part("region"),
+      postalCode: part("postal_code"),
+    });
+    return !read || (read.town === null && read.postalCode === null) ? {} : { locality: read };
   };
   const rows: RosterTableRow[] = [];
   table.rows.forEach((row, i) => {
@@ -119,7 +148,7 @@ export function readRosterTable(
       .filter((c) => c.role === "as_of")
       .map((c) => cell(row, c))
       .find((x) => x !== null);
-    rows.push({ ...out, ...(asOf ? { asOf } : {}), row: i });
+    rows.push({ ...out, ...(asOf ? { asOf } : {}), ...localityOf(row), row: i });
   });
   return {
     ok: true,

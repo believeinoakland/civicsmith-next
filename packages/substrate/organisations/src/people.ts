@@ -15,9 +15,17 @@ import {
 } from "@civicsmith/kernel-store";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
 import type { AsJson, EntityId } from "@civicsmith/substrate-entities";
-import type { CitationRefused, PersonFact, PersonFactId, PersonFactKind, SourceLink } from "../contract.ts";
+import type {
+  CitationRefused,
+  ContactInText,
+  PersonFact,
+  PersonFactId,
+  PersonFactKind,
+  SourceLink,
+} from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
+import { contactIn } from "./contacts.ts";
 import {
   oneOf,
   PERSON_FACT_ID,
@@ -32,7 +40,7 @@ import { entityAt } from "./lines.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, json, memberText, NAME_MAX, passage, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
-import { ADDRESS_OR_CONTACT, PERSON_FACT, PERSON_FACTS, SOURCE_LINK, SOURCE_LINK_REPLACED } from "./tables.ts";
+import { CONTACT, PERSON_FACT, PERSON_FACTS, SOURCE_LINK, SOURCE_LINK_REPLACED } from "./tables.ts";
 import { type HeldValidity, judgeValidity, resolveValidity } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -69,11 +77,10 @@ export function factView(state: OrgState, ctx: CallContext, row: Row): PersonFac
   };
 }
 
-/** The table a person fact of the kind is held in: an address and a contact never leave the team, so they are held apart
- *  from the facts that may. */
+/** The table a person fact of the kind is held in: a contact never leaves the team, so it is held apart from the facts
+ *  that may. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
-const tableOf = (kind: PersonFactKind): TableDeclaration =>
-  kind === "address" || kind === "contact" ? ADDRESS_OR_CONTACT : PERSON_FACT;
+const tableOf = (kind: PersonFactKind): TableDeclaration => (kind === "contact" ? CONTACT : PERSON_FACT);
 
 /** A person fact's row by its id from outside, with the table that holds it, whoever may see it; or `null`. */
 export function factRow(state: OrgState, id: unknown): { readonly table: TableDeclaration; readonly row: Row } | null {
@@ -86,7 +93,7 @@ export function factRow(state: OrgState, id: unknown): { readonly table: TableDe
 }
 
 /** A person's facts as the call sees them, withdrawn ones included, in the order recorded; of two tables' recorded at
- *  one instant, an address or a contact comes last. */
+ *  one instant, a contact comes last. */
 export function factsOfPerson(state: OrgState, ctx: CallContext, person: string): readonly PersonFact[] {
   return PERSON_FACTS.flatMap((table) => state.rows(sql`SELECT * FROM ${table} WHERE person = ${person} ORDER BY seq`))
     .map((row) => factView(state, ctx, row))
@@ -95,7 +102,7 @@ export function factsOfPerson(state: OrgState, ctx: CallContext, person: string)
 }
 
 /** Records a person fact as the document states it, as the caller's act. There is no free-text biography. */
-// canon:n9s455 — Person facts are dated names, birth, death, locality, and an address or contact as a document states it
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 // canon:t27rzp — No free-text biography and no second home for one fact; a gift is never also a line
 // canon:282yp2 — People are held fully: the record holds what cited documents state
 export async function recordPersonFactRun(
@@ -109,6 +116,7 @@ export async function recordPersonFactRun(
   | "entity_refused"
   | "vocabulary_unknown"
   | "text_malformed"
+  | ContactInText
   | "validity_malformed"
   | CitationRefused
   | "hypothesis_cited"
@@ -124,6 +132,8 @@ export async function recordPersonFactRun(
   if (!oneOf(PERSON_FACT_KINDS, args.value.kind)) return refuse("vocabulary_unknown", { detail: "kind" });
   const value = memberText(args.value.value, NAME_MAX);
   if (value === null) return refuse("text_malformed", { detail: "value" });
+  const contact = contactIn(state, value);
+  if (contact !== null) return refuse(contact, { detail: "value" });
   const valid = judgeValidity(state, ctx, args.value.valid);
   // A person fact's validity is bounded by dates alone; an event names no person fact's bound.
   if (typeof valid === "string" || valid.events.length > 0) return refuse("validity_malformed");

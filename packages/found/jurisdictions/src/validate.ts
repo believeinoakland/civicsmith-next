@@ -99,6 +99,7 @@ import {
   vocabularyKeys,
   weekdays,
 } from "./lists.ts";
+import { addressFormFaults, areasFaults, pointsFaults, townFacts, townNames } from "./localities.ts";
 
 /** Judges a profile, reporting every fault found; never throws. */
 export function validate(profile: unknown): Validation {
@@ -1391,6 +1392,41 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         err("instrument_key.jurisdiction", "value_invalid");
       basis("instrument_key", k);
     }
+  }
+
+  if (own(p, "address_form")) {
+    const f = p.address_form;
+    if (entry("address_form", f)) {
+      fields("address_form", f, ["postal_code", "region", "other_region", "same_words", "basis"]);
+      addressFormFaults(f, (path) => err(`address_form.${path}`, "locality_invalid"));
+      basis("address_form", f);
+    }
+  }
+  if (own(p, "localities")) {
+    const seen = new Set<string>();
+    const namesOf = townNames(p.address_form);
+    list("localities", p.localities).forEach((t: Raw, i: Raw) => {
+      const at = `localities[${i}]`;
+      if (!entry(at, t)) return;
+      fields(at, t, ["town", "also", "neighborhoods", "districts", "points", "basis"]);
+      const names = namesOf(t);
+      const [name = ""] = namesOf({ town: t.town });
+      if (name === "" || seen.has(name)) err(`${at}.town`, "locality_invalid");
+      if (
+        own(t, "also") &&
+        !(Array.isArray(t.also) && t.also.every(isStr) && !names.some((n) => n !== name && (n === "" || seen.has(n))))
+      )
+        err(`${at}.also`, "locality_invalid");
+      for (const n of names) seen.add(n);
+      for (const f of townFacts) {
+        if (!own(t, f) || !entry(`${at}.${f}`, t[f])) continue;
+        const isPoints = f === "points";
+        fields(`${at}.${f}`, t[f], [isPoints ? "streets" : "areas", "basis"]);
+        (isPoints ? pointsFaults : areasFaults)(t[f], (path) => err(`${at}.${f}.${path}`, "locality_invalid"));
+        basis(`${at}.${f}`, t[f]);
+      }
+      basis(at, t);
+    });
   }
 
   const proceedingKinds = new Set<Raw>();

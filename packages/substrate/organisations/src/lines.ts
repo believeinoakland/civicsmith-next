@@ -6,9 +6,19 @@ import type { Instant, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Entity, type EntityId, entityOf, strongestByDocument } from "@civicsmith/substrate-entities";
-import type { Attribution, Capacity, CitationRefused, Line, LineBasis, LineId, LineKind } from "../contract.ts";
+import type {
+  Attribution,
+  Capacity,
+  CitationRefused,
+  ContactInText,
+  Line,
+  LineBasis,
+  LineId,
+  LineKind,
+} from "../contract.ts";
 import { seesTiesOf } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
+import { contactIn } from "./contacts.ts";
 import { CAPACITIES, LINE_ID, LINE_KINDS, LINE_ROLES, oneOf, PROCEEDING_LINKS } from "./declare.ts";
 import { must, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
@@ -19,6 +29,7 @@ import { type HeldValidity, judgeValidity, resolveValidity } from "./validity.ts
 /** Why a line's fields are refused, as `recordLine` refuses them. */
 export type LineCode =
   | "text_malformed"
+  | ContactInText
   | "vocabulary_unknown"
   | "entity_refused"
   | "line_self"
@@ -165,6 +176,8 @@ export function judgeLine(
     if (kind !== "holds" && kind !== "related_to") return no("vocabulary_unknown", "title");
     title = memberText(given.title, NAME_MAX);
     if (title === null) return no("text_malformed", "title");
+    const contact = contactIn(state, title);
+    if (contact !== null) return no(contact, "title");
   }
   const from = entityAt(state, ctx, given.from);
   if (from === null) return no("entity_refused", "from");

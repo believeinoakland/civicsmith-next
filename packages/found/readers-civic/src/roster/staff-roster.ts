@@ -210,7 +210,7 @@ function readRows(raw: string, j: Jurisdiction, keep: boolean): Rows {
       const s = selfNamingLine(x, selfPatterns);
       if (s) self.push(s);
     }
-    const bare = withoutContacts(lw.rw, x.text);
+    const bare = withoutContacts(lw.rw, x.text, keep);
     if (bare.removed) contactLines++;
     const r = readLine(lw, x.text, titles, bare);
     if (r.paired) paired++;

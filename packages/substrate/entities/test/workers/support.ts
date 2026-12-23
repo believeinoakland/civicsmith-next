@@ -91,6 +91,7 @@ export const HARBOR = {
   covers: ["Harbor City"],
   test: true,
   time_zone: { value: "America/Los_Angeles", status: "researched", basis: T },
+  language: { value: "en", basis: T },
   spaces: {
     project: {
       label: "project number",

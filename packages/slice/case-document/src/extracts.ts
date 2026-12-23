@@ -55,7 +55,7 @@ const blank = (words: string): boolean => plain(onlySeen(words)) === "";
 
 /** The extracts that are not as they must be by themselves, by their document. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export function unsoundExtracts({ materials, chain }: CaseDocument): readonly Material[] {
   const cited = new Set(
     chain.flatMap(({ legs }) =>

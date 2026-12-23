@@ -584,6 +584,11 @@ export type Line = {
 export type ArgumentsMalformed = "arguments_malformed";
 /** A reason, statement, title, name or note is blank or past its limit; the detail names it. */
 export type TextMalformed = "text_malformed";
+/** What is said of a person, or a line's title, holds what `found/jurisdictions`' `contactFinder` reads as a telephone
+ *  number or a street address. Neither is taken into the record, whoever's it is; the document cited keeps it. A street
+ *  is told only by the words of the active profiles' language. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+export type ContactInText = "phone_in_text" | "street_address_in_text";
 /** A kind, capacity, role, sector, attribution, claim kind, fact kind or selector is not one of its list; the detail
  *  names which. */
 export type VocabularyUnknown = "vocabulary_unknown";
@@ -682,6 +687,7 @@ export const recordLine: Op<
   | ArgumentsMalformed
   | NotAMember
   | TextMalformed
+  | ContactInText
   | VocabularyUnknown
   | EntityRefused
   | LineSelf
@@ -1320,10 +1326,10 @@ export const samePersonCandidates: Op<
 
 // ---- person facts ----
 
-/** A person fact's kind: a dated name, a birth, a death, a locality, and an address or contact as a document states
- *  it. */
-// canon:n9s455 — Person facts are dated names, birth, death, locality, and an address or contact as a document states it
-export type PersonFactKind = "name" | "birth" | "death" | "locality" | "address" | "contact";
+/** A person fact's kind: a dated name, a birth, a death, a locality, which is a town, a postal code or a neighborhood,
+ *  and a contact as a document states it, such as an e-mail address. */
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+export type PersonFactKind = "name" | "birth" | "death" | "locality" | "contact";
 
 /** A person fact: its id, the person, its kind and value as the document states it, its validity, the passage it
  *  cites, its grade, who recorded it and when, and its withdrawal, or `null`. Read from one passage, a single reading,
@@ -1350,8 +1356,9 @@ export type PersonFact = {
 export type FactUnknown = "fact_unknown";
 
 /** Takes a person, a kind, the value as the document states it, a validity and the passage it cites, and records the
- *  fact, as the caller's act. There is no free-text biography. */
-// canon:n9s455 — Person facts are dated names, birth, death, locality, and an address or contact as a document states it
+ *  fact, as the caller's act. There is no free-text biography. Of a home address its town, postal code and neighborhood
+ *  are facts of their own, each citing the passage, which `localityReader` of `found/jurisdictions` can tell. */
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 // canon:t27rzp — No free-text biography and no second home for one fact; a gift is never also a line
 export const recordPersonFact: Op<
   {
@@ -1367,6 +1374,7 @@ export const recordPersonFact: Op<
   | EntityRefused
   | VocabularyUnknown
   | TextMalformed
+  | ContactInText
   | ValidityMalformed
   | CitationRefused
   | HypothesisCited
@@ -1491,10 +1499,10 @@ export const expunge: Op<
 > = expungeImpl;
 
 /** The kinds of record this dimension holds, each with its export class: lines, identity claims and person facts
- *  but addresses and contacts are exported, each with its citation; addresses, contacts, members' declared ties, their
+ *  but contacts are exported, each with its citation; contacts, members' declared ties, their
  *  disclosures and what the machine noticed of them, and source links never; interest checks, switches, gates and
  *  results to administrators alone. Read by the slice that exports or shares a pack. Declared ties are kept in tables
- *  apart from every other line's, and addresses and contacts apart from every other person fact's, so each table holds
+ *  apart from every other line's, and contacts apart from every other person fact's, so each table holds
  *  one class. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 // canon:gmza1f — Each fact about a person travels to another team with its citation
@@ -1504,7 +1512,7 @@ export const EXPORT_CLASSES: Readonly<
     | "line"
     | "identity_claim"
     | "person_fact"
-    | "address_or_contact"
+    | "contact"
     | "member_tie"
     | "tie_disclosure"
     | "tie_noticed"
@@ -1536,8 +1544,8 @@ export const linesListed: (
   limit: number,
 ) => Outcome<Page<Line>, ArgumentsMalformed | PositionMalformed> = linesListedImpl;
 
-/** Takes the same, and answers a page of the standing person facts as `linesListed` does the lines: never an address or
- *  a contact, whoever calls. */
+/** Takes the same, and answers a page of the standing person facts as `linesListed` does the lines: never a
+ *  contact, whoever calls. */
 // canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
 export const personFactsListed: (
   organisations: Organisations,

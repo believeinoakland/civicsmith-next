@@ -471,7 +471,15 @@ export const oaklandAlameda: Profile = {
         basis: "NOT_YET_REREAD",
       },
       { role: "employee_id", pattern: { re: R`^Employee\s+ID$`, flags: "i" }, basis: "NOT_YET_REREAD" },
-      { role: "contact", pattern: { re: R`^(?:Phone|Email|Address)$`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      {
+        role: "address",
+        pattern: { re: R`^(?:Home\s+|Street\s+|Mailing\s+)?Address$`, flags: "i" },
+        basis: "NOT_YET_REREAD",
+      },
+      { role: "town", pattern: { re: R`^City$`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { role: "region", pattern: { re: R`^State$`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { role: "postal_code", pattern: { re: R`^Zip(?:\s*Code)?$`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { role: "contact", pattern: { re: R`^(?:Phone|Email)$`, flags: "i" }, basis: "NOT_YET_REREAD" },
     ],
 
     financial_report_titles: [
@@ -3295,5 +3303,56 @@ export const oaklandAlameda: Profile = {
       status: "researched",
       basis: "NOT_YET_REREAD",
     },
+  ],
+
+  // Neighborhoods, council districts and address points are not held yet, so an address's are undetermined.
+  address_form: {
+    postal_code: { re: R`(\d{5})(?:-?\d{4})?` },
+    region: {
+      re: R`(?:C\.?A\.?|Calif(?:ornia|\.)?|U\.?S\.?A?\.?|United\s+States(?:\s+of\s+America)?|^(?:Alameda\s+County|County\s+of\s+Alameda))`,
+      flags: "i",
+    },
+    // Another state by its letters; and, where nothing else stands between two commas, by its name, or another county.
+    other_region: {
+      re: R`(?:A[KLRZ]|C[OT]|D\.?C\.?|DE|FL|G[AU]|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|P[AR]|RI|S[CD]|T[NX]|UT|V[AIT]|W[AIVY]|^(?:Alabama|Alaska|Arizona|Arkansas|Colorado|Connecticut|Delaware|District\s+of\s+Columbia|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New\s+(?:Hampshire|Jersey|Mexico|York)|(?:North|South)\s+(?:Carolina|Dakota)|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode\s+Island|Tennessee|Texas|Utah|Vermont|(?:West\s+)?Virginia|Washington|Wisconsin|Wyoming|Canada|Mexico)|^[a-z][a-z.' -]*\s+County)`,
+      flags: "i",
+    },
+    same_words: [
+      ["street", "st"],
+      ["avenue", "ave", "av"],
+      ["boulevard", "blvd"],
+      ["road", "rd"],
+      ["drive", "dr"],
+      ["lane", "ln"],
+      ["court", "ct"],
+      ["place", "pl"],
+      ["parkway", "pkwy"],
+      ["square", "sq"],
+      ["terrace", "ter"],
+      ["highway", "hwy"],
+      ["circle", "cir"],
+      ["north", "n"],
+      ["south", "s"],
+      ["east", "e"],
+      ["west", "w"],
+    ],
+    basis: "NOT_YET_REREAD",
+  },
+  // The cities of Alameda County.
+  localities: [
+    { town: "Alameda", basis: "NOT_YET_REREAD" },
+    { town: "Albany", basis: "NOT_YET_REREAD" },
+    { town: "Berkeley", basis: "NOT_YET_REREAD" },
+    { town: "Dublin", basis: "NOT_YET_REREAD" },
+    { town: "Emeryville", basis: "NOT_YET_REREAD" },
+    { town: "Fremont", basis: "NOT_YET_REREAD" },
+    { town: "Hayward", basis: "NOT_YET_REREAD" },
+    { town: "Livermore", basis: "NOT_YET_REREAD" },
+    { town: "Newark", basis: "NOT_YET_REREAD" },
+    { town: "Oakland", basis: "NOT_YET_REREAD" },
+    { town: "Piedmont", basis: "NOT_YET_REREAD" },
+    { town: "Pleasanton", basis: "NOT_YET_REREAD" },
+    { town: "San Leandro", basis: "NOT_YET_REREAD" },
+    { town: "Union City", basis: "NOT_YET_REREAD" },
   ],
 };

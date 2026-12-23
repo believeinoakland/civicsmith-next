@@ -126,8 +126,6 @@ async function carriedOf(viewer: Viewer, holder: Holder): Promise<Carried | null
   if (heldFrom !== null) return { as: "held", heldFrom };
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
   if (state.slots.rows?.holds(document)) return { as: "register_extract", useLimit };
-  // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
-  if (useLimit?.noList) return { as: "list_withheld", useLimit };
   const is = await isA(viewer, holder);
   if (is === "photo") return carriedPhoto(state, holder);
   if (is !== null && !isSupplied(state, document))
@@ -190,9 +188,7 @@ export async function carry(
 function isLapsed(state: ContentState, { document, copy, container }: CarriageStated, since: number): boolean {
   if (isObservationId(document)) return copy !== null || container !== null || observedRow(state, document) === null;
   if (!isUsed(state, document)) return true;
-  const { rows } = state.slots;
-  if (rows?.holds(document)) return copy !== null || container !== null;
-  if (rows?.limitOn(document)?.noList) return true;
+  if (state.slots.rows?.holds(document)) return copy !== null || container !== null;
   const is = fileIs(state, document);
   if (is === null) return true;
   if (is === "photo" && isMarkedSince(state, document, since)) return true;

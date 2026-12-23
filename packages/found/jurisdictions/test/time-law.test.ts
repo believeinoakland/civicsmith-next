@@ -2064,7 +2064,20 @@ test("Roster words with a kind, roster headers with a role, and the budget reade
       "vocabulary.roster_words[0].kind",
     ),
   );
-  for (const role of ["name", "title", "unit", "start", "end", "as_of", "employee_id", "contact"] as any[])
+  for (const role of [
+    "name",
+    "title",
+    "unit",
+    "start",
+    "end",
+    "as_of",
+    "employee_id",
+    "address",
+    "town",
+    "region",
+    "postal_code",
+    "contact",
+  ] as any[])
     assert.ok(
       breakT((p: any) => {
         p.vocabulary.roster_headers[0].role = role;
@@ -2129,13 +2142,17 @@ test("Roster words with a kind, roster headers with a role, and the budget reade
     );
   }
   assert.deepEqual([...new Set(get(TEST).vocabulary.roster_headers.map((h: any) => h.role))].sort(), [
+    "address",
     "as_of",
     "contact",
     "employee_id",
     "end",
     "name",
+    "postal_code",
+    "region",
     "start",
     "title",
+    "town",
     "unit",
   ]);
 

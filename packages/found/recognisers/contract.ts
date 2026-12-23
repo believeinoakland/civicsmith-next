@@ -7,7 +7,7 @@
 // Pure: no storage, no clock, no words; a refusal is a returned code.
 
 import type { ByteInput } from "@civicsmith/found-formats-container";
-import type { JsonValue, LanguageWordsCode, View } from "@civicsmith/found-jurisdictions";
+import type { ContactPlace, JsonValue, LanguageWordsCode, View } from "@civicsmith/found-jurisdictions";
 import { assessChange as assessChangeImpl } from "./src/assess.ts";
 import {
   bySeverity as bySeverityImpl,
@@ -623,6 +623,12 @@ export interface Entity {
 export interface Reading {
   readonly entities: readonly Entity[];
   readonly why?: DetectWhy;
+  /** What was found in the text's lines and left out of every entity, each named once: telephone numbers, street
+   *  addresses. A staff directory's entries hold neither, whoever's they are, since a line that names an office may
+   *  give the number or the home of the person it names; so an office's own is read in the document alone, and a change
+   *  of it is not told. Both are found as `found/jurisdictions`' `contactFinder` finds them. */
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+  readonly leftOut?: readonly ContactPlace["is"][];
   readonly [fact: string]: unknown;
 }
 

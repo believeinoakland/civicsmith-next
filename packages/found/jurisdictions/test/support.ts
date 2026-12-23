@@ -126,7 +126,11 @@ export function walkFacts(p: any, fn: any) {
   (p.deadlines || []).forEach((d: any, i: any) => {
     if (d.observed) fn(d.observed, `deadlines[${i}].observed`);
   });
-  for (const s of ["weekend", "instrument_key"]) if (p[s]) fn(p[s], s);
+  for (const s of ["weekend", "instrument_key", "address_form"]) if (p[s]) fn(p[s], s);
+  each(p.localities, "localities");
+  (p.localities || []).forEach((t: any, i: any) => {
+    for (const f of ["neighborhoods", "districts", "points"]) if (t[f]) fn(t[f], `localities[${i}].${f}`);
+  });
   for (const s of [
     "computation",
     "fiscal_year",
@@ -213,6 +217,8 @@ export const sections = Object.freeze([
   "pointers",
   "records_help",
   "forums",
+  "address_form",
+  "localities",
 ]);
 export const idSpaces = contract.idSpaces;
 export const vocabularyKeys = Object.freeze([
