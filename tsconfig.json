@@ -311,6 +311,9 @@
       "path": "packages/ui/assets/test"
     },
     {
+      "path": "packages/ui/feed/test"
+    },
+    {
       "path": "packages/ui/shell/test"
     }
   ]

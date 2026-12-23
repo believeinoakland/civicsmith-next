@@ -10,7 +10,6 @@ import type { Ask, ProgramCode, Reading, RefOf, RefusalCame } from "../contract.
 type Request =
   | { readonly to: "op"; readonly op: string; readonly args: unknown }
   | { readonly to: "needs"; readonly target: { readonly kind: string; readonly id: string } }
-  | { readonly to: "items"; readonly asked: unknown }
   | { readonly to: "data"; readonly address: string };
 
 /** An ask as it is held: the request; what is made of its answer; and whether it is asked again as time passes. */
@@ -27,7 +26,6 @@ export const opRef = <O>(name: string): RefOf<O> => ({ name }) as unknown as Ref
 export const look = (op: { readonly name: string }, args: unknown): never => asking({ to: "op", op: op.name, args });
 export const needs = (target: { readonly kind: string; readonly id: string }): Ask<readonly ActNeeds[]> =>
   asking({ to: "needs", target });
-export const items = (asked: unknown): Ask<JsonValue> => asking({ to: "items", asked });
 export const dataAt = <T extends JsonValue>(address: string): Ask<T> => asking({ to: "data", address });
 export const taken = <T, U>(ask: Ask<T>, through: (answer: T) => U): Ask<U> => {
   const { request, live, through: before } = held(ask);
@@ -49,7 +47,6 @@ export const sameAs = (ask: HeldAsk): string => JSON.stringify(ask.request);
 const PATHS = {
   ask: "/api/ask",
   offered: "/api/offered",
-  items: "/api/items",
   files: "/api/files",
 } as const;
 
@@ -143,8 +140,6 @@ export function program(fetching: typeof fetch): Program {
           return posted(PATHS.ask, { op: request.op, args: request.args });
         case "needs":
           return posted(PATHS.ask, { target: request.target });
-        case "items":
-          return posted(PATHS.items, request.asked);
         case "data":
           return sent(dataForm(request.address));
       }

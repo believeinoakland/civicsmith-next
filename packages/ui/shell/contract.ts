@@ -76,7 +76,6 @@ import { pageHtml as pageHtmlImpl } from "./src/page.ts";
 import {
   dataAt as dataAtImpl,
   fileAddress as fileAddressImpl,
-  items as itemsImpl,
   look as lookImpl,
   misnamed as misnamedImpl,
   needs as needsImpl,
@@ -385,13 +384,6 @@ export const look: <A, T extends JsonValue, C extends string, N extends Exclude<
 /** Asks what the acts on an object need, for the caller, as it stands. `act` asks this by itself. */
 // canon:d4my3b — What an act needs is published as the refusals its own checks find on the object as it stands
 export const needs: (target: { readonly kind: string; readonly id: string }) => Ask<readonly ActNeeds[]> = needsImpl;
-/** Asks what is put before the caller: every producer's first items, or one's after a position. The answer is
- *  `kernel/notice`'s own. */
-export const items: (asked: {
-  readonly producer?: string;
-  readonly after?: string | null;
-  readonly limit: number;
-}) => Ask<JsonValue> = itemsImpl;
 /** Asks a public page as data, by its address (`publicPath` of `slice/public-read`). `T` is that page's type. */
 export const dataAt: <T extends JsonValue>(address: string) => Ask<T> = dataAtImpl;
 /** Takes an ask and a function, and asks the same, its answer given through the function. */
