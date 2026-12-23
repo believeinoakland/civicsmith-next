@@ -108,9 +108,22 @@ function goingAt(ctx: CallContext, { shelf, draft }: Reached, place: C.ExpungedP
       if (held.words === null) return [];
       const mark = (tx: Transaction, removed: Removed) =>
         putPart(tx, shelf, draft.id, part, { ...held, words: null, removed, stamp: newStamp(shelf), began: null });
-      return [{ table: PART_WORDS, key: wordsKeyed(shelf, draft.id, part), item: null, mark }];
+      const words = { table: PART_WORDS, key: wordsKeyed(shelf, draft.id, part), item: null, mark };
+      return part === "account" ? [words, ...flagsOf(ctx, shelf, draft.id)] : [words];
     }
   }
+}
+
+/** Every proposal that flags sentences of the account, open or decided: with the account gone each names a sentence that
+ *  is not there, and says why in words that may repeat it. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+function flagsOf(ctx: CallContext, shelf: Shelf, draft: string): readonly Going[] {
+  const { project } = shelf;
+  return shelf
+    .rows(
+      sql`SELECT proposal FROM ${PROPOSAL} WHERE project = ${project} AND draft = ${draft} AND proposes = 'flags' UNION ALL SELECT proposal FROM ${DECIDED} WHERE project = ${project} AND draft = ${draft} AND proposes = 'flags'`,
+    )
+    .flatMap(({ proposal }) => proposalAt(ctx, shelf, draft, String(proposal)));
 }
 
 /** A proposal, open or decided, which goes whole. */

@@ -26,6 +26,7 @@ const about = async (w: World): Promise<About> => ({
   question: await w.question("Was the lease put to a vote?"),
   papers: [PAPER],
 });
+const PAGE = { after: null, limit: 10 };
 const NEW = { as: "new_case" } as const;
 
 export const Cases = casesObject({
@@ -195,6 +196,27 @@ export const Cases = casesObject({
     const given = await w.done("bo", C.startDraft, { project: TIPS, case: of, title: "Mine" });
     const { title } = (await w.shown(given.draft)).parts;
     assert.deepEqual([title.words, title.began], ["Mine", null]);
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "the next edition's draft has the scope with its cites though the signing stopped before it closed the draft": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const it = await about(w);
+    const first = await w.start();
+    await w.write(first, {
+      scope: [says("It covers one lease.", { as: "own_reason", cites: [onFinding(it.question)] })],
+    });
+    const of = newCase(w);
+    value(await w.name(first, { case: of, edition: 1 }));
+    await publish(w, it, of);
+    const { scope } = (await w.shown(await w.start({ case: of }))).parts;
+    assert.deepEqual(
+      scope.words?.map(({ text, cites }) => [text, cites]),
+      [["It covers one lease.", [onFinding(it.question)]]],
+    );
   },
 
   // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
@@ -378,6 +400,75 @@ export const Cases = casesObject({
     assert.deepEqual(await of("dee", "inbox_item", item), { record_review_reading: [] });
     await w.discard(item);
     assert.deepEqual(await of("dee", "inbox_item", item), { record_review_reading: ["reading_gone"] });
+  },
+
+  // canon:d4my3b — What an act needs is published as the refusals its own checks find on the object as it stands
+  "what every act on a draft needs is what the act is refused for as the draft stands": async (state, env) => {
+    const w = await world(state, env);
+    const draft = await w.start();
+    const at = { project: TIPS, draft };
+    /** Every act on a draft, with arguments that nothing refuses. */
+    const acts = async (): Promise<Readonly<Record<string, (who: CallerName) => Promise<string>>>> => {
+      const { parts, stands } = await w.shown(draft);
+      const statement = parts.left_out.stamp;
+      const title = (who: CallerName) => w.puts(draft, { title: "The lease" }, who);
+      const from = stands;
+      const ground = { ground: "unlawful_to_hold" } as const;
+      const [said] = (await w.done("dee", C.commentsOnDraft, { ...at, ...PAGE })).items;
+      const places = [{ at: "comment", comment: String(said?.comment) }] as const;
+      return {
+        write_case_draft: async (who) => w.refused(who, C.writeDraft, { ...at, parts: await title(who) }),
+        set_draft_case: (who) => w.refused(who, C.setDraftCase, { ...at, case: null, from }),
+        draw_review_copy: (who) => w.refused(who, C.drawCopy, at),
+        set_case_draft_aside: (who) => w.refused(who, C.setDraftAside, at),
+        take_up_case_draft: (who) => w.refused(who, C.takeUpDraft, at),
+        grant_review: (who) => w.refused(who, C.grantReview, { ...at, recipient: "Rosa Lind", lastDay: null }),
+        comment_on_case_draft: (who) => w.refused(who, C.commentOnDraft, { ...at, on: null, text: "So." }),
+        acknowledge_statement: (who) =>
+          w.refused(who, C.acknowledgeStatement, { ...at, statement, words: "I read it." }),
+        ask_for_drafting: (who) => w.refused(who, C.askForDrafting, { ...at, is: "flags" }),
+        expunge_from_case_draft: (who) =>
+          w.refused(who, C.expungeFromDraft, { ...at, places, ground, reason: "Nobody may hold it." }),
+      };
+    };
+    const needsOf = async (who: CallerName) => {
+      const answered = await needs(w.above, await w.as(who), { kind: "case_draft" as never, id: id(draft) });
+      const mine = answered.filter(({ op }) => op.owner === C.CASE_DRAFTS_PACKAGE.name);
+      return Object.fromEntries(mine.map(({ op, refusals }) => [String(op.name), refusals.map(({ code }) => code)]));
+    };
+    /** Holds what is published to what each act answers, and answers the first refusal of those that have one. An act
+     *  that would be taken is made only where it is among those named, since it changes the draft for the rest. */
+    const held = async (who: CallerName, ...made: readonly string[]) => {
+      const [published, calls] = [await needsOf(who), await acts()];
+      assert.deepEqual(Object.keys(published).sort(), Object.keys(calls).sort());
+      const refused: Record<string, string> = {};
+      for (const [name, act] of Object.entries(calls)) {
+        const [first] = published[name] ?? [];
+        if (first === undefined) continue;
+        refused[name] = String(first);
+        assert.equal(await act(who), first, name);
+      }
+      for (const name of made) {
+        assert.deepEqual(published[name], [], name);
+        assert.equal(await calls[name]?.(who), "accepted", name);
+      }
+      return refused;
+    };
+    await w.done("dee", C.commentOnDraft, { ...at, on: null, text: "Her name is Vera Holt." });
+    const notAside = { take_up_case_draft: "draft_not_aside" };
+    const nobodys = { ...notAside, grant_review: "not_an_owner", acknowledge_statement: "statement_missing" };
+    assert.deepEqual(await held("bo", "write_case_draft", "set_draft_case", "ask_for_drafting"), nobodys);
+    await w.write(draft, { left_out: leftOut("We left out the minutes.") });
+    await w.link(draft);
+    const ends = { set_draft_case: "not_an_owner", set_case_draft_aside: "not_an_owner", grant_review: "not_an_owner" };
+    assert.deepEqual(await held("bo"), { ...notAside, ...ends, acknowledge_statement: "own_statement" });
+    assert.deepEqual(await held("dee", "acknowledge_statement"), { ...notAside, ...ends });
+    for (let n = 1; n < C.DRAFT_LIMITS.liveGrants; n += 1) await w.link(draft, `Reader ${n}`);
+    assert.deepEqual(await held("ann"), { ...notAside, grant_review: "too_many" });
+    await w.done("ann", C.setDraftAside, at);
+    const aside = await held("ann", "take_up_case_draft");
+    assert.equal("take_up_case_draft" in aside || "expunge_from_case_draft" in aside, false);
+    assert.deepEqual([Object.keys(aside).length, new Set(Object.values(aside))], [8, new Set(["draft_aside"])]);
   },
 
   // canon:mgt8j7 — A second person's check of the statement is disclosed, never enforced

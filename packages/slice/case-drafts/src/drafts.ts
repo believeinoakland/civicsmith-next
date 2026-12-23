@@ -6,7 +6,9 @@ import type { CallContext, StandingCheck } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
+import { DRAFT_LIMITS } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
+import { partsOf } from "./parts.ts";
 import { type DraftsState, runIn, type Shelf } from "./state.ts";
 import { DRAFT, GRANT, NAMING, SAID, SECRET } from "./tables.ts";
 import { idOf, json, keyOf, textOrNull } from "./values.ts";
@@ -195,8 +197,9 @@ export function entered(
 }
 
 /** What an act on a draft may need, each with the code that says it is wanting: a member's own session; the contribute
- *  capability; to own the project; that the project is no counsel matter; that no case was published from the draft; and
- *  that it is not set aside. */
+ *  capability; to own the project; that the project is no counsel matter; that no case was published from the draft;
+ *  that it is not set aside, or that it is; to own the project while a link is live, which the act would end; that there
+ *  is a statement of what was left out, and that another wrote it; and room for one more live link. */
 type Wanting = {
   readonly session: NotASession;
   readonly contribute: CapabilityMissing;
@@ -204,16 +207,24 @@ type Wanting = {
   readonly shared: C.CounselMatter;
   readonly unpublished: C.DraftPublished;
   readonly afoot: C.DraftAside;
+  readonly aside: C.DraftNotAside;
+  readonly links: NotAnOwner;
+  readonly statement: C.StatementMissing;
+  readonly anothers: C.OwnStatement;
+  readonly room: C.TooMany;
 };
 export type Need = keyof Wanting;
 export type Reached = { readonly shelf: Shelf; readonly draft: Draft; readonly isOwner: boolean };
 
-/** What an editor's act needs, and one that writes. */
+/** What an editor's act needs; one that writes; one that ends every link; and one that takes up a draft set aside. */
 export const EDITS = ["session", "contribute"] as const satisfies readonly Need[];
 export const WRITES = ["session", "contribute", "unpublished", "afoot"] as const satisfies readonly Need[];
+export const ENDS = [...WRITES, "links"] as const satisfies readonly Need[];
+export const RESUMES = [...EDITS, "aside"] as const satisfies readonly Need[];
 
 // canon:w2wh7f — Anyone with edit permission writes a draft; only the project's owner issues or revokes a grant
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+// canon:n55d14 — Who may acknowledge the statement
 function lacks(state: DraftsState, ctx: CallContext, { shelf, draft, isOwner }: Reached, need: Need): boolean {
   switch (need) {
     case "session":
@@ -228,6 +239,16 @@ function lacks(state: DraftsState, ctx: CallContext, { shelf, draft, isOwner }: 
       return draft.stands.as === "published";
     case "afoot":
       return draft.isAside;
+    case "aside":
+      return !draft.isAside;
+    case "links":
+      return !isOwner && liveGrants(shelf, draft).length > 0;
+    case "statement":
+      return partsOf(shelf, draft.id).left_out.words === null;
+    case "anothers":
+      return partsOf(shelf, draft.id).left_out.by === ctx.caller;
+    case "room":
+      return liveGrants(shelf, draft).length >= DRAFT_LIMITS.liveGrants;
   }
 }
 const CODES: Wanting = {
@@ -237,6 +258,11 @@ const CODES: Wanting = {
   shared: "counsel_matter",
   unpublished: "draft_published",
   afoot: "draft_aside",
+  aside: "draft_not_aside",
+  links: "not_an_owner",
+  statement: "statement_missing",
+  anothers: "own_statement",
+  room: "too_many",
 };
 
 /** The draft a call acts on or reads, or the first thing it needs that is wanting, in the order given. That a session is

@@ -58,3 +58,35 @@ None is Bob's and none was raised. None on the canon.
 - **Screens:** the full dialog before a file is saved, then `told`; a hidden cite's `CiteKept` carried with its sentence.
 - **`slice/network`:** a way to count weeks in which a project only drafted (`mdtadz`).
 - `OWED.md` is brought up to date.
+
+## Fixes
+
+From the blind verification (`s-case-drafts-verify.md`), each checked against the code, the contract and the canon. Ten fixed, none rejected. Where this differs from what stands above (decisions 2 and 7), this holds.
+
+| Finding | | Why, and what was done |
+|---|---|---|
+| V1 | fixed | The same thing twice is judged of what the caller sent, and sight before it for disclosures, so a guess beside a hidden thing is `cite_unknown`, right or wrong. Two cites kept from two places are both held, since refusing them would say that they name the same. |
+| V2 | fixed | Words sent as `own_words` keep the machine's mark where any sentence is one it proposed, word for word. A proposal of the words the part already has takes no mark from it either. |
+| V3 | fixed | What an act needs is named once and asked by the act and by its standing check both: that a draft is set aside, that an owner ends live links, that there is a statement and another wrote it, and room for one more link. `setDraftCase` now asks for the owner before anything of its arguments. |
+| V4 | fixed | A copy whose evidence could not be judged keeps when to ask again (`drawn.again`), an hour later and until it is told. Its positions still move, so nothing runs at every firing meanwhile. |
+| V5 | fixed | The draft an edition came from is found by its naming, which no act changes once the edition is published. |
+| V6 | fixed | Whom a case is addressed to is held to the check of a person's name. |
+| V7 | fixed | Expunging the account expunges the flags on it, open and decided, with their reasons. A proposal the part was taken up from stays a place of its own, and the contract says so. |
+| V8 | fixed | A dead link runs the same statements as one that never was, by a test that compares them: a lapsed grant is not found, and one edition is asked of for every link, by one statement. |
+| V9 | fixed | The member who takes a proposal up is the part's writer, though it held the same words; the contract says so. The draft's author still moves with words alone. |
+| V10 | fixed | Eight cases added and one extended, which between them show V1 to V9; the one on needs holds all ten acts on a draft to what they answer. |
+
+**Contract changes.** `slice/action`, `case-preparation`, `case-signing`, `filings` and `projects` import this contract, and none imports an item changed here by name.
+
+| Item | Change | Why |
+|---|---|---|
+| `slice/publication`: `isPublished` | new: whether an edition is published, in one statement whatever the answer | V8: every other read does more for a case that has editions. Nothing else uses it yet. |
+| `TextMalformed` | comment: an addressee too | V6 |
+| `TooMany` | comment: a hidden thing given twice is not told | V1 |
+| `PartShown`, `PartStamp`, `takeUpDrafting` | comments: whose a part taken up is; when words are a member's own | V2, V9 |
+| `expungeFromDraft` | comment: the flags go with the account | V7 |
+| `startCaseDrafts` | comment: when the consumer asks again | V4 |
+
+**Tests.** All pass: `slice/publication`'s 89, and `slice/case-drafts`'. In the whole run of the latter one new case failed by a fault in the case itself, which made an act before the others were asked; `moving.cases.ts` alone was run again. The new cases were not run against the code as it was before. Every package that depends on either type-checks.
+
+**Possible questions for Bob:** none that must wait. For the coordinator to tell him as done: an addressee written with a telephone number or a street address is refused, an office's too, since words don't show whether an addressee is a person. `vkn739` does not reach an office's address, so this is stricter than the canon; the member leaves the address out.

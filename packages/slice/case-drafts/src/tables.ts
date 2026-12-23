@@ -55,7 +55,9 @@ export const GRANT = table("review_grant", ["grant_id"], "exported", (t) => [
   sql`CREATE INDEX ${t}_by_draft ON ${t} (project, draft, n)`,
 ]);
 
-/** The digest of each live grant's secret; it goes as the grant ends, so that a dead one is one that never was. */
+/** The digest of each grant's secret. It goes in the act that ends the grant, so that a dead one is one that never was.
+ *  Where a day or an edition ended it, no act did: it stays until one is recorded, and the door opens nothing by it and
+ *  does the same work for it as for none (`opened`). */
 // canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
 export const SECRET = table("secret", ["grant_id"], "never", (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, grant_id TEXT NOT NULL, digest TEXT NOT NULL, PRIMARY KEY (project, grant_id))`,
@@ -102,9 +104,11 @@ export const DECIDED_WORDS = table("decided_words", ["owner", "piece"], "exporte
 
 /** The evidence of each draft's copy: `state` is `none`, `drawn`, `gone` once the consumer cleared it, or `too_large`.
  *  `epoch` and `stood` are the draft's as it was composed, `sight` the member it was drawn with, and `gone`, `told` and
- *  `asked` how far the three feeds were read when it began to be composed, or since. */
+ *  `asked` how far the three feeds were read when it began to be composed, or since. `again` is the moment, in
+ *  milliseconds, at which to ask once more whether it may still be shown, where a change called for it and it could not
+ *  be told; `null` where nothing is left to ask. */
 export const DRAWN = table("drawn", ["draft"], "never", (t) => [
-  sql`CREATE TABLE ${t} (project TEXT NOT NULL, draft TEXT NOT NULL, state TEXT NOT NULL, epoch INTEGER NOT NULL, stood TEXT NOT NULL, sight TEXT NOT NULL, at TEXT NOT NULL, gone INTEGER, told INTEGER, asked INTEGER, PRIMARY KEY (project, draft))`,
+  sql`CREATE TABLE ${t} (project TEXT NOT NULL, draft TEXT NOT NULL, state TEXT NOT NULL, epoch INTEGER NOT NULL, stood TEXT NOT NULL, sight TEXT NOT NULL, at TEXT NOT NULL, gone INTEGER, told INTEGER, asked INTEGER, again INTEGER, PRIMARY KEY (project, draft))`,
 ]);
 export const DRAWN_WORDS = table("drawn_words", ["owner", "piece"], "never", PIECES);
 /** The findings the evidence states, by the key it gives each and its question, and since when the question is known to

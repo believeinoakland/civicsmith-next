@@ -3,7 +3,7 @@
 import { receiveItem } from "@civicsmith/intake-sources";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { editionsOf } from "@civicsmith/slice-publication";
+import { isPublished } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type About, written } from "./about.ts";
 import { copyOf } from "./copy.ts";
@@ -15,16 +15,18 @@ import { partsOf } from "./parts.ts";
 import { standingReadings } from "./reads.ts";
 import type { RunOf } from "./runs.ts";
 import type { DraftsState, Shelf } from "./state.ts";
-import { COMMENT, GRANT, SECRET } from "./tables.ts";
+import { COMMENT, GRANT, NAMING, SECRET } from "./tables.ts";
 import { idOf, textOrNull, wordsOf } from "./values.ts";
 
-/** What stands in for a project, a draft and a case where a link names none, so that the same is read either way. */
-const NONE = { project: idOf("PROJ-0000-none"), draft: "DRAFT-0000-none", case: "CASE-0000-none" as Id<"CASE"> };
+/** What stands in for a project and an edition where a link names none, so that the same is read either way. */
+const NONE = { project: idOf("PROJ-0000-none"), edition: { case: "CASE-0000-none" as Id<"CASE">, edition: 1 } };
 
 type Opened = { readonly shelf: Shelf; readonly grant: Row; readonly draft: Draft };
 
 /** What a link opens, or `null`: for a secret that never was, one that ended, however it did, and a project, a grant or
- *  a draft that is not held alike. Each of them is looked for whatever became of the one before. */
+ *  a draft that is not held alike. Whatever is wrong with a link, the same statements are run before it is answered: a
+ *  grant whose day has passed is not found, as one that never was, and one edition is asked of for every link, the
+ *  grant's or a stand-in. Nothing more is read until none of these shuts it. */
 // canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 function opened(state: DraftsState, link: C.LinkPresented): Opened | null {
@@ -32,13 +34,18 @@ function opened(state: DraftsState, link: C.LinkPresented): Opened | null {
   const isHeld = projects().some((project) => project === link.project);
   const shelf = state.shelf(isHeld ? idOf(link.project) : NONE.project);
   const grant = shelf.row(
-    sql`SELECT g.* FROM ${GRANT} AS g JOIN ${SECRET} AS s ON s.project = g.project AND s.grant_id = g.grant_id WHERE g.project = ${shelf.project} AND g.grant_id = ${link.grant} AND s.digest = ${digestOf(link)}`,
+    sql`SELECT g.*, coalesce(g.case_id, n.case_id) AS for_case, CASE WHEN g.case_id IS NULL THEN n.edition ELSE g.edition END AS for_edition FROM ${GRANT} AS g JOIN ${SECRET} AS s ON s.project = g.project AND s.grant_id = g.grant_id LEFT JOIN ${NAMING} AS n ON n.project = g.project AND n.draft = g.draft WHERE g.project = ${shelf.project} AND g.grant_id = ${link.grant} AND s.digest = ${digestOf(link)} AND g.ended IS NULL AND (g.ends_ms IS NULL OR g.ends_ms > ${state.now()})`,
   );
-  const draft = readDraft(shelf, grant === null ? NONE.draft : String(grant.draft));
-  if (draft === null) editionsOf(publication, NONE.case);
+  const of = textOrNull<Id<"CASE">>(grant?.for_case);
+  const isOver = isPublished(
+    publication,
+    of === null ? NONE.edition : { case: of, edition: Number(grant?.for_edition) },
+  );
   // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
   const isShut = counselMatter(shelf.project);
-  if (grant === null || draft === null || isShut || draft.isAside) return null;
+  if (grant === null || isOver || isShut) return null;
+  const draft = readDraft(shelf, String(grant.draft));
+  if (draft === null || draft.isAside) return null;
   return endOf(shelf, grant, draft.stands) === null ? { shelf, grant, draft } : null;
 }
 

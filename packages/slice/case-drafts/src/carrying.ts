@@ -8,7 +8,7 @@ import { type EditionRef, publishedEdition } from "@civicsmith/slice-publication
 import type * as C from "../contract.ts";
 import { partsOf } from "./parts.ts";
 import type { Shelf } from "./state.ts";
-import { DRAFT } from "./tables.ts";
+import { NAMING } from "./tables.ts";
 import { isObject, type Loose } from "./values.ts";
 
 /** The parts a next edition's draft begins with; one left out is not begun. */
@@ -43,11 +43,13 @@ function findingsOf(shelf: Shelf, facts: Loose): readonly C.DraftFinding[] {
   });
 }
 
-/** The scope as the draft that edition was published from holds it, each sentence that the edition still shows. What a
+/** The scope as the draft that edition was published from holds it, by the naming that stands for the edition, which no
+ *  act changes once it is published, whether or not the signing went on to close the draft: each sentence that the edition still shows. What a
  *  sentence cited of that draft's own exclusions is left behind with them. */
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 function scopeOf(shelf: Shelf, facts: Loose, { case: of, edition }: EditionRef): readonly C.DraftSentence[] {
   const row = shelf.row(
-    sql`SELECT draft FROM ${DRAFT} WHERE project = ${shelf.project} AND published_case = ${of} AND published_edition = ${edition}`,
+    sql`SELECT draft FROM ${NAMING} WHERE project = ${shelf.project} AND case_id = ${of} AND edition = ${edition}`,
   );
   if (row === null) return [];
   const statements = isObject(facts.statements) ? facts.statements : {};

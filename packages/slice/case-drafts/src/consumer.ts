@@ -1,11 +1,12 @@
 // The one consumer: evidence drawn into a copy is cleared once it may no longer be shown, and a finding it states is
 // marked once its question changed. Each copy keeps how far the three feeds were read for it, so a run stopped at any
-// instant begins again where a copy was last dealt with.
-import type { Instant } from "@civicsmith/kernel-grammar";
+// instant begins again where a copy was last dealt with. Where it can't be told whether evidence may still be shown, the
+// copy keeps that it is to be asked again, and when, so no change is passed over.
+import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type FeedName, feedPage, keptOf, positionsIn, readOn, stillStands, takeAway } from "./drawing.ts";
-import { COPIES_A_FIRING } from "./limits.ts";
+import { ASK_AGAIN, COPIES_A_FIRING } from "./limits.ts";
 import { must } from "./outcome.ts";
 import { type DraftsState, runIn, type Shelf } from "./state.ts";
 import { DRAWN, DRAWN_FINDING } from "./tables.ts";
@@ -39,19 +40,28 @@ function reader<T>(read: (feed: FeedName, after: number | null) => T): (feed: Fe
   };
 }
 
+/** The moment from which there is work: now, where a feed has moved past a copy; else the first at which to ask again
+ *  of one; `null` where nothing is left to do. */
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 // canon:aqe6nw — What a consumer costs a team
-function hasWork(state: DraftsState): boolean {
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+function workFrom(state: DraftsState, now: Instant): Instant | null {
   const moved = reader((feed, after) => feedPage(state, feed, after, 1).count > 0);
+  let first: number | null = null;
   for (const { row } of copies(state)) {
     const at = positionsIn(row);
-    if (FEEDS.some((feed) => moved(feed, at[feed]))) return true;
+    if (FEEDS.some((feed) => moved(feed, at[feed]))) return now;
+    if (row.again !== null) first = Math.min(first ?? Number.POSITIVE_INFINITY, Number(row.again));
   }
-  return false;
+  return first === null ? null : instantAt(first, "millisecond");
 }
 
+/** Whether the moment has come to ask again of a copy whether its evidence may be shown. */
+const isToAsk = (state: DraftsState, row: Row): boolean => row.again !== null && Number(row.again) <= state.now();
+
 /** Deals with one copy as far as its feeds go: clears it where it may no longer be shown, or else marks the findings
- *  whose questions changed. Where whether it may be shown can't be told, it stays, and no read shows it meanwhile. */
+ *  whose questions changed. Where whether it may be shown can't be told, it stays, to be asked again, and no read shows
+ *  it meanwhile. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function dealWith(
@@ -74,9 +84,12 @@ function dealWith(
   );
   // What was expunged from a question may be quoted in the evidence, which is more than having changed.
   const mayBeGone = gone.count + told.count > 0 || mine.some(({ what }) => what === "version_expunged");
-  if (mayBeGone) {
+  if (mayBeGone || isToAsk(state, row)) {
     const kept = keptOf(shelf, draft);
-    if (kept === null || stillStands(state, kept.rests) === false) return takeAway(tx, shelf, draft, "gone");
+    const stands = kept === null ? false : stillStands(state, kept.rests);
+    if (stands === false) return takeAway(tx, shelf, draft, "gone");
+    const again = stands === null ? state.now() + ASK_AGAIN : null;
+    runIn(tx, sql`UPDATE ${DRAWN} SET again = ${again} WHERE project = ${project} AND draft = ${draft}`);
   }
   const moved = new Map<string, Instant>();
   for (const { question, at: when } of mine) if (!moved.has(question)) moved.set(question, when);
@@ -93,15 +106,15 @@ function dealWith(
 export const reviewCopies = (state: DraftsState): ConsumerSpec => ({
   name: "review-copies",
   phase: PHASE,
-  wake: (now) => (hasWork(state) ? now : null),
-  due: (now) => (hasWork(state) ? now : null),
+  wake: (now) => workFrom(state, now),
+  due: (now) => workFrom(state, now),
   run: async () => {
     const read = reader((feed, after) => readOn(state, feed, after));
     let dealt = 0;
     for (const copy of [...copies(state)]) {
       if (dealt >= COPIES_A_FIRING) break;
       const at = positionsIn(copy.row);
-      if (!FEEDS.some((feed) => read(feed, at[feed]).count > 0)) continue;
+      if (!isToAsk(state, copy.row) && !FEEDS.some((feed) => read(feed, at[feed]).count > 0)) continue;
       copy.shelf.write(null, (tx) => dealWith(tx, copy, read));
       dealt += 1;
     }

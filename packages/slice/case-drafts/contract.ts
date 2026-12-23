@@ -226,8 +226,10 @@ export type RegistrationRefused = "registration_refused";
  *  a finding it states has moved. When a document was removed from the record, or what may be told of who gave one
  *  changed, it asks `DraftComposer.stands` of each copy held and clears what no longer stands. When a question changed
  *  (`slice/inquiry`'s `questionsChangedAfter`) after the evidence stating its finding began to be composed, it notes
- *  that finding on the copy (`Drawn.moved`) and changes nothing else. It keeps its position in the three feeds, moves
- *  it only after the copies are dealt with, takes a bounded batch a firing, and wants no wake while no feed has moved.
+ *  that finding on the copy (`Drawn.moved`) and changes nothing else. Where `stands` fails to tell, the copy keeps that
+ *  it is to be asked again, and is, an hour later and until it tells. The consumer keeps its position in the three feeds,
+ *  moves it only as the copies are dealt with, takes a bounded batch a firing, and wants no wake while no feed has moved
+ *  and nothing is to be asked again.
  *  Whether a copy may still be shown is judged when it is read too, so that never waits for it. */
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -262,12 +264,14 @@ export type DraftPublished = "draft_published";
 /** The draft is set aside: it is taken up first. */
 export type DraftAside = "draft_aside";
 /** A text is blank, longer than its bound in `DRAFT_LIMITS`, on more than one line where it is one line, or not one
- *  that can be kept as it stands: it holds a control character, or it names a person and holds a telephone number or a
- *  street address, by `found/jurisdictions`' `contactFinder`. It is never cut. */
+ *  that can be kept as it stands: it holds a control character, or it names a person, or whom the case is addressed to,
+ *  who may be one, and holds a telephone number or a street address, by `found/jurisdictions`' `contactFinder`. It is
+ *  never cut. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 export type TextMalformed = "text_malformed";
 /** A list holds more than its bound in `DRAFT_LIMITS`, or the same thing twice; or the draft would be longer than a
- *  case document may be. */
+ *  case document may be. That a hidden thing is given twice is not told: two cites kept from two places (`CiteKept`) are
+ *  both held, whatever they name. */
 export type TooMany = "too_many";
 /** The position given is not one the read gave. */
 export type PositionMalformed = "position_malformed";
@@ -491,8 +495,8 @@ export type DraftWordsAsked = {
 
 /** A part as it stood when it was read, opaque: given back with a write of that part, so that two members may write two
  *  parts at once and nobody writes over words they have not seen. It changes with every change of what the part holds,
- *  its words, what a sentence cites, how one is stated or framed, and never comes back to one it had; a write that
- *  changes nothing leaves it. That of what was left out changes too when the draft moves to another case
+ *  its words, what a sentence cites, how one is stated or framed, or who wrote it, and never comes back to one it had; a
+ *  write that changes nothing leaves it. That of what was left out changes too when the draft moves to another case
  *  (`setDraftCase`), since a reading of it is of that case alone. */
 // canon:343836 — A write over a stale base is never silently applied
 // canon:f70rm2 — An acknowledgment binds to one case, and an edited statement starts with none
@@ -531,8 +535,9 @@ export type NeverDrafted = "never_drafted";
 /** A part as it stands: its words, `null` where nobody has written it or it was expunged, and `removed` then says
  *  which: on what ground, by whom and when, `null` where nothing was; its stamp; who wrote its current words and when,
  *  both `null` where nobody has; and the mark of a machine's draft, or `null`. Who wrote the words changes only when
- *  the words do: a change of what a sentence cites, or of how it is stated, or a write of the same words, leaves it.
- *  For a part taken up from a proposal it is the member who took it up. */
+ *  the words do, or a proposal is taken up into the part: a change of what a sentence cites, or of how it is stated, or a
+ *  write of the same words, leaves it. Of a part taken up it is the member who took it up, though the part already held
+ *  the same words from another. */
 // canon:xx89t3 — Every authored act is attributed
 // canon:ypdwnb — The writer's and the publisher's own readings are left out of the list, counted, and the reason stated
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -1425,9 +1430,11 @@ export type DraftingUnknown = "drafting_unknown";
 /** Takes a proposal of words, how it is taken up and the stamp of the part it is for, and writes that part: as
  *  proposed, edited, or in the member's own words in its place. The part is this member's from then on. Where the
  *  proposal was machine work, the part keeps that it began as a machine's draft and whether it was edited, save where
- *  they wrote their own; where a member wrote it, it has no mark. Words given in the proposal's place are of the same
- *  draft and the same part, or malformed, and are judged as `writeDraft` judges them; but words edited are the draft
- *  proposed still, so each is stated as a proposal may state one. Then the evidence is drawn again.
+ *  they wrote their own; words sent as their own in which any sentence is one the machine proposed, word for word, keep
+ *  the mark. Where a member wrote the proposal, the part has none, but one it had already for the same words stays.
+ *  Words given in the proposal's place are of the same draft and the same part, or malformed, and are judged as
+ *  `writeDraft` judges them; but words edited are the draft proposed still, so each is stated as a proposal may state
+ *  one. Then the evidence is drawn again.
  *  Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:m115rj — The system may draft a case's account in more than one framing; the member writes the account, and it is published as theirs
@@ -1479,8 +1486,10 @@ export type ChangedFirst = "changed_first";
 export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes a draft, what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground,
  *  by whom and when. Every read then says so where it stood (`PartShown`, `CommentShown`, `StatementReadings`,
- *  `GrantShown`); a proposal is simply gone from `openDraftings`. The evidence drawn into the copy goes too, and is
- *  drawn again. It answers the inbox items that still hold the same words, which `intake/sources` expunges. A grant
+ *  `GrantShown`); a proposal is simply gone from `openDraftings`. With the account go the flags on its
+ *  sentences, open and decided, whose reasons may repeat it; a proposal the part was taken up from is a place of its
+ *  own, to be named in the same act (`Began`). The evidence drawn into the copy goes too, and is drawn again. It answers
+ *  the inbox items that still hold the same words, which `intake/sources` expunges. A grant
  *  whose reader's name goes stays as it is, and says that the name was removed. A published edition does not change.
  *  Under a litigation hold the confidential ground waits, and the other three go on; a lawful demand only of a kind an
  *  active profile lists (`DemandKindReader`). Rung: terminal; it can never be undone. */

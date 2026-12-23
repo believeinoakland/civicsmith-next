@@ -150,6 +150,7 @@ export const takeUpRun: RunOf<typeof C.takeUpDrafting> = async (state, ctx, args
     words: content.sentences,
     over: args.over,
     began: markOf(held, proposed, content, taken.uptake === "own_words"),
+    isTaken: true,
   };
   const done = shelf.transact(ctx.caller, (tx) => {
     const wrote = writeParts(tx, ctx, reached.value, [put]);
@@ -175,10 +176,14 @@ const isOfSame = (content: C.Drafting, proposed: Words): content is Words =>
   content.is === proposed.is && content.project === proposed.project && content.draft === proposed.draft;
 
 /** The mark a part taken up carries: that it began as the machine's draft and whether its words differ from it; none
- *  where a member proposed it or wrote their own. */
+ *  where a member proposed it or wrote their own. Words sent as a member's own are, only where no sentence among them is
+ *  one the machine proposed. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 function markOf(held: Held, proposed: Words, content: Words, isOwn: boolean): C.Began | "clear" {
-  if (!held.machine || isOwn) return "clear";
+  const drafted = new Set(proposed.sentences.map(({ text }) => text.trim()));
+  const isAllOwn = isOwn && !content.sentences.some(({ text }) => drafted.has(text.trim()));
+  if (!held.machine || isAllOwn) return "clear";
   const said = ({ sentences }: Words) =>
     wordsIn(proposed.is, sentences.map((one) => ({ ...one, text: one.text.trim() })) as C.DraftWords["account"]);
   return { proposal: held.id, edited: said(content) !== said(proposed) };

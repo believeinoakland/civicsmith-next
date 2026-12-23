@@ -119,6 +119,42 @@ export const Cases = casesObject({
     assert.equal((await w.shown(next)).parts.scope.words, null);
   },
 
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "the flags on an account go with it, open and decided, and no word of why is left": async (state, env) => {
+    const w = await world(state, env);
+    const draft = await w.start();
+    await w.write(draft, { account: [says("Vera Holt signed it."), says("It was leased.")] });
+    const flag = async (sentence: number) => {
+      const over = (await w.shown(draft)).parts.account.stamp;
+      const flags = [{ sentence, why: "Nothing shows that Vera Holt did." }];
+      const proposal = { project: TIPS, draft, is: "flags", over, flags };
+      return (await w.done("run", C.proposeDrafting, { request: null, proposal } as never)).proposal;
+    };
+    const aside = { project: TIPS, proposal: await flag(0), reason: "Vera Holt did sign." };
+    await w.done("bo", C.setDraftingAside, aside as never);
+    await flag(0);
+    await flag(1);
+    const open = () => w.done("bo", C.openDraftings, { project: TIPS, request: null, after: null, limit: 10 });
+    assert.equal((await open()).length, 2);
+    const as = { case: newCase(w), edition: 1 };
+    value(await w.name(draft, as));
+    const question = await w.question("Was it put to a vote?");
+    await publish(w, { project: TIPS, question, papers: [id("INFO-2026-aaaaaaaaaaaaaaaa")] }, as.case);
+    value(C.draftWasPublished(w.caseDrafts, TIPS, draft as C.CaseDraftId, as));
+    await w.done("bo", C.expungeFromDraft, expunging(draft, [{ at: "part", part: "account" }]));
+    assert.deepEqual(await open(), []);
+    const { sql } = state.storage;
+    for (const { name } of sql.exec(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%case_drafts%'",
+    ))
+      assert.equal(
+        JSON.stringify(sql.exec(`SELECT * FROM "${name}"`).toArray()).includes("Vera Holt"),
+        false,
+        String(name),
+      );
+  },
+
   "a proposal goes whole, open or decided, and only for who sees all it names": async (state, env) => {
     const w = await world(state, env);
     const draft = await w.start();

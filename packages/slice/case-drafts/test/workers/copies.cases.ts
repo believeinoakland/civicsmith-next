@@ -254,6 +254,36 @@ export const Cases = casesObject({
     assert.deepEqual(await w.items(), []);
   },
 
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+  "evidence that could not be judged as a document went is asked about again, and cleared once it can be": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    await w.start({ title: "The lease" });
+    await w.settle();
+    const kept = () =>
+      state.storage.sql.exec("SELECT count(*) AS n FROM project__slice_case_drafts__drawn_words").one().n;
+    w.composing.stands = "throws";
+    await w.expungeDocument("A letter nobody may hold.\n");
+    assert.equal(await w.settle(), true);
+    for (let hours = 0; hours < 2; hours += 1) {
+      // Until the hour is over it asks nothing, and wants no wake before then.
+      assert.equal(await w.settle(), false);
+      assert.equal(kept(), 1);
+      w.clock.advance(HOUR);
+      assert.ok(Number(w.alarm()) <= w.clock.now());
+      assert.equal(await w.settle(), true);
+    }
+    w.composing.stands = false;
+    w.clock.advance(HOUR);
+    assert.equal(await w.settle(), true);
+    assert.equal(kept(), 0);
+    w.clock.advance(HOUR);
+    assert.equal(await w.settle(), false);
+  },
+
   // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
   "a finding whose question changed since the evidence began to be composed is named, until it is drawn again": async (
     state,

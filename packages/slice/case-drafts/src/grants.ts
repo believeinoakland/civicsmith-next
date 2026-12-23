@@ -3,21 +3,10 @@ import { bounds, isCalendarDate, localDay } from "@civicsmith/found-civil-time";
 import { type Instant, instantAt, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { type Actor, allocateId, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import {
-  type Draft,
-  endGrant,
-  endOf,
-  entered,
-  isSession,
-  liveGrants,
-  nextIn,
-  reach,
-  readDraft,
-  saidBy,
-} from "./drafts.ts";
+import { type Draft, endGrant, endOf, entered, isSession, nextIn, reach, readDraft, saidBy } from "./drafts.ts";
 import { GRANT_ID } from "./ids.ts";
 import { nameOf } from "./judge.ts";
-import { DRAFT_LIMITS, DRAFTS_PAGE_MAX } from "./limits.ts";
+import { DRAFTS_PAGE_MAX } from "./limits.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { afterIn, positionIn } from "./positions.ts";
 import type { RunOf } from "./runs.ts";
@@ -78,7 +67,6 @@ export const grantRun: RunOf<typeof C.grantReview> = async (state, ctx, args) =>
   if (recipient === null) return refuse("text_malformed");
   const ends = args.lastDay === null ? null : endOfDay(state, args.lastDay);
   if (args.lastDay !== null && ends === null) return refuse("day_malformed");
-  if (liveGrants(shelf, draft).length >= DRAFT_LIMITS.liveGrants) return refuse("too_many");
   const secret = drawSecret(state);
   const of = draft.stands.as === "new_case" ? null : draft.stands;
   const id = shelf.write(ctx.caller, (tx) => {
@@ -101,7 +89,7 @@ export const grantRun: RunOf<typeof C.grantReview> = async (state, ctx, args) =>
     told: "what_leaves_cannot_be_revoked" as const,
   });
 };
-export const GRANTS = ["session", "owner", "shared", "unpublished", "afoot"] as const;
+export const GRANTS = ["session", "owner", "shared", "unpublished", "afoot", "room"] as const;
 
 export const grantRow = (shelf: Shelf, id: string): Row | null =>
   shelf.row(sql`SELECT * FROM ${GRANT} WHERE project = ${shelf.project} AND grant_id = ${id}`);

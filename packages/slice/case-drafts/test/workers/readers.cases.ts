@@ -2,13 +2,32 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { publish } from "./editions.ts";
+import { newCase, publish } from "./editions.ts";
 import { DAY, DUES, HOUR, id, LEAVES, leftOut, MINUTE, SECOND, TIPS, type World, world } from "./support.ts";
 
 const NOTHING = { ok: false, code: "link_unknown" };
 /** What the door answers a stranger who presents a link. */
 const opened = (w: World, link: object) => w.atDoor("stranger", "open_review_copy", link);
 const comment = (text: string, on: C.DraftPart | null = null) => ({ is: "comment", on, text }) as const;
+
+/** A case's storage that notes every statement run over it. */
+function noting(state: DurableObjectState): { readonly state: DurableObjectState; readonly ran: string[] } {
+  const ran: string[] = [];
+  const over = <T extends object>(target: T, own: Readonly<Record<string, unknown>>): T =>
+    new Proxy(target, {
+      get: (held, name) => {
+        if (typeof name === "string" && Object.hasOwn(own, name)) return own[name];
+        const value = Reflect.get(held, name, held) as unknown;
+        return typeof value === "function" ? value.bind(held) : value;
+      },
+    });
+  const { sql } = state.storage;
+  const exec = (query: string, ...bound: unknown[]) => {
+    ran.push(query);
+    return sql.exec(query, ...bound);
+  };
+  return { state: over(state, { storage: over(state.storage, { sql: over(sql, { exec }) }) }), ran };
+}
 
 /** A draft with its statement of what was left out, and a live link to it. */
 async function shared(w: World) {
@@ -99,6 +118,48 @@ export const Cases = casesObject({
         false,
         String(name),
       );
+  },
+
+  // canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
+  "a link its last day or an edition ended does the work of one that never was, before any act records its end": async (
+    state,
+    env,
+  ) => {
+    const noted = noting(state);
+    const w = await world(noted.state, env);
+    const about = {
+      project: TIPS,
+      question: await w.question("Was it put to a vote?"),
+      papers: [id("INFO-2026-aaaaaaaaaaaaaaaa")],
+    };
+    const { case: of } = await publish(w, about);
+    const [draft, first] = [await w.start({ case: of }), await w.start()];
+    const lapsing = await w.link(draft, "Rosa Lind", "2026-12-22");
+    const [second, begun] = [await w.link(draft), await w.link(first)];
+    const work = async (link: object) => {
+      noted.ran.length = 0;
+      const answer = JSON.stringify(await opened(w, link));
+      return [answer, ...noted.ran];
+    };
+    const never = await work({ ...second, secret: "0".repeat(64) });
+    assert.equal(never[0], JSON.stringify(NOTHING));
+    assert.ok(never.length > 1);
+    assert.ok((await work(lapsing)).length > never.length);
+    w.clock.advance(DAY);
+    assert.deepEqual(await work(lapsing), never);
+    for (const [link, one, as] of [
+      [second, draft, { case: of, edition: 2 }],
+      [begun, first, { case: newCase(w), edition: 1 }],
+    ] as const) {
+      assert.equal((await w.name(one, as)).ok, true);
+      assert.ok((await work(link)).length > never.length);
+      await publish(w, about, as.case);
+      assert.deepEqual(await work(link), never);
+    }
+    assert.deepEqual(await work({ ...second, project: "PROJ-2026-zzzzzzzzzzzzzzzz" }), never);
+    const live = await w.link(await w.start());
+    w.here.counsel.add(TIPS);
+    assert.deepEqual(await work(live), never);
   },
 
   // canon:krxpqp — A review copy, from outside

@@ -21,5 +21,7 @@ export const FEED_PAGE = 500;
 export const FEED_PAGES = 40;
 /** The most copies the consumer deals with in one firing. */
 export const COPIES_A_FIRING = 100;
+/** How long the consumer waits before it asks again whether evidence may be shown, where that could not be told. */
+export const ASK_AGAIN = 60 * 60_000;
 /** The most characters of a long text one row holds, so that whatever they are its bytes stay within a row's limit. */
 export const PIECE = 400_000;

@@ -43,7 +43,7 @@ export type Against = {
 
 const hasTwice = (keys: readonly string[]): boolean => new Set(keys).size < keys.length;
 
-/** A text that names a person, on one line, with no telephone number and no street address in it. */
+/** A text that names a person, or whom a case is addressed to, on one line, with no telephone number and no street address in it. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 export function nameOf(state: DraftsState, value: string): string | null {
   const name = lineOf(value, DRAFT_LIMITS.line);
@@ -64,8 +64,10 @@ function areKnown(against: Against, cites: Cites): boolean {
 }
 
 /** The cites of each sentence or person as they are held. One given back by its place is taken from there, and only
- *  where the member was answered that it is unseen. */
+ *  where the member was answered that it is unseen. The same thing twice is judged of what was given and never of what a
+ *  place holds, since that would tell a member whether a guess at a hidden cite is right. */
 // canon:343836 — A write over a stale base is never silently applied
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 function citesOf(
   against: Against,
   asked: readonly (readonly CiteAsked[])[],
@@ -75,6 +77,7 @@ function citesOf(
   const kept: C.DraftCite[] = [];
   const out: Cites[] = [];
   for (const cites of asked) {
+    if (cites.length > DRAFT_LIMITS.cites || hasTwice(cites.map(keyOf))) return refuse("too_many");
     const mine: C.DraftCite[] = [];
     for (const cite of cites) {
       if ("keep" in cite) {
@@ -87,7 +90,6 @@ function citesOf(
         fresh.push(cite as C.DraftCite);
       }
     }
-    if (mine.length > DRAFT_LIMITS.cites || hasTwice(mine.map(keyOf))) return refuse("too_many");
     out.push(mine);
   }
   if (against.eyes.sees(kept).includes(true)) return refuse("keep_unknown");
@@ -188,6 +190,7 @@ function findingsOf(
 }
 
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 function disclosuresOf(
   against: Against,
   asked: NonNullable<C.DraftWordsAsked["disclosures"]>,
@@ -210,8 +213,9 @@ function disclosuresOf(
     const held = before.find((other) => keyOf(other.of) === keyOf(of));
     out.push({ key: held?.key ?? newKey(against.shelf), of, says });
   }
-  if (hasTwice(out.map(({ of }) => keyOf(of)))) return refuse("too_many");
-  return areKnown(against, named) ? accept(out) : refuse("cite_unknown");
+  // Sight is judged first: a hidden one given back by its key beside a guess at it says nothing of the guess.
+  if (!areKnown(against, named)) return refuse("cite_unknown");
+  return hasTwice(out.map(({ of }) => keyOf(of))) ? refuse("too_many") : accept(out);
 }
 
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
@@ -289,9 +293,9 @@ export function judgePart(
       return lineFor(given as string);
     case "addressed": {
       const { to, for: what } = given as NonNullable<C.DraftWordsAsked["addressed"]>;
-      const [read, wanted] = [lineFor(to), lineFor(what)];
-      if (!read.ok) return read;
-      return wanted.ok ? accept({ to: read.value, for: wanted.value }) : wanted;
+      const [name, wanted] = [nameOf(against.shelf.state, to), lineFor(what)];
+      if (name === null) return refuse("text_malformed");
+      return wanted.ok ? accept({ to: name, for: wanted.value }) : wanted;
     }
     case "findings":
       return findingsOf(against, given as NonNullable<C.DraftWordsAsked["findings"]>);

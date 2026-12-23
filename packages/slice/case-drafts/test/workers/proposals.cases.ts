@@ -26,9 +26,10 @@ async function take(
   proposal: string,
   taken: object,
   part: "account" | "what_changed" = "account",
+  who: CallerName = "bo",
 ) {
   const over = (await w.shown(draft)).parts[part].stamp;
-  return w.ask("bo", C.takeUpDrafting, { project: TIPS, proposal, taken, over } as never);
+  return w.ask(who, C.takeUpDrafting, { project: TIPS, proposal, taken, over } as never);
 }
 
 export const Cases = casesObject({
@@ -179,6 +180,50 @@ export const Cases = casesObject({
     await w.done("ann", C.setDraftAside, { project: TIPS, draft });
     assert.deepEqual(await take(w, draft, five, AS_PROPOSED), { ok: false, code: "draft_aside" });
     assert.equal((await open(w)).length, 1);
+  },
+
+  // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  "the machine's words sent as a member's own keep its mark, whole or one sentence of them": async (state, env) => {
+    const w = await world(state, env);
+    const draft = await w.start();
+    const [a, b] = [fact("It was leased."), fact("Nobody voted.")];
+    const own = (...sentences: readonly never[]) => ({ uptake: "own_words", content: account(draft, ...sentences) });
+    const began = async () => [(await w.shown(draft)).parts.account.began, (await w.copy(draft)).copy.began];
+    const whole = await held(w, "run", account(draft, a, b));
+    assert.equal((await take(w, draft, whole, own(fact(" It was leased. "), b))).ok, true);
+    assert.deepEqual(await began(), [{ proposal: whole, edited: false }, [{ part: "account", then: "adopted" }]]);
+    // A member's proposal of the words that stand there takes no mark away from them.
+    const members = await held(w, "dee", account(draft, a, b));
+    assert.equal((await take(w, draft, members, AS_PROPOSED)).ok, true);
+    assert.deepEqual((await began())[0], { proposal: whole, edited: false });
+    const some = await held(w, "run", account(draft, a, b));
+    assert.equal((await take(w, draft, some, own(fact("We saw the lease."), b))).ok, true);
+    assert.deepEqual(await began(), [{ proposal: some, edited: true }, [{ part: "account", then: "revised" }]]);
+    const none = await held(w, "run", account(draft, a, b));
+    assert.equal((await take(w, draft, none, own(fact("We saw the lease.")))).ok, true);
+    assert.deepEqual(await began(), [null, []]);
+  },
+
+  // canon:xx89t3 — Every authored act is attributed
+  "a part taken up is the member's who took it up, though it held the same words": async (state, env) => {
+    const w = await world(state, env);
+    const draft = await w.start();
+    const same = fact("It was leased.");
+    await w.write(draft, { account: [same] });
+    const { account: before } = (await w.shown(draft)).parts;
+    for (const [proposer, who] of [
+      ["run", "dee"],
+      ["dee", "ann"],
+    ] as const) {
+      w.clock.advance(1000);
+      const proposal = await held(w, proposer, account(draft, same));
+      assert.equal((await take(w, draft, proposal, AS_PROPOSED, "account", who)).ok, true);
+      const { account: part } = (await w.shown(draft)).parts;
+      assert.equal(part.by, who);
+      assert.ok(String(part.at) > String(before.at));
+      assert.notEqual(part.stamp, before.stamp);
+    }
   },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing

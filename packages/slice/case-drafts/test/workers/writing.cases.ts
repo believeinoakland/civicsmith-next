@@ -240,7 +240,58 @@ export const Cases = casesObject({
       assert.equal(await w.refusedWrite(draft, { people }), "text_malformed", name);
       const granting = { project: TIPS, draft, recipient: name, lastDay: null };
       assert.equal(await w.refused("ann", C.grantReview, granting), "text_malformed", name);
+      // Whom a case is addressed to may be a person too.
+      const addressed = { to: name, for: "a public vote" };
+      assert.equal(await w.refusedWrite(draft, { addressed }), "text_malformed", name);
     }
+    assert.equal(await w.refusedWrite(draft, { addressed: { to: "Ana Ruiz", for: "a vote" } }), "accepted");
+  },
+
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a guess at what is hidden, beside the hidden thing itself given back, is answered as any wrong one": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const hidden = await w.question("Who tipped us?", MINE);
+    const other = await w.question("Who else knew?", MINE);
+    const draft = await w.start({}, "ann");
+    const calculation = (one: string) => ({ calculation: one });
+    await w.write(
+      draft,
+      {
+        account: [
+          says("Somebody told us.", { cites: [onFinding(hidden)] }),
+          says("They told us twice.", { cites: [onFinding(hidden)] }),
+        ],
+        people: [{ key: null, name: "Ana Ruiz", basis: "act", cites: [onFinding(hidden)] }],
+        disclosures: [{ says: "It is open.", of: calculation("CALC-SECRET") }],
+      },
+      "ann",
+    );
+    w.composing.hidden.add("CALC-SECRET").add("CALC-OTHER");
+    const { parts } = await w.shown(draft);
+    const kept = { keep: { in: 0, cite: 0 } };
+    for (const guess of [hidden, other, "INQ-2026-9999-no-such-question"]) {
+      const cites = [kept, onFinding(guess)];
+      const [ana] = parts.people.words ?? [];
+      const people = [{ key: ana?.key, name: "Ana Ruiz", basis: "act", cites }];
+      assert.equal(await w.refusedWrite(draft, { account: [says("So.", { cites })] }), "cite_unknown", guess);
+      assert.equal(await w.refusedWrite(draft, { people }), "cite_unknown", guess);
+    }
+    const key = parts.disclosures.words?.[0]?.key;
+    for (const guess of ["CALC-SECRET", "CALC-OTHER"]) {
+      const disclosures = [
+        { says: "It is open.", key },
+        { says: "It is.", of: calculation(guess) },
+      ];
+      assert.equal(await w.refusedWrite(draft, { disclosures }), "cite_unknown", guess);
+    }
+    // One place given twice is the same thing twice; that two places hold the same is not told.
+    const both = (...cites: readonly object[]) => w.refusedWrite(draft, { account: [says("So.", { cites })] });
+    assert.equal(await both(kept, kept), "too_many");
+    assert.equal(await both(kept, { keep: { in: 1, cite: 0 } }), "accepted");
+    assert.deepEqual((await w.shown(draft)).parts.account.words?.[0]?.cites, [{ unseen: true }, { unseen: true }]);
   },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing

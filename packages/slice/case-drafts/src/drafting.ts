@@ -10,12 +10,12 @@ import type * as C from "../contract.ts";
 import { carriedFrom } from "./carrying.ts";
 import {
   type Draft,
-  EDITS,
+  ENDS,
   endGrants,
   entered,
   isSession,
-  liveGrants,
   nextIn,
+  RESUMES,
   type Reached,
   reach,
   readDraft,
@@ -98,6 +98,8 @@ export type Put = {
   readonly words: C.DraftWordsAsked[C.DraftPart];
   readonly over: string;
   readonly began: C.Began | "clear" | null;
+  /** Whether a proposal is taken up by it. */
+  readonly isTaken?: true;
 };
 
 /** Writes parts of a draft, all or none, in the open transaction of an act on it, and takes the evidence away. */
@@ -128,10 +130,11 @@ export function writeParts(
   let now = parts;
   let isReworded = false;
   let isChanged = false;
-  for (const { part, words, began } of puts) {
+  for (const { part, words, began, isTaken = false } of puts) {
     const judged = judgePart(against, part, words, exclusions?.value ?? null);
     if (!judged.ok) return judged;
-    const made = rewritten(shelf, ctx.caller, part, parts[part] as C.PartShown<typeof part>, judged.value, began);
+    const was = parts[part] as C.PartShown<typeof part>;
+    const made = rewritten(shelf, ctx.caller, part, was, judged.value, began, isTaken);
     now = { ...now, [part]: made.now };
     isReworded ||= made.isReworded;
     isChanged ||= made.isChanged;
@@ -182,17 +185,15 @@ export const writeRun: RunOf<typeof C.writeDraft> = async (state, ctx, args) => 
 // ---- moving, drawing again, setting aside ----
 
 export const setCaseRun: RunOf<typeof C.setDraftCase> = async (state, ctx, args) => {
-  const reached = reach(state, ctx, args.project, args.draft, WRITES);
+  const reached = reach(state, ctx, args.project, args.draft, ENDS);
   if (!reached.ok) return reached;
-  const { shelf, draft, isOwner } = reached.value;
+  const { shelf, draft } = reached.value;
   if (args.case === draft.caseId) {
     const { drawn } = standingEvidence(shelf, draft).drawn;
     return accept({ draft: draft.id, stands: draft.stands, grantsEnded: 0, drawn });
   }
   if (keyOf(args.from) !== keyOf(draft.stands)) return refuse("draft_moved");
   if (args.case !== null && newestOf(shelf, args.case) === null) return refuse("case_unknown");
-  // canon:w2wh7f — Anyone with edit permission writes a draft; only the project's owner issues or revokes a grant
-  if (!isOwner && liveGrants(shelf, draft).length > 0) return refuse("not_an_owner");
   const grantsEnded = shelf.write(ctx.caller, (tx) => {
     const ended = endGrants(tx, shelf, draft, { how: "draft_moved", by: ctx.caller, at: state.instant() });
     const [project, id] = [shelf.project, draft.id];
@@ -217,10 +218,9 @@ export const drawRun: RunOf<typeof C.drawCopy> = async (state, ctx, args) => {
 };
 
 export const asideRun: RunOf<typeof C.setDraftAside> = async (state, ctx, args) => {
-  const reached = reach(state, ctx, args.project, args.draft, WRITES);
+  const reached = reach(state, ctx, args.project, args.draft, ENDS);
   if (!reached.ok) return reached;
-  const { shelf, draft, isOwner } = reached.value;
-  if (!isOwner && liveGrants(shelf, draft).length > 0) return refuse("not_an_owner");
+  const { shelf, draft } = reached.value;
   const grantsEnded = shelf.write(ctx.caller, (tx) => {
     setAside(tx, shelf, draft.id, true);
     return endGrants(tx, shelf, draft, { how: "draft_aside", by: ctx.caller, at: state.instant() });
@@ -231,10 +231,9 @@ const setAside = (tx: Transaction, shelf: Shelf, draft: string, isAside: boolean
   runIn(tx, sql`UPDATE ${DRAFT} SET aside = ${isAside ? 1 : 0} WHERE project = ${shelf.project} AND draft = ${draft}`);
 
 export const takeUpRun: RunOf<typeof C.takeUpDraft> = async (state, ctx, args) => {
-  const reached = reach(state, ctx, args.project, args.draft, EDITS);
+  const reached = reach(state, ctx, args.project, args.draft, RESUMES);
   if (!reached.ok) return reached;
   const { shelf, draft } = reached.value;
-  if (!draft.isAside) return refuse("draft_not_aside");
   shelf.write(ctx.caller, (tx) => setAside(tx, shelf, draft.id, false));
   return accept({ draft: draft.id });
 };

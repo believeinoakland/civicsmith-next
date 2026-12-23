@@ -176,7 +176,7 @@ export async function draw(shelf: Shelf, ctx: CallContext, id: string): Promise<
     const state = isTooLarge ? "too_large" : text === null ? "none" : "drawn";
     runIn(
       tx,
-      sql`INSERT INTO ${DRAWN} (project, draft, state, epoch, stood, sight, at, gone, told, asked) VALUES (${shelf.project}, ${id}, ${state}, ${draft.epoch}, ${stood}, ${ctx.caller}, ${shelf.state.instant()}, ${began.gone}, ${began.told}, ${began.asked}) ON CONFLICT (project, draft) DO UPDATE SET state = excluded.state, epoch = excluded.epoch, stood = excluded.stood, sight = excluded.sight, at = excluded.at, gone = excluded.gone, told = excluded.told, asked = excluded.asked`,
+      sql`INSERT INTO ${DRAWN} (project, draft, state, epoch, stood, sight, at, gone, told, asked) VALUES (${shelf.project}, ${id}, ${state}, ${draft.epoch}, ${stood}, ${ctx.caller}, ${shelf.state.instant()}, ${began.gone}, ${began.told}, ${began.asked}) ON CONFLICT (project, draft) DO UPDATE SET state = excluded.state, epoch = excluded.epoch, stood = excluded.stood, sight = excluded.sight, at = excluded.at, gone = excluded.gone, told = excluded.told, asked = excluded.asked, again = NULL`,
     );
     putText(tx, shelf, DRAWN_WORDS, id, state === "drawn" ? text : null);
     runIn(tx, sql`DELETE FROM ${DRAWN_FINDING} WHERE project = ${shelf.project} AND draft = ${id}`);

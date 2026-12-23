@@ -80,6 +80,7 @@ function addReading(
 // ---- members ----
 
 export const SAYS = ["session", "unpublished", "afoot"] as const;
+export const ACKNOWLEDGES = [...SAYS, "statement", "anothers"] as const;
 
 // canon:bf2v5e — Read and comment on a review copy
 export const commentRun: RunOf<typeof C.commentOnDraft> = async (state, ctx, args) => {
@@ -117,13 +118,11 @@ export const commentsRun: RunOf<typeof C.commentsOnDraft> = async (state, ctx, a
 // canon:h5yvqb — Acknowledge the exclusion statement as a second person
 // canon:n55d14 — Who may acknowledge the statement
 export const acknowledgeRun: RunOf<typeof C.acknowledgeStatement> = async (state, ctx, args) => {
-  const reached = reach(state, ctx, args.project, args.draft, SAYS);
+  const reached = reach(state, ctx, args.project, args.draft, ACKNOWLEDGES);
   if (!reached.ok) return reached;
   const { shelf, draft } = reached.value;
   const { left_out: statement } = partsOf(shelf, draft.id);
-  if (statement.words === null) return refuse("statement_missing");
   if (statement.stamp !== args.statement) return refuse("draft_moved");
-  if (statement.by === ctx.caller) return refuse("own_statement");
   const words = wordsOf(args.words, DRAFT_LIMITS.comment);
   if (words === null) return refuse("text_malformed");
   const had = shelf.row(

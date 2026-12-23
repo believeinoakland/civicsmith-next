@@ -12,7 +12,7 @@ import { exportRun, readCopyRun } from "./copy.ts";
 import * as D from "./declare.ts";
 import { openRun, sendRun } from "./door.ts";
 import { asideRun, drawRun, setCaseRun, startRun, takeUpRun, writeRun } from "./drafting.ts";
-import { EDITS, entered, isSession, standing, WRITES, whereHeld } from "./drafts.ts";
+import { EDITS, ENDS, entered, isSession, RESUMES, standing, WRITES, whereHeld } from "./drafts.ts";
 import { expungeRun } from "./expunge.ts";
 import { GRANTS, grantRow, grantRun, grantsRun, revokeRun } from "./grants.ts";
 import { producer } from "./items.ts";
@@ -21,7 +21,7 @@ import { accept, refuse } from "./outcome.ts";
 import * as P from "./proposals.ts";
 import { listRun, readRun } from "./reads.ts";
 import type { RunOf } from "./runs.ts";
-import { acknowledgeRun, commentRun, commentsRun, readingItem, recordRun, SAYS } from "./saying.ts";
+import { ACKNOWLEDGES, acknowledgeRun, commentRun, commentsRun, readingItem, recordRun, SAYS } from "./saying.ts";
 import type { Parser } from "./shapes.ts";
 import { DraftsState } from "./state.ts";
 
@@ -93,10 +93,10 @@ export const startCaseDrafts: typeof C.startCaseDrafts = (start) => {
   const provisions = [
     provide(D.startDraft, PARSE.startDraft, startRun),
     provide(D.writeDraft, PARSE.writeDraft, writeRun, writes),
-    provide(D.setDraftCase, PARSE.setDraftCase, setCaseRun, writes),
+    provide(D.setDraftCase, PARSE.setDraftCase, setCaseRun, standing(state, ENDS)),
     provide(D.drawCopy, PARSE.drawCopy, drawRun, writes),
-    provide(D.setDraftAside, PARSE.setDraftAside, asideRun, writes),
-    provide(D.takeUpDraft, PARSE.takeUpDraft, takeUpRun, standing(state, EDITS)),
+    provide(D.setDraftAside, PARSE.setDraftAside, asideRun, standing(state, ENDS)),
+    provide(D.takeUpDraft, PARSE.takeUpDraft, takeUpRun, standing(state, RESUMES)),
     provide(D.drafts, PARSE.drafts, listRun),
     provide(D.readDraft, PARSE.readDraft, readRun),
     provide(D.readReviewCopy, PARSE.readReviewCopy, readCopyRun),
@@ -108,7 +108,7 @@ export const startCaseDrafts: typeof C.startCaseDrafts = (start) => {
     provide(D.sendReading, PARSE.sendReading, sendRun),
     provide(D.commentOnDraft, PARSE.commentOnDraft, commentRun, standing(state, SAYS)),
     provide(D.commentsOnDraft, PARSE.commentsOnDraft, commentsRun),
-    provide(D.acknowledgeStatement, PARSE.acknowledgeStatement, acknowledgeRun, standing(state, SAYS)),
+    provide(D.acknowledgeStatement, PARSE.acknowledgeStatement, acknowledgeRun, standing(state, ACKNOWLEDGES)),
     provide(D.recordReading, PARSE.recordReading, recordRun, recording(state)),
     provide(D.proposeDrafting, PARSE.proposeDrafting, P.proposeRun),
     provide(D.askForDrafting, PARSE.askForDrafting, P.askRun, writes),

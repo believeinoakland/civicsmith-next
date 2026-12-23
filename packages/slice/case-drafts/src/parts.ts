@@ -138,10 +138,12 @@ export const leftOutWords = ({ sentences, exclusions }: NonNullable<DraftWords["
   keyOf([sentences.map(({ text }) => text), exclusions.map(({ what, why }) => [what, why])]);
 
 /** A part as it stands once other words, or another mark, are put in it: the same part where nothing changes; else with
- *  a new stamp, its writer new only where its words are. `began` is the mark of a draft placed in it, `null` where none
- *  was, which keeps the one it has, and `clear` where the words were written in place of a proposal. */
+ *  a new stamp, its writer new where its words are, or where a proposal was taken up into it (`isTaken`), whatever its
+ *  words. `began` is the mark of a draft placed in it, `null` where none was, which keeps the one it has, and `clear`
+ *  where the words that take its place are no machine's; words that stay as they were keep the mark they had. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 // canon:343836 — A write over a stale base is never silently applied
+// canon:xx89t3 — Every authored act is attributed
 export function rewritten<Part extends DraftPart>(
   shelf: Shelf,
   by: Actor,
@@ -149,11 +151,14 @@ export function rewritten<Part extends DraftPart>(
   was: PartShown<Part>,
   words: DraftWords[Part],
   began: Began | "clear" | null,
+  isTaken: boolean,
 ): { readonly now: PartShown<Part>; readonly isChanged: boolean; readonly isReworded: boolean } {
   const isReworded = wordsIn(part, was.words) !== wordsIn(part, words);
   const kept = was.began === null ? null : { ...was.began, edited: was.began.edited || isReworded };
-  const mark = words === null || began === "clear" ? null : (began ?? kept);
-  const isChanged = keyOf(was.words) !== keyOf(words) || keyOf(was.began) !== keyOf(mark);
+  const cleared = isReworded ? null : kept;
+  const mark = words === null ? null : began === "clear" ? cleared : (began ?? kept);
+  const isAnothers = isReworded || (isTaken && was.by !== by);
+  const isChanged = isAnothers || keyOf(was.words) !== keyOf(words) || keyOf(was.began) !== keyOf(mark);
   if (!isChanged) return { now: was, isChanged, isReworded };
   const isNobodys = words === null;
   return {
@@ -161,8 +166,8 @@ export function rewritten<Part extends DraftPart>(
       words,
       removed: null,
       stamp: newStamp(shelf),
-      by: isNobodys ? null : isReworded ? by : was.by,
-      at: isNobodys ? null : isReworded ? shelf.state.instant() : was.at,
+      by: isNobodys ? null : isAnothers ? by : was.by,
+      at: isNobodys ? null : isAnothers ? shelf.state.instant() : was.at,
       began: mark,
     },
     isChanged,
