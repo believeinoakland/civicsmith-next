@@ -232,8 +232,9 @@ export type RegistrationRefused = "registration_refused";
  *  them. Each takes a claim, which expires by itself, before it asks a tool for anything, writes what completes a
  *  piece of work last, waits for no answer past a bound, so that one large file holds up no other work, and asks
  *  nothing twice while an answer is owed. Where more is due than a batch, a file never scanned goes before one scanned
- *  again, and among each what has waited longest goes first: while many files arrive, the weekly scans may fall behind
- *  without limit. One with nothing to do wants no wake.
+ *  again, and among each what has waited longest goes first; but once a weekly scan is four weeks late it has a share of
+ *  each batch, up to a quarter of its files, so that however many files arrive the weekly scans go on. One with nothing
+ *  to do wants no wake.
  *
  *  A failure here fails no capture, and no capture waits for it. */
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own

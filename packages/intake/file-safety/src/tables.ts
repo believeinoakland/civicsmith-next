@@ -30,13 +30,15 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
   );
 
 /** Each file of each document, as it arrived; `is_a` as capture says what it is. `altered_at` is since when what the storage holds is not its bytes; where `due` is `NULL` beside it, capture gave it as not sound, and it waits to be given again.
- *  `due` is when it is next scanned, and while a run has it, when that run's claim ends; `claim` marks it.
+ *  `due` is when it is next scanned, and while a run has it, when that run's claim ends; `claim` marks it. `owed` is
+ *  when its weekly scan fell due, which no claim and no scan that failed moves, and `null` until it was first scanned.
  *  `look_due` is the same for its web addresses, and `tools_due` for the tools that work on every file. `listed_at` is when every address of it came to be listed. */
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
 export const FILE = table("file", { key: ["document", "file"], ofDocument: true }, (t) => [
-  sql`CREATE TABLE ${t} (file_no INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, file TEXT NOT NULL, is_a TEXT NOT NULL, bytes INTEGER NOT NULL, name TEXT, media_type TEXT, fetched INTEGER NOT NULL, arrived TEXT NOT NULL, altered_at TEXT, scanned INTEGER NOT NULL DEFAULT 0, due INTEGER, claim TEXT, tries INTEGER NOT NULL DEFAULT 0, look_due INTEGER, tools_due INTEGER NOT NULL DEFAULT 0, listed_at TEXT, UNIQUE (document, file))`,
+  sql`CREATE TABLE ${t} (file_no INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, file TEXT NOT NULL, is_a TEXT NOT NULL, bytes INTEGER NOT NULL, name TEXT, media_type TEXT, fetched INTEGER NOT NULL, arrived TEXT NOT NULL, altered_at TEXT, scanned INTEGER NOT NULL DEFAULT 0, due INTEGER, owed INTEGER, claim TEXT, tries INTEGER NOT NULL DEFAULT 0, look_due INTEGER, tools_due INTEGER NOT NULL DEFAULT 0, listed_at TEXT, UNIQUE (document, file))`,
   sql`CREATE INDEX ${t}_by_file ON ${t} (file)`,
   sql`CREATE INDEX ${t}_by_due ON ${t} (scanned, due) WHERE due IS NOT NULL`,
+  sql`CREATE INDEX ${t}_by_owed ON ${t} (owed) WHERE owed IS NOT NULL`,
   sql`CREATE INDEX ${t}_by_look ON ${t} (look_due) WHERE look_due IS NOT NULL`,
 ]);
 

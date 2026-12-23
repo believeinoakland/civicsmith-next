@@ -361,7 +361,7 @@ export const Cases = casesObject({
   },
 
   // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
-  "a file never scanned goes before one scanned again, however long that one has waited": async (state, env) => {
+  "a file never scanned goes before one scanned again": async (state, env) => {
     const w = await world(state, env);
     await w.scanned("ann", "an old file");
     w.clock.advance(WEEK + HOUR);
@@ -374,6 +374,36 @@ export const Cases = casesObject({
     };
     await w.settle();
     assert.deepEqual(order, [sha256("a new file"), sha256("an old file")]);
+  },
+
+  // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+  "a weekly scan four weeks late has a share of a batch that new files would fill, though a scan of it failed since": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    await w.scanned("ann", "an old file");
+    const many = 210;
+    for (let n = 0; n < many; n += 1) await w.bring("ann", `new file ${n}`);
+    const batches: string[][] = [];
+    let isDown = true;
+    w.scanner.answers.scan = (targets) => {
+      batches.push(targets.map(({ digest }) => digest));
+      if (isDown) return { ok: false, code: "worker-unreachable", status: null };
+      return { ok: true, verdicts: targets.map(({ digest }) => w.scanner.verdict("clamav", digest, CLEAN)) };
+    };
+    const old = sha256("an old file");
+    // Three weeks late it waits behind them all.
+    w.clock.advance(4 * WEEK);
+    await w.settle();
+    assert.ok(!batches[0]?.includes(old));
+    assert.ok(batches[1]?.includes(old), "it was asked for, and the scanner did not answer");
+    batches.length = 0;
+    isDown = false;
+    w.clock.advance(WEEK + HOUR);
+    await w.settle();
+    assert.equal(batches[0]?.length, 200);
+    assert.ok(batches[0]?.includes(old));
   },
 
   // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
