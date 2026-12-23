@@ -105,14 +105,16 @@ export const lookInTeam: LookIn<ItemHeld> = (call, look) => {
 export const termsIn = (ways: readonly Way[]): readonly Term[] =>
   ways.flatMap((way) => way.flatMap((part) => (part.by === "words" ? termsOf(part.words) : [])));
 
-/** An item found, as an answer gives it, with the words of the first part that holds any that were asked. */
+/** An item found, as an answer gives it, with the words of the part that holds the most of those asked. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export function teamHit({ thing, undetermined }: Found<ItemHeld>, terms: readonly Term[]): Omit<TeamHit, "key"> {
   const { item, type, title, state, project, changed, parts } = thing;
-  const holding = parts.find(({ text }) => {
+  const held = parts.map(({ text }) => {
     const tokens = tokensOf(text);
-    return terms.some((term) => spansOf(term, tokens).length > 0);
+    return terms.filter((term) => spansOf(term, tokens).length > 0).length;
   });
+  const most = Math.max(0, ...held);
+  const holding = most === 0 ? undefined : parts[held.indexOf(most)];
   return {
     undetermined,
     item,
