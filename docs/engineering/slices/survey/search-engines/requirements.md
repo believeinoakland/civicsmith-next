@@ -1,5 +1,7 @@
 # What a web search engine must meet for Civicsmith
 
+**Superseded in part, 22 December 2026.** Verdicts here that count a limit on *storing* results against an engine no longer stand: Civicsmith keeps no results. So do those that read such a limit as covering the address of a page Civicsmith visits itself; no words read say that. Microsoft's "links for crawling or scraping" limit is about AI summaries, not search results. The quotations stand. The verdicts are in `../../SEARCH-ENGINES.md`.
+
 Read 22 December 2026 from the canon, harvest map §6, the slice contracts and `packages/` on this checkout. No engine is evaluated here.
 MUST = decided. SHOULD = follows from something decided. OPEN = nothing decides it. "Reading" marks my own inference.
 "BOB" in old rulings (K-numbers) is the name of a session, not Bob; such a ruling is marked "session's".

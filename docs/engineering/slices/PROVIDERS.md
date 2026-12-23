@@ -29,17 +29,17 @@ Of the 35 providers, 31 can be connected by API key and 25 through a plan in the
 | Kilo | Yes | Yes | Yes | |
 | Meta | Yes. Muse Code key: no | Yes | – | Muse Code's plan works only through its own program |
 | MiniMax | Yes | Yes | After it lists the application | |
-| Mistral | Yes. Personal plans: unclear | Only while the person is present | – | Unattended runs need an API key |
-| Moonshot (Kimi) | Yes | Only while the person is present | – | Kimi Code is for "interactive use only". The Business terms weren't read |
+| Mistral | Yes. Personal plans: unclear | Yes. With nobody present: unclear | – | Its page points scripted runs to an API key, but forbids nothing |
+| Moonshot (Kimi) | Yes | Yes. With nobody present: unclear | – | Kimi Code is for "interactive use only", yet its membership includes scheduled tasks. The Business terms weren't read |
 | Nous Research | Yes | Yes | – | |
 | Ollama | Yes | Yes | – | |
 | OpenAI | Yes | Yes, by Codex's scripted mode. The weakest "yes" here | No | See "OpenAI" below |
-| OpenCode | Yes. Go Teams key: only while the person is present | Yes | – | |
+| OpenCode | Yes. Go Teams key, with nobody present: unclear | Yes | – | |
 | OpenRouter | Yes | – | Yes | |
 | Perplexity | Yes | – | API accounts: yes. Computer service: after it lists the address | No way was found for its consumer plans. Enterprise terms weren't read |
 | Poe | Yes | Yes | Yes | |
 | StepFun | Yes. Plan key: with written permission | Yes | – | |
-| Tabnine | Yes | Only while the person is present | – | Automated work needs its separate service account |
+| Tabnine | Yes | Yes. With nobody present: unclear | – | Its pages point automated work to a separate service account, but also explain how to do it with a personal token |
 | Tencent (CodeBuddy) | – | Yes | Enterprise: after buying its premium edition | Mainland China edition; the international terms weren't read |
 | Warp | Yes | Yes | – | |
 | xAI and Cursor | Yes. Grok API bought through Cursor: unclear | Yes | Partners only | |
@@ -238,6 +238,6 @@ Warp says outright that it has no nonprofit discount. No nonprofit offer was fou
 - **One assumption helps every provider:** that the work is lawful where it is done.
 - **The privacy answers and openings had one reader each,** not two.
 
-**What changed from the first survey.** It had listed 12 providers as having words against running their own program. Read at the source, eight allow it in whole or in part: OpenAI, StepFun, Xiaomi, Factory, JetBrains, Warp and OpenCode, and Moonshot while the person is present. Amazon and Augment stay closed to this work, Z.ai is unclear, and no such program was found in Perplexity's terms. ByteDance, which the first survey found silent, is closed.
+**What changed from the first survey.** It had listed 12 providers as having words against running their own program. Read at the source, eight allow it in whole or in part: OpenAI, StepFun, Xiaomi, Factory, JetBrains, Warp and OpenCode, and Moonshot, whose words on work with nobody present are unclear. Amazon and Augment stay closed to this work, Z.ai is unclear, and no such program was found in Perplexity's terms. ByteDance, which the first survey found silent, is closed.
 
 Every verdict, with its reason and quotations: [the full verdicts](https://github.com/believeinoakland/civicsmith-next/blob/main/docs/engineering/slices/survey/provider-terms/VERDICTS.md).
