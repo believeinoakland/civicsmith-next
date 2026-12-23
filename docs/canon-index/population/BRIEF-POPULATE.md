@@ -100,7 +100,7 @@ The sources, taken as a body, contradict one another. When two statements cannot
    - the later side looks like a slip rather than a decision.
 
    For these, enter the entry as `provisional` and pose a challenge on it: both sides quoted and dated, and your recommendation.
-**How to write a challenge.** Bob reads it in the viewer beside the entry, and answers "as recommended" or in his own words. Write it so he needs nothing else, in this layout (the viewer renders blank-line paragraphs, `- ` lists and `**bold**`):
+**How to write a challenge.** When and by whom a question for Bob is raised: the root `CLAUDE.md`, "Questions for Bob". Bob reads it in the viewer beside the entry, and answers "as recommended" or in his own words. Write it so he needs nothing else, in this layout (the viewer renders blank-line paragraphs, `- ` lists and `**bold**`):
 
 ```
 <One sentence: what is in question, in plain words, and why the recency screen does not settle it.>

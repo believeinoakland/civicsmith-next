@@ -78,6 +78,6 @@
   "branch": "claude/below6",
   "npm": "",
   "title": "Intake and the packages below: what items 322 to 329 decided",
-  "notes": "Open the one pull request only after the last stage. Gather any question only Bob can answer into docs/engineering/slices/port/FOR-BOB-below6.md in plain words (few, and only his); decide technical ones and list them with tradeoffs, as text for a harvest map §6 item, without editing the harvest map."
+  "notes": "Open the one pull request only after the last stage. Decide technical questions and list them with tradeoffs, as text for a harvest map §6 item, without editing the harvest map."
  }
 }

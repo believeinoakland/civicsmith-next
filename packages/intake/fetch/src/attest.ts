@@ -41,6 +41,7 @@ import type {
   NoArchiveSave,
   NotArchivable,
   PublicAddress,
+  SignedInThrough,
   TeamReceipt,
   TeamSignature,
   TimestampHeld,
@@ -256,10 +257,34 @@ function keepPlace(tx: Transaction, { document, route, fetch }: Receipt, { place
     if (route !== "direct" && route !== "with_page") return;
     throw new TypeError("fetch: a capture fetched signed in states the place it was signed in at");
   }
-  runIn(
+  holdPlace(tx, document, fetch.onBehalfOf, site, place.whose);
+}
+
+const holdPlace = (tx: Transaction, document: string, member: string, site: string, whose: string): void =>
+  void runIn(
     tx,
-    sql`INSERT INTO ${HELD_PLACE} (document, member, site, whose) VALUES (${document}, ${fetch.onBehalfOf}, ${site}, ${place.whose}) ON CONFLICT DO NOTHING`,
+    sql`INSERT INTO ${HELD_PLACE} (document, member, site, whose) VALUES (${document}, ${member}, ${site}, ${whose}) ON CONFLICT DO NOTHING`,
   );
+
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+export function keepDocumentPlace(
+  fetching: Fetching,
+  tx: Transaction,
+  document: Id<string>,
+  through: SignedInThrough,
+): void {
+  const own = joinTransaction(tx, FetchState.of(fetching).store);
+  if ("document" in through) {
+    for (const row of runIn(
+      own,
+      sql`SELECT member, site, whose FROM ${HELD_PLACE} WHERE document = ${through.document}`,
+    ))
+      holdPlace(own, document, String(row.member), String(row.site), String(row.whose));
+    return;
+  }
+  const site = hostName(through.place.site);
+  if (site === null) throw new TypeError("fetch: a place a document came through names no site");
+  holdPlace(own, document, through.member, site, through.place.whose);
 }
 
 export const armAttestations = (fetching: Fetching): Promise<Instant | null> => arm(FetchState.of(fetching).scheduler);

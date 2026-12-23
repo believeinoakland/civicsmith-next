@@ -62,6 +62,6 @@
   "branch": "claude/ai-tests",
   "npm": "",
   "title": "The first test gate for AIs, its runner, and the list of AIs",
-  "notes": "Open the one pull request only after the last stage. Gather only what is truly Bob's, written for the canon viewer in the layout of BRIEF-POPULATE.md with its entry key, into docs/engineering/slices/port/FOR-BOB-ai-tests.md; do not raise it. Write technical decisions as text for a harvest map §6 item in the integration report."
+  "notes": "Open the one pull request only after the last stage. Write technical decisions as text for a harvest map §6 item in the integration report."
  }
 }

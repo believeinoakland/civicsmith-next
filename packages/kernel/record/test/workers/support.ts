@@ -62,7 +62,6 @@ import {
   RECORD_PACKAGE,
   type RecordHold,
   type RecordKernel,
-  registerEdgeKind,
   registerTeamReader,
 } from "../../contract.ts";
 
@@ -287,7 +286,6 @@ export async function world(
   if (options.reader !== false) value(registerTeamReader(record, () => team.current));
   const notes = value(bindRecordPackage(record, stores.corpus, NOTES(), [NOTE_TYPE]));
   const casesHold = value(bindRecordPackage(record, stores.project, CASES(), [CASE_TYPE]));
-  value(registerEdgeKind(notes, "cites", "the dependent rests on what it names"));
   return {
     state,
     clock,

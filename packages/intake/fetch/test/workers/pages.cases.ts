@@ -250,10 +250,65 @@ export const Cases = casesObject({
         "https://files.example.org/b.css",
         "http://files.example.org/b.css",
       ]);
+      // A part named over https is asked for over it first, at the page's own host too, and over http where that fails.
+      const others = ["https://old.example.gov/d.css", "https://files.example.org/e.css"];
+      const secure = planned(others.map((href) => `<link rel="stylesheet" href="${href}">`).join(""), page);
+      for (const from of ["http://old.example.gov/d.css", "http://files.example.org/e.css"]) {
+        const answer: PartServed = value(await fetchPart(w.fetching, ctx, order, served.visit, secure, LIMITS));
+        assert.deepEqual([answer.observed.unprotected, answer.observed.servedFrom], [true, from]);
+        failedOne(secure);
+      }
+      assert.deepEqual(w.net.asked().slice(-4), [
+        "https://old.example.gov/d.css",
+        "http://old.example.gov/d.css",
+        "https://files.example.org/e.css",
+        "http://files.example.org/e.css",
+      ]);
       // A visit opened later still knows how the page came.
       const again = value(await openVisit(w.fetching, ctx, order, served.visit));
       value(await fetchPart(w.fetching, ctx, order, again, planned('<img src="/c.png">', page), LIMITS));
       assert.equal(w.net.asked().at(-1), "http://old.example.gov/c.png");
+    },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "a part is asked for over https where its host offers it, though that host's own page, or its way there, came over http":
+    async (state) => {
+      const w = await world(state);
+      const ctx = await w.as("ann");
+      const host = "old.example.gov";
+      const picture = `https://${host}/p.png`;
+      const [ported, back, led] = [`http://${host}:8080/index`, `http://${host}/index`, `http://${host}/moved`];
+      w.net.on(/^http:/, { body: "over http" });
+      w.net.on(picture, { body: "over https" });
+      // One leads its own https address to http; another leads from http to a page over https, whose parts go so alone.
+      w.net.on(back.replace("http:", "https:"), { status: 301, headers: { location: back } });
+      w.net.on(led, { status: 302, headers: { location: "https://new.example.gov/b" } });
+      w.net.on("https://new.example.gov/b", { body: "<html>" });
+      const partOf = async (page: string, named: string) => {
+        w.clock.advance(HOUR);
+        const order = { address: web(page), directedBy: { directed: "none" }, signIn: null } as const;
+        const served = value(await fetchAddress(w.fetching, ctx, order, bounds()));
+        assert.ok(served.answer === "served");
+        const plan = planned(`<img src="${named}">`, served.observed.servedFrom);
+        const asked = w.net.sent.length;
+        const answer = await fetchPart(w.fetching, ctx, order, served.visit, plan, LIMITS);
+        return { answer, asked: w.net.asked().slice(asked) };
+      };
+      for (const [page, named] of [
+        [ported, picture],
+        [ported, `http://${host}/p.png`],
+        [back, picture],
+        [led, picture],
+        [led, `http://${host}/p.png`],
+      ] as const) {
+        const { answer, asked } = await partOf(page, named);
+        assert.equal(value(answer).observed.unprotected, false, `${page} ${named}`);
+        assert.deepEqual(asked, [picture]);
+      }
+      w.net.on(picture, "unreachable");
+      const none = await partOf(led, picture);
+      refusedWith(none.answer, "source_failed", { reason: "unreachable" });
+      assert.deepEqual(none.asked, [picture]);
     },
 
   // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so

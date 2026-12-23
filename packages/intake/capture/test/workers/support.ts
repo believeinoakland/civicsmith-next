@@ -879,9 +879,9 @@ export { abandonUpload };
 const SITE = "records.example.gov";
 
 /** Has the member calling sign in at the cases' source, and answers how a call of theirs is signed in there. */
-export async function signedInAt(w: World, ctx: CallContext) {
+export async function signedInAt(w: World, ctx: CallContext, whose: "own" | "team" = "own") {
   const secret = `secret-first-${value(browserOwner(w.fetching, ctx))}` as MemberSecret;
-  const place = { site: SITE, whose: "own" } as const;
+  const place = { site: SITE, whose } as const;
   const { ticket } = await w.done(ctx, beginSourceSignIn, {
     ...place,
     page: `https://${SITE}/sign-in`,

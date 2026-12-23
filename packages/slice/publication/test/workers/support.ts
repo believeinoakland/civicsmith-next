@@ -355,6 +355,8 @@ export function caseOf(
     },
     timeline: { theyDid: [], weDid: [] },
     actions: [],
+    determinations: [],
+    outcomes: [],
     lens: { sets: [], statements: [], fingerprint: lensFingerprint([]), pinsNotAdopted: [] },
     contradictions: [],
     people: [],

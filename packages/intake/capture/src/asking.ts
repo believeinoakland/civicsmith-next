@@ -208,7 +208,7 @@ export async function askForRun(
 }
 
 /** Goes on with a request in this call, signed in. Where the order is refused the request stands as it did, but for the
- *  document and the parts that came first. */
+ *  document and the parts that came first, and for the sign-ins its source was asked through by then. */
 async function goOnSigned(
   state: CaptureState,
   ctx: CallContext,

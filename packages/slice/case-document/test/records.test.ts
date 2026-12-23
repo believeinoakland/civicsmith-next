@@ -29,6 +29,12 @@ test("every record a field gives the id of is named once, by the most it is, and
     ["CALC-2026-0004-by-sheet", "calculation"],
     ["ENT-2026-0001-bo-chen", "entity"],
     ["OBS-2026-0001-at-the-gate", "document"],
+    ["DETR-2026-2k7m2p9qa3xtn6bw", "determination"],
+    ["GAIN-2026-2k7m2p9qa3xtn6bw", "success"],
+    ["HARM-2026-2k7m2p9qa3xtn6bw", "consequence"],
+    // What a determination rests on that another case published.
+    ["CASE-2026-0005-new-lease", "case"],
+    ["INQ-2026-0009-new-lease", "question"],
     // The dockets whose orders the edition before is withheld by.
     ["CASE-2025-0007-pier", "case"],
     ["CASE-2025-0008-pier", "case"],

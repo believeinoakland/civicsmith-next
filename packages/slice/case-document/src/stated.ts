@@ -6,6 +6,7 @@
 // named; and a day of the week.
 
 import { decimalText, parseDecimal, parseFigure } from "@civicsmith/found-calc";
+import { onlySeen } from "./visible.ts";
 
 /** A text made ready to be compared: one form for each letter, mark and space, and nothing unseen left between them. */
 export const plain = (text: string): string =>
@@ -17,6 +18,9 @@ export const plain = (text: string): string =>
     .replace(/[‐‑‒–—―−]/g, "-")
     .replace(/\s+/g, " ")
     .trim();
+
+/** Whether a reader would see no word in a text. */
+export const blank = (text: string): boolean => plain(onlySeen(text)) === "";
 
 const WORD = /[\p{Lu}\p{Ll}\p{Nd}]/u;
 /** A word, or one mark or letter that is part of none. */

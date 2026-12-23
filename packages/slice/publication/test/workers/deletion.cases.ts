@@ -2,7 +2,14 @@
 // carry stays, and that it was published, and why it is gone, is said wherever it would have stood.
 import assert from "node:assert/strict";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
-import { exportRows, exportTombstones, hasFile, type NamedBytes, nameExporter } from "@civicsmith/kernel-store";
+import {
+  exportRows,
+  exportTombstones,
+  hasFile,
+  type NamedBytes,
+  nameExporter,
+  registerHoldCheck,
+} from "@civicsmith/kernel-store";
 import { readCaseDocument, writeCaseDocument } from "@civicsmith/slice-case-document";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -27,6 +34,7 @@ import {
   publishedCases,
   publishedEdition,
   publishedFileSize,
+  publishedRemovedUnderHold,
   readPublishedFile,
   readyEdition,
   restingDocuments,
@@ -36,6 +44,7 @@ import {
 } from "../../contract.ts";
 import {
   ANA_M,
+  actor,
   at,
   CLAIM,
   carry,
@@ -211,6 +220,44 @@ export const Cases = casesObject({
     for (const digest of [MINUTES, MINUTES_TEXT, LEASE, LEASE_TEXT]) assert.ok(!left.has(digest));
     assert.ok(!said(CLAIM).test(everyRow(w)));
   },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "an edition destroyed while a hold stands, or can't be asked, is told once to whoever keeps the holds, and waits for none":
+    async (state, env) => {
+      const w = await world(state, env);
+      let stands: boolean | null = true;
+      value(registerHoldCheck(w.store, async () => stands));
+      const told = () => publishedRemovedUnderHold(w.publication, null, 10).removed;
+      const by = actor(keyOf(w, ANA_M).key);
+      const [one, two, three] = [newCase(w), newCase(w), newCase(w)];
+      await publish(w, caseOf(one));
+      await publish(w, onLetter(two));
+      await publish(w, caseOf(three, { title: "The same lease again" }));
+      await place(w, one, deletion());
+      assert.deepEqual(told(), [], "nothing is removed yet");
+      await runCaseFiles(w);
+      const [first, ...more] = told();
+      assert.ok(first !== undefined && more.length === 0);
+      const { at: when, ...what } = first;
+      assert.deepEqual(what, { edition: at(one), project: PROJECT, ground: "unlawful_to_hold", by, hold: "in_place" });
+      assert.ok(when <= now(w));
+
+      stands = false;
+      await place(w, two, deletion());
+      await runCaseFiles(w);
+      assert.equal(told().length, 1, "with no hold standing there is nothing to tell");
+      stands = null;
+      const ordered = { case: three, entry: await place(w, three, order("delete", [{ part: "edition" }])) };
+      await place(w, three, deletion({ is: "court_order", order: ordered }, "A judge ordered it."));
+      await runCaseFiles(w);
+      const { next } = publishedRemovedUnderHold(w.publication, null, 1);
+      const rest = publishedRemovedUnderHold(w.publication, next, 10);
+      assert.deepEqual(
+        rest.removed.map(({ edition, ground, hold }) => [edition, ground, hold]),
+        [[at(three), "court_order", "unknown"]],
+      );
+      assert.deepEqual(publishedRemovedUnderHold(w.publication, rest.next, 10), { removed: [], next: rest.next });
+    },
 
   // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
   "an edition made ready before a file it carries was destroyed is not published over the gap": async (state, env) => {

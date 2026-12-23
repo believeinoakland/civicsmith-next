@@ -53,7 +53,6 @@ import {
   promote,
   RECORD_PACKAGE,
   type RecordHold,
-  registerEdgeKind,
   registerPassageReader,
   registerProjectReader,
   registerTeamReader,
@@ -370,7 +369,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const docsHold = value(bindRecordPackage(record, stores.corpus, DOCS, [DOC_TYPE]));
   const findingsStore = value(bindPackage(store, FINDINGS));
   const findingsHold = value(bindRecordPackage(record, stores.meaning, FINDINGS, [FIND_TYPE]));
-  value(registerEdgeKind(findingsHold, "cites", "the finding rests on what it names"));
   const entitiesStore = value(bindPackage(store, ENTITIES_PACKAGE));
   const timeStore = value(bindPackage(store, TIME_PACKAGE));
   const timeHold = value(bindRecordPackage(record, stores.meaning, TIME_PACKAGE, []));

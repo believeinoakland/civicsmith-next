@@ -80,7 +80,6 @@ import {
   RECORD_READINGS,
   type RecordHold,
   recordRebuild,
-  registerEdgeKind,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
@@ -317,7 +316,6 @@ export async function whole(
     store: value(bindPackage(database, NOTES)),
     hold: value(bindRecordPackage(record, stores.project, NOTES, [typeOf("note", noteKind)])),
   };
-  value(registerEdgeKind(docs.hold, "cites", "the document rests on what it names"));
   const held = bound(PROVENANCE_PACKAGE);
   const provenance = provenanceOf(
     held.store,

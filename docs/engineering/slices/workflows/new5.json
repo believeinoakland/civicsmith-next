@@ -60,6 +60,6 @@
   "branch": "claude/new5",
   "npm": "",
   "title": "Putting a copy back, large archives, and very large documents",
-  "notes": "Gather only what is truly Bob's, written for the canon viewer in the layout of BRIEF-POPULATE.md with its entry key, into docs/engineering/slices/port/FOR-BOB-new5.md; do not raise it. Decide technical questions and write them as text for a harvest map §6 item in the integration report."
+  "notes": "Decide technical questions and write them as text for a harvest map §6 item in the integration report."
  }
 }

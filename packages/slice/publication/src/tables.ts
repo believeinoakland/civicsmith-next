@@ -178,6 +178,13 @@ export const DESTROYED = published("destroyed", ["case_id", "edition"], (t) => [
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, at TEXT NOT NULL)`,
 ]);
 
+/** That a deleted edition was destroyed while a litigation hold stood, or could not be asked: which, `in_place` or
+ *  `unknown`; the ground; the key that signed the deletion; and when the first of it went so. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const REMOVED_UNDER_HOLD = published("removed_under_hold", ["case_id", "edition"], (t) => [
+  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, project TEXT NOT NULL, ground TEXT NOT NULL, signing_key TEXT NOT NULL, hold TEXT NOT NULL, at TEXT NOT NULL)`,
+]);
+
 /** What each edition's text names, by id or by a capture's digest, and as what; `fingerprint` marks a document that
  *  does not travel at all, only its fingerprint, the passages relied on or a register's rows. */
 export const NAMINGS = derived("namings", ["editions", "texts"], (t) => [
@@ -230,6 +237,7 @@ export const PUBLICATION_PACKAGE: PackageDeclaration<PublishedScope> = Object.fr
     ARCHIVES,
     ARCHIVED,
     DESTROYED,
+    REMOVED_UNDER_HOLD,
     NAMINGS,
     RESTS,
     WORDS,

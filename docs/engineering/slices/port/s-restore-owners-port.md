@@ -80,7 +80,7 @@ The old program had none of this: kept 0, dropped 0. **Added 16:** record 2, aut
 - **V6, fixed (tests alone).** Over real credentials, naming a second administrator ends the first one's link. Votes to remove an administrator and to add an owner, cast before the copy was taken, count in the new copy, and the reason recorded is still the first voter's.
 
 ## Landing
-23 December 2026. `main` merged in at `974ce1ec`; one conflict, in `slice/bias`' guide, where both sides' words stay. All packages type-check. The tests of the six packages both sides changed (authority, credentials, bias, network, public-read, publication) pass.
+23 December 2026. `main` was merged in twice; the only conflicts were in documents, where both sides stay. All packages type-check. The tests of the packages both sides changed (authority, credentials, record, time, bias, export, network, public-read, publication) pass, and those of `slice/restore`, whose support no longer registers the edge kind `cites`, now the record's own.
 
 - **`intake/file-safety`** merged meanwhile. It keeps no table made from others, so it owes no rebuild of its own.
 - **`intake/capture`'s rebuild is more than part "Owed by others" says,** so it was not made here and needs a unit of its own (read in the code, not run). (a) `file` and `file_given` never leave, so in a copy put back the clearing knows of no file, and file safety, which learns of files by that feed alone, would scan none: no document would come into use. Each `held_file` must have its row and be given again. (b) A page made again without its `page_plan` is planned afresh and would show no part as held, though `part` lists them: the plan must be made from `part`. (c) Then the four tables, by marking each document due.

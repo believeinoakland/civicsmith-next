@@ -23,9 +23,11 @@ import {
   CASE_FORMAT,
   type CalculationInput,
   type CaseDay,
+  type CaseDetermination,
   type CaseDocument,
   type CaseLeg,
   type CaseLegFacts,
+  type CaseOutcome,
   CHECKS_VERSION,
   type ChainFinding,
   type CheckFault,
@@ -40,6 +42,7 @@ import {
   type LevelSearched,
   lensFingerprint,
   type Material,
+  type NormJudged,
   type RecipeCalculation,
   type RegisterExtract,
   type SelfAttested,
@@ -109,21 +112,22 @@ export const contentLeg = (
     target: target({ kind: "content", document, address: (passages[0] ?? passage(capture, quoted)).address }),
   };
 };
-/** That an owner relies on a document nothing outside the team confirms. */
+/** That an owner relies on a document that something outside the team does not confirm. */
 export const RELIED_ON: SelfAttested = {
   by: { level: "name", name: "ana-ruiz" },
   at: instant(),
   reason: "The clerk's page takes no archive",
 };
 type Documentary = Extract<Material, { readonly releases: unknown }>;
-/** A document that is self-attested only, unless something is given that confirms it. */
+/** A document that is self-attested only, unless all that would confirm it is given. */
 export const document = (
   sha: Sha256Hex,
   id: string,
   over: { readonly [K in Documentary extends infer D ? (D extends unknown ? keyof D : never) : never]?: unknown } = {},
 ): Documentary => {
   const vouched = (over.attestations ?? []) as readonly { readonly by: string }[];
-  const confirmed = vouched.some(({ by }) => by === "timestamp" || by === "archive");
+  const hasOne = (wanted: string): boolean => vouched.some(({ by }) => by === wanted);
+  const confirmed = hasOne("timestamp") && (hasOne("archive") || over.origin === null);
   return {
     is: "document",
     sha256: sha,
@@ -287,6 +291,8 @@ export function caseOf(over: Partial<CaseDocument> = {}): CaseDocument {
     },
     timeline: { theyDid: [], weDid: [] },
     actions: [],
+    determinations: [],
+    outcomes: [],
     lens: { sets: [], statements: [], fingerprint: lensFingerprint([]), pinsNotAdopted: [] },
     contradictions: [],
     people: [],
@@ -513,6 +519,91 @@ export const extract = (over: Partial<RegisterExtract> = {}): RegisterExtract =>
 export const register = (...rows: readonly RegisterExtract[]): Material =>
   document(REGISTER, REGISTER_ID, { travels: { as: "register_extract", rows } });
 
+/** What the team found of one act against one norm. */
+export const judged = (over: Partial<NormJudged> = {}): NormJudged => ({
+  norm: "STD-2026-0001-port-rules" as Id<string>,
+  title: "Port rules",
+  citedAs: "Port rules, section 4",
+  portion: null,
+  inForce: { answer: "in_force", because: "it was adopted in 2019 and not repealed" },
+  binding: { answer: "binds", body: "The Port Board", because: "the council adopted it in 2019" },
+  outcome: "noncompliant",
+  asked: { says: "Every lease is put to a vote", shownBy: [{ notCarried: true }] },
+  done: { says: "The Board approved this one with none", shownBy: [{ to: "leg", finding: "lease", leg: 0 }] },
+  questions: [],
+  ...over,
+});
+/** That the Port Board approved the lease against its own rules. */
+export const determination = (over: Partial<CaseDetermination> = {}): CaseDetermination => ({
+  determination: "DETR-2026-2k7m2p9qa3xtn6bw" as Id<"DETR">,
+  act: { what: "It approved the harbor lease", office: "The Port Board", when: null, actedBy: ["Bo Chen"] },
+  rests: [{ from: "this_case", finding: "lease" }],
+  norms: [judged()],
+  cause: { says: "The agenda left the vote out", shownBy: [{ to: "material", material: MINUTES }] },
+  by: ANA,
+  at: instant(),
+  ...over,
+});
+/** That a later lease went to a vote, which rests on what another case published. */
+export const complied = (over: Partial<CaseDetermination> = {}): CaseDetermination =>
+  determination({
+    determination: "DETR-2026-3k7m2p9qa3xtn6bw" as Id<"DETR">,
+    act: { what: "It put the new lease to a vote", office: "The Port Board", when: null, actedBy: [] },
+    rests: [
+      {
+        from: "published",
+        case: "CASE-2026-0005-new-lease" as Id<"CASE">,
+        edition: 1,
+        finding: "INQ-2026-0009-new-lease" as Id<"INQ">,
+        claim: "The new lease was put to a vote",
+        published: {
+          manifest: digest("another manifest"),
+          address: "https://example.org/new",
+          strength: graded("B", "B"),
+        },
+      },
+    ],
+    norms: [
+      judged({
+        outcome: "compliant",
+        done: { says: "The Board voted on the new lease", shownBy: [{ notCarried: true }] },
+      }),
+    ],
+    cause: "not_established",
+    ...over,
+  });
+type OutcomeOf<K extends CaseOutcome["is"]> = Extract<CaseOutcome, { is: K }>;
+const carried = {
+  on: "2026-08-20",
+  shownBy: [{ to: "finding", finding: "lease" }],
+  carriedBy: { level: "team" },
+  carriedAt: instant(),
+} as const;
+export const success = (over: Partial<OutcomeOf<"success">> = {}): OutcomeOf<"success"> => ({
+  ...carried,
+  is: "success",
+  success: "GAIN-2026-2k7m2p9qa3xtn6bw" as Id<"GAIN">,
+  says: "Leases now go to a vote",
+  ...over,
+});
+export const harmAddressed = (over: Partial<OutcomeOf<"harm_addressed">> = {}): OutcomeOf<"harm_addressed"> => ({
+  ...carried,
+  is: "harm_addressed",
+  consequence: "HARM-2026-2k7m2p9qa3xtn6bw" as Id<"HARM">,
+  says: "The Port repaid the harbor fund",
+  breach: { determination: 0, norm: 0 },
+  how: "compensated",
+  ...over,
+});
+export const cure = (over: Partial<OutcomeOf<"cure">> = {}): OutcomeOf<"cure"> => ({
+  ...carried,
+  is: "cure",
+  says: "The next lease went to a vote",
+  breach: { determination: 0, norm: 0 },
+  curedBy: { determination: 1, norm: 0 },
+  ...over,
+});
+
 const MEMO = digest("the memo");
 const PHOTO = digest("the photo");
 const OWN = digest("an account");
@@ -568,10 +659,16 @@ export function everyForm(): CaseDocument {
     releases: [
       {
         how: "members",
+        day: day("2024-04-10"),
         found: [{ engine: "scan-one", is: "found", name: "Doc.Macro-7" }],
         reasons: ["It is a form's own macro", "We opened it apart and it did nothing"],
       },
-      { how: "second_engine", found: [{ engine: "scan-one", is: "warned", name: "Odd.Header" }], engine: "scan-two" },
+      {
+        how: "second_engine",
+        day: day("2024-04-11"),
+        found: [{ engine: "scan-one", is: "warned", name: "Odd.Header" }],
+        engine: "scan-two",
+      },
     ],
   });
   const account: Material = {
@@ -753,6 +850,12 @@ export function everyForm(): CaseDocument {
     said("Six?", { cites: [{ to: "contradiction", item: 0 }, { to: "previous_edition" }], as: "question" }),
     said("Seven.", { as: "opinion" }),
     said("Eight.", { cites: [{ to: "action", item: 0 }] }),
+    said("Nine.", {
+      cites: [
+        { to: "determination", item: 0 },
+        { to: "outcome", item: 0 },
+      ],
+    }),
   ];
   const statements = [
     statement(),
@@ -932,6 +1035,60 @@ export function everyForm(): CaseDocument {
         when: { ...due, value: "2024-07-01", precision: "day" },
         reason: "It had ended",
       },
+    ],
+    determinations: [
+      determination({
+        act: {
+          what: "It approved the harbor lease",
+          office: "The Port Board",
+          when: { ...due, value: "2024-03-03", precision: "day" },
+          actedBy: ["Bo Chen", "Dee Park"],
+        },
+        rests: [
+          { from: "this_case", finding: "lease" },
+          {
+            from: "accepted",
+            finding: "f1",
+            claim: "The pier was let the same way",
+            accepted: {
+              ...edition,
+              team: "Pier Watch",
+              case: "CASE-9",
+              edition: 1,
+              shownTheirs: true,
+              unconfirmed: [],
+              recreated: "recreated",
+              missing: [],
+              accepted: { by: { level: "team" }, at: instant(), reason: "It recreated" },
+              openIssues: [],
+            },
+            stake: { says: "They rent the pier" },
+            publishedOn: day("2026-06-03"),
+          },
+        ],
+        norms: [
+          judged({ portion: "section 4" }),
+          judged({
+            norm: "STD-2026-0002-pier-code" as Id<string>,
+            inForce: { answer: "undetermined", because: "no date of adoption is held" },
+            binding: { answer: "undetermined", body: "The Port Board", because: "nobody has settled it" },
+            outcome: "unclear",
+            done: null,
+            questions: ["When was the code adopted?"],
+          }),
+        ],
+      }),
+      complied({ norms: [judged({ portion: "section 4", outcome: "compliant" })] }),
+    ],
+    outcomes: [
+      success(),
+      harmAddressed(),
+      harmAddressed({
+        consequence: "HARM-2026-3k7m2p9qa3xtn6bw" as Id<"HARM">,
+        shownBy: [{ notCarried: true }],
+        how: null,
+      }),
+      cure(),
     ],
     lens: {
       sets: [{ set: "port", revision: 2, scope: "team" }],
