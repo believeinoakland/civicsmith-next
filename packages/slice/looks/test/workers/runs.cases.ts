@@ -5,7 +5,6 @@ import {
   endRunLooks,
   type Look,
   type LookBound,
-  type LookGiven,
   looksUnder,
   readFrontier,
   readLook,
@@ -25,6 +24,7 @@ import {
   OPENED,
   present,
   refusedWith,
+  searched,
   show,
   TIPS,
   value,
@@ -35,10 +35,8 @@ import {
 const RUN = { kind: "run", act: id("RUN-1") } as const;
 const BOUND: LookBound = { bound: code("run_minutes"), limit: 20 };
 
-const at = (n: number): Pick<LookGiven, "subject" | "authority"> => ({
-  authority: RUN,
-  subject: { kind: "address", address: `https://clerk.example.gov/${n}` },
-});
+const at = (n: number) =>
+  ({ authority: RUN, subject: { kind: "address", address: `https://clerk.example.gov/${n}` } }) as const;
 
 const end = (w: World, bound: LookBound | null = null) =>
   endRunLooks(w.looks, RUN.act, byRun(w), instant(w.clock.now()), bound);
@@ -90,6 +88,22 @@ export const Cases = casesObject({
     assert.equal(state(), "partial");
     logged(w, present(w, capture(w, "minutes"), at(4)), "scheduler");
     assert.equal(state(), "present");
+  },
+
+  // canon:qxbc6a — A summary row over a run's looks reads present only if one of them did, and points at that look
+  // canon:arfq6z — What each level's looks record
+  "a run whose searches of the open web found something reads in part there, since none names what it found": async (
+    s,
+  ) => {
+    const w = await world(s);
+    show(w, "run RUN-1", "ann");
+    logged(w, searched(w, { state: "partial" }), "run1");
+    logged(w, searched(w), "run1");
+    value(end(w));
+    assert.deepEqual(
+      summaries(w, "ann").map((row) => [row.level, row.state, row.result]),
+      [["internet", "partial", null]],
+    );
   },
 
   // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike

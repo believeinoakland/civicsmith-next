@@ -14,10 +14,22 @@ import type {
   LookResult,
   LookState,
   LookSubject,
+  WebSearchSubject,
 } from "../contract.ts";
 import { ACT_AUTHORITY_KINDS, LOOK_STATES, oneOf } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isCode, isObject, type Loose, msOf, partedOf, partFits, resultOf, said, subjectOf } from "./shapes.ts";
+import {
+  isCode,
+  isObject,
+  type Loose,
+  msOf,
+  partedOf,
+  partFits,
+  resultOf,
+  said,
+  subjectOf,
+  webSearchOf,
+} from "./shapes.ts";
 
 /** Who looked, and the run an assistant's look was for. */
 export type Looker = { readonly by: Actor; readonly class: CallerClass; readonly run: string | null };
@@ -29,7 +41,7 @@ export type Checked = {
   readonly ms: number;
   readonly level: SearchLevel;
   readonly authority: LookAuthority;
-  readonly subject: LookSubject;
+  readonly subject: LookSubject | WebSearchSubject;
   readonly state: LookState;
   readonly governed: boolean;
   readonly condition: LookCondition | null;
@@ -97,7 +109,7 @@ function authorityRead(value: Loose, kind: string): Outcome<LookAuthority, "auth
 export function claimRefused(
   given: Pick<Checked, "state" | "governed" | "condition" | "change" | "result">,
   machine: boolean,
-): Exclude<LookRefused, "look_malformed" | "authority_unnamed" | "run_owed" | "run_not_theirs"> | null {
+): Exclude<LookRefused, "look_malformed" | "authority_unnamed" | "run_owed" | "run_not_theirs" | "run_words"> | null {
   const { state, condition, change, result } = given;
   const definite = state === "present" || state === "looked_absent";
   // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
@@ -123,7 +135,8 @@ export function checkLook(given: unknown, looker: Looker, nowMs: number): Outcom
   if (!isObject(given)) return refuse("look_malformed");
   const at = parseInstant(given.at);
   const level = parseSearchLevel(given.level);
-  const subject = subjectOf(given.subject);
+  const search = webSearchOf(given.subject);
+  const subject = search ?? subjectOf(given.subject);
   const optional = <T>(value: unknown, read: (value: unknown) => T | null): T | null | undefined =>
     value === null ? null : (read(value) ?? undefined);
   const condition = optional(given.condition, (one) =>
@@ -144,7 +157,8 @@ export function checkLook(given: unknown, looker: Looker, nowMs: number): Outcom
     bound === undefined ||
     result === undefined ||
     change === undefined ||
-    detail === undefined
+    detail === undefined ||
+    (search !== null && (level.value !== "internet" || result !== null || change !== null))
   )
     return refuse("look_malformed");
   const authority = authorityOf(given.authority);
@@ -152,11 +166,15 @@ export function checkLook(given: unknown, looker: Looker, nowMs: number): Outcom
   const machine = looker.class === "assistant";
   const run = authority.value.kind === "run" ? authority.value.act : null;
   // canon:xsbbax — A machine's look for a run is recorded under the run, and its "present" with nothing named is indeterminate
-  if (machine && (run === null || run !== looker.run)) return refuse("run_owed");
+  // canon:arfq6z — What each level's looks record
+  if (machine ? run === null || run !== looker.run : search !== null && run === null) return refuse("run_owed");
   // canon:x2ecqv — A member's own search, view or read is not an observation
   if (run !== null && !machine && looker.class !== "scheduler") return refuse("run_not_theirs");
+  // canon:arfq6z — What each level's looks record
+  // canon:d7c9f2 — The observation log records where a search went, and is never a transcript
+  if (run !== null && subject.kind === "described") return refuse("run_words");
   const claimed = { state: given.state, governed: given.governed, condition, change, result };
-  const refused = claimRefused(claimed, machine);
+  const refused = claimRefused(claimed, machine && search === null);
   if (refused !== null) return refuse(refused);
   const unnamed = given.state === "present" && result === null;
   return accept({

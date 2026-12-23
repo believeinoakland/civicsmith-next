@@ -52,7 +52,7 @@ What the contracts above this one must provide:
 | `slice/operations` | authority readers for `sweep` and `watch`; `slice/following` for `follow` |
 | `slice/assistant` | the reader for `run`; `carryLook` for each step, then `endRunLooks` once at the end, and which bound stopped the run in its own account of it (`weerrh`), since a run that looked nowhere has no row to say so (`boundUnkept`); the `proposal` source, which still knows of a proposed subject once it is looked at |
 | `slice/steps` | the reader for `step`, and a consumer of `answeredAfter` |
-| `slice/case-signing`, `slice/projects` | the readers for `ratification` and `objective` |
+| `slice/projects` | the reader for `objective` |
 | `slice/case-preparation` | takes its subjects from the case and asks `subjectsLooked` and `textStates` as the preparer |
 
 ## Decisions, each with its tradeoff

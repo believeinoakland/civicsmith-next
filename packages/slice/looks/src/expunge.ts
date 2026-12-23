@@ -1,8 +1,9 @@
 // Expunging the words kept beside the log: a lead's and its reasons for sharing, one look's, or those kept with every
 // look withheld because it names something purged. The rows that say who looked, when and what was found stay.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
+  type Actor,
   askHold,
   type ExpungeGround,
   expunge,
@@ -15,6 +16,7 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
 import type {
   DemandKindUnlisted,
   LeadUnknown,
@@ -24,13 +26,23 @@ import type {
   WordsItem,
   WordsNotSaid,
 } from "../contract.ts";
+import { LOOKS_PAGE_MAX } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { lookOf, namedBy, rowOf } from "./rows.ts";
-import { said } from "./shapes.ts";
+import { pageLimit, said } from "./shapes.ts";
 import { sharedKeys } from "./shared.ts";
 import { homesJudged, purgedNow, Viewer } from "./sight.ts";
-import type { LooksState } from "./state.ts";
-import { LEAD_LOOK, LEAD_LOOK_WORDS, LEAD_WORDS, LOOK, LOOK_WORDS, SHARE_REASON, SHARED_LEAD } from "./tables.ts";
+import { add, LooksState, runIn } from "./state.ts";
+import {
+  LEAD_LOOK,
+  LEAD_LOOK_WORDS,
+  LEAD_WORDS,
+  LOOK,
+  LOOK_WORDS,
+  REMOVED,
+  SHARE_REASON,
+  SHARED_LEAD,
+} from "./tables.ts";
 
 /** Words held in one row, by its key. */
 type Held = { readonly table: TableDeclaration; readonly key: Row };
@@ -149,6 +161,37 @@ function removed(
         return refuse(done.code);
       throw new TypeError(`looks: an expunging was refused (${done.code})`);
     }
+    if (held.length > 0 && hold.stands !== false) tellOfHold(state, tx, ctx, ground, hold.stands);
     return accept({ expunged: true as const });
   });
 }
+
+/** Keeps that an act went on under a hold, once whatever it removed, for the feed below. */
+function tellOfHold(
+  state: LooksState,
+  tx: Transaction,
+  { caller }: CallContext,
+  { ground }: ExpungeGround,
+  stands: true | null,
+): void {
+  const [last] = runIn(tx, sql`SELECT max(position) AS position FROM ${REMOVED}`);
+  const position = Math.max(Number(last?.position ?? 0) + 1, state.nowMs());
+  const hold = stands === null ? "unknown" : "in_place";
+  add(tx, REMOVED, { position, ground, removed_by: caller, at: state.now(), hold });
+}
+
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const wordsExpungedUnderHold: typeof C.wordsExpungedUnderHold = (looks, after, limit) => {
+  const expunged = LooksState.of(looks)
+    .rows(
+      sql`SELECT * FROM ${REMOVED} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${pageLimit(limit, LOOKS_PAGE_MAX)}`,
+    )
+    .map((row) => ({
+      position: Number(row.position) as C.WordsExpungedPosition,
+      ground: String(row.ground) as ExpungeGround["ground"],
+      by: String(row.removed_by) as Actor,
+      at: String(row.at) as Instant,
+      hold: String(row.hold) as "in_place" | "unknown",
+    }));
+  return { expunged, next: expunged.at(-1)?.position ?? after };
+};

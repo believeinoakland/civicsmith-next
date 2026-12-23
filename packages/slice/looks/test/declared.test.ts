@@ -17,6 +17,7 @@ test("the tables that hold every lead, private ones among them, and what they al
     "lead_look_words",
     "lead_share",
     "lead_words",
+    "removed_under_hold",
     "share_reason",
     "started",
   ]);

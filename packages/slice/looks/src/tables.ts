@@ -77,7 +77,7 @@ export const SEEN = table(
 );
 
 /** The words of a look's subject, by the look: those a described one was looked for in, or a reference's own; none once
- *  they are expunged. `subject` is the subject as its row holds it, without them, so two looks are at one subject when
+ *  they are expunged, and never those a run searched with. `subject` is the subject as its row holds it, without them, so two looks are at one subject when
  *  both columns agree. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export const LOOK_WORDS = table(
@@ -197,6 +197,19 @@ export const LEAD_WORDS = table(
   created((t) => [sql`CREATE TABLE ${t} (lead TEXT NOT NULL, words TEXT NOT NULL, locator TEXT)`]),
 );
 
+/** Each act that expunged words while a litigation hold stood or could not be asked, for the feed that tells of it. Its
+ *  position follows the clock, as the feed of answered looks' does, so that it goes on in a copy put back; it never
+ *  leaves, so that no export tells that words of a private lead were removed. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const REMOVED = table(
+  "removed_under_hold",
+  "append-only",
+  { key: ["position"], exportClass: "never" },
+  created((t) => [
+    sql`CREATE TABLE ${t} (position INTEGER NOT NULL, ground TEXT NOT NULL, removed_by TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+  ]),
+);
+
 /** Each project a lead was shared with, and when. */
 export const LEAD_SHARE = table(
   "lead_share",
@@ -248,5 +261,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LEAD_WORDS,
   LEAD_SHARE,
   SHARE_REASON,
+  REMOVED,
   SHARED_LEAD,
 ]);

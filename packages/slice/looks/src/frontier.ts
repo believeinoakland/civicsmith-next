@@ -5,6 +5,7 @@ import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/k
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type {
+  CutAddress,
   FrontierChannel,
   FrontierLooked,
   FrontierNotLooked,
@@ -25,6 +26,7 @@ import type {
   ReferenceSubject,
   SubjectLooked,
   SubjectSeen,
+  WebSearchSubject,
 } from "../contract.ts";
 import { EARLIER_TRACES, FRONTIER_CHANNELS, FRONTIER_PARTS, LOOKS_PAGE_MAX, oneOf, TALLY_MAX } from "./declare.ts";
 import { leadsRead } from "./leads.ts";
@@ -170,10 +172,17 @@ const isKnownHow = (value: unknown): value is KnownHow =>
 
 const NOWHERE: KnownHow = { foundIn: null, throughHunch: false };
 
+/** Whether what is held of a subject names nothing that could be looked at again: an address cut back, or a run's search
+ *  of the open web, of which no words are held. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+// canon:arfq6z — What each level's looks record
+const namesNothing = (subject: SubjectSeen): subject is CutAddress | WebSearchSubject =>
+  subject.kind === "cut_address" || subject.kind === "web_search";
+
 /** A subject as the channels are asked about it, or `null` where they are not: a lead, which only its own channel
- *  knows of, an address cut back, which names no page any more, and a subject whose words are expunged. */
+ *  knows of, one that names nothing to look at again, and one whose words are expunged. */
 function askable(subject: SubjectSeen): LookSubject | null {
-  if (subject.kind === "lead" || subject.kind === "run" || subject.kind === "cut_address") return null;
+  if (subject.kind === "lead" || subject.kind === "run" || namesNothing(subject)) return null;
   if (subject.kind === "described") return subject.words === null ? null : { kind: "described", words: subject.words };
   if (subject.kind === "reference") return subject.reference === null ? null : (subject as ReferenceSubject);
   return subject;
@@ -269,7 +278,7 @@ function lookedPage(
     const subjects = batch.map(({ looked }) => looked.latest.subject);
     const repairs = repairsOf(viewer, level, subjects, unread);
     batch.forEach((standing, at) => {
-      const repair = standing.looked.latest.subject.kind === "cut_address" ? null : (repairs[at] ?? null);
+      const repair = namesNothing(standing.looked.latest.subject) ? null : (repairs[at] ?? null);
       if (part === "looked" || isCandidate(standing.looked.latest, repair)) entries.push({ ...standing, repair });
     });
   }
@@ -295,9 +304,8 @@ function lookedPage(
   };
 }
 
-// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 const isCandidate = (latest: Look, repair: ForeignCode | null): boolean =>
-  latest.subject.kind !== "cut_address" && (latest.state !== "present" || repair !== null);
+  !namesNothing(latest.subject) && (latest.state !== "present" || repair !== null);
 
 /** The place a position names: the instant of the look answered last, and that look, which the call must still see. */
 function placeOf(viewer: Viewer, level: SearchLevel, ms: unknown, id: unknown): At | null {

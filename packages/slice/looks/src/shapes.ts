@@ -1,7 +1,8 @@
 // Values as they enter (text, ids, codes, plain JSON) and the text two equal subjects or authorities share. Pure: nothing
 // here reads storage or the clock.
 import { canonicalJson, compareInstants, type Instant, type JsonValue, parseSha256 } from "@civicsmith/kernel-grammar";
-import type { LookAuthority, LookResult, LookSubject } from "../contract.ts";
+import type { ForeignCode } from "@civicsmith/kernel-ops";
+import type { LookAuthority, LookResult, LookSubject, WebSearchSubject } from "../contract.ts";
 
 /** The longest words of a described subject, in characters, and the most bytes of one part of a look as JSON. */
 export const LOOK_WORDS_MAX = 2000;
@@ -111,9 +112,21 @@ function subjectRead(value: unknown): LookSubject | null {
   }
 }
 
+/** A run's search of the open web with its own fields alone, so that words given beside them go no further, or `null`
+ *  for a value that is none. */
+// canon:arfq6z — What each level's looks record
+export function webSearchOf(value: unknown): WebSearchSubject | null {
+  if (!isObject(value) || value.kind !== "web_search") return null;
+  const { engine } = value;
+  return engine === null || isCode(engine) ? { kind: "web_search", engine: engine as ForeignCode | null } : null;
+}
+
 /** A subject as a row of the log holds it, and the words kept apart from it, `null` for a subject that has none. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
-export function partedOf(subject: LookSubject): { readonly held: object; readonly words: string | null } {
+export function partedOf(subject: LookSubject | WebSearchSubject): {
+  readonly held: object;
+  readonly words: string | null;
+} {
   if (subject.kind === "described") return { held: { kind: "described" }, words: subject.words };
   if (subject.kind === "reference")
     return { held: { kind: "reference", document: subject.document }, words: subject.reference };
