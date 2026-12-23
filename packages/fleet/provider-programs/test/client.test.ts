@@ -32,6 +32,7 @@ const METHODS = (binding: ProgramsBinding | null) => {
     standing: () => programs.standing(REF),
     update: () => programs.update({ ...REF, version: "1" }),
     signOut: () => programs.signOut(REF),
+    forget: () => programs.forget(REF),
   };
 };
 
@@ -61,8 +62,9 @@ test("every method says why it has no answer of the keyholder's", async () => {
   ];
   for (const [binding, expected] of cases) {
     for (const [name, call] of Object.entries(METHODS(binding))) {
-      // An answer to a finished sign-in has nothing in it but that it is one.
-      if (name === "finishSignIn" && "code" in expected && expected.code === "answer-unreadable") continue;
+      // An answer to a finished or a forgotten sign-in has nothing in it but that it is one.
+      if (["finishSignIn", "forget"].includes(name) && "code" in expected && expected.code === "answer-unreadable")
+        continue;
       assert.deepEqual(await call(), expected, `${name} ${JSON.stringify(expected)}`);
     }
   }
@@ -88,6 +90,7 @@ test("a refusal the contract lists is given as it is, on the methods that list i
     standing: ref,
     update: [...ref, ...run, "sign-in-open"],
     signOut: ref,
+    forget: ref,
   };
   for (const [name, codes] of Object.entries(listed)) {
     for (const code of codes) {

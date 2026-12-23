@@ -90,6 +90,12 @@ export function fakePrograms(clock: Clock) {
     ask: neverAsked,
     standing: neverAsked,
     update: neverAsked,
+    forget: async ({ signIn, member }) => {
+      if (does.signsOut !== null) return does.signsOut;
+      if (signIns.get(signIn)?.member !== member) return { ok: false, code: "sign-in-unknown" };
+      signIns.delete(signIn);
+      return { ok: true };
+    },
     signOut: async (ref) => {
       if (does.signsOut !== null) return does.signsOut;
       if (of(ref) === undefined) return { ok: false, code: "sign-in-unknown" };

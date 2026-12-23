@@ -1,6 +1,7 @@
 // Whose account pays for a step, by which AI, and with how much room. Everything is judged from the tables with nothing
 // awaited in between, so the room answered is held before another step can ask.
-import type { AiPart } from "@civicsmith/found-ai-gate";
+import type { KeyDoorId } from "@civicsmith/fleet-keyholder";
+import type { AiPart, Figure, PartResult } from "@civicsmith/found-ai-gate";
 import type { PositionCode, ProjectId } from "@civicsmith/kernel-authority";
 import type { ForTeam } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
@@ -9,7 +10,7 @@ import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { wake } from "./access.ts";
 import { type Account, healthOf, isRuledOut, lineOf, liveAccount, servedBy, unattendedOf } from "./account.ts";
-import { type AiView, Catalog, judgeShipped } from "./catalog.ts";
+import { Catalog, type Form, isAsked, judgeShipped, type ServingView } from "./catalog.ts";
 import { type Days, daysFor, instantOf } from "./days.ts";
 import { estimateFor, together, typicalCost } from "./estimates.ts";
 import { type Against, against, againstLoan, covers, freeLeft, isMeasurable, unitOf } from "./limits.ts";
@@ -58,7 +59,7 @@ type Refusal<Code extends string = C.ChooseCode> = {
   readonly code: Code;
 } & C.ChooseDetail;
 
-type Serves = { readonly ok: true; readonly held: Account; readonly view: AiView; readonly room: C.Room };
+type Serves = { readonly ok: true; readonly held: Account; readonly view: ServingView; readonly room: C.Room };
 /** Why work goes on past an account that cannot serve it, where it does though it is the first. */
 type Passes = "limit" | "free_amount_used" | "no_credit" | "no_ai_offered" | "unattended_ruled_out";
 type Cannot = Refusal & { readonly passes: Passes | null };
@@ -98,7 +99,7 @@ export function judge(bench: Bench, held: Account, work: Work): Serves | Cannot 
     view,
     why: reasonsOn(catalog, view, work.part, terms, held),
   }));
-  const offered = served.filter(({ why }) => why.length === 0).map(({ view }) => view);
+  const offered = served.flatMap(({ view, why }) => (why.length === 0 && isAsked(view) ? [view] : []));
   const prefers =
     work.member === null ? null : setting(state, { kind: "member", member: work.member }, "prefers")?.value;
   // canon:62q7rj — Your AI
@@ -142,7 +143,7 @@ function pays(held: Account, { part, use }: Work): boolean {
 export function roomFor(
   { state, catalog, days }: Bench,
   held: Account,
-  view: AiView,
+  view: ServingView,
   work: Work,
 ): C.Room | { readonly code: NoRoom; readonly detail: C.ChooseDetail } {
   let { tokens, calls } = work.room;
@@ -345,7 +346,7 @@ function withoutPasses({ passes: _, ...refusal }: Cannot): Refusal {
 function workOf(ctx: CallContext, asked: C.UseAsked): Work | null {
   const { part, use, act, project, room } = asked;
   const isPart = ASKED_PARTS.includes(part);
-  if (!isPart || (use !== part && use !== "standing" && use !== "suggestion")) return null;
+  if (!isPart || (use !== part && use !== "standing" && use !== "suggestion" && use !== "reply")) return null;
   if (!isRoom(room) || said(ID_MAX)(act) === undefined || flag(asked.present) === undefined) return null;
   const member = asked.for === ("team" satisfies ForTeam) ? null : asked.for;
   const isUnattended = use === "standing" || !isAttended(ctx, asked.present);
@@ -429,6 +430,27 @@ function endUser(state: AiState, put: Put, member: Actor | null, provider: C.AiP
   return name;
 }
 
+/** The door a call under an account's key goes by, or `null` where the gateway adds none or the list names none. */
+const doorOf = (catalog: Catalog, { plan, way }: Account): KeyDoorId | null =>
+  isAtGateway(way) ? (catalog.plan(plan)?.keyDoor ?? null) : null;
+
+/** What a step was given to ask its AI by, as its hold keeps it: once the account asks it otherwise, what the account
+ *  presents no longer fits what the step would send. */
+export const askedAs = (catalog: Catalog, held: Account, form: Form | null): string | null =>
+  form === null ? null : JSON.stringify([form.adapter.name, doorOf(catalog, held)]);
+
+/** How often an AI raised what was not there, from how often what it raised was: the same counts seen from the other
+ *  side, and the interval turned with them. */
+// canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
+function falseAlarmsIn({ figures, matters, tested }: PartResult): C.FalseAlarms | null {
+  const turned = (right: Figure | undefined): Figure | null =>
+    right === undefined || right.of === 0
+      ? null
+      : { met: right.of - right.met, of: right.of, low: 1 - right.high, high: 1 - right.low };
+  const alarms = { invented: turned(figures.true_alarms), matters: turned(matters.true_alarms) };
+  return tested === null || (alarms.invented === null && alarms.matters === null) ? null : { ...alarms, tested };
+}
+
 /** Records a step's room on an account, and answers what the step may use. */
 export function hold(
   { state, catalog }: Bench,
@@ -439,6 +461,7 @@ export function hold(
   also: (put: Put) => void = () => undefined,
 ): C.Chosen {
   const id = state.draw("hold") as C.UseHoldId;
+  const found = view.form.part(work.part);
   const now = state.nowMs();
   const prices = catalog.plan(held.plan)?.money === "none" ? null : view.prices(held.plan);
   // Kept whether or not a limit in money stands now, for one set later counts what this step's calls leave unstated.
@@ -448,9 +471,9 @@ export function hold(
     typicalCost(state, catalog, view, held.plan, work.part, null);
   const user = state.write(ctx.caller, (put) => {
     put(
-      sql`INSERT INTO ${USE_HOLD} (hold, account, owner, member, made_by, act, part, use, project, ai, plan, names, prices, made_ms, lapses_ms, tokens, calls, money, currency, unattended)
+      sql`INSERT INTO ${USE_HOLD} (hold, account, owner, member, made_by, act, part, use, project, ai, plan, names, prices, made_ms, lapses_ms, tokens, calls, money, currency, unattended, asked_by)
         VALUES (${id}, ${held.account}, ${keyOf(held.owner)}, ${work.member}, ${ctx.caller}, ${work.act}, ${work.part}, ${work.use}, ${work.project}, ${view.ai}, ${held.plan},
-          ${JSON.stringify(view.names)}, ${prices === null ? null : JSON.stringify(prices)}, ${now}, ${now + HOLD_MS}, ${room.tokens}, ${room.calls}, ${money?.amount ?? null}, ${money?.currency ?? null}, ${work.isUnattended ? 1 : 0})`,
+          ${JSON.stringify(view.names)}, ${prices === null ? null : JSON.stringify(prices)}, ${now}, ${now + HOLD_MS}, ${room.tokens}, ${room.calls}, ${money?.amount ?? null}, ${money?.currency ?? null}, ${work.isUnattended ? 1 : 0}, ${askedAs(catalog, held, view.form)})`,
     );
     also(put);
     return endUser(state, put, work.member ?? work.answers, view.recipient.provider);
@@ -462,12 +485,13 @@ export function hold(
     ai: view.ai,
     aiName: view.name,
     model: view.model,
-    adapter: view.adapter,
+    adapter: view.form.adapter,
     address: view.address,
-    door: isAtGateway(held.way) ? (catalog.plan(held.plan)?.keyDoor ?? null) : null,
+    door: doorOf(catalog, held),
     recipient: view.recipient,
     endUser: user,
-    partLimits: view.part(work.part).limits,
+    partLimits: found.limits,
+    falseAlarms: falseAlarmsIn(found),
     room,
     lapses: instantOf(now + HOLD_MS),
     movedFrom,

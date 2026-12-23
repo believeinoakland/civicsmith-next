@@ -22,9 +22,26 @@ const table = (
   );
 
 /** What is stated of each provider, plan and AI, as JSON, in the order given. */
-export const FACT = table("fact", (t) => [
-  sql`CREATE TABLE ${t} (of TEXT NOT NULL, id TEXT NOT NULL, place INTEGER NOT NULL, fact TEXT NOT NULL, PRIMARY KEY (of, id))`,
-]);
+export const FACT = table(
+  "fact",
+  (t) => [
+    sql`CREATE TABLE ${t} (of TEXT NOT NULL, id TEXT NOT NULL, place INTEGER NOT NULL, fact TEXT NOT NULL, PRIMARY KEY (of, id))`,
+  ],
+  [],
+  // An AI was once asked through one adapter by every way of every plan. Whether it searches by itself was not said.
+  (t) => [
+    sql`UPDATE ${t} SET fact = json_remove(json_set(fact, '$.plans', json((
+        SELECT json_group_array(json_set(p.value, '$.asked', json_array(json_object(
+          'ways', json(COALESCE((SELECT json_extract(f.fact, '$.ways') FROM ${t} AS f WHERE f.of = 'plan' AND f.id = json_extract(p.value, '$.plan')), '[]')),
+          'adapter', json_object(
+            'name', json_extract(${t}.fact, '$.adapter.name'),
+            'atLeast', json_extract(${t}.fact, '$.adapter.atLeast'),
+            'settings', json_set(CASE json_type(${t}.fact, '$.adapter.settings') WHEN 'object' THEN json_extract(${t}.fact, '$.adapter.settings') ELSE '{}' END, '$.search', json('{"known":false}'))
+          )))) ORDER BY p.key)
+        FROM json_each(${t}.fact, '$.plans') AS p))), '$.adapter')
+      WHERE of = 'ai' AND json_type(fact, '$.adapter') IS NOT NULL`,
+  ],
+);
 
 /** Every move of a standing, the newest of an entry being where it stands. `made_by` is Bob, the keeper or the standing
  *  rule; `evidence` names what the rule acted on. An AI with no row is a candidate. */
@@ -58,6 +75,8 @@ export const RESULT = table(
   [],
   // What was found was once groups of items passed, which no figure of the gate's can be made of: it is scored again.
   (t) => [sql`DELETE FROM ${t}`],
+  // Which adapter the AI was asked through was not kept, and nothing found is said of an AI without it: scored again.
+  (t) => [sql`DELETE FROM ${t}`, sql`ALTER TABLE ${t} ADD COLUMN adapter TEXT NOT NULL DEFAULT ''`],
 );
 
 /** Each challenge a result was recorded for, and the receipt it was recorded with. */
@@ -77,7 +96,8 @@ export const SEALED = table(
     sql`CREATE INDEX ${t}_by_state ON ${t} (state, received_ms)`,
   ],
   [],
-  // Those whose result went with `RESULT`'s earlier form wait to be opened again.
+  // Those whose result went with one of `RESULT`'s earlier forms wait to be opened again.
+  (t) => [sql`UPDATE ${t} SET state = 'waiting' WHERE state = 'recorded'`],
   (t) => [sql`UPDATE ${t} SET state = 'waiting' WHERE state = 'recorded'`],
 );
 

@@ -73,6 +73,8 @@ export const Cases = casesObject({
         ["AIACCT-token", "keyholder", "refused", null, null],
       ]);
       assert.equal(order.accounts.length, 4);
+      // A use there was none of when an account was set is one nobody switched on.
+      assert.deepEqual([...new Set(held.map(({ uses }) => uses.reply))], [false]);
       assert.ok(!w.everything().includes("signin-1") && !w.everything().includes("SEALED"));
     },
 

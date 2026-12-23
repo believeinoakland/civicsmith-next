@@ -1,8 +1,20 @@
 import assert from "node:assert/strict";
 import { AI_PARTS, FULL_SET, GATE_VERSION } from "@civicsmith/found-ai-gate";
+import {
+  bindPackage,
+  declareTable,
+  openStore,
+  parseActor,
+  parsePackageName,
+  parseStoreName,
+  run as runIn,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type { OwnTest } from "../../contract.ts";
-import { type Bench, bench, FORM, fact, foundOf, MODEL, NORTH, results, runAsked, value } from "./support.ts";
+import { RUN, TABLES } from "../../src/tables.ts";
+import { askedBy, type Bench, bench, FORM, fact, foundOf, MODEL, NORTH, results, runAsked, value } from "./support.ts";
 
 const NAMES = [MODEL, "north-large-1001"];
 const NOTHING = { calls: 0, tokens: 0, callsWithoutTokens: 0, money: [], callsWithoutMoney: 0 };
@@ -47,9 +59,9 @@ export const Cases = casesObject({
     };
     await refused("ai_unknown", { ai: "nobody" });
     await refused("plan_unknown", { plan: "other" });
-    await refused("adapter_unknown", {}, { adapter: { name: "north", atLeast: 1, settings: null } });
-    await refused("adapter_too_old", {}, { adapter: { name: "openai-chat", atLeast: 2, settings: null } });
-    await refused("test_malformed", {}, { adapter: { name: "openai-chat", atLeast: 1, settings: "low" } });
+    await refused("adapter_not_asked", { adapter: "openai-chat" });
+    await refused("adapter_unknown", { adapter: "north" }, askedBy({ name: "north" }));
+    await refused("adapter_too_old", {}, askedBy({ atLeast: 2 }));
     for (const address of [
       "not an address",
       "https://api.north.example/v1?key=sk-1",
@@ -99,8 +111,16 @@ export const Cases = casesObject({
     const [recorded] = made.list.recorded;
     assert.deepEqual(recorded?.source, { kind: "civicsmith", run });
     assert.deepEqual(
-      [recorded?.ai, recorded?.name, recorded?.provider, recorded?.host, recorded?.model, recorded?.team],
-      [NORTH, "North Large", "north", "north-cloud", MODEL, null],
+      [
+        recorded?.ai,
+        recorded?.name,
+        recorded?.provider,
+        recorded?.host,
+        recorded?.model,
+        recorded?.team,
+        recorded?.adapter,
+      ],
+      [NORTH, "North Large", "north", "north-cloud", MODEL, null, "openai-responses"],
     );
     assert.deepEqual([recorded?.measure, recorded?.answeredAs], [holds.measure, [MODEL]]);
     // A reply sends 1,000 tokens at $2 for a million and writes 100 at $10.
@@ -216,6 +236,51 @@ export const Cases = casesObject({
     assert.equal((await how(made, run)).state, "recorded");
     assert.equal(value(await made.acts.runs())[0]?.how.state, "recorded");
   },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "a test started before its adapter was kept is recorded of the one its results name, and of none where they name none":
+    async (state) => {
+      const clock = { now: () => Date.UTC(2026, 11, 22, 8) };
+      const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
+      const store = value(openStore(state.storage, value(parseStoreName("ai-scorer")), clock, randomness));
+      const tables = TABLES.map((table) => value(declareTable({ ...table, migrations: table.migrations.slice(0, 1) })));
+      const name = value(parsePackageName("@civicsmith/dist-ai-scorer"));
+      const before = value(bindPackage(store, { name, scope: "head", tables, idKinds: [], dependsOn: [] }));
+      const earlier = tables[(TABLES as readonly object[]).indexOf(RUN)];
+      assert.ok(earlier !== undefined);
+      const { adapter: _, ...asked } = runAsked();
+      const ai = { name: "North Large", provider: "north", host: "north-cloud", answersAs: NAMES };
+      const running = { state: "running", partsDone: [], spent: null, disclosure: null };
+      const by = { producedBy: { component: name, version: "0" }, actor: value(parseActor("keeper")) };
+      value(
+        transact(before, by, (tx) => {
+          for (const run of ["own-1", "own-2"])
+            value(
+              runIn(
+                tx,
+                sql`INSERT INTO ${earlier} (run, started_ms, ai, host, model, given, how, is_begun, is_over, recorded) VALUES (${run}, ${clock.now()}, ${NORTH}, ${"api.north.example"}, ${MODEL}, ${JSON.stringify({ asked, ai, prices: null })}, ${JSON.stringify(running)}, 1, 0, 0)`,
+              ),
+            );
+          return { ok: true, value: true } as const;
+        }),
+      );
+      const made = await bench(state);
+      assert.deepEqual(
+        value(await made.acts.runs()).map((one) => one.asked),
+        [runAsked({ adapter: "" }), runAsked({ adapter: "" })],
+      );
+      const holds = results({ names: NAMES });
+      made.test.says = foundOf(holds);
+      assert.equal((await how(made, "own-1")).state, "recorded");
+      assert.deepEqual(
+        made.list.recorded.map(({ adapter }) => adapter),
+        [holds.ai.adapter.name],
+      );
+      made.test.says = foundOf(holds, true);
+      const unnamed = await how(made, "own-2");
+      assert.ok(unnamed.state === "unrecorded");
+      assert.deepEqual([unnamed.because, unnamed.service], ["not_taken", "arguments_malformed"]);
+    },
 
   "a test that failed, was stopped or is lost records nothing, and says so": async (state) => {
     const made = await bench(state);
