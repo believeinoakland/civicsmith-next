@@ -92,6 +92,8 @@ None is Bob's, and none was raised. On items 399 and 400: nothing here is taken 
 
 23 December 2026. `main` was merged in at pull request 303, with no conflict: only the lock file and pages of `docs/` could have met. One case here, on limiting a document, now gives the resting reader its third argument, every project, and asserts what it did. The whole tree type-checks. This package's tests were run again for that change: 84 pass, the 71 cases in workerd among them. `ci` runs the rest.
 
+**After landing** (pull request 307): the projects under `asking` were answered in the order of the two sides, which follows ids drawn at random, so a case failed in `ci` by chance. They are answered by id now.
+
 **Changed in another package.** `slice/understanding`'s contract had the fault this one had: `forgetUnderstood` was to join capture's transaction in the corpus, which a package of the meaning scope can't. It is gone. `understanding-orphans` removes the same words from capture's `documentsGone` instead; nobody is answered any of them from the moment the document is gone; and where the document was confidential and a litigation hold stands by then, they wait for its release (`5qbxm3`). It already had `capturing` at its start. No package imports the item, and `slice/understanding` has no code or tests to run beyond its type-check. The rest of "Left for others" isn't small or has no code to go in, and is in `OWED.md`.
 
 **`slice/understanding` can't start yet.** Nothing of this package blocks it any longer. What does is the code of `slice/import` and `slice/docket`, whose handles it is given at its start: both are contracts alone. Each has the code of every package it imports in `main`, so they can be built side by side.
