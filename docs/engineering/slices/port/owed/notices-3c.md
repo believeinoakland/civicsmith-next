@@ -14,5 +14,6 @@
 
 ## Owes
 
-- The acts here that can never be undone ask for the member's password again (`0ww3af`, item 451), by whatever way `kernel/ops` or `kernel/authority` gives for it, which `main` didn't have when this was written: `takeUpHypothesisForTeam` and `expungeWords` (`slice/understanding`), `expungeFromProject`, `expungeFromPreparation` and `expungeMyCredit`, and the expunging of `slice/determinations`, `action`, `filings`, `escalation`, `plans` and `assistant`. `signCase` asks already.
+- `slice/case-signing`: `signCase` takes the member's password among its arguments, checked by `confirmPassword` of its start. With the pull request of `access` (343) the door of `kernel/ops` asks it of every act that can never be undone, so the owner would be asked twice. Once that has merged, take both out of the contract.
+- The acts of these packages that can never be undone (`takeUpHypothesisForTeam`, and every expunging) say so in the weight their code declares (`neverUndone`), by which the same door asks for the password (`0ww3af`, item 451). Nothing changes in their contracts.
 - No contract has a named rule in its head yet (`xh1y8s`, item 437). In these ten, items that rest on the head's prose, as on what a call may not see, don't name it; whoever writes a package's code does it with that change.
