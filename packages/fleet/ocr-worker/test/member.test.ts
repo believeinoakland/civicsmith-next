@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
+import { crc32 } from "@civicsmith/found-formats-container";
 import { picturePixels } from "@civicsmith/found-images";
 import { member } from "../src/member.ts";
 import {
@@ -256,7 +257,7 @@ test("a picture whose frame would be too large is made smaller, and the edge it 
   assert.equal((await readingOf(engineOf([clear]), SCAN)).image.maxEdge, null);
 });
 
-// canon:xn4v9a — The OCR worker reads one page per call and answers in lines, each with its rectangle on the page image
+// canon:xn4v9a — The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
 test("reading a page asks the store for that page's ranges, never the file", async () => {
   const large = { width: 2000, height: 1500 };
   const bytes = pdf([large, page, large]);
@@ -480,4 +481,78 @@ test("another route is refused by the build that has none", async () => {
     assert.equal(response.status, 404);
     assert.deepEqual(await response.json(), refused("route-unknown"));
   }
+});
+
+/** A container of members, stored as they are, with a directory that is right. */
+function container(members: Readonly<Record<string, Uint8Array>>): Uint8Array {
+  const locals: Buffer[] = [];
+  const directory: Buffer[] = [];
+  let at = 0;
+  for (const [name, bytes] of Object.entries(members)) {
+    const file = Buffer.from(name);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt32LE(crc32(bytes), 14);
+    local.writeUInt32LE(bytes.length, 18);
+    local.writeUInt32LE(bytes.length, 22);
+    local.writeUInt16LE(file.length, 26);
+    const record = Buffer.alloc(46);
+    record.writeUInt32LE(0x02014b50, 0);
+    record.writeUInt32LE(crc32(bytes), 16);
+    record.writeUInt32LE(bytes.length, 20);
+    record.writeUInt32LE(bytes.length, 24);
+    record.writeUInt16LE(file.length, 28);
+    record.writeUInt32LE(at, 42);
+    locals.push(local, file, Buffer.from(bytes));
+    directory.push(record, file);
+    at += local.length + file.length + bytes.length;
+  }
+  const listed = Buffer.concat(directory);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(Object.keys(members).length, 8);
+  end.writeUInt16LE(Object.keys(members).length, 10);
+  end.writeUInt32LE(listed.length, 12);
+  end.writeUInt32LE(at, 16);
+  return new Uint8Array(Buffer.concat([...locals, listed, end]));
+}
+
+// canon:xn4v9a — The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
+// canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
+test("one picture is read by its rectangle on a page, or by its digest in a container, with no letter", async () => {
+  const samples = new Uint8Array(300 * 200).map((_, i) =>
+    Math.floor(i / 300) % 20 < 8 && (i % 300) % 9 < 5 ? 20 : 235,
+  );
+  const drawn = pdf([{ width: 300, height: 200, samples, folio: true }]);
+  const office = container({
+    "word/document.xml": Buffer.from("<w/>"),
+    "word/media/a.png": png(9, 9),
+    "word/media/b.png": PRINTED,
+  });
+  for (const [bytes, picture] of [
+    [drawn, { rect: [0, 0, 300, 200] }],
+    [office, { part: sha256(PRINTED) }],
+  ] as const) {
+    const engine = engineOf([clear]);
+    const read = await clientOver(engine, bucketOf(bytes)).read({ key: KEY, digest: sha256(bytes), page: 0, picture });
+    assert.ok(read.ok, JSON.stringify(read));
+    assert.deepEqual([read.kind, read.cap, read.measuredBy, read.digestChecked], ["picture", null, null, true]);
+    assert.equal(engine.frames.length, 1);
+  }
+});
+
+// canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
+test("a picture that cannot be taken out of its file is refused by why", async () => {
+  const office = container({ "word/media/a.png": png(9, 9) });
+  const named = async (bytes: Uint8Array, picture: unknown) =>
+    clientOver(engineOf([]), bucketOf(bytes)).read({ key: KEY, digest: sha256(bytes), page: 0, picture });
+  for (const [bytes, picture, why] of [
+    [SCAN, { rect: [1, 0, 60, 40] }, "no-picture-there"],
+    [office, { part: "0".repeat(64) }, "no-picture-there"],
+    [SCAN, { part: "0".repeat(64) }, "holds-no-pictures"],
+    [office, { rect: [0, 0, 60, 40] }, "holds-no-pictures"],
+  ] as const)
+    assert.deepEqual(await named(bytes, picture), refused("picture-not-taken", { why }));
+  for (const picture of [null, {}, { rect: [0, 0, 1] }, { part: "a" }, { rect: [0, 0, 1, 1], part: "0".repeat(64) }])
+    assert.deepEqual(await named(SCAN, picture), refused("request-malformed", { field: "picture" }));
 });

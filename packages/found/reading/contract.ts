@@ -49,6 +49,7 @@ import { nextStep as nextStepImpl } from "./src/machine/step.ts";
 import { composeChain as composeChainImpl } from "./src/rules/chain.ts";
 import { completenessOf as completenessOfImpl, unreadStands as unreadStandsImpl } from "./src/rules/completeness.ts";
 import { ocrText as ocrTextImpl } from "./src/rules/ocr.ts";
+import { readPicture as readPictureImpl } from "./src/rules/picture.ts";
 import { compareProvenance as compareProvenanceImpl } from "./src/rules/provenance.ts";
 import {
   mergePdfWorker as mergePdfWorkerImpl,
@@ -320,7 +321,7 @@ export interface PdfWorkerStep {
 }
 
 /** Ask the OCR worker for one page. A picture file is a document of one page, page 0. */
-// canon:xn4v9a — The OCR worker reads one page per call and answers in lines, each with its rectangle on the page image
+// canon:xn4v9a — The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
 export interface OcrWorkerStep {
   readonly ask: "ocr-worker";
   readonly page: number;
@@ -741,6 +742,48 @@ export interface OcrText {
 
 /** Takes the OCR worker's lines and the confidence floor and returns the page's text. */
 export const ocrText: (lines: readonly OcrLine[], floor: number | null) => OcrText = ocrTextImpl;
+
+/** What the OCR worker gave of one picture that stands beside a document's text, and what it is read by: the answer,
+ *  with no letter, since the engine is measured on pages; the engine the first picture of the same request was read
+ *  with, `null` for the first; the confidence floor; and the conversion that heads the document's chain, or `null`. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+export interface PictureGiven {
+  readonly answer: Omit<OcrWorkerAnswer, "cap" | "measuredBy"> | OcrWorkerRefused | StepFailed;
+  readonly engine: { readonly name: string; readonly version: string } | null;
+  readonly confidenceFloor: number | null;
+  readonly conversion: Step | null;
+}
+
+/** One such picture read: its words and the lines they stand in, a chain of its own, whose cap is undetermined, who
+ *  read it, and whether under four-fifths of its words were legible; or why it gave none, by the codes a page has, with
+ *  the worker's own code for a refusal or a failure and the engine, `null` where none was reached. */
+// canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
+export type PictureRead =
+  | {
+      readonly ok: true;
+      readonly text: string;
+      readonly lines: readonly OcrLine[];
+      readonly chain: Chain;
+      readonly producer: PageProducer;
+      readonly partlyLegible: boolean;
+    }
+  | {
+      readonly ok: false;
+      readonly unread: Extract<
+        PageUnread,
+        "worker-failed" | "refused" | "engine-differs" | "not-legible" | "nothing-read" | "below-floor"
+      >;
+      readonly refusal: string | null;
+      readonly producer: PageProducer | null;
+    };
+
+/** Reads one picture beside a document's text from the OCR worker's answer. It is one call and one judgment, so it is
+ *  no reading of the machine's: the document's reading, its chain and its counts are none of its business, and the
+ *  caller tries again a failure that may pass, before it asks this. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+export const readPicture: (answer: PictureGiven["answer"], given: Omit<PictureGiven, "answer">) => PictureRead =
+  readPictureImpl;
 
 /** The pages one way of reading produced: the text layer as a tier decoded it, with who made the layer; an engine's
  *  reading of pictures, with its letter and calibration; a model's; or a held reading's pages under the chain they were

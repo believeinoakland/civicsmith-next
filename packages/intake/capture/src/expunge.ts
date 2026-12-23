@@ -125,7 +125,7 @@ export function expungeIn(
 
   // The packages above may still ask here what the document was, so its own rows go after theirs.
   forgetDocument(fetching, tx, bundle);
-  for (const each of forget) each(tx, bundle, ground, ctx.caller);
+  for (const each of forget) each(tx, bundle, ground, ctx.caller, hold);
 
   for (const file of runIn(tx, sql`SELECT capture FROM ${HELD_FILE} WHERE document = ${document}`))
     loosen(tx, String(file.capture));

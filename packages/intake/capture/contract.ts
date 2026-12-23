@@ -202,6 +202,7 @@ import {
   arrivalsOf as arrivalsOfImpl,
   broughtByMember as broughtByMemberImpl,
   documentFacts as documentFactsImpl,
+  documentsAt as documentsAtImpl,
   factsChanged as factsChangedImpl,
   heldDocuments as heldDocumentsImpl,
   stillWaiting as stillWaitingImpl,
@@ -1662,6 +1663,14 @@ export const documentFacts: (
   documents: readonly Id<string>[],
 ) => readonly (DocumentFacts | null)[] = documentFactsImpl;
 
+/** Takes the handle and an address, and returns every document an arrival here gives that address, by whatever route it
+ *  came, the last served first, as `heldAt` has them; one whose address was cut back is at none. For the packages that
+ *  must find a document by its address and keep no address of their own, which a cut would have to reach
+ *  (`intake/acquisition`). Internal: it applies no sight, and what it tells is shown to nobody by itself. */
+// canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const documentsAt: (capturing: Capturing, address: string) => readonly InformationId[] = documentsAtImpl;
+
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the documents of which
  *  something changed by no write to their bundle: a name or an address cut back, a new word on how the source stands, a
  *  second sighting, a setting aside or a restoring; and those limited to projects or opened to the team since they were
@@ -2954,11 +2963,18 @@ export const holdersOf: (
 ) => readonly { readonly document: InformationId; readonly tell: HolderTold }[] = holdersOfImpl;
 
 /** Removes what one package holds of a document, given the open transaction, which it joins, the document, the ground
- *  of the removal and the member whose act it is. It awaits nothing; a throw undoes the whole removal. What the
+ *  of the removal, the member whose act it is, and what the litigation hold's check answered of the document, by which
+ *  the package leaves its own tombstones (`kernel/store`'s `expunge`). It awaits nothing; a throw undoes the whole removal. What the
  *  document was is still answered here while it is called (`documentFacts`). */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export type DocumentForgetter = (tx: Transaction, document: Id<string>, ground: ExpungeGround, by: Actor) => void;
+export type DocumentForgetter = (
+  tx: Transaction,
+  document: Id<string>,
+  ground: ExpungeGround,
+  by: Actor,
+  hold: HoldAnswer,
+) => void;
 /** The package's forgetter is already registered. */
 export type DocumentForgetterRegistered = "document_forgetter_registered";
 /** The package is not one of `CaptureStart.forgetters`. */

@@ -15,6 +15,7 @@ import type {
   PageKind,
   PageReading,
   PageRefusal,
+  PictureAbsentWhy,
   ReadingNote,
   RouteUnknown,
   Unanswered,
@@ -30,6 +31,7 @@ const filled: Check = (v) => typeof v === "string" && v !== "";
 const count: Check = (v) => Number.isSafeInteger(v) && (v as number) >= 0;
 const size: Check = (v) => Number.isSafeInteger(v) && (v as number) > 0;
 const digest: Check = (v) => typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
+const isNull: Check = (v) => v === null;
 const orNull =
   (check: Check): Check =>
   (v) =>
@@ -143,7 +145,7 @@ const lineOf = (page: number): Check =>
     },
   });
 
-const reading = (page: number): Check =>
+const reading = (page: number, picture: boolean): Check =>
   object<Omit<PageReading, "ok" | keyof Answerer>>({
     page: (v) => v === page,
     kind,
@@ -153,15 +155,23 @@ const reading = (page: number): Check =>
     image,
     legibility: orNull(legibility),
     notes,
-    cap,
-    measuredBy: filled,
+    // A letter is of a page: the engine was measured on nothing else.
+    // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
+    cap: picture ? isNull : cap,
+    measuredBy: picture ? isNull : filled,
   });
 
 const REFUSALS: {
   readonly [R in PageRefusal as R["code"]]: Checks<Omit<R, "ok" | "code" | keyof Answerer>>;
 } = {
   "request-malformed": {
-    field: oneOf<"body" | "key" | "digest" | "page">({ body: true, key: true, digest: true, page: true }),
+    field: oneOf<"body" | "key" | "digest" | "page" | "picture">({
+      body: true,
+      key: true,
+      digest: true,
+      page: true,
+      picture: true,
+    }),
   },
   "route-unknown": {},
   "store-not-bound": {},
@@ -171,6 +181,16 @@ const REFUSALS: {
   "capture-too-large": { size: count, bound: count, key: boundKey },
   "neither-pdf-nor-picture": {},
   "no-such-page": { pages: count },
+  "picture-not-taken": {
+    why: oneOf<PictureAbsentWhy>({
+      "no-picture-there": true,
+      "several-there": true,
+      "inline-picture": true,
+      encrypted: true,
+      "pictures-unlisted": true,
+      "holds-no-pictures": true,
+    }),
+  },
   "page-not-renderable": {
     why: pixelsCode,
     feature: optional(text),
@@ -194,10 +214,10 @@ const refusal: Check = (v) => {
   );
 };
 
-function isPageAnswer(v: unknown, page: number): v is PageReading | PageRefusal {
+function isPageAnswer(v: unknown, page: number, picture: boolean): v is PageReading | PageRefusal {
   if (!answerer(v)) return false;
   const ok = (v as { readonly ok?: unknown }).ok;
-  return ok === true ? reading(page)(v) : ok === false && refusal(v);
+  return ok === true ? reading(page, picture)(v) : ok === false && refusal(v);
 }
 
 const isVersion = (v: unknown): v is OcrVersion | RouteUnknown =>
@@ -230,11 +250,11 @@ export function ocrClient(binding: OcrBinding): OcrClient {
   }
 
   return {
-    readPage: ({ key, digest, page }) =>
-      ask((v) => isPageAnswer(v, page), PAGE_URL, {
+    readPage: ({ key, digest, page, picture }) =>
+      ask((v): v is PageReading | PageRefusal => isPageAnswer(v, page, picture !== undefined), PAGE_URL, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key, digest, page }),
+        body: JSON.stringify({ key, digest, page, ...(picture === undefined ? {} : { picture }) }),
       }),
     version: () => ask(isVersion, VERSION_URL, { method: "GET" }),
   };

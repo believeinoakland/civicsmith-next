@@ -1,0 +1,35 @@
+{
+  "extends": "../../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../../dist/test/workers",
+    "rootDir": ".",
+    "types": ["@cloudflare/workers-types", "node"]
+  },
+  "include": ["*.ts"],
+  "references": [
+    {
+      "path": "../../../../fleet/file-scanner"
+    },
+    {
+      "path": "../../../fetch"
+    },
+    {
+      "path": "../../../../kernel/credentials"
+    },
+    {
+      "path": "../../../../kernel/dimension"
+    },
+    {
+      "path": "../../../../kernel/provenance"
+    },
+    {
+      "path": "../../../../substrate/traverse"
+    },
+    {
+      "path": "../.."
+    },
+    {
+      "path": "../../../../../tools/workers-test/test/workers"
+    }
+  ]
+}

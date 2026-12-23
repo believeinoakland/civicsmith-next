@@ -6,7 +6,7 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 
 ## What blocks the most
 
-1. **The code of `intake/file-safety`, then `intake/acquisition`** (`s-file-safety`, `s-acquisition`). `slice/content` waits on both, `inquiry` on content, and `understanding`, `contradiction`, `projects`, `case-preparation` and `case-signing` on inquiry.
+1. **The code of `slice/content`** (`s-content`, next). `intake/file-safety` and `intake/acquisition` now have theirs. `inquiry` waits on content, and `understanding`, `contradiction`, `projects`, `case-preparation` and `case-signing` on inquiry.
 2. **A place in a published case for carried outcomes and for a determination** (`slice/case-document`; `s-case-form2`). Nobody should sign a first case before it is settled.
 3. **An owner for the record's edge kind `cites`:** settled. `kernel/record` registers it itself and offers it as `CITES` (`s-assistant-search`).
 4. **`intake/capture`'s `OwnerRebuild`**: every other owner has its own (`s-restore-owners`), and no team's copy can be put back until capture offers one.
@@ -31,7 +31,9 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 
 | Package | Owed | By | Blocks | Main |
 |---|---|---|---|---|
-| `intake/file-safety`, `intake/acquisition` | Their code | inquiry, capture2 | content, and all above it | no: contracts alone; `s-file-safety`, then `s-acquisition` |
+| `intake/file-safety`, `intake/acquisition` | Their code | inquiry, capture2 | content, and all above it | **yes** (`s-file-safety`, `s-acquisition`) |
+| `found/formats` | An unread picture's place names its member; a workbook's cells read by ranges, for one over 20 MB | acquisition | nothing | no |
+| `kernel/ops` | A refusal passes on the bound or the cell it concerns | acquisition | telling a member which cell or place was wrong | no |
 | `intake/fetch` | Where a member types `https` and the site has only `http`, fetch over `http`, marked and at C at most (item 348 (b)) | item 375 (3) | nothing | no; `s-small-fixes` |
 | `intake/fetch` | `Mandate.covers` is told whether a page is to be read or captured | assistant | reading an address named by the record or a member | no |
 | `intake/fetch` | Fill `browser` and `askAgain` where an op of its refuses for the browser (`beginSourceSignIn` and what follows it); its comment at `BrowserRefusal` says that `kernel/ops` passes on nothing but the code, which is no longer so | assistant-search | telling a member why a sign-in is refused | **yes** (`s-assistant-search`) |
@@ -46,7 +48,7 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | `intake/sources` | Keep and give which member knows a withheld source, and what shows a document genuine | case-form | filling those fields of a case | no |
 | `intake/file-safety` | "Ten" fleet members reads nine | keyholder | nothing | no: one citation in its contract; for `s-file-safety` |
 
-**`OwnerRebuild` on `main`:** none of `intake/file-safety`, `acquisition`, `sources` and `fetch` offers one. `sources` and `fetch` need none: no table of theirs is made from others. File safety needs none either. Acquisition has no code yet, so its unit must say. Every other owner whose tables are made from others offers one (`s-restore-owners`).
+**`OwnerRebuild` on `main`:** none of `intake/file-safety`, `acquisition`, `sources` and `fetch` offers one. `sources` and `fetch` need none: no table of theirs is made from others. File safety needs none either. Acquisition offers `acquisitionRebuild`. Every other owner whose tables are made from others offers one (`s-restore-owners`).
 
 ## Foundations and the fleet
 
@@ -142,7 +144,6 @@ Not checked against `main` unless said so; whoever builds the package checks fir
 |---|---|
 | `found/calc`, **before a first case is published** | `sameCell`'s two cases: a text field that reads as a number (`007` and `7`), and a number written for another locale (`integration-case-tools.md`). Its third point, the project id's form, is done |
 | Before a first case is published | A clean copy that is the file itself (`../contracts/integration-contracts-l45.md`) |
-| `found/reading`, then `intake/acquisition` | Reading a picture beside a page's text (`../below/integration-below6.md`, "In no unit yet", 4) |
 | `slice/ai-accounts`, `fleet/provider-programs` | A member's sign-in that must end without its holder (`ai-routes-verify.md`) |
 | `dist/ai-scorer` | Publishing the gate's retired sets, and each result with its interval (`17dm6j`; `ai-scorer-port.md`) |
 | `slice/assistant`, `fleet/agent` | For OpenAI: no scoring or classifying of people, and an opaque id for each member (`../survey/i-openai.md`) |

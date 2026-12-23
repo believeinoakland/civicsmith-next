@@ -10,6 +10,7 @@
     "test": "node --test --no-warnings \"test/**/*.test.ts\""
   },
   "dependencies": {
+    "@civicsmith/found-formats-container": "workspace:*",
     "@civicsmith/found-formats-pdf": "workspace:*",
     "@civicsmith/found-images": "workspace:*",
     "@civicsmith/found-runtime-limits": "workspace:*",
