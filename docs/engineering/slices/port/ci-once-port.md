@@ -14,7 +14,7 @@ Harvest map §6 items 121, 123, 128 and 416; canon `6arkxn`. The tool, how to us
 
 - `tools/workers-test/copies.ts`, and any file a package kept outside the folders listed, were in no hash.
 - This machine has no `ssh-keygen`: the tests that need it skip here and run in `ci`. A pass here would have hidden them.
-- `intake/acquisition` reads fixtures of `found/readers-civic`; `edge/words`, `app/plane` and `tool/case-checker` read other packages' files.
+- `intake/acquisition` reads fixtures of `found/readers-civic`; `edge/words`, `app/plane`, `dist/bundler` and `tool/case-checker` read other packages' files.
 - This worktree's installed modules were behind its lockfile. The command now refuses to run then.
 - A file edited while its test runs: the pass is neither shared nor kept here.
 
@@ -29,11 +29,12 @@ In `ci`, on pull request 314:
 | 1 (51362261235) | everything: `turbo.json` counts for every task | 206 | 26 | 180 | 0 | 53.2 |
 | 2 (51379435791) | main merged, with `slice/docket`, `slice/import` and a change to `slice/content` | 208 | 179 | 29 | 0 | 17.3 |
 | 3 (51383801968) | main merged, with a change to `kernel/authority`, which most rests on | 218 | 107 | 111 | 1 | 44.0 |
-| 4 (51393327460) | one small package, `tools/build-cache` | RUN4 |
+| 4 (51393327460) | one small package, `tools/build-cache` (2 tasks); the other 35 are `dist/bundler`, which main gained meanwhile, and what rests on what it changed | 222 | 185 | 37 | 0 | 2.9 |
+| 5 (51394299776) | what `dist/bundler` declares, and two more programs in `CHECK_HOST` | 222 | 204 | 18 | 1 | 4.4 |
 
 **Passed here, not run by `ci`:** `slice/docket` and `slice/import` ran on this machine before run 2 (875 and 917 s); run 2 took both from the cache. The other way, 43 of `ci`'s passes were used here while run 1 was still going. Every test run 2 did run rests on a package the merge changed, checked against the packages' dependencies. After run 3 failed, run 4 took its 110 passes from the cache.
 
-A push that changes only words is run 5, this report's own; its figures are in pull request 314.
+A push that changes only words is the next one, this report's own; its figures are in a comment on pull request 314. While `turbo.json` differs from main, every task is looked up; after the merge only those a pull request touches are.
 
 A stranger, from `ci`'s runner (run 1): with no token, a token for another audience, or one altered, reading and writing are refused with 401, for a pass that is there and one that isn't. A fork's pull request was not tried: GitHub's documentation says that its write permissions, `id-token` among them, are lowered to read, and without `id-token: write` no token can be asked for.
 
@@ -50,6 +51,7 @@ A stranger, from `ci`'s runner (run 1): with no token, a token for another audie
 - **A pass made here counts in `ci`,** though this machine runs as root and is faster. A test of this package that used `/root` passed here and failed when `ci` first ran it (run 3). A test that depends on the user or the speed of the machine should name `CHECK_HOST`, or be mended.
 - **No signing.** Whoever may push a branch, or holds the account, could keep a false pass. It needs a key in the repository's secrets.
 - **Type checks still run again when a package below changes only its tests,** as `tsc -b` builds in that order. They are short.
+- **A case of `tool/browser-capture` races the page's load:** "no host is asked for a picture that the browser had not asked for" (`test/page.test.ts`, line 466) passed in runs 1 and 3 and failed in run 5 on the same code (no picture in the copy, one expected). It belongs to that package; I left it as it is.
 - **`e2e/journeys`, `slice/registers` and `ui/feed`** keep their old `test` script, so as not to conflict with units in flight; through `pnpm check` and `ci` they are cached all the same. Their units should change it (the totals name them).
 - **The packages that start the machine's programs** (`CHECK_HOST`) are not shared between this machine and `ci`, nor when the runner's image changes.
 - **The speed of single suites** is the next unit's: found/formats 1133 s, slice/inquiry 720, slice/contradiction 594, slice/steps 585, slice/following 567, intake/capture 538, found/calc 512 (run 1).
