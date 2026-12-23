@@ -184,6 +184,7 @@ function neededBy(document: CaseDocument, sha: Sha256Hex): ReadonlyMap<string, S
       if (extracted !== null) need({ is: "extracted_text", material }, extracted);
       if (travels.container !== null) need({ is: "container", material, sha256: travels.container }, travels.container);
     } else if ("copy" in travels) need({ is: "copy", material }, travels.copy);
+    if (travels.as === "covered_copy" && extracted !== null) need({ is: "extracted_text", material }, extracted);
     need({ is: "material_signature", material }, null);
     for (const one of attestations)
       if (one.by === "timestamp") need({ is: "attestation", material, sha256: one.token }, one.token);
@@ -242,6 +243,9 @@ export function checkManifest(manifest: Manifest, document: CaseDocument, sha: S
   const notWhole = new Set(
     document.materials.filter(({ travels }) => travels.as !== "whole").map(({ sha256: material }) => material),
   );
+  const covered = new Set(
+    document.materials.filter(({ travels }) => travels.as === "covered_copy").map(({ sha256: material }) => material),
+  );
   for (const path of needed.keys()) if (!listed.has(path)) fault("file_missing", path);
   for (const { path, sha256: digestOf } of manifest.files) {
     const entry = readCaseFilePath(path);
@@ -251,7 +255,8 @@ export function checkManifest(manifest: Manifest, document: CaseDocument, sha: S
     }
     const ofOriginal =
       (entry.is === "original" || entry.is === "extracted_text" || entry.is === "container") &&
-      notWhole.has(entry.material);
+      notWhole.has(entry.material) &&
+      !(entry.is === "extracted_text" && covered.has(entry.material));
     if (withheld.has(digestOf) || ofOriginal) fault("original_listed", path);
     else if (!needed.has(path)) fault("file_unexplained", path);
     else {

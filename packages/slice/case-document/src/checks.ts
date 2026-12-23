@@ -701,7 +701,9 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         .filter(({ is, sha256: one, travels }) =>
           travels.as === "passages_only"
             ? is === "observation" || held.get(one)?.has(travels.access) === false
-            : (is === "document" || is === "observation") && travels.as.endsWith("_copy"),
+            : travels.as === "covered_copy"
+              ? is === "observation"
+              : (is === "document" || is === "observation") && travels.as.endsWith("_copy"),
         )
         .map(({ sha256: material }) => ({ material })),
       // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
@@ -722,7 +724,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     // A cleaned copy shows what its original shows, so its rows tell nothing more.
     const hides = (one: Material["sha256"]): boolean => {
       const travels = lists.materials.get(one)?.travels;
-      if (travels === undefined || travels.as === "whole" || travels.as === "cleaned_copy") return false;
+      if (travels === undefined || ["whole", "cleaned_copy", "covered_copy"].includes(travels.as)) return false;
       return travels.as !== "photo_copy" || travels.covered;
     };
     const carried = new Set<Material["sha256"]>();
@@ -751,8 +753,8 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       const { as } = travels;
       if (
         // The digest of a short text tells it, to whoever tries words until some give it.
-        (text !== null && as !== "whole") ||
-        (is === "photo" && (as === "whole" || as === "cleaned_copy")) ||
+        (text !== null && as !== "whole" && as !== "covered_copy") ||
+        (is === "photo" && (as === "whole" || as === "cleaned_copy" || as === "covered_copy")) ||
         (is === "member_document" && (as === "whole" || as === "photo_copy")) ||
         (travels.as === "cleaned_copy" && (travels.copy === one) !== travels.nothingToClean) ||
         // Listed as whatever it is, a workbook as it was supplied is never carried.
@@ -762,6 +764,31 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     }
     return [...[...carried].map((material) => ({ material })), ...byCalculation];
   },
+
+  original_fingerprint_told: ({ doc }) =>
+    doc.materials.flatMap((one): readonly Place[] => {
+      if (one.is === "observation") return [];
+      const { travels, sealed, sha256: material } = one;
+      // Stated alone, a fingerprint may be of either kind: nothing of the file is here to try it with, but in another case
+      // there may be.
+      if (travels.as === "fingerprint" || travels.as === "passages_only") return [];
+      const isAnother = travels.as.endsWith("_copy") && !(travels.as === "cleaned_copy" && travels.nothingToClean);
+      return sealed === isAnother ? [] : [{ material }];
+    }),
+
+  cover_unexplained: ({ doc }) =>
+    doc.materials.flatMap((one): readonly Place[] => {
+      if (one.is === "observation") return [];
+      const { travels, leftVisible, sha256: material } = one;
+      const isTwice = (all: readonly string[]): boolean => new Set(all).size < all.length;
+      const isUntold =
+        travels.as === "covered_copy" &&
+        (travels.covered.length === 0 || isTwice(travels.covered) || isTwice(travels.leftOut));
+      const isCarried = travels.as === "whole" || travels.as === "cleaned_copy" || travels.as === "covered_copy";
+      return isUntold || (leftVisible.length > 0 && !isCarried) || leftVisible.some(({ reason }) => blank(reason))
+        ? [{ material }]
+        : [];
+    }),
 
   extract_differs: ({ doc, lists, legs }) => [
     ...unsoundExtracts(doc).map(({ sha256: material }) => ({ material })),
@@ -1045,6 +1072,8 @@ const RECORD_CHECKS: Readonly<Record<RecordCheck, true>> = {
   acceptance_lapsed: true,
   statement_repeated: true,
   copy_outdated: true,
+  home_details_unchecked: true,
+  home_detail_told: true,
   unpublished_reference: true,
   independence_misstated: true,
   edition_misstated: true,

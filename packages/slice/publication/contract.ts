@@ -533,8 +533,8 @@ export type OwedFile = { readonly sha256: Sha256Hex; readonly as: CaseFileEntry 
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export const filesOwed: (crossing: ClearedEdition | ClearedEntry) => readonly OwedFile[] = filesOwedImpl;
 
-/** The signed act carries no file of that digest. The original of a photo, of a workbook or of a member's document is
- *  refused so, since only its copy travels, but where it held nothing to clean and so is its own copy; so are the original and the text of a standard whose text is not free to
+/** The signed act carries no file of that digest. The original of a photo, of a workbook, of a member's document or of
+ *  one in which something is covered is refused so, since only its copy travels, but where it held nothing to clean and so is its own copy; so are the original and the text of a standard whose text is not free to
  *  publish, and of anything that travels as a fingerprint. */
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
@@ -1480,7 +1480,7 @@ export const restingDocuments: (
 // ---- files, by digest ----
 
 /** No published edition or entry carries a file of that digest. A file never published, one carried for an act not
- *  yet committed, and the original of a photo, of a workbook or of a member's document, whose copy alone was
+ *  yet committed, and the original of a photo, of a workbook, of a member's document or of one with something covered, whose copy alone was
  *  published, are not told apart. */
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details

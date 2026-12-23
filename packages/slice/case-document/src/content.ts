@@ -1330,7 +1330,7 @@ function sourceLines(say: Say, material: Material): readonly string[] {
   ];
 }
 
-function travelLines(say: Say, { travels }: Material): readonly string[] {
+function travelLines(say: Say, { travels, text }: Material): readonly string[] {
   if (travels.as === "passages_only")
     return [
       say("travels.passages_only", {
@@ -1353,6 +1353,17 @@ function travelLines(say: Say, { travels }: Material): readonly string[] {
     case "cleaned_copy":
       return [
         travels.nothingToClean ? say("copy.nothing_to_clean") : how,
+        say("label.copy_digest", { copy: travels.copy }),
+      ];
+    // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+    case "covered_copy":
+      return [
+        how,
+        ...travels.covered.map((what) => say(`copy.covered.${what}`)),
+        ...(travels.leftOut.length === 0
+          ? []
+          : [say("copy.left_out", { parts: travels.leftOut.map((one) => say(`copy.left_out.${one}`)).join("; ") })]),
+        ...(text === null ? [] : [say("copy.own_text")]),
         say("label.copy_digest", { copy: travels.copy }),
       ];
     case "fingerprint":
@@ -1381,7 +1392,9 @@ function extractLines(say: Say, row: RegisterExtract): Item {
         ? say("register.came.served", { address: origin.address, at, changed: origin.changed ?? unknown })
         : say("register.came.given", { at, published: origin.published ?? unknown }),
       ...(file.inside === null ? [] : [say("register.inside", { inside: file.inside })]),
-      say(`register.digest.${file.of}`, { bytes: file.bytes, sha256: file.sha256 }),
+      file.sha256 === null
+        ? say("register.digest.not_stated", { bytes: file.bytes })
+        : say(`register.digest.${file.of}`, { bytes: file.bytes, sha256: file.sha256 }),
       say(
         `register.standing.${standing.standing}`,
         "since" in standing ? { since: momentWords(say, standing.since) } : {},
@@ -1402,11 +1415,16 @@ function materials({ doc, say }: Teller): readonly Block[] {
       say(`label.is_${material.is}`),
       say("label.title", { title: material.title ?? say("label.not_stated") }),
       say("label.record_id", { document: material.document }),
-      say("label.fingerprint", { sha256: material.sha256 }),
+      say("sealed" in material && material.sealed ? "label.fingerprint_sealed" : "label.fingerprint", {
+        sha256: material.sha256,
+      }),
       ...(material.text === null ? [] : [say("label.text_fingerprint", { sha256: material.text })]),
       ...sourceLines(say, material),
       ...unnamedLines(say, material, support.get(material.sha256) ?? []),
       ...travelLines(say, material),
+      ...("leftVisible" in material
+        ? material.leftVisible.map(({ what, reason }) => say(`copy.left_visible.${what}`, { reason }))
+        : []),
       ...rowsOf(material).map((row) => extractLines(say, row)),
       item(
         say("label.custody"),

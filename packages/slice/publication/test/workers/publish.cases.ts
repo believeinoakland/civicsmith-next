@@ -502,15 +502,22 @@ export const Cases = casesObject({
 
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
-  "a photo's original and what travels as a fingerprint are owed by no act, refused if brought, and unknown after":
+  "the original of a photo, or of a document with something covered, and what travels as a fingerprint are owed by no act, refused if brought, and unknown after":
     async (state, env) => {
       const w = await world(state, env);
       const of = newCase(w);
       const photo = file("the photo as it was taken in");
       const copy = file("the photo with its marked areas covered");
       const memo = file("a memo that stays at home");
+      const letter = file("a letter with an address in it, or its sealed fingerprint");
+      const hidden = file("the letter with the address covered");
+      const text = file("the text of the letter with the address covered");
       const lease = finding({
-        legs: [...finding().legs, contentLeg(photo, "INFO-2026-0003-gate-photo", "Gate four.")],
+        legs: [
+          ...finding().legs,
+          contentLeg(photo, "INFO-2026-0003-gate-photo", "Gate four."),
+          contentLeg(letter, "INFO-2026-0005-letter", "She signed it."),
+        ],
       });
       const doc = caseOf(
         of,
@@ -521,6 +528,13 @@ export const Cases = casesObject({
             document(photo, "INFO-2026-0003-gate-photo", {
               is: "photo",
               travels: { as: "photo_copy", copy, pixels: sha256("pixels"), covered: true },
+              sealed: true,
+            }),
+            // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+            document(letter, "INFO-2026-0005-letter", {
+              travels: { as: "covered_copy", copy: hidden, covered: ["home_address"], leftOut: [] },
+              text,
+              sealed: true,
             }),
             document(memo, "INFO-2026-0004-memo", { travels: { as: "fingerprint" }, selfAttested: null }),
           ],
@@ -530,7 +544,8 @@ export const Cases = casesObject({
       const cleared = value(await clearing(w, doc));
       const owed = filesOwed(cleared).map((one) => one.sha256);
       assert.deepEqual([owed.includes(copy), owed.includes(photo), owed.includes(memo)], [true, false, false]);
-      for (const digest of [photo, memo])
+      assert.deepEqual([owed.includes(hidden), owed.includes(text), owed.includes(letter)], [true, true, false]);
+      for (const digest of [photo, memo, letter])
         refused(await carryFile(w.publication, cleared, digest, bytesOf(digest)), "file_not_named");
       await publish(w, doc);
       refused(whereIs(w.publication, photo), "file_unknown");

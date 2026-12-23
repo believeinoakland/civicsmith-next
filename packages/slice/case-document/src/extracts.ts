@@ -71,6 +71,12 @@ export function unsoundExtracts({ materials, chain }: CaseDocument): readonly Ma
       material.is !== "document" ||
       new Set(rows.map(({ address }) => address)).size !== rows.length ||
       rows.some(({ address }) => !cited.has(`${material.sha256} ${address}`)) ||
+      // The digest of an answer of one row lets what was left out of the row be found by trying.
+      rows.some(
+        ({ cells, leftOut, file }) =>
+          (file.sha256 === null) !==
+          (file.of === "answer" && (leftOut.length > 0 || cells.some(({ written }) => written === null))),
+      ) ||
       rows.some(({ register, cells, useLimit }) =>
         [
           register.name,

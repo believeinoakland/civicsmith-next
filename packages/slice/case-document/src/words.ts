@@ -55,6 +55,32 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "Carried as a copy cleaned of its hidden details. The original, its text and anything it came in are not in the case file.",
   "copy.nothing_to_clean":
     "Carried as the member supplied it, since it held no hidden details to clean. Its text and anything it came in are not in the case file.",
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  "travels.covered_copy":
+    "Carried as a copy in which something is covered. The original, and anything it came in, are not in the case file.",
+  "copy.covered.home_address":
+    "Covered: the house number and street of a person's home. This team's cases do not publish where a person lives.",
+  "copy.covered.phone_number":
+    "Covered: a person's telephone number. This team's cases do not publish a person's telephone number.",
+  "copy.left_visible.home_address": "A person's home address is left visible in this document, because: {reason}",
+  "copy.left_visible.phone_number": "A person's telephone number is left visible in this document, because: {reason}",
+  "copy.own_text": "The text carried with it is the copy's, with a mark where something is covered.",
+  "copy.left_out": "The copy also leaves out what could hold the same out of sight: {parts}.",
+  "copy.left_out.earlier_versions": "earlier saved versions of the file",
+  "copy.left_out.file_details": "details of the file or of a picture in it",
+  "copy.left_out.program_data": "data a program keeps for itself",
+  "copy.left_out.attached_files": "files attached to it",
+  "copy.left_out.active_content": "scripts and other actions",
+  "copy.left_out.signatures": "digital signatures",
+  "copy.left_out.thumbnails": "small pictures of its pages",
+  "copy.left_out.text_descriptions": "words that describe the page to those who can't see it",
+  "copy.left_out.drawings": "drawings beside what is covered",
+  "copy.left_out.notes": "notes beside what is covered",
+  "copy.left_out.links": "links beside what is covered",
+  "copy.left_out.tracked_changes": "the log of changes",
+  "copy.left_out.chart_values": "values a chart kept",
+  "copy.left_out.fonts": "letters of its fonts",
+  "copy.left_out.hidden_words": "hidden words that repeat what is covered",
   "travels.fingerprint": "Not included: only its fingerprint, origin and archived copy are stated.",
   "travels.register_extract":
     "Not included: it is a file the team keeps of a public register's rows. Each row relied on is given here as an extract, and the file it was read from is named by its fingerprint. To check past the extract, get that file from its source.",
@@ -69,6 +95,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "register.digest.file": "SHA-256 of the whole file, {bytes} bytes: {sha256}",
   "register.digest.file_in_archive": "SHA-256 of that file, taken out of its archive, {bytes} bytes: {sha256}",
   "register.digest.answer": "SHA-256 of the source's whole answer, {bytes} bytes: {sha256}",
+  "register.digest.not_stated":
+    "The SHA-256 of the source's whole answer, {bytes} bytes, is not stated: what was left out of it could be worked out by trying.",
   "register.standing.stands": "The row stood in the register when it was last read.",
   "register.standing.gone": "The row is gone from the register, as of {since}.",
   "register.standing.not_found": "The row was looked for in the register again and not found, as of {since}.",
@@ -596,6 +624,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.is_member_document": "A document a member supplied",
   "label.is_observation": "A member's own account",
   "label.fingerprint": "Fingerprint (SHA-256): {sha256}",
+  "label.fingerprint_sealed":
+    "Sealed fingerprint (SHA-256): {sha256}. It is made from the original's own fingerprint and a secret the team keeps, since the original's own would let what the copy leaves out be worked out by trying. The team can show that an original is the one meant by giving both.",
   "label.text_fingerprint": "Fingerprint of its extracted text (SHA-256): {sha256}",
   "label.author": "Written by: {author}",
   "label.source": "Source: {source}",
@@ -728,7 +758,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.check_signatures":
     "Check the signature on case.md, and the one on each finding and on each document, against the public keys below, and check with the team that the keys are its own.",
   "label.check_passages":
-    "Find each passage quoted here in its document, at the place stated. A passage of a document that travels as a copy, as its fingerprint, as the passages relied on or as an extract of a register cannot be checked from the case file: ask the team, fetch the document from its origin, or read it as this page says it may be read.",
+    "Find each passage quoted here in its document, at the place stated, or in the text of a covered copy where the case carries that. A passage of a document that travels as another copy, as its fingerprint, as the passages relied on or as an extract of a register cannot be checked from the case file: ask the team, fetch the document from its origin, or read it as this page says it may be read.",
   "label.check_calculations":
     "Work each recipe out again over its inputs, which are in the case file unless this page says otherwise, and compare each tied cell of a workbook with its source.",
   "label.check_grades":

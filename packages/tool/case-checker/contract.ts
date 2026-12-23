@@ -471,7 +471,8 @@ export type Missing =
  *  never claims more than was checked. */
 // canon:renb8p — Recreating is not endorsing
 export type Unconfirmed =
-  /** A passage is of something that travels as a copy, or as its fingerprint, so there is no text to find it in. Its
+  /** A passage is of something that travels as a copy whose text the case does not carry, or as its fingerprint, so there
+   *  is no text to find it in. Its
    *  address was judged; its words were not. Of a register's row its words are held to its extract instead. */
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   | {
@@ -481,16 +482,19 @@ export type Unconfirmed =
       readonly passage: number;
     }
   /** The passages of a document were found in the extracted text the publisher carried. That this text is what the
-   *  document itself says was not compared: whoever opens the original, which the case carries, can read it there. */
+   *  document itself says was not compared: whoever opens the original, or the covered copy, whichever the case carries,
+   *  can read it there. That a covered copy is of the original its fingerprint is sealed for, only the publisher can
+   *  show. */
   | { readonly code: "text_not_compared"; readonly material: Sha256Hex }
   /** A document travels as extracts of a public register's rows. What the case quotes of it was held to each extract's
    *  cells; that the register's file has that row was not checked, since the file is not in the case. `file` is its
-   *  digest, by which whoever gets it from its source knows it, and `line` the line the row stood on. */
+   *  digest, by which whoever gets it from its source knows it, `null` where the case doesn't state it, and `line` the line
+   *  the row stood on. */
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
   | {
       readonly code: "register_file_not_compared";
       readonly material: Sha256Hex;
-      readonly file: Sha256Hex;
+      readonly file: Sha256Hex | null;
       readonly line: number;
     }
   /** What a leg states of a standard, an occurrence or a connection, a standard's quoted words included, was not
