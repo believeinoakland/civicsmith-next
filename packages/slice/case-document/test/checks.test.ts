@@ -21,6 +21,7 @@ import {
   lensFingerprint,
   type Material,
   type MemberAttestation,
+  type NormJudged,
   type RecipeCalculation,
   type Sentence,
 } from "../contract.ts";
@@ -30,8 +31,12 @@ import {
   CLAIM,
   calculation,
   caseOf,
+  complied,
   contentLeg,
+  cure,
   DREDGING,
+  day,
+  determination,
   digest,
   document,
   everyForm,
@@ -40,8 +45,10 @@ import {
   faultsOf,
   finding,
   graded,
+  harmAddressed,
   input,
   instant,
+  judged,
   LEASE,
   LEASE_ID,
   level,
@@ -57,6 +64,7 @@ import {
   said,
   standard,
   statement,
+  success,
   target,
   workbook,
 } from "./support.ts";
@@ -155,13 +163,13 @@ const LISTED = `
   hunch_uncleared anonymous_uncorroborated independence_overstated material_unlisted passage_misstated
   material_not_presentable original_carried extract_differs standard_text_carried standard_passage_unrelied benchmark_called_violation
   office_finding_unsupported calculation_incomplete custody_incomplete withheld_source_unexplained self_attested_undisclosed
-  capture_grade_differs acceptance_incomplete hour_told calculation_undisclosed searched_inconsistent
+  capture_grade_differs acceptance_incomplete determination_unsupported determination_overstated outcome_unsupported hour_told calculation_undisclosed searched_inconsistent
   lens_inconsistent machine_drafts_inconsistent reference_unlisted metadata_missing previous_edition_missing
   statement_missing tie_unattested sentence_framed sentence_unsupported sentence_fact_not_cited sentence_contradicted
   counsel_matter finding_moved contradiction_undisclosed material_not_in_use source_not_consented withheld_source_misstated
   self_attested_misstated withdrawal_waiting
   person_without_basis acceptance_lapsed statement_repeated copy_outdated unpublished_reference independence_misstated
-  edition_misstated tie_undisclosed standard_misstated stake_misstated extract_misstated calculation_misstated actions_misstated lens_misstated
+  edition_misstated tie_undisclosed standard_misstated stake_misstated extract_misstated calculation_misstated actions_misstated determination_misstated outcome_misstated lens_misstated
   searched_misstated machine_drafts_misstated framing_carried`;
 
 // canon:jy8w2s — A case has at least one load-bearing finding
@@ -318,19 +326,35 @@ test("an anonymous attestation, or a withheld source nobody named vouches for, n
   // Of two who vouch for it, the one who is named is enough.
   clean(check, alone([attestedByDay({ level: "team" }), attestedByDay(ANA)], fromWithheld));
 
-  // Whatever its letter, and though it is shown to be genuine.
+  // Whatever its letter, but where it is shown to be genuine: what shows that is itself the independent evidence.
   const lowest = { own: { capture: [], connection: [{ kind: "edge", letter: "D" }] } } as const;
   const genuine = { by: "public_copy", who: "https://example.org/memo", how: "It is the same file" } as const;
   const shown = { ...fromWithheld, source: { ...unnamedSource, genuine } };
   const [knows, opened] = [attestedByDay(ANA), { ...attestedByDay(ANA), knowsSource: false }];
-  for (const from of [fromWithheld, shown])
-    for (const legFacts of [facts(lowest), facts()]) {
-      for (const nobody of [[], [opened]] as never[][]) {
-        has(check, alone(nobody, from, legFacts), { finding: "lease", leg: 1 });
-        clean(check, alone(nobody, from, { ...legFacts, independentOf: [0] }));
-      }
-      clean(check, alone([knows], from, legFacts));
+  for (const legFacts of [facts(lowest), facts()]) {
+    for (const nobody of [[], [opened]] as never[][]) {
+      has(check, alone(nobody, fromWithheld, legFacts), { finding: "lease", leg: 1 });
+      clean(check, alone(nobody, fromWithheld, { ...legFacts, independentOf: [0] }));
+      clean(check, alone(nobody, shown, legFacts));
     }
+    clean(check, alone([knows], fromWithheld, legFacts));
+    for (const credit of [{ level: "team" }, { level: "project" }] as const)
+      clean(check, alone([attestedByDay(credit)], shown, legFacts));
+  }
+  // The finding then has the document's own letter, where one nobody vouches for has none.
+  const capture = (from: object) => caseOf(alone([], from)).findings[0]?.strength.capture;
+  assert.deepEqual(capture(shown), { state: "graded", letter: "B", sourceWithheld: true });
+  assert.deepEqual(capture(fromWithheld), { state: "graded", letter: "B", sourceWithheld: false });
+  // An account of somebody not named has nothing that shows it genuine.
+  const account: Material = {
+    ...(everyForm().materials.find(({ is }) => is === "observation") as Extract<Material, { is: "observation" }>),
+    source: { withheld: true, reason: "They fear for their job", knows: { words: "They were there" } },
+    custody: [],
+    earlierTimestamp: "none",
+    attestations: [attestedByDay({ level: "team" })],
+  } as Material;
+  const onAccount = contentLeg(account.sha256, account.document, "The gate was locked.");
+  has(check, { materials: [...base, account], ...legs(minutesLeg, onAccount) }, { finding: "lease", leg: 1 });
   clean(check, alone([], {}, facts(lowest)));
   // With no letter at all it is still what the finding rests on.
   has(check, alone([attested({ level: "team" })], {}, facts({ own: { capture: [], connection: [] } })), {
@@ -1037,11 +1061,21 @@ test("what is said of how an unnamed source knows, and of what shows their docum
 test("a release from a hold leaves no reason, engine or name for what was found blank", () => {
   const check = "custody_incomplete";
   const on = (say: string) => [
-    { how: "members", found: [], reasons: [say, "It is a form's own macro"] },
-    { how: "members", found: [], reasons: ["It is a form's own macro", say] },
-    { how: "members", found: [{ engine: say, is: "found", name: "Doc.Macro-7" }], reasons: ["a", "b"] },
-    { how: "second_engine", found: [{ engine: "scan-one", is: "warned", name: say }], engine: "scan-two" },
-    { how: "second_engine", found: [], engine: say },
+    { how: "members", day: day("2024-04-10"), found: [], reasons: [say, "It is a form's own macro"] },
+    { how: "members", day: day("2024-04-10"), found: [], reasons: ["It is a form's own macro", say] },
+    {
+      how: "members",
+      day: day("2024-04-10"),
+      found: [{ engine: say, is: "found", name: "Doc.Macro-7" }],
+      reasons: ["a", "b"],
+    },
+    {
+      how: "second_engine",
+      day: day("2024-04-10"),
+      found: [{ engine: "scan-one", is: "warned", name: say }],
+      engine: "scan-two",
+    },
+    { how: "second_engine", day: day("2024-04-10"), found: [], engine: say },
   ];
   for (const one of on("so stated")) clean(check, { materials: withMemo({ releases: [one] }) });
   for (const one of on("\u200b")) has(check, { materials: withMemo({ releases: [one] }) }, { material: MEMO });
@@ -1071,7 +1105,7 @@ test("a leg states the letter its document does for how that was captured", () =
 });
 
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
-test("a relied-on document nothing outside the team confirms says that an owner relies on it, and why, and no other does", () => {
+test("a relied-on document lacking a timestamp, or an archive's copy of the address it came from, says that an owner relies on it, and why, and no other does", () => {
   const check = "self_attested_undisclosed";
   const at = { material: MEMO };
   const on = (over: Parameters<typeof document>[2]) => ({
@@ -1086,10 +1120,17 @@ test("a relied-on document nothing outside the team confirms says that an owner 
     { by: "timestamp", authority: "An authority", at: instant(), token: digest("a token") },
     { by: "archive", locator: "https://archive.example/1", at: instant() },
   ] as const;
+  // Either one alone leaves the other lacking.
   for (const one of [stamp, saved]) {
     clean(check, on({ attestations: [one] }));
-    has(check, on({ attestations: [one], selfAttested: RELIED_ON }), at);
+    has(check, on({ attestations: [one], selfAttested: null }), at);
   }
+  clean(check, on({ attestations: [stamp, saved] }));
+  has(check, on({ attestations: [stamp, saved], selfAttested: RELIED_ON }), at);
+  // What was handed over has no address to archive.
+  clean(check, on({ origin: null, attestations: [stamp] }));
+  has(check, on({ origin: null, attestations: [stamp], selfAttested: RELIED_ON }), at);
+  has(check, on({ origin: null, selfAttested: null }), at);
   // Under a supporting finding alone it is not said, since nobody relied on it, and an account is nobody's copy of anything.
   const beneath = { chain: [finding(), dredging({ legs: [memoLeg()] })], materials: withMemo({ selfAttested: null }) };
   const findings = [member(caseOf(beneath), "lease"), member(caseOf(beneath), "dredging", "supporting")];
@@ -1121,6 +1162,220 @@ test("another team's finding says what was missing where it recreated in part, a
     { accepted: { ...leg.accepted.accepted, reason: "" } },
   ])
     has(check, on(over), { finding: "lease", leg: 1 });
+});
+
+// canon:zx7qjw — A determination rests on published, held or accepted findings
+// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+// canon:nh6ewp — The published form of an obligation-against-act finding
+test("a determination rests on a finding, says all it must, and shows what was asked, what was done and why", () => {
+  const check = "determination_unsupported";
+  const at = { determination: 0 };
+  const on = (over: Parameters<typeof determination>[0] = {}) => ({ determinations: [determination(over)] });
+  const { act } = determination();
+  const nothing = { says: "Every lease is put to a vote", shownBy: [] };
+  const absent = { says: "It was not", shownBy: [{ to: "leg", finding: "lease", leg: 9 }] } as const;
+  clean(check, on());
+  clean(check, on({ cause: "not_established" }));
+  clean(check, on({ norms: [judged(), judged({ portion: "section 4" })] }));
+  for (const over of [
+    { rests: [] },
+    { rests: [{ from: "this_case", finding: "another" }] },
+    { norms: [] },
+    { norms: [judged(), judged()] },
+    { norms: [judged({ title: " " })] },
+    { norms: [judged({ inForce: { answer: "undetermined", because: "" } })] },
+    { norms: [judged({ asked: nothing })] },
+    { norms: [judged({ done: absent })] },
+    { act: { ...act, office: "" } },
+    { act: { ...act, actedBy: [""] } },
+    { cause: nothing },
+    // The reader is given nothing of what a cause rests on.
+    { cause: { says: "The agenda left it out", shownBy: [{ notCarried: true }] } },
+  ] as const)
+    has(check, on(over), at);
+  has(check, { determinations: [determination(), determination()] }, { determination: 1 });
+  // One on no finding of this case is there only for an outcome that names it.
+  has(check, { determinations: [determination(), complied()] }, { determination: 1 });
+  clean(check, { determinations: [determination(), complied()], outcomes: [cure()] });
+  const [elsewhere] = complied().rests;
+  assert.ok(elsewhere?.from === "published");
+  // Of this case only an edition before this one, which is published, can have been determined on.
+  const earlier = (edition: number, on: number) => ({
+    edition,
+    determinations: [determination({ rests: [{ ...elsewhere, case: caseOf().case, edition: on }] })],
+  });
+  clean(check, earlier(2, 1));
+  for (const [edition, rested] of [
+    [1, 1],
+    [1, 9],
+    [2, 2],
+  ] as const)
+    has(check, earlier(edition, rested), at);
+  const accepted = everyForm().determinations[0]?.rests[1];
+  assert.ok(accepted?.from === "accepted");
+  const both = (work: Partial<AcceptedWork>) =>
+    on({ rests: [...determination().rests, { ...accepted, accepted: { ...accepted.accepted, ...work } }] });
+  clean(check, both({}));
+  has(check, both({ recreated: "recreated_in_part" }), at);
+});
+
+// canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
+// canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
+test("no act is found noncompliant with a norm that isn't shown to bind, and an unclear outcome alone names its questions", () => {
+  const check = "determination_overstated";
+  const on = (over: Partial<NormJudged>) => ({
+    determinations: [
+      determination({
+        norms: [judged(over)],
+        // Only an act that fell short has a cause to give.
+        ...((over.outcome ?? "noncompliant") === "noncompliant" ? {} : { cause: "not_established" }),
+      }),
+    ],
+  });
+  const at = { determination: 0 };
+  clean(check, on({}));
+  for (const answer of ["benchmark", "undetermined"] as const) {
+    const binding = { ...judged().binding, answer };
+    has(check, on({ binding }), at);
+    clean(check, on({ binding, outcome: "compliant" }));
+    clean(check, on({ binding, outcome: "unclear", questions: ["Who adopted it?"], done: null }));
+  }
+  has(check, on({ done: null }), at);
+  has(check, on({ outcome: "unclear" }), at);
+  has(check, on({ outcome: "unclear", questions: [""] }), at);
+  has(check, on({ questions: ["Who adopted it?"] }), at);
+  // Nor is it called a violation of one.
+  const loose = { ...judged().binding, answer: "benchmark" } as const;
+  const done = { says: "The Board violated it", shownBy: [{ notCarried: true }] } as const;
+  const called = (binding: typeof loose | ReturnType<typeof judged>["binding"]) =>
+    on({ binding, outcome: "compliant", done });
+  has("benchmark_called_violation", called(loose), at);
+  clean("benchmark_called_violation", called(judged().binding));
+  const sentence = said("The Board violated the rule.", { cites: [{ to: "determination", item: 0 }] });
+  const cited = (over: object) => ({ ...over, account: [sentence] });
+  has("benchmark_called_violation", cited(on({ binding: loose, outcome: "compliant" })), {
+    part: "account",
+    sentence: 0,
+  });
+  clean("benchmark_called_violation", cited(on({})));
+});
+
+// canon:nh6ewp — The published form of an obligation-against-act finding
+test("a cause is given only where an act was found to fall short of a norm", () => {
+  const kept = judged({ outcome: "compliant" });
+  const open = judged({ portion: "section 4", outcome: "unclear", questions: ["Who adopted it?"] });
+  const on = (norms: readonly NormJudged[]) => ({ determinations: [determination({ norms })] });
+  for (const norms of [[kept], [open], [kept, open]]) has("determination_overstated", on(norms), { determination: 0 });
+  clean("determination_overstated", on([judged({ portion: "section 5" }), kept, open]));
+});
+
+// canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
+// canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
+test("what an act was, in words, and what came of it call nothing a violation of a benchmark alone", () => {
+  const check = "benchmark_called_violation";
+  const loose = { ...judged().binding, answer: "benchmark" } as const;
+  const act = { ...determination().act, what: "It violated the pier code" };
+  const against = (...norms: readonly NormJudged[]) => ({
+    determinations: [determination({ act, norms, cause: "not_established" })],
+  });
+  const benchmark = judged({ binding: loose, outcome: "compliant" });
+  has(check, against(benchmark), { determination: 0 });
+  clean(check, against(benchmark, judged({ portion: "section 4" })));
+
+  const measured = legs(minutesLeg, onStandard({ binding: { ...standard().binding, answer: "benchmark" } }));
+  const on = (over: Parameters<typeof success>[0]) => ({ ...measured, outcomes: [success(over)] });
+  has(check, on({ says: "The violation has ended" }), { outcome: 0 });
+  clean(check, on({ says: "Leases now go to a vote" }));
+  clean(check, on({ says: "The letter says that \u201cthe violation has ended\u201d" }));
+  // What the case doesn't carry may be of a norm that binds, which can't be told from the case.
+  clean(check, on({ says: "The violation has ended", shownBy: [{ notCarried: true }] }));
+  clean(check, {
+    ...measured,
+    determinations: [determination()],
+    outcomes: [harmAddressed({ says: "The violation has ended" })],
+  });
+});
+
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+// canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+// canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
+test("an outcome is shown by something, a success by more than the team's own acts, and a harm or a cure is of a breach the case states", () => {
+  const check = "outcome_unsupported";
+  const on = (...outcomes: CaseDocument["outcomes"]) => ({
+    determinations: [determination(), complied()],
+    outcomes,
+    actions: [{ is: "act", what: "We asked the board", when: null }] as const,
+  });
+  const at = { outcome: 0 };
+  clean(check, on(success(), harmAddressed(), cure()));
+  has(check, on(success({ says: "" })), at);
+  has(check, on(cure({ shownBy: [] })), at);
+  has(check, on(success({ shownBy: [{ to: "action", item: 4 }] })), at);
+  has(check, on(success(), success()), { outcome: 1 });
+  // The team's own act shows what it did, and not that anything changed; beside other evidence it may stand.
+  const letter = { to: "action", item: 0 } as const;
+  has(check, on(success({ shownBy: [letter] })), at);
+  clean(check, on(success({ shownBy: [letter, { notCarried: true }] })));
+  clean(check, on(harmAddressed({ shownBy: [letter] })));
+
+  has(check, on(harmAddressed({ breach: { determination: 1, norm: 0 } })), at);
+  has(check, on(harmAddressed({ breach: { determination: 0, norm: 3 } })), at);
+  has(check, on(cure({ curedBy: { determination: 0, norm: 0 } })), at);
+  has(check, on(cure({ breach: { determination: 1, norm: 0 }, curedBy: { determination: 0, norm: 0 } })), at);
+  const later = (over: Parameters<typeof complied>[0]) => ({
+    determinations: [determination(), complied(over)],
+    outcomes: [cure()],
+  });
+  has(check, later({ norms: [judged({ outcome: "compliant", portion: "another" })] }), at);
+  has(check, later({ act: { ...complied().act, office: "The harbor court" } }), at);
+});
+
+// canon:gvzb94 — An action uses five kinds of link, from a closed list
+test("a cure is no act that came before the breach, by the dates of both", () => {
+  const on = (broke: string | null, cured: string | null) => {
+    const when = (value: string | null) =>
+      value === null ? null : ({ value, precision: "day", zone: "America/Los_Angeles" } as const);
+    return {
+      determinations: [
+        determination({ act: { ...determination().act, when: when(broke) } }),
+        complied({ act: { ...complied().act, when: when(cured) } }),
+      ],
+      outcomes: [cure()],
+    };
+  };
+  has("outcome_unsupported", on("2024-03-03", "2020-01-01"), { outcome: 0 });
+  has("outcome_unsupported", on("2024-03-03", "2024-03-02"), { outcome: 0 });
+  clean("outcome_unsupported", on("2024-03-03", "2024-03-04"));
+  // Which came first may be shown by what the case doesn't carry.
+  for (const [broke, cured] of [
+    ["2024-03-03", "2024-03-03"],
+    [null, "2020-01-01"],
+    ["2024-03-03", null],
+  ] as const)
+    clean("outcome_unsupported", on(broke, cured));
+});
+
+// canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
+test("the words of an outcome and of a determination state nothing that what shows them lacks, but what only the record can bear out", () => {
+  const [breach, came] = [{ determination: 0 }, { outcome: 0 }];
+  const lacking = "sentence_fact_not_cited";
+  const outcome = (says: string, shownBy = success().shownBy) => ({ outcomes: [success({ says, shownBy })] });
+  clean(lacking, outcome("Leases now go to a vote"));
+  has(lacking, outcome("Leases now go to a vote, as Dee Park asked"), came);
+  has(lacking, outcome("The Port was paid $9,000 on May 4, 2026"), came);
+  // What something the case doesn't carry shows can't be told from the case.
+  clean(lacking, outcome("Leases now go to a vote, as Dee Park asked", [...success().shownBy, { notCarried: true }]));
+  const beyond = [...success().shownBy, { notCarried: true }] as const;
+  has("sentence_contradicted", outcome("The lease was not approved without a vote", beyond), came);
+
+  const shownBy = [{ to: "leg", finding: "lease", leg: 0 }] as const;
+  const done = (says: string) => ({
+    determinations: [determination({ norms: [judged({ done: { says, shownBy } })] })],
+  });
+  clean(lacking, done("The Port Board approved it on March 3, 2024, and Bo Chen signed"));
+  has(lacking, done("The Port Board approved it on March 4, 2024"), breach);
+  const cause = { says: "Dee Park left the vote out", shownBy };
+  has(lacking, { determinations: [determination({ cause })] }, breach);
 });
 
 // canon:s6dgdk — Checks other parts assign to publication run with these

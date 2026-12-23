@@ -8,7 +8,7 @@
   "branch": "claude/browser",
   "npm": "",
   "title": "Our own browser, in a container",
-  "notes": "Gather only what is truly Bob's, in plain words for the canon viewer in the layout of docs/canon-index/population/BRIEF-POPULATE.md with its entry key, into docs/engineering/slices/port/FOR-BOB-browser.md; do not raise it. Write technical decisions as text for a harvest map §6 item in the integration report, with what can be proved only at the first deployment."
+  "notes": "Write technical decisions as text for a harvest map §6 item in the integration report, with what can be proved only at the first deployment."
  },
  "units": [
   {

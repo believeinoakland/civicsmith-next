@@ -22,7 +22,9 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
   fold <file.json>         apply a change (architecture role)
   back-out <change> --reason-file <file>
   withdraw <change> --reason-file <file>   take back a change of yours that waits for Bob
-  ask <key|-> <file> [--kind question|challenge|lapse]
+  ask <key|-> <file> [--kind question|challenge|lapse] [--also]
+                           a question or challenge is refused where one is already open on the entry;
+                           --also raises it all the same, once you have read the open one and yours differs
   answer <question> <file> [--folded]
   applied <question> <change>   mark an answered question as applied by that change
   cites <key>              code and tests that cite the key (from this repository)
@@ -56,6 +58,7 @@ function parseArgs(argv) {
     else if (a === "--folded") out.folded = true;
     else if (a === "--take") out.take = true;
     else if (a === "--local") out.local = true;
+    else if (a === "--also") out.also = true;
     else if (a === "--dry-run") out["dry-run"] = true;
     else if (a.startsWith("--")) out[a.slice(2)] = argv[++i];
     else out._.push(a);
@@ -177,6 +180,15 @@ function packageArg(arg, pkgs) {
   return key;
 }
 
+// Bob reads each question beside its entry, so one asked twice there is refused, naming what already stands.
+// Checked here and not by the Worker: two sessions asking at the same moment can still both get through.
+function refuseSecond(key, open) {
+  const standing = open.filter((q) => q.key === key && q.kind !== "lapse");
+  if (!standing.length) return;
+  const named = standing.map((q) => `  ${q.id} ${q.kind} by ${q.by}: ${q.text.trim().split("\n")[0]}`).join("\n");
+  throw new Error(`not asked: ${key} already has an open question\n${named}\nRead it with \`canon questions\`. If yours is a different question, ask again with --also.`);
+}
+
 function scanCitations() {
   let out = "";
   try {
@@ -212,7 +224,11 @@ async function main() {
     case "fold": return print(await api("POST", "/api/fold", JSON.parse(readFileSync(rest[0], "utf8"))), (d) => JSON.stringify(d, null, 2));
     case "back-out": return print(await api("POST", "/api/back-out", { change: rest[0], reason: readFileSync(args["reason-file"], "utf8").trim() }), (d) => JSON.stringify(d));
     case "withdraw": return print(await api("POST", "/api/withdraw", { id: rest[0], reason: readFileSync(args["reason-file"], "utf8").trim() }), (d) => JSON.stringify(d));
-    case "ask": return print(await api("POST", "/api/ask", { key: rest[0] === "-" ? null : rest[0], kind: args.kind || "question", text: readFileSync(rest[1], "utf8").trim() }), (d) => d.asked);
+    case "ask": {
+      const key = rest[0] === "-" ? null : rest[0], kind = args.kind || "question", text = readFileSync(rest[1], "utf8").trim();
+      if (key && kind !== "lapse" && !args.also) refuseSecond(key, await api("GET", "/api/questions?state=open"));
+      return print(await api("POST", "/api/ask", { key, kind, text }), (d) => d.asked);
+    }
     case "answer": return print(await api("POST", "/api/answer", { id: rest[0], answer: readFileSync(rest[1], "utf8").trim(), folded: !!args.folded }), (d) => d.answered);
     case "applied": return print(await api("POST", "/api/applied", { id: rest[0], change: rest[1] }), (d) => d.applied);
     case "cites": return print(scanCitations().filter((c) => c.key === rest[0]), (d) => d.map((c) => `${c.path}:${c.line}`).join("\n") || "(not cited)");

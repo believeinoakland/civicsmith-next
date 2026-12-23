@@ -43,6 +43,8 @@ Written 22 December 2026 (harvest map §6 items 82, 208, 243, 309-367; survey E 
 29. **A team's stake that can't be read holds no edition back:** the signed text states it (`rhyyaf`), and the public page shows it once it can. *Against:* that page may lack it for a while.
 30. **Both items leave by the general "resolve",** and offer the acts. *Against:* an owner can put a stopped case away without acting.
 
+31. **An observation whose member hasn't answered for this edition is signed at the level the last published edition showed** (`9xr2xx`; `case-preparation.md` 5a). *Against:* an owner signs a name whose member said nothing this time.
+
 ### Truly Bob's
 None found. To tell him in a line: the contract has publishing at a set time, though item 82, his, put its building after the beta. Later entries lean on it: an owner whose unnamed source's material came in today is told to publish the next day (`tk2hrm`, item 363 (4) (a)). When its code goes in stays his (item 313).
 

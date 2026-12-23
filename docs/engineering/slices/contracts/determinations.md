@@ -27,7 +27,7 @@ Written 22 December 2026 (harvest map §6 items 143, 200-202, 208, 243, 309-366;
 14. **The end of an acceptance does the same** as the source team's withdrawal. *Against:* as 13.
 15. **Looking again is an act of its own** (`reevaluate`): the outcomes stand, with a reason, on the findings as they are now. To change an outcome a new determination takes the place of the old. *Against:* two acts to tell apart.
 16. **A determination can't be begun on an edition that has a newer one.** *Against:* the member picks the newest by hand.
-17. **A cause without evidence is refused;** the page then says "cause not established" (`nh6ewp` says it of the published form). *Against:* a suspected cause has no place here; it is a question.
+17. **A cause without evidence is refused, and so is one where no norm is found noncompliant;** the page then says "cause not established" (`nh6ewp` says it of the published form). *Against:* a suspected cause has no place here; it is a question.
 18. **Rows that point the other way from the outcome are said, and nothing is refused.** *Against:* a member may leave it so.
 19. **A member's own note on a benchmark isn't searched for words like "violation".** The old code refused a list of English words. The row itself reads "below the benchmark". *Against:* a careless note stays, inside the team; what is published has its own check.
 20. **A figure is a calculation or a money fact.** One that isn't there is first made as a calculation, or assessed. The old code computed sums of passages here. *Against:* one more step for a simple sum; every figure then has its method, denominator and grade in one place.
@@ -69,7 +69,7 @@ None found.
 - **Who registers `cites`** in the record's kinds of edge (`x3ec1n`): no contract does. *Recommend:* `kernel/record` itself, since it is the plainest kind.
 
 **Smaller**
-- `slice/case-signing`: call `outcomesPublished` once an edition that states carried outcomes is out.
+- `slice/case-preparation`: call `outcomesPublished`, through `registerDeterminations`, once an edition that states carried outcomes is out.
 - `slice/case-preparation`: a slot, or a read of `outcomesCarried`, without those that no longer hold, so that an owner is shown what waits for the next edition (`c4q48b`), and a place for it in the case. Neither its contract nor `slice/case-document`'s has one. A determination has no published form in `case-document` either (`q97db6`: "the determination goes with the case's next edition"; `nh6ewp`).
 - `kernel/authority`, or whoever signs: `registerOpened` has three takers now (`slice/projects`, here, `slice/action`).
 
@@ -78,6 +78,8 @@ None found.
 **What blocks the code.** The first list, but for consequences, cures and success records, which can be written on merged packages and stand-ins.
 
 ## Technical questions
+
+T1 and T2 are folded (22 December 2026, harvest map §6 item 372 (4)).
 
 - **T1. Links.** The package registers a consumer, so by item 235 it implements `5mwm51` and `d9hd76` too; also `nh6ewp`, `537qee`'s half and `c4q48b`. *Recommend:* link them. Not folded, since this task folds nothing for a package the canon has. The fold is one change to `sevvc7`: add `implements` to `5mwm51` and `d9hd76`, as `w16ang` has them; then `canon package-keys packages/slice/determinations`.
 - **T2. `e2accy`** names held and accepted findings alone. *Recommend:* add "or the team's own edition is withdrawn or deleted" (13).

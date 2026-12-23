@@ -17,12 +17,13 @@ import {
   deletePublishedFile,
   type ExpungeGround,
   expunge,
+  type HoldAnswer,
   parseFileUpload,
   releaseClaim,
   sql,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import type { DocketEntry, EditionRef, EntryBody, EntryRef } from "../contract.ts";
+import type { DeletionGround, DocketEntry, EditionRef, EntryBody, EntryRef } from "../contract.ts";
 import { add, change, inJson, type Kernel, keyAsActor, text, textOrNull, whole } from "./kernel.ts";
 import { accept, must } from "./outcome.ts";
 import {
@@ -34,6 +35,7 @@ import {
   ENTRIES,
   FILES,
   NAMINGS,
+  REMOVED_UNDER_HOLD,
   RESTS,
   STAMPS,
   SYSTEM,
@@ -194,6 +196,34 @@ async function dropUpload(kernel: Kernel, { case: of, edition }: EditionRef): Pr
 const later = (kernel: Kernel, milliseconds: number): Instant =>
   instantAt(kernel.start.clock.now() + milliseconds, "millisecond");
 
+/** Records, the first time, that something of a deleted edition goes while a hold stands or can't be asked. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+function noteHold(
+  kernel: Kernel,
+  tx: Transaction,
+  { case: of, edition }: EditionRef,
+  ground: DeletionGround["is"],
+  key: string,
+  { stands }: HoldAnswer,
+): void {
+  if (stands === false) return;
+  const told = kernel.one(
+    sql`SELECT 1 AS told FROM ${REMOVED_UNDER_HOLD} WHERE case_id = ${of} AND edition = ${edition}`,
+  );
+  if (told !== null) return;
+  const row = kernel.one(sql`SELECT project FROM ${EDITIONS} WHERE case_id = ${of} AND edition = ${edition}`);
+  if (row === null) throw new Error("publication: a deleted edition is not held");
+  add(tx, REMOVED_UNDER_HOLD, {
+    case_id: of,
+    edition,
+    project: text(row, "project"),
+    ground,
+    signing_key: key,
+    hold: stands === null ? "unknown" : "in_place",
+    at: kernel.now(),
+  });
+}
+
 /** Destroys what a deleted edition held, as far as the run's share goes, and returns whether all of it is gone, whether
  *  the store failed, and the last file destroyed. */
 async function destroy(
@@ -204,12 +234,14 @@ async function destroy(
   const ground = groundOf(kernel, by);
   const signer = kernel.one(sql`SELECT signing_key FROM ${ENTRIES} WHERE case_id = ${by.case} AND entry = ${by.entry}`);
   if (signer === null) throw new Error("publication: the entry that deleted an edition is not held");
-  const actor = keyAsActor(text(signer, "signing_key"));
+  const key = text(signer, "signing_key");
+  const actor = keyAsActor(key);
   for (let left = textsLeft(kernel, ref); left.length > 0; left = textsLeft(kernel, ref)) {
     if (spent()) return { done: false, failed: false, after };
     await askHold(kernel.start.store, { form: "whole" }, (hold) => {
       must(
         kernel.write(actor, (tx): Outcome<true, never> => {
+          noteHold(kernel, tx, ref, ground.ground, key, hold);
           // Asking may have taken a while, so what is left is read again.
           for (const sha256 of textsLeft(kernel, ref))
             must(expunge(tx, TEXTS, { sha256 }, ground, actor, hold), "a text of a deleted edition");
@@ -220,6 +252,17 @@ async function destroy(
     });
   }
   let reached = after;
+  // The store of files asks no hold of its own, and an edition may have nothing left to remove but files.
+  if (filesLeft(kernel, ref, after, 1).length > 0)
+    await askHold(kernel.start.store, { form: "whole" }, (hold) => {
+      must(
+        kernel.write(actor, (tx): Outcome<true, never> => {
+          noteHold(kernel, tx, ref, ground.ground, key, hold);
+          return accept(true);
+        }),
+        "a hold that stands over a deleted edition",
+      );
+    });
   if (!(await dropUpload(kernel, ref))) return { done: false, failed: true, after: reached };
   const files = filesLeft(kernel, ref, after, FILES_A_RUN);
   for (const digest of files) {

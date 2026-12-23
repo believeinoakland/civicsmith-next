@@ -10,6 +10,7 @@ import {
   type FetchRefusal,
   type FromArchive,
   fetchAddress,
+  forgetDocument,
   type NextStep,
   type Observed,
   type Order,
@@ -55,7 +56,7 @@ import {
   startParts,
   takeParts,
 } from "./parts.ts";
-import { actOf, endRequest, orderFor, requestRow } from "./requests.ts";
+import { actOf, endRequest, judged, keepThrough, noteThrough, orderFor, requestRow } from "./requests.ts";
 import { documentRow, limitedTo } from "./sight.ts";
 import { browserAgain, type CaptureState, idOf, noteChanged, runIn } from "./state.ts";
 import { ARRIVAL, DOCUMENT, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
@@ -105,7 +106,8 @@ type Rendering = {
 export type Work =
   | {
       readonly stage: "fetch";
-      readonly body?: { readonly partly: Partly; readonly etag: string };
+      /** What came of a file broken off, the tag its rest is asked for by, and whether any of it came unprotected. */
+      readonly body?: { readonly partly: Partly; readonly etag: string; readonly unprotected: boolean };
       /** Whether the source gave no way to be asked for the rest, so that the file is read to its end in one run. */
       readonly whole?: true;
       readonly stops?: number;
@@ -149,6 +151,7 @@ export async function advance(
   mark: string,
   going: Going,
 ): Promise<OrderCode | null> {
+  let isNoted = going.signIn === null;
   for (;;) {
     const row = requestRow(state, request);
     if (row === null || row.mark !== mark || row.work === null) return null;
@@ -170,6 +173,13 @@ export async function advance(
     if (Number(row.signed) === 1 && going.signIn === null && asks) {
       wait(step, work, null, { outstanding: Number(row.outstanding) });
       return null;
+    }
+    // An order that is let out keeps its sign-in before anything is asked through it, so that a stop leaves it kept.
+    // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+    if (!isNoted && going.signIn !== null && asks && judged(state, ctx, step.order).ok) {
+      isNoted = true;
+      noteThrough(state, ctx, row, going.signIn.place);
+      continue;
     }
     const next = await worked(step, work);
     if (next === "stop") return null;
@@ -293,6 +303,7 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
   const served = answer.value;
   const { body, observed } = served;
   const from = resumed !== null && body.begins === resumed.partly.bytes ? resumed.partly : null;
+  const unprotected = observed.unprotected || (from !== null && resumed?.unprotected === true);
   let lost: "broke" | "over" | null = null;
   let stopped: BrowserFault | null = null;
   const took = await takeIn(
@@ -333,7 +344,7 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
     // Only a strong tag lets the source be asked for the rest; without one the file is begun again, with more time.
     const strong = etag !== null && !etag.startsWith("W/") && took.partly.bytes > 0;
     const left: Extract<Work, { readonly stage: "fetch" }> = strong
-      ? { stage: "fetch", body: { partly: took.partly, etag } }
+      ? { stage: "fetch", body: { partly: took.partly, etag, unprotected } }
       : { stage: "fetch", whole: true };
     const tries = Number(row.tries);
     if (stopped !== null) {
@@ -353,7 +364,7 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
       ? [order.address, served.through.original]
       : [observed.requested, observed.servedFrom];
   if (going.signIn === null && took.text !== null && isElsewhere(led[0], led[1]) && asksPassword(took.text))
-    return signInAsked(step, served.through.route, observed.status, observed.servedFrom);
+    return signInAsked(step, served.through.route, observed, observed.servedFrom);
   const found: Found = {
     taken: took.took,
     name: nameOf(observed),
@@ -362,7 +373,7 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
     made: served.made,
     transport: transportOf(served.through, observed),
     servedBy: observed.servedBy,
-    unprotected: observed.unprotected,
+    unprotected,
     place: served.made.signedInAs === null ? null : (order.signIn?.place ?? null),
     validators: served.validators,
     visit: served.visit,
@@ -393,13 +404,19 @@ function isElsewhere(asked: string | undefined, served: string | undefined): boo
 /** Ends a request whose source answered with a page that asks for a sign-in in the document's place, saying where that
  *  page is if it is another than the one asked for: it may be the document, moved, with a sign-in box on it. */
 // canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
-const signInAsked = (step: Step, route: Through["route"], status: number, target: string | null): "stop" =>
+const signInAsked = (
+  step: Step,
+  route: Through["route"],
+  { status, unprotected }: Pick<Observed, "status" | "unprotected">,
+  target: string | null,
+): "stop" =>
   ended(step, {
     ...NOTHING,
     why: "source_refused",
     reason: "login",
     status,
     target,
+    unprotected,
     tried: [{ route, outcome: "source_refused", at: step.state.instant() }],
     next: [{ step: "sign_in" }, { step: "own_browser" }, { step: "upload" }, { step: "records_request" }],
   });
@@ -547,8 +564,14 @@ async function rendered(step: Step, work: Extract<Work, { readonly stage: "rende
   const { document } = page.value;
   const { servedFrom, asksPassword: asked } = page.value;
   const elsewhere = isElsewhere(order.address, servedFrom);
+  const unprotected = found.unprotected || page.value.unprotected;
   if (going.signIn === null && asked && (shell || elsewhere))
-    return signInAsked(step, found.through.route, found.transport.status, elsewhere ? servedFrom : null);
+    return signInAsked(
+      step,
+      found.through.route,
+      { status: found.transport.status, unprotected },
+      elsewhere ? servedFrom : null,
+    );
   const text = document.length <= PAGE_READ_MAX ? pageText(document, "utf-8") : null;
   if (text === null || isShell(text, order.address)) return unrendered(step, found, shell, "render_empty");
   const capture = await keep(state, document, holderOf(step));
@@ -565,7 +588,7 @@ async function rendered(step: Step, work: Extract<Work, { readonly stage: "rende
       page: { charset: "utf-8", shell: false },
     },
     mediaType: "text/html; charset=utf-8",
-    unprotected: found.unprotected || page.value.unprotected,
+    unprotected,
     rendered: {
       ended,
       hostAlone: hostAlone === true,
@@ -658,6 +681,7 @@ async function filed(step: Step, given: Found): Promise<Next> {
     if (ours === undefined) return null;
     const files = must(fileArrival(state, tx, ctx, filing), "the filing of what was fetched");
     const { document, held, at } = files;
+    if (signedIn) keepThrough(state, tx, document, row);
     const parts = taken.page === null ? null : partsLeft(tx, document, found, member, at);
     const before = earlier.filter((version) => version.document !== document);
     look(step, tx, {
@@ -668,6 +692,7 @@ async function filed(step: Step, given: Found): Promise<Next> {
       change:
         held !== null && earlier[0]?.document === document ? "unchanged" : before.length > 0 ? "changed" : "first",
       status: transport.status,
+      unprotected: found.unprotected,
     });
     unname(tx, holderOf(step));
     endRequest(state, tx, requestOf(step), "captured", {
@@ -808,6 +833,7 @@ async function saidUnchanged(
       result: { kind: "capture", capture: String(held.capture) as Sha256Hex },
       change: "unchanged",
       status: observed.status,
+      unprotected: observed.unprotected,
     });
     endRequest(state, tx, requestOf(step), "captured", {
       document,
@@ -829,6 +855,7 @@ const NOTHING = {
   limitBytes: null,
   format: null,
   target: null,
+  unprotected: null,
   tried: [],
   next: [],
 } as const;
@@ -953,6 +980,7 @@ function refusedFetch(step: Step, work: Asking, refused: FetchRefusal & Explaine
         reason: refused.reason,
         status: refused.status,
         until: refused.until,
+        unprotected: refused.unprotected,
       });
     case "source_failed":
       return again(step, work, { reason: refused.reason, status: refused.status, tried, next });
@@ -1021,6 +1049,8 @@ type Looked = {
   readonly result: LookGiven["result"];
   readonly change: LookGiven["change"];
   readonly status: number | null;
+  /** Whether what was answered came unprotected, `null` where that is not known. */
+  readonly unprotected: boolean | null;
   readonly governed: boolean;
   readonly condition: LookGiven["condition"];
   readonly bound: { readonly bound: string; readonly limit: number } | null;
@@ -1028,9 +1058,9 @@ type Looked = {
 
 /** What a capture that brought nothing in says of its look. */
 // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
-function lookedOf({ why, reason, status }: NotCaptured): Partial<Looked> {
-  if (why === "source_refused" && reason === "not_found") return { state: "looked_absent", status };
-  const base = { state: "looked_indeterminate", status } as const;
+function lookedOf({ why, reason, status, unprotected }: NotCaptured): Partial<Looked> {
+  if (why === "source_refused" && reason === "not_found") return { state: "looked_absent", status, unprotected };
+  const base = { state: "looked_indeterminate", status, unprotected } as const;
   if (why === "host_held") return { ...base, governed: true };
   if (why === "application_shell") return { ...base, condition: "application_shell" };
   if (why === "source_failed" || why === "source_refused") return { ...base, condition: "source_unreachable" };
@@ -1042,7 +1072,7 @@ function lookedOf({ why, reason, status }: NotCaptured): Partial<Looked> {
 // canon:cxrek2 — One log, one shape for every level, and one place where a row is appended
 function look(step: Step, tx: Transaction, looked: Partial<Looked>): void {
   const { state, ctx, row } = step;
-  const { document = null, status = null } = looked;
+  const { document = null, status = null, unprotected = null } = looked;
   const act = jsonOrNull<LookAuthority>(row.look);
   const project = textOrNull<Id<string>>(row.project);
   const authority: LookAuthority =
@@ -1066,12 +1096,29 @@ function look(step: Step, tx: Transaction, looked: Partial<Looked>): void {
     bound: (looked.bound ?? null) as LookGiven["bound"],
     result: looked.result ?? null,
     change: looked.change ?? null,
-    detail: status === null ? null : ({ code: "answered", values: { status } } as unknown as LookGiven["detail"]),
+    detail:
+      status === null
+        ? null
+        : ({ code: "answered", values: { status, unprotected } } as unknown as LookGiven["detail"]),
   };
   must(appendLook(state.given.looks, tx, ctx, given), "a look");
 }
 
 // ---- a page's parts ----
+
+/** Keeps with a page the sign-in its parts are about to be asked for through, before its source is asked for one: a call
+ *  that stops as it asks leaves it kept. A page removed meanwhile forgets it at once. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+async function keepPartsPlace({ state, row }: Step, document: string): Promise<void> {
+  const isGone = state.write(null, (tx) => {
+    keepThrough(state, tx, document, row);
+    if (documentRow(state, document) !== null) return false;
+    forgetDocument(state.given.fetching, tx, document as Id<string>);
+    return true;
+  });
+  if (isGone) await armAttestations(state.given.fetching);
+}
 
 async function parted(step: Step, work: PartsWork): Promise<Next | OrderCode> {
   const { state, ctx, order, going } = step;
@@ -1083,7 +1130,8 @@ async function parted(step: Step, work: PartsWork): Promise<Next | OrderCode> {
     });
     return "stop";
   }
-  const end = await takeParts(state, ctx, order, work, going.until, holderOf(step));
+  const asking = () => keepPartsPlace(step, work.document);
+  const end = await takeParts(state, ctx, order, work, going.until, { holder: holderOf(step), asking });
   const { work: left, outstanding, wait: later, browser, refused } = end;
   if (refused !== undefined) {
     // What came before the refusal stays taken up.

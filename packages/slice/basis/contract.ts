@@ -594,10 +594,13 @@ export type LegFacts = {
     | { readonly from: "edition"; readonly strength: FrozenStrength }
     | { readonly from: "unread" }
     | null;
-  /** The level at which the member whose account this is, or who knows an off-the-record source and vouches for them, is
-   *  credited; `team` where a published case withholds a source for whom no member vouches, since the team's word is then
-   *  all that stands behind it; `null` where no level is chosen, as outside a published case, or none applies. */
+  /** The level at which the member whose account this is, or who knows an off-the-record source and vouches for them,
+   *  is credited; `team` where a published case withholds a source for whom no member vouches, since the team's word is
+   *  then all that stands behind it. For a document shown independently to be genuine what shows it stands behind it,
+   *  so there no level but one that names the member is given; `null` where no level is chosen, as outside a published
+   *  case, or none applies. */
   // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
+  // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
   readonly credit: CreditLevel | null;
   /** What the leg is taken from where the case withholds who the source is, or `null` where it withholds nobody. */
   // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
@@ -747,9 +750,9 @@ export type FindingNotGiven = "finding_not_given";
  *     long the circle; a hunch and a leg set aside make no such circle.
  *  4. A statement applied to the leg lowers its letter to the one named, never raises it, or sets the leg aside.
  *  5. Every letter of a leg credited to the team or the project (its account, or its word for an off-the-record source)
- *     counts only where another leg of the same basis bears it out. A leg bears it out that is a supporting content
- *     leg, is among its `independentOf`, and counts on some axis by the steps above without itself having to be
- *     borne out there. A letter not borne out is inert, as uncorroborated.
+ *     counts, whatever it is and whatever the leg is taken from, only where another leg of the same basis bears it out.
+ *     A leg bears it out that is a supporting content leg, is among its `independentOf`, and counts on some axis by the
+ *     steps above without itself having to be borne out there. A letter not borne out is inert, as uncorroborated.
  *  6. On each axis, supporting legs in no ground are one set and each ground is one set, read at its weakest counted
  *     leg; the answer is the weaker of the first and the strongest ground. A set with an undetermined leg is
  *     undetermined, and so is an answer whose first set is, or whose grounds are none graded and one undetermined.

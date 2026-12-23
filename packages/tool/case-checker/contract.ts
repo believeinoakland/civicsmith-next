@@ -521,6 +521,10 @@ export type Unconfirmed =
    *  which. */
   // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
   | { readonly code: "edition_not_checked"; readonly finding: string; readonly leg: number }
+  /** A determination rests on a finding of another published edition, of which nothing was checked: `CaseCheck.restsOn`
+   *  says which. No finding rests on a determination, so it is said of the case as a whole. */
+  // canon:zx7qjw — A determination rests on published, held or accepted findings
+  | { readonly code: "determined_edition_not_checked"; readonly determination: number; readonly on: number }
   /** A calculation was not recomputed: one of its inputs may not travel; its engine is a workbook, whose formulas are not
    *  run here, though its bindings are compared all the same; or its recipe would read and make more cells than this
    *  checker does for one, which says nothing against it. */
@@ -563,16 +567,20 @@ export type Unconfirmed =
   /** A public archive is said to hold a copy, at an address the checker does not visit. */
   | { readonly code: "archive_not_visited"; readonly material: Sha256Hex; readonly attestation: number };
 
-/** A leg that rests on another published edition: which leg, what it rests on, and what the case states of that
+/** A leg, or a determination, that rests on another published edition: which leg and what it rests on, or which
+ *  determination and which of the things it `rests` on, each by its place from zero; and what the case states of that
  *  edition. The checker stops there and says nothing of it, not even whether its team has since deleted it. Whoever wants to confirm it checks that edition's own case
  *  file, whose `manifest` digest and finding's strength must be these. */
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
-export type RestsOnEdition = {
-  readonly finding: string;
-  readonly leg: number;
-  readonly target: Extract<LegTarget, { kind: "published_case" | "imported_finding" }>;
-  readonly edition: CitedEdition;
-};
+// canon:zx7qjw — A determination rests on published, held or accepted findings
+export type RestsOnEdition = { readonly edition: CitedEdition } & (
+  | {
+      readonly finding: string;
+      readonly leg: number;
+      readonly target: Extract<LegTarget, { kind: "published_case" | "imported_finding" }>;
+    }
+  | { readonly determination: number; readonly on: number }
+);
 
 /** What came of one finding. Its role, or `beneath` for one the case only rests on; its strength as recomputed here;
  *  how a relied-on finding stands to the case's bar, and `null` for any other, which is not asked; what differs and
@@ -627,7 +635,8 @@ export type CalculationCheck = {
  *  every signature; what differs and what is missing of the case as a whole, which count against every finding; each
  *  finding of the chain and each calculation, in the document's order; every copy given of a listed file that is not
  *  that file, by its path and archive, where a good one was given and used, which lowers no result; the other editions
- *  it rests on; and the publication checks that need the team's record, which nobody can run from the file.
+ *  it or a determination it states rests on; and the publication checks that need the team's record, which nobody can
+ *  run from the file.
  *
  *  `document` is the digest of the text given. Where that is not the manifest's, every strength, result and signature
  *  here is of the altered text given, not of the one listed, and `differs` says so.
@@ -945,6 +954,7 @@ export type CheckerWordKey =
   | "keys.may_be_older"
   | "keys.compared"
   | "rests_on"
+  | "rests_on.determined"
   | "docket"
   | "program.usage"
   | "program.file_not_read";

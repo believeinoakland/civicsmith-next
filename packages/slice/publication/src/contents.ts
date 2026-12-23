@@ -11,6 +11,7 @@ import {
   caseEvidence,
   recordsNamed,
   type Sentence,
+  type ShownBy,
   writeFinding,
 } from "@civicsmith/slice-case-document";
 import type { Naming, OwedFile } from "../contract.ts";
@@ -199,10 +200,30 @@ function quotes(sentence: string, passages: readonly string[], source: readonly 
     .some((span) => source.some((text) => text.includes(span)) || !others.some((text) => text.includes(span)));
 }
 
+/** Everything the case's determinations and outcomes state with what shows it, by its path. */
+function* shownIn({ determinations, outcomes }: CaseDocument): Generator<{
+  readonly at: string;
+  readonly says: string;
+  readonly shownBy: readonly ShownBy[];
+}> {
+  for (const [i, { norms, cause }] of determinations.entries()) {
+    const of = `determinations[${i}]`;
+    for (const [j, { asked, done }] of norms.entries()) {
+      yield { at: `${of}.norms[${j}].asked`, ...asked };
+      if (done !== null) yield { at: `${of}.norms[${j}].done`, ...done };
+    }
+    if (cause !== "not_established") yield { at: `${of}.cause`, ...cause };
+  }
+  for (const [i, one] of outcomes.entries()) {
+    const of = `outcomes[${i}]`;
+    yield { at: `${of}.says`, says: one.says, shownBy: one.shownBy };
+  }
+}
+
 /** Every path at which the document says something of one document or observation, but its id and its digest: all the
  *  case lists of it; each passage quoted from it, and what a standard or a connection held in it says; each figure a
- *  calculation was given from it; the items of the timeline and the sides of contradictions taken from it; and each
- *  sentence that cites it, or a leg on it, and quotes it. */
+ *  calculation was given from it; the items of the timeline and the sides of contradictions taken from it; each
+ *  sentence that cites it, or a leg on it, and quotes it; and what a determination or an outcome states by it alone. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export function saidOfMaterial(document: CaseDocument, material: Sha256Hex): readonly string[] {
   const paths: string[] = [];
@@ -242,6 +263,18 @@ export function saidOfMaterial(document: CaseDocument, material: Sha256Hex): rea
     (cite.to === "material" && cite.material === material) ||
     (cite.to === "leg" && legs.has(`${cite.finding} ${cite.leg}`));
 
+  // What a determination or an outcome states is this document's to show where nothing else the case carries shows it too.
+  const evidence = caseEvidence(document);
+  const textsOf = (all: readonly Cite[]): readonly string[] =>
+    all.flatMap((cite) => evidence.of(cite)?.texts ?? []).map(plain);
+  for (const { at, says, shownBy } of shownIn(document)) {
+    const carried = shownBy.flatMap((one) => ("notCarried" in one ? [] : [one]));
+    const ofIt = carried.filter(cites);
+    if (ofIt.length === 0) continue;
+    const others = carried.filter((cite) => !cites(cite));
+    if (others.length === 0 || quotes(says, passages, textsOf(ofIt), textsOf(others))) paths.push(at);
+  }
+
   for (const lane of ["theyDid", "weDid"] as const)
     for (const [i, { source }] of document.timeline[lane].entries())
       if (source !== "team_record" && source.material === material) paths.push(`timeline.${lane}[${i}]`);
@@ -249,9 +282,6 @@ export function saidOfMaterial(document: CaseDocument, material: Sha256Hex): rea
     for (const [j, side] of sides.entries())
       if ("at" in side && cites(side.at)) paths.push(`contradictions[${i}].sides[${j}]`);
 
-  const evidence = caseEvidence(document);
-  const textsOf = (all: readonly Cite[]): readonly string[] =>
-    all.flatMap((cite) => evidence.of(cite)?.texts ?? []).map(plain);
   const sentences: readonly (readonly [string, readonly Sentence[]])[] = [
     ["account", document.account],
     ...Object.entries(document.statements).map(([kind, all]) => [`statements.${kind}`, all] as const),

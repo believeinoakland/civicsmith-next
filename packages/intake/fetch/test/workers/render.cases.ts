@@ -199,6 +199,37 @@ export const Cases = casesObject({
   },
 
   // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "a page given over https whose site offers only http is shown over it, with where its site leads or it moves itself":
+    async (state) => {
+      const { w } = await begun(state);
+      const page = "https://old.example.gov/index";
+      const [open, next, last] = ["index", "next", "last"].map((name) => `http://old.example.gov/${name}`);
+      w.net.on(/^http:\/\/old/, { body: "<p>x" });
+      w.net.on(/^https:\/\/old/, "unreachable");
+      w.net.on(open ?? "", { status: 302, headers: { location: "https://old.example.gov/next" } });
+      const visit = await visited(w, named(page));
+      w.net.sent.length = 0;
+      const shown = value((await render(w, visit, named(page))).answer);
+      assert.deepEqual(w.net.asked(), [open, next]);
+      assert.deepEqual([shown.unprotected, shown.servedFrom, shown.made.retrievedFrom], [true, next, next]);
+
+      w.net.on(open ?? "", { body: "<p>x" });
+      w.team.shown.set(open ?? "", { movesTo: "https://old.example.gov/last" });
+      w.net.sent.length = 0;
+      assert.equal(value((await render(w, visit, named(page))).answer).servedFrom, last);
+      // Its site may offer https there, which is asked first.
+      assert.deepEqual(w.net.asked(), [open, "https://old.example.gov/last", last]);
+      // Another host it moves itself to is asked first whether it offers https.
+      w.net.on("https://moved.example.org/a", "unreachable");
+      w.net.on("http://moved.example.org/a", { body: "<p>x" });
+      w.team.shown.set(open ?? "", { movesTo: "https://moved.example.org/a" });
+      w.net.sent.length = 0;
+      const moved = value((await render(w, visit, named(page))).answer);
+      assert.deepEqual([moved.unprotected, moved.servedFrom], [true, "http://moved.example.org/a"]);
+      assert.deepEqual(w.net.asked(), [open, "https://moved.example.org/a", "http://moved.example.org/a"]);
+    },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   "what a page over http names at another host goes over https unless that host offers none, asked once of each":
     async (state) => {
       const { w } = await begun(state);
@@ -235,6 +266,47 @@ export const Cases = casesObject({
       const again = await render(w, visit, named(page));
       refusedWith(again.answer, "host_held", { host: "data.example.org" });
       assert.equal(again.loads[0]?.outcome, "blocked");
+    },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "what a page over http names over https at its own host, or at another port of it, goes over https where it is offered":
+    async (state) => {
+      const { w } = await begun(state);
+      const host = "old.example.gov";
+      w.net.on(/^http:/, { body: "<p>x" });
+      w.net.on(`https://${host}:8080/index`, "unreachable");
+      w.net.on(`https://${host}/index`, { status: 301, headers: { location: `http://${host}/index` } });
+      const [named1, named2] = [`https://${host}/p.png`, `http://${host}/q.png`];
+      const shown = async (page: string) => {
+        w.team.shown.set(page, { parts: [{ url: named1 }, { url: named2 }] });
+        const visit = await visited(w, named(page));
+        w.net.sent.length = 0;
+        const { answer } = await render(w, visit, named(page));
+        assert.equal(value(answer).unprotected, true);
+        return w.net.sent.map(({ by, address }) => [by, address]);
+      };
+      const secure = (name: string) => `https://${host}/${name}`;
+      assert.deepEqual(await shown(`http://${host}:8080/index`), [
+        ["visit", `http://${host}:8080/index`],
+        ["visit", named1],
+        ["send", secure("q.png")],
+        ["visit", secure("q.png")],
+      ]);
+      // The page's own host is known to serve over http what the page names so, and is asked of what it names over https.
+      assert.deepEqual(await shown(`http://${host}/index`), [
+        ["visit", `http://${host}/index`],
+        ["send", named1],
+        ["visit", named1],
+        ["visit", named2],
+      ]);
+      // An address that answered over https is asked so again, though it led to one over http.
+      const [first, last] = [`https://${host}/first`, `http://${host}/last`];
+      w.net.on(first, { status: 302, headers: { location: last } });
+      w.net.on(`https://${host}/last`, { status: 302, headers: { location: last } });
+      assert.deepEqual((await shown(first)).slice(0, 2), [
+        ["visit", first],
+        ["visit", last],
+      ]);
     },
 
   // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it

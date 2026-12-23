@@ -1,5 +1,7 @@
 # Search services sold as an API: findings, 22 December 2026 (second pass)
 
+**Superseded in part, 22 December 2026.** Verdicts here that count a limit on *storing* results against an engine no longer stand: Civicsmith keeps no results. So do those that read such a limit as covering the address of a page Civicsmith visits itself; no words read say that. Microsoft's "links for crawling or scraping" limit is about AI summaries, not search results. The quotations stand. The verdicts are in `../../SEARCH-ENGINES.md`.
+
 **Grades.** **[R]** the live page was read today and quotations are copied from it. **[S]** only the search tool's report of a page; check before relying. **[M]** my own reading, not a source's statement.
 
 Nothing was tested: no accounts, no live queries. I am not a lawyer; the [M] readings of contracts need Bob's judgement or a vendor's written answer.

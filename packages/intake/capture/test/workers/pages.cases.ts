@@ -14,7 +14,21 @@ import {
   partsOf,
   rawFiles,
 } from "../../contract.ts";
-import { at, FACT, HOUR, html, MINUTE, NOTHING, PAGE, refusedWith, SECOND, value, world } from "./support.ts";
+import type { Page, Sent } from "./internet.ts";
+import {
+  at,
+  FACT,
+  HOUR,
+  html,
+  MINUTE,
+  NOTHING,
+  PAGE,
+  refusedWith,
+  SECOND,
+  value,
+  type World,
+  world,
+} from "./support.ts";
 
 const HTML = { "content-type": "text/html" };
 /** What a page built in the browser sends before its code runs. */
@@ -152,23 +166,7 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const bytes = filled(24 * MIB);
     const asked: (string | undefined)[] = [];
-    w.net.on(PAGE, ({ headers }) => {
-      const range = headers.find(({ name }) => name === "range")?.value;
-      asked.push(range);
-      const from = range === undefined ? 0 : Number(/bytes=(\d+)-/.exec(range)?.[1]);
-      const left = bytes.subarray(from);
-      const pieces = Array.from({ length: Math.ceil(left.length / MIB) }, (_, i) => left.slice(i * MIB, (i + 1) * MIB));
-      return {
-        status: range === undefined ? 200 : 206,
-        headers: {
-          "content-type": "application/octet-stream",
-          etag: '"whole"',
-          ...(range === undefined ? {} : { "content-range": `bytes ${from}-${bytes.length - 1}/${bytes.length}` }),
-        },
-        // Each piece takes half a second to come.
-        body: slowly(pieces, () => w.clock.advance(SECOND / 2)),
-      };
-    });
+    w.net.on(PAGE, slowFile(w, bytes, asked));
     const outcome = await w.capture("ann", PAGE);
     assert.equal(outcome.outcome === "going_on" && outcome.doing, "fetching");
     await w.settle();
@@ -178,6 +176,24 @@ export const Cases = casesObject({
     const { items } = await w.done("ann", captureRequests, { which: "all", after: null, limit: 10 });
     assert.equal(items[0]?.state, "captured");
     assert.equal((await w.heldBy("ann", items[0]?.document ?? "")).capture, sha256(bytes));
+  },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a file begun over http and finished over https is unprotected and held at C": async (state, env) => {
+    const w = await world(state, env);
+    const bytes = filled(24 * MIB);
+    const [open, secure]: [(string | undefined)[], (string | undefined)[]] = [[], []];
+    w.net.on(PAGE.replace("https:", "http:"), slowFile(w, bytes, open));
+    const outcome = await w.capture("ann", PAGE);
+    assert.equal(outcome.outcome === "going_on" && outcome.doing, "fetching");
+    w.net.on(PAGE, slowFile(w, bytes, secure));
+    await w.settle();
+    assert.deepEqual(open, [undefined]);
+    assert.ok(secure.length > 0 && secure.every((range) => range !== undefined));
+    const { items } = await w.done("ann", captureRequests, { which: "all", after: null, limit: 10 });
+    const { capture, grade } = await w.heldBy("ann", items[0]?.document ?? "");
+    assert.deepEqual([capture, grade.letter, grade.unprotected], [sha256(bytes), "C", true]);
   },
 
   // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
@@ -336,6 +352,27 @@ const args = {
 
 const list = async (w: Awaited<ReturnType<typeof world>>) =>
   (await w.done("ann", captureRequests, { which: "all", after: null, limit: 10 })).items;
+
+/** Answers for a file, or the rest of one that is asked for, each piece of which takes half a second to come; and notes
+ *  the range each request asked for. */
+const slowFile =
+  (w: World, bytes: Uint8Array, asked: (string | undefined)[]) =>
+  ({ headers }: Pick<Sent, "headers">): Page => {
+    const range = headers.find(({ name }) => name === "range")?.value;
+    asked.push(range);
+    const from = range === undefined ? 0 : Number(/bytes=(\d+)-/.exec(range)?.[1]);
+    const left = bytes.subarray(from);
+    const pieces = Array.from({ length: Math.ceil(left.length / MIB) }, (_, i) => left.slice(i * MIB, (i + 1) * MIB));
+    return {
+      status: range === undefined ? 200 : 206,
+      headers: {
+        "content-type": "application/octet-stream",
+        etag: '"whole"',
+        ...(range === undefined ? {} : { "content-range": `bytes ${from}-${bytes.length - 1}/${bytes.length}` }),
+      },
+      body: slowly(pieces, () => w.clock.advance(SECOND / 2)),
+    };
+  };
 
 /** A body whose every piece takes some of the cases' time to come. */
 function slowly(pieces: readonly Uint8Array[], each: () => void): readonly Uint8Array[] {

@@ -1855,13 +1855,26 @@ export declare const recordHoldNotice: Op<
 >;
 
 /** Takes the handle, and returns the check the composition root registers with `kernel/store` (`registerHoldCheck`).
- *  Of the whole store: whether any hold stands. Of one bundle: whether a hold covers it, or, while any stands, the
- *  projects it belongs to can't be told; `false` while none stands anywhere. It answers `null` where the holds can't
+ *  Of the whole store: whether any hold stands. Of one bundle: whether a hold covers it, or the action it is for where
+ *  it is another package's (`registerBundleAction`), or, while any stands, the projects it belongs to can't be told;
+ *  `false` while none stands anywhere. It answers `null` where the holds can't
  *  be read, and every purge and every expunging of confidential material then waits. It asks no caller. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 export declare const holdCheck: (actions: Actions) => HoldCheck;
+/** Answers the action a bundle of another package is for, or `null` where it is for none or isn't that package's. It
+ *  applies no sight. */
+export type BundleActionSource = (bundle: Id<string>) => ActionId | null;
+/** Takes the handle, a name and a source, and registers it: `slice/filings`' (`actionOfFiling`), so that a hold on an
+ *  action keeps the drafts, approved texts and counsel packets made for it from a purge by themselves. */
+// canon:6v3f9w — Nothing named in a litigation hold is purged
+// canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
+export declare const registerBundleAction: (
+  actions: Actions,
+  name: string,
+  source: BundleActionSource,
+) => Outcome<true, SourceTaken>;
 /** Takes the handle, a project and a case of it, and returns whether a hold on either stands, or `null` where that
  *  can't be read, which the package that publishes at a set time takes as standing. A hold on another case of the
  *  project is not one. Internal: it applies no sight. */

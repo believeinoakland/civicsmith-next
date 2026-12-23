@@ -2,7 +2,14 @@
 // since a title or a sentence may hold any id its writer typed.
 
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { CaseDocument, EntryRef, PreviousEdition, RecordNamed } from "../contract.ts";
+import type {
+  CaseDetermination,
+  CaseDocument,
+  CaseOutcome,
+  EntryRef,
+  PreviousEdition,
+  RecordNamed,
+} from "../contract.ts";
 
 type Target = CaseDocument["chain"][number]["legs"][number]["target"];
 type Named = readonly [id: Id<string>, as: RecordNamed["as"]];
@@ -35,6 +42,27 @@ function ofTarget(target: Target): readonly Named[] {
   }
 }
 
+const ofDetermination = ({ determination, norms, rests }: CaseDetermination): readonly Named[] => [
+  [determination, "determination"],
+  ...norms.map(({ norm }): Named => [norm, "standard"]),
+  ...rests.flatMap((on): readonly Named[] =>
+    on.from === "published"
+      ? [
+          [on.case, "case"],
+          [on.finding, "question"],
+        ]
+      : [],
+  ),
+];
+
+/** The record an outcome is of its own. A cure has none: it joins two determinations. */
+const ofOutcome = (outcome: CaseOutcome): readonly Named[] =>
+  outcome.is === "success"
+    ? [[outcome.success, "success"]]
+    : outcome.is === "harm_addressed"
+      ? [[outcome.consequence, "consequence"]]
+      : [];
+
 function ofPrevious(previous: PreviousEdition): readonly Named[] {
   // An edition is deleted by an entry of its own case's docket.
   if ("deletedBy" in previous) return [];
@@ -53,7 +81,7 @@ function ofPrevious(previous: PreviousEdition): readonly Named[] {
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 export function recordsNamed(document: CaseDocument): readonly RecordNamed[] {
   const members = new Set(document.findings.map(({ key }) => key));
-  const { chain, materials, calculations, previous } = document;
+  const { chain, materials, calculations, determinations, outcomes, previous } = document;
   const all: readonly Named[] = [
     [document.case, "case"],
     [document.project, "project"],
@@ -69,6 +97,8 @@ export function recordsNamed(document: CaseDocument): readonly RecordNamed[] {
           )),
       ...legs.flatMap(({ target }) => ofTarget(target)),
     ]),
+    ...determinations.flatMap(ofDetermination),
+    ...outcomes.flatMap(ofOutcome),
     ...(previous === null ? [] : ofPrevious(previous)),
   ];
   const named = new Map<string, RecordNamed>();

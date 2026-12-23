@@ -100,7 +100,7 @@ Read 22 December 2026. **This session's network does not allow `developer.chrome
 3. The costs are shown before they act (`qpt20g`).
 4. The copy has the grade of received material, whatever the tool states (`w3w457`, `hdyjxk`).
 5. They must be signed in to their team, and state what any upload states (`tyq3dm`, `170x29`).
-6. Material from the tool can't be limited to projects, as anything fetched in their own browser can't (`72kdx3`).
+6. *Not settled, a session's reading alone:* material from the tool can't be limited to projects, as anything fetched in their own browser can't. Neither the canon (`72kdx3`) nor Bob says it: item 310 speaks only of material "fetched from a public source".
 
 **Decided** by this session under Bob's delegation, each with its cost above:
 

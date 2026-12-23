@@ -1328,6 +1328,11 @@ export declare const runOfRequest: Op<
 export declare const runSeen: (assistant: Assistant) => ActReader;
 /** Takes the handle, and returns whose a run is, for `intake/capture`. */
 export declare const runMember: (assistant: Assistant) => RunReader;
+/** Takes the handle, and returns the versions of the instructions a run was told, in turn, as `RunConditions` holds
+ *  them, or `null` for no such run, for `slice/plans`, which keeps them with what the run proposed. Internal: it applies
+ *  no sight. */
+// canon:n2q6py — A run is a recorded object that keeps the conditions it was formed under
+export declare const runInstructions: (assistant: Assistant) => (run: RunId) => readonly string[] | null;
 /** Takes the handle, and returns what a run directs, for `intake/fetch`: its member; an address that stands word for
  *  word in a search's result, in a page the system fetched during the run, or in what the run read of a held document
  *  that isn't confidential (`AddressUndirected`), and no other, whatever `readWebPage` was asked, since a mandate is

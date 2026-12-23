@@ -21,6 +21,7 @@ import {
   type Strength,
 } from "@civicsmith/slice-basis";
 import type {
+  AcceptedWork,
   Attestation,
   AttestationByDay,
   CalculationOutput,
@@ -31,28 +32,35 @@ import type {
   CaseFinding,
   CaseLeg,
   CaseMoment,
+  CaseOutcome,
   ChainFinding,
   Cite,
   CitedEdition,
   Credit,
   CustodyHopByDay,
+  DeterminedOn,
   DraftablePart,
   EditionSection,
+  JudgedRef,
   LevelSearched,
   Material,
+  NormJudged,
   OfficePart,
   PreviousEdition,
   Recipient,
   RegisterExtract,
+  SaidAndShown,
   SearchLevel,
   Sentence,
+  ShownBy,
   StatementKind,
   TimelineItem,
   WithheldByOrder,
 } from "../contract.ts";
 import { figure as figureShape } from "./calculation-shape.ts";
+import { cureStands, fellShort } from "./determined.ts";
 import { rowQuoted, rowsOf } from "./extracts.ts";
-import { chainFacts, isCoAttested, listsOf, materialsOf, withheldAs } from "./facts.ts";
+import { chainFacts, lackingOf, listsOf, materialsOf, withheldAs } from "./facts.ts";
 import { isDayAlone, isUnnamed, statesDay } from "./hour.ts";
 import { gradingMethodText } from "./method-text.ts";
 import { orderedWords, type Say, sayIn } from "./words.ts";
@@ -90,6 +98,8 @@ export const EDITION_SECTIONS: readonly EditionSection[] = Object.freeze([
   "left_out",
   "findings",
   "accepted_work",
+  "determinations",
+  "outcomes",
   "materials",
   "calculations",
   "timeline",
@@ -270,6 +280,10 @@ class Teller {
         return say("label.cite_timeline", { item: cite.item + 1, lane: say(`timeline.${cite.lane}`) });
       case "action":
         return say("label.cite_action", { item: cite.item + 1 });
+      case "determination":
+        return say("label.cite_determination", { item: cite.item + 1 });
+      case "outcome":
+        return say("label.cite_outcome", { item: cite.item + 1 });
       case "level":
         return say("label.cite_level", { level: say(`level.${cite.level}`) });
       case "look":
@@ -287,6 +301,13 @@ class Teller {
 
   cites(cites: readonly Cite[]): string {
     return this.say("label.rests_on", { cites: cites.map((cite) => this.cite(cite)).join("; ") });
+  }
+
+  /** What shows something: each part of the case that does, and that something the case does not carry does too. */
+  // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+  shown(by: readonly ShownBy[]): string {
+    const each = by.map((one) => ("notCarried" in one ? this.say("shown.not_carried") : this.cite(one)));
+    return this.say("shown.by", { shown: each.join("; ") || this.say("label.none") });
   }
 
   /** A sentence, with how its author states it where that is not as fact, and what it cites. */
@@ -915,6 +936,22 @@ function findings(teller: Teller): readonly Block[] {
   ];
 }
 
+/** What is said of another team's work, wherever something rests on it. */
+const acceptedLines = (say: Say, accepted: AcceptedWork): readonly string[] => [
+  // canon:bdshj6 — A package from another team proves integrity, not authorship
+  say(accepted.shownTheirs ? "accepted.shown_theirs" : "accepted.not_shown_theirs"),
+  say(`accepted.${accepted.recreated}`),
+  ...accepted.missing.map((missing) => say("accepted.missing", { missing })),
+  ...accepted.unconfirmed.map((what) => say("accepted.unconfirmed", { what })),
+  say("label.accepted_by", {
+    credit: creditWords(say, accepted.accepted.by),
+    at: momentWords(say, accepted.accepted.at),
+    reason: accepted.accepted.reason,
+  }),
+  ...accepted.openIssues.map((issue) => say("accepted.open_issues", { issue })),
+  ...editionLines(say, accepted),
+];
+
 // canon:fbgt6k — An accepted finding becomes read-only evidence marked as another team's, never stronger than the edition it came from
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
 function acceptedWork({ doc, say }: Teller): readonly Block[] {
@@ -932,28 +969,152 @@ function acceptedWork({ doc, say }: Teller): readonly Block[] {
               team: accepted.team,
               imported: target.imported,
             }),
-            [
-              list([
-                say("label.leg_of", { leg: place + 1, finding: key }),
-                // canon:bdshj6 — A package from another team proves integrity, not authorship
-                say(accepted.shownTheirs ? "accepted.shown_theirs" : "accepted.not_shown_theirs"),
-                say(`accepted.${accepted.recreated}`),
-                ...accepted.missing.map((missing) => say("accepted.missing", { missing })),
-                ...accepted.unconfirmed.map((what) => say("accepted.unconfirmed", { what })),
-                say("label.accepted_by", {
-                  credit: creditWords(say, accepted.accepted.by),
-                  at: momentWords(say, accepted.accepted.at),
-                  reason: accepted.accepted.reason,
-                }),
-                ...accepted.openIssues.map((issue) => say("accepted.open_issues", { issue })),
-                ...editionLines(say, accepted),
-              ]),
-            ],
+            [list([say("label.leg_of", { leg: place + 1, finding: key }), ...acceptedLines(say, accepted)])],
           ),
         ];
       }),
     ),
   );
+}
+
+// ---- what the team determined, and what came of it ----
+
+const outcomeOf = (say: Say, { norm, title, citedAs, portion, outcome }: NormJudged): string => {
+  const said = { norm, title, cited_as: citedAs, outcome: say(`determination.${outcome}`) };
+  return portion === null ? say("determination.norm", said) : say("determination.norm_portion", { ...said, portion });
+};
+
+/** One finding a determination rests on, with its claim; and of another team's, whose it is and what is not shown of
+ *  it. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+// canon:baeeyv — Accepted findings are read-only, marked as another team's, and never stronger than their edition
+function determinedOn({ doc, say }: Teller, on: DeterminedOn): Item {
+  if (on.from === "this_case") {
+    const claim = doc.chain.find(({ key }) => key === on.finding)?.claim ?? say("label.not_stated");
+    return item(
+      say("determination.on.this_case", { finding: say("part.finding", { finding: on.finding }) }),
+      listed([say("determination.its_claim", { claim })]),
+    );
+  }
+  const claim = say("determination.its_claim", { claim: on.claim });
+  if (on.from === "published")
+    return item(
+      say("determination.on.published", { finding: on.finding, case: on.case, edition: on.edition }),
+      listed([claim, ...editionLines(say, on.published)]),
+    );
+  const { accepted, stake, publishedOn } = on;
+  return item(
+    say("determination.on.accepted", {
+      finding: on.finding,
+      case: accepted.case,
+      team: accepted.team,
+      edition: accepted.edition,
+      published: publishedOn === null ? say("label.undetermined") : dayWords(say, publishedOn),
+    }),
+    listed([
+      claim,
+      typeof stake === "string"
+        ? say(`determination.their_stake_${stake}`)
+        : say("determination.their_stake", { says: stake.says }),
+      ...acceptedLines(say, accepted),
+    ]),
+  );
+}
+
+function normLines(teller: Teller, norm: NormJudged): Item {
+  const { say } = teller;
+  const { inForce, binding, asked, done, questions } = norm;
+  return item(outcomeOf(say, norm), [
+    list([
+      // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+      say(`force.${inForce.answer}`, { because: inForce.because }),
+      say(`binding.${binding.answer}`, { body: binding.body, because: binding.because }),
+      item(say("determination.asked", { says: asked.says }), [paragraph(teller.shown(asked.shownBy))]),
+      done === null
+        ? say("determination.done_not_shown")
+        : item(say("determination.done", { says: done.says }), [paragraph(teller.shown(done.shownBy))]),
+      // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
+      ...questions.map((question) => say("determination.question", { question })),
+    ]),
+  ]);
+}
+
+// canon:16nmcn — Determination
+// canon:nh6ewp — The published form of an obligation-against-act finding
+function determinations(teller: Teller): readonly Block[] {
+  const { doc, say } = teller;
+  if (doc.determinations.length === 0) return [];
+  return [
+    paragraph(say("determination.no_strength")),
+    ...doc.determinations.flatMap(({ determination, act, rests, norms, cause, by, at }, place) => {
+      const why = (stated: SaidAndShown): Item =>
+        item(say("determination.cause", { says: stated.says }), [paragraph(teller.shown(stated.shownBy))]);
+      return [
+        heading(say("label.cite_determination", { item: place + 1 })),
+        list([
+          say("determination.act", { office: act.office, what: act.what, when: whenWords(say, act.when) }),
+          say("label.record_id", { document: determination }),
+          ...(act.actedBy.length === 0 ? [] : [say("determination.acted_by", { names: act.actedBy.join("; ") })]),
+          ...rests.map((on) => determinedOn(teller, on)),
+          ...norms.map((norm) => normLines(teller, norm)),
+          // With nothing found noncompliant there is no falling short to give a cause of.
+          ...(cause !== "not_established"
+            ? [why(cause)]
+            : fellShort(norms)
+              ? [say("determination.cause_not_established")]
+              : []),
+          say("determination.made_by", { credit: creditWords(say, by), at: momentWords(say, at) }),
+        ]),
+      ];
+    }),
+  ];
+}
+
+function judgedWords({ doc, say }: Teller, { determination, norm }: JudgedRef): string {
+  const judged = doc.determinations[determination];
+  return say("outcome.judged", {
+    item: determination + 1,
+    office: judged?.act.office ?? say("label.not_stated"),
+    what: judged?.act.what ?? say("label.not_stated"),
+    title: judged?.norms[norm]?.title ?? say("label.not_stated"),
+  });
+}
+
+function outcomeLines(teller: Teller, one: CaseOutcome): readonly (string | Item)[] {
+  const { say } = teller;
+  switch (one.is) {
+    case "success":
+      return [];
+    case "harm_addressed":
+      return [
+        say("outcome.breach", { judged: judgedWords(teller, one.breach) }),
+        ...(one.how === null ? [] : [say(`outcome.how.${one.how}`)]),
+      ];
+    case "cure":
+      return [
+        say("outcome.breach", { judged: judgedWords(teller, one.breach) }),
+        say("outcome.cured_by", { judged: judgedWords(teller, one.curedBy) }),
+        ...(cureStands(teller.doc, one) === "after" ? [] : [say("outcome.order_not_shown")]),
+      ];
+  }
+}
+
+/** The id of the record an outcome is of, which a cure, joining two determinations, has none of its own. */
+const recordOf = (one: CaseOutcome): readonly string[] =>
+  one.is === "success" ? [one.success] : one.is === "harm_addressed" ? [one.consequence] : [];
+
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+function outcomes(teller: Teller): readonly Block[] {
+  const { say } = teller;
+  return teller.doc.outcomes.flatMap((one, place) => [
+    heading(say("label.cite_outcome", { item: place + 1 })),
+    list([
+      item(say(`outcome.${one.is}`, { on: one.on, says: one.says }), [paragraph(teller.shown(one.shownBy))]),
+      ...recordOf(one).map((document) => say("label.record_id", { document })),
+      ...outcomeLines(teller, one),
+      say("outcome.carried_by", { credit: creditWords(say, one.carriedBy), at: momentWords(say, one.carriedAt) }),
+    ]),
+  ]);
 }
 
 function hopWords(say: Say, who: CustodyHopByDay["who"]): string {
@@ -1038,7 +1199,8 @@ function unnamedLines(
       ? [say("source.vouched_by_nobody")]
       : vouching.map((credit) => say("source.vouched", { credit: creditWords(say, credit) }))),
     support.length === 0
-      ? say("source.supported_by_nothing")
+      ? // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+        say(withheldAs(material) === "shown_genuine" ? "source.supported_by_genuine" : "source.supported_by_nothing")
       : say("source.supported", {
           legs: support.map(({ finding, leg }) => say("label.leg_of", { leg: leg + 1, finding })).join("; "),
         }),
@@ -1075,8 +1237,8 @@ function captureGrade(say: Say, version: CaseDocument["method"]["grading"], mate
   ].join("; ");
 }
 
-/** What outside the team vouches for its copy of a document, and no more than that shows; and who relied on it where
- *  nothing does. */
+/** What outside the team vouches for its copy of a document, and no more than that shows; which of it is lacking; and
+ *  who relied on the document all the same. */
 // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
 // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
 // canon:jnt858 — A co-attested Grade B is sufficient to publish
@@ -1084,12 +1246,15 @@ function captureGrade(say: Say, version: CaseDocument["method"]["grading"], mate
 function captureLines(say: Say, version: CaseDocument["method"]["grading"], material: Material): readonly string[] {
   if (material.is === "observation") return [];
   const { selfAttested, attestations } = material;
+  const lacking = lackingOf(material);
   return [
     captureGrade(say, version, material),
     ...(["timestamp", "archive"] as const)
       .filter((by) => attestations.some((one) => one.by === by))
       .map((by) => say(`capture.co_attested_${by}`)),
-    ...(isCoAttested(material) ? [] : [say("capture.self_attested_only")]),
+    ...(lacking[0] === undefined
+      ? []
+      : [say(lacking.length > 1 ? "capture.self_attested_neither" : `capture.self_attested_no_${lacking[0]}`)]),
     ...(selfAttested === null
       ? []
       : [
@@ -1102,7 +1267,7 @@ function captureLines(say: Say, version: CaseDocument["method"]["grading"], mate
   ];
 }
 
-/** Each hold a document's file was released from. */
+/** Each scan hold a document's file was released from. */
 // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
 const releaseLines = (say: Say, material: Material): readonly Item[] =>
   material.is === "observation"
@@ -1110,8 +1275,8 @@ const releaseLines = (say: Say, material: Material): readonly Item[] =>
     : material.releases.map((one) =>
         item(
           one.how === "members"
-            ? say("release.members", { first: one.reasons[0], second: one.reasons[1] })
-            : say("release.second_engine", { engine: one.engine }),
+            ? say("release.members", { day: dayWords(say, one.day), first: one.reasons[0], second: one.reasons[1] })
+            : say("release.second_engine", { day: dayWords(say, one.day), engine: one.engine }),
           listed(one.found.map(({ engine, is, name }) => say(`release.${is}`, { engine, name }))),
         ),
       );
@@ -1717,6 +1882,8 @@ const SECTIONS: Readonly<Record<EditionSection, (teller: Teller, keys: readonly 
     left_out: leftOut,
     findings,
     accepted_work: acceptedWork,
+    determinations,
+    outcomes,
     materials,
     calculations,
     timeline,

@@ -1,11 +1,51 @@
 # Civicsmith re-architecture: handoff
 
-Brought up to date on the night of 22 December 2026. The newest "Now" section comes first and governs; the older ones below it are history: the substrate, its contracts, then the kernel; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+Brought up to date early on 23 December 2026 (UTC). The newest "Now" section comes first and governs; the older ones below it are history: the substrate, its contracts, then the kernel; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
 
+
+## Now (23 December 2026, early, kept by Port #6): the published case's form settled; Port #5 has finished
+
+**This section governs.** What each merged unit leaves for other packages is in one table, [`OWED.md`](../engineering/slices/port/OWED.md): read it in place of the reports.
+
+**Questions for Bob:** the rule is in the root `CLAUDE.md`, "Questions for Bob" (item 379; pull request 270, which only Bob merges). What the older sections below say of who raises them, and of sending `FOR-BOB-*.md` files to the discussion session, no longer holds. Those files are closed: each question in them was raised in the viewer or settled without him.
+
+**On `main`,** pull requests 222 to 271 (those from 260 on are new since this section was last written):
+- *Built:* old Word and Excel files (228); limiting material afterward (231); sources and the inbox (236); fetching through the team's own browser, and `intake/capture` over it (242, 256); a published case's form, whole: contradictions, carried outcomes, determinations, and a member's credit kept from edition to edition (238, 258, 267); providers' programs run by the keyholder itself (235, 249); where each provider takes a key (253); the second round against leaks (254); an assistant's run over the team's record alone, and one opened with no session (257); **`intake/file-safety` (261)**; pages offered only over `http`, and both sign-ins forgotten with a page (266).
+- *Contracts:* projects (224), case preparation (234), inquiry and operations brought up to date (243), the assistant and its worker (244), signing (245), determinations and action (246), our own browser tool (247), standing questions (257), **filings, escalation and plans (262)**.
+- *Decisions:* harvest map §6 items 366 to 379 (260 recorded 372 and 375). The next free number is 380. The search engines compared, with a trial (259, 263, 264, 271); the approved rule on low-risk files restored (265).
+
+**Port #5 has finished** and handed everything to Port #6: write to it no more.
+
+**Running now, all started by Port #6.** Each unit merges itself. The arguments are in `../engineering/slices/workflows/`; the discussion session's readings that some of them rest on are in `rulings-read/` there.
+
+| Unit | Branch | Arguments |
+|---|---|---|
+| Putting a copy back: each `OwnerRebuild`, who gets in first, the files of imported cases. Landing (pull request 269) | `claude/s-restore-owners` | `signing-leaks-restore.json` |
+| The assistant's contracts by items 373 and 374; when to ask again, on a refusal; the edge kind `cites`. Landing (pull request 268) | `claude/s-assistant-search` | `assistant-search.json` |
+| Whether each plan allows unattended work (items 376, 378); a key given to a provider's program; the programs still missing | `claude/s-ai-accounts3` | `ai-accounts3.json` |
+| The code of `intake/acquisition`, then of `slice/content` | `claude/s-acquisition`, then `s-content` | `acquisition-content.json` |
+| Plans, escalation and filings by Bob's later rulings, with folds; then file safety by the low-risk rule, and the structure of RTF and mail | `claude/s-plans-fix`, then `s-file-safety2` | `plans-safety.json` |
+
+**Look at, as they land:** that `s-ai-accounts3` loads "ruled out" for no plan (item 378); that `s-restore-owners` covers the four derived tables of `intake/capture` and publication's new table `removed_under_hold`.
+
+**Next, in this order** (Bob may change it):
+1. After `s-content`: the code of `slice/inquiry`, `operations` and `find`, then `following`.
+2. Before the code of filings and action: a unit in `found/jurisdictions` for the starter templates of Bob's D8, with the phrasings, evidence standards and legal organizations they need (`s-plans-fix` lists them). Before the first case is signed: `intake/sources` records which member knows a source, and what shows a document genuine.
+3. Then `steps`, `contradiction`, `case-drafts`, `import`, `docket`, `understanding`, `registers`, `projects` (with the op that keeps a member's own advocacy text, `rdj7v6`), `case-preparation`, `case-signing`, `determinations`, `action`, `filings`, `escalation`, `plans`. Each one's notes in `contracts/` say what comes before it.
+4. What nobody holds: the composition root, `edge`, the screens, the installer.
+
+**Holds:**
+- **Fetch no results page of Google's, or of another search engine.** Which engine is the default is open, in the viewer (`qhk6kjbpg`); build the setting and name no engine. `../engineering/slices/SEARCH-ENGINES.md` compares them.
+- **Publishing at a set time** stays in the contract of signing; its code waits until after the beta (item 82).
+- **The browser tool** goes to no browser's store until Bob confirms it is ready (item 377).
+
+**The discussion session is Arch #7** (session_018BhcedRPjCEk2cRNvpdqdT). Send it each unit's text for §6 before it is recorded, and ask it for each number. Still to be recorded: on 372, the texts of the assistant, its runs, `s-ai-accounts2` (being corrected), `s-leaks2`, `s-case-form` and `s-case-form2`, and the contracts of plans (being corrected); on 375, file safety's (being corrected) and `s-small-fixes`'.
+
+**Bob's wishes of 22 December:** use workers more, for small asks too, and send them paths, not texts. Until 26 December usage is limited: few, well-chosen workers.
 
 ## Now (22 December 2026, night): capture and our own browser built; the contracts reach level 9
 
-**This section governs.** The one below it was kept by Port #5 through the day: its tables of owed items hold the detail that the list here names, and its rows on work since merged are history. Paths start from `../engineering/slices/` unless they say otherwise.
+*Superseded by the section above.* The one below it was kept by Port #5 through the day: its tables of owed items hold the detail that the list here names, and its rows on work since merged are history. Paths start from `../engineering/slices/` unless they say otherwise.
 
 **On `main` since the morning,** pull requests 171 to 221: the changes below intake (171), the contracts of content, operations, find, following and inquiry (173), how AI accounts connect (187), testing AIs (181), a pasted key by the keyholder (204), the gate's results in the list and the accounts, with budgets, lending and privacy checks (212), `dist/ai-scorer` (221), putting a copy back, large archives and very large documents (188), procedure guides and opaque ids for norms (182), what levels 4 and 5 wait on (185), leaks closed in the substrate (208), leads in an export (207), the form of a published case (216), `intake/capture` (211), `fleet/browser` (218), and the contracts of `slice/registers`, `steps`, `contradiction`, `case-drafts`, `import`, `understanding`, `docket`, and intake's next three brought up to date (201). The open notices were taken in Bob's order (§6 item 354): only `intake/fetch` is left of step 2.
 
