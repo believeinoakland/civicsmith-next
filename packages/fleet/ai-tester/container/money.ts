@@ -11,7 +11,6 @@ import {
   parseDecimal,
 } from "@civicsmith/found-calc";
 import type { Money, PriceLine, UseTotals } from "../contract.ts";
-import type { Usage } from "./adapters/adapter.ts";
 
 /** Far below the smallest amount of any currency. */
 const PLACES = 18;
@@ -89,6 +88,14 @@ class Prices {
 
 /** Room held for a call under way. */
 export type Held = { readonly most: Decimal };
+
+/** The tokens of one call. `input` is what was sent and not read from a cache; `null` is what was not stated. */
+export type Usage = {
+  readonly input: number | null;
+  readonly cacheRead: number;
+  readonly cacheWrite: number;
+  readonly output: number | null;
+};
 
 export class Purse {
   readonly #ceiling: Decimal;
