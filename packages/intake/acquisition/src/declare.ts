@@ -266,7 +266,7 @@ export const contentOf: typeof C.contentOf = lookOp({
   model: uses.CONTENT_OF_USE,
 });
 export const documentsNaming: typeof C.documentsNaming = lookOp({
-  name: "documents_naming",
+  name: "find_documents_naming",
   args: { names: oneOf(fields({ key: text }), fields({ label: text })), ...paged },
   model: uses.DOCUMENTS_NAMING_USE,
 });

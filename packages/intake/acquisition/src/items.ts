@@ -194,7 +194,7 @@ function worseItem(state: AcquisitionState, ctx: CallContext, row: Row): Item | 
 
 export const producersOf = (state: AcquisitionState): readonly ItemProducerSpec[] => [
   {
-    name: "readings-ended",
+    name: "readings_ended",
     raises: [ENDED],
     read: readBy(
       (ctx, after) =>
@@ -204,7 +204,7 @@ export const producersOf = (state: AcquisitionState): readonly ItemProducerSpec[
     ),
   },
   {
-    name: "engines-worse",
+    name: "engines_worse",
     raises: [WORSE],
     read: readBy(
       (_, after) =>

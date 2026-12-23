@@ -342,6 +342,63 @@ export interface WithPiece {
   readonly digestChecked: boolean | null;
 }
 
+/** The pictures a page shows, as what stands beside its text. */
+const imagesOn = ({ page, pictures }: PageRecord): readonly BesideItem[] =>
+  (pictures ?? []).map((rect) => ({
+    of: "image",
+    place: { kind: "image", ref: `page ${page + 1}, image`, page, rect, space: "user" },
+    digest: null,
+  }));
+
+/** Copies pages of the reading held to one made beside it: those an engine or a model read, whose text stands under the
+ *  chain it was read by. Their units are new ones, since those of the reading held are searched until it gives way. */
+// canon:322252 — Each later merge composes from the per-page statement the earlier merge made
+export function copyPages(
+  state: AcquisitionState,
+  tx: Transaction,
+  document: Id<string>,
+  from: string,
+  to: ReadingId,
+  pages: readonly number[],
+): void {
+  const list = written(pages);
+  runIn(
+    tx,
+    sql`INSERT OR IGNORE INTO ${PAGE} (reading, page, document, record, digest_checked, lines) SELECT ${to}, page, document, record, digest_checked, lines FROM ${PAGE} WHERE reading = ${from} AND page IN (SELECT value FROM json_each(${list}))`,
+  );
+  const rows = runIn(
+    tx,
+    sql`SELECT * FROM ${UNIT} WHERE reading = ${from} AND picture IS NULL AND page IN (SELECT value FROM json_each(${list})) ORDER BY ord, sub`,
+  );
+  const first = numbered(tx, document, rows.length);
+  keep(
+    state,
+    tx,
+    document,
+    to,
+    rows.map((row, n): Kept => {
+      const { unit: _, ...as } = indexedOf(row);
+      return {
+        ...as,
+        unit: (first + n) as UnitNumber,
+        ord: Number(row.ord),
+        sub: Number(row.sub),
+        of: { ...as, lineRows: null, level: null, cell: null } as Kept["of"],
+        page: Number(row.page),
+        picture: null,
+        anchor: null,
+        producers: jsonOrNull(row.producers),
+        machine: as.machineRead,
+      };
+    }),
+  );
+  for (const { record } of runIn(
+    tx,
+    sql`SELECT record FROM ${PAGE} WHERE reading = ${to} AND page IN (SELECT value FROM json_each(${list}))`,
+  ))
+    keepBeside(tx, document, to, "image", imagesOn(json<PageRecord>(record)));
+}
+
 /** The lines of a page an engine read, as its row keeps them. */
 const linesOn = (lines: readonly OcrLine[], page: number): string | null => {
   const own = lines.filter(({ source }) => source.page === page);
@@ -398,11 +455,15 @@ export function landPiece(
   );
   for (const record of piece.pages) {
     const { page } = record;
+    // A page landed unread and then read is one page: what stands on it was noted the first time.
+    const isKnown =
+      runIn(tx, sql`SELECT 1 AS held FROM ${PAGE} WHERE reading = ${reading} AND page = ${page}`).length > 0;
     const checked = isMachine(record.producers) && digestChecked !== null ? bit(digestChecked) : null;
     runIn(
       tx,
       sql`INSERT INTO ${PAGE} (reading, page, document, record, digest_checked, lines) VALUES (${reading}, ${page}, ${document}, ${written(record)}, ${checked}, ${linesOn(piece.lines, page)}) ON CONFLICT (reading, page) DO UPDATE SET record = excluded.record, digest_checked = excluded.digest_checked, lines = excluded.lines`,
     );
+    if (!isKnown) keepBeside(tx, document, reading, "image", imagesOn(record));
     // Its pictures were noted as the page was first read, and may have been read since.
     const known = runIn(
       tx,
@@ -418,17 +479,6 @@ export function landPiece(
         at: { kind: "pdf-page", ref: `page ${page + 1}`, page },
         notReadable: false,
       });
-    keepBeside(
-      tx,
-      document,
-      reading,
-      "image",
-      (record.pictures ?? []).map((rect) => ({
-        of: "image",
-        place: { kind: "image", ref: `page ${page + 1}, image`, page, rect, space: "user" },
-        digest: null,
-      })),
-    );
   }
   keepBeside(tx, document, reading, "link", links.map(linkOf));
   keepBeside(tx, document, reading, "unread", piece.unread);

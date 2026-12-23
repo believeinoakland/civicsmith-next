@@ -37,7 +37,7 @@ import type { BesideItem, PagePicture, ReadingId } from "../contract.ts";
 import { meanOf, type Pace } from "./again.ts";
 import { liveFor } from "./calibrating.ts";
 import { ended, endFailed, endRefused, endWhole, readingIn, tellListener, thisProgram } from "./finish.ts";
-import { indexedOf, isMachine, landPiece, leftUnread, moveTo, type WithPiece } from "./landing.ts";
+import { copyPages, indexedOf, isMachine, landPiece, leftUnread, moveTo, type WithPiece } from "./landing.ts";
 import type { BesideKept } from "./reads.ts";
 import { formatTitle, profileOf } from "./recognise.ts";
 import { chainWritten, type DocumentRow, documentRow, type ReadingRow, readingRow } from "./rows.ts";
@@ -398,6 +398,9 @@ function land(
     if (isPages) landAgain(state, tx, work, row, held, piece, beside);
     else {
       landPiece(state, tx, work.document, reading, piece, beside);
+      const from = documentRow(state, work.document)?.current ?? null;
+      if (piece.kept.length > 0 && from !== null && from !== reading)
+        copyPages(state, tx, work.document, from, reading, piece.kept);
       const first = piece.first;
       if (first !== null) {
         const title = first.title ?? first.head?.title ?? null;
@@ -566,6 +569,7 @@ async function drive(session: Session, until: number): Promise<void> {
       beside = NOTHING;
       tries = 0;
       isEnded = false;
+      // Only a piece landed keeps the state, so a run stops nowhere else.
       if (state.now() >= until) return letGo(state, mine, state.now());
       continue;
     }
@@ -607,7 +611,6 @@ async function drive(session: Session, until: number): Promise<void> {
     ladder = after.state;
     if (passing !== null) tries = 0;
     isEnded = false;
-    if (state.now() >= until && nextStep(ladder).ask !== "land") return letGo(state, mine, state.now());
   }
 }
 
