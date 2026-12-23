@@ -173,12 +173,14 @@ export async function changeStanding(
   const [every, until] = [asked.every ?? q.every, asked.until ?? q.until];
   if (asked.until !== null && !isLastDay(state, asked.until)) return refuse("standing_day_refused");
   const today = state.today();
+  // A turn already due is still taken, and so is the one of the next day for a look that could not be made; from then on
+  // they are counted from the day of the change.
+  const isOwed = q.next <= today || (q.failing !== null && q.turn === null);
   state.write((tx) => {
-    // A turn already due is still taken; from then on they are counted from the day of the change.
     if (every !== q.every)
       runIn(
         tx,
-        sql`UPDATE ${QUESTION} SET every = ${every}, counted_from = ${today}, next = ${q.next <= today ? q.next : turnAfter(every, today, today)} WHERE question = ${q.id}`,
+        sql`UPDATE ${QUESTION} SET every = ${every}, counted_from = ${today}, next = ${isOwed ? q.next : turnAfter(every, today, today)} WHERE question = ${q.id}`,
       );
     if (until !== q.until)
       runIn(

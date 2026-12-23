@@ -32,7 +32,9 @@ export const RESTARTS = 3;
 
 /** The most a page of any read here holds. */
 export const PAGE_MAX = 100;
-/** How many things one page of news judges before it is given with what it has. */
+/** How many things one page of news judges before it is given with what it has. What the caller sees nothing of is not
+ *  counted: a page cut short by it would tell of it. `STANDING_LIMITS` alone bounds that. */
+// canon:m3nb22 — A count is a disclosure
 export const JUDGED_MAX = 5_000;
 
 /** The longest ask that is kept, in characters of JSON: far past any whose parts are each within their bound. */

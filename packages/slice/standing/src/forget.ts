@@ -3,7 +3,7 @@
 import type { DocumentForgetter } from "@civicsmith/intake-capture";
 import { sql } from "@civicsmith/kernel-store";
 import type { StandingAsk } from "../contract.ts";
-import { beginAgain } from "./looking.ts";
+import { beginAgain, makeRoom } from "./looking.ts";
 import { runIn, type StandingState } from "./state.ts";
 import { KNOWN, QUESTION } from "./tables.ts";
 import { parsed, written } from "./values.ts";
@@ -25,6 +25,7 @@ export const forgetterOf =
   (open, document) => {
     const tx = state.join(open);
     runIn(tx, sql`DELETE FROM ${KNOWN} WHERE thing = ${document}`);
+    makeRoom(tx, null);
     for (const { question, ask } of runIn(
       tx,
       sql`SELECT question, ask FROM ${QUESTION} WHERE instr(ask, ${document}) > 0`,

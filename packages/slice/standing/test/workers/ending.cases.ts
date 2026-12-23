@@ -1,7 +1,7 @@
 // How a question ends: by its member, or its last day judged by the clock; what is cleared then, and what a hold keeps.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { clearStanding, standingNews, standingWatches, stopStanding } from "../../contract.ts";
+import { clearStanding, standingNews, standingQuestions, standingWatches, stopStanding } from "../../contract.ts";
 import { asks, listed, newsOf, now, searchFor } from "./asks.ts";
 import { at, DAY, DUES, everyRow, FEES, HOUR, id, MINUTE, SECOND, TIPS, tollId, world } from "./support.ts";
 
@@ -187,4 +187,29 @@ export const Cases = casesObject({
     assert.equal(watches.read(ann, question)?.ended, true);
     assert.equal(await code(watches.keep(ann, question, "2027-04-01")), "standing_ended");
   },
+
+  // canon:fpjnm3 — The member chooses how often to check and an end date (an end date is required)
+  "more questions than one run of the upkeep takes are all settled and cleared, and are read a hundred at a time":
+    async (state, env) => {
+      const w = await world(state, env, { assistant: true });
+      const made: string[] = [];
+      const fifty = async (last: string) => {
+        for (let n = 0; n < 50; n++) made.push((await asks(w, { ask: team, read: true, until: last })).question);
+      };
+      await fifty("2026-12-23");
+      for (let n = 0; n < 5; n++) await asks(w, { ask: team, read: true, until: "2026-12-23" }, "bo");
+      await w.pass(2 * DAY);
+      assert.equal(new Set(w.reader.closed).size, 55);
+      assert.equal(w.reader.closed.length, 55, "each is closed once");
+      await fifty("2026-12-26");
+      await w.pass(3 * DAY);
+      await asks(w, { ask: team, until: "2026-12-29" });
+      const all = { running: false, after: null, limit: 500 };
+      const page = await w.done("ann", standingQuestions, all);
+      assert.equal(page.items.length, 100);
+      const rest = await w.done("ann", standingQuestions, { ...all, after: page.next });
+      assert.deepEqual([rest.items.length, rest.next], [1, null]);
+      await w.pass(40 * DAY);
+      assert.equal(everyRow(w), "[]");
+    },
 });

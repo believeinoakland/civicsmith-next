@@ -1,5 +1,8 @@
 // The looks: when each is made, what is new in one, how far it went, and what goes first.
 import assert from "node:assert/strict";
+import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { markCitable, recordObservation } from "@civicsmith/slice-content";
+import { createEntity } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { changeStanding, STANDING_LIMITS, stopStanding } from "../../contract.ts";
 import { asks, findIn, idsIn, newsOf, now, searchFor } from "./asks.ts";
@@ -330,5 +333,128 @@ export const Cases = casesObject({
     assert.deepEqual((await now(w, find)).ask, findIn([kept], "money"));
     await w.pass(DAY);
     for (const one of [find, only, search]) assert.equal((await now(w, one)).look?.looked, true);
+  },
+
+  // canon:84jpq6 — Asking a standing question
+  "what the record held as a question was asked is never told, though an expunging makes room for it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.read("The marina opens.\n");
+    for (let n = 0; n < STANDING_LIMITS.known + 5; n++) w.tolls.records.push({ record: tollId(n), text: "marina" });
+    const asked = await asks(w, { ask: searchFor("marina", { lanes: ["passages", "tolls"] }) });
+    await w.settle();
+    assert.equal((await now(w, asked)).full, true);
+    await w.expunge(document);
+    await w.pass(DAY);
+    assert.deepEqual(await newsOf(w), []);
+    assert.equal((await now(w, asked)).full, true, "it still tells of no other, and says so");
+  },
+
+  "a question that left nothing out has room again once something it knew is expunged": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read("The marina opens.\n");
+    for (let n = 1; n < STANDING_LIMITS.known; n++) w.tolls.records.push({ record: tollId(n), text: "marina" });
+    const asked = await asks(w, { ask: searchFor("marina", { lanes: ["passages", "tolls"] }) });
+    await w.settle();
+    assert.equal((await now(w, asked)).full, true);
+    await w.expunge(document);
+    assert.equal((await now(w, asked)).full, false);
+    assert.deepEqual(await w.items("ann"), []);
+    const late = tollId(20_000);
+    w.tolls.records.push({ record: late, text: "marina" });
+    await w.pass(DAY);
+    assert.deepEqual((await newsOf(w)).map(idsIn), [[late]]);
+  },
+
+  // canon:a54gxs — Choose how often to check, and until when
+  "a look that could not be made is tried the next day, though its question is then asked less often": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    w.tolls.records.push({ record: tollId(1), text: "marina" });
+    w.tolls.refuses = "tolls_down";
+    const asked = await asks(w, { every: "weekly" });
+    const change = { question: asked.question, every: "monthly", until: null } as const;
+    const changed = await w.done("ann", changeStanding, change);
+    assert.deepEqual(changed.state, { state: "running", next: "2026-12-23" });
+    w.tolls.refuses = null;
+    await w.pass(DAY);
+    const after = await now(w, asked);
+    assert.deepEqual([after.look?.looked, after.state], [true, { state: "running", next: "2027-01-22" }]);
+  },
+
+  "a look that loses its place each time is given up until the next day, and says so": async (state, env) => {
+    const w = await world(state, env);
+    for (let n = 0; n < 3_000; n++) w.tolls.records.push({ record: tollId(n), text: "marina" });
+    const asked = await asks(w, { ask: searchFor("marina", { lanes: ["tolls"] }) });
+    const [going] = w.state.storage.sql
+      .exec("SELECT name FROM sqlite_master WHERE name LIKE '%slice_standing%going'")
+      .toArray();
+    // Every position kept is one that was made elsewhere.
+    w.state.storage.sql.exec(
+      `CREATE TRIGGER lost AFTER INSERT ON "${String(going?.name)}" BEGIN UPDATE "${String(going?.name)}" SET position = 'made elsewhere'; END`,
+    );
+    w.state.storage.sql.exec(`UPDATE "${String(going?.name)}" SET position = 'made elsewhere'`);
+    await w.settle();
+    const { look, state: stands } = await now(w, asked);
+    assert.deepEqual(look?.looked === false && look.why, "position_malformed");
+    assert.deepEqual(stands, { state: "running", next: "2026-12-23" });
+  },
+
+  // canon:3sh80y — The cadence vocabulary is closed, and an unknown value in a degraded record is treated as monthly
+  "a cadence that is no longer known is read as monthly": async (state, env) => {
+    const w = await world(state, env);
+    const asked = await asks(w);
+    const [table] = w.state.storage.sql
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%slice_standing%question'")
+      .toArray();
+    w.state.storage.sql.exec(`UPDATE "${String(table?.name)}" SET every = 'hourly'`);
+    assert.equal((await now(w, asked)).every, "monthly");
+    await w.pass(DAY);
+    assert.deepEqual((await now(w, asked)).state, { state: "running", next: "2027-01-22" });
+  },
+
+  // canon:bk8xbg — Civicsmith re-runs the search on schedule, without the assistant
+  "what turns up in each lane is told with what it is, a member's own account among it": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read("One stays.\n\nThe marina goes.\n", { name: "a.txt" });
+    const asked = async (query: string, lane: string) =>
+      (await asks(w, { ask: searchFor(query, { lanes: [lane] }) })).question;
+    const [documents, content, subjects, team] = [
+      await asked("harbor", "documents"),
+      await asked("content:doc-para", "content"),
+      await asked("harbor", "subjects"),
+      await asked("harbor", "team"),
+    ];
+    const [ledger] = await w.manyNamed(1, () => "The harbor ledger");
+    const place: JsonValue = { kind: "doc-para", para: 1, ref: "paragraph 2" };
+    const marked = { document, place, quote: "The marina goes." };
+    await w.done("ann", markCitable, marked as never);
+    const { entity } = await w.done("ann", createEntity, {
+      kind: "body",
+      label: "Harbor Board",
+      aliases: [],
+    } as never);
+    const { observation } = await w.done("ann", recordObservation, {
+      words: "The harbor was closed.",
+      observedAt: "2026-12-20",
+      where: null,
+      basis: "I stood there",
+      relays: null,
+      draft: null,
+      project: null,
+    });
+    await w.pass(DAY);
+    const told = async (question: string) =>
+      (await newsOf(w, question)).flatMap(({ things }) =>
+        things.map(({ found, thing }) => [found, "id" in thing ? thing.id : [thing.document, thing.place.kind]]),
+      );
+    assert.deepEqual(await told(documents), [[{ lane: "documents" }, ledger]]);
+    assert.deepEqual(await told(content), [[{ lane: "content" }, [document, "doc-para"]]]);
+    assert.deepEqual(await told(subjects), [[{ lane: "subjects" }, entity]]);
+    assert.deepEqual(await told(team), [[{ lane: "team" }, observation]]);
   },
 });

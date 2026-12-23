@@ -5,7 +5,7 @@ import type { CallContext, ForeignCode, RunId } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type {
   NotLooked,
-  ReaderAbsent,
+  ReaderFailed,
   ReadingAllowed,
   StandingAsk,
   StandingCadence,
@@ -16,18 +16,8 @@ import type {
 } from "../contract.ts";
 import { cadenceOf, daysLater } from "./days.ts";
 import type { StandingState } from "./state.ts";
-import { KNOWN, QUESTION } from "./tables.ts";
-import {
-  at,
-  DAY,
-  isSet,
-  numberOrNull,
-  parsed,
-  READING_ENDED,
-  STANDING_KEPT_DAYS,
-  STANDING_LIMITS,
-  textOrNull,
-} from "./values.ts";
+import { QUESTION } from "./tables.ts";
+import { at, DAY, isSet, numberOrNull, parsed, READING_ENDED, STANDING_KEPT_DAYS, textOrNull } from "./values.ts";
 
 export type Ended = { readonly ms: number; readonly by: "member" | "last_day" };
 
@@ -53,10 +43,11 @@ export type Question = {
   readonly looked: StandingLook | null;
   readonly failing: number | null;
   readonly filled: number | null;
+  readonly leftOut: boolean;
   readonly reads: boolean;
   readonly askedReader: boolean;
   readonly run: RunId | null;
-  readonly unable: ReaderAbsent | ForeignCode | null;
+  readonly unable: ReaderFailed | ForeignCode | null;
   readonly unableSince: number | null;
   readonly claimed: number;
   readonly kept: number;
@@ -94,6 +85,7 @@ export function questionOf(row: Row): Question {
     looked: lookOf(row),
     failing: numberOrNull(row.failing),
     filled: numberOrNull(row.filled),
+    leftOut: isSet(row.left_out),
     reads: isSet(row.reads),
     askedReader: isSet(row.asked_reader),
     run: textOrNull(row.run),
@@ -135,12 +127,6 @@ export function ownQuestion(state: StandingState, ctx: CallContext, id: string):
   return q === null || q.member !== ctx.caller || isGone(state, q) ? null : q;
 }
 
-/** Whether it knows as many things as it may. */
-export const isFull = (state: StandingState, question: string): boolean =>
-  knownOf(state, question) >= STANDING_LIMITS.known;
-export const knownOf = (state: StandingState, question: string): number =>
-  Number(state.row(sql`SELECT COUNT(*) AS n FROM ${KNOWN} WHERE question = ${question}`)?.n);
-
 // ---- as its member reads it ----
 
 function stands(state: StandingState, q: Question, end: Ended | null): Stands {
@@ -172,7 +158,7 @@ export function shown(state: StandingState, q: Question): StandingShown {
     state: stands(state, q, end),
     look: q.looked,
     reading: end === null ? readingOf(state, q) : { reads: "off" },
-    full: isFull(state, q.id),
+    full: q.filled !== null,
   };
 }
 

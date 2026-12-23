@@ -40,8 +40,9 @@ const table = (
  *  Of its looks: `look`, the number of the last begun; `turn`, the day of the one under way, `NULL` for none; `whole`,
  *  whether that one has looked at everything so far; `restarts`, how often it began anew; `based`, whether a first one
  *  came to its end, so that what is found from then on is news. Of the last that ended: when, whether it was whole, or
- *  why it was not made; `failing`, since when none could be; and `filled`, since when it knows as many things as it
- *  may.
+ *  why it was not made; `failing`, since when none could be; `filled`, since when it knows as many things as it may,
+ *  `NULL` where it does not; and `left_out`, whether a match was left out for want of room, so that no later one can be
+ *  told from it.
  *
  *  Of the reading: `reads`, whether the assistant is to; `asked_reader`, whether a reader ever was, so that there may
  *  be a run to close; the last run; and why it does not read, since when.
@@ -49,7 +50,7 @@ const table = (
  *  `claimed` is until when the question is worked on; `kept`, until when a hold is not asked of again. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 export const QUESTION = table("question", ["question"], null, (t) => [
-  sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, member TEXT NOT NULL, asked INTEGER NOT NULL, words TEXT, ask TEXT NOT NULL, asked_over TEXT NOT NULL, every TEXT NOT NULL, counted_from TEXT NOT NULL, until TEXT NOT NULL, until_before TEXT NOT NULL, next TEXT NOT NULL, ended INTEGER, ended_by TEXT, look INTEGER NOT NULL DEFAULT 0, turn TEXT, whole INTEGER NOT NULL DEFAULT 1, restarts INTEGER NOT NULL DEFAULT 0, based INTEGER NOT NULL DEFAULT 0, looked INTEGER, looked_whole INTEGER, looked_why TEXT, failing INTEGER, filled INTEGER, reads INTEGER NOT NULL, asked_reader INTEGER NOT NULL DEFAULT 0, run TEXT, unable TEXT, unable_since INTEGER, claimed INTEGER NOT NULL DEFAULT 0, kept INTEGER NOT NULL DEFAULT 0)`,
+  sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, member TEXT NOT NULL, asked INTEGER NOT NULL, words TEXT, ask TEXT NOT NULL, asked_over TEXT NOT NULL, every TEXT NOT NULL, counted_from TEXT NOT NULL, until TEXT NOT NULL, until_before TEXT NOT NULL, next TEXT NOT NULL, ended INTEGER, ended_by TEXT, look INTEGER NOT NULL DEFAULT 0, turn TEXT, whole INTEGER NOT NULL DEFAULT 1, restarts INTEGER NOT NULL DEFAULT 0, based INTEGER NOT NULL DEFAULT 0, looked INTEGER, looked_whole INTEGER, looked_why TEXT, failing INTEGER, filled INTEGER, left_out INTEGER NOT NULL DEFAULT 0, reads INTEGER NOT NULL, asked_reader INTEGER NOT NULL DEFAULT 0, run TEXT, unable TEXT, unable_since INTEGER, claimed INTEGER NOT NULL DEFAULT 0, kept INTEGER NOT NULL DEFAULT 0)`,
   sql`CREATE INDEX ${t}_by_member ON ${t} (member, asked DESC, question DESC)`,
   sql`CREATE INDEX ${t}_by_until ON ${t} (until) WHERE ended IS NULL`,
   sql`CREATE INDEX ${t}_by_ended ON ${t} (ended) WHERE ended IS NOT NULL`,
@@ -72,7 +73,8 @@ export const KNOWN = table("known", ["question", "match"], "thing", (t) => [
 ]);
 
 /** What each look found new: by which look, when, and how its reading stands (`NewsRead`): `handed`, whether the
- *  reader took it; when it was settled, by which run or why not; and until when it is worked on. */
+ *  reader took it; when it was settled, by which run or why not; and until when it is worked on, by which it is
+ *  known to be with the reader now. */
 export const NEWS = table("news", ["news"], null, (t) => [
   sql`CREATE TABLE ${t} (news TEXT PRIMARY KEY, question TEXT NOT NULL, look INTEGER NOT NULL, at INTEGER NOT NULL, reading TEXT NOT NULL, handed INTEGER NOT NULL DEFAULT 0, settled INTEGER, run TEXT, why TEXT, claimed INTEGER NOT NULL DEFAULT 0)`,
   sql`CREATE INDEX ${t}_by_question ON ${t} (question, at DESC, news DESC)`,

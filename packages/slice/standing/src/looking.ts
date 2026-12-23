@@ -136,6 +136,17 @@ export function dropLook(tx: Transaction, q: Pick<Question, "id" | "look" | "tur
   runIn(tx, byLook(q.id, q.look));
   forgetGoing(tx, q.id);
   runIn(tx, sql`UPDATE ${QUESTION} SET turn = NULL WHERE question = ${q.id}`);
+  makeRoom(tx, q.id);
+}
+
+/** Has a question, or each, be full no longer where it knows fewer things again than it may. One that left a match out
+ *  stays so: what the record held then would be told as having turned up. */
+// canon:84jpq6 — Asking a standing question
+export function makeRoom(tx: Transaction, question: string | null): void {
+  runIn(
+    tx,
+    sql`UPDATE ${QUESTION} AS q SET filled = NULL WHERE q.filled IS NOT NULL AND q.left_out = 0 AND (${question} IS NULL OR q.question = ${question}) AND (SELECT COUNT(*) FROM ${KNOWN} AS k WHERE k.question = q.question) < ${STANDING_LIMITS.known}`,
+  );
 }
 
 /** Has every look under way begin again, keeping what it found. */
@@ -169,7 +180,7 @@ function learn(state: StandingState, tx: Transaction, q: Question, found: readon
   const known = Number(runIn(tx, sql`SELECT COUNT(*) AS n FROM ${KNOWN} WHERE question = ${q.id}`)[0]?.n);
   const last = runIn(tx, sql`SELECT MAX(n) AS n FROM ${KNOWN} WHERE question = ${q.id} AND look = ${q.look}`)[0]?.n;
   const from = last === null || last === undefined ? 0 : Number(last) + 1;
-  const taken = fresh.slice(0, STANDING_LIMITS.known - known);
+  const taken = q.leftOut ? [] : fresh.slice(0, STANDING_LIMITS.known - known);
   const rows = taken.map(({ key, found: where, thing, undetermined }, i) => {
     // Only what a piece of news names is kept with where it stands: of the rest it is enough to know it again.
     const isNamed = q.based && from + i < STANDING_LIMITS.news;
@@ -186,9 +197,13 @@ function learn(state: StandingState, tx: Transaction, q: Question, found: readon
     tx,
     sql`INSERT INTO ${KNOWN} (question, match, look, n, thing, found, place, undetermined) SELECT ${q.id}, json_extract(value, '$[0]'), ${q.look}, json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]'), json_extract(value, '$[4]'), json_extract(value, '$[5]') FROM json_each(${written(rows)})`,
   );
+  const hasRoom = taken.length === fresh.length;
   if (known + taken.length >= STANDING_LIMITS.known)
-    runIn(tx, sql`UPDATE ${QUESTION} SET filled = COALESCE(filled, ${state.now()}) WHERE question = ${q.id}`);
-  return taken.length === fresh.length;
+    runIn(
+      tx,
+      sql`UPDATE ${QUESTION} SET filled = COALESCE(filled, ${state.now()}), left_out = max(left_out, ${bit(!hasRoom)}) WHERE question = ${q.id}`,
+    );
+  return hasRoom;
 }
 
 /** Makes one piece of news of what a look found, where it found any and is not the first to come to its end. */

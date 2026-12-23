@@ -57,3 +57,38 @@ None for Bob, and none technical left open. For the screen: an empty search is a
 - **`slice/action`:** the check of holds must answer when asked of a project's id as a bundle, which is how a question over a project asks (its contract already does).
 - **The edge:** words for the three kinds of item, their eight codes, and the codes of a look that was not made.
 - **`OWED.md`:** its row "`slice/standing`: its code" is met.
+
+## Fixes
+
+23 December 2026, from the blind verifier's findings (`s-standing-verify.md`). Eight fixed, V10 among them, two rejected, and V8 fixed in one half and rejected in the other. The package now has **69 tests**, 19 of them new: 67 cases in workerd and 2 in plain Node. All pass.
+
+| Finding | | Why |
+|---|---|---|
+| V1 | fixed | A new cadence leaves the next-day retry of a look that failed as it was, as it does a turn already due |
+| V2 | fixed | News is with the reader while its claim runs, so a question that ends meanwhile leaves it waiting: told once, by what came of it. One whose handing broke off is a list once the claim has run out, at most 15 minutes, and stays one |
+| V3 | fixed | A reader that throws within a member's act is answered `reader_failed`, and a close that throws is asked again like one refused; the act stands and the alarm is set. In the consumer, one that throws no longer holds up the other news; it is still reported as a throw |
+| V4 | fixed | `reader_absent` is worked out at each read and never written on a question. Once there is a reader, one not yet allowed says `reading_ended`. News already told keeps the reason it had then |
+| V5 | fixed | A question that had to leave a match out stays full for good. One that left nothing out has room again after an expunging |
+| V6 | fixed | A close still owed is forgotten only once `allow` is accepted |
+| V7 | fixed | A position is the question's place and the code's, so it holds though the trouble is over |
+| V8, full | fixed | Whether a question is full is a mark on its row, and no longer a count |
+| V8, `JUDGED_MAX` | rejected | Hidden news is left out of the count on purpose. Counted, it would cut a page short and tell that there is some, which `ItemsRead` forbids in a page's length and its `next` alike (`m3nb22`). `STANDING_LIMITS` bounds it. The comment now says so |
+| V9 | rejected | The contract settles it: `NotLooked` holds "that a lane it asks could not be read", and of a look that was not made nothing is known or told. Its member is told so with a reason (`8ghvb1`) |
+| V10 | fixed | Each is now shown, but for `dry_run_mismatch` and `standing_check_mismatch`: this package declares and provides its own ops alike, so neither can arise (`2nzkzj`). `op_name_taken` can arise only where another package takes one of these names; it is passed on by the line that passes on `op_not_owned`, which has a test |
+| V11 | rejected | Owed by `slice/content`: this contract promises removal of documents alone, and nothing tells this package that an observation was expunged. What is left is an id, shown to nobody |
+
+**Contract changes.** No package but `slice/assistant` uses this contract, and it uses neither item; it type-checks.
+
+| Item | Change | Why |
+|---|---|---|
+| `ReaderFailed` (`reader_failed`) | new; a `why` of `ReadingAllowed` and of `NewsRead` | V3: `askStanding` promises to say why the assistant cannot read, and a throw has no code |
+| `NewsRead` | its `why` names `ReaderAbsent` too | it already answered it |
+| `STANDING_LIMITS` | words alone: a match past the most is told neither then nor later | V5 |
+
+**Tradeoffs.** V5: a question that left something out never tells again, though much of what it knew is expunged; its member is told so, and asks another. V2: a list may come up to 15 minutes after the last day, where a handing broke off. V3: a defect of the reader within a member's act shows as its code and is in no log.
+
+**Owed, for `OWED.md`:** `slice/content` offers a registration that tells of an observation expunged, in the same transaction, as `registerDocumentForgetter` does for a document (`2tmbhk`). This package then removes its id from what each question knows; `slice/find`'s selections may want it too. *Blocks:* nothing.
+
+**The edge** also needs words for `reader_failed`.
+
+**Possible questions for Bob:** none.

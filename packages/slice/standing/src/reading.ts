@@ -1,15 +1,17 @@
 // The assistant's reading of what is new, through the slot it fills: allowing it, handing it news, taking what is told
 // of it, and closing it. What it answered never comes here.
+import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, RunId } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Held, stillSeen } from "@civicsmith/slice-find";
-import type { ReaderAbsent, StandingNewsId, StandingQuestionId, StandingReader } from "../contract.ts";
+import type { ReaderFailed, StandingNewsId, StandingQuestionId, StandingReader } from "../contract.ts";
+import { refuse } from "./outcome.ts";
 import { endOf, isOver, type Question, questionNow } from "./question.ts";
 import { runIn, type StandingState } from "./state.ts";
 import { CLOSING, KNOWN, NEWS, QUESTION } from "./tables.ts";
-import { CLAIM, CLOSE_AGAIN, HANDED_AT_ONCE, parsed, READING_ENDED, STANDING_LIMITS } from "./values.ts";
+import { bit, CLAIM, CLOSE_AGAIN, HANDED_AT_ONCE, parsed, READING_ENDED, STANDING_LIMITS } from "./values.ts";
 
-type Why = ReaderAbsent | ForeignCode;
+type Why = ReaderFailed | ForeignCode;
 
 // ---- whether it reads ----
 
@@ -19,8 +21,20 @@ const setUnable = (tx: Transaction, question: string, why: Why, now: number): vo
     sql`UPDATE ${QUESTION} SET unable_since = CASE WHEN unable IS NULL THEN ${now} ELSE unable_since END, unable = ${why} WHERE question = ${question}`,
   );
 
+/** What the reader answers within a member's act, whose own writes stand: that it broke off is answered too. */
+async function answered<T>(
+  asked: () => Promise<Outcome<T, ForeignCode>>,
+): Promise<Outcome<T, ForeignCode | ReaderFailed>> {
+  try {
+    return await asked();
+  } catch {
+    return refuse("reader_failed");
+  }
+}
+
 /** Asks the reader to read for a question until its last day, within the member's own act, and keeps what it answers:
- *  the run, or why not. It is known before the reader is asked that there may be a run to close. */
+ *  the run, or why not, its breaking off included, since the question is kept whatever it does. It is known before the
+ *  reader is asked that there may be a run to close. That there is no reader is never kept: one may come. */
 // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
 // canon:s7qamn — Only when something new turns up does the assistant read it
 export async function allowReading(
@@ -30,11 +44,10 @@ export async function allowReading(
 ): Promise<void> {
   const { reader } = state;
   const q = questionNow(state, question);
-  if (q === null || q.words === null || !q.reads || isOver(state, q)) return;
-  if (reader === null) return state.write((tx) => setUnable(tx, question, "reader_absent", state.now()));
+  if (reader === null || q === null || q.words === null || !q.reads || isOver(state, q)) return;
   state.write((tx) => runIn(tx, sql`UPDATE ${QUESTION} SET asked_reader = 1 WHERE question = ${question}`));
   const { over, words, until } = q;
-  const allowed = await reader.allow(ctx, { question, over, words, until });
+  const allowed = await answered(() => reader.allow(ctx, { question, over, words, until }));
   const now = questionNow(state, question);
   if (now === null || !now.reads || isOver(state, now)) {
     // It was stopped, cleared or switched off meanwhile, and the run just opened is not wanted.
@@ -43,8 +56,9 @@ export async function allowReading(
   }
   if (now.until !== until) return allowReading(state, ctx, question);
   state.write((tx) => {
-    runIn(tx, sql`DELETE FROM ${CLOSING} WHERE question = ${question}`);
     if (!allowed.ok) return setUnable(tx, question, allowed.code, state.now());
+    // The run is wanted again. While it is not, a close still owed stays owed.
+    runIn(tx, sql`DELETE FROM ${CLOSING} WHERE question = ${question}`);
     runIn(
       tx,
       sql`UPDATE ${QUESTION} SET run = ${allowed.value.run}, unable = NULL, unable_since = NULL WHERE question = ${question}`,
@@ -81,7 +95,8 @@ export const heldIn = ({ thing, place }: Row): Held =>
     : { document: String(thing) as never, place: parsed(place) };
 
 /** Hands news over, some at a time, each claimed first so that one whose handing breaks off waits and holds up no
- *  other; and answers whether any was. The last day is judged again just before each. */
+ *  other; and answers whether any was. The last day is judged again just before each. One the reader broke off over is a
+ *  defect, told once the others are handed over. */
 // canon:s7qamn — Only when something new turns up does the assistant read it
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 export async function handNews(state: StandingState): Promise<boolean> {
@@ -90,7 +105,14 @@ export async function handNews(state: StandingState): Promise<boolean> {
   const due = waitingNews(state)
     .filter((row) => Number(row.claimed) <= state.now() && canHand(state, row))
     .slice(0, HANDED_AT_ONCE);
-  for (const row of due) await handOne(state, reader, row);
+  const thrown: unknown[] = [];
+  for (const row of due)
+    try {
+      await handOne(state, reader, row);
+    } catch (error) {
+      thrown.push(error);
+    }
+  if (thrown.length > 0) throw thrown[0];
   return due.length > 0;
 }
 
@@ -107,7 +129,12 @@ async function handOne(state: StandingState, reader: StandingReader, row: Row): 
   const q = questionNow(state, question);
   const ctx = q === null ? null : await state.away(q.member);
   const now = questionNow(state, question);
-  if (ctx === null || now === null || !now.reads || isOver(state, now)) return;
+  if (now !== null && !now.reads) return settleNews(state, question, news, { read: false, why: READING_ENDED });
+  if (ctx === null || now === null || isOver(state, now)) {
+    // It never was with the reader, so nothing of it is waited for.
+    state.write((tx) => runIn(tx, sql`UPDATE ${NEWS} SET claimed = 0 WHERE news = ${news}`));
+    return;
+  }
   const things = namedRows(state, question, Number(row.look)).map(heldIn);
   const seen = stillSeen(state.given.finding, ctx, things);
   const left = things.filter((_, i) => seen[i] === true);
@@ -120,11 +147,14 @@ async function handOne(state: StandingState, reader: StandingReader, row: Row): 
 
 type Came = { readonly read: true; readonly run: RunId } | { readonly read: false; readonly why: ForeignCode };
 
-/** Keeps how a reading of some news came out, once: what was settled stays so. */
+/** Keeps how a reading of some news came out, once: what was settled stays so, as does what was told as a list since its
+ *  question ended. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 export function settleNews(state: StandingState, question: StandingQuestionId, news: StandingNewsId, came: Came): void {
   const now = state.now();
   state.write((tx) => {
+    const q = questionNow(state, question);
+    if (q !== null && isOver(state, q)) leaveUnread(state, tx, q, false);
     const [run, why] = came.read ? [came.run, null] : [null, came.why];
     const settled = runIn(
       tx,
@@ -147,12 +177,16 @@ export function settleNews(state: StandingState, question: StandingQuestionId, n
 export const oweClose = (state: StandingState, tx: Transaction, question: string): void =>
   void runIn(tx, sql`INSERT OR REPLACE INTO ${CLOSING} (question, again) VALUES (${question}, ${state.now()})`);
 
-/** News that nothing is to read any more is told as a list. */
-export const leaveUnread = (tx: Transaction, question: string, at: number, handedToo: boolean): void =>
-  void runIn(
+/** News that nothing is to read any more is told as a list: that which is with the reader, now, and only where `all` says
+ *  that it closed the run; the rest since the question ended or its handing broke off, as `toldOf` tells it. */
+export function leaveUnread(state: StandingState, tx: Transaction, q: Question, all: boolean): void {
+  const now = state.now();
+  const since = endOf(state, q)?.ms ?? now;
+  runIn(
     tx,
-    sql`UPDATE ${NEWS} SET reading = 'no', settled = ${at}, why = ${READING_ENDED} WHERE question = ${question} AND reading = 'waiting' AND (handed = 0 OR ${handedToo ? 1 : 0})`,
+    sql`UPDATE ${NEWS} SET reading = 'no', settled = CASE WHEN handed = 0 AND claimed <= ${now} THEN max(${since}, claimed) ELSE ${now} END, why = ${READING_ENDED} WHERE question = ${q.id} AND reading = 'waiting' AND (${bit(all)} OR (handed = 0 AND claimed <= ${now}))`,
   );
+}
 
 /** Asks the reader to close a question's run, where that is owed and there is a reader; one that fails is asked again
  *  by the upkeep, and never holds up the member's act. */
@@ -163,17 +197,17 @@ export async function closeReading(state: StandingState, question: StandingQuest
   state.write((tx) =>
     runIn(tx, sql`UPDATE ${CLOSING} SET again = ${state.now() + CLOSE_AGAIN} WHERE question = ${question}`),
   );
-  const closed = await reader.end(question);
+  const closed = await answered(() => reader.end(question));
   if (!closed.ok) return;
   state.write((tx) => {
     runIn(tx, sql`DELETE FROM ${CLOSING} WHERE question = ${question}`);
     const q = questionNow(state, question);
-    if (q !== null && (!q.reads || isOver(state, q))) leaveUnread(tx, question, state.now(), true);
+    if (q !== null && (!q.reads || isOver(state, q))) leaveUnread(state, tx, q, true);
   });
 }
 
 /** What ends with a question's reading, whether the question goes on or not. */
 export function endReading(state: StandingState, tx: Transaction, q: Question): void {
-  leaveUnread(tx, q.id, endOf(state, q)?.ms ?? state.now(), false);
+  leaveUnread(state, tx, q, false);
   if (q.askedReader) oweClose(state, tx, q.id);
 }

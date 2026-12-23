@@ -20,10 +20,10 @@ import { changeStanding, readStanding, standingNews, stopStanding, TARGET } from
 import { PACKAGE_NAME } from "./names.ts";
 import { type NewsSeen, newsAfter, toldOf } from "./news.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { isFull, isOver, type Question, questionOf } from "./question.ts";
+import { isOver, type Question, questionOf } from "./question.ts";
 import type { StandingState } from "./state.ts";
 import { QUESTION } from "./tables.ts";
-import { at, placeOf } from "./values.ts";
+import { at, type Place, placed, placeOf } from "./values.ts";
 
 const kind = <C extends string>(spec: Omit<ItemKindSpec<C>, "owner" | "aboutBody">): ItemKind<C> =>
   must(
@@ -133,26 +133,41 @@ function* needsOf(
     const since = q.failing ?? Date.parse(q.looked.at);
     yield { code: "not_looked", values: { why: q.looked.why }, ms: since, since: `:${since}` };
   }
-  if (isFull(state, q.id)) yield { code: "knows_all_it_may", values: {}, ms: q.filled ?? q.asked, since: "" };
+  if (q.filled !== null) yield { code: "knows_all_it_may", values: {}, ms: q.filled, since: "" };
   if (q.reads && q.run !== null && q.unable !== null) {
     const since = q.unableSince ?? q.asked;
     yield { code: "no_longer_read", values: { why: q.unable }, ms: since, since: `:${since}` };
   }
 }
 
-async function needs(state: StandingState, ctx: CallContext): Promise<readonly Item[]> {
-  const items: Item[] = [];
+/** Every code of `STANDING_NEEDS`, in the order one question's stand. */
+const NEEDS: readonly StandingNeedsCode[] = ["not_looked", "knows_all_it_may", "no_longer_read"];
+type NeedsPlace = { readonly of: Place; readonly n: number };
+
+/** What the caller's questions need after a place, the last asked first: at most so many, with where each stands. The
+ *  place is the question's and the code's, so that it holds though what stood there is over. */
+async function needsAfter(
+  state: StandingState,
+  ctx: CallContext,
+  { of: { ms: from, id }, n: after }: NeedsPlace,
+  most: number,
+): Promise<readonly { readonly item: Item; readonly place: string }[]> {
+  const found: { readonly item: Item; readonly place: string }[] = [];
   for (const row of state.rows(
-    sql`SELECT * FROM ${QUESTION} WHERE member = ${ctx.caller} AND ended IS NULL ORDER BY asked DESC, question DESC`,
+    sql`SELECT * FROM ${QUESTION} WHERE member = ${ctx.caller} AND ended IS NULL AND (asked < ${from} OR (asked = ${from} AND question <= ${id})) ORDER BY asked DESC, question DESC`,
   )) {
+    if (found.length >= most) break;
     const q = questionOf(row);
     if (isOver(state, q)) continue;
-    const said = [...needsOf(state, q)];
+    const said = [...needsOf(state, q)]
+      .map((one) => ({ ...one, n: NEEDS.indexOf(one.code as StandingNeedsCode) }))
+      .filter(({ n }) => q.id !== id || n > after);
     if (said.length === 0) continue;
     const [group, on] = [await caseOf(state, ctx, q), questionRef(q)];
-    for (const { code, values, ms, since } of said)
-      items.push(
-        itemOf(q, group, {
+    for (const { code, values, ms, since, n } of said)
+      found.push({
+        place: `${placed({ ms: q.asked, id: q.id })}.${n}`,
+        item: itemOf(q, group, {
           of: STANDING_NEEDS as ItemKind<string>,
           key: `${q.id}:${code}${since}`,
           code,
@@ -161,9 +176,9 @@ async function needs(state: StandingState, ctx: CallContext): Promise<readonly I
           options: [option(readStanding, on), option(changeStanding, on), option(stopStanding, on)],
           ms,
         }),
-      );
+      });
   }
-  return items;
+  return found.slice(0, most);
 }
 
 // ---- the producers ----
@@ -196,11 +211,15 @@ async function needsPage(
   after: string | null,
   limit: number,
 ): Promise<Outcome<ItemPage, ForeignCode>> {
-  const items = await needs(state, ctx);
-  const start = after === null ? 0 : items.findIndex(({ key }) => key === after) + 1;
-  if (after !== null && start === 0) return refuse(POSITION);
-  const page = items.slice(start, start + limit);
-  return accept({ items: page, next: start + limit < items.length ? (page.at(-1)?.key ?? null) : null });
+  const [, of = null, n = "0"] = after === null ? [] : (/^(.+)\.([0-2])$/.exec(after) ?? []);
+  const from = placeOf(of);
+  if (!from.ok || (after !== null && of === null)) return refuse(POSITION);
+  const found = await needsAfter(state, ctx, { of: from.value, n: Number(n) }, limit + 1);
+  const page = found.slice(0, limit);
+  return accept({
+    items: page.map(({ item }) => item),
+    next: found.length > limit ? (page.at(-1)?.place ?? null) : null,
+  });
 }
 
 type Pages = (

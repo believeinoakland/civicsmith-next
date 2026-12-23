@@ -202,8 +202,8 @@ export type StandingAsk = { readonly search: ReadAsk } | { readonly findInThis: 
 export type StandingCadence = "daily" | "weekly" | "monthly";
 
 /** The bounds: the longest words, in characters; the most questions one member has running; the most things one question
- *  knows, past which a match is neither known nor told; and the most things one piece of news names, the rest being
- *  counted. */
+ *  knows, past which a match is neither known nor told, then or later, though something it knew is expunged; and the
+ *  most things one piece of news names, the rest being counted. */
 export const STANDING_LIMITS: {
   readonly words: 2_000;
   readonly running: 50;
@@ -242,13 +242,13 @@ export type StandingLook = { readonly at: Instant } & (
 );
 
 /** Whether the assistant reads what is new: not asked to; reading, by which run; or asked to and not reading, and why,
- *  by the code of whoever answers for it. */
+ *  by the code of whoever answers for it, or that they broke off. */
 // canon:s7qamn — Only when something new turns up does the assistant read it
 // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run
 export type ReadingAllowed =
   | { readonly reads: "off" }
   | { readonly reads: "on"; readonly run: RunId }
-  | { readonly reads: "unable"; readonly why: ReaderAbsent | ForeignCode };
+  | { readonly reads: "unable"; readonly why: ReaderAbsent | ReaderFailed | ForeignCode };
 
 /** A standing question as its member reads it: its id; the question in their words, `null` for none; what is asked
  *  again; what the member asked it over; how often, and until which day, `YYYY-MM-DD` in the team's zone, that day
@@ -408,7 +408,7 @@ export type NewThing = {
 };
 
 /** Whether the assistant read some news: it was not asked to; it is to, since when; it did, when and by which run; or it
- *  did not, and why, by its own code. What it answered is read from the run (`slice/assistant`'s `runProgress`), whose
+ *  did not, and why, by its own code or as for the question (`ReadingAllowed`). What it answered is read from the run (`slice/assistant`'s `runProgress`), whose
  *  copy goes once the member's device has it, or a day after the reading. */
 // canon:3wjtq6 — The answer reaches the member's queue once, labeled as the assistant's
 // canon:7z23py — Transcripts are internal notes, never in the record
@@ -416,7 +416,7 @@ export type NewsRead =
   | { readonly read: "not_asked" }
   | { readonly read: "waiting"; readonly since: Instant }
   | { readonly read: "yes"; readonly at: Instant; readonly run: RunId }
-  | { readonly read: "no"; readonly why: ForeignCode };
+  | { readonly read: "no"; readonly why: ReaderAbsent | ReaderFailed | ForeignCode };
 
 /** What one look found new: its id; the question; when; the things, those alone that the call may still see and at most
  *  `STANDING_LIMITS`' of them; whether more turned up than are named; and whether the assistant read it. A thing is new
@@ -446,6 +446,8 @@ export const standingNews: Op<
 
 /** This copy has no assistant to read for a question. */
 export type ReaderAbsent = "reader_absent";
+/** The reader broke off without an answer as it was asked to read for the question. */
+export type ReaderFailed = "reader_failed";
 /** What reads what is new, as `slice/assistant` offers it. Every code is its own, passed on as it is.
  *
  *  `allow` takes the context of the member's own act, a question, what it is over, its words and its last day, and

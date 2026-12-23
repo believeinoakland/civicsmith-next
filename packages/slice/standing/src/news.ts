@@ -25,9 +25,10 @@ import {
   STANDING_LIMITS,
 } from "./values.ts";
 
-/** How the reading of a piece of news stands. One nobody had begun to read as its question ended is read no more. */
+/** How the reading of a piece of news stands. One the reader had not taken as its question ended is read no more; one
+ *  that was with it then waits for its answer, until the claim it was handed over by runs out. */
 // canon:fpjnm3 — The member chooses how often to check and an end date (an end date is required)
-function readOf(row: Row, ended: Ended | null): NewsRead {
+function readOf(state: StandingState, row: Row, ended: Ended | null): NewsRead {
   const ms = Number(row.at);
   switch (row.reading) {
     case "not_asked":
@@ -37,7 +38,7 @@ function readOf(row: Row, ended: Ended | null): NewsRead {
     case "no":
       return { read: "no", why: String(row.why) as never };
     default:
-      return ended !== null && !isSet(row.handed)
+      return ended !== null && !isSet(row.handed) && Number(row.claimed) <= state.now()
         ? { read: "no", why: READING_ENDED }
         : { read: "waiting", since: at(ms) };
   }
@@ -52,11 +53,11 @@ export function toldOf(
   row: Row,
   ended: Ended | null,
 ): { readonly ms: number; readonly read: boolean } | null {
-  const [ms, read] = [Number(row.at), readOf(row, ended)];
+  const [ms, read] = [Number(row.at), readOf(state, row, ended)];
   const latest = ms + DAY;
   if (read.read === "not_asked") return { ms, read: false };
   if (read.read === "waiting") return state.now() >= latest ? { ms: latest, read: false } : null;
-  const settled = row.settled === null ? (ended?.ms ?? ms) : Number(row.settled);
+  const settled = row.settled === null ? Math.max(ended?.ms ?? ms, Number(row.claimed)) : Number(row.settled);
   return settled >= latest ? { ms: latest, read: false } : { ms: settled, read: read.read === "yes" };
 }
 
@@ -176,7 +177,7 @@ export function standingNews(
       at: at(Number(row.at)),
       things: seen.things,
       more: seen.more,
-      read: readOf(row, ended),
+      read: readOf(state, row, ended),
     }),
   );
   return accept({ items, next });

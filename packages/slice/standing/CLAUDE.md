@@ -40,6 +40,9 @@ A **look** (`looking.ts`) is a search asked page after page. Each page is kept i
 - **The last day** is judged by `endOf`, from the clock, wherever a question's standing matters; the row's own `ended` is written later, by the upkeep. Ask `isOver`, never the row.
 - **Nothing is awaited between reading a question's row and writing it.** After an `await` the row is read again: its member may have stopped or cleared it.
 - **News** (`news.ts`) is judged by its member's sight at each read. `toldOf` alone says when it is told and whether as read by the assistant, so the queue tells it once.
+- **News is with the reader** while its claim runs and `handed` is not yet set. A question that ends meanwhile leaves it waiting, so that it is told by what came of it and never twice.
+- **Full is a mark** (`filled`), not a count made at each read. One that left a match out (`left_out`) stays full for good, since what it left out can't be told from what is new; any other has room again (`makeRoom`).
+- **The reader may break off.** Within a member's act that is `reader_failed`, or a close asked again, and never fails the act. In the consumer the others are handed over first, and then it throws. That there is no reader is never written on a question.
 - **A run to close** is kept by its question's id (`CLOSING`), apart from the question, which may be gone. `closeReading` asks for it at once, and the upkeep until it is answered.
 - **Claims** are columns (`claimed`), written before the work, so that one question whose look breaks off holds up no other.
 - **Every write is the package's own** (`ITSELF`), a member's act among them: the store's log of commits names who wrote.

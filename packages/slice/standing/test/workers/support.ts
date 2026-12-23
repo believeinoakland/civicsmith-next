@@ -75,7 +75,14 @@ import {
   type TeamSlug,
   writeDocument,
 } from "@civicsmith/kernel-grammar";
-import { bindItemPackage, createItemCatalog, itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
+import {
+  bindItemPackage,
+  createItemCatalog,
+  itemReader,
+  type ReadItem,
+  readItems,
+  readItemsAfter,
+} from "@civicsmith/kernel-notice";
 import {
   type Answer,
   admitCaller,
@@ -87,6 +94,7 @@ import {
   type Nature,
   needs,
   type Op,
+  type PackageOps,
   type ResolvedCaller,
   type RunId,
   registerAssistantGate,
@@ -288,6 +296,8 @@ export type Options = {
   readonly assistant?: true;
   /** What work over a question or a project serves. */
   readonly serves?: (over: string) => "objective_gap" | "aspiration" | null;
+  /** Starts this package in the world's place, given what it would be started with and the hold of a package above. */
+  readonly starting?: (start: StandingStart, above: PackageOps) => void;
 };
 type Told = Parameters<Parameters<StandingReader["ended"]>[0]>;
 /** A reader that opens a run for each question and takes news, and says of none by itself how it came out. */
@@ -303,6 +313,12 @@ export function fakeReader() {
     refusesRead: null as string | null,
     refusesEnd: null as string | null,
     whileAllowing: null as (() => Promise<unknown>) | null,
+    whileReading: null as (() => Promise<unknown>) | null,
+    /** What it breaks off at, without an answer. */
+    breaksAt: new Set<"allow" | "read" | "end">(),
+  };
+  const at = (asked: "allow" | "read" | "end") => {
+    if (state.breaksAt.has(asked)) throw new Error("the reader broke off");
   };
   const refusal = (code: string) => ({ ok: false as const, code: code as ForeignCode });
   const offered: StandingReader = {
@@ -312,11 +328,16 @@ export function fakeReader() {
       const meanwhile = state.whileAllowing;
       state.whileAllowing = null;
       await meanwhile?.();
+      at("allow");
       if (state.refusesAllow !== null) return refusal(state.refusesAllow);
       return { ok: true, value: { run: `RUN-${question}` as RunId } };
     },
     read: async (question, news, things) => {
       state.read.push({ question, news, things });
+      const meanwhile = state.whileReading;
+      state.whileReading = null;
+      await meanwhile?.();
+      at("read");
       return state.refusesRead === null ? { ok: true, value: true } : refusal(state.refusesRead);
     },
     ended: (told) => {
@@ -324,6 +345,7 @@ export function fakeReader() {
     },
     end: async (question) => {
       state.closed.push(question);
+      at("end");
       return state.refusesEnd === null ? { ok: true, value: true } : refusal(state.refusesEnd);
     },
   };
@@ -765,7 +787,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     clock,
     randomness,
   };
-  const standing = value(startStanding(standingStart));
+  options.starting?.(standingStart, above);
+  const standing = options.starting === undefined ? value(startStanding(standingStart)) : (null as never);
   const reader = fakeReader();
   if (options.assistant === true) value(registerStandingReader(standing, reader.offered));
   await startScheduler(scheduler);
@@ -887,6 +910,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         assert.equal(one.next, null);
         return one.items;
       });
+    },
+    /** One page of what a member's questions need, after a position, or `null` where it could not be read. */
+    needsPage: async (who: CallerName, after: string | null, limit: number) => {
+      const reader = itemReader(catalog);
+      const wait = new Promise(() => undefined);
+      const one = value(await readItemsAfter(reader, await as(who), "standing_needs", after, limit, wait));
+      return one.answered ? { items: one.items, next: one.next } : null;
     },
     record,
     dimensions,
