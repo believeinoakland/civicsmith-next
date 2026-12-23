@@ -77,7 +77,7 @@ test("the toolchain counts for every test, the machine's programs for a package 
   assert.deepEqual(changed({ CHECK_TOOLCHAIN: "t2" }).sort(), EVERY);
   assert.deepEqual(changed({ CHECK_HOST: "h2" }), ["low#test"]);
   assert.deepEqual(
-    changed({ NODE_OPTIONS: "--max-old-space-size=9000", TZ: "Asia/Tokyo", CI: "1", HOME: "/root" }),
+    changed({ NODE_OPTIONS: "--max-old-space-size=9000", TZ: "Asia/Tokyo", CI: "1", HOME: "/var/tmp" }),
     [],
   );
 });
