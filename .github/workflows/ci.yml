@@ -68,14 +68,12 @@ jobs:
       # as it is made, and a failure stops only what rests on it. Nothing runs after a merge, and a branch needn't be up
       # to date to merge, so two pull requests that each passed may meet on main untested together: what breaks there
       # shows in the next pull request that touches it.
-      # One task for each of the runner's processors: Turborepo's own 10 at once, each running several files, slowed a
-      # single step of a test past the 30 seconds the platform allows one storage operation.
       - name: The packages
         if: github.event_name == 'pull_request' && steps.changed.outputs.packages == 'true'
         run: |
           pnpm install --frozen-lockfile
           base="${{ steps.changed.outputs.base }}"
-          node --no-warnings tools/build-cache/src/cli.ts since "$base" --concurrency=100%
+          node --no-warnings tools/build-cache/src/cli.ts since "$base"
           if git cat-file -e "$base^{commit}" 2>/dev/null; then
             pnpm exec biome ci --changed --since="$base" --no-errors-on-unmatched
           else

@@ -108,7 +108,10 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
           : words.filter((word, at) => word !== "run" || at !== words.indexOf("run"));
   // Whoever asks for the tests asks for every part of them.
   const parts = asked.includes("test") ? partTasks(ROOT) : [];
-  const args = asked.flatMap((word) => (word === "test" ? [word, ...parts] : [word]));
+  // One task for each processor: Turborepo's own ten at once, each running several files, slow a single step of a test
+  // past the 30 seconds the platform allows one storage operation.
+  const atOnce = asked.some((word) => word.startsWith("--concurrency")) ? [] : ["--concurrency=100%"];
+  const args = [...asked.flatMap((word) => (word === "test" ? [word, ...parts] : [word])), ...atOnce];
   const own = environment(ROOT, process.env);
   if (args.some((arg) => /^(--dry|--graph|--help$|-h$)/.test(arg))) return bare(["run", ...args], own);
 

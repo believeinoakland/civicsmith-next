@@ -8,7 +8,8 @@ import { ods, REL, rels, sheet, xlsx } from "./support/zip.ts";
 
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-// One test for each format, each with a time limit of its own: together they take minutes, and longer beside others.
+// One test for each format, each with a time limit of its own, there to end one that hangs: far past the minutes that the
+// longest takes on a machine doing other work.
 {
   const stated = (unread: readonly C.Unread[]): number =>
     unread.reduce((n, { code, count }) => n + (code === "picture-unread" ? (count ?? 1) : 0), 0);
@@ -88,7 +89,7 @@ import { ods, REL, rels, sheet, xlsx } from "./support/zip.ts";
     ["xlsx", xlsxBytes, PICS],
   ] as const) {
     const name = `the pictures of a document read by stretches are each stated, and each once: ${format}`;
-    test(name, { timeout: 300_000 }, async () => {
+    test(name, { timeout: 900_000 }, async () => {
       const { unread, kinds } = await within(bytes(), format);
       assert.equal(stated(unread), pictures, format);
       // A comment on deleted words is given once too, with their change.

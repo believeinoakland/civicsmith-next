@@ -8,6 +8,7 @@ One record of the checks that have passed, shared by `ci` and every worker's mac
 pnpm check slice/find kernel/store    # type-check and test these packages; with none named, those changed since main
 pnpm test                             # in a package's folder: the same package's tests, through the cache
 node --test test/one.test.ts          # in a package's folder: one file, directly, while you work on it
+pnpm test:asking                      # in the folder of a package in parts: one part, through the cache
 ```
 
 It prints the failures and the totals, and names the file that holds the rest. Every `pnpm turbo ...` that runs a task goes through it too, but `pnpm turbo watch`, which it refuses. Don't call `pnpm exec turbo` yourself: it knows none of these rules, and what it keeps, in a folder of its own, counts only for itself. Don't edit code while tests run: no pass made after a change is kept, here or for others. A run that is stopped says "CUT OFF" and fails. If a run says that the installed modules are not the lockfile's, run `pnpm install`.
@@ -33,6 +34,18 @@ Tasks get an environment made anew, the same everywhere: `NODE_OPTIONS`, which r
 A change to the settings of the whole repository makes `ci` look up every test, not only those of the packages that changed. The canon tool's tests, which Turborepo doesn't run, are kept by the same rules (`cli.ts canon`, `src/once.ts`). A package with a test script and no test file passes, and the totals name it.
 
 `ci` takes Node's version from `.node-version`. While a machine runs another, its passes and `ci`'s don't count for each other, and the run says so.
+
+## A slow package's tests in parts
+
+A package whose tests take minutes runs them in parts, each a task of its own: they run side by side, and a retry runs only the part that failed. Part `asking` of `slice/inquiry` is the script `test:asking`, which runs `test/asking.test.ts`, and the task of that name in the package's `turbo.json`. The script `test` runs every other test file, so a new one needs nothing: it runs there. A part that lacks its script or its task runs there too, and none is ever left out (`src/parts.ts`). Asking for `test` asks for all the parts.
+
+A part counts the whole package but the tests of the other parts, named in its `inputs`, so a mended test runs its own part alone. `src/reaches.ts` checks that: a part that leaves out its own tests, anything they or the shared files name, or anything that is no test, makes the package run each time, with a warning that says why. A new test file that the parts don't name counts for all of them, until each names it.
+
+To make a part: move its cases to a test file of their own, add the script and the task (copy another's), and name it in the exclusions of `test` and of the other parts.
+
+## What a run prints
+
+`ci` prints a line for each suite as it ends, and at the end the failures and the totals. Every test's own line is in the run's file `output`, kept for seven days.
 
 ## How it reaches the bucket
 
