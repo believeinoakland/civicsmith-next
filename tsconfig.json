@@ -275,6 +275,9 @@
       "path": "packages/slice/projects/test"
     },
     {
+      "path": "packages/slice/standing/test"
+    },
+    {
       "path": "packages/slice/determinations/test"
     },
     {
@@ -288,6 +291,15 @@
     },
     {
       "path": "packages/slice/case-signing/test"
+    },
+    {
+      "path": "packages/slice/filings/test"
+    },
+    {
+      "path": "packages/slice/escalation/test"
+    },
+    {
+      "path": "packages/slice/plans/test"
     }
   ]
 }

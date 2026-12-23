@@ -129,4 +129,4 @@ Text for a harvest map §6 item: **What the code of sources and the inbox decide
 - (l) *A confirmation that says another value than the hostile claim is taken,* since refusing it would tell a member who is no reader what the claim holds. *Tradeoff:* only the kind of detail is held to the source's consent.
 - (m) *An owner of another kind of item says what a flood of it is counted by,* so that one case or link flooded closes no other. *Tradeoff:* each owner must choose it.
 - (n) *Capture's feed of changed documents tells of limiting and opening too,* beside the record's own. *Tradeoff:* a package that reads both hears of it twice.
-- (o) *What waits in the inbox outlives a purge, its files too* (`xvmk0h`). *Tradeoff:* a purge of the whole store leaves those bytes until they are pulled, discarded or expunged.
+- (o) *What waits in the inbox outlives a purge, its files too.* This extends `xvmk0h`, which names a source's records and not the files waiting in the inbox. *Tradeoff:* a purge of the whole store leaves those bytes until they are pulled, discarded or expunged.

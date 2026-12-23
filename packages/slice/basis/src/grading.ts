@@ -60,11 +60,12 @@ export function gradeChain(
 }
 
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
+// canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
 export function freezeStrength(strength: Strength): FrozenStrength {
   const freeze = (axis: Axis): FrozenStrength[Axis] => {
     const reading = strength.axes[axis];
     return reading.state === "graded"
-      ? { state: "graded", letter: reading.letter }
+      ? { state: "graded", letter: reading.letter, sourceWithheld: reading.sourceWithheld }
       : { state: reading.state, letter: null };
   };
   return { capture: freeze("capture"), connection: freeze("connection"), testimony: freeze("testimony") };

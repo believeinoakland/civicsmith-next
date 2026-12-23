@@ -16,7 +16,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { CredentialsRoot, QuestionCheck, SessionId } from "../contract.ts";
+import type { CredentialsRoot, QuestionCheck, SchedulerCredential, SessionId } from "../contract.ts";
 import { CREDENTIALS } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type KeptPassword, prepare } from "./secrets.ts";
@@ -39,6 +39,9 @@ export class Credentials {
   readonly ops: PackageOps;
   readonly clock: Clock;
   readonly randomness: Randomness;
+  /** The scheduler's credential: an object no request can carry, since the door's credentials arrive as text, so only
+   *  the composition root, which is given this one, and credentials itself can present it. */
+  readonly scheduler = Object.freeze({}) as SchedulerCredential;
   questions: QuestionCheck | null = null;
   /** Whether what counts attempts refused outside this package was given its counter, at startup. */
   countedElsewhere = false;

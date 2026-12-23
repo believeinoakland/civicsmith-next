@@ -576,10 +576,10 @@ test("a day stands wherever an instant may, and nothing that is neither", () => 
 
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
 test("an account that relays an unnamed source states every when by the day, and one that relays nobody by no such rule", () => {
-  const source = { withheld: true, reason: "They fear for their job" };
+  const source = { withheld: true, reason: "They fear for their job", knows: { words: "They were there" } };
   const [hop, vouched] = [
     { who: "unrecorded", did: "wrote it" },
-    { by: "member", credit: { level: "team" }, signed: null },
+    { by: "member", knowsSource: true, credit: { level: "team" }, signed: null },
   ];
   const change = (over: object) =>
     refusal(withFacts(everyForm(), (facts) => Object.assign((facts["materials"] as Facts[])[5] as Facts, over)))[1];
@@ -595,6 +595,14 @@ test("an account that relays an unnamed source states every when by the day, and
   assert.equal(change({ ...byDay, attestations: [{ by: "team" }] }), "materials[5].attestations[0].by");
   assert.equal(change({ ...byDay, source: { ...source, receipts: [] } }), "materials[5].source.receipts");
   assert.equal(change({ source }), "materials[5].custody[0].day");
+  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+  const { knowsSource: _, ...unsaid } = vouched as { knowsSource?: boolean };
+  assert.equal(
+    change({ ...byDay, attestations: [{ ...unsaid, day: "2024-03-09" }] }),
+    "materials[5].attestations[0].knowsSource",
+  );
+  for (const knows of [undefined, {}, { notSafeToSay: false }])
+    assert.match(String(change({ ...byDay, source: { ...source, knows } })), /^materials\[5\]\.source\.knows/);
 });
 
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
@@ -644,7 +652,7 @@ test("a finding's signed text is the same whatever a case says of it, and anothe
   // canon:pmnrez — An older case document is read in the form it was signed in
   assert.ok(said.includes(`"format":"${CASE_FORMAT}"`));
   assert.ok(writeFinding(every, "civicsmith-case/2" as never).includes('"format":"civicsmith-case/2"'));
-  for (const hidden of ["Heron", "Ana Ruiz", "Pier Watch", "sole owner"]) assert.ok(!said.includes(hidden), hidden);
+  for (const hidden of ["Heron", "ana-ruiz", "Pier Watch", "sole owner"]) assert.ok(!said.includes(hidden), hidden);
 
   const [first] = finding().legs;
   assert.ok(first && "passages" in first);
@@ -705,4 +713,15 @@ test("a long line of findings is written, read and checked in time that grows wi
   assert.ok(checkCaseDocument(read.value).length > 0);
   // Graded finding by finding, each down the whole line, it takes about a minute.
   assert.ok(spent() < 15_000);
+});
+
+// canon:31kwke — Attribution level
+// canon:t9bwdt — The record shows handles
+test("a member credited by name is named by their handle: what no handle could be is no such credit", () => {
+  const by = (name: unknown) =>
+    malformedAt((facts: Facts) => Object.assign(facts, { publisher: { level: "name", name } }), caseOf());
+  for (const typed of ["Ana Ruiz", "ana ruiz", "Ana", "a", "", "-ana", `a${"b".repeat(41)}`, null])
+    assert.equal(by(typed), "publisher.name", String(typed));
+  assert.ok(readCaseDocument(writeCaseDocument(caseOf({ publisher: { level: "name", name: "ana-2" } }))).ok);
+  assert.ok(readCaseDocument(writeCaseDocument(caseOf({ publisher: { level: "cover", name: "Old Heron" } }))).ok);
 });

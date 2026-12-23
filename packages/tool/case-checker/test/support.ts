@@ -314,6 +314,8 @@ export const legOn = (inquiry: Id<"INQ">, over: Partial<CaseLeg> = {}): CaseLeg 
 export const MINUTES_ID = "INFO-2026-2b8d4k6m9p3r5t7w";
 export const LEASE_ID = "INFO-2026-0002-port-lease";
 export const PHOTO_ID = "INFO-2026-0003-gate-photo";
+export const ANA = { level: "name", name: "ana-ruiz" } as const;
+const NO_ARCHIVE = "The page takes no archive";
 type Document = Extract<Material, { readonly source: NamedSource }>;
 export const material = (sha: Sha256Hex, id: string, over: Partial<Document> = {}): Material =>
   ({
@@ -329,6 +331,11 @@ export const material = (sha: Sha256Hex, id: string, over: Partial<Document> = {
     origin: `https://example.org/${id}`,
     archivedCopy: null,
     attestations: [{ by: "project", at: instant() }],
+    selfAttested: over.attestations?.some(({ by }) => by === "timestamp" || by === "archive")
+      ? null
+      : { by: ANA, at: instant(), reason: NO_ARCHIVE },
+    captureGrade: "B",
+    releases: [],
     ...over,
   }) as Material;
 export const minutes = (over: Partial<Document> = {}): Material =>
@@ -404,11 +411,28 @@ export const unnamedMinutes = (
     author: { named: "City Clerk" },
     source: {
       ...withheld,
+      knows: { words: "They were in the room" },
+      genuine: null,
       receipts: receipts.map((on) => ({ fingerprint: digest(`a receipt of ${on}`), day: day(on) })),
     },
     origin: null,
     archivedCopy: null,
-    attestations,
+    // Whoever knows the source vouches for them, on the day the document came in or the last anything is known of it.
+    attestations: [
+      ...attestations,
+      {
+        by: "member",
+        day: day(receipts[0] ?? custody.findLast(([, on]) => on !== null)?.[1] ?? "2024-03-05"),
+        knowsSource: true,
+        credit: { level: "cover", name: "Heron" },
+        signed: null,
+      },
+    ],
+    selfAttested: attestations.some(({ by }) => by === "timestamp")
+      ? null
+      : { by: ANA, day: day("2026-09-01"), reason: "A timestamp would tell the hour" },
+    captureGrade: "B",
+    releases: [],
     earlierTimestamp,
   };
 };
@@ -427,7 +451,6 @@ export const photo = (over: Partial<Document> = {}): Material =>
 export const LEASED = "INQ-2026-0001-harbor-lease" as Id<"INQ">;
 export const DREDGED = "INQ-2026-0002-dredging-cost" as Id<"INQ">;
 export const LOCKED = "INQ-2026-0003-gate-locked" as Id<"INQ">;
-export const ANA = { level: "name", name: "Ana Ruiz" } as const;
 
 export const finding = (over: Partial<ChainFinding> = {}): ChainFinding => ({
   key: "lease",
@@ -441,6 +464,7 @@ export const finding = (over: Partial<ChainFinding> = {}): ChainFinding => ({
   grounds: [],
   independence: { state: "not_asked", shared: [] },
   appliedToClaim: [],
+  concludedUnder: "in_force",
   dividedFrom: null,
   ...over,
 });
@@ -462,6 +486,34 @@ export const statement = (id: string): LensStatement => ({
 
 /** A case whose findings have the digests and strengths its own facts give. `supporting` names those not relied on;
  *  one of the chain in neither list is only rested on. */
+
+/** The captures that these findings, and those they rest on, are taken from. */
+function capturesUnder({ chain, calculations }: CaseDocument, keys: readonly string[]): ReadonlySet<string> {
+  const captures = new Set<string>();
+  const open = chain.filter(({ key }) => keys.includes(key));
+  const seen = new Set<ChainFinding>();
+  for (let one = open.pop(); one !== undefined; one = open.pop()) {
+    if (seen.has(one)) continue;
+    seen.add(one);
+    for (const its of one.legs) {
+      const { target: on } = its;
+      if ("version" in its) for (const { capture } of its.passages) captures.add(capture);
+      const held = "standard" in its ? its.standard : "occurrence" in its ? its.occurrence : null;
+      for (const capture of held?.heldIn ?? []) captures.add(capture);
+      if (on.kind === "inquiry") open.push(...chain.filter(({ inquiry }) => inquiry === on.inquiry));
+      if (on.kind === "calculation")
+        for (const { calculation: id, inputs } of calculations)
+          if (id === on.calculation) for (const { readFrom } of inputs) for (const from of readFrom) captures.add(from);
+    }
+  }
+  return captures;
+}
+/** A document as its case states it: that an owner relied on it is said only where a relied-on finding rests on it. */
+const unlessRelied = (one: Material, captures: ReadonlySet<string>): Material =>
+  one.is !== "observation" && one.selfAttested?.reason === NO_ARCHIVE && !captures.has(one.sha256)
+    ? { ...one, selfAttested: null }
+    : one;
+
 export function caseOf(
   over: Partial<Omit<CaseDocument, "findings">> = {},
   { relied = ["lease"], supporting = [] }: { relied?: readonly string[]; supporting?: readonly string[] } = {},
@@ -552,6 +604,7 @@ export function caseOf(
   };
   return {
     ...made,
+    materials: made.materials.map((one) => unlessRelied(one, capturesUnder(made, relied))),
     findings: [
       ...relied.map((key) => memberOf(key, "relied_on")),
       ...supporting.map((key) => memberOf(key, "supporting")),

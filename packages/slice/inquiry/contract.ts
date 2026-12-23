@@ -2884,8 +2884,9 @@ export declare const restingReader: (inquiries: Inquiries) => RestingReader;
 export declare const purposeWordsReader: (inquiries: Inquiries) => PurposeWordsReader;
 /** Takes the handle, and returns the check `kernel/credentials` asks before a run over a question
  *  (`registerQuestionCheck`): whether the member may see it, and it is not limited to a project. A run over a question
- *  consults no project, so work on a limited one is a run over its project. */
-// canon:4d7cme — A run names its context, a question or a project
+ *  consults no project, so work on a limited one is a run over its project. For a run that explores it answers too in
+ *  the context of a member who is away, or in the scheduler's where the team is the run's principal. */
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 // canon:388sqf — A run's context kind must match the item it names
 // canon:74htc9 — Starting a run over a question never depends on a project the member cannot see
 export declare const questionCheck: (inquiries: Inquiries) => QuestionCheck;

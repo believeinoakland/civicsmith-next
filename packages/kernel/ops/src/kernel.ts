@@ -22,6 +22,7 @@ import type {
   ProducerRegistered,
   ResolvedCaller,
   ResolverRegistered,
+  RunSubject,
   Sight,
   SightProducer,
   SourceKeyMalformed,
@@ -148,10 +149,12 @@ function awayIn({ class: callerClass, session, away }: ResolvedCaller): boolean 
 }
 
 // The run an assistant's credential is for, copied; `null` for one that has none, and for every other class.
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 function runOf({ class: callerClass, run }: ResolvedCaller): CallerRun | null {
   if (callerClass !== "assistant" || run === undefined || run === null) return null;
-  return Object.freeze({ id: run.id, context: Object.freeze({ kind: run.context.kind, item: run.context.item }) });
+  const { context } = run;
+  const over: RunSubject = context.kind === "record" ? { kind: "record" } : { kind: context.kind, item: context.item };
+  return Object.freeze({ id: run.id, context: Object.freeze(over) });
 }
 
 // A copy of the producer's sight that no package holding the context can change. A sight that breaks its type's
