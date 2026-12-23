@@ -96,4 +96,20 @@ Decided here, each with its tradeoff:
 3. **A house number after a word such as "Division" is none, where it has one or two digits.** *Against:* "Records Division 12 Quay Street" is kept, which is an office's.
 4. **A court is told by its kind** ("Superior Court"). *Against:* a house on a street called Superior Court would be kept.
 
-**A possible question for Bob:** *may an event's stated place be a street where somebody lives?* An event such as an arrest or a search can be held with the place the document states, which may be a home. *Recommend* yes, for the record: it is where something happened, and no rendering gives a place that is only in words (`slice/export`). Whether it may be published goes with `qnjk2s07v`, which is open.
+**Asked of Bob as `qg9zc2c9d`, on `kf1hnz`:** *may an event's stated place be a street where somebody lives?* An event such as an arrest or a search can be held with the place the document states, which may be a home. *Recommend* yes, for the record: it is where something happened, and no rendering gives a place that is only in words (`slice/export`). Whether it may be published goes with `qnjk2s07v`, which is open.
+
+## Landing
+
+23 December 2026. `main` was merged in at pull request 293, with `slice/find` and `slice/inquiry`. The only conflict was in `OWED.md`. The 102 packages type-check. The tests of the 11 changed packages that have any were run on the merged code, since the fixes above and `main` both came after the run under "Tests"; all pass (1,429 tests).
+
+What is left of the three items:
+
+- **399:** nothing in code. A register's rows, with their notice, wait for the code of `slice/registers`.
+- **400:** the neighborhoods and council districts of Oakland (`s-place-data`), without which each is "undetermined"; `slice/registers`' own cells; a person's locality in renderings (`slice/export`), which needs a place in each standard's form; and two questions with Bob: `qnjk2s07v`, an address printed in a published document, and `qg9zc2c9d`, an event whose place is a home.
+- **401:** nothing.
+
+`9vk4q9`'s citation and an inbox contact are decided as recommended under "Questions": the citation stands until a person has opened it, which `OWED.md` lists, and a sender's own contact is not reached.
+
+## Text for harvest map §6
+
+**What a source tells of where people live, and the late re-scan's share, as built** (23 December 2026, a session, under Bob's delegation; carries out items 399 to 401; `docs/engineering/slices/port/s-law-limits-port.md`). (a) A telephone number or a street is left out of the record's own data whoever's it is, where the source doesn't say: item 400 (8) lets an office's be kept, and doesn't ask for it. *Tradeoff:* a change of an office's number goes unnoticed; the document has it. (b) They are told by shape and by the language's street words, so a few are missed ("100 Broadway") and a few look-alikes are refused. A fact a member types with one in it is refused, not cut. (c) A ZIP code keeps five digits, since the other four can tell one house. No state is kept. (d) A neighborhood is given only for an address the profile's own points hold, else "undetermined", never guessed. Only the test profile has points yet. (e) Someone's move is not reported as a change in a legislative record: where a person lives is no public business. (f) *Read by the session:* a contact that a sender gives with an inbox item is not reached, since it is given to be answered. (g) A re-scan four weeks past its due day has up to 50 of a batch's 200 files, and a quarter more bytes; a file whose first scan gave no answer comes to have it too. *Tradeoff:* a batch may hold a quarter more. Open with Bob: `qnjk2s07v`, `qg9zc2c9d`.
