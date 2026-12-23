@@ -152,7 +152,13 @@ import {
   openNorms,
   startNorms,
 } from "@civicsmith/substrate-norms";
-import { OBLIGATIONS_PACKAGE, OBLIGATIONS_WORK_KINDS, startObligations } from "@civicsmith/substrate-obligations";
+import {
+  declareObligation,
+  OBLIGATIONS_PACKAGE,
+  OBLIGATIONS_WORK_KINDS,
+  registerHypothesisTest as registerObligationsHypothesisTest,
+  startObligations,
+} from "@civicsmith/substrate-obligations";
 import {
   lineReader,
   ORGANISATIONS_PACKAGE,
@@ -162,7 +168,12 @@ import {
 } from "@civicsmith/substrate-organisations";
 import { POLICIES_PACKAGE, startPolicies } from "@civicsmith/substrate-policies";
 import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
-import { startTime, TIME_PACKAGE, TIME_WORK_KIND } from "@civicsmith/substrate-time";
+import {
+  registerHypothesisTest as registerTimeHypothesisTest,
+  startTime,
+  TIME_PACKAGE,
+  TIME_WORK_KIND,
+} from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import {
@@ -234,6 +245,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
     FOLLOWING_PACKAGE.name,
     OPERATIONS_PACKAGE.name,
     NORMS_PACKAGE.name,
+    OBLIGATIONS_PACKAGE.name,
     ORGANISATIONS_PACKAGE.name,
     ACQUISITION_PACKAGE.name,
     CAPTURE_PACKAGE.name,
@@ -513,6 +525,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     }),
   );
 
+  value(registerTimeHypothesisTest(time, () => false));
   const money = value(
     startMoney({
       store: bound(MONEY_PACKAGE),
@@ -596,6 +609,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       clock,
     }),
   );
+
+  value(registerObligationsHypothesisTest(obligations, () => false));
 
   const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
   /** What each address answers now, as the team's browser is given it, and how often each was asked. */
@@ -1257,6 +1272,34 @@ export const policy = async (w: World, document: string, over: Record<string, un
     detail: null,
     ...over,
   } as never);
+
+/** Has a member declare a duty of an office under a policy, triggered and due on days stated. */
+export const duty = async (w: World, office: string, norm: string): Promise<Id<string>> => {
+  const on = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" });
+  const { obligation } = await w.done("ann", declareObligation, {
+    fields: {
+      modality: "duty",
+      obligor: office,
+      obligee: null,
+      actingFor: null,
+      performance: { act: "answer the auditor's report", moneyFacts: [], reaches: [] },
+      source: { kind: "norm", norm, path: null },
+      commitsTo: null,
+      trigger: { kind: "date", date: on("2026-12-01") },
+      due: { basis: "window", date: on("2027-01-15") },
+      exceptions: [],
+      enforcer: null,
+      observers: [],
+      matter: null,
+      reported: [],
+      delegation: null,
+      reviews: null,
+      focus: null,
+    },
+    clause: "Clause 3: answer within the days stated",
+  } as never);
+  return obligation;
+};
 
 /** The readings of something followed, oldest first. */
 export const readings = async (w: World, followed: string, who: CallerName = "ann") =>
