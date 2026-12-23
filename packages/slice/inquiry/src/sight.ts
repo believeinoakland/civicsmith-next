@@ -50,10 +50,10 @@ export class Eyes {
     return limitedTo !== null && projects !== "all" && !limitedTo.some((project) => projects.includes(project));
   }
 
-  /** Whether the call may see what a leg names: every thing it rests on, and the event that started an occurrence. */
-  seesTarget(target: LegTarget, stood: Stood | null = null): boolean {
+  /** Whether the call may see what a leg names: every thing it rests on, and the event that started an occurrence. The
+   *  target does not name that event, so every caller gives it as the leg's writing kept it (`startedBy`). */
+  seesTarget(target: LegTarget, event: Id<string> | null): boolean {
     if (target.kind === "published_case" || target.kind === "imported_finding") return true;
-    const event = stood?.event ?? null;
     return !restsOn(target).some((id) => this.hides(id)) && (event === null || !this.hides(event));
   }
 
@@ -74,4 +74,13 @@ export function stoodOf(state: InquiryState, question: string): (version: string
     const row = rows.get(`${version ?? ""}\u0000${leg}`);
     return row === undefined ? null : json<Stood>(row.stood);
   };
+}
+
+/** The event that started the occurrence each leg of a question names, `null` for any other leg. */
+export function startedBy(
+  state: InquiryState,
+  question: string,
+): (version: string | null, leg: string) => Id<string> | null {
+  const stood = stoodOf(state, question);
+  return (version, leg) => stood(version, leg)?.event ?? null;
 }

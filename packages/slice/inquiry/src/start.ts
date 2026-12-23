@@ -67,7 +67,7 @@ export const startInquiry: typeof C.startInquiry = (start) => {
     registerEdgeKind(record, "divided_from", EDGE_MEANING.divided),
   ];
   const refusedBy = (name: string, refused: Refused) =>
-    refuse("registration_refused", { package: name, code: refused.code }) as never;
+    refuse("registration_refused", { package: name, packageCode: refused.code });
   for (const edge of [rests, relies, divided]) if (!edge.ok) return refusedBy("kernel/record", edge);
   if (rests.ok && relies.ok && divided.ok)
     state.edges = { rests: rests.value, relies: relies.value, divided: divided.value };

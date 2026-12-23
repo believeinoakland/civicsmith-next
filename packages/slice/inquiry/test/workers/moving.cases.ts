@@ -6,7 +6,19 @@ import { recordObservation, withdrawObservation } from "@civicsmith/slice-conten
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { asking, citing, DAY, inDocument, onQuestion, PARA, text, type World, world, writing } from "./support.ts";
+import {
+  asking,
+  citing,
+  DAY,
+  inDocument,
+  onQuestion,
+  PARA,
+  statute,
+  text,
+  type World,
+  world,
+  writing,
+} from "./support.ts";
 
 const LEASE = "Was the harbor lease put to a vote?";
 const reason = "It bears on the claim.";
@@ -16,22 +28,6 @@ const letter = async (w: World, question: string) => {
   const { axes } = await w.done("bo", C.strengthOf, { question, version: null, asPublished: false });
   return axes.capture.letter ?? axes.capture.state;
 };
-const statute = (document: string, over: object = {}) => ({
-  citation: "P.E.B.L. § 12",
-  kind: "ordinance",
-  issuer: { name: "Port Ellery Selectboard" },
-  held: { state: "text", text: [{ document, extent: PARA(0) }] },
-  copy: { declared: "official", saysOfItself: [], currentThrough: null },
-  period: { start: { stated: false }, end: { stated: false } },
-  basis: null,
-  supersedes: null,
-  reason: "The selectboard governs the town under it.",
-  inquiry: null,
-  restrictedTo: null,
-  detail: null,
-  ...over,
-});
-
 export const Cases = casesObject({
   // canon:aef3q8 — What sets off a cascade
   // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
@@ -70,7 +66,10 @@ export const Cases = casesObject({
     };
     const { observation: document } = await w.done("ann", recordObservation, said as never);
     const { question } = await w.open("Was the gate chained?", { about: [{ document }] });
-    const leg = await w.cite(question, inDocument(document));
+    const leg = await w.cite(question, inDocument(document), {
+      stated: { capture: null, connection: "D" },
+      note: "It is the gate asked about.",
+    });
     assert.equal(leg.testimony, true);
     const strength = () => w.done("bo", C.strengthOf, { question, version: null, asPublished: true });
     assert.deepEqual(
@@ -79,6 +78,12 @@ export const Cases = casesObject({
     );
     await w.done("ann", withdrawObservation, { observation: document, reason: "I had the wrong day." } as never);
     assert.deepEqual(await conditions(w, question), ["account_withdrawn"]);
+    // canon:55n1ah — Grade D rests on a person's word alone
+    // The letter stated was a word on what is taken back, and counts no more than it.
+    assert.deepEqual(
+      Object.values((await strength()).axes).map((one) => one.state),
+      ["unrated", "unrated", "unrated"],
+    );
     assert.equal(
       await w.refused("ann", C.citeLeg, citing((await w.open("Another?")).question, inDocument(document))),
       "observation_withdrawn",
@@ -92,6 +97,12 @@ export const Cases = casesObject({
     await w.cite(beneath.question, inDocument(document));
     await w.conclude(beneath.question, "It was not");
     const { question } = await w.open("Is the lease void?");
+    const late = await w.open("Who sat on the Board?");
+    await w.done("ann", C.setQuestionAside, { question: late.question, seen: late.seen, to: "deferred", reason });
+    w.clock.advance(DAY);
+    const above = await w.open("Did the clerk sit?");
+    // What it was already when the leg was written has not become of it since.
+    assert.deepEqual((await w.cite(above.question, onQuestion(late.question))).conditions, []);
     const { cited } = await w.cite(question, onQuestion(beneath.question));
     assert.equal(cited?.version, "on It was not");
     assert.deepEqual(await conditions(w, question), []);

@@ -30,10 +30,15 @@ import type {
 import { questionId, stateRead } from "./ids.ts";
 import { seenOf } from "./positions.ts";
 import type { InquiryState } from "./state.ts";
-import { plain } from "./values.ts";
+import { ownOf, plain } from "./values.ts";
 
-/** What a leg carries that `slice/basis`' form has no place for. */
-export type LegMarks = { readonly drafted: DraftMark | null; readonly applied: readonly AppliedHere[] };
+/** What a leg carries that `slice/basis`' form has no place for. `off` names the statements of a project's lens that
+ *  came off a version's leg as the question was opened to the team: the version is frozen and still holds them. */
+export type LegMarks = {
+  readonly drafted: DraftMark | null;
+  readonly applied: readonly AppliedHere[];
+  readonly off?: readonly string[];
+};
 type Marked = Readonly<Record<string, LegMarks>>;
 type Drafts = Readonly<Record<string, DraftMark>>;
 
@@ -110,6 +115,8 @@ export type Extras = {
     readonly by: Actor;
     readonly at: Instant;
     readonly reason: string;
+    /** The event that started the occurrence it named, `null` for any other: by it a caller's sight is judged. */
+    readonly event: Id<string> | null;
   }[];
   readonly withdrawn: readonly Withdrawn[];
   /** Digests of the names of versions expunged, which are not given again. */
@@ -205,7 +212,8 @@ export const legKey = (leg: { readonly target: LegTarget; readonly role: LegRole
 export const legOf = (basis: Basis, key: string): Leg | null => basis.legs.find((leg) => legKey(leg) === key) ?? null;
 
 /** What is held of a version, whose row may stand empty once it was expunged. */
-export const heldOf = (question: Draft, name: string): VersionHeld | null => question.extras.versions[name] ?? null;
+export const heldOf = (question: Draft, name: string): VersionHeld | null =>
+  ownOf(question.extras.versions, name) ?? null;
 
 /** A version by its name, `null` for one not held or expunged. */
 export function versionOf(
@@ -218,11 +226,24 @@ export function versionOf(
 }
 
 /** The basis asked for: the live one, or a version's; `null` for a version that is not there. */
-export const basisOf = (question: Draft, version: string | null): Basis | null =>
-  version === null ? question.live : (versionOf(question, version)?.version ?? null);
+// canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
+export function basisOf(question: Draft, version: string | null): Basis | null {
+  if (version === null) return question.live;
+  const found = versionOf(question, version);
+  if (found === null) return null;
+  const { legs, grounds } = found.version;
+  const standing = (leg: Leg): Leg => {
+    const { off = [] } = ownOf(found.held.legs, legKey(leg)) ?? NO_MARKS;
+    return off.length === 0 ? leg : { ...leg, applied: leg.applied.filter((one) => !off.includes(one.statement)) };
+  };
+  return { legs: legs.map(standing), grounds };
+}
+
+/** A bias statement as `slice/basis`' form names one. */
+export const statementName = ({ set, statement }: AppliedHere["statement"]): string => `${set}:${statement}`;
 
 export const marksOf = (question: Draft, version: string | null, key: string): LegMarks =>
-  (version === null ? question.extras.legs[key] : heldOf(question, version)?.legs[key]) ?? NO_MARKS;
+  ownOf((version === null ? question.extras.legs : heldOf(question, version)?.legs) ?? {}, key) ?? NO_MARKS;
 
 /** The version a question's own conclusion stands on, `null` for its live basis, which a leg on the question reads. */
 export const standsOn = (question: Question): string | null =>

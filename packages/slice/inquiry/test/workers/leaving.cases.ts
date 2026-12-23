@@ -1,9 +1,10 @@
 // Removing for good what a question may not hold, with every state it had before; and what stands beside the question
 // that goes with it.
 import assert from "node:assert/strict";
+import type { WorkProposalId } from "@civicsmith/kernel-work";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { actor, inDocument, PARA, text, type World, world } from "./support.ts";
+import { actor, DUES, inDocument, MINE, NONE, PARA, text, type World, world } from "./support.ts";
 
 const LEASE = "Was the harbor lease put to a vote?";
 const reason = "It may not be held.";
@@ -136,7 +137,8 @@ export const Cases = casesObject({
         .filter((v) => v.what === "version_expunged")
         .map((v) => v.version)
         .sort(),
-      ["alone", "first"],
+      // One an account still comes from is held by its name; the other's name went with it.
+      ["first", null],
     );
     await w.audit();
     await w.version(question, "third", { claim: "x" });
@@ -217,4 +219,88 @@ export const Cases = casesObject({
       assert.ok(origin.from === "machine" && origin.why === null);
       await w.audit();
     },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a claim concluded on and a reason once given are nowhere after, whatever moves they went with": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { question } = await w.open(LEASE, { project: MINE });
+    await w.cite(question, inDocument(await w.read(text("The Board approved the lease."))));
+    await w.version(question, "first", { claim: `${SAID} took a bribe.` });
+    const conclude = { question, version: "first", falsifier: NONE, drafted: null };
+    await w.done("ann", C.concludeQuestion, { ...conclude, seen: await w.seen(question) });
+    const why = `${SAID} said so.`;
+    await w.done("ann", C.reopenQuestion, { question, seen: await w.seen(question), reason: why });
+    const aside = { question, seen: await w.seen(question), to: "deferred", reason: why } as const;
+    await w.done("ann", C.setQuestionAside, aside);
+    await w.done("ann", C.reopenQuestion, { question, seen: await w.seen(question), reason });
+    await w.done("ann", C.makeTeamQuestion, { question, seen: await w.seen(question), reason: why });
+    assert.ok(everything(w).includes(SAID));
+    assert.equal(await code(w, question, [{ at: "version", version: "first" }]), "accepted");
+    assert.ok(!everything(w).includes(SAID));
+    await w.audit();
+  },
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  "an expunged account's name goes from what came of it, a suggestion among them, and from the feed": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { document, question } = await asked(w);
+    await w.version(question, SAID, { claim: "x" });
+    const proposal = await w.suggest(question, [document], { derivedFrom: SAID });
+    assert.equal(await code(w, question, [{ at: "version", version: SAID }]), "accepted");
+    const { items } = await w.done("ann", C.versionsOf, { question, after: null, limit: 10 });
+    assert.deepEqual(
+      items.map((one) => one.derivedFrom),
+      [null],
+    );
+    const { changes } = C.questionsChangedAfter(w.inquiries, null, 100);
+    assert.deepEqual(
+      changes.filter((one) => one.what.startsWith("version")).map((one) => [one.what, one.version]),
+      [
+        ["version", null],
+        ["version_expunged", null],
+      ],
+    );
+    const taken = { uptake: "as_proposed" } as const;
+    const args = { proposal: proposal as WorkProposalId, taken };
+    assert.equal((await w.done("ann", C.acceptSuggestedVersion, args)).version.derivedFrom, null);
+  },
+  // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+  "a member expunges nothing they may not see, and is told that nothing is there": async (state, env) => {
+    const w = await world(state, env);
+    w.here.ownMatters.clear();
+    const raised = await w.surface("Why two copies?", await w.read(text("One.")), "hidden");
+    const taking = { question: raised, seen: await w.seen(raised), words: null, reason, acknowledged: [] };
+    await w.done("ann", C.takeUpForTeam, taking);
+    const as = async (who: "ann" | "bo", question: string, places: readonly C.ExpungedPlace[]) =>
+      w.refused(who, C.expungeFromQuestion, {
+        question,
+        seen: await w.seen(question, who),
+        places,
+        ground: UNLAWFUL,
+        reason,
+      });
+    const why = [{ at: "surfaced_why" }] as const;
+    assert.equal(await as("bo", raised, why), "nothing_there");
+    assert.equal(await as("ann", raised, why), "accepted");
+
+    const { question, one, two } = await asked(w);
+    const secret = await w.read(text("Told in confidence."));
+    await w.limit(secret, [DUES]);
+    const { leg } = await w.cite(question, inDocument(secret), { limited: true });
+    const grounds = [{ label: "a", legs: [leg], statement: `${SAID} told me.`, drafted: null }];
+    await w.done("ann", C.groupLegs, { question, seen: await w.seen(question), grounds, reason });
+    const parts = [
+      { question: "One?", drafted: null, about: [], legs: [one, two] },
+      { question: "Two?", drafted: null, about: [], legs: [leg] },
+    ];
+    await w.done("ann", C.divideQuestion, { question, seen: await w.seen(question), reason, parts, acknowledged: [] });
+    const ground = [{ at: "ground", label: "a" }] as const;
+    assert.equal(await as("bo", question, ground), "nothing_there");
+    assert.equal(await as("ann", question, ground), "accepted");
+  },
 });

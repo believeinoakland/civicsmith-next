@@ -13,7 +13,7 @@ import type { EntityId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { type Finding, groundsShown, originsShown, resolveChain } from "./chain.ts";
 import { hiddenIn, hunchesIn } from "./citing.ts";
-import { type Items, into, uncitableAgain } from "./judge.ts";
+import { type Items, uncitableAgain } from "./judge.ts";
 import { conclusionMade } from "./life.ts";
 import { FEED_MOST, INQUIRY_PAGE_MAX } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -59,8 +59,13 @@ export function questionOf(
 }
 
 /** A version as whoever would stand on it is given it. */
-function standing(state: InquiryState, ctx: CallContext, version: BasisVersion, held: VersionHeld): C.VersionStanding {
-  const hidden = hiddenIn(state, ctx, version.legs);
+function standing(
+  state: InquiryState,
+  ctx: CallContext,
+  question: Question,
+  { version, held }: { readonly version: BasisVersion; readonly held: VersionHeld },
+): C.VersionStanding {
+  const hidden = hiddenIn(state, ctx, question, version.name);
   return {
     state: held.state,
     by: version.by,
@@ -83,7 +88,9 @@ export function versionStanding(
   if (question === null) return refuse("question_unknown");
   const asked = asQuestion(state, ctx, question, name);
   const found = asked === null ? null : versionOf(asked.question, name);
-  return found === null ? refuse("version_unknown") : accept(standing(state, ctx, found.version, found.held));
+  return asked === null || found === null
+    ? refuse("version_unknown")
+    : accept(standing(state, ctx, asked.question, found));
 }
 
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
@@ -115,12 +122,12 @@ export function acceptOwnVersion(
     if (found === null)
       return refuse(asQuestion(state, ctx, question, name) === null ? "version_unknown" : "version_not_accepted");
     const { version, held } = found;
-    if (held.state === "accepted") return accept(standing(state, ctx, version, held));
+    if (held.state === "accepted") return accept(standing(state, ctx, question, found));
     if (version.by.by !== "member" || version.by.member !== ctx.caller) return refuse("version_not_accepted");
-    const again = uncitableAgain(state, ctx, into(state, question), version.legs);
+    const again = uncitableAgain(state, ctx, question, name, version.legs);
     if (!again.ok) return again;
     const made = moveTo(state, tx, ctx, question, name, "accepted", null);
-    return accept(standing(state, ctx, version, heldOf(made, name) ?? held));
+    return accept(standing(state, ctx, made, { version, held: heldOf(made, name) ?? held }));
   };
   return open === null ? state.transact(ctx, accepting) : accepting(state.join(open));
 }
@@ -145,7 +152,14 @@ export function basesHeld(
     of.map((leg) => {
       const was = stood(version, legKey(leg));
       const { target, role, hunch } = leg;
-      return { leg: legKey(leg), target, role, hunch, cited: was?.cited ?? null, seen: eyes.seesTarget(target, was) };
+      return {
+        leg: legKey(leg),
+        target,
+        role,
+        hunch,
+        cited: was?.cited ?? null,
+        seen: eyes.seesTarget(target, was?.event ?? null),
+      };
     });
   const accepted = question.versions
     .filter((one) => heldOf(question, one.name)?.state === "accepted" && !heldOf(question, one.name)?.expunged)
@@ -192,8 +206,9 @@ function lastTouched(
 ): { readonly by: Author; readonly at: Instant } {
   const rows = state.rows(sql`SELECT * FROM ${ACT} WHERE question = ${question.id} ORDER BY n DESC`);
   for (const row of rows) {
-    // One made in a version left the live basis as it was.
-    if (!ON_BASIS.split(" ").includes(String(row.did)) || row.version !== null) continue;
+    // One made in a version left the live basis as it was, and so did a statement recorded with the claim.
+    const isOfClaim = row.did === "statement_applied" && row.leg === null;
+    if (!ON_BASIS.split(" ").includes(String(row.did)) || row.version !== null || isOfClaim) continue;
     const act = actShown(state, ctx, eyes, row);
     if (act !== null && act.by !== null) return { by: { by: "member", member: act.by }, at: act.at };
   }

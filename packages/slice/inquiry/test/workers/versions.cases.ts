@@ -4,7 +4,19 @@ import assert from "node:assert/strict";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { actor, DUES, inDocument, MINE, onQuestion, PARA, text, type World, world, writing } from "./support.ts";
+import {
+  actor,
+  DUES,
+  inDocument,
+  MEMBER,
+  MINE,
+  onQuestion,
+  PARA,
+  text,
+  type World,
+  world,
+  writing,
+} from "./support.ts";
 
 const LEASE = "Was the harbor lease put to a vote?";
 const CLAIM = "The lease was approved without a vote.";
@@ -277,5 +289,79 @@ export const Cases = casesObject({
       [request],
     );
     assert.equal(await w.refused("ann", C.askForVersions, { question: "INQ-none" }), "question_unknown");
+  },
+
+  // canon:wtjztg — The evidence stays shared, with named exceptions
+  "a document limited since it was suggested is cited knowingly only by a member who says so": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(text("The Board approved the lease."));
+    const { question } = await w.open(LEASE);
+    const made = (await w.suggest(question, [document])) as WorkProposalId;
+    await w.limit(document, [DUES]);
+    const take = (taken: object) =>
+      w.ask("ann", C.acceptSuggestedVersion, { proposal: made, taken: taken as { uptake: "as_proposed" } });
+    const answer = await take({ uptake: "as_proposed" });
+    assert.deepEqual(answer.ok ? null : [answer.code, answer.items], ["target_limited", [document]]);
+    const legs = [{ rests: inDocument(document), role: "supports" as const, note: null, limited: true }];
+    assert.equal((await take({ uptake: "edited", content: proposal(question, document, { legs }) })).ok, true);
+  },
+  // canon:crekvg — Clearing a hunch means the case still holds without it
+  "a leg is a hunch in the account taken up where the question held it as one by then": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(text("The Board approved the lease."));
+    let met = 0;
+    for (const ticks of [0, 5, 10, 20, 40]) {
+      const { question } = await w.open(LEASE);
+      const made = (await w.suggest(question, [document])) as WorkProposalId;
+      const rests = inDocument(document);
+      const citing = w.cite(question, rests, { hunch: true, note: "A guess." }, "bo");
+      for (let i = 0; i < ticks; i += 1) await Promise.resolve();
+      const taking = { proposal: made, taken: { uptake: "as_proposed" as const } };
+      const { version } = await w.done("ann", C.acceptSuggestedVersion, taking);
+      await citing;
+      const { items } = await w.done("ann", C.questionHistory, { question, after: null, limit: 2 });
+      if (items[1]?.did !== "leg_cited") continue;
+      met += 1;
+      const { basis } = await w.done("ann", C.readVersion, { question, version: version.name });
+      assert.equal(basis.legs[0]?.hunch, true);
+    }
+    assert.ok(met > 0, "no hunch was cited meanwhile");
+  },
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+  "what the machine wrote of an account stays marked as its draft wherever a member carries it on": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.read(text("The Board approved the lease.", "No vote was held."));
+    const { question } = await w.open(LEASE);
+    const legs = [{ rests: inDocument(document), role: "supports" as const, note: "It says so.", limited: false }];
+    const made = (await w.suggest(question, [], { name: "machines", claim: CLAIM, legs })) as WorkProposalId;
+    await w.done("ann", C.acceptSuggestedVersion, { proposal: made, taken: { uptake: "as_proposed" } });
+    const read = async (version: string) => {
+      const { drafted, basis } = await w.done("ann", C.readVersion, { question, version });
+      return { drafted, leg: basis.legs[0] as C.LegShown };
+    };
+    const machine = await read("machines");
+    const mark = machine.drafted;
+    assert.deepEqual([mark?.edited, machine.leg.drafted], [false, mark]);
+    await w.version(question, "mine", { derivedFrom: "machines", legs: [machine.leg.leg] });
+    const mine = await read("mine");
+    assert.deepEqual([mine.leg.by, mine.leg.note, mine.leg.drafted], [MEMBER("ann"), "It says so.", mark]);
+    const where = { in: "version", version: "machines", name: "narrower", description: "Narrower." } as const;
+    await w.done("ann", C.narrowLeg, { question, leg: machine.leg.leg, where, place: PARA(0) });
+    const narrower = await read("narrower");
+    assert.deepEqual([narrower.drafted, narrower.leg.note, narrower.leg.drafted], [mark, "It says so.", mark]);
+
+    const edited = (await w.suggest(question, [], { name: "again", claim: CLAIM, legs })) as WorkProposalId;
+    const [leg] = legs;
+    const content = proposal(question, document, {
+      name: "edited",
+      legs: [{ ...(leg as (typeof legs)[number]), note: "It says it plainly." }],
+    });
+    await w.done("ann", C.acceptSuggestedVersion, { proposal: edited, taken: { uptake: "edited", content } });
+    const taken = await read("edited");
+    assert.deepEqual([taken.drafted?.edited, taken.leg.drafted?.edited], [false, true]);
   },
 });

@@ -1,5 +1,6 @@
 // A leg on a passage as its document is published again or read again, and as a member narrows it.
 import assert from "node:assert/strict";
+import { releaseHold, standingHolds } from "@civicsmith/intake-file-safety";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { DAY, inDocument, onQuestion, PARA, text, type World, world } from "./support.ts";
@@ -38,7 +39,7 @@ export const Cases = casesObject({
     const { document, newer, question, leg } = await published(w, VOTE.replace("Tuesday", "Monday"), FEES);
     assert.deepEqual([await codes(w, "ann"), await codes(w, "bo")], [["changed"], []]);
     const [one] = await noticed(w, question, leg);
-    assert.deepEqual([one?.document, one?.survives.grade], [newer, "C"]);
+    assert.deepEqual([one?.document, one?.survives?.grade], [newer, "C"]);
     const adopt = (given: object = {}) =>
       w.refused("ann", C.adoptNewerCopy, {
         question,
@@ -146,4 +147,66 @@ export const Cases = casesObject({
       await w.cite(question, inDocument(document));
       assert.equal(await narrow(), "leg_held");
     },
+
+  // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
+  "a leg held in several accounts is told of once, and one in an account hidden or rejected as that is brought back":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.fetched("ann", "minutes", text(VOTE, FEES));
+      const { question } = await w.open(LEASE, { about: [{ document }] });
+      const { leg } = await w.cite(question, inDocument(document, PARA(0)));
+      for (const name of ["shown", "hidden", "rejected"]) await w.version(question, name, { claim: "x" });
+      const hide = (version: string, hidden: boolean) => w.done("ann", C.hideVersion, { question, version, hidden });
+      const move = (to: "accepted" | "rejected") =>
+        w.done("ann", C.moveVersion, { question, version: "rejected", to, reason });
+      await hide("hidden", true);
+      await move("rejected");
+      await w.settle();
+      w.clock.advance(DAY);
+      const newer = await w.fetched("bo", "minutes", text(VOTE.replace("Tuesday", "Monday"), FEES));
+      await w.settle();
+      const told = async () => (await w.items("ann")).map((one) => [one.summary.code, one.id]);
+      const [first] = await told();
+      assert.deepEqual([await told(), first?.[0]], [[first], "changed"]);
+      const counts = async (...at: readonly (string | null)[]) =>
+        Promise.all(at.map(async (one) => (await noticed(w, question, leg, one)).length));
+      assert.deepEqual(await counts(null, "shown", "hidden", "rejected"), [1, 1, 0, 0]);
+      // With the others gone, the one brought back is what tells of it, and it is the same notice.
+      await w.done("ann", C.withdrawLeg, { question, leg, reason });
+      await hide("shown", true);
+      assert.deepEqual(await told(), []);
+      await hide("hidden", false);
+      assert.deepEqual([await told(), await counts("shown", "hidden", "rejected")], [[first], [0, 1, 0]]);
+      await hide("hidden", true);
+      await move("accepted");
+      assert.deepEqual(await told(), [first]);
+      // One answered is answered for good, whichever account comes to hold the leg after.
+      await w.done("ann", C.keepCited, { question, leg, document: newer, reason: null });
+      await w.version(question, "after", { derivedFrom: "shown", legs: [leg] });
+      await w.settle();
+      assert.deepEqual(await told(), []);
+    },
+  // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
+  // canon:rmtb4v — Silence is earned, and only a member re-points a reference
+  "a newer copy that cannot be compared is told of as undetermined, and as it is once it can be": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", "minutes", text(VOTE, FEES));
+    const { question } = await w.open(LEASE, { about: [{ document }] });
+    const { leg } = await w.cite(question, inDocument(document, PARA(0)));
+    await w.hold(text(VOTE, FEES));
+    w.clock.advance(DAY);
+    const newer = await w.fetched("bo", "minutes", text("The page was taken down."));
+    await w.settle();
+    assert.deepEqual(await codes(w, "ann"), ["undetermined"]);
+    assert.deepEqual(await noticed(w, question, leg), [{ document: newer, survives: null }]);
+    const { items } = await w.done("ann", standingHolds, { after: null, limit: 1 });
+    for (const who of ["ann", "bo"] as const)
+      await w.done(who, releaseHold, { hold: items[0]?.hold ?? "", reason: "I looked at it." });
+    await w.settle();
+    assert.deepEqual((await w.shown(question)).basis.legs[0]?.conditions, []);
+    assert.deepEqual(await codes(w, "ann"), ["not_found"]);
+  },
 });

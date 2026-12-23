@@ -22,13 +22,13 @@ import {
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { AXES } from "@civicsmith/slice-basis";
-import { affectedBy, contentNamed, type StalePosition, staleAfter, survivesIn } from "@civicsmith/slice-content";
+import { affectedBy, contentNamed, type StalePosition, staleAfter } from "@civicsmith/slice-content";
 import { type Move, movesAfter, readPosition } from "@civicsmith/slice-publication";
 import type { FlagEvent, QuestionId } from "../contract.ts";
 import { resolveChain, strengthIn } from "./chain.ts";
-import { isWatched } from "./items.ts";
 import { endWaits } from "./life.ts";
 import { DAY_MS, SURFACED_WAITS_DAYS } from "./limits.ts";
+import { standsIn } from "./narrowing.ts";
 import { must } from "./outcome.ts";
 import { basisOf, legOf, questionOf } from "./question.ts";
 import { type InquiryState, runIn, setReached } from "./state.ts";
@@ -177,7 +177,9 @@ function citations(state: InquiryState): ConsumerSpec {
 
 // ---- newer copies ----
 
-/** Has every watched leg on a document, or on one piece of it, set against another document or a new reading. */
+/** Has every leg on a document, or on one piece of it, set against another document or a new reading: one in a version
+ *  hidden or rejected too, whose holder is told if it is shown or taken back. A pairing a member answered before is
+ *  answered for good, whichever version comes to hold the leg after. */
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 function pair(
   state: InquiryState,
@@ -189,15 +191,15 @@ function pair(
 ): void {
   const rows = runIn(
     tx,
-    sql`SELECT * FROM ${LEG} WHERE kind = 'content' AND target = ${cited} AND (${address} IS NULL OR address = ${address}) AND stands NOT IN ('withdrawn', 'rejected')`,
+    sql`SELECT * FROM ${LEG} WHERE kind = 'content' AND target = ${cited} AND (${address} IS NULL OR address = ${address}) AND stands <> 'withdrawn'`,
   );
-  for (const row of rows)
+  for (const { question = null, version = null, leg = null } of rows)
     runIn(
       tx,
-      sql`INSERT OR IGNORE INTO ${PAIRING} (question, version, leg, document, reading, told, at) VALUES (${row.question ?? null}, ${row.version ?? null}, ${row.leg ?? null}, ${document}, ${reading}, ${WAITING}, ${state.instant()})`,
+      sql`INSERT OR IGNORE INTO ${PAIRING} (question, version, leg, document, reading, told, at, closed) VALUES (${question}, ${version}, ${leg}, ${document}, ${reading}, ${WAITING}, ${state.instant()}, (SELECT closed FROM ${PAIRING} WHERE question = ${question} AND leg = ${leg} AND document = ${document} AND reading = ${reading} AND closed IS NOT NULL LIMIT 1))`,
     );
 }
-/** A pairing still to be compared; told to nobody, since the passage stands; told to its holder. */
+/** A pairing still to be compared; one the passage stands in, told to nobody; one its holder is told of. */
 const [WAITING, UNTOLD, TOLD] = [-1, 0, 1];
 
 const [READINGS, FACTS, STALE] = ["readings", "facts", "stale"] as const;
@@ -256,27 +258,31 @@ function newer(state: InquiryState): ConsumerSpec {
         rows.map((row) => ({ row, question: String(row.question), since: Date.parse(String(row.at)) })),
       );
       if (next === undefined) return took;
-      const told = await isAffected(state, ctx, next.row);
+      const isTold = await isAffected(state, ctx, next.row);
+      const n = Number(next.row.n);
       state.write(ctx, (tx) =>
-        runIn(
-          tx,
-          sql`UPDATE ${PAIRING} SET told = ${told ? TOLD : UNTOLD}, at = ${state.instant()} WHERE n = ${Number(next.row.n)}`,
-        ),
+        isTold === null
+          ? runIn(tx, sql`DELETE FROM ${PAIRING} WHERE n = ${n}`)
+          : runIn(
+              tx,
+              sql`UPDATE ${PAIRING} SET told = ${isTold ? TOLD : UNTOLD}, at = ${state.instant()} WHERE n = ${n}`,
+            ),
       );
       return true;
     }),
   );
 }
 
-/** Whether a passage fails to stand where it is set against, or cannot be told to. */
-async function isAffected(state: InquiryState, ctx: CallContext, row: Row): Promise<boolean> {
+/** Whether a passage fails to stand where it is set against, or cannot be told to; `null` where the question holds the
+ *  leg no longer, so that one put back is paired anew. */
+async function isAffected(state: InquiryState, ctx: CallContext, row: Row): Promise<boolean | null> {
   const version = row.version === "" ? null : String(row.version);
   const question = questionOf(state, ctx, row.question);
   const basis = question === null ? null : basisOf(question, version);
   const leg = basis === null ? null : legOf(basis, String(row.leg));
-  if (question === null || leg?.target.kind !== "content" || !isWatched(question, version)) return false;
-  const survives = await survivesIn(state.given.contents, ctx, leg.target, idOf(row.document));
-  return survives.ok && affectedBy(survives.value) !== "unaffected";
+  if (leg?.target.kind !== "content") return null;
+  const survives = await standsIn(state, ctx, leg.target, idOf(row.document));
+  return survives === null || affectedBy(survives) !== "unaffected";
 }
 
 // ---- cascades ----
@@ -316,11 +322,15 @@ function movedEdition(move: Move): (Pick<NonNullable<FlagEvent["edition"]>, "bec
 // canon:rmtktn — The consequences of a change are written before the record of the change
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 function cascades(state: InquiryState): ConsumerSpec {
-  const isStale = sql`SELECT q.question FROM ${QUESTION} q LEFT JOIN ${LETTER} l ON l.question = q.question WHERE l.question IS NULL OR l.stale > 0 ORDER BY q.seq DESC LIMIT 1`;
+  // One with no row at all, as in a copy put back, has waited longest.
+  const stale = (limit: number): readonly Row[] =>
+    state.rows(
+      sql`SELECT q.question, coalesce(l.since, 0) AS since FROM ${QUESTION} q LEFT JOIN ${LETTER} l ON l.question = q.question WHERE l.question IS NULL OR l.stale > 0 ORDER BY since, q.seq LIMIT ${limit}`,
+    );
   const { record } = state.given;
   const dueAt = (): Instant | null => {
     const isDue =
-      state.row(isStale) !== null ||
+      stale(1).length > 0 ||
       movesFrom(state, 1).items.length > 0 ||
       cascadesAfter(state, state.given.whole(), 1).cascades.length > 0;
     return isDue ? state.instant() : null;
@@ -332,7 +342,7 @@ function cascades(state: InquiryState): ConsumerSpec {
         state.write(ctx, (tx) => {
           const replayed = replayCascade(record, tx, ctx, one);
           if (!replayed.ok) throw new TypeError(`inquiry: a cascade was not replayed (${replayed.code})`);
-          for (const id of replayed.value.flagged) staleLetters(tx, id);
+          for (const id of replayed.value.flagged) staleLetters(state, tx, id);
           setReached(tx, CORPUS, String(one.position));
         });
       let moved = 0;
@@ -348,15 +358,16 @@ function cascades(state: InquiryState): ConsumerSpec {
             );
             const set = cascade(record, tx, ctx, { cause: "upstream_retraction", source });
             if (!set.ok) throw new TypeError(`inquiry: an edition's move was not cascaded (${set.code})`);
-            for (const id of set.value.flagged) staleLetters(tx, id);
+            for (const id of set.value.flagged) staleLetters(state, tx, id);
           }
           if (page.next !== null) setReached(tx, MOVES, page.next);
         });
         if (++moved >= BATCH) return true;
       }
-      const row = state.row(isStale);
-      if (row !== null) await workOut(state, String(row.question));
-      return row !== null || corpus.cascades.length > 0 || moved > 0;
+      const waiting = stale(10 * BATCH).map((row) => ({ question: String(row.question), since: Number(row.since) }));
+      const [next] = inOrder(state, waiting);
+      if (next !== undefined) await workOut(state, next.question);
+      return next !== undefined || corpus.cascades.length > 0 || moved > 0;
     }),
   );
 }
@@ -372,11 +383,12 @@ async function workOut(state: InquiryState, id: string): Promise<void> {
     const { axes } = strengthIn(await resolveChain(state, question, null), question.id);
     letters = Object.fromEntries(AXES.map((axis) => [axis, axes[axis].letter ?? axes[axis].state]));
   }
+  const now = state.now();
   const { capture = "undetermined", connection = "undetermined" } = letters;
   state.write(null, (tx) =>
     runIn(
       tx,
-      sql`INSERT INTO ${LETTER} (question, capture, connection, stale, at) VALUES (${id}, ${capture}, ${connection}, 0, ${state.instant()}) ON CONFLICT (question) DO UPDATE SET capture = excluded.capture, connection = excluded.connection, stale = stale - ${before}, at = excluded.at`,
+      sql`INSERT INTO ${LETTER} (question, capture, connection, stale, at) VALUES (${id}, ${capture}, ${connection}, 0, ${state.instant()}) ON CONFLICT (question) DO UPDATE SET capture = excluded.capture, connection = excluded.connection, stale = stale - ${before}, since = CASE WHEN stale > ${before} THEN ${now} END, at = excluded.at`,
     ),
   );
 }

@@ -385,12 +385,75 @@ export const Cases = casesObject({
     assert.deepEqual(await codes("bo"), []);
     assert.equal(await w.refused("bo", C.remindMeOfWait, { ...on, on: "2027-01-05" }), "wait_ended");
   },
-  "every wait on a question ends as it is concluded": async (state, env) => {
+  "every wait on a question ends as it is concluded, and each reminder of one with it": async (state, env) => {
     const w = await world(state, env);
     const { question } = await asked(w);
-    await w.done("ann", C.setWait, { question, what: "The minutes", from: null, by: "2026-12-26", project: null });
+    const given = { question, what: "The minutes", from: null, by: "2026-12-26", project: null };
+    const { wait } = await w.done("ann", C.setWait, given);
+    await w.done("ann", C.remindMeOfWait, { question, wait: wait.wait, on: "2026-12-24" });
     await w.conclude(question, CLAIM);
-    assert.equal((await w.shown(question)).waits[0]?.state, "ended");
+    const [ended] = (await w.shown(question)).waits;
+    assert.deepEqual([ended?.state, ended?.reminder], ["ended", null]);
+  },
+
+  // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
+  "a leg taken by a question made in a division keeps the record of a statement on it, and it can be taken off": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { document, question, one, two } = await asked(w);
+    await w.attest(document, PARA(0));
+    const statement = await w.scrutiny(await w.entity("office", "Port Board"));
+    const effect = { did: "excluded" } as const;
+    await w.done("ann", C.applyStatement, { question, leg: one, statement, effect });
+    const parts = [one, two].map((leg) => ({ question: LEASE, drafted: null, about: [{ document }], legs: [leg] }));
+    const args = { question, seen: await w.seen(question), reason, parts: parts as never, acknowledged: [] };
+    const [child = ""] = (await w.done("ann", C.divideQuestion, args)).parts;
+    const applied = async () => (await w.shown(child)).basis.legs[0]?.applied.length;
+    const letter = async () => {
+      const read = await w.done("bo", C.strengthOf, { question: child, version: null, asPublished: false });
+      return read.axes.capture.letter;
+    };
+    assert.deepEqual([await applied(), await letter()], [1, null]);
+    await w.done("ann", C.applyStatement, { question: child, leg: one, statement, effect: null });
+    assert.deepEqual([await applied(), await letter()], [0, "B"]);
+  },
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a question made in a division names the divided one and the others only to who may see each": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(text("One.", "Two."));
+    const { question } = await w.open("Is my rent lawful?", { project: MINE });
+    const parts = [];
+    for (const place of [0, 1]) {
+      const { leg } = await w.cite(question, inDocument(document, PARA(place)));
+      parts.push({ question: `Part ${place}?`, drafted: null, about: [], legs: [leg] });
+    }
+    const args = { question, seen: await w.seen(question), reason, parts, acknowledged: [] };
+    const [first = "", second = ""] = (await w.done("ann", C.divideQuestion, args)).parts;
+    const open = async (on: string) =>
+      w.done("ann", C.makeTeamQuestion, { question: on, seen: await w.seen(on), reason });
+    await open(first);
+    const origin = async (who: "ann" | "bo") => (await w.shown(first, who)).origin;
+    assert.deepEqual(await origin("bo"), { from: "division", parent: null, siblings: [] });
+    assert.deepEqual(await origin("ann"), { from: "division", parent: question, siblings: [second] });
+    await open(question);
+    assert.deepEqual(await origin("bo"), { from: "division", parent: question, siblings: [] });
+  },
+  // canon:m9b3rh — An overdue date notifies once, a nearing date changes display only, and nothing repeats unless asked
+  "a wait looked at before its day still comes due, and is told of once": async (state, env) => {
+    const w = await world(state, env);
+    const { question } = await w.open(LEASE);
+    const given = { question, what: "The minutes", from: null, by: "2026-12-26", project: null };
+    const { wait } = await w.done("ann", C.setWait, given);
+    const answer = () => w.done("bo", C.answerWait, { question, wait: wait.wait, note: "Not yet.", then: null });
+    const early = (await answer()).wait;
+    assert.deepEqual([early.state, early.looked?.by], ["waiting", actor("bo")]);
+    w.clock.advance(5 * DAY);
+    const codes = async () => (await w.items("ann")).map((one) => one.summary.code);
+    assert.deepEqual([(await w.shown(question)).waits[0]?.state, await codes()], ["due", ["due"]]);
+    assert.equal((await answer()).wait.state, "looked");
+    assert.deepEqual(await codes(), []);
   },
 });
 

@@ -18,11 +18,12 @@ import type * as C from "../contract.ts";
 import { type ActRefused, type Answer, act, actedOn, hasMoved, isHeldByCase, type Judged } from "./acting.ts";
 import { resolveChain } from "./chain.ts";
 import { grouped, hiddenIn, isReadable, oweCited, standingNow } from "./citing.ts";
-import { into, uncitableAgain } from "./judge.ts";
+import { uncitableAgain } from "./judge.ts";
 import { INQUIRY_PAGE_MAX, TEXT_MAX, VERSIONS_MAX } from "./limits.ts";
 import { accept, recode, refuse } from "./outcome.ts";
 import { orderAt, pageOf } from "./positions.ts";
 import {
+  basisOf,
   byMember,
   HELD,
   heldOf,
@@ -36,7 +37,7 @@ import {
   versionOf,
 } from "./question.ts";
 import { basisShown, Look, strengthShown } from "./shown.ts";
-import { Eyes } from "./sight.ts";
+import { Eyes, stoodOf } from "./sight.ts";
 import { type InquiryState, mayLearnOf } from "./state.ts";
 import type { Stood } from "./stood.ts";
 import { SUGGESTED_IN, SUGGESTION } from "./tables.ts";
@@ -131,7 +132,7 @@ export function seesSuggestion(state: InquiryState, ctx: CallContext, { row, leg
     if (projects !== "all" && (project === null || !(projects as readonly string[]).includes(project))) return false;
   }
   const eyes = new Eyes(state, ctx);
-  return legs.every(({ leg, stood }) => eyes.seesTarget(leg.target, stood));
+  return legs.every(({ leg, stood }) => eyes.seesTarget(leg.target, stood.event));
 }
 
 /** A suggestion no member has taken up, as it is listed: undecided, or set aside. */
@@ -273,9 +274,9 @@ export async function whatIfRun(
   const asked = askedOf(state, ctx, args.question, args.version);
   if (!asked.ok) return asked;
   const { question, version } = asked.value;
-  const basis = version === null ? question.live : versionOf(question, version)?.version;
-  if (basis === undefined) return refuse("version_unknown");
-  const hidden = hiddenIn(state, ctx, basis.legs);
+  const basis = basisOf(question, version);
+  if (basis === null) return refuse("version_unknown");
+  const hidden = hiddenIn(state, ctx, question, version);
   if (args.without.some((key) => hidden.has(key) || legOf(basis, key) === null)) return refuse("leg_unknown");
   const isStated = version === null ? question.extras.structure !== null : isMembers(question, version);
   if (args.grounds !== null && !isStated) return refuse("structure_unstated");
@@ -314,7 +315,9 @@ async function compared(state: InquiryState, ctx: CallContext, first: Asked, sec
   };
   const [one, other] = [asVersion(first), asVersion(second)];
   const differ = compareVersions(one, other);
-  const hidden = hiddenIn(state, ctx, [...one.legs, ...other.legs]);
+  const hidden = new Set(
+    [first, second].flatMap(({ question, version }) => [...hiddenIn(state, ctx, question, version)]),
+  );
   const keys = (version: BasisVersion, places: readonly number[]): readonly C.LegKey[] =>
     places.map((place) => legKey(version.legs[place] as Leg)).filter((key) => !hidden.has(key));
   const strength = async ({ question, version }: Asked) =>
@@ -389,16 +392,21 @@ export function addVersion(
   return made;
 }
 
-/** How what the legs of a new version name stands, read before its transaction; what cannot be judged by then is read
- *  as it stood where the leg came from. */
+/** How what the legs of a new version name stands, read before its transaction; what cannot be read by then is kept as
+ *  it stood where the leg came from, the live basis where `from` is `null`. */
 export async function stoodFor(
   state: InquiryState,
   question: Question,
   version: string,
   legs: readonly Leg[],
+  from: string | null,
 ): Promise<StoodNow> {
+  const before = stoodOf(state, question.id);
   const stood = new Map<string, Stood>();
-  for (const leg of legs) stood.set(stoodKey(version, legKey(leg)), await standingNow(state, question, leg));
+  for (const leg of legs) {
+    const key = legKey(leg);
+    stood.set(stoodKey(version, key), await standingNow(state, question, leg, before(from, key)));
+  }
   return stood;
 }
 
@@ -447,8 +455,8 @@ function composed(
   const claim = lineOrNull(args.claim, TEXT_MAX.claim);
   const why = lineOrNull(args.regroupedWhy, TEXT_MAX.reason);
   if (description === null || claim === undefined || why === undefined) return refuse("text_malformed");
-  const from = origin?.version ?? question.live;
-  const hidden = hiddenIn(state, ctx, from.legs);
+  const from = basisOf(question, args.derivedFrom) ?? question.live;
+  const hidden = hiddenIn(state, ctx, question, args.derivedFrom);
   const keys = new Set(args.legs);
   if (keys.size === 0) return refuse("version_legless");
   for (const key of keys) if (hidden.has(key) || legOf(from, key) === null) return refuse("leg_unknown");
@@ -518,11 +526,11 @@ export async function writeRun(
   if (!first.ok) return first;
   const draft = composed(state, ctx, first.value, args);
   if (!draft.ok) return draft;
-  const stood = await stoodFor(state, first.value, args.name, draft.value.version.legs);
+  const stood = await stoodFor(state, first.value, args.name, draft.value.version.legs, args.derivedFrom);
   return act(state, ctx, args.question, (tx, question) => {
     const next = composed(state, ctx, question, args);
     if (!next.ok) return next;
-    const again = uncitableAgain(state, ctx, into(state, question), next.value.version.legs);
+    const again = uncitableAgain(state, ctx, question, args.derivedFrom, next.value.version.legs);
     if (!again.ok) return again;
     const made = addVersion(state, tx, ctx, question, { ...next.value, stood });
     if (!made.ok) return made;
@@ -609,7 +617,7 @@ export const moveRun = (
     const reason = lineOrNull(args.reason, TEXT_MAX.reason);
     if (reason === undefined || (args.to === "rejected" && reason === null)) return refuse("text_malformed");
     if (held.state === "rejected" || args.to === "accepted") {
-      const again = uncitableAgain(state, ctx, into(state, question), version.legs);
+      const again = uncitableAgain(state, ctx, question, args.version, version.legs);
       if (!again.ok) return again;
     }
     const made = moveTo(state, tx, ctx, question, args.version, args.to, reason);

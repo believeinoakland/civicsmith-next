@@ -7,7 +7,10 @@ export const isObject = (value: unknown): value is Loose =>
 
 /** Whether a value is text that can be held and read back as sent: half of a surrogate pair has no UTF-8 form. */
 export const isText = (value: unknown): value is string => typeof value === "string" && !/\p{Cs}/u.test(value);
-export const isTextOrNull = (value: unknown): value is string | null => value === null || isText(value);
+
+/** What a record holds under a name members choose, which may be one every object has, such as `constructor`. */
+export const ownOf = <T>(held: Readonly<Record<string, T>>, name: string): T | undefined =>
+  Object.hasOwn(held, name) ? held[name] : undefined;
 
 /** Whether a text shows anything: more than white space, controls and invisible marks. */
 const shows = (value: string): boolean => /[^\s\p{Cc}\p{Cf}]/u.test(value);
@@ -25,8 +28,6 @@ export function lineOrNull(value: string | null, most: number): string | null | 
   return value === null ? null : (lineOf(value, most) ?? undefined);
 }
 
-export const isDay = (value: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(value);
-
 /** A page's limit: a larger one is read as the most, and one that is no positive whole number as 1. */
 export const limitOf = (value: number, most: number): number =>
   Number.isSafeInteger(value) && value >= 1 ? Math.min(value, most) : 1;
@@ -35,7 +36,5 @@ export const textOrNull = <T extends string = string>(value: unknown): T | null 
   value === null || value === undefined ? null : (String(value) as T);
 export const idOf = (value: unknown): Id<string> => String(value) as Id<string>;
 export const json = <T>(value: unknown): T => JSON.parse(String(value)) as T;
-export const jsonOrNull = <T>(value: unknown): T | null =>
-  value === null || value === undefined ? null : json<T>(value);
 /** A value of a contract's shape as the plain JSON it is. */
 export const plain = <T extends JsonValue = JsonValue>(value: unknown): T => value as T;

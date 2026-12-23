@@ -17,8 +17,8 @@ import { dayNow } from "./days.ts";
 import { Reading } from "./earned.ts";
 import { RETIRED } from "./ids.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isLimited, type Question, questionOf } from "./question.ts";
-import { Eyes } from "./sight.ts";
+import { isLimited, legKey, type Question, questionOf } from "./question.ts";
+import { Eyes, startedBy } from "./sight.ts";
 import type { InquiryState } from "./state.ts";
 import { LEG } from "./tables.ts";
 import { plain } from "./values.ts";
@@ -132,16 +132,21 @@ export function uncitable(
 }
 
 /** Judges legs cited before as cited now, for a version written or taken up again, or a division: those the call may
- *  see are named by the code's items; for one it may not see the code is answered alone. */
+ *  see are named by the code's items; for one it may not see the code is answered alone. `version` is where the
+ *  question holds them, `null` for its live basis. */
 export function uncitableAgain(
   state: InquiryState,
   ctx: CallContext,
-  holder: Into,
+  question: Question,
+  version: string | null,
   legs: readonly Leg[],
 ): Outcome<true, Now, Items> {
   const eyes = new Eyes(state, ctx);
-  for (const { target } of legs) {
-    const isSeen = eyes.seesTarget(target);
+  const event = startedBy(state, question.id);
+  const holder = into(state, question);
+  for (const leg of legs) {
+    const { target } = leg;
+    const isSeen = eyes.seesTarget(target, event(version, legKey(leg)));
     const judged = uncitable(state, isSeen ? ctx : state.given.whole(), holder, target);
     if (!judged.ok) return isSeen ? judged : refuse(judged.code);
   }

@@ -19,13 +19,13 @@ import { normOf } from "@civicsmith/substrate-norms";
 import { obligationOf } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import { type ActRefused, type Answer, act, actedOn } from "./acting.ts";
+import { resolveChain } from "./chain.ts";
 import { isReadable, legNow, liveLeg } from "./citing.ts";
 import { dayNow } from "./days.ts";
-import { Reading } from "./earned.ts";
 import { accept, refuse } from "./outcome.ts";
-import { basisOf, legKey, NO_MARKS, type Question, questionOf, standsOn } from "./question.ts";
-import { earningOf } from "./shown.ts";
-import { Eyes } from "./sight.ts";
+import { basisOf, legKey, NO_MARKS, type Question, questionOf, statementName } from "./question.ts";
+import { Look, legShown } from "./shown.ts";
+import { Eyes, startedBy } from "./sight.ts";
 import { type InquiryState, sees } from "./state.ts";
 import { plain } from "./values.ts";
 import { keepAct, tell, writeQuestion } from "./write.ts";
@@ -48,17 +48,14 @@ const LETTERS = "ABCD";
 async function raises(state: InquiryState, question: Question, leg: Leg, effect: AppliedStatement["effect"]) {
   if (effect.did !== "lowered") return false;
   if (effect.axis === "testimony") return effect.to !== "D";
-  const about = question.extras.about.map((one) => one.subject);
-  const read = await new Reading(state).leg(leg, about, null, {
-    audience: "team",
-    credit: () => null,
-    versionOf: standsOn,
-  });
-  const { letter } = earningOf(read[effect.axis]);
-  return letter !== null && LETTERS.indexOf(effect.to) < LETTERS.indexOf(letter);
+  const look = new Look(await resolveChain(state, question, null), state.given.whole());
+  const at = look.finding(question.id).legs.findIndex((one) => one.key === legKey(leg));
+  if (at === -1) return false;
+  const shown = legShown(look, question.id, at);
+  // A leg on a finding has that finding's letter, beside whatever is stated on it.
+  const letters = [shown[effect.axis].letter, shown.inherits?.strength[effect.axis].letter ?? null];
+  return letters.some((letter) => letter !== null && LETTERS.indexOf(effect.to) < LETTERS.indexOf(letter));
 }
-
-const named = ({ set, statement }: C.AppliedHere["statement"]): string => `${set}:${statement}`;
 
 // canon:ys7v6q — A question's own conclusion outside any project is made under the team's adopted statements alone
 // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
@@ -90,7 +87,7 @@ export async function applyRun(
     if (leg === null && (question.state !== "concluded" || conclusion === null)) return refuse("not_concluded");
     const statement = args.statement as unknown as C.AppliedHere["statement"];
     const before = key === null ? (conclusion?.applied ?? []) : (extras.legs[key]?.applied ?? []);
-    const rest = before.filter((one) => named(one.statement) !== named(statement));
+    const rest = before.filter((one) => statementName(one.statement) !== statementName(statement));
     let applied = rest;
     if (effect !== null) {
       const project = key === null ? null : lensOf(question);
@@ -109,7 +106,10 @@ export async function applyRun(
               ...live,
               legs: live.legs.map((one) =>
                 legKey(one) === key
-                  ? { ...one, applied: applied.map((a) => ({ statement: named(a.statement), effect: a.effect })) }
+                  ? {
+                      ...one,
+                      applied: applied.map((a) => ({ statement: statementName(a.statement), effect: a.effect })),
+                    }
                   : one,
               ),
             },
@@ -200,8 +200,9 @@ export async function bearingRun(
   const legs: { readonly leg: C.LegKey; readonly bearing: readonly AsData<StatementBearing>[] }[] = [];
   let fingerprint: LensFingerprint | null = null;
   const basis = basisOf(question, args.version);
+  const event = startedBy(state, question.id);
   for (const leg of basis?.legs ?? []) {
-    if (!eyes.seesTarget(leg.target)) continue;
+    if (!eyes.seesTarget(leg.target, event(args.version, legKey(leg)))) continue;
     const read = bearingOn(state.given.bias, ctx, project, entitiesOf(state, ctx, leg).slice(0, 500));
     if (!read.ok) return refuse("lens_untold");
     if (read.value === null) return accept(null);

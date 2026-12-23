@@ -155,10 +155,10 @@ function throughOf(
 
 const inline = (path: string, text: string): GivenFile => ({ held: "inline", path, text, sha256: null });
 
-/** The longest reason the record keeps beside a state. The member's whole reason is in the question's own history. */
-const SENTENCE_MAX = 500;
-const sentence = (reason: string): string =>
-  reason.length <= SENTENCE_MAX ? reason : `${reason.slice(0, SENTENCE_MAX - 2).replace(/\p{Cs}$/u, "")}…`;
+/** What the record is given as the reason of a move or an opening: where a member's own is, in this package's history of
+ *  the question. The record keeps what it is given for good, so a member's words there could never be expunged. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const REASON_HELD = "reason_in_question_history";
 
 /** The document has grown past what the record holds inline. */
 export type DocumentOver = "file_oversize";
@@ -174,7 +174,6 @@ export function writeQuestion(
   before: Question | null,
   next: Draft,
   why: {
-    readonly reason?: string | null;
     readonly limitedTo?: readonly Id<string>[] | null;
     readonly stood?: StoodNow;
   } = {},
@@ -202,7 +201,7 @@ export function writeQuestion(
   };
   const from = view?.state ?? written;
   const history = Array.isArray(fields.state_history) ? fields.state_history : [];
-  const entry = { at, from, to: written, by: ctx.caller, reason: sentence(why.reason ?? written) };
+  const entry = { at, from, to: written, by: ctx.caller, reason: REASON_HELD };
   const stood: StoodNow = why.stood ?? new Map();
   const through = throughOf(tx, before?.id ?? null, stood);
   const document = writeDocument(
@@ -241,7 +240,7 @@ export function writeQuestion(
   if (made.value.landed !== "promoted") throw new TypeError("inquiry: a write over the live version diverged");
   const question = questionOf(state, ctx, made.value.bundle);
   if (question === null) throw new TypeError("inquiry: a question written here does not read back");
-  project(tx, before, question);
+  project(state, tx, before, question);
   for (const [key, one] of stood) {
     const [version = "", leg = ""] = key.split("\u0000");
     keepStood(tx, question.id, version, leg, one);
@@ -252,7 +251,7 @@ export function writeQuestion(
 // ---- the rows questions are found by ----
 
 /** Brings the rows a question is found by to what it now holds. */
-function project(tx: Transaction, before: Question | null, question: Question): void {
+function project(state: InquiryState, tx: Transaction, before: Question | null, question: Question): void {
   const { id, extras } = question;
   const { requirement } = extras;
   runIn(
@@ -289,14 +288,14 @@ function project(tx: Transaction, before: Question | null, question: Question): 
     tx,
     sql`INSERT INTO ${LETTER} (question, capture, connection, stale) VALUES (${id}, 'undetermined', 'undetermined', 1) ON CONFLICT (question) DO NOTHING`,
   );
-  staleLetters(tx, id);
+  staleLetters(state, tx, id);
 }
 
 /** Has the letters a search reads worked out anew, of a question and of all that comes to rest on it. */
-export function staleLetters(tx: Transaction, question: string): void {
+export function staleLetters(state: InquiryState, tx: Transaction, question: string): void {
   runIn(
     tx,
-    sql`WITH RECURSIVE above(id) AS (SELECT ${question} UNION SELECT l.question FROM ${LEG} l JOIN above ON l.target = above.id WHERE l.kind = 'inquiry' AND l.stands IN ('live', 'accepted')) UPDATE ${LETTER} SET stale = stale + 1 WHERE question IN (SELECT id FROM above)`,
+    sql`WITH RECURSIVE above(id) AS (SELECT ${question} UNION SELECT l.question FROM ${LEG} l JOIN above ON l.target = above.id WHERE l.kind = 'inquiry' AND l.stands IN ('live', 'accepted')) UPDATE ${LETTER} SET stale = stale + 1, since = coalesce(since, ${state.now()}) WHERE question IN (SELECT id FROM above)`,
   );
 }
 
@@ -339,6 +338,7 @@ export function keepAct(state: InquiryState, tx: Transaction, ctx: CallContext, 
     reason: act.reason ?? null,
     leg: leg === null ? null : legKey(leg),
     target: leg === null ? null : canonicalJson(plain(leg.target)),
+    event: leg === null ? null : eventIn(tx, question, act.version ?? "", legKey(leg)),
     version: act.version ?? null,
     words: act.words ?? null,
     wait: act.wait ?? null,
@@ -349,6 +349,16 @@ export function keepAct(state: InquiryState, tx: Transaction, ctx: CallContext, 
   // canon:hn6nna — A machine-surfaced question nobody acts on is deferred with its reason, and never vanishes
   if (row.by_actor !== null && ctx.class === "interface")
     runIn(tx, sql`UPDATE ${QUESTION} SET waits_since = NULL WHERE question = ${question}`);
+}
+
+/** The event that started the occurrence a leg names, as the leg's writing kept it: the history judges sight by it when
+ *  the leg itself is held no longer. */
+function eventIn(tx: Transaction, question: string, version: string, leg: string): string | null {
+  const [row] = runIn(
+    tx,
+    sql`SELECT stood FROM ${STOOD} WHERE question = ${question} AND version = ${version} AND leg = ${leg}`,
+  );
+  return row === undefined ? null : json<Stood>(row.stood).event;
 }
 
 /** Says in the feed that something of a question changed. */

@@ -4,19 +4,21 @@ import assert from "node:assert/strict";
 import { limitToProjects } from "@civicsmith/intake-capture";
 import { countIn, findIn, neighbours } from "@civicsmith/kernel-dimension";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
-import { type Transaction, transact } from "@civicsmith/kernel-store";
-import { adoptBiasSet, createBiasSet, moveBiasSet } from "@civicsmith/slice-bias";
+import { askHold, expunge, type Transaction, transact } from "@civicsmith/kernel-store";
+import { BIAS_PACKAGE } from "@civicsmith/slice-bias";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import {
   ABOVE,
   actor,
   citing,
+  DAY,
   DUES,
   id,
   inDocument,
   MINE,
   NONE,
+  onQuestion,
   PARA,
   TIPS,
   text,
@@ -342,29 +344,7 @@ export const Cases = casesObject({
       const { leg } = await w.cite(question, inDocument(document));
       const bearing = { question, version: null, project: null };
       assert.equal(await w.done("bo", C.statementsBearing, bearing), null);
-      const statement = {
-        id: null,
-        kind: "scrutiny",
-        effect: null,
-        subject: board,
-        text: "Read this office's words beside the record.",
-        justification: "They were revised twice.",
-        citations: [],
-        overrides: null,
-        locked: false,
-        measure: null,
-        drafted: { text: null, justification: null },
-      };
-      const content = {
-        title: "How we read",
-        opening: null,
-        statements: [statement],
-        doesNotEnforce: "It checks no headline.",
-        source: null,
-        drafted: { title: null, opening: null, doesNotEnforce: null },
-      };
-      const { set } = await w.done("ann", createBiasSet, { project: null, content, standsAt: "proposed" } as never);
-      const ref = { set, statement: "s0001" };
+      const ref = await w.scrutiny(board, null, false);
       const apply = (given: object) =>
         w.refused("ann", C.applyStatement, {
           question,
@@ -374,8 +354,7 @@ export const Cases = casesObject({
           ...given,
         } as never);
       assert.equal(await apply({}), "statement_not_in_force");
-      await w.done("ann", moveBiasSet, { set, revision: 1, to: "adopted", reason: "Agreed." } as never);
-      await w.done("ann", adoptBiasSet, { set, revision: 1, project: null, reason: "It is how we work." } as never);
+      await w.adopt(ref.set);
       const found = await w.done("bo", C.statementsBearing, bearing);
       assert.deepEqual(
         found?.legs.map((one) => [one.leg, one.bearing.length]),
@@ -399,6 +378,17 @@ export const Cases = casesObject({
       await w.conclude(question, CLAIM);
       assert.equal(await apply({ leg: null, effect: { did: "excluded" } }), "accepted");
       assert.equal((await w.shown(question)).conclusion?.applied.length, 1);
+      // With the words of a statement in force expunged, nobody can say what the lens is.
+      const words = BIAS_PACKAGE.tables.find((one) => String(one.name) === "revision") ?? assert.fail("no words");
+      const by = { producedBy: { component: BIAS_PACKAGE.name, version: "1.0.0" }, actor: actor("ann") };
+      await askHold(w.biasStore, { form: "bundle", bundle: id(ref.set) }, (hold) =>
+        value(
+          transact(w.biasStore, by, (tx) =>
+            expunge(tx, words, { set_id: ref.set, revision: 1 }, { ground: "confidential" }, actor("ann"), hold),
+          ),
+        ),
+      );
+      assert.equal(await w.refused("bo", C.statementsBearing, bearing), "lens_untold");
     },
   "an imported finding is cited once the package that keeps acceptances has said it was accepted": async (
     state,
@@ -414,5 +404,89 @@ export const Cases = casesObject({
       code: "accepted_findings_registered",
     });
     assert.equal(await w.refused("ann", C.citeLeg, citing(question, { target })), "acceptance_absent");
+  },
+
+  // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
+  // canon:t5sg25 — A citation names an edition, and is never silently redirected
+  "a chain read at a version that is there no longer is undetermined, never read at another account": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { question } = await asked(w);
+    await w.version(question, "first", { claim: CLAIM });
+    const top = await w.open("Is the lease void?");
+    await w.cite(top.question, onQuestion(question));
+    const read = async () => {
+      const asking = { version: null, stands: new Map([[id(question), "first"]]), audience: "team", credits: [] };
+      const chain = value(
+        await C.chainOf(w.inquiries, await w.as("ann"), { question: top.question, ...asking } as C.ChainAsked),
+      );
+      return [chain.findings.get(question)?.version, chain.whole];
+    };
+    assert.deepEqual(await read(), ["first", true]);
+    const places = [{ at: "version", version: "first" }] as const;
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", C.expungeFromQuestion, { question, seen: await w.seen(question), places, ground, reason });
+    assert.deepEqual(await read(), [undefined, false]);
+  },
+  "a statement recorded with the claim is no act on the live basis, and one may lower no finding upwards": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.attest(await w.read(text("The Board approved the lease."), { letter: "C" }));
+    const statement = await w.scrutiny(await w.entity("office", "Port Board"));
+    const { question } = await w.open(LEASE, { about: [{ document }] });
+    await w.cite(question, inDocument(document));
+    await w.conclude(question, CLAIM);
+    const newest = async () => value(C.basesHeld(w.inquiries, await w.as("ann"), question, null, 1)).items[0];
+    const before = await newest();
+    w.clock.advance(DAY);
+    await w.done("bo", C.applyStatement, { question, leg: null, statement, effect: { did: "excluded" } });
+    assert.deepEqual([(await newest())?.by, (await newest())?.at], [before?.by, before?.at]);
+
+    const top = await w.open("Is the lease void?");
+    const { leg } = await w.cite(top.question, onQuestion(question));
+    const lower = (to: "A" | "D") =>
+      w.refused("ann", C.applyStatement, {
+        question: top.question,
+        leg,
+        statement,
+        effect: { did: "lowered", axis: "capture", to },
+      });
+    assert.deepEqual([await lower("A"), await lower("D")], ["effect_malformed", "accepted"]);
+  },
+  // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+  // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+  "the letters a search reads are worked out for what has waited longest first, then for what serves an objective":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.attest(await w.read(text("The Board approved the lease.")));
+      const make = async () => {
+        const { question } = await w.open(LEASE, { about: [{ document }] });
+        await w.cite(question, inDocument(document));
+        return question;
+      };
+      const old = await make();
+      w.clock.advance(2 * 3_600_000);
+      const [plain, serving] = [await make(), await make()];
+      value(C.registerWorkOrder(w.inquiries, (one) => (one === serving ? "objective_gap" : null)));
+      const { sql } = state.storage;
+      const [table] = sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%slice_inquiry%_letter'").toArray();
+      sql.exec("CREATE TABLE worked (question TEXT)");
+      sql.exec(
+        `CREATE TRIGGER working AFTER UPDATE OF at ON "${table?.name}" BEGIN INSERT INTO worked VALUES (new.question); END`,
+      );
+      await w.settle();
+      const worked = sql.exec("SELECT question FROM worked ORDER BY rowid").toArray();
+      assert.deepEqual(
+        worked.map((row) => row.question),
+        [old, serving, plain],
+      );
+    },
+  "a start whose names are held is refused by the package that holds them": async (state, env) => {
+    const twice = world(state, env, { first: (start) => void C.startInquiry(start) });
+    await assert.rejects(twice, /registration_refused.*"package":"kernel\/record"/);
   },
 });

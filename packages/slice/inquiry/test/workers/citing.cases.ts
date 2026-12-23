@@ -315,4 +315,82 @@ export const Cases = casesObject({
     assert.equal(answer.ok ? null : answer.code, "circle_found");
     assert.ok(!answer.ok && answer.items?.includes(id(above.question)));
   },
+
+  // canon:dsw1m7 — A grade is earned from its basis and never set above what the basis earns
+  "a letter stated counts beside what the record earns there, and for nothing once it earns none": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.attest(await w.read(text(VOTE)));
+    const board = await w.entity("office", "Port Board");
+    await w.mention(document, "Port Board", PARA(0));
+    const { question } = await w.open(LEASE, { about: [{ entity: board }] });
+    await w.cite(question, inDocument(document), { stated: { capture: null, connection: "C" } });
+    assert.equal((await strength(w, question)).axes.connection.letter, "C");
+    const untie = { question, tie: [], untie: [{ entity: board }], reason: null, acknowledged: [] };
+    await w.done("ann", C.tieSubjects, untie);
+    const [leg] = (await w.shown(question)).basis.legs;
+    assert.deepEqual([leg?.stated.connection, leg?.connection], ["C", { state: "none", letter: null, bounds: [] }]);
+    assert.equal((await strength(w, question)).axes.connection.state, "unrated");
+  },
+  // canon:343836 — A write over a stale base is never silently applied
+  // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
+  "a leg changed or narrowed while another member groups the legs stays in the set they put it in": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.read(text(VOTE, FEES));
+    let met = 0;
+    for (const act of ["change", "narrow"] as const)
+      for (const ticks of [5, 10, 20, 40]) {
+        const { question } = await w.open(LEASE);
+        const one = await w.cite(question, inDocument(document));
+        const group = async (label: string) => ({
+          question,
+          seen: await w.seen(question),
+          grounds: [ground(label, [one.leg])],
+          reason,
+        });
+        await w.done("bo", C.groupLegs, await group("a"));
+        const again = await group("b");
+        const grouping = w.refused("bo", C.groupLegs, again);
+        for (let i = 0; i < ticks; i += 1) await Promise.resolve();
+        const stated = { capture: null, connection: null };
+        const changed = { question, leg: one.leg, was: one.at, role: "supports" as const, stated, hunch: false };
+        const code =
+          act === "change"
+            ? await w.refused("ann", C.changeLeg, { ...changed, note: "A note.", drafted: null, reason })
+            : await w.refused("ann", C.narrowLeg, { question, leg: one.leg, where: { in: "live" }, place: PARA(0) });
+        const grouped = await grouping;
+        const { basis } = await w.shown(question);
+        const { items } = await w.done("ann", C.questionHistory, { question, after: null, limit: 2 });
+        if (items[1]?.did === "legs_grouped" && grouped === "accepted" && code === "accepted") {
+          met += 1;
+          assert.deepEqual([basis.legs[0]?.ground, basis.grounds.map((g) => g.label)], ["b", ["b"]]);
+        }
+      }
+    assert.ok(met > 0, "no act was met by another");
+  },
+  "a set of reasons may have the name of what every object has": async (state, env) => {
+    const w = await world(state, env);
+    const { document, question } = await asked(w);
+    const one = await w.cite(question, inDocument(document, PARA(0)));
+    const two = await w.cite(question, inDocument(document, PARA(1)));
+    const grounds = [ground("constructor", [one.leg]), ground("__proto__", [two.leg])];
+    const group = async () => w.done("ann", C.groupLegs, { question, seen: await w.seen(question), grounds, reason });
+    await group();
+    await group();
+    assert.deepEqual(
+      (await w.shown(question)).basis.grounds.map((g) => [g.label, g.drafted]),
+      [
+        ["constructor", null],
+        ["__proto__", null],
+      ],
+    );
+    assert.equal(await w.refused("ann", C.readVersion, { question, version: "constructor" }), "version_unknown");
+    await w.version(question, "constructor", { grounds, claim: "x" });
+    assert.equal((await w.done("ann", C.readVersion, { question, version: "constructor" })).claim, "x");
+  },
 });

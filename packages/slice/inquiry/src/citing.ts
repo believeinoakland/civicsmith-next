@@ -13,7 +13,9 @@ import { into, judgeTarget, movedSince } from "./judge.ts";
 import { LEGS_MAX, TEXT_MAX } from "./limits.ts";
 import { accept, recode, refuse } from "./outcome.ts";
 import {
+  basisOf,
   byMember,
+  heldOf,
   type LegMarks,
   legKey,
   legOf,
@@ -26,21 +28,27 @@ import {
   type Withdrawn,
 } from "./question.ts";
 import { earningOf, Look, legShown, strengthShown } from "./shown.ts";
-import { Eyes } from "./sight.ts";
+import { Eyes, startedBy, stoodOf } from "./sight.ts";
 import { type InquiryState, runIn } from "./state.ts";
 import type { Stood } from "./stood.ts";
 import { CITED_OWED } from "./tables.ts";
-import { lineOf, lineOrNull, plain } from "./values.ts";
+import { lineOf, lineOrNull, ownOf, plain } from "./values.ts";
 import { keepAct, type StoodNow, stoodKey, tell, writeQuestion } from "./write.ts";
 
 // ---- what a leg stands as, as it is written ----
 
-/** Reads how what a leg names stands now, kept with the leg so that a later reading can tell what became of it. */
+/** Reads how what a leg names stands now, kept with the leg so that a later reading can tell what became of it. What
+ *  cannot be read now is kept as it `was`, where the leg was written before. */
 // canon:zj8j2j — The obligation is derived on read from facts about the target
-export async function standingNow(state: InquiryState, question: Question | null, leg: Leg): Promise<Stood> {
+export async function standingNow(
+  state: InquiryState,
+  question: Question | null,
+  leg: Leg,
+  was: Stood | null = null,
+): Promise<Stood> {
   const reading = new Reading(state);
   const about = question?.extras.about.map((one) => one.subject) ?? [];
-  const { stood } = await reading.leg(leg, about, null, {
+  const { stood } = await reading.leg(leg, about, was, {
     audience: "team",
     credit: () => null,
     versionOf: standsOn,
@@ -243,7 +251,8 @@ export function liveLeg(
   key: string,
 ): Judged<Leg, C.LegUnknown> {
   const leg = legOf(question.live, key);
-  return leg === null || !new Eyes(state, ctx).seesTarget(leg.target) ? refuse("leg_unknown") : accept(leg);
+  const event = startedBy(state, question.id)(null, key);
+  return leg === null || !new Eyes(state, ctx).seesTarget(leg.target, event) ? refuse("leg_unknown") : accept(leg);
 }
 
 /** The live basis with a leg taken out, or why its set of reasons cannot lose it. */
@@ -329,7 +338,8 @@ export async function restoreRun(
   const reason = lineOf(args.reason, TEXT_MAX.reason);
   if (reason === null) return refuse("text_malformed");
   const gone = first.value.extras.withdrawn.find((one) => legKey(one.leg) === args.leg);
-  if (gone === undefined || !new Eyes(state, ctx).seesTarget(gone.leg.target)) return refuse("leg_unknown");
+  const event = startedBy(state, first.value.id)(null, args.leg);
+  if (gone === undefined || !new Eyes(state, ctx).seesTarget(gone.leg.target, event)) return refuse("leg_unknown");
   const rests: C.RestsAsked = { target: plain(gone.leg.target) };
   const target = await judgeTarget(state, ctx, into(state, first.value), rests, args.limited);
   if (!target.ok) return target;
@@ -406,35 +416,40 @@ export async function changeRun(
   const reason = lineOf(args.reason, TEXT_MAX.reason);
   if (note === undefined || reason === null) return refuse("text_malformed");
   const { target } = held.value;
-  const leg: Leg = {
-    ...held.value,
+  const at = state.instant();
+  // What the member does not say here, such as the set the leg stands in, is the question's as it stands at the write.
+  // canon:343836 — A write over a stale base is never silently applied
+  const changed = (from: Leg): Leg => ({
+    ...from,
     role: args.role,
-    ground: args.role === "supports" ? held.value.ground : null,
+    ground: args.role === "supports" ? from.ground : null,
     stated: statedOf(args.stated),
     hunch: args.hunch,
     note,
     by: byMember(ctx),
-    at: state.instant(),
-  };
+    at,
+  });
   if (held.value.hunch && !args.hunch) return refuse("hunch_uncleared");
-  const letters = await lettersRefused(state, first.value, leg, args.stated);
+  const letters = await lettersRefused(state, first.value, changed(held.value), args.stated);
   if (letters !== null) return refuse(letters);
-  const stood = await standingNow(state, first.value, leg);
+  const before = stoodOf(state, first.value.id)(null, args.leg);
+  const stood = await standingNow(state, first.value, changed(held.value), before);
+  const key = legKey(changed(held.value));
   const done = await act(state, ctx, args.question, (tx, question) => {
     if (question.state === "divided") return refuse("question_divided");
     const now = liveLeg(state, ctx, question, args.leg);
     if (!now.ok) return now;
     if (now.value.at !== args.was) return refuse("leg_moved");
+    const leg = changed(now.value);
     const leaves = now.value.ground !== null && leg.ground === null;
     if (leaves && isHeldByCase(state, question)) return refuse("in_published_case");
-    const key = legKey(leg);
     if (key !== args.leg && legOf(question.live, key) !== null) return refuse("leg_held");
     const isEmptied =
       leaves && !question.live.legs.some((one) => one.ground === now.value.ground && legKey(one) !== args.leg);
     if (isEmptied) return refuse("ground_left_empty");
     if (!leg.hunch && isHunchHere(question, target)) return refuse("hunch_uncleared");
     const { extras } = question;
-    const marks: LegMarks = { drafted: args.drafted, applied: extras.legs[args.leg]?.applied ?? [] };
+    const marks: LegMarks = { drafted: args.drafted, applied: marksOf(question, null, args.leg).applied };
     const next: Question = {
       ...question,
       live: { ...question.live, legs: question.live.legs.map((one) => (legKey(one) === args.leg ? leg : one)) },
@@ -448,7 +463,7 @@ export async function changeRun(
     return accept(question.id);
   });
   if (!done.ok) return done;
-  return accept({ question: done.value, leg: await legNow(state, ctx, done.value, null, legKey(leg)) });
+  return accept({ question: done.value, leg: await legNow(state, ctx, done.value, null, key) });
 }
 
 // ---- hunches ----
@@ -504,7 +519,8 @@ export async function clearRun(
     }
     const { target } = leg.value;
     const at = state.instant();
-    const cleared = { leg: args.leg as C.LegKey, target, how: args.how, by: ctx.caller, at, reason };
+    const event = startedBy(state, question.id)(null, args.leg);
+    const cleared = { leg: args.leg as C.LegKey, target, how: args.how, by: ctx.caller, at, reason, event };
     const extras = { ...next.extras, cleared: [cleared, ...next.extras.cleared] };
     const made = writeQuestion(state, tx, ctx, question, { ...next, extras });
     if (!made.ok) return refuse("text_malformed");
@@ -545,7 +561,7 @@ export async function hunchesRun(
 
 /** Whether a version is one that can be read: the live basis is, and no version expunged. */
 export const isReadable = (question: Question, version: string | null): boolean =>
-  version === null || question.extras.versions[version]?.expunged === false;
+  version === null || heldOf(question, version)?.expunged === false;
 
 /** Every hunch a chain leans on, with whether the call may see it, and whether everything beneath could be read. */
 // canon:h3n85m — A case cannot be published while a hunch it leans on is uncleared
@@ -589,7 +605,7 @@ export function grouped(
   const labels = new Set<string>();
   const into = new Map<string, string>();
   const grounds: Ground[] = [];
-  const drafts: Record<string, DraftMark> = {};
+  const drafts = new Map<string, DraftMark>();
   const at = state.instant();
   for (const { label, legs, statement, drafted } of asked) {
     if (!/^[\p{L}\p{M}\p{Nd} _-]{1,48}$/u.test(label) || label !== label.trim() || labels.has(label.normalize("NFC")))
@@ -611,22 +627,29 @@ export function grouped(
     const isKept = had !== undefined && had.statement === said && sameSet(wasSeen, legs);
     if (isKept) for (const key of before) into.set(key, label);
     grounds.push(isKept ? had : { label, assertedBy: ctx.caller, at, statement: said });
-    const mark = isKept ? basis.drafts[label] : drafted;
-    if (mark != null) drafts[label] = mark;
+    const mark = isKept ? ownOf(basis.drafts, label) : drafted;
+    if (mark != null) drafts.set(label, mark);
   }
   return accept({
     legs: basis.legs.map((leg) => ({ ...leg, ground: into.get(legKey(leg)) ?? null })),
     grounds,
-    drafts,
+    drafts: Object.fromEntries(drafts),
   });
 }
 const sameSet = (one: readonly string[], other: readonly string[]): boolean =>
   one.length === other.length && one.every((key) => other.includes(key));
 
-/** The legs of a basis a call may not see. */
-export const hiddenIn = (state: InquiryState, ctx: CallContext, legs: readonly Leg[]): ReadonlySet<string> => {
+/** The legs of a basis a call may not see: the live one, or a version's. */
+export const hiddenIn = (
+  state: InquiryState,
+  ctx: CallContext,
+  question: Question,
+  version: string | null,
+): ReadonlySet<string> => {
   const eyes = new Eyes(state, ctx);
-  return new Set(legs.filter((leg) => !eyes.seesTarget(leg.target)).map(legKey));
+  const event = startedBy(state, question.id);
+  const legs = basisOf(question, version)?.legs ?? [];
+  return new Set(legs.filter((leg) => !eyes.seesTarget(leg.target, event(version, legKey(leg)))).map(legKey));
 };
 
 // canon:31aev1 — A basis carries the relationship among its legs, not only the legs
@@ -663,7 +686,7 @@ export async function groupRun(
     const reason = lineOrNull(args.reason, TEXT_MAX.reason);
     if (reason === undefined) return refuse("text_malformed");
     if (reason === null && extras.structure !== null) return refuse("regrouping_unexplained");
-    const hidden = hiddenIn(state, ctx, live.legs);
+    const hidden = hiddenIn(state, ctx, question, null);
     const next = grouped(state, ctx, { ...live, drafts: extras.grounds }, args.grounds, hidden);
     if (!next.ok) return next;
     const { legs, grounds, drafts } = next.value;

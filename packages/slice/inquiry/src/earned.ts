@@ -4,7 +4,7 @@
 import { extentRelation, readExtent } from "@civicsmith/found-passages";
 import { derivationCap } from "@civicsmith/found-text-chain";
 import { citedFacts } from "@civicsmith/intake-acquisition";
-import { documentFacts, gradeOf } from "@civicsmith/intake-capture";
+import { gradeOf } from "@civicsmith/intake-capture";
 import { restsOf } from "@civicsmith/intake-sources";
 import { type CitedPassage, neighbours, ownerOf, rederive } from "@civicsmith/kernel-dimension";
 import {
@@ -107,6 +107,32 @@ const rank = (letter: GradeLetter | null) => ({ scale: "connection", letter });
 const stronger = (one: GradeLetter | null, other: GradeLetter | null): GradeLetter | null =>
   weakerGrade(rank(one), rank(other)).letter === one ? other : one;
 
+const stated = (letter: GradeLetter | null): Bound => ({ kind: "stated", letter });
+/** What says that nothing is left of what a leg names for a member's word to be about. A document held out of use is not
+ *  among them: it is still there. */
+const CEASED: ReadonlySet<LegConditionCode> = new Set([
+  "account_withdrawn",
+  "gone",
+  "obligation_withdrawn",
+  "underived",
+]);
+
+/** A leg's bounds on connection with the letter a member states there, which only ever stands beside one the record sets:
+ *  where the record sets none, or cannot tell, a D alone counts, on the member's word, while what it is of is there. */
+// canon:x1cjnm — A member's letter, where a rule allows one, is bounded by a ceiling the record computes
+// canon:dsw1m7 — A grade is earned from its basis and never set above what the basis earns
+// canon:55n1ah — Grade D rests on a person's word alone
+function connectionBeside(target: LegTarget, read: LegRead, letter: GradeLetter): readonly Bound[] {
+  const { connection, inherits, conditions } = read;
+  // A finding's strength is its own, which the letter can only lower.
+  if (inherits !== null) return [...connection, stated(letter)];
+  if (conditions.some(({ what }) => CEASED.has(what)))
+    return target.kind === "content" ? connection : [...connection, stated(null)];
+  const isUntold = connection.length === 0 || connection.some((bound) => bound.letter === null);
+  if (letter === "D" && isUntold) return [stated(letter)];
+  return connection.length === 0 ? connection : [...connection, stated(letter)];
+}
+
 /** One reading of the record, for one answer. */
 export class Reading {
   readonly state: InquiryState;
@@ -131,21 +157,11 @@ export class Reading {
   async leg(leg: Leg, about: readonly Subject[], was: Stood | null, asked: Asked): Promise<LegRead> {
     const { target } = leg;
     const read = { ...NOTHING, ...(await this.#own(target, about, leg.at, was, asked)) };
-    // The letter a member states bounds the leg beside the record's; one stated where the record can tell nothing is
-    // its one bound on connection.
-    // canon:x1cjnm — A member's letter, where a rule allows one, is bounded by a ceiling the record computes
     const { capture = null, connection = null } = leg.stated;
-    const isUntold = read.connection.length === 0 || read.connection.some((bound) => bound.letter === null);
-    const stated = (letter: GradeLetter): Bound => ({ kind: "stated", letter });
     return {
       ...read,
       capture: capture === null || read.capture.length === 0 ? read.capture : [...read.capture, stated(capture)],
-      connection:
-        connection === null
-          ? read.connection
-          : connection === "D" && isUntold && read.inherits === null
-            ? [stated(connection)]
-            : [...read.connection, stated(connection)],
+      connection: connection === null ? read.connection : connectionBeside(target, read, connection),
     };
   }
 
@@ -349,7 +365,9 @@ export class Reading {
     const conditions: Condition[] = [];
     if (state === "deferred" || state === "dismissed" || state === "divided") {
       const since = lastStateOf(question);
-      conditions.push(condition("set_aside", since, [id, since]));
+      // The document says when to the second alone, so one of the leg's own second is told of.
+      const isSince = since === null || Date.parse(since) >= Math.floor(Date.parse(at) / 1000) * 1000;
+      if (isSince) conditions.push(condition("set_aside", since, [id, since]));
     }
     const { reopenedAt, conclusion } = extras;
     const isReopened = state === "open" && reopenedAt !== null && compareInstants(reopenedAt, at) > 0;
@@ -561,11 +579,6 @@ export class Reading {
     const derivation = { method: target.method, asOf: target.asOf };
     const read = rederive(dimensions, ctx, owner, { kind, from: target.from, to: target.to, derivation });
     return read.ok && read.value !== null && read.value.id === target.id ? read.value : null;
-  }
-
-  /** Every project a document is limited to, `null` for one that is open or not held. */
-  limitedTo(document: Id<string>): readonly Id<string>[] | null {
-    return documentFacts(this.state.given.capturing, [document])[0]?.limitedTo ?? null;
   }
 }
 

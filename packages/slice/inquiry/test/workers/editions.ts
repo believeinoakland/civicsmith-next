@@ -293,7 +293,23 @@ export async function publish(w: World, about: About, of: Id<"CASE"> = value(dra
 }
 
 /** Places an order that seals parts of a case. */
-export async function seal(w: World, of: Id<"CASE">, parts: readonly [OrderedPart, ...OrderedPart[]]): Promise<void> {
+export const seal = (w: World, of: Id<"CASE">, parts: readonly [OrderedPart, ...OrderedPart[]]): Promise<void> =>
+  place(w, of, {
+    kind: "court_order",
+    shelf: "listed",
+    captured: {
+      sha256: file("the order"),
+      origin: "a letter to the team",
+      grade: null,
+      archived: null,
+      carried: false,
+    },
+    order: { effect: "seal", parts },
+    says: "A judge ordered that part of this case be withheld.",
+  } as never);
+
+/** Places an entry about a case's first edition on its docket. */
+export async function place(w: World, of: Id<"CASE">, body: DocketEntry["body"]): Promise<void> {
   const { entry, previous } = value(nextDocketEntry(w.publication, of));
   const doc = {
     format: DOCKET_FORMAT,
@@ -303,19 +319,7 @@ export async function seal(w: World, of: Id<"CASE">, parts: readonly [OrderedPar
     previous,
     date: instantOf(w).slice(0, 10),
     edition: 1,
-    body: {
-      kind: "court_order",
-      shelf: "listed",
-      captured: {
-        sha256: file("the order"),
-        origin: "a letter to the team",
-        grade: null,
-        archived: null,
-        carried: false,
-      },
-      order: { effect: "seal", parts },
-      says: "A judge ordered that part of this case be withheld.",
-    },
+    body,
   } as unknown as DocketEntry;
   const text = writeDocketEntry(doc);
   const statement = docketStatement(of, entry, overDigest(sha256(text)));

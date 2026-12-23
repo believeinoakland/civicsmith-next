@@ -771,9 +771,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       clock,
     }),
   );
+  const biasStore = bound(BIAS_PACKAGE);
   const bias = value(
     startBias({
-      store: bound(BIAS_PACKAGE),
+      store: biasStore,
       ops: holdOf(BIAS_PACKAGE),
       record: meaning(BIAS_PACKAGE, [BIAS_BUNDLE]),
       scheduler: schedulerOf(BIAS_PACKAGE),
@@ -866,6 +867,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     contents,
     acquiring,
     bias,
+    biasStore,
     laws,
     provenance,
     ties,

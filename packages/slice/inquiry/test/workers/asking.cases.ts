@@ -1,9 +1,25 @@
 // Asking a question: by a member, by the machine, and what makes the one the other's; its words, its subjects, and whom
 // it is limited to.
 import assert from "node:assert/strict";
+import { declareNorm, holdPortion } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { actor, asking, DAY, DUES, inDocument, MINE, onQuestion, TIPS, text, type World, world } from "./support.ts";
+import {
+  actor,
+  asking,
+  DAY,
+  DUES,
+  id,
+  inDocument,
+  MINE,
+  onQuestion,
+  PARA,
+  statute,
+  TIPS,
+  text,
+  type World,
+  world,
+} from "./support.ts";
 
 const LEASE = "Was the harbor lease put to a vote?";
 const surfaced = (w: World, question: string, instances: readonly string[], who: "run" | "hidden" | "team" = "run") =>
@@ -274,5 +290,111 @@ export const Cases = casesObject({
     const { question } = await w.open("Is my rent lawful?", { project: MINE, about: [{ document }] });
     await w.cite(question, inDocument(document));
     assert.equal((await w.shown(question)).basis.legs.length, 1);
+  },
+
+  // canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a statement of a private matter's lens comes off every leg as the question is opened, in its accounts too": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.attest(await w.read(text("The Port Board approved the lease.")));
+    const statement = await w.scrutiny(await w.entity("office", "Port Board"), MINE);
+    const { question } = await w.open("Is my rent lawful?", { project: MINE, about: [{ document }] });
+    const { leg } = await w.cite(question, inDocument(document));
+    const effect = { did: "excluded" } as const;
+    await w.done("ann", C.applyStatement, { question, leg, statement, effect });
+    await w.version(question, "first", { claim: "It is not." });
+    const { basis, digest } = await w.done("ann", C.readVersion, { question, version: "first" });
+    assert.equal(basis.legs[0]?.applied[0]?.project, MINE);
+    const letters = async (version: string | null) =>
+      (await w.done("bo", C.strengthOf, { question, version, asPublished: false })).axes.capture.letter;
+    const seen = await w.seen(question);
+    const before = C.questionsChangedAfter(w.inquiries, null, 100).next;
+    await w.done("ann", C.makeTeamQuestion, { question, seen, reason: "The team should see it." });
+    const open = await w.done("bo", C.readVersion, { question, version: "first" });
+    assert.deepEqual([open.basis.legs[0]?.applied, open.digest], [[], digest]);
+    assert.deepEqual((await w.shown(question, "bo")).basis.legs[0]?.applied, []);
+    assert.deepEqual([await letters(null), await letters("first")], ["B", "B"]);
+    // An account written from that one carries the statement on no more than it does.
+    await w.version(question, "second", { derivedFrom: "first", legs: [leg] });
+    assert.equal(await letters("second"), "B");
+    assert.deepEqual(
+      C.questionsChangedAfter(w.inquiries, before, 2).changes.map((one) => [one.what, one.version]),
+      [
+        ["basis", null],
+        ["version", "first"],
+      ],
+    );
+    await w.audit();
+  },
+  // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
+  "a surfaced question nobody has asked is opened to the team only as it is taken up, which warns of whom it names":
+    async (state, env) => {
+      const w = await world(state, env);
+      w.here.ownMatters.clear();
+      const jane = await w.entity("person", "Jane Doe");
+      const question = await w.surface("Did Jane Doe take it?", await w.read(text("One.")), "hidden");
+      const open = async () => ({ question, seen: await w.seen(question), reason: "Worth asking." });
+      assert.equal(await w.refused("ann", C.makeTeamQuestion, await open()), "not_the_asker");
+      const taking = { ...(await open()), words: null, acknowledged: [] };
+      const answer = await w.ask("ann", C.takeUpForTeam, taking);
+      assert.deepEqual(answer.ok ? null : [answer.code, answer.items], ["person_unacknowledged", [jane]]);
+      await w.done("ann", C.takeUpForTeam, { ...taking, acknowledged: [jane] });
+      assert.equal((await w.shown(question, "bo")).askedBy, actor("ann"));
+    },
+  // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+  "one taken up in other words is told of as reworded, and one taken as it stands is not": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(text("One."));
+    const told = async (words: string | null, asked: string) => {
+      const question = await w.surface(asked, document);
+      const { next } = C.questionsChangedAfter(w.inquiries, null, 100);
+      await w.done("ann", C.takeUpQuestion, takeUp(question, words));
+      return C.questionsChangedAfter(w.inquiries, next, 100).changes.map((one) => one.what);
+    };
+    assert.deepEqual(
+      [await told("Which copy is right?", "Why two copies?"), await told(null, "Why three?")],
+      [["words", "state"], ["state"]],
+    );
+  },
+  // canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
+  "a surfaced question set aside is still asked by nobody, and reopening it asks it, its subjects with it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.read(text("One."));
+    const jane = await w.entity("person", "Jane Doe");
+    const question = await w.surface("Why two copies?", document, "hidden", [{ entity: jane }, { document }]);
+    const tied = async () => [
+      C.personTied(w.inquiries, await w.as("ann"), id(question), jane),
+      C.restingReader(w.inquiries)([document], [TIPS])?.length,
+    ];
+    const reason = "It bears on nothing.";
+    await w.done("ann", C.setQuestionAside, { question, seen: await w.seen(question), to: "dismissed", reason });
+    const aside = await w.shown(question);
+    assert.deepEqual([aside.askedBy, await tied()], [null, [false, 0]]);
+    await w.done("ann", C.reopenQuestion, { question, seen: aside.seen, reason });
+    const { askedBy, origin } = await w.shown(question);
+    assert.ok(origin.from === "machine" && origin.takenUp?.by === actor("ann"));
+    assert.deepEqual([askedBy, await tied()], [actor("ann"), [true, 1]]);
+  },
+  // canon:3k3wbp — A requirement can become a question, one question per requirement
+  "one requirement is one question however its portion is written": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(text("Every lease of a pier is put to a vote."));
+    const norm = await w.done("ann", declareNorm, statute(document) as never);
+    await w.done("ann", holdPortion, {
+      norm: norm.id,
+      path: "1",
+      passage: { document, extent: PARA(0) },
+      requires: [],
+    });
+    const { question } = await w.open("Was a vote needed?", { requirement: { norm: norm.id, portion: " 1 " } });
+    assert.equal((await w.shown(question)).requirement?.portion, "1");
+    const again = { ...asking("Must they vote?"), requirement: { norm: norm.id, portion: "1" } };
+    assert.equal(await w.refused("bo", C.openQuestion, again), "requirement_held");
   },
 });

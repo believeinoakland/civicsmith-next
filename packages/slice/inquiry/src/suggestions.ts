@@ -6,6 +6,7 @@ import { sql } from "@civicsmith/kernel-store";
 import {
   type Acceptance,
   askForWork,
+  newDraftId,
   newProposalId,
   type OpenProposal,
   type OpenProposalsAsked,
@@ -25,7 +26,16 @@ import { VERSION_WORK } from "./declare.ts";
 import { into, judgeTarget, movedSince } from "./judge.ts";
 import { INQUIRY_PAGE_MAX, LEGS_MAX, TEXT_MAX, VERSIONS_MAX } from "./limits.ts";
 import { accept, recode, refuse } from "./outcome.ts";
-import { byMember, HELD, legKey, type Question, questionOf, versionOf } from "./question.ts";
+import {
+  byMember,
+  HELD,
+  type LegMarks,
+  legKey,
+  type Question,
+  questionOf,
+  type VersionHeld,
+  versionOf,
+} from "./question.ts";
 import { parseProposal } from "./shapes.ts";
 import { actRefused, type InquiryState, runIn } from "./state.ts";
 import type { Stood } from "./stood.ts";
@@ -207,36 +217,41 @@ export async function acceptRun(
   const isAsProposed = taken.uptake === "as_proposed";
   const content = isAsProposed ? json<C.VersionProposal>(suggested.row.proposed) : taken.content;
   if (!parseProposal(content) || content.question !== question.id) return refuse("arguments_malformed");
-  // A member who takes a proposal up cites knowingly what the proposal marked for them.
-  const known = { ...content, legs: content.legs.map((leg) => ({ ...leg, limited: leg.limited || isAsProposed })) };
   const by: Author = isAsProposed ? suggested.version.by : byMember(ctx);
-  const read = await judged(state, ctx, question, isAsProposed ? known : content, by);
+  const read = await judged(state, ctx, question, content, by);
   if (!read.ok) return read;
   const { proposed, legs } = read.value;
   const at = state.instant();
-  const version: BasisVersion = {
+  const composed = (now: Question): BasisVersion => ({
     name: proposed.name,
     description: proposed.description,
     claim: proposed.claim,
     derivedFrom: proposed.derivedFrom,
     // One on what the question holds as a hunch, or withdrew as one never cleared, is written as a hunch.
-    legs: legs.map(({ leg }) => ({ ...leg, hunch: isHunchHere(question, leg.target) })),
+    legs: legs.map(({ leg }) => ({ ...leg, hunch: isHunchHere(now, leg.target) })),
     grounds: [],
     by,
     at: isAsProposed ? suggested.version.at : at,
     regrouped: null,
-  };
+  });
+  const drafts = draftsOf(state, suggested, taken.uptake, proposed, legs);
   const proposal = String(suggested.row.proposal) as WorkProposalId;
   const done = await act(state, ctx, question.id, (tx, now) => {
     if (undecided(state, ctx, args.proposal) === null) return refuse("suggestion_unknown");
     if (now.state === "divided") return refuse("question_divided");
+    const version = composed(now);
     if (!isNameFree(now, version.name)) return refuse("version_name_refused");
-    for (const leg of version.legs) {
-      const again = movedSince(state, ctx, into(state, now), leg.target, true);
+    if (version.derivedFrom !== null && versionOf(now, version.derivedFrom) === null) return refuse("version_unknown");
+    // The member cites knowingly what the version they take up marks as limited, and nothing else.
+    // canon:wtjztg — The evidence stays shared, with named exceptions
+    for (const [place, leg] of version.legs.entries()) {
+      const isKnown = proposed.legs[place]?.limited === true;
+      const again = movedSince(state, ctx, into(state, now), leg.target, isKnown);
       if (!again.ok) return again;
     }
     const held = {
       ...HELD,
+      ...drafts,
       state: "accepted" as const,
       moved: { by: ctx.caller, at, reason: null },
       suggested: {
@@ -259,6 +274,29 @@ export async function acceptRun(
   });
   if (done.ok) return done;
   return done.code === "question_unknown" ? refuse("suggestion_unknown") : recode(done, done.code);
+}
+
+/** The marks of a machine's draft on what a member takes up of its suggestion: each note it wrote, and its account of
+ *  itself, so that they stay marked wherever a member carries them on. Words of the member's own carry none. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+function draftsOf(
+  state: InquiryState,
+  { row, version }: Suggested,
+  uptake: Acceptance<C.VersionProposal>["taken"]["uptake"],
+  taken: C.VersionProposal,
+  legs: readonly LegProposed[],
+): Pick<VersionHeld, "drafted" | "legs"> {
+  if (Number(row.machine) !== 1 || uptake === "own_words") return { drafted: null, legs: {} };
+  const draft = newDraftId(state.given.randomness);
+  const wrote = new Map(version.legs.map((leg) => [legKey(leg), leg.note]));
+  const marks = legs.flatMap(({ leg }): [string, LegMarks][] => {
+    const note = wrote.get(legKey(leg)) ?? null;
+    if (note === null || leg.note === null) return [];
+    return [[legKey(leg), { drafted: { draft, edited: leg.note !== note }, applied: [] }]];
+  });
+  const edited = taken.description !== version.description || taken.claim !== version.claim;
+  return { drafted: { draft, edited }, legs: Object.fromEntries(marks) };
 }
 
 export async function setAsideRun(

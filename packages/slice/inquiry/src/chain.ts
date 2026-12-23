@@ -19,6 +19,7 @@ import { must } from "./outcome.ts";
 import { basisOf, heldOf, legKey, type Question, standsOn } from "./question.ts";
 import { stoodOf } from "./sight.ts";
 import type { InquiryState } from "./state.ts";
+import { ownOf } from "./values.ts";
 
 /** One finding of a chain: the question, the version read, and each leg with what it earned and stood as. */
 export type Finding = {
@@ -61,10 +62,7 @@ export async function resolveChain(
     audience: asked.audience,
     credit: (target: { readonly document: string; readonly address: string }) =>
       credits.get(`${target.document} ${target.address}`) ?? null,
-    versionOf: (question: Question) => {
-      const stands = asked.stands.get(question.id);
-      return stands !== undefined && basisOf(question, stands) !== null ? stands : standsOn(question);
-    },
+    versionOf: (question: Question) => asked.stands.get(question.id) ?? standsOn(question),
   };
   const findings = new Map<string, Finding>();
   const depth = new Map<string, number>([[root.id, 1]]);
@@ -73,7 +71,7 @@ export async function resolveChain(
   ];
   for (let next = waiting.shift(); next !== undefined; next = waiting.shift()) {
     const { question } = next;
-    // A version expunged since is read no longer, and leaves whatever stands on it unread.
+    // A version that is no longer there leaves whatever stands on it unread: no other account is read in its place.
     const basis = next.basis ?? basisOf(question, next.version);
     if (basis === null) continue;
     const at = depth.get(question.id) ?? 1;
@@ -194,5 +192,5 @@ const NONE_TOLD: Origins = { found: [], complete: false };
 /** A basis' sets of reasons, with the mark of a machine's draft of each statement. */
 export const groundsShown = (question: Question, version: string | null, basis: Basis): readonly GroundShown[] => {
   const drafts = (version === null ? question.extras.grounds : heldOf(question, version)?.grounds) ?? {};
-  return basis.grounds.map((ground) => ({ ...ground, drafted: drafts[ground.label] ?? null }));
+  return basis.grounds.map((ground) => ({ ...ground, drafted: ownOf(drafts, ground.label) ?? null }));
 };

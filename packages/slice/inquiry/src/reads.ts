@@ -14,7 +14,7 @@ import { accept, refuse } from "./outcome.ts";
 import { batches, orderAt, pageOf } from "./positions.ts";
 import { isLimited, legKey, type Question, questionOf, seenAs, siblingsOf } from "./question.ts";
 import { basisShown, Look } from "./shown.ts";
-import { Eyes } from "./sight.ts";
+import { Eyes, startedBy } from "./sight.ts";
 import { type InquiryState, mayLearnOf, sees } from "./state.ts";
 import { ACT, ASKED_IN, DRAWING, INSTANCE, LEG, QUESTION, SUBJECT, SUGGESTION, SURFACED } from "./tables.ts";
 import { json, limitOf, plain, textOrNull } from "./values.ts";
@@ -41,24 +41,33 @@ export function originOf(state: InquiryState, ctx: CallContext, question: Questi
       return { from: "package", package: origin.package, of: origin.of };
     case "division": {
       const parent = questionOf(state, ctx, origin.parent);
-      return { from: "division", parent: origin.parent, siblings: siblingsOf(parent, question.id) };
+      const siblings = siblingsOf(parent, question.id).filter((one) => questionOf(state, ctx, one) !== null);
+      return { from: "division", parent: parent?.id ?? null, siblings };
     }
     case "machine": {
-      const { id } = question;
-      const row = state.row(sql`SELECT * FROM ${SURFACED} WHERE question = ${id}`);
-      const project = textOrNull(state.row(sql`SELECT project FROM ${ASKED_IN} WHERE question = ${id}`)?.project);
-      const isTold = project === null ? Number(row?.fenced ?? 0) === 0 : mayLearnOf(state, ctx, project);
-      const instances = instancesSeen(state, ctx, id);
+      const instances = instancesSeen(state, ctx, question.id);
       return {
         from: "machine",
-        run: isTold ? textOrNull<RunId>(row?.run) : null,
+        ...surfacedTold(state, ctx, question.id),
         instances: instances.slice(0, INSTANCES_MAX),
         more: instances.length > INSTANCES_MAX,
-        why: isTold ? textOrNull(row?.why) : null,
         takenUp,
       };
     }
   }
+}
+
+/** The run that surfaced a question and why, each `null` for a call that may not learn of the project the run was over. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export function surfacedTold(
+  state: InquiryState,
+  ctx: CallContext,
+  id: string,
+): { readonly run: RunId | null; readonly why: string | null } {
+  const row = state.row(sql`SELECT * FROM ${SURFACED} WHERE question = ${id}`);
+  const project = textOrNull(state.row(sql`SELECT project FROM ${ASKED_IN} WHERE question = ${id}`)?.project);
+  const isTold = project === null ? Number(row?.fenced ?? 0) === 0 : mayLearnOf(state, ctx, project);
+  return isTold ? { run: textOrNull<RunId>(row?.run), why: textOrNull(row?.why) } : { run: null, why: null };
 }
 
 /** What a question rose from that the call may see, the newest first, and one more than are answered. */
@@ -152,8 +161,8 @@ export async function readRun(
     publishedIn: editionsIn(state, id).map(({ at, standing }) => ({ ...at, deleted: standing.deletedBy !== null })),
     hunches: basis.legs.filter((leg) => leg.hunch).map((leg) => leg.leg),
     hunchesCleared: extras.cleared
-      .filter(({ target }) => eyes.seesTarget(target))
-      .map((one) => ({ ...one, target: plain(one.target) })),
+      .filter(({ target, event }) => eyes.seesTarget(target, event))
+      .map(({ event: _, ...one }) => ({ ...one, target: plain(one.target) })),
   });
 }
 
@@ -237,7 +246,7 @@ export function actShown(state: InquiryState, ctx: CallContext, eyes: Eyes, row:
   const target = textOrNull(row.target);
   if (target !== null) {
     const read = readLegTarget(json(target));
-    if (!read.ok || !eyes.seesTarget(read.value)) return null;
+    if (!read.ok || !eyes.seesTarget(read.value, textOrNull<Id<string>>(row.event))) return null;
   }
   const proposal = textOrNull(row.proposal);
   if (proposal !== null && row.did === "suggestion_set_aside") {
@@ -326,7 +335,12 @@ export async function restingRun(
   const after = orderAt(state, list, args.after);
   if (!after.ok) return after;
   const eyes = new Eyes(state, ctx);
-  const known = new Map<string, Question | null>();
+  type Known = { readonly question: Question; readonly event: ReturnType<typeof startedBy> };
+  const known = new Map<string, Known | null>();
+  const knownOf = (id: string): Known | null => {
+    const question = questionOf(state, ctx, id);
+    return question === null ? null : { question, event: startedBy(state, question.id) };
+  };
   const rows = batches(
     after.value ?? 0,
     (row: Row) => Number(row.n),
@@ -338,10 +352,11 @@ export async function restingRun(
   return accept(
     pageOf(state, list, rows, limitOf(args.limit, INQUIRY_PAGE_MAX), (row) => {
       const id = String(row.question);
-      if (!known.has(id)) known.set(id, questionOf(state, ctx, id));
-      const question = known.get(id) ?? null;
-      const target = question === null ? null : targetOf(question, row);
-      if (target === null || !eyes.seesTarget(target)) return null;
+      if (!known.has(id)) known.set(id, knownOf(id));
+      const held = known.get(id) ?? null;
+      const target = held === null ? null : targetOf(held.question, row);
+      const event = held?.event(textOrNull(row.version), String(row.leg)) ?? null;
+      if (target === null || !eyes.seesTarget(target, event)) return null;
       return { order: Number(row.n), item: legRow(row) };
     }),
   );

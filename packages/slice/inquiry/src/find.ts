@@ -28,7 +28,7 @@ import { accept } from "./outcome.ts";
 import { batches } from "./positions.ts";
 import { heldOf, legKey, type Question, questionOf } from "./question.ts";
 import { subjectsSeen } from "./reads.ts";
-import { Eyes, stoodOf } from "./sight.ts";
+import { Eyes, startedBy } from "./sight.ts";
 import type { InquiryState } from "./state.ts";
 import { LEG, LETTER, QUESTION, SUBJECT } from "./tables.ts";
 import { plain } from "./values.ts";
@@ -58,8 +58,8 @@ function searched(state: InquiryState, ctx: CallContext, eyes: Eyes, row: Row, q
   const { id, words, state: stands, extras, versions, live } = question;
   const seq = String(row.seq);
   const day = dayOf(state, extras.at);
-  const stood = stoodOf(state, id);
-  const legs = live.legs.filter((leg) => eyes.seesTarget(leg.target, stood(null, legKey(leg))));
+  const event = startedBy(state, id);
+  const legs = live.legs.filter((leg) => eyes.seesTarget(leg.target, event(null, legKey(leg))));
   const about = subjectsSeen(state, ctx, question);
   const concerns = about.flatMap((one) => ("entity" in one ? [one.entity as string as Id<string>] : []));
   const claimed =
@@ -165,8 +165,9 @@ export function neighboursOf(
   const question = inquiry === null ? null : questionOf(state, ctx, inquiry);
   if (question === null || (ask.kinds !== null && !ask.kinds.includes(kind))) return accept(none);
   const eyes = new Eyes(state, ctx);
+  const event = startedBy(state, question.id);
   const items = question.live.legs.flatMap((leg): Relationship[] => {
-    if (!leg.hunch || !eyes.seesTarget(leg.target)) return [];
+    if (!leg.hunch || !eyes.seesTarget(leg.target, event(null, legKey(leg)))) return [];
     return restsOn(leg.target)
       .filter((to) => node === question.id || node === to)
       .map((to) => ({

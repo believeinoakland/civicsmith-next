@@ -14,7 +14,8 @@ import { REMINDER, WAIT } from "./tables.ts";
 import { lineOf, lineOrNull, textOrNull } from "./values.ts";
 import { keepAct } from "./write.ts";
 
-/** Where a wait stands. Its day comes with the start of that day in the team's zone. */
+/** Where a wait stands. Its day comes with the start of that day in the team's zone. `answered` is a look taken once the
+ *  day had come: one taken before it leaves the wait to come due. */
 export function waitState(state: InquiryState, row: Row): C.WaitState {
   if (Number(row.ended) === 1) return "ended";
   if (Number(row.answered) === 1) return "looked";
@@ -118,9 +119,11 @@ export const answerRun = (
     const until = then !== null && "until" in then ? then.until : null;
     if (until !== null && !isDayAhead(state, until)) return refuse("day_malformed");
     const isOver = then !== null && until === null;
+    const by = until ?? String(row.by_day);
+    const isDue = by <= dayNow(state);
     runIn(
       tx,
-      sql`UPDATE ${WAIT} SET looked_by = ${ctx.caller}, looked_at = ${state.instant()}, looked_note = ${note}, by_day = ${until ?? String(row.by_day)}, answered = ${until === null ? 1 : 0}, ended = ${isOver ? 1 : 0} WHERE wait = ${args.wait}`,
+      sql`UPDATE ${WAIT} SET looked_by = ${ctx.caller}, looked_at = ${state.instant()}, looked_note = ${note}, by_day = ${by}, answered = ${until === null && isDue ? 1 : 0}, ended = ${isOver ? 1 : 0} WHERE wait = ${args.wait}`,
     );
     if (isOver) runIn(tx, sql`DELETE FROM ${REMINDER} WHERE wait = ${args.wait}`);
     keepAct(state, tx, ctx, question.id, { did: "wait_answered", wait: args.wait as C.WaitId, reason: note });

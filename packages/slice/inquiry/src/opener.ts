@@ -24,7 +24,7 @@ import { type Into, type Items, judgeTarget, movedSince } from "./judge.ts";
 import { type ConcludeCodes, type Concluding, concludeIn, conclusionMade } from "./life.ts";
 import { LEGS_MAX, TEXT_MAX } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
-import { byMember, legKey, questionOf, seenAs } from "./question.ts";
+import { byMember, legKey, NO_MARKS, questionOf, seenAs } from "./question.ts";
 import { actRefused, InquiryState, runIn } from "./state.ts";
 import type { Stood } from "./stood.ts";
 import { OPENED } from "./tables.ts";
@@ -207,7 +207,10 @@ export function openFor(
     about: about.value,
     limitedTo,
     project: asked.project,
-    legs: legs.map(({ leg, given: one }) => ({ leg, drafted: one.drafted })),
+    legs: legs.map(({ leg, given: one }) => ({
+      leg,
+      marks: one.drafted === null ? NO_MARKS : { drafted: one.drafted, applied: [] },
+    })),
     stood: new Map(legs.map(({ leg, stood }) => [stoodKey(null, legKey(leg)), stood])),
   });
   keep(question.id);

@@ -414,7 +414,7 @@ export const startInquiry: (
 ) => Outcome<
   Inquiries,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
-  { readonly package?: string; readonly code?: string }
+  { readonly package?: string; readonly packageCode?: string }
 > = startInquiryImpl;
 
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
@@ -711,10 +711,11 @@ export type RestsOnLimited = "rests_on_limited";
  *  whole history are seen by every member from then on, and nothing undoes it. What it rests on keeps its own sight, so
  *  a document limited to the project stays so, and others are told only that something is withheld; a subject that is
  *  such a document is left out for them. The steps taken on it are seen with it, their notes and their doers' handles
- *  included. A bias statement recorded on it under the project's lens comes off, since only
- *  the team's stand on a shared question. A member who wants to carry nothing of a private matter asks a new question
- *  instead. Admitted to its asker; once they have left, to an owner of its project. Rung: reasoned; it can never be
- *  undone. */
+ *  included. A bias statement recorded on it under the project's lens comes off, in its versions too, since only the
+ *  team's stand on a shared question; a version keeps its digest. A member who wants to carry nothing of a private
+ *  matter asks a new question instead. Admitted to its asker; once they have left, to an owner of its project; and to
+ *  nobody while nobody has asked it, for `takeUpForTeam` asks one the machine surfaced as it opens it. Rung: reasoned;
+ *  it can never be undone. */
 // canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
 // canon:79rgdn — A member's own matter is seen by the member alone unless they add others, and a public pattern may start a team question
 // canon:emcsgr — Who sees a step on questions, a step in a project, and a step for the team
@@ -1644,7 +1645,9 @@ export type SuggestionUnknown = "suggestion_unknown";
 /** Takes a suggested version and how it is taken up, and writes it to the question at `accepted`: as proposed, the
  *  version stays the machine's, marked so, accepted by this member; edited or in their own words, it is a version of
  *  this member's. Every leg is judged again as it now stands, and one on what the question holds as a hunch, or
- *  withdrew as one never cleared, is written as a hunch. The record keeps how it was taken up, and the version is the
+ *  withdrew as one never cleared, is written as a hunch. A document limited since it was suggested is cited knowingly only
+ *  where the content taken marks it so. What the machine wrote of it, its notes and its account, is marked as its draft,
+ *  and stays marked wherever a member carries it on. The record keeps how it was taken up, and the version is the
  *  team's from then on, without the project its run was over. Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
@@ -2277,7 +2280,8 @@ export const drawingsOf: Op<
 
 /** How a question came to be: a member asked it; the machine surfaced it, in a run or `null`, from what and why, with
  *  the member who took it up and whether they reworded it, or `null`; it was divided from another; or another package
- *  opened it, such as the one that keeps contradictions. An instance or a question the call may not see is left out.
+ *  opened it, such as the one that keeps contradictions. An instance or a question the call may not see is left out, the
+ *  question divided being `null` then.
  *  The instances are the newest 200 the call may see, and `more` says that it may see others. `run` and `why` are
  *  `null` where the caller may not learn of the project the run was over, and `why` where it was expunged. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
@@ -2293,7 +2297,7 @@ export type QuestionOrigin =
       readonly why: string | null;
       readonly takenUp: { readonly by: Actor; readonly at: Instant; readonly reworded: boolean } | null;
     }
-  | { readonly from: "division"; readonly parent: QuestionId; readonly siblings: readonly QuestionId[] }
+  | { readonly from: "division"; readonly parent: QuestionId | null; readonly siblings: readonly QuestionId[] }
   | { readonly from: "package"; readonly package: PackageName; readonly of: string };
 
 /** A question as it is listed: its id and words; its state; its origin; its asker; when it was asked or surfaced;
@@ -2509,12 +2513,13 @@ export const INQUIRY_ITEMS: readonly [ItemKind<SurfacedCode>, ItemKind<CitationM
   INQUIRY_ITEMSImpl;
 
 /** Takes a question, a leg and the version it is in, or `null`, and answers each notice of a newer copy still open for
- *  it, with how the passage stands there, worked out afresh. */
+ *  it, with how the passage stands there, worked out afresh, or `null` where the two cannot be compared now, as while the
+ *  document cited is held out of use. A version hidden or rejected has none open. */
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 // canon:6qe22n — The answer is asked for on demand by a member at the citation, never when a page is drawn
 export const newerCopiesNoticed: Op<
   { readonly question: string; readonly version: string | null; readonly leg: string },
-  readonly { readonly document: Id<string>; readonly survives: Survival }[],
+  readonly { readonly document: Id<string>; readonly survives: Survival | null }[],
   ArgumentsMalformed | NotASession | QuestionUnknown | VersionUnknown | LegUnknown | NoPassage,
   "look"
 > = newerCopiesNoticedImpl;
@@ -2717,7 +2722,8 @@ export const projectsDrawing: (
 export type QuestionPosition = Branded<number, "QuestionPosition">;
 /** Something that changed on a question which what stands on it, in another scope, must hear of: its words; its state;
  *  its own conclusion; its live basis; its subjects, by which every passage earns its connection; a version's state; or
- *  that a version was expunged. What a project makes of it is never here, since whoever is told that the question
+ *  that a version was expunged, which names none where the name went too, so that whoever stands on a version of the
+ *  question reads it again. What a project makes of it is never here, since whoever is told that the question
  *  changed would be told of a hidden project (`drawingsMovedAfter`). */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:m3nb22 — A count is a disclosure

@@ -23,8 +23,19 @@ import { isReadable, legNow, oweCited, standingNow } from "./citing.ts";
 import { into, judgeTarget, uncitableAgain } from "./judge.ts";
 import { NARROWER_MAX, TEXT_MAX } from "./limits.ts";
 import { accept, recode, refuse } from "./outcome.ts";
-import { basisOf, byMember, HELD, heldOf, legKey, legOf, marksOf, type Question, questionOf } from "./question.ts";
-import { Eyes } from "./sight.ts";
+import {
+  basisOf,
+  byMember,
+  HELD,
+  heldOf,
+  type LegMarks,
+  legKey,
+  legOf,
+  marksOf,
+  type Question,
+  questionOf,
+} from "./question.ts";
+import { Eyes, startedBy } from "./sight.ts";
 import { type InquiryState, isSession, runIn } from "./state.ts";
 import type { Stood } from "./stood.ts";
 import { PAIRING } from "./tables.ts";
@@ -46,7 +57,8 @@ function passageLeg(
 ): Judged<{ readonly leg: OnPassage; readonly piece: Content | null }, LegCodes> {
   const basis = basisOf(question, version);
   const leg = basis === null ? null : legOf(basis, key);
-  if (leg === null || !new Eyes(state, ctx).seesTarget(leg.target)) return refuse("leg_unknown");
+  if (leg === null || !new Eyes(state, ctx).seesTarget(leg.target, startedBy(state, question.id)(version, key)))
+    return refuse("leg_unknown");
   if (leg.target.kind !== "content") return refuse("no_passage");
   const [piece = null] = contentNamed(state.given.contents, ctx, [leg.target]);
   return accept({ leg: leg as OnPassage, piece });
@@ -167,26 +179,32 @@ async function moveLeg(
   const { version } = found.value;
   const { where } = args;
   const at = state.instant();
-  const moved: Leg = { ...found.value.leg, target, stated: {}, applied: [], by: byMember(ctx), at };
-  const key = legKey(moved);
+  const movedFrom = (leg: Leg): Leg => ({ ...leg, target, stated: {}, applied: [], by: byMember(ctx), at });
+  const key = legKey(movedFrom(found.value.leg));
   const name = where.in === "version" ? where.name : null;
   const stood: ReadonlyMap<string, Stood> =
     where.in === "version" && version !== null
-      ? await stoodFor(state, first.value, where.name, others(first.value, version, args.leg, moved))
-      : new Map([[stoodKey(null, key), await standingNow(state, first.value, moved)]]);
+      ? await stoodFor(state, first.value, where.name, others(first.value, version, args.leg, movedFrom), version)
+      : new Map([[stoodKey(null, key), await standingNow(state, first.value, movedFrom(found.value.leg))]]);
   const done = await act(state, ctx, args.question, (tx, question): Judged<string, MoveCodes> => {
     const now = placedIn(state, ctx, question, args);
     if (!now.ok) return now;
     const basis = basisOf(question, version);
     if (basis === null) return refuse("version_unknown");
     if (legOf(basis, key) !== null) return refuse("leg_held");
+    // A set of reasons, a note or a mark given the leg meanwhile goes with it.
+    // canon:343836 — A write over a stale base is never silently applied
+    const moved = movedFrom(now.value.leg);
+    const { drafted } = marksOf(question, version, args.leg);
+    const marksMoved = <T extends Readonly<Record<string, LegMarks>>>({ [args.leg]: _gone, ...marks }: T) =>
+      drafted === null ? marks : { ...marks, [key]: { drafted, applied: [] } };
     if (where.in === "version" && version !== null) {
       if (!isNameFree(question, where.name)) return refuse("version_name_refused");
       const description = lineOf(where.description, TEXT_MAX.description);
       if (description === null) return refuse("text_malformed");
       const origin = question.versions.find((one) => one.name === version) as BasisVersion;
-      const legs = others(question, version, args.leg, moved);
-      const again = uncitableAgain(state, ctx, into(state, question), legs);
+      const legs = others(question, version, args.leg, movedFrom);
+      const again = uncitableAgain(state, ctx, question, version, legs);
       if (!again.ok) return again;
       const held = heldOf(question, version) ?? HELD;
       const made = addVersion(state, tx, ctx, question, {
@@ -200,14 +218,20 @@ async function moveLeg(
           at,
           regrouped: null,
         },
-        held: { ...HELD, legLeftBehind: held.legLeftBehind, legs: held.legs, grounds: held.grounds },
+        held: {
+          ...HELD,
+          // Its claim is the origin's word for word, and what a machine wrote of it stays marked.
+          // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+          drafted: origin.claim === null ? null : held.drafted,
+          legLeftBehind: held.legLeftBehind,
+          legs: marksMoved(held.legs),
+          grounds: held.grounds,
+        },
         stood,
       });
       if (!made.ok) return made;
     } else {
       const { extras, live } = question;
-      const { drafted } = marksOf(question, null, args.leg);
-      const { [args.leg]: _gone, ...marks } = extras.legs;
       const made = writeQuestion(
         state,
         tx,
@@ -216,7 +240,7 @@ async function moveLeg(
         {
           ...question,
           live: { ...live, legs: live.legs.map((leg) => (legKey(leg) === args.leg ? moved : leg)) },
-          extras: { ...extras, legs: drafted === null ? marks : { ...marks, [key]: { drafted, applied: [] } } },
+          extras: { ...extras, legs: marksMoved(extras.legs) },
         },
         { stood },
       );
@@ -234,8 +258,8 @@ async function moveLeg(
 }
 
 /** The legs of a version with one of them replaced. */
-const others = (question: Question, version: string, key: string, moved: Leg): readonly Leg[] =>
-  (basisOf(question, version)?.legs ?? []).map((leg) => (legKey(leg) === key ? moved : leg));
+const others = (question: Question, version: string, key: string, moved: (leg: Leg) => Leg): readonly Leg[] =>
+  (basisOf(question, version)?.legs ?? []).map((leg) => (legKey(leg) === key ? moved(leg) : leg));
 
 // canon:k73qpv — Narrow
 export async function narrowRun(
@@ -325,12 +349,36 @@ export const keepRun = (
     if (!held.ok) return held;
     const reason = lineOrNull(args.reason, TEXT_MAX.reason);
     if (reason === undefined) return refuse("text_malformed");
-    const open = pairingsOpen(state, question.id, args.leg, null).filter((one) => one.document === args.document);
+    const open = pairingsOpen(state, question.id, args.leg, null).filter(
+      (one) => one.document === args.document && isWatched(question, one.version),
+    );
     if (open.length === 0 || !new Eyes(state, ctx).held(args.document)) return refuse("nothing_to_keep");
     closePairing(tx, question.id, args.leg, args.document, "kept");
     keepAct(state, tx, ctx, question.id, { did: "cited_copy_kept", leg: held.value.leg, reason });
     return accept({ question: question.id });
   });
+
+/** How a cited passage stands in another document, `null` where the comparison is refused, as while the document cited is
+ *  held out of use: it is undetermined then, and told of so. */
+// canon:rmtb4v — Silence is earned, and only a member re-points a reference
+export async function standsIn(
+  state: InquiryState,
+  ctx: CallContext,
+  cited: OnPassage["target"],
+  document: Id<string>,
+): Promise<Survival | null> {
+  const survives = await survivesIn(state.given.contents, ctx, cited, document);
+  return survives.ok ? survives.value : null;
+}
+
+/** Whether a leg is one whose holder is told of newer copies: of the live basis, or of a version neither rejected nor
+ *  hidden. */
+export function isWatched(question: Question, version: string | null): boolean {
+  if (question.state === "divided") return false;
+  if (version === null) return true;
+  const held = heldOf(question, version);
+  return held !== null && !held.expunged && !held.hidden && held.state !== "rejected";
+}
 
 export type Pairing = {
   readonly n: number;
@@ -338,6 +386,7 @@ export type Pairing = {
   readonly version: string | null;
   readonly leg: string;
   readonly document: Id<string>;
+  readonly reading: string;
   readonly at: string;
 };
 export const pairingOf = (row: Readonly<Record<string, unknown>>): Pairing => ({
@@ -346,6 +395,7 @@ export const pairingOf = (row: Readonly<Record<string, unknown>>): Pairing => ({
   version: row.version === "" ? null : String(row.version),
   leg: String(row.leg),
   document: idOf(row.document),
+  reading: String(row.reading),
   at: String(row.at),
 });
 
@@ -363,7 +413,7 @@ export async function noticedRun(
   ctx: CallContext,
   args: { readonly question: string; readonly version: string | null; readonly leg: string },
 ): Answer<
-  readonly { readonly document: Id<string>; readonly survives: Survival }[],
+  readonly { readonly document: Id<string>; readonly survives: Survival | null }[],
   "not_a_session" | C.QuestionUnknown | C.VersionUnknown | LegCodes
 > {
   if (!isSession(ctx)) return refuse("not_a_session");
@@ -373,9 +423,10 @@ export async function noticedRun(
   const found = passageLeg(state, ctx, question, args.version, args.leg);
   if (!found.ok) return found;
   const noticed = [];
-  for (const { document } of pairingsOpen(state, question.id, args.leg, args.version ?? "")) {
-    const survives = await survivesIn(state.given.contents, ctx, found.value.leg.target, document);
-    if (survives.ok) noticed.push({ document, survives: survives.value });
-  }
+  const open = isWatched(question, args.version) ? pairingsOpen(state, question.id, args.leg, args.version ?? "") : [];
+  const eyes = new Eyes(state, ctx);
+  for (const document of new Set(open.map((one) => one.document)))
+    if (eyes.held(document))
+      noticed.push({ document, survives: await standsIn(state, ctx, found.value.leg.target, document) });
   return accept(noticed);
 }

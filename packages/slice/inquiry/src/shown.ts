@@ -27,7 +27,7 @@ import type {
 import { type Finding, groundsShown, METHOD, originsShown, type Resolved, strengthIn } from "./chain.ts";
 import type { Condition, LegRead } from "./earned.ts";
 import { heldOf, marksOf } from "./question.ts";
-import { Eyes, stoodOf } from "./sight.ts";
+import { Eyes, startedBy, stoodOf } from "./sight.ts";
 import { plain } from "./values.ts";
 
 /** One caller's look at a chain. */
@@ -57,8 +57,8 @@ export class Look {
     const known = this.#seen.get(id);
     if (known !== undefined && known !== null) return known;
     const { legs, version } = this.finding(id);
-    const stood = stoodOf(this.resolved.state, id);
-    const seen = legs.map(({ leg, key }) => this.eyes.seesTarget(leg.target, stood(version, key)));
+    const event = startedBy(this.resolved.state, id);
+    const seen = legs.map(({ leg, key }) => this.eyes.seesTarget(leg.target, event(version, key)));
     this.#seen.set(id, seen);
     return seen;
   }

@@ -86,7 +86,7 @@ export const ACT = table(
   "act",
   "question",
   (t) => [
-    sql`CREATE TABLE ${t} (question TEXT NOT NULL, n INTEGER NOT NULL, did TEXT NOT NULL, by_actor TEXT, at TEXT NOT NULL, reason TEXT, leg TEXT, target TEXT, version TEXT, words TEXT, wait TEXT, proposal TEXT)`,
+    sql`CREATE TABLE ${t} (question TEXT NOT NULL, n INTEGER NOT NULL, did TEXT NOT NULL, by_actor TEXT, at TEXT NOT NULL, reason TEXT, leg TEXT, target TEXT, event TEXT, version TEXT, words TEXT, wait TEXT, proposal TEXT)`,
   ],
   { key: ["question", "n"] },
 );
@@ -171,13 +171,13 @@ export const EDITION_MOVED = table("edition_moved", null, (t) => [
   sql`CREATE INDEX ${t}_by_case ON ${t} (case_id, n)`,
 ]);
 
-/** A question's strength as last worked out, for a search alone. */
+/** A question's strength as last worked out, for a search alone; how often it went stale after, and `since` when. */
 // canon:xndp3h — Strength is derived, never stated
 export const LETTER = table(
   "letter",
   "question",
   (t) => [
-    sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, capture TEXT NOT NULL, connection TEXT NOT NULL, stale INTEGER NOT NULL, at TEXT)`,
+    sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, capture TEXT NOT NULL, connection TEXT NOT NULL, stale INTEGER NOT NULL, since INTEGER, at TEXT)`,
   ],
   { exportClass: "never" },
 );

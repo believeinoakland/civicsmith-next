@@ -16,6 +16,7 @@ import { type Answer, type CallContext, call, type Nature, type Op, serve } from
 import { auditPage, restrictBundles } from "@civicsmith/kernel-record";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { transact } from "@civicsmith/kernel-store";
+import { adoptBiasSet, createBiasSet, moveBiasSet } from "@civicsmith/slice-bias";
 import { attestText, markCitable, readContent } from "@civicsmith/slice-content";
 import { createEntity, resolve } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
@@ -162,6 +163,76 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     return document;
   }
 
+  /** A statement that has what an office says read with scrutiny, in force for the team or in a project's lens. */
+  async function scrutiny(
+    subject: string,
+    project: string | null = null,
+    adopted = true,
+  ): Promise<{ readonly set: string; readonly statement: string }> {
+    const statement = {
+      id: null,
+      kind: "scrutiny",
+      effect: null,
+      subject,
+      text: "Read this office's words beside the record.",
+      justification: "They were revised twice.",
+      citations: [],
+      overrides: null,
+      locked: false,
+      measure: null,
+      drafted: { text: null, justification: null },
+    };
+    const content = {
+      title: "How we read",
+      opening: null,
+      statements: [statement],
+      doesNotEnforce: "It checks no headline.",
+      source: null,
+      drafted: { title: null, opening: null, doesNotEnforce: null },
+    };
+    const { set } = await done("ann", createBiasSet, { project, content, standsAt: "proposed" } as never);
+    if (adopted) await adopt(set, project);
+    return { set, statement: "s0001" };
+  }
+  async function adopt(set: string, project: string | null = null): Promise<void> {
+    await done("ann", moveBiasSet, { set, revision: 1, to: "adopted", reason: "Agreed." } as never);
+    await done("ann", adoptBiasSet, { set, revision: 1, project, reason: "It is how we work." } as never);
+  }
+
+  /** Has the assistant suggest an account whose legs rest on the documents given, and answers its proposal. */
+  async function suggest(
+    question: string,
+    documents: readonly string[],
+    given: Partial<C.VersionProposal> = {},
+    who: CallerName = "run",
+  ): Promise<string> {
+    const legs = documents.map((document) => ({
+      rests: inDocument(document),
+      role: "supports" as const,
+      note: null,
+      limited: false,
+    }));
+    const proposal = {
+      question,
+      derivedFrom: null,
+      name: "from the minutes",
+      description: "Rests on the minutes alone.",
+      claim: null,
+      legs,
+      ...given,
+    };
+    const { proposal: held } = await done(who, C.suggestVersion, { request: null, proposal });
+    return held ?? assert.fail("not held");
+  }
+  const surface = async (question: string, instance: string, who: CallerName = "team", about: object[] = []) =>
+    (
+      await done(who, C.surfaceQuestion, {
+        question,
+        about: about as never,
+        from: { instances: [instance], why: "Two copies differ." },
+      })
+    ).question;
+
   /** Asks a question as a member. */
   const open = async (question: string, given: Partial<Asked> = {}, who: CallerName = "ann"): Promise<Seen> => {
     const made = await done(who, C.openQuestion, { ...asking(question), ...given });
@@ -224,6 +295,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     attest,
     hold,
     mention,
+    scrutiny,
+    adopt,
+    suggest,
+    surface,
     open,
     shown,
     seen,
@@ -293,6 +368,23 @@ export const writing = (question: string, name: string, seen: string): Writing =
   grounds: [],
   regroupedWhy: null,
   drafted: null,
+});
+
+/** An ordinance as a member declares it, its text one paragraph of a document. */
+export const statute = (document: string, over: object = {}) => ({
+  citation: "P.E.B.L. § 12",
+  kind: "ordinance",
+  issuer: { name: "Port Ellery Selectboard" },
+  held: { state: "text", text: [{ document, extent: PARA(0) }] },
+  copy: { declared: "official", saysOfItself: [], currentThrough: null },
+  period: { start: { stated: false }, end: { stated: false } },
+  basis: null,
+  supersedes: null,
+  reason: "The selectboard governs the town under it.",
+  inquiry: null,
+  restrictedTo: null,
+  detail: null,
+  ...over,
 });
 
 export const MEMBER = (member: string) => ({ by: "member", member }) as const;

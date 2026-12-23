@@ -1,7 +1,7 @@
 // Removing for good what a question may not hold: what is named where it stands, and with it every earlier state of the
 // question, which only the record's history and this package's own still have.
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHistory, expungeHistory, type VersionKey } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
@@ -16,16 +16,18 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import type { BasisVersion } from "@civicsmith/slice-basis";
+import type { Uptake } from "@civicsmith/kernel-work";
+import type { BasisVersion, Leg } from "@civicsmith/slice-basis";
 import type * as C from "../contract.ts";
 import { type ActRefused, type Answer, actedOn, hasMoved, type Judged } from "./acting.ts";
 import { FEED_MOST, TEXT_MAX } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { legKey, legOf, type Question, seenAs, versionOf } from "./question.ts";
-import { Eyes } from "./sight.ts";
+import { surfacedTold } from "./reads.ts";
+import { Eyes, startedBy } from "./sight.ts";
 import { add, InquiryState, nextPosition, runIn } from "./state.ts";
-import { ACT, PAIRING, REMINDER, SUGGESTED_IN, SUGGESTION, SURFACED, UNDER_HOLD, WAIT } from "./tables.ts";
-import { idOf, limitOf, lineOf } from "./values.ts";
+import { ACT, CHANGED, PAIRING, REMINDER, SUGGESTED_IN, SUGGESTION, SURFACED, UNDER_HOLD, WAIT } from "./tables.ts";
+import { idOf, json, limitOf, lineOf, plain } from "./values.ts";
 import { asQuestion, goneKey } from "./versions.ts";
 import { keepAct, tell, writeQuestion } from "./write.ts";
 
@@ -68,6 +70,8 @@ function goingOf(
   let why = false;
   const { extras, live, id } = question;
   const eyes = new Eyes(state, ctx);
+  const event = startedBy(state, id);
+  const isSeen = (leg: Leg): boolean => eyes.seesTarget(leg.target, event(null, legKey(leg)));
   for (const place of places) {
     if (["words", "note", "ground"].includes(place.at) && question.state !== "divided") return refuse("changed_first");
     switch (place.at) {
@@ -85,8 +89,7 @@ function goingOf(
         else waits.add(place.wait);
         break;
       case "surfaced_why":
-        if (state.row(sql`SELECT 1 AS held FROM ${SURFACED} WHERE question = ${id} AND why IS NOT NULL`) === null)
-          absent.push(id);
+        if (surfacedTold(state, ctx, id).why === null) absent.push(id);
         why = true;
         break;
       case "words": {
@@ -96,12 +99,16 @@ function goingOf(
       }
       case "note": {
         const leg = legOf(live, place.leg);
-        if (leg === null || leg.note === null || !eyes.seesTarget(leg.target)) absent.push(place.leg);
+        if (leg === null || leg.note === null || !isSeen(leg)) absent.push(place.leg);
         notes.add(place.leg);
         break;
       }
       case "ground":
-        if (!live.grounds.some((one) => one.label === place.label && one.statement !== null)) absent.push(place.label);
+        if (
+          !live.grounds.some((one) => one.label === place.label && one.statement !== null) ||
+          !live.legs.some((leg) => leg.ground === place.label && isSeen(leg))
+        )
+          absent.push(place.label);
         grounds.add(place.label);
         break;
     }
@@ -260,10 +267,12 @@ function expungeIn(
       version: act.version !== null && goneNames.has(String(act.version)) ? null : (act.version ?? null),
     });
   removeRows(state, tx, id, going.value);
+  const isNamed = (name: string): boolean => now.versions.some((one) => one.name === name);
+  forgetNames(tx, question, going.value.versions, isNamed);
   keepAct(state, tx, ctx, id, { did: "expunged", reason });
   if (going.value.words !== null) tell(state, tx, id, "words");
   if (going.value.notes.length + going.value.grounds.length > 0) tell(state, tx, id, "basis");
-  for (const name of going.value.versions) tell(state, tx, id, "version_expunged", name);
+  for (const name of going.value.versions) tell(state, tx, id, "version_expunged", isNamed(name) ? name : null);
   if (hold.stands !== false)
     runIn(
       tx,
@@ -295,6 +304,34 @@ function removeRows(state: InquiryState, tx: Transaction, question: string, goin
     );
   if (going.words !== null)
     runIn(tx, sql`UPDATE ${SURFACED} SET words_key = ${sha256(`${question} gone`)} WHERE question = ${question}`);
+}
+
+/** Takes the names of versions out of where they stand beside the document: of those expunged, out of every suggestion
+ *  that said it was derived from one, which is then derived from none; and of those the document names no longer, out of
+ *  the feed. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+function forgetNames(
+  tx: Transaction,
+  { id, versions }: Question,
+  expunged: readonly string[],
+  isNamed: (name: string) => boolean,
+): void {
+  const fromNone = <T extends { readonly derivedFrom: string | null }>(proposal: T): T =>
+    proposal.derivedFrom !== null && expunged.includes(proposal.derivedFrom)
+      ? { ...proposal, derivedFrom: null }
+      : proposal;
+  for (const row of runIn(tx, sql`SELECT n, proposed, uptake FROM ${SUGGESTION} WHERE question = ${id}`)) {
+    const proposed = canonicalJson(plain(fromNone(json<C.VersionProposal>(row.proposed))));
+    const taken = row.uptake === null ? null : json<Uptake<C.VersionProposal>>(row.uptake);
+    const uptake =
+      taken === null
+        ? null
+        : canonicalJson(plain("content" in taken ? { ...taken, content: fromNone(taken.content) } : taken));
+    runIn(tx, sql`UPDATE ${SUGGESTION} SET proposed = ${proposed}, uptake = ${uptake} WHERE n = ${Number(row.n)}`);
+  }
+  for (const { name } of versions)
+    if (!isNamed(name))
+      runIn(tx, sql`UPDATE ${CHANGED} SET version = NULL WHERE question = ${id} AND version = ${name}`);
 }
 
 /** Every version the record keeps of a question but the live one. */

@@ -11,15 +11,15 @@ import {
 } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import { affectedBy, survivesIn } from "@civicsmith/slice-content";
+import { affectedBy } from "@civicsmith/slice-content";
 import type { CitationMovedCode, SurfacedCode, WaitDueCode } from "../contract.ts";
 import { dayNow, startOf } from "./days.ts";
 import * as D from "./declare.ts";
 import { PACKAGE_NAME } from "./names.ts";
-import { pairingOf } from "./narrowing.ts";
+import { isWatched, type Pairing, pairingOf, standsIn } from "./narrowing.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { orderAt, positionAt } from "./positions.ts";
-import { basisOf, heldOf, isLimited, legOf, type Question, questionOf } from "./question.ts";
+import { basisOf, EMPTY_BASIS, heldOf, isLimited, legOf, type Question, questionOf } from "./question.ts";
 import { instancesSeen } from "./reads.ts";
 import { Eyes } from "./sight.ts";
 import { type InquiryState, isSession } from "./state.ts";
@@ -112,13 +112,23 @@ export function holderOf(state: InquiryState, question: Question, version: strin
   return isHere(askedBy) ? askedBy : null;
 }
 
-/** Whether a leg is one whose holder is told of newer copies: of the live basis, or of a version neither rejected nor
- *  hidden. */
-export function isWatched(question: Question, version: string | null): boolean {
-  if (question.state === "divided") return false;
-  if (version === null) return true;
-  const held = heldOf(question, version);
-  return held !== null && !held.expunged && !held.hidden && held.state !== "rejected";
+/** Whether a pairing is told to a caller by another row of it already: the leg is one leg in the live basis and in every
+ *  version, and what is told of it is told once. */
+// canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
+function isToldAlready(state: InquiryState, ctx: CallContext, question: Question, pairing: Pairing): boolean {
+  const { n, leg, document, reading } = pairing;
+  const isTheirs = (holder: Actor | null): boolean => holder === null || holder === ctx.caller;
+  return state
+    .rows(
+      sql`SELECT * FROM ${PAIRING} WHERE question = ${question.id} AND leg = ${leg} AND document = ${document} AND reading = ${reading} AND told = 1 AND closed IS NULL AND n < ${n}`,
+    )
+    .map(pairingOf)
+    .some(
+      ({ version }) =>
+        isWatched(question, version) &&
+        legOf(basisOf(question, version) ?? EMPTY_BASIS, leg) !== null &&
+        isTheirs(holderOf(state, question, version, leg)),
+    );
 }
 
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
@@ -133,19 +143,19 @@ async function movedItem(state: InquiryState, ctx: CallContext, row: Row): Promi
   if (!isSession(ctx) || (holder !== null && holder !== ctx.caller)) return null;
   const eyes = new Eyes(state, ctx);
   if (!eyes.held(leg.target.document) || !eyes.held(document)) return null;
-  const survives = await survivesIn(state.given.contents, ctx, leg.target, document);
-  if (!survives.ok) return null;
-  const { value } = survives;
-  const affected = affectedBy(value);
+  if (isToldAlready(state, ctx, question, pairing)) return null;
+  const value = await standsIn(state, ctx, leg.target, document);
+  const affected = value === null ? "undetermined" : affectedBy(value);
   // What stands there again by now affects nobody, though it was told once.
   if (affected === "unaffected") return null;
   const code: CitationMovedCode =
-    affected === "undetermined" ? "undetermined" : value.grade === "not_found" ? "not_found" : "changed";
+    affected === "undetermined" ? "undetermined" : value?.grade === "not_found" ? "not_found" : "changed";
   const isOwn = document === leg.target.document;
   const values = { words: question.words, version, document };
   return {
     kind: CITATION_ITEM,
-    key: `moved:${pairing.n}:${question.id}`,
+    // Which version tells of it may change as one is hidden; it stays the one notice of the pairing.
+    key: `moved:${question.id}:${pairing.leg}:${document}:${pairing.reading}`,
     subject: subjectOf(question),
     instances: [{ kind: "document", id: document, title: null }],
     case: { kind: "question", id: question.id },

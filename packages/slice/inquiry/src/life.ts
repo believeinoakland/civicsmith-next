@@ -27,21 +27,24 @@ import {
 import { isUntaken, makeQuestion, subjectsRead, warned } from "./asking.ts";
 import { hiddenIn, standingNow } from "./citing.ts";
 import { drawingOn } from "./drawings.ts";
-import { into, uncitableAgain } from "./judge.ts";
+import { uncitableAgain } from "./judge.ts";
 import { PARTS_MAX, TEXT_MAX } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   type ConclusionHeld,
   isLimited,
   legKey,
+  marksOf,
   type Question,
   questionOf,
   seenAs,
   type VersionHeld,
   versionOf,
 } from "./question.ts";
+import { stoodOf } from "./sight.ts";
 import { type InquiryState, runIn } from "./state.ts";
-import { LEG, WAIT } from "./tables.ts";
+import type { Stood } from "./stood.ts";
+import { LEG, REMINDER, WAIT } from "./tables.ts";
 import { lineOf } from "./values.ts";
 import { asQuestion } from "./versions.ts";
 import { keepAct, stoodKey, tell, writeQuestion } from "./write.ts";
@@ -107,7 +110,7 @@ export function concludeIn(
   if (version.claim === null) return refuse("claim_missing");
   if (version.legs.length === 0) return refuse("version_legless");
   if (held.state !== "accepted") {
-    const again = uncitableAgain(state, ctx, into(state, question), version.legs);
+    const again = uncitableAgain(state, ctx, question, version.name, version.legs);
     if (!again.ok) return again;
   }
   const at = state.instant();
@@ -130,7 +133,7 @@ export function concludeIn(
   };
   const versions = { ...extras.versions, [version.name]: accepted };
   const next = { ...question, state: "concluded" as const, extras: { ...extras, versions, conclusion } };
-  const made = writeQuestion(state, tx, ctx, question, next, { reason: version.claim });
+  const made = writeQuestion(state, tx, ctx, question, next);
   if (!made.ok) return refuse("text_malformed");
   if (accepted !== held) {
     keepAct(state, tx, ctx, question.id, { did: "version_moved", version: version.name });
@@ -159,8 +162,9 @@ function falsifierRead(
   return refuse(read.code === "falsifier_unattributed" ? "falsifier_unaccounted" : read.code);
 }
 
-/** Every wait on a question ends as the question is concluded, set aside or divided. */
+/** Every wait on a question ends as the question is concluded, set aside or divided, and each reminder of one with it. */
 export function endWaits(tx: Transaction, question: string): void {
+  runIn(tx, sql`DELETE FROM ${REMINDER} WHERE question = ${question}`);
   runIn(tx, sql`UPDATE ${WAIT} SET ended = 1 WHERE question = ${question}`);
 }
 
@@ -218,7 +222,7 @@ export const reopenRun = (
         takenUp: isUntaken(question) ? { by: ctx.caller, at: state.instant(), reworded: false } : extras.takenUp,
       },
     };
-    const made = writeQuestion(state, tx, ctx, question, next, { reason });
+    const made = writeQuestion(state, tx, ctx, question, next);
     if (!made.ok) return refuse("text_malformed");
     keepAct(state, tx, ctx, question.id, { did: "reopened", reason });
     tell(state, tx, question.id, stands === "concluded" ? "conclusion" : "state");
@@ -284,7 +288,7 @@ export const asideRun = (
     if (resting.length > 0) return refuse("rested_on", { items: resting });
     const reason = lineOf(args.reason, TEXT_MAX.reason);
     if (reason === null) return refuse("text_malformed");
-    const made = writeQuestion(state, tx, ctx, question, { ...question, state: args.to }, { reason });
+    const made = writeQuestion(state, tx, ctx, question, { ...question, state: args.to });
     if (!made.ok) return made.code === "retirement_cited" ? refuse("rested_on") : refuse("text_malformed");
     endWaits(tx, id);
     keepAct(state, tx, ctx, id, { did: "set_aside", reason });
@@ -330,8 +334,12 @@ export async function divideRun(
 > {
   const first = actedOn(state, ctx, args.question);
   if (!first.ok) return first;
-  const stood = new Map<string, Awaited<ReturnType<typeof standingNow>>>();
-  for (const leg of first.value.live.legs) stood.set(legKey(leg), await standingNow(state, first.value, leg));
+  const before = stoodOf(state, first.value.id);
+  const stood = new Map<string, Stood>();
+  for (const leg of first.value.live.legs) {
+    const key = legKey(leg);
+    stood.set(key, await standingNow(state, first.value, leg, before(null, key)));
+  }
   return act(state, ctx, args.question, (tx, question) => {
     const { state: stands, id, live, extras } = question;
     if (stands === "divided") return refuse("question_divided");
@@ -343,14 +351,14 @@ export async function divideRun(
     if (args.parts.length < 2 || args.parts.length > PARTS_MAX) return refuse("parts_miscounted");
     const reason = lineOf(args.reason, TEXT_MAX.reason);
     if (reason === null) return refuse("text_malformed");
-    const hidden = hiddenIn(state, ctx, live.legs);
+    const hidden = hiddenIn(state, ctx, question, null);
     const known = new Map(live.legs.map((leg) => [legKey(leg) as string, leg]));
     const placed = new Set(args.parts.flatMap((part) => part.legs));
     for (const key of placed) if (!known.has(key) || hidden.has(key)) return refuse("leg_unknown");
     if (args.parts.some((part) => part.legs.length === 0)) return refuse("part_legless");
     // One the member may not see is told of by the code alone, since they can place it nowhere.
     if ([...known.keys()].some((key) => !placed.has(key))) return refuse("leg_unplaced");
-    const again = uncitableAgain(state, ctx, into(state, question), live.legs);
+    const again = uncitableAgain(state, ctx, question, null, live.legs);
     if (!again.ok) return again;
     const limitedTo = isLimited(question) ? wholeRestriction(state.given.record, id) : null;
     const read = [];
@@ -375,7 +383,8 @@ export async function divideRun(
           about,
           limitedTo,
           project: null,
-          legs: legs.map((leg) => ({ leg, drafted: extras.legs[legKey(leg)]?.drafted ?? null })),
+          // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
+          legs: legs.map((leg) => ({ leg, marks: marksOf(question, null, legKey(leg)) })),
           stood: new Map(
             legs.flatMap((leg) => {
               const one = stood.get(legKey(leg));
@@ -396,7 +405,7 @@ export async function divideRun(
         ),
       },
     };
-    const made = writeQuestion(state, tx, ctx, question, next, { reason });
+    const made = writeQuestion(state, tx, ctx, question, next);
     if (!made.ok) return made.code === "retirement_cited" ? refuse("rested_on") : refuse("text_malformed");
     endWaits(tx, id);
     keepAct(state, tx, ctx, id, { did: "divided", reason });

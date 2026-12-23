@@ -23,17 +23,21 @@ import {
   EMPTY_BASIS,
   type Extras,
   isLimited,
+  type LegMarks,
   legKey as legKeyOf,
+  marksOf,
+  NO_MARKS,
   type OriginHeld,
   type Question,
   questionOf,
   seenAs,
+  statementName,
 } from "./question.ts";
 import { Eyes } from "./sight.ts";
 import { actRefused, type InquiryState, runIn } from "./state.ts";
 import { ASKED_IN, INSTANCE, OPENED, QUESTION, SURFACED } from "./tables.ts";
 import { lineOf, plain } from "./values.ts";
-import { keepAct, legsHeld, type StoodNow, subjectId, tell, writeQuestion } from "./write.ts";
+import { keepAct, legsHeld, REASON_HELD, type StoodNow, subjectId, tell, writeQuestion } from "./write.ts";
 
 // ---- what is given ----
 
@@ -94,7 +98,7 @@ export type Making = {
   readonly limitedTo: readonly Id<string>[] | null;
   /** The project it is asked in, or that its run is over. */
   readonly project: string | null;
-  readonly legs?: readonly { readonly leg: Leg; readonly drafted: DraftMark | null }[];
+  readonly legs?: readonly { readonly leg: Leg; readonly marks: LegMarks }[];
   readonly stood?: StoodNow;
   readonly did?: C.QuestionAct["did"];
 };
@@ -117,9 +121,7 @@ export function makeQuestion(state: InquiryState, tx: Transaction, ctx: CallCont
       drafted: making.drafted,
       about: making.about.map((subject) => ({ subject, by, at })),
       requirement: making.requirement ?? null,
-      legs: Object.fromEntries(
-        legs.flatMap(({ leg, drafted }) => (drafted === null ? [] : [[legKeyOf(leg), { drafted, applied: [] }]])),
-      ),
+      legs: Object.fromEntries(legs.flatMap(({ leg, marks }) => (marks === NO_MARKS ? [] : [[legKeyOf(leg), marks]]))),
     },
   };
   const { limitedTo } = making;
@@ -205,19 +207,18 @@ function requirementRead(
   const { norms } = state.given;
   const norm = normOf(norms, ctx, asked.norm as Id<"STD">);
   if (!norm.ok) return refuse("requirement_unknown");
+  // The portion is known by its path as read, so that one requirement is one however it was written.
+  let portion: string | null = null;
   if (asked.portion !== null) {
     const path = parsePortionPath(asked.portion);
     if (!path.ok || !portionOf(norms, ctx, norm.value.id, path.path).ok) return refuse("requirement_unknown");
+    portion = path.path;
   }
   const held = state
-    .rows(
-      sql`SELECT question FROM ${QUESTION} WHERE norm = ${norm.value.id} AND portion IS ${asked.portion} ORDER BY seq`,
-    )
+    .rows(sql`SELECT question FROM ${QUESTION} WHERE norm = ${norm.value.id} AND portion IS ${portion} ORDER BY seq`)
     .map((row) => String(row.question) as Id<string>)
     .filter((id) => questionOf(state, ctx, id) !== null);
-  return held.length > 0
-    ? refuse("requirement_held", { items: held })
-    : accept({ norm: norm.value.id, portion: asked.portion });
+  return held.length > 0 ? refuse("requirement_held", { items: held }) : accept({ norm: norm.value.id, portion });
 }
 
 export async function personsRun(
@@ -369,11 +370,11 @@ export async function surfaceRun(
 
 type TakingUp = { readonly question: string; readonly words: string | null; readonly acknowledged: readonly string[] };
 
-/** Whether a question is still the machine's alone: surfaced, or deferred with nobody having taken it up. */
-export const isUntaken = ({ state, extras }: Question): boolean => {
+/** Whether a question the machine raised was taken up by nobody, whatever a member has made of it since: one set aside
+ *  has still been asked by none. */
+export const isUntaken = ({ extras }: Question): boolean => {
   const { origin, takenUp } = extras;
-  const isMachines = origin.from === "machine" || (origin.from === "package" && origin.surfaced);
-  return isMachines && takenUp === null && (state === "surfaced" || state === "deferred");
+  return takenUp === null && (origin.from === "machine" || (origin.from === "package" && origin.surfaced));
 };
 
 /** Judges the words a member takes a question up with, and what it becomes. */
@@ -383,7 +384,8 @@ function takenUp(
   question: Question,
   args: TakingUp,
 ): Judged<Draft, C.NotSurfaced | C.TextMalformed | C.PersonUnacknowledged> {
-  if (!isUntaken(question)) return refuse("not_surfaced");
+  const isWaiting = question.state === "surfaced" || question.state === "deferred";
+  if (!isUntaken(question) || !isWaiting) return refuse("not_surfaced");
   const given = args.words === null ? question.words : lineOf(args.words, TEXT_MAX.question);
   if (given === null) return refuse("text_malformed");
   const { extras } = question;
@@ -426,25 +428,29 @@ export const takeUpRun = (
     if (isLimited(question) && !isOwnMatter(question)) return refuse("opens_to_team");
     const made = writeQuestion(state, tx, ctx, question, next.value);
     if (!made.ok) return refuse("text_malformed");
-    keepTaken(state, tx, ctx, question, null);
+    keepTaken(state, tx, ctx, question, next.value.words);
     return accept({ question: question.id, limited: isLimited(question) });
   });
 
-function keepTaken(state: InquiryState, tx: Transaction, ctx: CallContext, before: Question, reason: string | null) {
-  keepAct(state, tx, ctx, before.id, { did: "taken_up", reason, words: before.words });
+function keepTaken(state: InquiryState, tx: Transaction, ctx: CallContext, before: Question, words: string) {
+  keepAct(state, tx, ctx, before.id, { did: "taken_up", words: before.words });
+  if (words !== before.words) tell(state, tx, before.id, "words");
   tell(state, tx, before.id, "state");
 }
 
 /** Judges whether a member may open a limited question to the team, and that it rests on nothing the team could not
- *  then read. */
+ *  then read. One nobody has asked is opened only as it is taken up (`isTakingUp`), which warns of whom it names. */
 // canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
 function mayOpen(
   state: InquiryState,
   ctx: CallContext,
   question: Question,
+  isTakingUp: boolean,
 ): Judged<true, C.NotLimited | C.NotTheAsker | C.RestsOnLimited> {
   if (!isLimited(question)) return refuse("not_limited");
-  if (!mayRelease(state, ctx, question)) return refuse("not_the_asker");
+  const isFree = isTakingUp && question.extras.askedBy === null;
+  if (!isFree && (isTakingUp ? !isAskers(state, ctx, question) : !mayRelease(state, ctx, question)))
+    return refuse("not_the_asker");
   const on = new Set<Id<string>>();
   for (const { leg } of legsHeld(question))
     if (leg.target.kind === "inquiry" && wholeRestriction(state.given.record, leg.target.inquiry) !== null)
@@ -452,11 +458,14 @@ function mayOpen(
   return on.size > 0 ? refuse("rests_on_limited", { items: [...on] }) : accept(true);
 }
 
-/** Its asker, or once they have left an owner of a project it is limited to; one that nobody has asked yet is opened by
- *  any member who sees it. */
-export function mayRelease(state: InquiryState, ctx: CallContext, question: Question): boolean {
+/** Whether a member may open a question that was asked: its asker, or once they have left an owner of a project it is
+ *  limited to. */
+export const mayRelease = (state: InquiryState, ctx: CallContext, question: Question): boolean =>
+  !isUntaken(question) && isAskers(state, ctx, question);
+
+function isAskers(state: InquiryState, ctx: CallContext, question: Question): boolean {
   const { askedBy } = question.extras;
-  if (askedBy === null) return true;
+  if (askedBy === null) return false;
   if (askedBy === ctx.caller) return true;
   if (state.given.activeMember(askedBy)) return false;
   const limitedTo = wholeRestriction(state.given.record, question.id) ?? [];
@@ -464,7 +473,8 @@ export function mayRelease(state: InquiryState, ctx: CallContext, question: Ques
 }
 
 /** Opens a question to the whole team. A statement recorded on it under a project's lens comes off, since only the
- *  team's stand on a shared question. */
+ *  team's stand on a shared question: off every leg it holds, one withdrawn or in a version among them. A version is
+ *  frozen and keeps its form and its digest, so there the statement is said to be off, and is read no longer. */
 // canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
 function openToTeam(
   state: InquiryState,
@@ -472,32 +482,42 @@ function openToTeam(
   ctx: CallContext,
   question: Question,
   next: Draft,
-  reason: string,
 ): Judged<Question, C.TextMalformed> {
-  const isTeams = ({ project }: C.AppliedHere): boolean => project === null;
-  const legs = Object.entries(next.extras.legs).map(([key, marks]) => [
-    key,
-    { ...marks, applied: marks.applied.filter(isTeams) },
-  ]);
-  const extras: Extras = { ...next.extras, legs: Object.fromEntries(legs) };
-  const live = {
-    ...next.live,
-    legs: next.live.legs.map((leg) => ({
-      ...leg,
-      applied: leg.applied.filter((_, i) => {
-        const one = next.extras.legs[legKeyOf(leg)]?.applied[i];
-        return one === undefined || isTeams(one);
-      }),
-    })),
+  const isOff = ({ project }: C.AppliedHere): boolean => project !== null;
+  const clear = (leg: Leg, marks: LegMarks): Leg => {
+    const off = marks.applied.filter(isOff).map((one) => statementName(one.statement));
+    return off.length === 0 ? leg : { ...leg, applied: leg.applied.filter((one) => !off.includes(one.statement)) };
   };
-  const made = writeQuestion(state, tx, ctx, question, { ...next, live, extras }, { reason });
-  if (!made.ok) return refuse("text_malformed");
-  const released = releaseRestriction(state.given.record, tx, ctx, {
-    bundle: question.id,
-    reason: [...reason].slice(0, 200).join(""),
+  const cleared = (marks: LegMarks): LegMarks => ({ ...marks, applied: marks.applied.filter((one) => !isOff(one)) });
+  const every = (legs: Extras["legs"], of: (marks: LegMarks) => LegMarks): Extras["legs"] =>
+    Object.fromEntries(Object.entries(legs).map(([key, marks]) => [key, of(marks)]));
+  const versions = Object.entries(next.extras.versions).map(([name, held]) => {
+    const isTouched = Object.values(held.legs).some((marks) => marks.applied.some(isOff));
+    const legs = every(held.legs, (marks) => ({
+      ...cleared(marks),
+      off: marks.applied.filter(isOff).map((one) => statementName(one.statement)),
+    }));
+    return { name, isTouched, held: isTouched ? { ...held, legs } : held };
   });
+  const extras: Extras = {
+    ...next.extras,
+    legs: every(next.extras.legs, cleared),
+    withdrawn: next.extras.withdrawn.map((one) => ({
+      ...one,
+      leg: clear(one.leg, one.marks),
+      marks: cleared(one.marks),
+    })),
+    versions: Object.fromEntries(versions.map(({ name, held }) => [name, held])),
+  };
+  const legs = next.live.legs.map((leg) => clear(leg, marksOf(next, null, legKeyOf(leg))));
+  const live = { ...next.live, legs };
+  const made = writeQuestion(state, tx, ctx, question, { ...next, live, extras });
+  if (!made.ok) return refuse("text_malformed");
+  const released = releaseRestriction(state.given.record, tx, ctx, { bundle: question.id, reason: REASON_HELD });
   if (!released.ok) throw new TypeError(`inquiry: the record would not open a question (${released.code})`);
   runIn(tx, sql`UPDATE ${QUESTION} SET limited = 0 WHERE question = ${question.id}`);
+  if (legs.some((leg, i) => leg !== next.live.legs[i])) tell(state, tx, question.id, "basis");
+  for (const { name, isTouched } of versions) if (isTouched) tell(state, tx, question.id, "version", name);
   const open = questionOf(state, ctx, question.id);
   if (open === null) throw new TypeError("inquiry: a question opened to the team does not read back");
   return accept(open);
@@ -522,14 +542,14 @@ export const takeUpForTeamRun = (
   act(state, ctx, args.question, (tx, question) => {
     const next = takenUp(state, ctx, question, args);
     if (!next.ok) return next;
-    const may = mayOpen(state, ctx, question);
+    const may = mayOpen(state, ctx, question, true);
     if (!may.ok) return may;
     if (hasMoved(state, question, args.seen)) return refuse("question_moved");
     const reason = lineOf(args.reason, TEXT_MAX.reason);
     if (reason === null) return refuse("text_malformed");
-    const open = openToTeam(state, tx, ctx, question, next.value, reason);
+    const open = openToTeam(state, tx, ctx, question, next.value);
     if (!open.ok) return open;
-    keepTaken(state, tx, ctx, question, null);
+    keepTaken(state, tx, ctx, question, next.value.words);
     keepAct(state, tx, ctx, question.id, { did: "made_team_question", reason });
     return accept({ question: question.id, seen: seenAs(state, open.value) });
   });
@@ -544,12 +564,12 @@ export const makeTeamRun = (
   ActRefused | C.NotLimited | C.NotTheAsker | C.RestsOnLimited | C.QuestionMoved | C.TextMalformed
 > =>
   act(state, ctx, args.question, (tx, question) => {
-    const may = mayOpen(state, ctx, question);
+    const may = mayOpen(state, ctx, question, false);
     if (!may.ok) return may;
     if (hasMoved(state, question, args.seen)) return refuse("question_moved");
     const reason = lineOf(args.reason, TEXT_MAX.reason);
     if (reason === null) return refuse("text_malformed");
-    const open = openToTeam(state, tx, ctx, question, question, reason);
+    const open = openToTeam(state, tx, ctx, question, question);
     if (!open.ok) return open;
     keepAct(state, tx, ctx, question.id, { did: "made_team_question", reason });
     tell(state, tx, question.id, "state");
