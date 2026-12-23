@@ -1460,6 +1460,9 @@ importers:
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
+      '@civicsmith/intake-sources':
+        specifier: workspace:*
+        version: link:../../intake/sources
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority

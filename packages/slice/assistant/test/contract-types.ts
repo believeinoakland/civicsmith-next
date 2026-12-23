@@ -7,6 +7,7 @@ import type {
   Desk,
   Metered as MeteredTold,
   OpeningFor as OpeningTold,
+  OwnSearch,
   Presents,
   Trouble,
 } from "@civicsmith/fleet-agent";
@@ -24,7 +25,7 @@ import type { registerAuthority, registerFrontierSource } from "@civicsmith/slic
 import type { registerStandingReader } from "@civicsmith/slice-standing";
 import type { registerFalseAlarms } from "@civicsmith/slice-understanding";
 import type {
-  AnswerGiven,
+  AddressInConfidence,
   AnswerJudged,
   assistantDesk,
   assistantGate,
@@ -47,6 +48,9 @@ import type {
   stopRun,
   transcriber,
   translator,
+  WebEngine,
+  WebResult,
+  WebSearched,
 } from "../contract.ts";
 
 type Yes<T extends true> = T;
@@ -111,13 +115,25 @@ export type Fences = [
   Yes<Same<KeysOfEach<Extract<RunStanding, { readonly state: "ended" }>["end"]>, "why" | "bound" | "at">>,
   No<Extract<"asked" | "bounds" | "cost" | "moves", keyof RunShown> extends never ? false : true>,
   // canon:7z23py — Transcripts are internal notes, never in the record
-  No<"before" extends KeysOfEach<AnswerJudged["asked"]> ? true : false>,
-  No<"before" extends KeysOfEach<AnswerGiven["asked"]> ? true : false>,
+  Yes<Same<keyof AnswerJudged, "run" | "part" | "ai" | "instructions" | "by" | "at" | "right" | "because">>,
+  No<
+    Extract<"run" | "by" | "answers", KeysOfEach<Answered<Contract["answersJudged"]>[number]>> extends never
+      ? false
+      : true
+  >,
   Yes<Same<OpsAnswering<"mark">, "runProgress">>,
   // canon:g3cdbq — The secret of an AI credential is held by the system and shown to nobody
   Yes<Same<OpsAnswering<"bearer">, never>>,
   // canon:sepgak — The assistant may read any public site to plan research, and nothing it reads that way enters the record
   Yes<Same<NatureOf<Contract["searchWeb"]> | NatureOf<Contract["readWebPage"]>, "look">>,
+  // canon:e0k0v5 — The web is searched with Google unless an administrator or the member chooses another, and an AI with a search of its own uses that
+  Yes<Same<keyof WebSearched, "at" | "by" | "words" | "came" | "captures" | "others">>,
+  Yes<Same<Extract<Codes<Contract["setTeamSearch"]>, "not_an_administrator">, "not_an_administrator">>,
+  Yes<Same<Extract<Codes<Contract["chooseSearch"]>, "not_an_administrator">, never>>,
+  Yes<Same<WebEngine["reached"], "hosting_account" | "service_key">>,
+  Yes<Takes<readonly WebResult[], NonNullable<OwnSearch["results"]>>>,
+  // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+  Yes<Same<Extract<Codes<Contract["readWebPage"]>, AddressInConfidence>, AddressInConfidence>>,
   // canon:r5nsz0 — A run is driven and closed only by its principal
   Yes<Same<NatureOf<typeof stopRun>, "authored">>,
   Yes<Same<Extract<Codes<typeof stopRun>, "not_a_session" | "run_absent">, "not_a_session" | "run_absent">>,

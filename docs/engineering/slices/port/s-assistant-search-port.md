@@ -1,0 +1,57 @@
+# The assistant's search, judged answers, and two changes to the kernel: report
+
+22 and 23 December 2026, branch `claude/s-assistant-search`. All four parts are done. The contracts of `slice/assistant`, `fleet/agent` and `slice/standing` still have no code.
+
+**1. Contracts and notes,** by `ARCH7-ASSISTANT.md`.
+- *Transcripts.* Of a judged answer, only the verdict and the kind of error are kept: no question, answer or words of the member's (`AnswerJudged`, the one place to change if Bob allows more). The day at most is stated as Bob's own ruling, in his words. (v) is marked as a session's rule, (q) and (r) as readings with their cost, and clearing after 30 days as retention. The two §6 texts, ending `s-runs-standing-port.md` and `../contracts/contract-assistant-port.md`, are corrected in place for the coordinator to record.
+- *Search.* An administrator sets the team's engine, a member their own, which goes first. The usual engine is named in one place, `WebEngines.usual`, given by the composition root; no engine is named in code, and nothing fetches a search site's page. An AI with a search of its own uses that, and the member is told which engine it was (`WebSearched`). Results last while the run works; its log keeps the words, engine, time and outcome.
+- *Addresses.* One qualifies by the results a search hands over, a page fetched in the run, or a held document that isn't confidential, checked while the run holds them. The refusal says why (`address_in_confidence`). The desk puts a sign-in's opening into `request_capture`.
+
+**2. `kernel/ops`.** `RefusedWhy` gains `browser` and `askAgain`, both optional, carried by every answer that refuses: a call, the door, a dry run, `needs`, and one item of a set.
+
+**3. `kernel/record`.** It registers `cites` itself and offers it as `CITES`. A package that registers a kind of that name is now refused `edge_kind_taken`.
+
+**4. Folds:** `ck4n3caxv` (`7z23py`: a device that can't check for a hold deletes nothing) and `c0c6kpkd0` (`pcrrbz`'s reason), as `fold-372g.json` and `fold-372h.json`. Neither waits for Bob. The population maps agree.
+
+## Tests
+- **Run once each:** ops 76 pass, record 205 pass (one new), `substrate/judgments` 57 pass, as a sample of the eleven below. The whole tree type-checks, so no other package had to change for `kernel/ops`. Biome is clean on the five packages and the changed tests, and those five have no citation with an old title.
+- **Added:** record, `cites` written in two scopes with no registration, and refused to anyone who registers it. Ops, three more refusals in the case that covers every answer, and the door's. Type tests: what is kept of a judged answer, that counts name nobody, and the search's fences.
+- **Changed elsewhere, by need:** the test set-ups of eleven packages registered `cites` themselves; that line is gone from `slice/export`, `slice/network` and `substrate/analysis`, `judgments`, `law`, `norms`, `obligations`, `organisations`, `policies`, `standards`, `time`. Ten of the eleven were type-checked and not run: `ci` runs them.
+- **Dropped or weakened:** none. The case that `cites` is taken from its first owner now uses another kind. No old test applied: the old code had neither thing.
+
+## Contract changes
+
+| Item | Change and reason | Users |
+|---|---|---|
+| ops `RefusedWhy` (in `OffendingItems`, `WouldRefuse`, `ItemOutcome`) | two optional fields | every package; none has to change |
+| record `CITES`; `EdgeKind`, `EdgeKindTaken`, `createRecord` (words) | an owner for the kind | determinations, escalation, filings, plans: the root gives it as their `cites` |
+| agent `OwnSearch`, `OwnSearchGiven`; `Adapter.search`, `Asking` and `Leave.mostSearches`, `Answered` and `CallTold.searched` | an AI's own search | assistant |
+| assistant `WebSearch` gone; `EngineId`, `EngineReached`, `WebEngine`, `WebEngines`, `searchSettings`, `setTeamSearch`, `chooseSearch`, `SearchedBy`, `SearchCame`, `WebSearched`; `searchWeb`, `runProgress`; `AssistantStart.search` | item 373 | root |
+| assistant `AddressInConfidence`; `readWebPage`, `runMandate`, `assistantDesk`; `AssistantStart.sources`, a new dependency on `intake/sources` (`restsOf`) | item 374: whether a source is withheld is that package's to say | root |
+| assistant `AnswerGiven`, `AskedAlone` gone; `AnswerJudged`, `judgeAnswer`, `answersJudged`, `AnswerMark`, `expungeFromAssistant` | judged answers | none |
+| standing `STANDING_KEPT_DAYS` | words | none |
+
+## Notices
+- **Taken, assistant:** `nanxzarkp`; `nyqrtgp05` (already met).
+- **Taken, agent:** `npnsrdzd0`; `nxy4bkdwb`, `nqa5gdy8j`, `ns3c99pjq` (nothing to change).
+- **Taken, standing:** `npk2547gb`, `nyg1mqd3b` (already met).
+- **Taken, record:** `nbd797j8g`, `ntm6x2nf6`, `nf219f9cw` (nothing to change: the caller gives the age, and whoever retires a document removes its page links first).
+- **Left to `claude/s-ai-accounts3`:** `n7zs5pg99` (assistant) and `n4y4t14gh` (agent), on what a member is told of a plan's terms. Closing the others is for the merge.
+
+## Decisions, each with its tradeoff
+- *The new fields have names of their own,* not fetch's `fault` and `until`, so that no refusal starts to tell what its op never meant to. *Against:* fetch must fill them.
+- *`CITES` is a constant,* not something each owner is handed by the record. *Against:* one kind is registered otherwise than the rest.
+- *A mark is made of the run and which answer it is, and of none of its words,* so a verdict can be given once the copy is gone. *Against:* it no longer shows that a device holds the right words.
+- *The team is shown counts of verdicts, never whose or of which run.* *Against:* a wrong answer can't be followed up with its member.
+- *A refused engine isn't replaced in silence; an AI's own search that fails is followed by the system's from the next step,* which the member is told. *Against:* the words then reach a second company.
+- *An AI's own search is judged only once it is made,* since its words aren't seen before: one aimed at a person nobody tied to the question is dropped and the step begun anew. *Against:* the search was made, and the step costs twice.
+- *A source not yet stated counts as withheld* (as `restsOf` has it). *Against:* some harmless addresses wait for a member.
+
+## What others owe (in `OWED.md`)
+- `intake/fetch`: fill `browser` and `askAgain` at the browser's refusals. Its comment at `BrowserRefusal`, that ops passes on the code alone, is now out of date.
+- `fleet/provider-programs`, `fleet/keyholder`: let a program search, and tell its words and results. `slice/ai-accounts`, `dist/ai-list`: say in the adapter's settings whether an AI has a search and hands its results over.
+- The composition root: the engines, the usual one, and `CITES`. A package that connects outside services: the key of a search service.
+- **Any branch under way whose tests register `cites`** must drop that line when it merges `main`.
+
+## Questions
+None new for Bob. Two of his are open in the viewer, and the contracts are built so that each answer changes one place: the usual engine and Gemini keys (`qaqg367aw`), and judged answers (`qtw1ywdew`). Technical, followed meanwhile: `h4q6j7` doesn't say what holds for a search an AI makes by itself; *recommend* the sixth decision above, with a word in the entry once it has been tried.

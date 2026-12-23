@@ -25,6 +25,9 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/sources"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {
