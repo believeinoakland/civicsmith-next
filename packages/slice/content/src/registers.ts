@@ -56,6 +56,18 @@ function cornersOf(place: Extent, size: { readonly rows: number; readonly column
   };
 }
 
+/** A column's letters, by its number from 1. */
+const lettersOf = (column: number): string =>
+  column < 1 ? "" : lettersOf(Math.floor((column - 1) / 26)) + String.fromCharCode(65 + ((column - 1) % 26));
+
+/** One row of a kept file within some columns, as a place of its own. */
+const rowPlace = (row: number, { left, right }: Corners): Extent => ({
+  kind: "sheet-range",
+  ref: `row ${row}`,
+  sheet: SHEET,
+  range: `${lettersOf(left)}${row}:${lettersOf(right)}${row}`,
+});
+
 /** The rows at a place of a kept file, a line a row, its cells told apart by a tab; or why they are not to be had. */
 export async function rowsAt(
   places: RowPlaces,
@@ -73,9 +85,10 @@ export async function rowsAt(
       if (read.code === "not_a_row") return accept(true);
       return refuse(read.code === "row_held" ? "document_not_in_use" : "document_unknown");
     }
-    for (const cells of read.value) {
+    for (const [n, cells] of read.value.entries()) {
       const text = cells.slice(corners.left - 1, corners.right).join("\t");
-      take({ kind: "sheet-rows", says: "document", place, text, hidden: false, machineRead: false });
+      const at = rowPlace(row + n, corners);
+      take({ kind: "sheet-rows", says: "document", place: at, text, hidden: false, machineRead: false });
     }
     if (read.value.length === 0) break;
     row += read.value.length;

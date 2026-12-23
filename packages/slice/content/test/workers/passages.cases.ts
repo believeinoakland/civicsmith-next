@@ -1,0 +1,247 @@
+// Marking passages, what each says of itself and of its words, the pieces of a document, and citing one.
+import assert from "node:assert/strict";
+import { contentAddress } from "@civicsmith/found-passages";
+import { openToTeam } from "@civicsmith/intake-capture";
+import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { readPassage } from "@civicsmith/kernel-record";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  cite,
+  contentNamed,
+  contentOfDocument,
+  KEPT_WORDS_MAX,
+  markCitable,
+  proposeCitable,
+  readContent,
+} from "../../contract.ts";
+import { pdf, SCAN, tracked } from "./made.ts";
+import { bytesOf, fakeOcr, id, TIPS, value, type World, world } from "./support.ts";
+
+export const PARA = (para: number) => ({ kind: "doc-para", ref: `¶${para + 1}`, para });
+const PAGE = (page: number) => ({ kind: "pdf-page", ref: `page ${page + 1}`, page });
+const TWO = "The council met on Tuesday.\n\nIt approved the lease by 5 to 2.\n";
+
+const mark = (w: World, document: string, place: JsonValue = PARA(0), quote: string | null = null) =>
+  w.done("ann", markCitable, { document, place, quote });
+
+export const Cases = casesObject({
+  // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
+  // canon:rg6180 — Content comes into being on the first reference to it; searching creates none
+  "a passage marked twice, by two members and by an assistant, is one piece, at an address anyone can make again":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.read(TWO);
+      const page = { document, after: null, limit: 10 };
+      assert.deepEqual((await w.done("ann", contentOfDocument, page)).items, []);
+      const first = await w.done("run", proposeCitable, {
+        document,
+        place: PARA(1),
+        quote: "approved the   lease",
+      });
+      assert.equal(first.madeBy, "assistant");
+      const again = await w.done("bo", markCitable, { document, place: { ...PARA(1), ref: "elsewhere" }, quote: null });
+      assert.deepEqual(again, first);
+      assert.equal(first.place.ref, "¶2");
+      const cited = value(await cite(w.contents, await w.as("ann"), id(document), PARA(1)));
+      assert.equal(cited.address, first.address);
+      assert.equal(cited.address, contentAddress(sha256(bytesOf(TWO)), cited.place, cited.chain, sha256));
+      assert.deepEqual((await w.done("cy", contentOfDocument, page)).items, [first]);
+    },
+  // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  "a passage first cited and one first marked read alike, and neither names who made it or when": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [one, other] = [await w.read(TWO), await w.read(`${TWO}\nAnd rose at nine.\n`)];
+    value(await cite(w.contents, await w.as("ann"), id(one), PARA(0)));
+    await mark(w, other);
+    const read = async (document: string) => {
+      const [item] = (await w.done("bo", contentOfDocument, { document, after: null, limit: 1 })).items;
+      if (item === undefined) throw new Error("no piece");
+      const opened = await w.done("bo", readContent, { document, address: item.address });
+      const { address: _, document: __, capture: ___, standing: ____, ...told } = opened;
+      return told;
+    };
+    assert.deepEqual(await read(one), await read(other));
+    const told = JSON.stringify(await read(one));
+    assert.equal(told.includes("ann"), false);
+    assert.equal(told.includes("2026"), false);
+  },
+  // canon:pzyr5w — Text from the envelope is never presented as the document's own text
+  // canon:tpjpq2 — Content carries two intrinsic properties: its extent and its extraction method
+  "a whole document's words tell its text from what was struck out of it, stretch by stretch": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(tracked());
+    const whole = await mark(w, document, null);
+    assert.equal(whole.part, null);
+    assert.equal(whole.how, "layer");
+    const { text } = await w.done("ann", readContent, { document, address: whole.address });
+    if (text.words === null) throw new Error("no words");
+    assert.equal(text.whole, true);
+    assert.equal(text.digest, sha256(text.words));
+    assert.equal(text.stretches[0]?.from, 0);
+    assert.equal(text.stretches.at(-1)?.to, text.words.length);
+    for (const [n, one] of text.stretches.entries()) assert.equal(one.from, text.stretches[n - 1]?.to ?? 0);
+    const said = (says: string) =>
+      text.stretches
+        .filter((one) => one.says === says)
+        .map(({ from, to }) => text.words.slice(from, to))
+        .join("");
+    assert.match(said("document"), /The fee is 90/);
+    assert.match(said("envelope"), /40/);
+    assert.doesNotMatch(said("document"), /40/);
+  },
+  // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+  // canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text that no engine has read
+  // canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
+  "a place is refused by name: malformed, outside with the figure, without text, or without the words given for it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.read(TWO);
+      const refused = async (place: JsonValue, quote: string | null = null) =>
+        w.refused("ann", markCitable, { document, place, quote });
+      assert.equal(await refused({ kind: "nowhere", ref: "x" }), "place_malformed");
+      assert.equal(await refused({ ...PARA(0), ref: "x".repeat(20_000) }), "place_malformed");
+      const outside = await w.ask("ann", markCitable, { document, place: PARA(9), quote: null });
+      assert.deepEqual(outside, {
+        ok: false,
+        code: "place_outside",
+        items: [document],
+        outside: { code: "extent_outside", field: "para", value: 9, figure: 2 },
+      });
+      assert.equal(await refused(PARA(1), "approved the leases"), "quote_absent");
+      assert.equal(await refused(PARA(1), " "), "quote_absent");
+      assert.equal(await w.refused("run", proposeCitable, { document, place: PARA(1), quote: null }), "quote_missing");
+      const scan = await w.read(pdf([SCAN]));
+      assert.equal(
+        await w.refused("ann", markCitable, { document: scan, place: PAGE(0), quote: null }),
+        "place_without_text",
+      );
+      const image = { kind: "image", ref: "the picture", page: 0, rect: [0, 0, 600, 800] };
+      const asText = { ...image, citedAs: "text" };
+      assert.equal(
+        await w.refused("ann", markCitable, { document: scan, place: asText, quote: null }),
+        "place_without_text",
+      );
+      const shown = await mark(w, scan, image);
+      assert.deepEqual(shown.standing.cap, { cap: "does_not_apply", why: "cited_as_itself" });
+      assert.equal(shown.standing.mayClaim, "B");
+      const whole = await mark(w, scan, null);
+      assert.deepEqual(whole.standing.cap, { cap: "undetermined", why: "no_chain" });
+      assert.equal(whole.standing.mayClaim, null);
+      const read = await w.done("run", readContent, { document: scan, address: shown.address });
+      assert.deepEqual(read.text, { words: null, why: "cited_as_itself" });
+    },
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "nothing is cited of a document that waits for its scan, is not read yet or holds no bytes, and a held one gives no words":
+    async (state, env) => {
+      const w = await world(state, env);
+      const bytes = bytesOf(TWO);
+      const waiting = await w.bring("ann", bytes);
+      const asked = { document: waiting, place: PARA(0), quote: null };
+      assert.equal(await w.refused("ann", markCitable, asked), "document_not_in_use");
+      await w.settle();
+      const piece = await mark(w, waiting);
+      await w.hold(sha256(bytes));
+      assert.equal(await w.refused("ann", markCitable, asked), "document_not_in_use");
+      const read = await w.done("ann", readContent, { document: waiting, address: piece.address });
+      assert.deepEqual([read.text, read.heldFrom], [{ words: null, why: "held" }, "scan_hold"]);
+      const named = { document: id(waiting), address: piece.address };
+      const [content] = contentNamed(w.contents, await w.as("ann"), [named]);
+      assert.deepEqual(content?.text, { words: null, why: "held" });
+    },
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "the same bytes in two homes are two pieces of one address, and a limited one answers as one not held": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const limited = await w.read(TWO, { limitedTo: [TIPS] });
+    const open = await w.read(TWO, {}, "cy");
+    const one = await mark(w, limited);
+    assert.equal(
+      await w.refused("cy", contentOfDocument, { document: limited, after: null, limit: 5 }),
+      "document_unknown",
+    );
+    assert.equal(await w.refused("cy", readContent, { document: limited, address: one.address }), "content_unknown");
+    assert.equal(await w.refused("cy", readContent, { document: open, address: one.address }), "content_unknown");
+    assert.deepEqual((await w.done("cy", contentOfDocument, { document: open, after: null, limit: 5 })).items, []);
+    const other = await mark(w, open);
+    assert.equal(other.address, one.address);
+    await w.done("ann", openToTeam, { documents: [limited], reason: "it is no secret now" } as never);
+    assert.equal((await w.done("cy", contentOfDocument, { document: limited, after: null, limit: 5 })).items.length, 1);
+  },
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  "a passage longer than is kept is read on from the current reading, and cut for one answer": async (state, env) => {
+    const w = await world(state, env);
+    const long = Array.from({ length: 30 }, (_, n) => `${n} ${"word ".repeat(1_000)}`).join("\n\n");
+    const document = await w.read(long);
+    const whole = await mark(w, document, null);
+    const read = await w.done("ann", readContent, { document, address: whole.address });
+    if (read.text.words === null) throw new Error("no words");
+    assert.equal(read.text.words.length, KEPT_WORDS_MAX);
+    assert.equal(read.text.whole, false);
+    const short = await w.done("run", readContent, { document, address: whole.address });
+    assert.equal(short.text.words?.length, 30_000);
+    assert.deepEqual("digest" in short.text && short.text.digest, read.text.digest);
+  },
+  "the pieces of a document are listed in its order, a page at a time": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(pdf([{ text: ["one"] }, { text: ["two"] }, { text: ["three"] }]));
+    for (const page of [2, 0, 1]) await mark(w, document, PAGE(page));
+    await mark(w, document, null);
+    const first = await w.done("ann", contentOfDocument, { document, after: null, limit: 3 });
+    const rest = await w.done("ann", contentOfDocument, { document, after: first.next, limit: 3 });
+    const refs = [...first.items, ...rest.items].map(({ place }) => place.ref);
+    assert.deepEqual([refs.slice(1), rest.next], [["page 1", "page 2", "page 3"], null]);
+    const unknown = { document, after: "nowhere", limit: 3 };
+    assert.equal(await w.refused("ann", contentOfDocument, unknown), "position_malformed");
+  },
+  // canon:1zq178 — A retired object is not citable by any path
+  // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+  "the record judges a passage by what the reading gave: inside, outside, or not citable yet": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(TWO);
+    const ctx = await w.as("ann");
+    const judged = (extent: JsonValue, of = document) =>
+      readPassage(w.aboveRecord, ctx, { document: id(of), extent }, null);
+    assert.deepEqual(value(await judged(PARA(1))).bounds, { ok: true, within: "inside" });
+    const outside = value(await judged(PARA(7))).bounds;
+    assert.equal(!outside.ok && outside.code, "extent_outside");
+    const odd = value(await judged({ kind: "doc-para", ref: "x", para: 0, run: 0 })).bounds;
+    assert.equal(odd.ok && odd.within, "undetermined");
+  },
+  // canon:yzbt2r — Content is made or found first, and the reference to it is written after, by its address
+  "a call that is neither a member's nor the assistant's finds a piece and makes none": async (state, env) => {
+    const w = await world(state, env, { ocr: fakeOcr() });
+    const document = id(await w.read(TWO));
+    const scheduler = await w.as("scheduler");
+    await assert.rejects(async () => cite(w.contents, scheduler, document, PARA(0)));
+    const made = await mark(w, document);
+    assert.equal(value(await cite(w.contents, scheduler, document, PARA(0))).address, made.address);
+    assert.deepEqual(
+      contentNamed(w.contents, scheduler, [
+        { document, address: made.address },
+        { document, address: "0".repeat(64) as never },
+      ]).map((one) => one?.address ?? null),
+      [made.address, null],
+    );
+  },
+  "marking is a contributing member's in their own session, and the assistant has an op of its own": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.read(TWO);
+    const asked = { document, place: PARA(0), quote: "The council" };
+    w.here.idle.add("bo");
+    assert.equal(await w.refused("bo", markCitable, asked), "capability_missing");
+    assert.equal(await w.refused("ann", markCitable, { ...asked, document: "INFO-nothing" }), "document_unknown");
+    assert.notEqual(await w.refused("run", markCitable, asked), "accepted");
+    assert.notEqual(await w.refused("ann", proposeCitable, asked), "accepted");
+    assert.equal(await w.atDoor("ann", "mark_citable", { document }), "arguments_malformed");
+  },
+});

@@ -1,0 +1,252 @@
+// Searching content itself; what a connection earns a portion; and the rows of a public register, cited in place of a
+// reading.
+import assert from "node:assert/strict";
+import type { Words } from "@civicsmith/found-query";
+import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { readPassage } from "@civicsmith/kernel-record";
+import { addIdentifier, createEntity, resolve } from "@civicsmith/substrate-entities";
+import { chooseMention, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  type ContentShown,
+  type ContentSought,
+  carriageLapsed,
+  carry,
+  cite,
+  contentWhere,
+  markCitable,
+  portionEarns,
+  proposeCitable,
+  type RowPlaces,
+  readContent,
+  registerCited,
+  registerRowPlaces,
+  survivesIn,
+  typePart,
+  type UseLimit,
+} from "../../contract.ts";
+import { pdf, SCAN } from "./made.ts";
+import { at, bytesOf, id, sha256Of, TIPS, value, type World, world } from "./support.ts";
+
+const PARA = (para: number) => ({ kind: "doc-para", ref: `¶${para + 1}`, para });
+const PAGE = (page: number) => ({ kind: "pdf-page", ref: `page ${page + 1}`, page });
+const TWO = "The council met on Tuesday.\n\nIt approved the lease by 5 to 2.\n";
+const named = ({ document, address }: ContentShown) => ({ document, address });
+const mark = (w: World, document: string, place: JsonValue): Promise<ContentShown> =>
+  w.done("ann", markCitable, { document, place, quote: null });
+
+const ANY: ContentSought = {
+  place: null,
+  stale: null,
+  madeBy: null,
+  cap: null,
+  how: null,
+  cited: null,
+  document: null,
+  words: null,
+};
+const term = (text: string): Words => ({ op: "term", text, prefix: false });
+
+async function found(w: World, more: Partial<ContentSought>, who: "ann" | "cy" = "ann"): Promise<readonly string[]> {
+  const page = value(contentWhere(w.contents, await w.as(who), { ...ANY, ...more }, null, 50));
+  return page.items.map(({ piece }) => piece.address);
+}
+
+const LIMIT: UseLimit = { limit: "fec", law: "11 CFR 104.15", words: "Not for soliciting.", noList: true };
+
+export const Cases = casesObject({
+  // canon:w5j55g — Search at content grain
+  // canon:m3nb22 — A count is a disclosure
+  "pieces are found by place, maker, cap and how they were read, and none the call may not see": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(TWO);
+    const scan = await w.read(pdf([SCAN]), { limitedTo: [TIPS] });
+    const para = await mark(w, document, PARA(0));
+    const machine = await w.done("run", proposeCitable, { document, place: PARA(1), quote: "It approved" });
+    const image = await mark(w, scan, { kind: "image", ref: "it", page: 0, rect: [0, 0, 600, 800] });
+    assert.deepEqual(await found(w, { place: "doc-para" }), [para.address, machine.address]);
+    assert.deepEqual(await found(w, { madeBy: "assistant" }), [machine.address]);
+    assert.deepEqual(await found(w, { cap: { is: "does_not_apply" } }), [image.address]);
+    assert.deepEqual(await found(w, { cap: { is: "undetermined" }, document: id(document) }), [
+      para.address,
+      machine.address,
+    ]);
+    assert.deepEqual(await found(w, { cap: { below: "A" } }), []);
+    assert.deepEqual(await found(w, { how: "layer", stale: false }), [para.address, machine.address]);
+    assert.equal((await found(w, {})).length, 3);
+    assert.equal((await found(w, {}, "cy")).length, 2);
+    const ctx = await w.as("cy");
+    const first = value(contentWhere(w.contents, ctx, ANY, null, 1));
+    const rest = value(contentWhere(w.contents, ctx, ANY, first.next, 1));
+    assert.deepEqual([first.items.length, rest.items.length, rest.next], [1, 1, null]);
+    for (const after of ["nowhere", `${scan} ${image.address}`]) {
+      const odd = contentWhere(w.contents, ctx, ANY, after, 1);
+      assert.equal(!odd.ok && odd.code, "position_malformed");
+    }
+  },
+  // canon:fycvfs — A project's interest in material is a property of the project
+  "whether a leg cites a piece is asked of the package that keeps legs, and is not told until one is there": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.read(TWO);
+    const [one, other] = [await mark(w, document, PARA(0)), await mark(w, document, PARA(1))];
+    const ctx = await w.as("ann");
+    const untold = contentWhere(w.contents, ctx, { ...ANY, cited: false }, null, 5);
+    assert.equal(!untold.ok && untold.code, "cited_unreadable");
+    let told = true;
+    const reader = (_: unknown, pieces: readonly { readonly address: string }[]) =>
+      told ? pieces.map(({ address }) => address === one.address) : null;
+    value(registerCited(w.contents, reader));
+    const again = registerCited(w.contents, reader);
+    assert.equal(!again.ok && again.code, "cited_reader_registered");
+    assert.deepEqual(await found(w, { cited: true }), [one.address]);
+    assert.deepEqual(await found(w, { cited: false }), [other.address]);
+    told = false;
+    const lost = contentWhere(w.contents, ctx, { ...ANY, cited: false }, null, 5);
+    assert.equal(!lost.ok && lost.code, "cited_unreadable");
+  },
+  // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
+  "words are looked for in what members typed alone, with the words around them and where they stand": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const bytes = pdf([SCAN]);
+    const document = await w.read(bytes);
+    await mark(w, await w.read("A crane on Elm Street.\n"), null);
+    const filler = "Nothing of note was seen that day. ".repeat(20);
+    const typed = `${filler}A Crâne stood by the dock, and another crane beyond. ${filler}`;
+    const piece = await w.done("bo", typePart, { document, place: PAGE(0), typed });
+    const ctx = await w.as("ann");
+    const page = value(contentWhere(w.contents, ctx, { ...ANY, words: term("crane") }, null, 5));
+    assert.deepEqual(
+      page.items.map((one) => one.piece.address),
+      [piece.address],
+    );
+    const around = page.items[0]?.around;
+    if (around === null || around === undefined) throw new Error("no words around");
+    assert.ok(around.text.length <= 300);
+    assert.deepEqual([around.cutBefore, around.cutAfter], [true, true]);
+    assert.deepEqual(
+      around.matches.map(({ from, to }) => around.text.slice(from, to)),
+      ["Crâne", "crane"],
+    );
+    assert.deepEqual(await found(w, { words: term("dredger") }), []);
+    await w.hold(sha256Of(bytes));
+    assert.deepEqual(await found(w, { words: term("crane") }), []);
+  },
+  // canon:1y83f5 — A portion's connection grade is answered from the mention inside it
+  // canon:6vkgsg — Where the mention cannot be placed or the machine would choose among several, the portion's connection grade is undetermined
+  // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
+  "a portion earns from the mention inside it, and from no other, unless the machine alone chose which": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const both = pdf([{ text: ["Pat Lee"] }, { text: ["WO-0001"] }, { text: ["Pat Lee again"] }, { text: ["none"] }]);
+    const document = await w.read(both);
+    const other = await w.read(pdf([{ text: ["Pat Lee alone"] }]));
+    const { entity } = await w.done("ann", createEntity, { kind: "person", label: "Pat Lee", aliases: ["Pat Lee"] });
+    const number = { entity, space: "project", value: "WO-0001", valid: null, basis: null };
+    await w.done("ann", addIdentifier, number as never);
+    const ref = (of: string, text: string, page: number) => ({
+      passage: { document: of, extent: PAGE(page) },
+      text,
+      key: null,
+      name: null,
+    });
+    const resolved = (of: string, references: readonly object[]) =>
+      w.done("ann", resolve, { document: of, references } as never);
+    await resolved(document, [ref(document, "Pat Lee", 0), ref(document, "WO-0001", 1), ref(document, "Pat Lee", 2)]);
+    await resolved(other, [ref(other, "Pat Lee", 0)]);
+    const derived = async () => {
+      await w.done("ann", deriveThrough, { entity, bound: null } as never);
+      const { items } = await w.done("ann", connectionsOf, { of: entity, after: null, limit: 5 } as never);
+      const [one] = items as readonly { readonly id: string; readonly from: string }[];
+      return { connection: String(one?.id), end: one?.from === document ? "from" : "to" };
+    };
+    const { connection, end } = await derived();
+    const ctx = await w.as("ann");
+    const earns = async (place: JsonValue, of = document) => {
+      const piece = await mark(w, of, place);
+      return value(await portionEarns(w.contents, ctx, named(piece), connection));
+    };
+    const strongest = await earns(PAGE(1));
+    assert.deepEqual(
+      [strongest.state, strongest.state === "within" && [strongest.mention, strongest.grade.letter]],
+      ["within", ["machine", "C"]],
+    );
+    assert.deepEqual(await earns(PAGE(3)), { state: "undetermined", why: "several_mentions" });
+    assert.deepEqual(await earns({ ...PAGE(1), rect: [0, 0, 9, 9] }), {
+      state: "undetermined",
+      why: "mention_unplaced",
+    });
+    assert.equal((await earns(null)).state, "within");
+    const alone = await earns(PAGE(0), other);
+    assert.deepEqual([alone.state, alone.state === "within" && alone.mention], ["within", "machine"]);
+    await w.done("ann", chooseMention, { connection, end, reference: ref(document, "Pat Lee", 2) } as never);
+    const chosen = await earns(PAGE(2));
+    assert.deepEqual([chosen.state, chosen.state === "within" && chosen.mention], ["within", "chosen"]);
+    assert.deepEqual(await earns(PAGE(1)), { state: "outside", mention: "chosen" });
+    const piece = named(await mark(w, document, PAGE(1)));
+    const unknown = await portionEarns(w.contents, ctx, piece, "REL-none");
+    assert.equal(!unknown.ok && unknown.code, "connection_unknown");
+    const nothing = await portionEarns(w.contents, ctx, { ...piece, document: id("INFO-none") }, connection);
+    assert.equal(!nothing.ok && nothing.code, "content_unknown");
+  },
+  // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+  // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  "a register's row is cited by its cells, carries the law's notice, and travels as an extract and never as its file":
+    async (state, env) => {
+      const w = await world(state, env);
+      const rows = [
+        ["name", "amount"],
+        ["Ada Marsh", "250"],
+        ["Bo Reed", "90"],
+      ];
+      const kept = id(await w.fetched("ann", "kept", bytesOf("a register's kept file")));
+      const listed = id(await w.fetched("ann", "listed", bytesOf("the file rows were taken from")));
+      const plain = await mark(w, listed, null);
+      assert.equal(plain.useLimit, null);
+      const places: RowPlaces = {
+        holds: (document) => document === kept,
+        size: () => ({ rows: rows.length, columns: 2 }),
+        cells: async (_ctx, _document, first, last) => ({
+          ok: true,
+          value: rows.slice(first - 1, Math.min(last, first)),
+        }),
+        limitOn: (document) => (document === kept || document === listed ? LIMIT : null),
+      };
+      value(registerRowPlaces(w.contents, places));
+      const twice = registerRowPlaces(w.contents, places);
+      assert.equal(!twice.ok && twice.code, "row_places_registered");
+      const ctx = await w.as("ann");
+      const RANGE = { kind: "sheet-range", ref: "row 2", sheet: "csv", range: "A2:B3" };
+      const cited = value(await cite(w.contents, ctx, kept, RANGE));
+      assert.deepEqual([cited.text.words, cited.useLimit, cited.current], ["Ada Marsh\t250\nBo Reed\t90", LIMIT, true]);
+      const shown = await w.done("bo", readContent, { document: kept, address: cited.address });
+      assert.deepEqual(
+        [shown.useLimit, shown.part, shown.machineRead, shown.how],
+        [LIMIT, "sheet-rows", false, "layer"],
+      );
+      assert.deepEqual((await w.done("bo", readContent, named(plain))).useLimit, LIMIT);
+      const past = await cite(w.contents, ctx, kept, { ...RANGE, range: "A9:B9" });
+      assert.equal(!past.ok && past.code, "place_outside");
+      const quoted = { document: kept, place: { ...RANGE, range: "A2:B2" }, quote: "Ada Marsh 250" };
+      assert.equal(await w.refused("run", proposeCitable, quoted), "accepted");
+      assert.equal(await w.refused("run", proposeCitable, { ...quoted, quote: "Bo Reed" }), "quote_absent");
+      const judged = value(await readPassage(w.aboveRecord, ctx, { document: kept, extent: RANGE }, null));
+      assert.deepEqual(judged.bounds, { ok: true, within: "inside" });
+      const same = await survivesIn(w.contents, ctx, { document: kept, address: cited.address }, kept);
+      assert.deepEqual(value(same), { grade: "A" });
+      assert.deepEqual(await carry(w.contents, ctx, [kept, listed]), [
+        { as: "register_extract", useLimit: LIMIT },
+        { as: "list_withheld", useLimit: LIMIT },
+      ]);
+      const stated = [kept, listed].map((document) => ({ document, copy: null, container: null }));
+      assert.deepEqual(carriageLapsed(w.contents, stated, at(w.clock.now())), [listed]);
+    },
+});

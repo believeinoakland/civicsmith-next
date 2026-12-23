@@ -41,9 +41,10 @@ interface Other {
   readonly holds: (place: Extent) => boolean;
 }
 
-/** The other document's text as it is held now, or why there is none to look in. */
+/** The other document's text as it is held now, to be asked of the place given or of the whole; or why there is none to
+ *  look in. */
 // canon:cs5gc8 — An undetermined answer names its cause, and keeps facts about the document apart from facts about the record
-async function otherOf(viewer: Viewer, document: Id<string>): Promise<Outcome<Other, SurvivalUntold>> {
+async function otherOf(viewer: Viewer, document: Id<string>, asked: Extent): Promise<Outcome<Other, SurvivalUntold>> {
   const { state, ctx } = viewer;
   const holder = viewer.document(document);
   if (holder === null || holder.capture === null) return refuse("there_unread");
@@ -52,10 +53,14 @@ async function otherOf(viewer: Viewer, document: Id<string>): Promise<Outcome<Ot
   const holds = (place: Extent): boolean => held(place, current?.facts ?? NO_FACTS).ok;
   const { rows } = state.slots;
   if (current?.rows && rows !== null) {
-    const all: Part[] = [];
-    const read = await rowsAt(rows, ctx, document, WHOLE, (part) => all.push(part));
-    if (!read.ok) return refuse("there_held");
-    return accept({ isWhole: true, holds, at: (place) => (place.kind === "document" ? all : null) });
+    const read = async (place: Extent): Promise<readonly Part[] | null> => {
+      const parts: Part[] = [];
+      const taken = await rowsAt(rows, ctx, document, place, (part) => parts.push(part));
+      return taken.ok ? parts : null;
+    };
+    const [all, there] = [await read(WHOLE), holds(asked) ? await read(asked) : null];
+    if (all === null) return refuse("there_held");
+    return accept({ isWhole: true, holds, at: (place) => (place === asked ? there : all) });
   }
   const [told] = textStatesOf(state.given.acquiring, ctx, [document]);
   switch (told?.state.text) {
@@ -190,7 +195,7 @@ function wordsToFind(viewer: Viewer, piece: Piece): Outcome<string, "no_words" |
 // canon:xcncd6 — "Unaffected" is said only on positive evidence, and "not found" only where the newer text is held whole
 export async function survivalOf(viewer: Viewer, piece: Piece, document: Id<string>): Promise<Survival> {
   if (piece.rests === "bytes" || piece.digest === null) return untold("no_words");
-  const read = await otherOf(viewer, document);
+  const read = await otherOf(viewer, document, piece.place);
   if (!read.ok) return untold(read.code);
   const other = read.value;
   const there = other.at(piece.place);
