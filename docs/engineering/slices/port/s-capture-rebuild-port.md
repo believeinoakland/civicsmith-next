@@ -1,6 +1,6 @@
 # `intake/capture`: a team's copy can be put back
 
-23 December 2026, branch `claude/s-capture-rebuild`, over `main` at `eed33713`. The four packages changed (`intake/capture`, `intake/fetch`, `intake/file-safety`'s tests, `kernel/provenance`) type-check, Biome is clean, and their tests were run once and pass. One change came after that run (co-attestation, below); only the three case files that reach it were run again: 61 pass. **Not run:** the ops of `slice/export` and `slice/restore` over capture. The cases take and put back a copy with the store's own calls that those ops use.
+23 December 2026, branch `claude/s-capture-rebuild`, over `main` at `eed33713`. The four packages changed (`intake/capture`, `intake/fetch`, `intake/file-safety`'s tests, `kernel/provenance`) type-check, Biome is clean, and their tests were run once and pass. One change came after that run (co-attestation, below); only the three case files that reach it were run again, and pass (58 cases). **Not run:** the ops of `slice/export` and `slice/restore` over capture. The cases take and put back a copy with the store's own calls that those ops use.
 
 ## What the reports claimed, checked against the code
 | Claim | Found |
@@ -42,7 +42,7 @@ The old program put no copy back: kept 0, dropped 0. **Added 9:** capture 6 (`re
 1. **Removals on the three open grounds travel, for administrators only, and never say which document went.** *Cost:* an administrator reading an export learns which documents hold bytes removed elsewhere; by the day and the ground they could guess which removal it was.
 2. **A confidential removal is lost to a copy put back.** *Cost:* those who could see the removed document are no longer reminded that another holds its bytes. A copy that carried it would tell of the confidence.
 3. **All numbered tables keep their last number, not only those that travel,** since a place another package keeps in a feed may travel. *Cost:* one more write for each such row, and an export tells administrators how many requests and attempts there were.
-4. **Every file is scanned again in the new copy,** as file safety does with any file it is given; one whose verdict travelled is in use meanwhile. *Cost:* a large team's scans take a while.
+4. **Every file is scanned again in the new copy,** as file safety does with any file it is given. Whether one whose verdict travelled is in use before its scan was not tried. *Cost:* a large team's scans take a while.
 5. **A stylesheet is read again to make the plan; no other part is.** *Cost:* the plan notes each part as held already, which only the plan itself says.
 6. **The instant a page as it looked states is when its first part was held, or when the page came in.** *Cost:* for a page with no part held it can differ by moments, and so can that derived file's digest, which nothing exported names.
 
