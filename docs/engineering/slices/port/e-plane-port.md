@@ -1,6 +1,6 @@
 # The composition root, and the first walks over the whole program
 
-23 December 2026, branch `claude/e-plane`. Choices, tradeoffs and what others owe: [`../contracts/plane.md`](../contracts/plane.md). Nothing was deployed, no pull request opened, and the canon not folded.
+23 December 2026, branch `claude/e-plane`. Choices, tradeoffs and what others owe: [`../contracts/plane.md`](../contracts/plane.md). Nothing was deployed, and the canon not folded.
 
 ## What was done
 
@@ -52,7 +52,7 @@ Old: the 24 or so files of `plane`'s tests were listed and not read one by one; 
 
 ## Notices
 
-`app/plane` and `e2e/journeys` have none. Read against the code, and needing no change here: instance `n18yza06p`, `n3f3f5akd`, `nqwehxy5x`, `nb2035v5j`, `n3dwwm8vr`, `nhkpzbp8f`; authority `nqrtjhc7a`, `nvxtz4cmm`, `nw2gtepgw`, `n3c15azyv`, `n4tse9mde`, `nbcr47gyk`, `nhs0g68yb`. **Left open:** authority `nn5n66949`: `zfxwwe` now speaks of a member leaving a project too, and I did not work out whether authority owes something for it.
+`app/plane` and `e2e/journeys` have none. Read against the code, and needing no change here: instance `n18yza06p`, `n3f3f5akd`, `nqwehxy5x`, `nb2035v5j`, `n3dwwm8vr`, `nhkpzbp8f`; authority `nqrtjhc7a`, `nvxtz4cmm`, `nw2gtepgw`, `n3c15azyv`, `n4tse9mde`, `nbcr47gyk`, `nhs0g68yb`. Authority `nn5n66949` was left open here and settled on landing (below).
 
 ## What the program refuses until others have code
 
@@ -60,7 +60,7 @@ Any AI work (no gate, no adapter); limiting an open document to projects (`rests
 
 ## Questions
 
-- *Perhaps Bob's:* does a member stay signed in after closing the browser? As built, no; the old program kept them. No ruling found. *Recommend* as built, for shared computers.
+- *Not a question after all:* does a member stay signed in after closing the browser? Bob has ruled on it; see "Landing".
 - *Technical:* `sdhvdk`'s size, above. Both packages' entries have no `implements` links, so their `CLAUDE.md` lists no keys.
 
 ## Fixes, after the blind verification
@@ -95,3 +95,40 @@ Any AI work (no gate, no adapter); limiting an open document to projects (`rests
 **For whoever lands next:** `test/names.test.ts` fails once `slice/import`, `slice/docket` or `slice/registers` has code and is not started here. `ci` runs only what a change affects, so it may first fail in another pull request that touches `app/plane`. `fleet/agent` has code on `main` since this branch began, and is not bound here yet.
 
 **Questions:** none new for Bob.
+
+## Landing
+
+23 December 2026. `main` was merged in at pull request 312 with no conflict. The whole tree type-checks (104 of 104). No test was run again: no package was changed by both sides, and only documents were changed here. `ci` runs them.
+
+**Joined without trouble:** every package with code but those below, and the seven members of the fleet that are bound here. Each was started by its contract as it stood.
+
+**Did not fit, and what was changed:**
+
+| Package | What | Changed |
+|---|---|---|
+| `kernel/instance` | The profiles chosen and the team's zone could only be read by an op | Two readers added to its contract |
+| `kernel/authority` | Who covers for whom could only be read by an administrator's op | `coverReader` added to its contract |
+| `kernel/record` | No package binds it in projects' scope, so search and a restore threw once a project existed | The root binds it under the name of `slice/case-drafts`, until `slice/projects` has code |
+| `substrate/analysis` | It writes a row as its consumer first fires, after which no copy can be put back | The root runs no clock before the claim |
+
+Beside these, `substrate/entities`, `ties`, `contracts` and `analysis` started, but say nothing of what rests on a document, so an open document can't yet be limited to projects.
+
+**Not made here, of what others owe:** resting readers for four packages, a unit of its own; `kernel/store`'s reading of the schema and `patterns_run`, which hold nothing up; and the row below. All stand in `OWED.md`.
+
+**How long a member stays signed in** was listed as perhaps Bob's. He ruled on it on 12 October 2026 (the old K3061 D3, "as recommended"), and the canon has it on the screen `cagrsg`: on a member's own device they are kept signed in, locked after 30 minutes away and signed out 12 hours later; on a shared one they are signed out after 15 minutes. So nothing was asked. The code does neither yet: `kernel/credentials` ends every session 12 hours after its last use, and the door's cookie goes when the browser is closed. It needs a column, an op, a refusal and words, so it is owed and was not made here.
+
+**Notices.** The 13 read above need no change. Authority `nn5n66949`: nothing is owed by authority. `zfxwwe` asks the member to hand on what they hold before they leave a project, and says what follows if they don't; it has nothing refused, and the count shown first is for whoever *removes a member*. That the screens remind a member who leaves is in `OWED.md`.
+
+**`fleet/agent` is not bound.** Its one caller is `slice/assistant`, which has no code. When it has, the worker's binding, its entrypoint and its build in the parts' report come with it.
+
+**Size.** The canon's "a few hundred lines" (`sdhvdk`) is left as it is and the departure stands here, for an architecture session to fold.
+
+## What the next units can rely on
+
+- **`e-words`:** the codes of `PlaneCode`, eight, are this package's only ones; every other code reaches a person as its own package gives it, with its detail (`Told`). `Release.feedWords` takes the words of a case's feed, and is `null` until there are some.
+- **`e-ui`:** the interface is files at `ASSETS`. It asks at `PATHS`, by the types `Asked`, `ItemsAsked`, `FileAskedOf` and `Told`. `offered` says which ops the caller may call. The session is a cookie no script can read, so the interface neither holds nor sends a secret. A refusal by a package has status 200. Bodies are at most 16 MiB. A public page is asked for as data with `?as=data`; none is drawn by the program. `being_put_back` and `not_started` can answer anything.
+- **`e-dist`:** the entry calls `mainProgram(release)`, and exports `Store` and `worker` as its default. `Release` lists what a release fixes, `Installed` every binding with which may be left out, and `mainConfiguration` the class, the watchdog, the limits and the compatibility date. The program is 5.5 MB minified. It doesn't start without `STORE`, the two buckets and the three keys, and says `not_started`. `test/program.ts` of `e2e/journeys` bundles it as a release would. The seven bindings of the fleet are named there; `fleet/agent`'s is not yet.
+
+## Text for harvest map §6
+
+> **The composition root, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; carries out part of item 415; `../../engineering/slices/port/e-plane-port.md` and `../../engineering/slices/contracts/plane.md`, which hold every other point with its tradeoff). (a) *Every package with code starts as one program over one storage object,* and a test fails while one is not started or a slot is empty unlisted. *Tradeoff:* `src/` is about 2,600 lines, where `sdhvdk` says a few hundred. (b) *The interface is files beside the program,* which draws no page. *Tradeoff:* a public page shows nothing without scripts. (c) *The session is a cookie no script can read.* *Tradeoff:* the door knows two ops by name. (d) *Read by the session: a copy nobody has claimed runs no clock,* so that a team's copy can still be put back into it. *Tradeoff:* the list of AIs is fetched only after the claim. (e) *The program doesn't start without its three keys,* so that an installer that drops one learns at once. (f) *Errors are logged by name and place, never their message,* which may quote a member (`p762cz`). *Tradeoff:* a defect is harder to read. (g) *Not yet as Bob ruled:* how long a member stays signed in (`cagrsg`) waits for `kernel/credentials` to know a member's own device from a shared one; today a closed browser signs them out. Measured on a shared machine with an almost empty record: a new copy's first start takes 7.6 to 10.2 seconds, a later one under half a second.

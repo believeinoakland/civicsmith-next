@@ -26,7 +26,7 @@ The contract is `packages/app/plane/contract.ts`. How it was built and measured 
 
 - *Settled:* while a copy is put back everybody else is told so (`slice/restore`'s contract).
 - *Decided by the session:* bodies over 16 MiB are refused (parts are 8 MiB); a request from another site's page is refused; producers of items are waited for 8 seconds.
-- *Perhaps Bob's:* whether a member stays signed in after closing the browser. As built, no. The old program kept them signed in. It is one line, `cookieOf` in `src/door.ts`. A search of the canon, of harvest map §6 and of the old `rulings.md` found no ruling.
+- *Bob's, ruled and not yet built:* how long a member stays signed in. `cagrsg` states it (his ruling of 12 October 2026, the old K3061 D3): on their own device kept signed in, locked after 30 minutes away and signed out 12 hours later; on a shared one, signed out after 15 minutes. As built, every device is treated alike, and closing the browser ends it (`cookieOf` in `src/door.ts`). `kernel/credentials` must know the device first (below).
 
 ## What others must do
 
@@ -36,6 +36,7 @@ The contract is `packages/app/plane/contract.ts`. How it was built and measured 
 | `dist/installer` | Bind what `Installed` names and set `mainConfiguration`; draw the three keys once and keep them; leave `PROFILES` out of a copy meant to be put back |
 | `edge/words` | Words for `PlaneCode`, and the feed's |
 | `ui/shell` | Speak `Asked`, `ItemsAsked`, `FileAskedOf`; send no session secret; ask `?as=data` for public pages |
+| `kernel/credentials` | The device at a sign-in, own or shared, with the lock and the two limits of `cagrsg`; then `cookieOf` keeps the cookie of an own device past a closed browser |
 | `kernel/store` | Read the schema less often as migrations run: `schemaOf` reads all of it twice for each statement, which is most of a new copy's first start and grows with the square of the tables |
 | `substrate/analysis` | Write no `patterns_run` row in a record with nothing in it, or keep the table from leaving |
 | `substrate/entities`, `ties`, `contracts`, `analysis` | A resting reader each; then move them from `RESTING_UNREAD` to `RESTING` |
