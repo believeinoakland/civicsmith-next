@@ -7,7 +7,7 @@ Harvest map §6 items 121, 123 and 416; canon `6arkxn`. How parts work: `tools/b
 ## What was done
 
 - **The cause of most of the time was in `kernel/store`, not in `tools/workers-test`.** For every table it made, a start read the whole schema twice, and added `write_order` afterwards, which makes SQLite read its whole schema again. Every case starts some hundreds of tables. Now a statement that only adds is checked by what it added, and `write_order` is made with the table. This also shortens a team's own first start.
-- **Six suites run in parts,** each a task that passes, fails and is kept by itself: `slice/inquiry` 7, `slice/import` 7, `slice/following` 6, `slice/steps` 5, `intake/capture` 6, `found/formats` 7, counting `test`, which runs whatever is in no part. A new test file runs there by itself.
+- **Eleven suites run in parts** (five of them since the verifier's findings; see "Fixes"), each a task that passes, fails and is kept by itself: `slice/inquiry` 7, `slice/import` 7, `slice/following` 6, `slice/steps` 5, `intake/capture` 6, `found/formats` 7, `slice/operations` 6, and `slice/contradiction`, `case-drafts`, `docket` and `registers` 5 each, counting `test`, which runs whatever is in no part. A new test file runs there by itself.
 - **A part's inputs** leave out only the other parts' tests. `src/reaches.ts` checks this: a part that leaves out something it may rest on makes its package run every time, with a warning.
 - **Other causes mended:** SHA-256 in `kernel/grammar` (about twice as fast on a large file) and its reading of front matter; `found/civil-time` no longer asks the runtime about UTC; its tests make one calendar reader per zone.
 - **What a run prints:** `ci` prints a line per suite, then the failures and totals; the whole log is the run's file `output`, for 7 days. A failing case in workerd now names its own file and line, which it never did.
@@ -39,7 +39,7 @@ All that were there are kept: the counts per package are the same as in `ci`'s l
 
 - **Moved:** nine tests of `found/formats`' `many` and `stretches` are now in four files, so that they can be parts.
 - **Added:** 4 in `tools/build-cache/test/parts.test.ts` (one of 12 cases), 1 for the line per suite, 1 in `tools/workers-test`, 1 case in `kernel/store` and 2 more refusals in another.
-- **Changed limit:** the pictures tests' time limit went from 300 to 900 s. One took 294 s here beside others, and no test may depend on load (`56px7a`). It only ends a test that hangs.
+- **Changed limit:** the pictures tests had 300 s by the clock, and one took 294 s here beside others. A reading that hangs is now ended by the processor's time it has taken, so load doesn't count (`56px7a`; V7 below).
 - **Run:** the ten changed packages by `pnpm check` (109 tasks, 0 failed), then `tools/build-cache` and `test:pictures` again after later changes to them. `found/calc` was changed only through `found/civil-time`; its tests as a whole have not run. Nothing above the changed packages has run: `ci` will run nearly every suite once.
 
 ## Decisions
@@ -59,9 +59,42 @@ All that were there are kept: the counts per package are the same as in `ci`'s l
 
 ## Still to measure, on the pull request
 
-1. The first run: its minutes, and the totals' `slowest` line. `slice/contradiction`, `case-drafts`, `docket`, `registers` and `operations` (240 to 375 s before) are not split; split any that still takes over 60 s.
+1. The first run: its minutes, and the totals' `slowest` line; split any part that still takes over 60 s, those of `found/formats` apart.
 2. Push a change to one small package, and note what came from the cache.
 
 ## Contract changes, notices, questions
 
 No contract changed. No question for Bob. I took no notices: `kernel/grammar`, `kernel/store`, `intake/capture`, `slice/following`, `slice/import` and `slice/inquiry` have some open (31 in all), which I did not read; they are for those packages' own units.
+
+## Fixes
+
+The blind verifier's findings (`tests-fast-verify.md`): nine fixed, and one (V6) fixed but for a figure that needs the pull request; none rejected. No contract changed.
+
+- **V1, fixed:** only `test/<part>.test.ts` is now taken for a part's own, so a like-named file in a deeper folder keeps its package from being kept, with the warning. Tested with one that is made to fail.
+- **V2, fixed:** `<package>#test` asks for that package's parts too. Tested.
+- **V3, fixed:** cancelled tests count as failures in a suite's line. Tested.
+- **V4, fixed in the code, so the contract needs no word:** `write_order` is made with the table only where the outstanding migrations do nothing but make and alter it. Where one writes rows, or names that column, it is added after them, as before. Tested in one step and in two.
+- **V5, fixed:** exclusions from the root, and of a whole folder, are matched; a name made from values is recognised by its joined or unfinished ending, and its values are looked for as words, in quotes or not. Where none is found, every test counts. Five cases added; the README states what is still not seen.
+- **V6, fixed but for the full run:** the five suites are split; figures below. In `slice/operations` the cases imported helpers from each other's files, which the check refused, so those five helpers moved to `test/workers/acts.ts`; no case changed. The full run needs the pull request, and no suite may be run whole here for a figure. The retry's two figures in the table are from different machines and prove no ratio.
+- **V7, fixed:** the limit by the clock is gone. `support/small-heap.ts` ends a reading after 900 s of the processor's time, which waiting for other work doesn't use up. Tested with a limit of 1 s. `stretches.test.ts` has one limit of 300 s by the clock, from before this change; its test took 63 s beside others, and I left it.
+- **V8, fixed:** `continue-on-error` on the upload. Tested by reading the workflow; not tried on GitHub.
+- **V9, fixed:** a long failure names the run's file `output` in `ci`, and the run's whole log elsewhere. Tested.
+- **V10, fixed:** the three texts give the reason for the present form alone.
+
+**Measured** in one run on this machine, four tasks at a time (107 tasks, 7.7 minutes, 0 failed). "Before" is a `ci` run of 23 December (51415144214; `operations` was not among its slowest eight). The two machines differ, so the columns give no ratio.
+
+| | Before, whole, in `ci` | After, here: longest task | After, here: all its tasks together |
+|---|---|---|---|
+| `slice/contradiction` | 408 s | 53 s | 134 s |
+| `slice/case-drafts` | 393 s | 28 s | 89 s |
+| `slice/docket` | 387 s | 60 s | 138 s |
+| `slice/registers` | 362 s | 45 s | 132 s |
+| `slice/operations` | not listed | 61 s | 128 s |
+
+The counts of tests in the five are what they were in `ci` (84, 83, 88, 112, 137).
+
+**Run:** type checks and tests of the ten packages changed since the verifier's report. Main was merged in once, before them. The packages above `kernel/store` have not run on its new code, but for these five; `ci` will.
+
+**Found beside this:** `biome check` refuses five casts to a handle's type in `packages/slice/registers/src/items.ts`, which is main's and untouched here. `ci` looks only at changed files, so it will refuse the next change to that file.
+
+**Contract changes:** none. **Questions for Bob:** none.
