@@ -1,5 +1,7 @@
 # Contract lookup
 
+**Measured, for a builder of `slice/case-preparation`:** its 39 providers' contracts are 904,700 tokens read whole. By the lookup it reads about 154,100, or 17%: 117,000 for 333 items in full and 37,200 for 42 searches. The discussion session had estimated 50,000 to 90,000. Tokens are characters divided by 4, and 212 of the 333 items are the builder's own guess at what it would need ([how](#measured-once-what-a-builder-of-slicecase-preparation-reads)).
+
 Branch `claude/contract-lookup`, 23 December 2026, from `claude/build-checks` at `1252c21f`. Mode: a change to the repository's tools (harvest map §6 item 420).
 
 ## What was done
@@ -52,7 +54,7 @@ None. Notices taken: none, since no package changed.
 
 ## For the coordinator
 
-- **Question `qmrg61ske`** (what "short" means for a contract, item 132, on `pg6v0z`) is still open with Bob, raised by build-checks. Item 420 answers most of it, close to its option A: a contract is read by lookup, so its length costs a builder little. I left it for you to put to him or close.
+- **Question `qmrg61ske`** (what "short" means for a contract, item 132, on `pg6v0z`) is still open with Bob, raised by build-checks. Its text describes `canon outline` as it was before this change (types printed, about half a contract's length). Item 420 answers most of it, close to its option A: a contract is read by lookup, so its length costs a builder little. I left it for you to put to him or close.
 - **Item 420's record** has Bob's words as my task gave them. I did not see the discussion session's own text, and the record says so: replace that part if you have it.
 - **Technical, a recommendation:** fold into `xh1y8s` that an item's comment stands on its own or names the rule it depends on. It is in the building skill alone now.
 - **Before landing,** merge `main` in once `claude/build-checks` is there. Its own handoff edit and this one touch the same line (`next free`), and `claude/ci-once` and `claude/tests-fast` touch `units.js`: three sentences changed here.
@@ -85,3 +87,15 @@ None. Notices taken: none, since no package changed.
 - **For the owner of `kernel/store` and `found/jurisdictions`,** when next changed: `FILE_PART_MIN` and 18 lists of `found/jurisdictions` are exported without a type, so the lookup can't tell theirs.
 - **Tests:** `tools/canon`'s, once each after the last change: all pass.
 - **Questions for Bob:** none.
+
+## Landing
+
+23 December 2026.
+
+- **Decided:** what an item's comment must say stays in the building skill, and its fold into `xh1y8s` is left to the architecture role. The lists of `kernel/store` and `found/jurisdictions` exported without a type wait until those packages are next changed, as neither is wrong today.
+- **Questions for Bob:** none new. `qmrg61ske`, above, was already raised.
+- **Contract notices:** none met. No contract changed, and the lookup answers no open notice.
+
+### Text for harvest map §6 (its number comes from the discussion session)
+
+**How the contract lookup reads a contract** (decided by the session that built it, 23 December 2026, under Bob's delegation, item 208; it carries out item 420). (1) `canon outline` and `canon item` read the contract file in the builder's own checkout, without the network, so an unmerged change shows; `canon uses` asks the canon, so it shows `main` as last synced. (2) `canon item` gives an item with its whole comment, the declarations of the same contract it refers to, one level deep, and names the rest. (3) A rule many items share is a paragraph of the file's head that begins `// Rule: <name>. `, and a comment depends on it by `(rule: <name>)`. A head that names no rule is given whole, and so is what stands before the first rule. (4) The prose of a section comes with its items, and covers later sections only where it says so, by "this section and the next two". (5) A search shows 20 lines and tells how many are left. *Main tradeoff:* a builder can miss an item or a rule it didn't think to look for, against reading 904,700 tokens of contracts whole where the lookup gives about 154,100 (`slice/case-preparation`, 39 providers, measured once). *Reading, for Bob to overturn:* the types shown keep their whole comments, about half of what is read, since a refusal's meaning stands there. Reasoning: [`contract-lookup-port.md`](../../engineering/slices/port/contract-lookup-port.md).
