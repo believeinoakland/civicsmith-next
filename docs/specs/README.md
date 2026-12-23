@@ -43,3 +43,7 @@ Every spec has these sections, in this order. A section with nothing to say is o
 ## Reading discipline
 
 A spec is written only from sources read whole, and its "Standing" section says which were. A statement that rests on a search or a summary, and not on the source itself, is marked as such.
+
+## After changing a spec
+
+Check that every numbered rule is still there (rules are never renumbered: an addition takes a letter, a withdrawal keeps its number), that the Corrections tables are there, that no ruling id stands outside Standing, Sources and Corrections, and that "group" stands only in identifiers and quotations.

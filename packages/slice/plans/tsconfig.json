@@ -40,6 +40,9 @@
       "path": "../../slice/action"
     },
     {
+      "path": "../../slice/ai-accounts"
+    },
+    {
       "path": "../../slice/case-document"
     },
     {

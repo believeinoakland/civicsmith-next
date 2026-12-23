@@ -1,3 +1,5 @@
+*History: population is done. A new session starts from `docs/harvest/NEXT-SESSION-PROMPT.md`; the sections of the handoff named here are in git (`3b481b4d`).*
+
 You are continuing the Civicsmith re-architecture for Bob, the owner. Bob does not edit files or type commands; give him exact clicks where he must act.
 
 Start by reading the handoff from main, whole: `git fetch origin main && git show origin/main:docs/harvest/HANDOFF.md`. Its "Now" section is current; the rest still holds. Follow its "Working with Bob" rules and the repository's `CLAUDE.md`, which holds Bob's standing approvals. Confirm ~/.claude/settings.json holds the compaction values the handoff names.

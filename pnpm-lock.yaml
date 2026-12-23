@@ -2901,6 +2901,9 @@ importers:
       '@civicsmith/slice-action':
         specifier: workspace:*
         version: link:../action
+      '@civicsmith/slice-ai-accounts':
+        specifier: workspace:*
+        version: link:../ai-accounts
       '@civicsmith/slice-case-document':
         specifier: workspace:*
         version: link:../case-document
