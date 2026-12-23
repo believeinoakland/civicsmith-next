@@ -14,7 +14,7 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type ExpungeGround, type Row, sql } from "@civicsmith/kernel-store";
 import type { BytesHeldCode, CaptureEndedCode, HolderTold, RequestPausedCode } from "../contract.ts";
 import { expungeDocument, heldDocument, retryCaptureRequest, takeOverCaptureRequest } from "./declare.ts";
-import { holdersLeft, remainingOf, toldOf } from "./expunge.ts";
+import { holdersLeft, remainingOf, stillHeld, toldOf } from "./expunge.ts";
 import { noteOf } from "./grade.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -22,7 +22,7 @@ import { completenessOf, lacks } from "./parts.ts";
 import { isPaused, seesRequest } from "./requests.ts";
 import { documentRow, ownSession, purposeTold, sees, seesProject } from "./sight.ts";
 import type { CaptureState } from "./state.ts";
-import { ARCHIVE, ENTRY, GONE, REMAINS, REQUEST, STILL_HELD } from "./tables.ts";
+import { ARCHIVE, ENTRY, GONE, REMAINS, REQUEST } from "./tables.ts";
 import { json, pageOf, textOrNull } from "./values.ts";
 
 const common = { owner: PACKAGE_NAME, aboutBody: false, machineWork: false } as const;
@@ -254,7 +254,7 @@ function heldRows(state: CaptureState): readonly Row[] {
     ...state.rows(
       sql`SELECT g.position, 'confidential' AS ground, substr(g.at, 1, 10) AS day, r.holders, r.removals FROM ${GONE} g JOIN ${REMAINS} r ON r.position = g.position WHERE g.ground ->> '$.ground' = 'confidential' ORDER BY g.position`,
     ),
-    ...state.rows(sql`SELECT ground, day, holders, removals FROM ${STILL_HELD} ORDER BY still`),
+    ...stillHeld(state, -1),
   ];
   const places = new Map<string, number>();
   return rows.flatMap((row) =>

@@ -13,7 +13,7 @@ import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { PartNotHeld, Transport } from "../contract.ts";
 import { keyOf } from "./address.ts";
-import { readHeld } from "./keep.ts";
+import { readWhole } from "./keep.ts";
 import { charsetOf } from "./kinds.ts";
 import { LOADED_AT, notePage, pageOf, whyOf } from "./parts.ts";
 import { type CaptureState, runIn } from "./state.ts";
@@ -45,9 +45,10 @@ const UNASKED: ReadonlySet<PartNotHeld> = new Set<PartNotHeld>([
 ]);
 
 /** Makes a page's plan from its parts and keeps it, where the page was fetched, its parts were taken up and nothing is
- *  still to come of them; `null` where there is none to make, and `"again"` where a file could not be read, or the page
- *  changed meanwhile. A page whose parts were still coming as the copy was taken is asked for no more, since no request
- *  travels: each part it lacks a row of reads as not fetched. */
+ *  still to come of them; `null` where there is none to make, and `"again"` where a file could not be reached, or the
+ *  page changed meanwhile. A stylesheet whose bytes are lost is planned as held, and what it names is not read. A page
+ *  whose parts were still coming as the copy was taken is asked for no more, since no request travels: each part it
+ *  lacks a row of is given one here that says it was not fetched, in place of their count (`PageKept.coming`). */
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
 // canon:mqs8ht — A failed supporting file is recorded as failed
 export async function planAgain(
@@ -63,7 +64,7 @@ export async function planAgain(
   const begun = beginCapture({ html, base: served.base });
   if (!begun.ok) {
     if ("size" in begun)
-      state.write(null, (tx) => notePage(tx, document, { untaken: { why: begun.code, count: begun.size } }));
+      state.write(null, (tx) => notePage(tx, document, { untaken: { why: begun.code, count: begun.size }, coming: 0 }));
     return null;
   }
   const { plan } = begun;
@@ -102,15 +103,15 @@ export async function planAgain(
       settleFetch(plan, { outcome: "reused", known });
       continue;
     }
-    const bytes = await readHeld(state, known.sha256 as Sha256Hex, 0, Math.max(1, known.size));
-    if (bytes === null || bytes.length !== known.size) return "again";
-    settleFetch(plan, { outcome: "reused", known, bytes });
+    const read = await readWhole(state, known.sha256 as Sha256Hex, known.size);
+    if (read === "unreachable") return "again";
+    settleFetch(plan, { outcome: "reused", known, ...(read === "lost" ? {} : { bytes: read }) });
   }
   const { records } = finishCapture(plan, html, { ...context, primarySha: String(row.capture) });
   return state.write(null, (tx) => {
     const [now] = runIn(tx, sql`SELECT address, address_cut FROM ${DOCUMENT} WHERE document = ${document}`);
     if (now === undefined || now.address !== row.address || now.address_cut !== row.address_cut) return "again";
-    if (inTurn.length === 0)
+    if (inTurn.length === 0) {
       records.forEach((record, place) => {
         if (record.ok || at.has(record.url)) return;
         runIn(
@@ -118,6 +119,8 @@ export async function planAgain(
           sql`INSERT INTO ${PART} (document, place, address, address_key, kind, why, reused) VALUES (${document}, ${place}, ${record.url}, ${keyOf(record.url)}, ${record.kind}, ${whyOf(record)}, 0) ON CONFLICT DO NOTHING`,
         );
       });
+      notePage(tx, document, { coming: 0 });
+    }
     runIn(
       tx,
       sql`INSERT INTO ${PAGE_PLAN} (document, base, charset, plan) VALUES (${document}, ${served.base}, ${charset}, ${written(planJson(plan))}) ON CONFLICT DO NOTHING`,

@@ -195,6 +195,10 @@ export const Cases = casesObject({
       const copy = takeCopy(kernelStore, s, old.store, PROVENANCE_PACKAGE.name);
       const travels = Object.entries(copy.rows).filter(([name]) => name.includes("kernel-provenance"));
       assert.ok(!JSON.stringify(travels).includes("confidential"));
+      const marks = (copy.markers.corpus ?? []) as readonly { readonly table: string; readonly key: object }[];
+      const ofMine = marks.filter(({ key }) => JSON.stringify(key).includes(mine.document)).map(({ table }) => table);
+      assert.ok(ofMine.includes("register"));
+      assert.ok(!ofMine.some((table) => table.startsWith("removals")), "no marker says it held bytes removed before");
       await s.storage.deleteAll();
       const w = await world(s);
       putBack(kernelStore, w.store, PROVENANCE_PACKAGE.name, copy);

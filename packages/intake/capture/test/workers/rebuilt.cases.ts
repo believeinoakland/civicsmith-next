@@ -21,6 +21,7 @@ import {
   linksOf,
   linkVerdicts,
   partsOf,
+  reviewForRelease,
 } from "../../contract.ts";
 import { zip } from "./archives.ts";
 import {
@@ -51,16 +52,27 @@ const brought = async (w: World, body: string | Uint8Array, given = {}, who: Cal
 
 const heldFiles = (copy: Taken) => copy.rows["corpus/intake-capture/held_file"] ?? [];
 
+/** How a case's copy is put back: the files said to be lost; whether it was taken before last numbers were kept; and
+ *  how the rebuild is done, to its end where it is not said. */
+type Moving = {
+  readonly lost?: readonly string[];
+  readonly unnumbered?: true;
+  readonly rebuild?: (rebuild: ReturnType<typeof captureRebuild>) => unknown;
+};
+
 /** Puts a copy of all a case holds back into an emptied store, as a new team's copy, with the captured files the copy
  *  names but for those said to be lost, and does capture's rebuild. */
 async function moved(
   old: World,
   env: CasesEnv,
   options: Options = {},
-  lost: readonly string[] = [],
+  { lost = [], unnumbered, rebuild = rebuilt }: Moving = {},
 ): Promise<{ readonly w: World; readonly copy: Taken }> {
   const { state } = old;
-  const copy = takeCopy(kernelStore, state, old.store, BY);
+  const taken = takeCopy(kernelStore, state, old.store, BY);
+  const copy: Taken = unnumbered
+    ? { ...taken, rows: { ...taken.rows, "corpus/intake-capture/last_number": [] } }
+    : taken;
   const files = await Promise.all(
     [...new Map(heldFiles(copy).map(({ capture, bytes }) => [String(capture), Number(bytes)]))].map(
       async ([capture, bytes]) => {
@@ -74,7 +86,7 @@ async function moved(
   putBack(kernelStore, w.store, BY, copy);
   for (const { capture, bytes } of files)
     if (bytes !== null && !lost.includes(capture)) value(await putFile(w.files, capture as never, bytes));
-  rebuilt(captureRebuild(w.capturing));
+  rebuild(captureRebuild(w.capturing));
   await arm(w.start.scheduler);
   return { w, copy };
 }
@@ -208,6 +220,48 @@ export const Cases = casesObject({
       });
     },
 
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  // canon:mqs8ht — A failed supporting file is recorded as failed
+  "a page whose stylesheet is lost is made without it, and tried once": async (state, env) => {
+    const old = await world(state, env);
+    site(old);
+    const page = (await old.captured("ann", PAGE)).document;
+    await old.settle();
+    const before = await readOf(old, page);
+    const { w } = await moved(old, env, {}, { lost: [sha256("body{background:url(bg.png)}")] });
+    await w.settle();
+    const { parts, links, digests, looked } = await readOf(w, page);
+    assert.deepEqual([parts, links, digests], [before.parts, before.links, before.digests]);
+    assert.equal(typeof looked, "object", "the page as it looked is made");
+    assert.deepEqual(
+      rowsOf(w, "__document").map(({ derive_due }) => derive_due),
+      [null],
+      "nothing is tried again",
+    );
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
+  "more documents than one call takes are each given once, though the rebuild was stopped halfway and begun again":
+    async (state, env) => {
+      const old = await world(state, env);
+      const documents: string[] = [];
+      for (let i = 0; i < 101; i += 1) documents.push(await brought(old, `paper ${i}`));
+      await old.settle();
+      const each = (w: World) => given(w).files.map(({ document }) => String(document));
+      const { w } = await moved(
+        old,
+        env,
+        { unscanned: true },
+        {
+          rebuild: (rebuild) => assert.notEqual(rebuild.rebuild(null), null, "one call does not take them all"),
+        },
+      );
+      assert.deepEqual(each(w), documents.slice(0, 100));
+      assert.equal(rebuilt(captureRebuild(w.capturing)), 2);
+      assert.deepEqual(each(w), documents);
+    },
+
   // canon:mqs8ht — A failed supporting file is recorded as failed
   // canon:61jach — A rendered capture's completeness is stated apart from its grade
   "a page whose parts were still coming is asked for no more, and says which it lacks": async (state, env) => {
@@ -221,13 +275,25 @@ export const Cases = casesObject({
     old.net.on(image("two"), { headers: { "content-type": "image/png" }, body: "two" });
     const outcome = await old.captured("ann", PAGE);
     assert.ok((outcome.page?.outstanding ?? 0) > 0);
-    const { w } = await moved(old, env);
+    const { w } = await moved(old, env, { unscanned: true });
+    const lacks = async (): Promise<void> => {
+      const { page } = await w.heldBy("ann", outcome.document);
+      assert.deepEqual([page?.partsHeld, page?.outstanding], [1, 0]);
+      assert.deepEqual(page?.partsNotHeld, [{ why: "fetch_failed", count: 1 }]);
+      const { cautions } = await w.done("ann", reviewForRelease, { document: outcome.document });
+      assert.ok(cautions.includes("page_incomplete"));
+    };
+    await lacks();
     await w.settle();
-    const { page } = await w.heldBy("ann", outcome.document);
-    assert.equal(page?.outstanding, 0);
-    const held = page?.partsHeld ?? 0;
-    assert.equal(held + (page?.partsNotHeld.reduce((sum, { count }) => sum + count, 0) ?? 0), 2);
-    assert.ok(held < 2);
+    await lacks();
+    w.here.unscanned = false;
+    await w.judge(outcome.document);
+    await lacks();
+    const { items } = await w.done("ann", partsOf, { document: outcome.document, after: null, limit: 9 });
+    assert.deepEqual(
+      items.map(({ why }) => why),
+      [null, "fetch_failed"],
+    );
     assert.deepEqual(asksOf(w), []);
     assert.ok((await companionOf(w.capturing, await w.as("ann"), id(outcome.document))).ok);
   },
@@ -254,6 +320,7 @@ export const Cases = casesObject({
       const { w, copy } = await moved(old, env);
       const travels = JSON.stringify([
         copy.rows["corpus/intake-capture/still_held"],
+        copy.rows["corpus/intake-capture/still_holder"],
         copy.rows["corpus/kernel-provenance/removals_told"],
       ]);
       for (const gone of [limited, open, "confidential"]) assert.ok(!travels.includes(gone), gone);
@@ -272,8 +339,48 @@ export const Cases = casesObject({
       w.clock.advance(25 * 3600 * SECOND);
       await w.settle();
       assert.deepEqual(await told(w), []);
-      assert.deepEqual(rowsOf(w, "still_held"), [], "nothing is kept once nothing holds the bytes");
+      for (const table of ["still_held", "still_holder"])
+        assert.deepEqual(rowsOf(w, table), [], "nothing is kept once nothing holds the bytes");
     },
+
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "a holder removed in confidence or purged later is named by no copy as one that held the bytes": async (
+    state,
+    env,
+  ) => {
+    const old = await world(state, env);
+    const open = await brought(old, "the list");
+    const archive = (more: string, limits = {}): Promise<string> =>
+      brought(old, zip({ name: "list.txt", body: "the list" }, { name: "b.txt", body: more }), {
+        name: "z.zip",
+        ...limits,
+      });
+    const [secret, purged, left] = [
+      await archive("one", { limitedTo: [TIPS] }),
+      await archive("two"),
+      await archive("three"),
+    ];
+    await old.settle();
+    const expunge = async (document: string, ground: ExpungeGround) =>
+      value(await old.ask("ann", expungeDocument, { document, ground, reason: "found out" }));
+    await expunge(open, { ground: "unlawful_to_hold" });
+    assert.equal(rowsOf(old, "still_holder").length, 3);
+    await expunge(secret, { ground: "confidential" });
+    value(await old.purge({ form: "bundle", bundle: id(purged) }));
+    const copy = takeCopy(kernelStore, state, old.store, BY);
+    assert.deepEqual(
+      (copy.rows["corpus/intake-capture/still_holder"] ?? []).map(({ document }) => document),
+      [left],
+    );
+    const told = JSON.stringify([
+      copy.rows["corpus/intake-capture/still_held"],
+      copy.rows["corpus/kernel-provenance/removals_told"],
+    ]);
+    for (const document of [secret, purged]) assert.ok(!told.includes(document));
+    const marked = (copy.markers.corpus ?? []) as readonly { readonly table: string }[];
+    assert.ok(marked.some(({ table }) => table === "document"));
+    assert.ok(!marked.some(({ table }) => /^(still_|removals)/.test(table)), "nor does a marker");
+  },
 
   // canon:g38qjw — The change feed is emitted from the first version
   "a place kept in a feed is read as it was, though the newest rows were purged before the copy was taken": async (
@@ -301,6 +408,28 @@ export const Cases = casesObject({
     );
     const seq = rowsOf(w, "__document").find(({ document }) => document === later)?.seq;
     assert.ok(Number(seq) > last, "the purged document's number is not given again");
+  },
+
+  // canon:g38qjw — The change feed is emitted from the first version
+  "a copy that carries no last numbers goes on after the greatest its rows hold": async (state, env) => {
+    const old = await world(state, env);
+    for (const body of ["one", "two"]) await brought(old, body);
+    value(await old.bring("bo", "two"));
+    await old.settle();
+    const greatest = (w: World, table: string, number: string) =>
+      Math.max(...rowsOf(w, table).map((row) => Number(row[number])));
+    const numbered = [
+      ["__document", "seq"],
+      ["arrival", "arrival"],
+    ] as const;
+    const last = numbered.map(([table, number]) => greatest(old, table, number));
+    const { w } = await moved(old, env, {}, { unnumbered: true });
+    await brought(w, "later");
+    value(await w.bring("bo", "later"));
+    assert.deepEqual(
+      numbered.map(([table, number]) => greatest(w, table, number)),
+      last.map((number, i) => number + 1 + i),
+    );
   },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

@@ -31,9 +31,10 @@ const table = (
   exportClass: ExportClass,
   key: readonly string[],
   migrations: readonly Migration[],
+  mode: "append-only" | "mutable" = "append-only",
 ): TableDeclaration =>
   must(
-    declareTable({ name, mode: "append-only", key, purge: "clear", exportClass, bundleColumn: "document", migrations }),
+    declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn: "document", migrations }),
     `the table ${name}`,
   );
 
@@ -224,7 +225,9 @@ export const REMOVALS = table(
 
 /** The same of bytes expunged on any other ground, which everyone who sees a home left is told: it says that ground,
  *  without its order or demand, and the day, and nothing else of the document removed. So an export carries it, for
- *  administrators only, and in a copy put back what may not be held still stands beside each home that holds it. */
+ *  administrators only, and in a copy put back what may not be held still stands beside each home that holds it. A row
+ *  goes with its home without a tombstone of its own, which would travel too and tell, of a home removed as
+ *  confidential, that it had held those bytes; the home's own tombstone stands in the register. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const REMOVALS_TOLD = table(
   "removals_told",
@@ -234,6 +237,7 @@ export const REMOVALS_TOLD = table(
     sql`CREATE TABLE ${t} (removal INTEGER NOT NULL, document TEXT NOT NULL, capture TEXT NOT NULL, ground TEXT NOT NULL, day TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document, removal)`,
   ]),
+  "mutable",
 );
 
 /** What provenance declares to the store, to ops and to the record: its name, the corpus, its tables, no id kind, and

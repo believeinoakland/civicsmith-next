@@ -274,9 +274,12 @@ export type Capturing = Branded<object, "Capturing">;
  *  document holds is told of again (`filesArrived`), as it was before; one whose bytes had not been read back when the
  *  copy was taken is read back first. Every document is marked due, and what is made of it (a page's plan, its links,
  *  its digests, the page as it looked) is made by capture's own consumer once the document is in use, as it is after
- *  any capture: until then those tables are empty and their readers answer that nothing is made yet. No request
- *  travels, so a page whose parts were still coming is asked for no more, and each part it lacks reads as not held.
- *  The rebuild arms no alarm. The composition root registers it with the package that puts a copy back. */
+ *  any capture: until then those tables are empty and their readers answer that nothing is made yet. A page is made
+ *  though the bytes of a part are lost. No request travels, so a page whose parts were still coming is asked for no
+ *  more, and says from the start how many it lacks (`Completeness.partsNotHeld`); each is told of by itself (`partsOf`)
+ *  once the page is made. The rebuild judges no file: what was found of one in the earlier copy stands until it is
+ *  scanned in this one, since its bytes are put back under the digest that was scanned, so a document whose verdict
+ *  travelled is in use at once, and one without waits. The rebuild arms no alarm. The composition root registers it with the package that puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
 export const captureRebuild: (capturing: Capturing) => OwnerRebuild = captureRebuildImpl;

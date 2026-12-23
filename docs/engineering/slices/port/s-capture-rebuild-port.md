@@ -31,7 +31,7 @@ The old program put no copy back: kept 0, dropped 0. **Added 9:** capture 6 (`re
 | `intake/fetch` `FETCH_PACKAGE` | promise only | none |
 | `kernel/provenance` `removalHolders`, `removedElsewhere`, `PROVENANCE_READINGS` | promises only: what a copy put back answers | `intake/capture` |
 
-**Tables:** `last_number` (capture, fetch), `still_held`, `removals_told` are new. No row was moved into them, since no copy is installed; provenance still reads a removal written before in `removals`.
+**Tables:** `last_number` (capture, fetch), `still_held`, `still_holder`, `removals_told` are new. No row was moved into them, since no copy is installed; provenance still reads a removal written before in `removals`.
 
 ## Notices taken, to close with the pull request
 - **Met by code:** `njv8cp7tf`, `nc8swdad0` (`yevgcz`: an archive's copy is part of co-attestation only where the document came from an address).
@@ -42,7 +42,7 @@ The old program put no copy back: kept 0, dropped 0. **Added 9:** capture 6 (`re
 1. **Removals on the three open grounds travel, for administrators only, and never say which document went.** *Cost:* an administrator reading an export learns which documents hold bytes removed elsewhere; by the day and the ground they could guess which removal it was.
 2. **A confidential removal is lost to a copy put back.** *Cost:* those who could see the removed document are no longer reminded that another holds its bytes. A copy that carried it would tell of the confidence.
 3. **All numbered tables keep their last number, not only those that travel,** since a place another package keeps in a feed may travel. *Cost:* one more write for each such row, and an export tells administrators how many requests and attempts there were.
-4. **Every file is scanned again in the new copy,** as file safety does with any file it is given. Whether one whose verdict travelled is in use before its scan was not tried. *Cost:* a large team's scans take a while.
+4. **Every file is scanned again in the new copy,** as file safety does with any file it is given. One whose verdict travelled is in use before that scan, on the verdict it has (V4 below). *Cost:* a large team's scans take a while.
 5. **A stylesheet is read again to make the plan; no other part is.** *Cost:* the plan notes each part as held already, which only the plan itself says.
 6. **The instant a page as it looked states is when its first part was held, or when the page came in.** *Cost:* for a page with no part held it can differ by moments, and so can that derived file's digest, which nothing exported names.
 
@@ -55,3 +55,24 @@ The old program put no copy back: kept 0, dropped 0. **Added 9:** capture 6 (`re
 
 ## Questions
 None for Bob, and none technical left open.
+
+## Fixes
+After the blind verification (`s-capture-rebuild-verify.md`): five findings, five fixed, none rejected.
+
+| Id | Outcome | Why, and what was done |
+|---|---|---|
+| V1 | fixed | True. `readWhole` (`src/keep.ts`) tells a file that is lost (absent, short, or found not sound) from storage that is down for a while. A lost stylesheet is planned as held, and what it names is not read; only storage that is down has the page tried again. |
+| V2 | fixed | True, and there were two ways out. The ids were kept in a list: each holder now has its own row in `still_holder`, which its purge or expunging takes. And a tombstone left in such a table would have travelled and said the same, as it did in provenance's `removals_told`; so both let those rows go without one. The document's own tombstones stand. |
+| V3 | fixed | True. How many parts are still to come is now kept with the page itself, which travels. In a copy put back that count reads as `fetch_failed` from the start, in use or not, and `page_incomplete` is given. The listing (`partsOf`) names each once the page is made. |
+| V4 | fixed, by stating it | A verdict is of a digest, and the bytes are put back under that digest, so the letter and the reason of `81qzj2` are met. Holding everything until a new scan would close a team's whole record for as long as the scans take. The contract says it, and file safety's case shows it before any scan. |
+| V5 | fixed | Three cases: 101 documents, stopped after one call and begun again; `lost` is used by V1's case; a copy with no last numbers, in capture and in fetch. That last goes on only for tables whose rows travel, and the comment in both packages now says so. |
+
+**Tests:** added 5 (capture 4, fetch 1); made stricter 3 (capture's case of parts still coming, provenance's of a copy put back, file safety's rebuild). Run once, passing: all of capture (208) and provenance (137); of fetch and file safety, only the case file changed. Comments alone changed in `numbers.ts` after capture's run.
+
+**Contract changes:** the words of `captureRebuild` alone (V1, V3, V4). No other package's contract uses it. No item's type changed.
+
+**Known limits**
+- A page whose *own* file is lost, but was sound when the copy was taken, is still tried every minute, as it was before this work. Nothing can be made of it, and file safety finds the loss when it scans.
+- What only a lost stylesheet named is not planned. Its files stay held and listed, but a link of the page to one of them reads as a link to an address and not to a part held.
+
+**Questions for Bob:** none.

@@ -37,17 +37,7 @@ import {
 } from "./tables.ts";
 
 /** Every table that holds rows of a document, each keyed by it in its `document` column. */
-const OF_A_DOCUMENT = [
-  REGISTER,
-  PARTS,
-  RECEIPTS,
-  GIVERS,
-  DIRECTIONS,
-  DETERMINATIONS,
-  RAISED,
-  REMOVALS,
-  REMOVALS_TOLD,
-] as const;
+const OF_A_DOCUMENT = [REGISTER, PARTS, RECEIPTS, GIVERS, DIRECTIONS, DETERMINATIONS, RAISED, REMOVALS] as const;
 
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -82,6 +72,8 @@ export function expungeDocument(
     }
     throw new Error(`provenance: an expunging of rows it holds was refused (${removed.code})`);
   }
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  runIn(own, sql`DELETE FROM ${REMOVALS_TOLD} WHERE document = ${document}`);
   const named = [...new Set([...captures, ...parts])];
   const still = stillNamed(own, named);
   const bytes = named.filter((digest) => !still.has(digest)).sort();

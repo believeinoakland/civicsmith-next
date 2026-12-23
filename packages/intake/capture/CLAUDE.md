@@ -38,7 +38,7 @@ Seven rules a change must keep. What a capture was made for is kept apart from t
 
 A file put in parts is read back and held to its digest before anything names it as held: neither worker that reads its pages can be relied on for that. The address of a paid result, once cut back, is whole nowhere but where another captured that address as a public page: a new place that keeps an address is reached by `cutPaidAddress`, and no version, newer document, link, conditional ask, comparison or watch takes a cut address for one document's.
 
-Export classes: what captures were made for, requests, uploads in progress and suggestions, never; the rest is exported, and what is derived (digests, companions, links read from a page, its plan) travels as its rule, and is made again by `captureRebuild` and the consumer after it. For administrators only: what was removed, `still_held` (bytes removed elsewhere, but for what was confidential) and `last_number`.
+Export classes: what captures were made for, requests, uploads in progress and suggestions, never; the rest is exported, and what is derived (digests, companions, links read from a page, its plan) travels as its rule, and is made again by `captureRebuild` and the consumer after it. For administrators only: what was removed, `still_held` with `still_holder` (bytes removed elsewhere, but for what was confidential, and the archives and pages that hold them) and `last_number`.
 
 ## Dependencies
 

@@ -29,7 +29,7 @@ test("what captures were for, requests, uploads and suggestions never leave, and
   );
   assert.deepEqual(
     where(({ exportClass }) => exportClass === "administrators_only"),
-    ["gone", "last_number", "still_held"],
+    ["gone", "last_number", "still_held", "still_holder"],
   );
   assert.deepEqual(
     Object.keys(contract.CAPTURE_READINGS.tables).sort(),

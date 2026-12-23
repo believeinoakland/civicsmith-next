@@ -101,11 +101,13 @@ async function htmlOf(state: CaptureState, work: PartsWork): Promise<string | nu
 }
 
 /** What is kept of a page beside its file: whether it is a shell, how it was rendered; why none of its parts was taken
- *  up, with how many; and whether nothing can be made of it, since it names more than a page is read for. */
+ *  up, with how many; how many are still to come, which travels as their request does not, so that a copy put back says
+ *  that they are lacking; and whether nothing can be made of it, since it names more than a page is read for. */
 type PageKept = {
   readonly shell: boolean;
   readonly rendered: { readonly ended: Completeness["rendered"] } | null;
   readonly untaken?: { readonly why: PartNotHeld; readonly count: number };
+  readonly coming?: number;
   readonly unmade?: true;
 };
 
@@ -115,7 +117,7 @@ export const pageOf = (row: Row): PageKept | null => jsonOrNull<PageKept>(row.pa
 export function notePage(
   tx: Transaction,
   document: string,
-  noted: Partial<Pick<PageKept, "untaken" | "unmade">>,
+  noted: Partial<Pick<PageKept, "untaken" | "coming" | "unmade">>,
 ): void {
   const [row] = runIn(tx, sql`SELECT page FROM ${DOCUMENT} WHERE document = ${document}`);
   const page = row === undefined ? null : pageOf(row);
@@ -536,7 +538,9 @@ function writeParts(state: CaptureState, tx: Transaction, work: PartsWork, taken
       tx,
       sql`INSERT INTO ${PAGE_PLAN} (document, base, charset, plan) VALUES (${document}, ${work.base}, ${work.charset}, ${written(planJson(taken.plan))}) ON CONFLICT (document) DO UPDATE SET plan = excluded.plan`,
     );
-  return result?.outstanding ?? 0;
+  const coming = result?.outstanding ?? 0;
+  notePage(tx, document, { coming });
+  return coming;
 }
 
 /** How whole a captured page is, or `null` for what is no page. */
@@ -545,11 +549,13 @@ export function completenessOf(state: CaptureState, row: Row): Completeness | nu
   const page = pageOf(row);
   if (page === null) return null;
   const document = String(row.document);
-  const counts = state.rows(
-    sql`SELECT why, count(*) AS parts FROM ${PART} WHERE document = ${document} AND kind <> 'served_page' GROUP BY why ORDER BY why`,
-  );
   const [work] = state.rows(
     sql`SELECT outstanding FROM ${REQUEST} WHERE document = ${document} AND work IS NOT NULL ORDER BY seq LIMIT 1`,
+  );
+  // What was still to come when no request is left to bring it, as in a copy put back, was not fetched.
+  const lost = work === undefined ? (page.coming ?? 0) : 0;
+  const counts = state.rows(
+    sql`SELECT why, sum(parts) AS parts FROM (SELECT why, count(*) AS parts FROM ${PART} WHERE document = ${document} AND kind <> 'served_page' GROUP BY why UNION ALL SELECT 'fetch_failed', ${lost} WHERE ${lost} > 0) GROUP BY why ORDER BY why`,
   );
   // A part held back reads as still to come only while something will come for it.
   const comes = (why: unknown): boolean => work !== undefined && (why === "deferred" || why === "platform_limit");

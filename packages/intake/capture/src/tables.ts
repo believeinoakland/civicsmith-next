@@ -442,16 +442,29 @@ export const REMAINS = table("remains", { key: ["position"], exportClass: "never
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, limited_to TEXT, waits TEXT, holders TEXT NOT NULL, removals TEXT NOT NULL)`,
 ]);
 
-/** That documents hold the bytes of one removed on any ground but the confidential: the ground, the day, the archives and
- *  pages that hold them, and the numbers `kernel/provenance` gave of the removal, by which it tells of the documents
- *  that do. It names nothing else of the removal, and not which it was, so an export carries it for administrators only,
- *  and in a copy put back whoever holds the bytes is still told. */
+/** That documents hold the bytes of one removed on any ground but the confidential: the ground, the day, and the numbers
+ *  `kernel/provenance` gave of the removal, by which it tells of the documents that do; the archives and pages that hold
+ *  them are in `still_holder`. It names nothing else of the removal, and not which it was, so an export carries it for
+ *  administrators only, and in a copy put back whoever holds the bytes is still told. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const STILL_HELD = table(
   "still_held",
   { key: ["still"], exportClass: "administrators_only", ofDocument: false },
   (t) => [
-    sql`CREATE TABLE ${t} (still INTEGER PRIMARY KEY, ground TEXT NOT NULL, day TEXT NOT NULL, holders TEXT NOT NULL, removals TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (still INTEGER PRIMARY KEY, ground TEXT NOT NULL, day TEXT NOT NULL, removals TEXT NOT NULL)`,
+  ],
+);
+
+/** Each archive and page that holds the bytes a row of `still_held` tells of. Its own purge or expunging takes the row,
+ *  and an expunging leaves no tombstone here (`expungeIn`): either would say, in an export, that a document removed in
+ *  confidence held those bytes. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const STILL_HOLDER = table(
+  "still_holder",
+  { key: ["still", "document"], exportClass: "administrators_only" },
+  (t) => [
+    sql`CREATE TABLE ${t} (still INTEGER NOT NULL, document TEXT NOT NULL, PRIMARY KEY (still, document))`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
 );
 
@@ -510,6 +523,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   GONE,
   REMAINS,
   STILL_HELD,
+  STILL_HOLDER,
   LAST_NUMBER,
   SWEEP,
 ]);

@@ -4,8 +4,8 @@ import { type Statement, sql, type TableDeclaration, type Transaction } from "@c
 import { runIn } from "./state.ts";
 import { ATTEMPT, ATTESTATION, LAST_NUMBER } from "./tables.ts";
 
-/** The greatest number each table's rows hold, for one of which no last number is kept yet: a copy put back from one
- *  taken before they were kept goes on from it. */
+/** The greatest number each table's rows hold, for one of which no last number is kept yet: a copy put back
+ *  that carries none goes on from it, where the table's rows travel; the others begin anew there. */
 const GREATEST: ReadonlyMap<TableDeclaration, Statement> = new Map([
   [ATTEMPT, sql`SELECT max(position) AS last FROM ${ATTEMPT}`],
   [ATTESTATION, sql`SELECT max(attestation) AS last FROM ${ATTESTATION}`],

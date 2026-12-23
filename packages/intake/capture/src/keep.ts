@@ -279,6 +279,24 @@ export async function readHeld(
   return held.ok ? held.value.bytes : null;
 }
 
+/** Reads a captured file whole: `lost` where what the storage holds is not all of it, or nothing, which no later try
+ *  mends, and `unreachable` where it may be read in a while. */
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+export async function readWhole(
+  state: CaptureState,
+  capture: Sha256Hex,
+  bytes: number,
+): Promise<Uint8Array | "lost" | "unreachable"> {
+  const file = state.row(sql`SELECT state FROM ${FILE} WHERE capture = ${capture} AND kind = 'captured'`);
+  if (file?.state === "unsound") return "lost";
+  const parts = partsOf(state, capture);
+  // Whether one still being made whole is lost is found as that ends.
+  if (parts !== null) return (await readPieces(state, parts, 0, bytes)) ?? "unreachable";
+  const held = await readFile(state.given.files, capture, { offset: 0, length: Math.max(1, bytes) });
+  if (!held.ok) return held.code === "files_unavailable" ? "unreachable" : "lost";
+  return held.value.bytes.length === bytes ? held.value.bytes : "lost";
+}
+
 /** Whether the record took a file in, or it waits: the only files whose bytes leave this package. */
 const isTold = (state: CaptureState, capture: string): Row | null =>
   state.row(

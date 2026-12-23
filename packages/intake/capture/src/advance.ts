@@ -52,6 +52,7 @@ import {
   isLoadOf,
   isPlanned,
   type Loaded,
+  notePage,
   type PartsWork,
   remake,
   startParts,
@@ -684,6 +685,8 @@ async function filed(step: Step, given: Found): Promise<Next> {
     const { document, held, at } = files;
     if (signedIn) keepThrough(state, tx, document, row);
     const parts = taken.page === null ? null : partsLeft(tx, document, found, member, at);
+    // How many there are is known once the page is read for them.
+    if (parts !== null) notePage(tx, document, { coming: 1 });
     const before = earlier.filter((version) => version.document !== document);
     look(step, tx, {
       state: "present",

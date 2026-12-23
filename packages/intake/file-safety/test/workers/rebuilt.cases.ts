@@ -31,6 +31,7 @@ async function pageRead(w: World, document: Id<string>) {
 export const Cases = casesObject({
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
+  // canon:1a42tc — The intake package keeps a capture as evidence at once, and releases it to use only after a verdict
   // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
   "in a copy put back every file is scanned, and pages, parts and files are in use and read as they did": async (
     state,
@@ -72,6 +73,14 @@ export const Cases = casesObject({
     putBack(kernelStore, w.store, BY, copy);
     for (const [digest, bytes] of files) value(await putFile(w.captured, digest, bytes));
     rebuilt(captureRebuild(w.capturing));
+    // What was found in the earlier copy stands until each is scanned here; what was never scanned waits.
+    const ann = await w.as("ann");
+    const readMinutes = () => readForUse(w.safety, ann, minutes, null, { offset: 0, length: 100 });
+    for (const document of [page, minutes]) assert.equal(await w.why(document), null);
+    assert.equal(new TextDecoder().decode(value(await readMinutes()).bytes), "the minutes");
+    assert.equal(await w.why(bad), badly);
+    assert.equal(await w.why(late), "awaiting_scan");
+    assert.deepEqual(w.scanner.calls, [], "nothing is scanned yet");
     await arm(w.start.scheduler);
     await w.settle();
 
@@ -84,8 +93,7 @@ export const Cases = casesObject({
     for (const document of [page, minutes, late]) assert.equal(await w.why(document), null);
     assert.equal(await w.why(bad), badly);
     assert.equal((await w.use("ann", page, wasSeal)).use, "released");
-    const ann = await w.as("ann");
-    const { bytes } = value(await readForUse(w.safety, ann, minutes, null, { offset: 0, length: 100 }));
+    const { bytes } = value(await readMinutes());
     assert.equal(new TextDecoder().decode(bytes), "the minutes");
     assert.deepEqual(await pageRead(w, page), read);
     assert.deepEqual(

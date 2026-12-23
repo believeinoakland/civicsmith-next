@@ -48,10 +48,14 @@ export function keepRemovals(
     if (homes.length === 0) return [];
     const removal = numbered(own, REMOVAL_COUNT, sql`SELECT max(removal) AS last FROM ${REMOVALS_TOLD}`);
     for (const home of homes) {
-      const row = { removal, document: text(home, "document"), capture, ground, day };
-      const written =
-        ground === "confidential" ? append(own, REMOVALS, { ...row, limited_to }) : append(own, REMOVALS_TOLD, row);
-      must(written, "a removal's row");
+      const document = text(home, "document");
+      if (ground === "confidential")
+        must(append(own, REMOVALS, { removal, document, capture, ground, day, limited_to }), "a removal's row");
+      else
+        runIn(
+          own,
+          sql`INSERT INTO ${REMOVALS_TOLD} (removal, document, capture, ground, day) VALUES (${removal}, ${document}, ${capture}, ${ground}, ${day})`,
+        );
     }
     return [removal as RemovalNumber];
   });
@@ -93,5 +97,5 @@ export function removedElsewhere(
 export const removalHolders = (provenance: Provenance, removal: RemovalNumber): readonly Id<string>[] =>
   rows(
     Kernel.of(provenance),
-    sql`SELECT document, write_order FROM ${REMOVALS} WHERE removal = ${removal} UNION ALL SELECT document, write_order FROM ${REMOVALS_TOLD} WHERE removal = ${removal} ORDER BY write_order`,
+    sql`SELECT document, write_order FROM ${REMOVALS} WHERE removal = ${removal} UNION ALL SELECT document, rowid FROM ${REMOVALS_TOLD} WHERE removal = ${removal} ORDER BY write_order`,
   ).map((row) => text(row, "document") as Id<string>);

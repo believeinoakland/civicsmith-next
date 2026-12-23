@@ -720,6 +720,31 @@ export const Cases = casesObject({
       assert.ok(attemptsAfter(w.fetching, place, 100).attempts.some(({ address }) => address === PAGE));
     },
 
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "a copy that carries no last numbers goes on after the greatest its rows hold": async (state) => {
+    const { w: old, ann } = await begun(state);
+    old.capture(ann, "minutes", direct(ann));
+    await atWake(old);
+    const numbers = (w: World) =>
+      value(read(w.start.store, sql`SELECT attestation FROM ${table("attestation")} ORDER BY attestation`)).map(
+        ({ attestation }) => Number(attestation),
+      );
+    const held = numbers(old);
+    assert.ok(held.length > 0);
+    const copy = takeCopy(kernelStore, state, old.store, FETCH_PACKAGE.name);
+    const lasts = Object.keys(copy.rows).filter((name) => name.endsWith("/last_number"));
+    assert.equal(lasts.length, 1);
+    await state.storage.deleteAll();
+    const { w, ann: again } = await begun(state);
+    const rows = { ...copy.rows, ...Object.fromEntries(lasts.map((name) => [name, []])) };
+    putBack(kernelStore, w.store, FETCH_PACKAGE.name, { ...copy, rows });
+    w.capture(again, "a letter", direct(again));
+    await atWake(w);
+    const later = numbers(w).slice(held.length);
+    assert.ok(later.length > 0);
+    assert.equal(later[0], Number(held.at(-1)) + 1);
+  },
+
   // ---- whose choice an archive save is ----
 
   // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
