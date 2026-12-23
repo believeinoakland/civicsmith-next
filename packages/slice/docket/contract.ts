@@ -215,7 +215,7 @@ export declare const startDocket: (
 ) => Outcome<
   Docket,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
-  { readonly package?: string; readonly code?: string }
+  { readonly package?: string; readonly packageCode?: string }
 >;
 
 // ---- shared by the ops ----
