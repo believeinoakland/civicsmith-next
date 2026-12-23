@@ -1,6 +1,6 @@
 // Acquisition's state, which its handle is: what it was given at startup and the slots other packages fill. It holds
 // nothing read from storage, so nothing outlives a request.
-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { arm } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
@@ -18,6 +18,7 @@ import type {
   NothingReads,
   PurposeWordsReader,
   ReadingListener,
+  RegisterFiles,
   TextIndex,
   Transcriber,
   WorkOrder,
@@ -33,11 +34,19 @@ export interface Slots {
   transcriber: Transcriber | null;
   purposeWords: PurposeWordsReader | null;
   order: WorkOrder | null;
+  registers: RegisterFiles | null;
 }
 
 export class AcquisitionState {
   readonly given: AcquisitionStart;
-  readonly slots: Slots = { index: null, listener: null, transcriber: null, purposeWords: null, order: null };
+  readonly slots: Slots = {
+    index: null,
+    listener: null,
+    transcriber: null,
+    purposeWords: null,
+    order: null,
+    registers: null,
+  };
 
   constructor(start: AcquisitionStart) {
     this.given = start;
@@ -99,6 +108,12 @@ export class AcquisitionState {
   nothingReads(): NothingReads | null {
     if (this.slots.index === null) return "text_index_absent";
     return this.slots.listener === null ? "reading_listener_absent" : null;
+  }
+
+  /** Whether a document is a kept file of a public register, which is never read here. */
+  // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
+  isRegister(document: string): boolean {
+    return this.slots.registers?.(document as Id<string>) === true;
   }
 
   /** The index and the listener. They are there wherever a reading is: nothing lands without both. */

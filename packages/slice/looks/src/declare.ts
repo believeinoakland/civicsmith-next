@@ -67,6 +67,7 @@ export const ACT_AUTHORITY_KINDS: readonly C.ActAuthorityKind[] = Object.freeze(
   "request",
   "step",
   "objective",
+  "register",
 ]);
 
 // canon:0jk819 — The frontier has two sources: derived and authored

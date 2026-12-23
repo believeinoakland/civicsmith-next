@@ -103,6 +103,7 @@ export const acquisition = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     reading: "Being read",
     read: "Read",
     not_read: "Not read",
+    register_rows: "A public register, searched with the registers",
     no_capture: "Not captured",
     text_index_absent: "Nothing can be read yet, because the place where text is kept is missing.",
     reading_listener_absent: "Nothing can be read yet, because the program that reads documents is missing.",

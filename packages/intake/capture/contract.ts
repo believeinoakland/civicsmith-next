@@ -94,6 +94,7 @@ import type {
   ImportedEdition,
   Observation,
   ObservationMalformed,
+  PartOfRegister,
   Provenance,
 } from "@civicsmith/kernel-provenance";
 import type {
@@ -230,6 +231,8 @@ import { captureRebuild as captureRebuildImpl } from "./src/rebuild.ts";
 import {
   admitImported as admitImportedImpl,
   admitPulled as admitPulledImpl,
+  admitRegisterPart as admitRegisterPartImpl,
+  giveWayToCopy as giveWayToCopyImpl,
   waitingFiles as waitingFilesImpl,
 } from "./src/received.ts";
 import {
@@ -495,6 +498,10 @@ export type GradeBasis =
    *  file and a fetched copy's, and C where the edition states none. */
   // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
   | "imported"
+  /** It is the part kept of a public register's file: the letter is that of a file as fetched, or, where it was taken
+   *  from a document of the record, the one that document had then. */
+  // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+  | "register_part"
   /** It cites a source that cannot be captured, and holds no bytes. */
   // canon:xvfx4f — Grade C is a capture through a web archive, or a citation with no archived bytes
   | "cited_only";
@@ -1396,6 +1403,61 @@ export const admitImported: (
     { readonly bytes?: number }
   >
 > = admitImportedImpl;
+
+/** Takes the handle, the scheduler's context or a member's own, what provenance is to record of a part of a public
+ *  register's file, the part itself as delimited text in UTF-8 as its bytes arrive, its name, and the member whose
+ *  bringing in it is; and files it as a document of the team's; or refuses. The bytes given are all that is held: what
+ *  was left out of the file never came here. It is no version of what the file's address serves, so nothing answers it
+ *  there. Named as brought in by a member who has left, it is refused; a call of any other class is a defect and
+ *  throws. For the package that brings public registers in. */
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+// canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
+export const admitRegisterPart: (
+  capturing: Capturing,
+  ctx: CallContext,
+  observed: PartOfRegister,
+  file: AsyncIterable<Uint8Array>,
+  name: string,
+  member: Actor,
+) => Promise<
+  Outcome<
+    Captured | AlreadyHeld,
+    MemberGone | DocumentUnknown | ObservationMalformed | OverLimit | FilesUnavailable,
+    { readonly bytes?: number }
+  >
+> = admitRegisterPartImpl;
+
+/** A document that gives way to a redacted copy of itself: which; on what ground, and why, as for an expunging; and
+ *  what was removed, by its class and the words told to readers of the copy, neither of which holds it. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+export type GivingWay = {
+  readonly document: InformationId;
+  readonly ground: ExpungeGround;
+  readonly reason: string;
+  readonly removed: { readonly class: RemovalClass; readonly reason: string };
+};
+/** Takes the handle, the context of a member's own call, a document giving way, the copy as its bytes arrive, and what
+ *  the calling package writes in the same commit once the copy is filed and before the document goes; and files the copy
+ *  as a redacted copy at the document's letter, sight and weighing, expunging the document as `expungeDocument` does; or
+ *  refuses and leaves both as they were. It answers the copy, which waits for its own verdict, and whether a litigation
+ *  hold covered the document or could not be asked. That the member may expunge is the calling package's to have seen,
+ *  and that the copy holds nothing of what was removed. For the package that keeps the rows of public registers. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const giveWayToCopy: (
+  capturing: Capturing,
+  ctx: CallContext,
+  given: GivingWay,
+  file: AsyncIterable<Uint8Array>,
+  also: (tx: Transaction, copy: InformationId) => void,
+) => Promise<
+  Outcome<
+    { readonly copy: InformationId; readonly underHold: boolean },
+    DocumentUnknown | GroundIncomplete | HoldInPlace | HoldUnknown | FilesUnavailable
+  >
+> = giveWayToCopyImpl;
 
 // ---- what was limited to named projects ----
 
@@ -3060,6 +3122,7 @@ export type Arrived = {
     | "unpacked"
     | "redacted"
     | "imported"
+    | "register_part"
     | "cited";
   readonly from: InformationId | null;
   readonly signedIn: boolean | null;
