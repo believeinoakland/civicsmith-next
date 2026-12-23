@@ -18,6 +18,9 @@
     },
     {
       "path": "../../../tool/team-copy"
+    },
+    {
+      "path": "../../../ui/shell"
     }
   ]
 }

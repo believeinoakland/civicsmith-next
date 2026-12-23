@@ -13,6 +13,7 @@
     "@civicsmith/app-plane": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/tool-team-copy": "workspace:*",
+    "@civicsmith/ui-shell": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",
     "esbuild": "0.28.2",

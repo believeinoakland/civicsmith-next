@@ -53,12 +53,12 @@ None changes what Bob approved in a way he would have to be asked about: each br
 | --- | --- |
 | `kernel/ops`, or the canon | `rzqj80` and an op named by a client in a browser |
 | Whoever builds the public frame's screens (`ui/entry`) | The short page that says what Civicsmith is (`vd97x0`), its `landmark` `about`; until then the credit is no link |
-| `app/plane` | Serve `pageHtml` at every address that is none of its own; say whether this is a test Civicsmith. The items at `/api/items` have no user once `ui/feed` has its code. When it merges, `ProgramCode` is held to `PlaneCode` by a type test |
+| `app/plane` | Say whether this is a test Civicsmith. The items at `/api/items` have no user once `ui/feed` has its code. `ProgramCode` is held to `PlaneCode` by a type in `e2e/journeys` |
 | `kernel/authority` | A member's own settings; what an invitation is, before it is used |
 | `kernel/instance` | The court notice, the team's languages |
 | The owners of the 131 acts declared reasoned with no reason to give | Take one, or declare what the act is (survey, section 4, 2) |
 | `edge/words` | "Subject match" is a scale with no term of its own (`SCALES`): it stands under `screen.shell.` until it has one |
-| `dist/bundler` | Bundle `ui/interface`; put the files of `ASSETS` at their addresses, and the page |
+| `dist/bundler` | Bundle `ui/interface`; put the files of `ASSETS` at their addresses, and `pageHtml` at every address that is none of the program's |
 | `kernel/ops` or the door | `needs` answers every act on an object; a screen draws a few. If it is slow with real data, let the names be given |
 
 ## What a person would meet that the canon does not state
@@ -79,4 +79,4 @@ None changes what Bob approved in a way he would have to be asked about: each br
 - Sounds are two soft tones, off to start.
 - On a shared device nothing is asked before 15 minutes end the session. *Tradeoff:* what was typed is lost.
 
-**Bob's:** none found. He should be shown the first screens (survey, section 5).
+**Bob's:** how a button explains itself to a finger (choice 11), raised as `qs5jhrj4n`. He should be shown the first screens (survey, section 5).

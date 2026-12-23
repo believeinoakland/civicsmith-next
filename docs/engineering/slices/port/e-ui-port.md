@@ -117,4 +117,42 @@ For the coordinating session, since it changes nothing a member sees:
 
 Possibly Bob's, and not raised:
 
-- **How a control explains itself to a finger.** `az6zqv` has a tap open an explanation at once, and a tap on a button presses it. *Done meanwhile:* a finger held on it explains it. *Instead:* a small mark beside each control, which crowds a phone; or a first tap that explains and a second that presses, which makes every press two. *Recommend* the finger held, and a line in the help that says so.
+- **How a control explains itself to a finger.** `az6zqv` has a tap open an explanation at once, and a tap on a button presses it. *Done meanwhile:* a finger held on it explains it. *Instead:* a small mark beside each control, which crowds a phone; or a first tap that explains and a second that presses, which makes every press two. *Recommend* the finger held, and a line in the help that says so. **Raised on landing as `qs5jhrj4n`**, on `zngj89`.
+
+## On landing
+
+23 December 2026. `main` was merged in twice, at pull requests 315 (`slice/docket`) and 313 (`app/plane`). Only the lockfile had been changed by both sides. The whole tree type-checks, and Biome is clean on the packages changed. No test was run again: no package was changed by both sides, and what was added here is a type. `ci` runs the rest.
+
+**`app/plane` is in, so the shell was compared with it, by reading.** The addresses, the body of an ask, the body that carries a file's bytes, the eight codes and `?as=data` are what its contract says. That the eight codes stay the same is now held by a type in `e2e/journeys` (`test/interface-form.ts`), which was seen to fail when one was changed. *Tradeoff:* a change to the shell runs the walks too; in `ui/shell` itself, any change to any slice would have run its tests in Chromium. No walk has yet driven the shell over the real program.
+
+**Not made here, of what others owe:** everything else in the two notes' tables is either new work or belongs to a package with no code. It is in `OWED.md`. The row on `app/plane` there changes hands: the program draws no page, so `pageHtml` is served from the interface's files, which `dist/bundler` lays out.
+
+**Notices.** The three packages have none. `edge/words`, to which this unit added sentences alone, has 135 open, all from the merges of `slice/import` (77), and of `slice/docket` with `slice/publication` (58). They tell of those contracts, not of anything here, and were neither gone through nor closed.
+
+## The order the screens can be built in
+
+The survey's section 1 has it with its reasons. Those of one step can be built side by side.
+
+| Step | Packages | Waits for |
+| --- | --- | --- |
+| 1 | `ui/signing`, `ui/entry`, `ui/interface` | nothing |
+| 2 | `ui/intake`, `ui/document`, `ui/settings`, `ui/find`, and the code of `ui/feed` | nothing; find's public registers wait for `slice/registers` |
+| 3 | `ui/question`, `ui/subjects`, `ui/published`, `ui/ai` | nothing for most. In part: the question's hypotheses for `slice/understanding`; the proposed clocks of a due date for `slice/action`; the assistant's panel for `slice/assistant` |
+| 4 | `ui/projects`, `ui/home` | `slice/projects`; a home with fewer readings can come before |
+| 5 | `ui/case` | `slice/case-preparation` and `slice/case-signing`. Its docket and another team's case wait for neither, since `slice/docket` and `slice/import` have their code |
+| 6 | `ui/action`, `ui/matter` | `slice/action`, `filings`, `plans`, `determinations`, `escalation` |
+| 7 | `ui/wizards` | the screens its scripts name; setup and the welcome can come after step 2 |
+
+## Decided on landing
+
+- **Fourteen packages of screens, not one** (`nxrq5r`). *Tradeoff:* fourteen contracts and a package that joins them, against one of some 33,000 old lines.
+- **A client in a browser names an op** (`rzqj80`). *Tradeoff:* the name is held by a test and not by the compiler.
+- **The composition root may import an edge that keeps tables** (`shz139`), which is `ui/feed`. *Tradeoff:* one exception to "nothing imports an edge", against a feed below the packages it reads.
+- **The ring of a button that is working stays** (`q5wym0`), since Bob ruled it by itself (DEC-280, `3y9hax`). A reading.
+- **Acts declared reasoned that take no reason** get a unit of their own over their owners. Until then the shell shows what they publish.
+
+The canon's entries are not folded here; `OWED.md` lists them.
+
+## Text for harvest map §6
+
+> **The interface: its shell, its look, its feed and its screens' division** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; carries out part of item 415; `../../engineering/slices/port/e-ui-port.md`, `../../engineering/slices/survey/j-interface.md`, and `ui-shell.md` and `ui-feed.md` in `../../engineering/slices/contracts/`, which hold every other point with its tradeoff). (a) *The 88 screens divide into fourteen packages, none importing another* (`nxrq5r`). *Tradeoff:* more contracts, against one package nobody could read whole. (b) *No framework: a screen is data, which the shell draws.* *Tradeoff:* a small renderer of our own. (c) *A screen names an op with its types, held to it by a test* (`rzqj80`, excepted). *Tradeoff:* the compiler doesn't check the name; the handle would bring the 5.5 MB program to the browser. (d) *The shell draws each act by the weight and needs the program publishes, and has no list of acts.* *Tradeoff:* a request for each open object. (e) *Away from the device, the session ends and the page is kept in memory until the password.* *Tradeoff:* closing the page loses what was typed. (f) *`ui/feed` keeps no item, and only `app/plane` imports it* (`shz139`, excepted). *Tradeoff:* each reading asks every producer. (g) *Read by the session:* a working button's ring stays beside the wizard's (`q5wym0`, DEC-280). Open with Bob: how a button explains itself to a finger (`qs5jhrj4n`).
