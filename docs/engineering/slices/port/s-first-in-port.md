@@ -41,7 +41,7 @@ Read against the code of each package. None needed a change here:
 
 ## What `s-restore-owners-port.md` leaves
 Nothing else in it falls to these three packages. Still owed:
-- **`intake/capture`:** its rebuild, without which no copy can be put back (`OWED.md`, item 4).
+- **`intake/capture`:** its rebuild, without which no copy can be put back (`OWED.md`).
 - **The composition root:** `firstEntry` to `slice/restore` alone, the rebuilds, the two inputs of export and restore, and no other call while `restorationUnderway`.
 - **The edge:** the words. `program.founder_first` says to name the founder where they can be reached; `program.may_enter`, that another may be named instead, with a reason every administrator is told, the founder included; there is no `refused.founder_first`. And `letInNotices` in every administrator's queue.
 - **`dist/installer`:** a copy meant to be put back may have its claim installed.
