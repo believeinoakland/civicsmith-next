@@ -6055,6 +6055,9 @@ importers:
       typescript:
         specifier: 7.1.2
         version: 7.1.2
+      typescript-parser:
+        specifier: npm:typescript@5.9.3
+        version: typescript@5.9.3
 
   tools/checks:
     devDependencies:
@@ -6744,6 +6747,11 @@ packages:
     resolution: {integrity: sha512-ISA2d/v3zKaj1OCzV+KX6kAzjU44x0+1p6YrP+NYWzxm7L4CoXwxFAJhzpWEsMmTwOs8bFiV8ms8olpu8QTY0w==}
     hasBin: true
 
+  typescript@5.9.3:
+    resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
   typescript@7.1.2:
     resolution: {integrity: sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==}
     engines: {node: '>=16.20.0'}
@@ -7269,6 +7277,8 @@ snapshots:
       '@turbo/linux-arm64': 2.11.17
       '@turbo/windows-64': 2.11.17
       '@turbo/windows-arm64': 2.11.17
+
+  typescript@5.9.3: {}
 
   typescript@7.1.2:
     optionalDependencies:

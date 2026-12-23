@@ -1,13 +1,13 @@
 // The commands by which a release is made, for whoever runs them and for the workflow that cuts one. None signs and
 // none reads a key.
 import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import type { ReleaseGiven, Signed } from "../contract.ts";
 import { assembleRelease } from "./assemble.ts";
 import { completeRelease } from "./complete.ts";
 import { filesIn, placesIn, writeFiles } from "./folder.ts";
 import { malformedIn } from "./form.ts";
-import { IMAGE_NAMES, imagesToPublish, packageFolder } from "./images.ts";
+import { IMAGE_NAMES, imagesToPublish, PACKAGES } from "./images.ts";
 import { BESIDE } from "./names.ts";
 import { openRelease } from "./open.ts";
 import { jsonOf } from "./read.ts";
@@ -37,18 +37,20 @@ export type Around = {
   readonly sourceOf: typeof sourceOf;
   readonly readImages: (images: ReleaseGiven["images"]) => ReturnType<typeof readImages>;
   readonly keys: readonly string[];
+  /** The folder of the packages a release is made of. */
+  readonly packages?: string;
 };
 
-async function assemble(file: string, isTrial: boolean, { sourceOf, readImages }: Around) {
+async function assemble(file: string, isTrial: boolean, { sourceOf, readImages, packages = PACKAGES }: Around) {
   const read = jsonOf(await readFile(file, "utf8").catch(() => ""));
   const stated = { ...(read as Omit<ReleaseGiven, "source"> | null), source: null } as ReleaseGiven;
   const field = malformedIn(stated, IMAGE_NAMES);
   if (field !== null) return { ok: false, code: "given_malformed", field } as const;
-  if (isTrial) return assembleRelease(stated);
-  const source = await sourceOf(packageFolder("dist-bundler"), stated.interface.folder);
+  if (isTrial) return assembleRelease(stated, packages);
+  const source = await sourceOf(join(packages, "dist/bundler"), stated.interface.folder);
   if (!source.ok) return source;
   const images = await readImages(stated.images);
-  return images.ok ? assembleRelease({ ...stated, source: source.value }) : images;
+  return images.ok ? assembleRelease({ ...stated, source: source.value }, packages) : images;
 }
 
 const isEmpty = async (folder: string): Promise<boolean> => (await placesIn(folder).catch(() => [])).length === 0;

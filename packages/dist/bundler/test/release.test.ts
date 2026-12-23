@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { cp, symlink } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -8,7 +7,6 @@ import { mainConfiguration } from "@civicsmith/app-plane";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import {
   filesIn,
-  imagesToPublish,
   type OpenRelease,
   openRelease,
   PROGRAM_NAMES,
@@ -19,7 +17,19 @@ import {
   writeFiles,
 } from "../contract.ts";
 import { type Around, carryOut } from "../src/commands.ts";
-import { assembled, COMMIT, completed, folderOf, given, readOf, signaturesBy, signer } from "./support.ts";
+import { imagesToPublish } from "../src/images.ts";
+import {
+  assembled,
+  COMMIT,
+  completed,
+  folderOf,
+  given,
+  madeUp,
+  packages,
+  readOf,
+  signaturesBy,
+  signer,
+} from "./support.ts";
 
 const textOf = (bytes: Uint8Array | undefined): string =>
   new TextDecoder().decode(bytes ?? assert.fail("no such file"));
@@ -145,22 +155,6 @@ const run = (file: string, args: readonly string[], env: Readonly<Record<string,
 
 const command = fileURLToPath(new URL("../src/command.ts", import.meta.url));
 
-/** A copy of this checkout in another folder, with what is installed in it linked and not copied. */
-async function checkoutElsewhere(): Promise<string> {
-  const here = fileURLToPath(new URL("../../../..", import.meta.url));
-  const elsewhere = await folderOf({});
-  const isSource = (from: string) =>
-    !/\/(?:\.turbo|test)$/.test(from) && !/\/dist\/(?!bundler|installer|ai-list)/.test(from);
-  await cp(join(here, "packages"), join(elsewhere, "packages"), {
-    recursive: true,
-    verbatimSymlinks: true,
-    filter: isSource,
-  });
-  for (const file of ["package.json", "tsconfig.base.json"]) await cp(join(here, file), join(elsewhere, file));
-  await symlink(join(here, "node_modules"), join(elsewhere, "node_modules"));
-  return elsewhere;
-}
-
 /** What only a signature or a source tells apart: a trial says that its commit is not known, and all that names that. */
 const OF_THE_COMMIT = ["main/making.json", "notice.json", "release.json", "statement.txt"];
 
@@ -168,10 +162,9 @@ const OF_THE_COMMIT = ["main/making.json", "notice.json", "release.json", "state
 test("the same source makes the same release, byte for byte, in whatever folder it stands, by the commands", async () => {
   const { source: _, ...stated } = await given();
   const folder = await folderOf({ "given.json": JSON.stringify(stated) });
-  const elsewhere = join(await checkoutElsewhere(), "packages/dist/bundler/src/command.ts");
   const [file, out] = [join(folder, "given.json"), join(folder, "release")];
-  const made = await run(elsewhere, ["assemble", file, out, "--trial"]);
-  assert.equal(made.status, 0, made.out);
+  const made = await carried([], "assemble", [file, out, "--trial"], { packages: await madeUp() });
+  assert.ok(made?.ok, JSON.stringify(made));
   assert.deepEqual(await staleFiles(filesIn(out), await placesIn(out), await assembled()), OF_THE_COMMIT);
 
   // Into a folder that holds one, no other is made.
@@ -210,6 +203,7 @@ const carried = (keys: readonly string[], name: string, args: readonly string[],
       sourceOf: async () => ({ ok: true, value: { commit: COMMIT } }),
       readImages: async () => ({ ok: true, value: null }),
       keys,
+      packages: packages,
       ...other,
     },
     name,
@@ -298,8 +292,9 @@ test("every program of a release starts in the Workers runtime, as it is install
         method: "POST",
         body: "{}",
       });
-      // Without its settings the main program says that it cannot start; a member answers something of its own.
-      if (name === "main") assert.equal(((await answer.json()) as { code: string }).code, "not_started");
+      // The main program is told the release's own facts; a member answers something of its own.
+      if (name === "main") assert.deepEqual(await answer.json(), { build: "1.2.3" });
+      else if (settings.program !== "keyholder") assert.equal(await answer.text(), name);
       else await answer.arrayBuffer();
     } finally {
       await runtime.dispose();
@@ -314,21 +309,28 @@ test("the checker and the copy program run alone, as one file each, with nothing
   const folder = await folderOf({
     "check-case.mjs": files.get("main/interface/release/check-case.mjs") ?? assert.fail(),
     "team-copy.mjs": files.get("main/interface/release/team-copy.mjs") ?? assert.fail(),
-    "case.zip": "no case",
-    "copy/manifest.json": "no manifest",
   });
+  assert.deepEqual(await run(join(folder, "check-case.mjs"), []), { status: 0, out: "check alone\n" });
+  assert.deepEqual(await run(join(folder, "team-copy.mjs"), []), { status: 0, out: "copy alone\n" });
+});
+
+test("the checker and the copy program say by how they end what they could read", async () => {
+  const [checkCase, teamCopy] = ["check-case", "team-copy"].map((name) =>
+    fileURLToPath(new URL(`../src/entries/${name}.ts`, import.meta.url)),
+  ) as [string, string];
+  const folder = await folderOf({ "case.zip": "no case", "copy/manifest.json": "no manifest" });
   // 2: what was given is no case, which says nothing about one.
-  assert.equal((await run(join(folder, "check-case.mjs"), [join(folder, "case.zip")])).status, 2);
+  assert.equal((await run(checkCase, [join(folder, "case.zip")])).status, 2);
   // 1: the copy was read, and is not verified.
-  assert.equal((await run(join(folder, "team-copy.mjs"), ["check", join(folder, "copy")])).status, 1);
+  assert.equal((await run(teamCopy, ["check", join(folder, "copy")])).status, 1);
   const take = ["take", join(folder, "taken"), "--from", "https://copy.example.org", "--reason", "a test"];
   // 2: with no credential it reaches nothing.
-  assert.equal((await run(join(folder, "team-copy.mjs"), take, { CIVICSMITH_OPERATOR_TOKEN: "" })).status, 2);
+  assert.equal((await run(teamCopy, take, { CIVICSMITH_OPERATOR_TOKEN: "" })).status, 2);
 });
 
 // canon:8fkk1v — The container images a release needs are published in a public registry at each release
 test("an image that states its build is built anew for each version, and one that does not only when it changes", async () => {
-  const [one, other] = [await imagesToPublish("1.2.3"), await imagesToPublish("1.2.4")];
+  const [one, other] = [await imagesToPublish("1.2.3", packages), await imagesToPublish("1.2.4", packages)];
   const changed = one.filter(({ builtFrom }, at) => builtFrom !== other[at]?.builtFrom).map(({ name }) => name);
   assert.deepEqual(changed.sort(), ["ai-tester", "archive-worker"]);
   assert.deepEqual(one.map(({ name }) => name).sort(), [

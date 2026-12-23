@@ -1,5 +1,7 @@
-// What `canon outline` and `canon item` answer: the items of a contract, found and read in the checkout's own files.
-// It reads one contract as text, through the parser of extract.mjs, and needs neither the canon nor a network.
+// What `canon outline` and `canon item` answer: the items of a contract, found and read in the checkout's own files; and
+// what a package uses of others' contracts (`usesOf`), for `canon notices --below` and for the build cache.
+// It reads contracts as text, through the parser of extract.mjs, and needs neither the canon nor a network.
+import { posix } from "node:path";
 import { compiler, packageDir, packageNames, parse, tokens } from "./extract.mjs";
 
 const flat = (s) => s.replace(/\s+/g, " ").trim();
@@ -173,6 +175,74 @@ export function folderKeyed(source, key) {
 
 const contractIn = (source, dir) => readContract(source.read(`${dir}/contract.ts`), `${dir}/contract.ts`);
 
+// The rules of the head that the items shown rest on, or their sections' prose, and those rules in turn; and that prose,
+// earlier sections' that say they cover these too.
+function rulesOf(c, shown) {
+  const covers = (said, at) => shown.some((i) => i.at === at || (i.at > at && i.at - at <= reachOf(said)));
+  const prose = c.sections.flatMap((s, at) => s.prose.filter((p) => covers(p, at)));
+  const points = new Set([...shown.flatMap((i) => i.points), ...prose.flatMap(pointsIn)]);
+  // A set gives what is added to it while it is gone through, so a rule that a rule points to is followed as well.
+  for (const p of c.head) if (!p.rule) for (const r of pointsIn(p.text)) points.add(r);
+  for (const rule of points) for (const p of c.head) if (p.rule === rule) for (const r of pointsIn(p.text)) points.add(r);
+  return { prose, points, rules: [...c.head.filter((p) => !p.rule || points.has(p.rule)).map((p) => p.text), ...prose] };
+}
+
+// ---------- what a package uses ----------
+
+// What a file takes from a module, as Biome lays an import out: the names or the whole, and the module.
+const TAKES = /^(?:import|export) (?:type )?(\{[^}]*\}|\*(?: as \w+)?|\w+) from "(@civicsmith\/[^"]+)";/gm;
+
+// The items a file takes of each other package, `*` where it can't be told which: a module taken whole or by `import()`.
+function takenBy(text) {
+  const rest = text.replace(TAKES, "");
+  const named = [...text.matchAll(TAKES)].flatMap(([, list, module]) => {
+    const space = /^\* as (\w+)$/.exec(list)?.[1];
+    const names = space ? [...rest.matchAll(new RegExp(`\\b${space}\\b(?:\\.(\\w+))?`, "g"))].map((m) => m[1] ?? "*")
+      : list.startsWith("{") ? list.slice(1, -1).split(",").map((n) => n.trim().replace(/^type /, "").split(" as ")[0]).filter(Boolean) : ["*"];
+    return names.map((item) => ({ module, item }));
+  });
+  const called = [...rest.matchAll(/(?:\{([^{}]*)\} = await )?\b(?:import|require)\(\s*["'`](@civicsmith\/[^"'`]+)["'`]\s*\)(?:\.(\w+))?/g)].flatMap(([, list, module, one]) =>
+    (list?.split(",").map((n) => n.split(":")[0].trim()).filter(Boolean) ?? [one ?? "*"]).map((item) => ({ module, item })));
+  return [...named, ...called];
+}
+
+// What the package in `dir` uses of others' contracts, and what that refers to, at any depth and in other contracts
+// too: for each file it is stated in (a contract, or a file of its package that it takes a type from) the names, and as
+// `says` their comments, their declarations without what binds them to code, and the rules and the prose they rest on.
+// A name that can't be found there makes it the whole file. The build cache counts `says` in a test's hash, so a change
+// to how it is made runs every test again. `reader` holds the files read, for whoever asks for many packages.
+export function usesOf(source, dir, reader = new Map()) {
+  const files = reader.files ??= source.list("packages"), folders = reader.folders ??= packageNames(source, files), here = new Set(files);
+  const read = (file) => { if (!reader.has(file)) reader.set(file, readContract(source.read(file), file)); return reader.get(file); };
+  const found = new Map(), next = [];
+  const take = (file, name) => {
+    if (!here.has(file) || file.startsWith(`${dir}/`)) return;
+    if (!found.has(file)) found.set(file, new Set());
+    if (!found.get(file).has(name)) { found.get(file).add(name); next.push([file, name]); }
+  };
+  const from = (file, { module, item }) => take(module.startsWith(".") ? posix.join(posix.dirname(file), module) : `${folders.get(module)}/contract.ts`, item);
+  for (const f of files) if (f.startsWith(`${dir}/`) && /\.(ts|tsx|mts)$/.test(f)) for (const t of takenBy(source.read(f))) from(f, t);
+  while (next.length) {
+    const [file, name] = next.pop(), c = read(file), its = c.items.filter((i) => i.name === name && name !== "*");
+    if (!its.length) take(file, "*");
+    if (name === "*") for (const i of c.items) take(file, i.name);
+    for (const i of name === "*" ? c.items.filter((i) => i.name === "*") : its) {
+      if (i.from) from(file, i.from);
+      for (const n of i.refers) {
+        const [whole, part] = n.split("."), by = c.imports.get(whole);
+        if (c.items.some((o) => o.name === n)) take(file, n);
+        else if (by && by.item !== "*") from(file, by);
+        else if (by && part) from(file, { module: by.module, item: part });
+      }
+    }
+  }
+  return new Map([...found].map(([file, names]) => {
+    const c = read(file), shown = c.items.filter((i) => names.has(i.name));
+    const says = names.has("*") ? [source.read(file)] : [...rulesOf(c, shown).rules, ...shown.map((i) => i.text.replace(/^export declare /m, "export "))];
+    return [file, { names, says }];
+  }));
+}
+
 // ---------- canon outline ----------
 
 // A contract's head, and each item it exports by name, kind and first sentence, under its section.
@@ -233,16 +303,11 @@ export function itemsIn(source, dir, names) {
     else if (part) outside({ module: from.module, item: part });
   }
   for (const i of shown) if (i.from) outside(i.from);
-  const covers = (said, at) => shown.some((i) => i.at === at || (i.at > at && i.at - at <= reachOf(said)));
-  const prose = c.sections.flatMap((s, at) => s.prose.filter((p) => covers(p, at)));
+  const { prose, points, rules } = rulesOf(c, shown);
   const last = Math.max(...shown.map((i) => i.at)), named = new Set(c.head.flatMap((p) => p.rule ?? []));
-  const points = new Set([...shown.flatMap((i) => i.points), ...prose.flatMap(pointsIn)]);
-  // A set gives what is added to it while it is gone through, so a rule that a rule points to is followed as well.
-  for (const p of c.head) if (!p.rule) for (const r of pointsIn(p.text)) points.add(r);
-  for (const rule of points) for (const p of c.head) if (p.rule === rule) for (const r of pointsIn(p.text)) points.add(r);
   return {
     package: dir.slice("packages/".length),
-    rules: [...c.head.filter((p) => !p.rule || points.has(p.rule)).map((p) => p.text), ...prose],
+    rules,
     items: items.map((i) => i.cited),
     types: types.map((i) => i.text),
     further: [...all].filter((n) => by.has(n) && !asked.has(n) && !level.includes(n)),

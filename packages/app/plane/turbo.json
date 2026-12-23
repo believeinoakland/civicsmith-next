@@ -5,12 +5,7 @@
     "test": { "inputs": ["$TURBO_EXTENDS$", "!test/names.test.ts"] },
     "test:names": {
       "dependsOn": ["beneath"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!{CLAUDE.md,README.md,biome.json}",
-        "$TURBO_ROOT$/packages/*/*/contract.ts",
-        "$TURBO_ROOT$/packages/*/*/src/**"
-      ]
+      "inputs": ["$TURBO_DEFAULT$", "!{CLAUDE.md,README.md,biome.json}", "$TURBO_ROOT$/packages/*/*/contract.ts"]
     }
   }
 }

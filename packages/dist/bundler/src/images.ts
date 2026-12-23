@@ -15,31 +15,28 @@ import type {
 } from "../contract.ts";
 import { isFile, placesUnder } from "./folder.ts";
 
-/** The folder of a package. */
-export const packageFolder = (name: string): string =>
-  dirname(fileURLToPath(import.meta.resolve(`@civicsmith/${name}`)));
+/** The folder of every package, by which a release finds what it is made of. Two images are built from it, since they
+ *  run other packages' code as it is. */
+export const PACKAGES = join(dirname(fileURLToPath(import.meta.resolve("@civicsmith/dist-bundler"))), "../..");
 
-/** The folder of every package, which two images are built from, since they run other packages' code as it is. */
-const PACKAGES = join(packageFolder("dist-bundler"), "../..");
-
-/** The images that are published: each with its folder, its Dockerfile there, and its member. */
+/** The images that are published: each with its folder among the packages, its Dockerfile there, and its member. */
 const PUBLISHED: readonly {
   readonly name: string;
   readonly program: MemberName;
   readonly folder: string;
   readonly dockerfile: string;
 }[] = [
-  { name: "ai-tester", program: "ai-tester", folder: PACKAGES, dockerfile: "fleet/ai-tester/container/Dockerfile" },
+  { name: "ai-tester", program: "ai-tester", folder: "", dockerfile: "fleet/ai-tester/container/Dockerfile" },
   {
     name: "archive-worker",
     program: "archive-worker",
-    folder: PACKAGES,
+    folder: "",
     dockerfile: "fleet/archive-worker/container/Dockerfile",
   },
   ...["renderer", "scanner"].map((which) => ({
     name: `file-scanner-${which}`,
     program: "file-scanner" as const,
-    folder: join(PACKAGES, "fleet/file-scanner/container"),
+    folder: "fleet/file-scanner/container",
     dockerfile: `Dockerfile.${which}`,
   })),
 ];
@@ -94,9 +91,10 @@ export async function digestOf(
   return of.digest("hex") as Sha256Hex;
 }
 
-export async function imagesToPublish(version: string): Promise<readonly ImageToPublish[]> {
+export async function imagesToPublish(version: string, packages = PACKAGES): Promise<readonly ImageToPublish[]> {
   return Promise.all(
-    PUBLISHED.map(async ({ name, program, folder, dockerfile }) => {
+    PUBLISHED.map(async ({ name, program, folder: within, dockerfile }) => {
+      const folder = join(packages, within);
       const statesBuild = /^ARG BUILD\b/m.test(await readFile(join(folder, dockerfile), "utf8"));
       const given: Readonly<Record<string, string>> = statesBuild ? { BUILD: version } : {};
       const repository = `${REGISTRY}/${name}`;
@@ -130,11 +128,12 @@ export async function imagesToPublish(version: string): Promise<readonly ImageTo
 export async function publishedImages(
   version: string,
   records: readonly PublishedImage[],
+  packages: string,
 ): Promise<
   Outcome<ReadonlyMap<MemberName, readonly ReleasedImage[]>, ImageUnpublished | ImageStale, { readonly image: string }>
 > {
   const images = new Map<MemberName, readonly ReleasedImage[]>();
-  for (const { name, program, repository, builtFrom: now } of await imagesToPublish(version)) {
+  for (const { name, program, repository, builtFrom: now } of await imagesToPublish(version, packages)) {
     const record = records.find((one) => one.name === name);
     if (record === undefined) return { ok: false, code: "image_unpublished", image: name };
     if (record.builtFrom !== now) return { ok: false, code: "image_stale", image: name };
@@ -151,8 +150,8 @@ export type Made = { readonly images: readonly ReleasedImage[]; readonly sources
 const DOCKERFILE = "container/Dockerfile";
 
 /** The browser's one image, and the files it is made from. */
-export async function browserImages(): Promise<Made> {
-  const folder = packageFolder("fleet-browser");
+export async function browserImages(packages: string): Promise<Made> {
+  const folder = join(packages, "fleet/browser");
   const sources = new Map<string, Uint8Array>();
   for (const place of await builtFrom(folder, DOCKERFILE))
     sources.set(place, new Uint8Array(await readFile(join(folder, place))));

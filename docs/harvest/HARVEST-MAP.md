@@ -1309,6 +1309,13 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **437** [How the contract lookup reads a contract](rulings/437.md). 23 December, a session, under Bob's delegation
 - **438** [A package's tests rest on the contracts beneath it; the walk is made once everything is built](rulings/438.md). 23 December, Bob
 - **439** [No package reads another package's code, its tests included; and no check is added that Bob hasn't asked for](rulings/439.md). 23 December, Bob
+- **440** [Fewer tests, one worker for a small unit, fewer notices and no build reports](rulings/440.md). 23 December, Bob
+- **441** [An event at a home keeps its place as the document states it](rulings/441.md). 23 December, Bob
+- **442** [That a member knows who a source is, is shown to that member and to whoever prepares a case](rulings/442.md). 23 December, Bob
+- **443** [A team's template made from a starter letter keeps the warning until a lawyer has reviewed that template](rulings/443.md). 23 December, Bob
+- **444** [A home address in a response: the sender's own is published as sent once they were told; anyone else's is asked to be left out](rulings/444.md). 23 December, Bob
+- **446** [A finger held on a button explains it, and the help says so](rulings/446.md). 23 December, Bob
+- **447** [Four broad rules: what a test, a check, a measurement, a deployment and a walk must be worth, and when they are run](rulings/447.md). 23 December, Bob
 
 ### Leaning, not yet firm
 

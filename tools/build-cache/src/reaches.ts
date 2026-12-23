@@ -99,7 +99,7 @@ export function undeclaredReaches(root: string): Map<string, string[]> {
         .join(" and ");
     const below = restsOn(each, byName);
     for (const { file, path } of pathsRead(root, each)) {
-      // What it reads of a package below counts by itself (beneath.ts), but for that one's tests.
+      // A package below that it names by path counts by its whole contract (beneath.ts); its tests don't.
       const owner = [...below].find((other) => path.startsWith(`${other.folder}/`));
       if (owner !== undefined && !path.startsWith(`${owner.folder}/test/`)) continue;
       const where = lacking(file, ({ inputs = [] }) => inputs.some((pattern) => covering(pattern, path)));

@@ -5,10 +5,9 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { partsOf } from "../src/parts.ts";
 import { undeclaredReaches } from "../src/reaches.ts";
-import { checkout, TURBO, write } from "./support.ts";
+import { checkout, ownCode, TURBO, write } from "./support.ts";
 
 const TOP = "packages/x/top";
 const SUITE = "node ../../../tools/build-cache/src/suite.ts";
@@ -42,7 +41,7 @@ function inParts(t: TestContext, files: Readonly<Record<string, string>> = {}): 
     [`${TOP}/test/workers/support.ts`]: "// what both share\n",
     ...files,
   });
-  cpSync(fileURLToPath(new URL("../src", import.meta.url)), join(root, "tools/build-cache/src"), { recursive: true });
+  ownCode(root);
   write(root, ".node-version", process.version.slice(1));
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root, stdio: "ignore" });
   git("add", "-A");

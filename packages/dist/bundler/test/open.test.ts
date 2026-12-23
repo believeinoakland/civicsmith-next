@@ -6,9 +6,19 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
-import { type Assembled, assembleRelease, completeRelease, openRelease, type Signed } from "../contract.ts";
+import { type Assembled, completeRelease, openRelease, type Signed } from "../contract.ts";
 import { completeRelease as completeWith } from "../src/complete.ts";
-import { assembled, completed, folderOf, given, NAMESPACES, readOf, signaturesBy, signer } from "./support.ts";
+import {
+  assemble,
+  assembled,
+  completed,
+  folderOf,
+  given,
+  NAMESPACES,
+  readOf,
+  signaturesBy,
+  signer,
+} from "./support.ts";
 
 const key = signer();
 const utf8 = (text: string) => new TextEncoder().encode(text);
@@ -360,7 +370,7 @@ test("a verifier that refuses nothing completes none, since then nothing it acce
 
 // canon:cye777 — There is one release key; a development build reaches a test copy by a direct deploy, never by a signature
 test("no signature completes a release whose source the main line was not shown to have", async () => {
-  const trial = await assembleRelease(await given({ source: null }));
+  const trial = await assemble(await given({ source: null }));
   assert.ok(trial.ok);
   assert.deepEqual(await complete({}, trial.value), { ok: false, code: "source_unconfirmed" });
 });
@@ -368,7 +378,7 @@ test("no signature completes a release whose source the main line was not shown 
 // ---- what stops one from being made ----
 
 const refusal = async (other: Parameters<typeof given>[0]) => {
-  const made = await assembleRelease(await given(other));
+  const made = await assemble(await given(other));
   return made.ok ? assert.fail("it was made") : made;
 };
 

@@ -2,7 +2,7 @@
 // Turborepo runs in under this repository's own turbo.json.
 
 import { execFileSync } from "node:child_process";
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { TestContext } from "node:test";
@@ -143,6 +143,15 @@ export function elsewhere(t: TestContext, root: string): string {
   t.after(() => rmSync(other, { recursive: true, force: true }));
   cpSync(root, other, { recursive: true, filter: (path) => !path.includes(".turbo") });
   return other;
+}
+
+/** Lays this tool's own code in a checkout, with what of the canon's tool it reads contracts by. */
+export function ownCode(root: string): void {
+  const parser = "tools/build-cache/node_modules/typescript-parser";
+  for (const folder of ["tools/build-cache/src", "tools/canon/cli"])
+    cpSync(join(REPOSITORY, folder), join(root, folder), { recursive: true });
+  mkdirSync(dirname(join(root, parser)), { recursive: true });
+  symlinkSync(join(REPOSITORY, parser), join(root, parser));
 }
 
 export function write(root: string, path: string, text: string): void {

@@ -6,7 +6,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "nod
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
-import { asksOfCode, atOrBelow, coverage, dependencies, lostOf, noticeAsks, owed, standing, unclaimed, upward } from "../cli/checks.mjs";
+import { asksOfCode, coverage, dependencies, lostOf, noticeAsks, owed, standing, unclaimed, upward } from "../cli/checks.mjs";
 
 const cli = fileURLToPath(new URL("../cli/canon.mjs", import.meta.url));
 const held = (files) => ({ list: () => Object.keys(files).sort(), read: (p) => files[p] });
@@ -103,12 +103,6 @@ test("every open notice that asks something of the code stands in the way, whene
   assert.deepEqual(standing([early, late, requirement(entry(), entry({ why: "x" }))]), { inTheWay: [early, late], askNothing: 1 });
 });
 
-test("what is at or below a package is every package it rests on, directly or not, and never what its tests alone use", () => {
-  const deps = dependencies(TREE);
-  assert.deepEqual(atOrBelow(deps, ["packages/slice/d"]), ["packages/found/a", "packages/kernel/b", "packages/slice/c", "packages/slice/d"]);
-  assert.deepEqual(atOrBelow(deps, ["packages/kernel/b"]), ["packages/found/a", "packages/kernel/b"]);
-});
-
 // ---------- the commands ----------
 
 function repository(t) {
@@ -190,10 +184,14 @@ test("a command that can't reach the canon exits 3", (t) => {
   assert.match(unreached.stderr, /the canon can't be reached/);
 });
 
-test("notices --below refuses a unit while a package under it has an open notice, and lets it by once that is closed", (t) => {
+const USES = { "packages/kernel/ops/src/more.ts": 'import { sign } from "@civicsmith/found-signatures";\nexport const more = sign();\n' };
+
+test("notices --below refuses a unit while an item it uses has an open notice, not for another item's, and lets it by once that is closed", (t) => {
   const { run, commit, file, a } = repository(t);
   const [id] = [run("notice", a, "sign", file("n.txt", "It signs twice."), "--kind", "flaw")].map(() => JSON.parse(run("notices", a, "--json").out)[0].id);
-  commit({ "packages/kernel/ops/src/more.ts": "export const more = 1;\n" }, "2090-01-01T00:00:00Z");
+  run("notice", a, "verify", file("n.txt", "It verifies nothing."), "--kind", "flaw");
+  assert.equal(run("notices", "--below", "kernel/ops").status, 0, "the unit doesn't use it yet");
+  commit(USES, "2090-01-01T00:00:00Z");
   const refused = run("notices", "--below", "kernel/ops");
   assert.equal(refused.status, 1);
   assert.match(refused.out, new RegExp(`1 open notices stand in the way[^]*${a} {2}found/signatures: ${id} \\(sign\\)`));
@@ -204,12 +202,12 @@ test("notices --below refuses a unit while a package under it has an open notice
 // The gate governs when a unit merges, not when its writing starts (harvest map §6 item 281).
 test("notices --below holds a unit for a notice raised after its first commit", (t) => {
   const { run, commit, file, a } = repository(t);
-  commit({ "packages/kernel/ops/src/more.ts": "export const more = 1;\n" }, "2020-01-02T00:00:00Z");
+  commit(USES, "2020-01-02T00:00:00Z");
   run("notice", a, "sign", file("n.txt", "It signs twice."), "--kind", "flaw");
   assert.equal(run("notices", "--below", "packages/kernel/ops").status, 1);
 });
 
-test("notices --below refuses a list that names no package, and one whose packages below can't be told", (t) => {
+test("notices --below refuses a list that names no package, and one whose uses can't be told", (t) => {
   const { run, commit } = repository(t);
   for (const list of ["", ","]) assert.equal(run("notices", "--below", list).status, 1, JSON.stringify(list));
   commit({ "packages/kernel/ops/package.json": manifest("@civicsmith/kernel-ops", { "@civicsmith/gone": "workspace:*" }) }, "2020-01-02T00:00:00Z");

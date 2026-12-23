@@ -9,6 +9,8 @@ export const meta = {
   ],
 }
 
+// History, not kept in step with units.js since 23 December 2026 (harvest map §6 items 440, 447): its prompts still ask for
+// tests, checks and reports that Bob dropped. Run units.js, and where units meet in the same packages make them one unit.
 // Generalized from docs/engineering/kernel/workflows/kernel-level.js. args:
 // { plan: string (why this is Bob's approved plan, with §6 items), scratch: string (the session's scratchpad),
 //   trailer: string (the attribution line or lines a commit message ends with),

@@ -1,6 +1,6 @@
 # What each unit leaves for others
 
-One file a unit, `<unit>.md`, by the short name its report has. A unit writes here and never in [`../OWED.md`](../OWED.md): when every unit edited that page, each merge put the other pull requests in conflict and sent them through `ci` again (harvest map §6 items 416, 421).
+One file a unit, `<unit>.md`, by its short name in the workflow's arguments. A unit writes here and never in [`../OWED.md`](../OWED.md): when every unit edited that page, each merge put the other pull requests in conflict and sent them through `ci` again (harvest map §6 items 416, 421).
 
 A unit's file says, in this order, each with the package it concerns, and leaves out a heading that has nothing under it:
 

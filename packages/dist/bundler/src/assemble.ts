@@ -26,7 +26,7 @@ import type {
 } from "../contract.ts";
 import { isFile, placesIn } from "./folder.ts";
 import { malformedIn } from "./form.ts";
-import { browserImages, IMAGE_NAMES, packageFolder, programImages, publishedImages } from "./images.ts";
+import { browserImages, IMAGE_NAMES, PACKAGES, programImages, publishedImages } from "./images.ts";
 import { builtKeyholder } from "./keyholder.ts";
 import {
   IMAGES,
@@ -59,8 +59,7 @@ const BUILD = `${OWN}build.txt`;
 /** The largest file the platform serves beside a program. */
 const LARGEST_SERVED = 25 * 1024 * 1024;
 
-const HERE = packageFolder("dist-bundler");
-const ROOT = join(HERE, "../../..");
+const HERE = "dist/bundler";
 const NODE = "22";
 
 const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -106,10 +105,11 @@ async function interfaceParts(given: string) {
 /** One of the programs a person runs on their own computer: a single file, readable as it stands. */
 export async function nodeProgram(
   entry: string,
+  packages = PACKAGES,
 ): Promise<{ readonly ok: true; readonly bytes: Uint8Array } | (WorkerRefused & { readonly program: string })> {
   const result = await bundled({
-    entryPoints: [join(HERE, "src/entries", `${entry}.ts`)],
-    absWorkingDir: ROOT,
+    entryPoints: [join(packages, HERE, "src/entries", `${entry}.ts`)],
+    absWorkingDir: join(packages, ".."),
     bundle: true,
     format: "esm",
     platform: "node",
@@ -128,10 +128,10 @@ const partsOf = ({ modules, licences }: BuiltWorker): readonly Part[] => [
 ];
 
 /** The main program with the interface's files, the release's own among them. Its entry holds what the release fixes. */
-async function builtMain(given: ReleaseGiven, stated: Stated, interfaceFiles: readonly Part[]) {
-  const checker = await nodeProgram("check-case");
+async function builtMain(given: ReleaseGiven, stated: Stated, interfaceFiles: readonly Part[], packages: string) {
+  const checker = await nodeProgram("check-case", packages);
   if (!checker.ok) return checker;
-  const teamCopy = await nodeProgram("team-copy");
+  const teamCopy = await nodeProgram("team-copy", packages);
   if (!teamCopy.ok) return teamCopy;
   const own = (path: string, bytes: Uint8Array): Part => ({ path: `${INTERFACE}/${path}`, kind: "interface", bytes });
   const checkerPart = own(CHECKER, checker.bytes);
@@ -158,7 +158,10 @@ async function builtMain(given: ReleaseGiven, stated: Stated, interfaceFiles: re
     `export default worker;`,
   ];
   const worker = await workerOf(
-    { stdin: { contents: entry.join("\n"), resolveDir: HERE, sourcefile: "main.js" }, absWorkingDir: ROOT },
+    {
+      stdin: { contents: entry.join("\n"), resolveDir: join(packages, HERE), sourcefile: "main.js" },
+      absWorkingDir: join(packages, ".."),
+    },
     stated.compatibilityFlags,
   );
   if (!worker.ok) return { ...worker, program: "main" };
@@ -200,8 +203,8 @@ export async function asciiProgram(name: MemberName, script: Uint8Array, flags: 
   return { ok: true, value: { ...after.value, script: utf8(plain.text) } } as const;
 }
 
-async function keyholderBuilt({ compatibilityFlags }: Stated) {
-  const keyholder = await builtKeyholder();
+async function keyholderBuilt({ compatibilityFlags }: Stated, packages: string) {
+  const keyholder = await builtKeyholder(join(packages, "fleet/keyholder"));
   if (!keyholder.ok) return keyholder;
   const worker = await asciiProgram("keyholder", keyholder.script, compatibilityFlags);
   if (!worker.ok) return worker;
@@ -212,15 +215,15 @@ async function keyholderBuilt({ compatibilityFlags }: Stated) {
   } as const;
 }
 
-async function memberBuilt(name: MemberName, stated: Stated, images: readonly ReleasedImage[]) {
-  if (name === "keyholder") return keyholderBuilt(stated);
-  const folder = packageFolder(`fleet-${name}`);
+async function memberBuilt(name: MemberName, stated: Stated, images: readonly ReleasedImage[], packages: string) {
+  if (name === "keyholder") return keyholderBuilt(stated, packages);
+  const folder = join(packages, "fleet", name);
   const worker = await workerOf(
-    { entryPoints: { worker: join(folder, stated.entry ?? "") }, absWorkingDir: ROOT },
+    { entryPoints: { worker: join(folder, stated.entry ?? "") }, absWorkingDir: join(packages, "..") },
     stated.compatibilityFlags,
   );
   if (!worker.ok) return { ...worker, program: name };
-  const made = name === "browser" ? await browserImages() : { images, sources: new Map<string, Uint8Array>() };
+  const made = name === "browser" ? await browserImages(packages) : { images, sources: new Map<string, Uint8Array>() };
   const parts = [...partsOf(worker.value), ...imageParts(made.sources)];
   return { ok: true, value: { worker: worker.value, parts, images: made.images } satisfies Built } as const;
 }
@@ -273,6 +276,7 @@ export function settingsOf(
 // canon:q4ey8r — A release names its version, the main program's hash and size, and one entry per fleet member copied from the member's own manifest
 export async function assembleRelease(
   given: ReleaseGiven,
+  packages = PACKAGES,
 ): Promise<{ readonly ok: true; readonly value: Assembled } | AssemblyRefused> {
   const field = malformedIn(given, IMAGE_NAMES);
   if (field !== null) return { ok: false, code: "given_malformed", field };
@@ -284,15 +288,15 @@ export async function assembleRelease(
   }
   const interfaceFiles = await interfaceParts(given.interface.folder);
   if (!interfaceFiles.ok) return interfaceFiles;
-  const images = await publishedImages(version, given.images);
+  const images = await publishedImages(version, given.images, packages);
   if (!images.ok) return images;
 
   const stated = statedFor(given.service);
-  const main = await builtMain(given, stated.main, interfaceFiles.parts);
+  const main = await builtMain(given, stated.main, interfaceFiles.parts, packages);
   if (!main.ok) return main;
   const built: [ProgramName, Built][] = [["main", main.value]];
   for (const name of MEMBER_NAMES) {
-    const member = await memberBuilt(name, stated[name], images.value.get(name) ?? []);
+    const member = await memberBuilt(name, stated[name], images.value.get(name) ?? [], packages);
     if (!member.ok) return member;
     built.push([name, member.value]);
   }

@@ -10,8 +10,7 @@ const PACKAGES = fileURLToPath(new URL("../../../", import.meta.url));
 export type Pkg = { readonly at: string; readonly name: string; readonly hasCode: boolean; readonly contract: string };
 
 /** Whether any contract item is bound to code: a contract whose items are only declared has none yet. */
-const isBuilt = (folder: string, contract: string): boolean =>
-  existsSync(`${folder}/src`) && /from "\.\/src\//.test(contract);
+const isBuilt = (contract: string): boolean => /from "\.\/src\//.test(contract);
 
 /** The folders of the tier `edges`: the composition root and the browser tool's entry, distribution, the walks, the
  *  words and the interface. Nothing imports them, this package neither; one that says anything asks this package for
@@ -35,7 +34,7 @@ export const packages: readonly Pkg[] = readdirSync(PACKAGES)
         return {
           at: `${tier}/${folder}`,
           name: `@civicsmith/${tier}-${folder}`,
-          hasCode: isBuilt(path, contract),
+          hasCode: isBuilt(contract),
           contract,
         };
       }),

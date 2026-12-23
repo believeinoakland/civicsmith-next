@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -21,7 +21,7 @@ const OLD = {
 };
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
-test("a pass is carried where the package and the contracts beneath it are the same, and says what it was taken from", async (t) => {
+test("a pass is carried where the package and the items it uses are the same, and says what it was taken from", async (t) => {
   const root = checkout(t);
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root }).toString().trim();
   const commit = () => {
@@ -30,12 +30,14 @@ test("a pass is carried where the package and the contracts beneath it are the s
     return git("rev-parse", "HEAD");
   };
   cpSync(SOURCE, join(root, "tools/build-cache/src"), { recursive: true });
-  rmSync(join(root, "tools/build-cache/src/beneath.ts"));
+  // Whatever it counted, the old form said it by these two.
+  const said = "export const beneathOf = () => new Map();\nexport const writeBeneath = () => () => true;\n";
+  write(root, "tools/build-cache/src/beneath.ts", said);
+  write(root, "tools/build-cache/src/values.ts", "");
   write(root, "turbo.json", JSON.stringify(OLD));
   write(root, ".node-version", process.version.slice(1));
   const old = commit();
-  mkdirSync(join(root, "tools/build-cache/src"), { recursive: true });
-  cpSync(SOURCE, join(root, "tools/build-cache/src"), { recursive: true });
+  rmSync(join(root, "tools/build-cache/src/values.ts"));
   write(root, "packages/x/low/src/a.ts", "export const a = 1;");
   write(root, "packages/x/top/test/top.test.ts", "// other\n");
   assert.deepEqual(commitsBefore(root, old), [old]);
@@ -64,10 +66,10 @@ test("a pass is carried where the package and the contracts beneath it are the s
   assert.deepEqual(lacking.map((each) => each.package).sort(), ["@civicsmith/low", "@civicsmith/top"]);
   const source = carried.get("2".repeat(16));
   assert.ok(source !== undefined && asked.includes(source.hash));
-  const said = new TextDecoder().decode(kept.get("2".repeat(16)));
-  assert.ok(said.startsWith("a pass"));
+  const note = new TextDecoder().decode(kept.get("2".repeat(16)));
+  assert.ok(note.startsWith("a pass"));
   assert.ok(
-    said.includes(`Carried over: @civicsmith/mid#test passed under the hash ${source.hash} at the commit ${old}`),
+    note.includes(`Carried over: @civicsmith/mid#test passed under the hash ${source.hash} at the commit ${old}`),
   );
 
   const keepsNone = { ...store, keep: async () => {} };

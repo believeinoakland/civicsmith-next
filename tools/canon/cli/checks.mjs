@@ -23,18 +23,6 @@ export function dependencies(source) {
 // The dependencies that can't be followed, as lines: a check that passed them over would say that all is well.
 export const lostOf = (deps, dirs = deps.keys()) => [...dirs].flatMap((d) => (deps.get(d)?.lost ?? []).map((n) => `${d} depends on ${n}`));
 
-// The packages below the given ones, directly or not, and the given ones themselves, as folders.
-export function atOrBelow(deps, dirs) {
-  const seen = new Set(), next = [...dirs];
-  while (next.length) {
-    const d = next.pop();
-    if (seen.has(d)) continue;
-    seen.add(d);
-    next.push(...(deps.get(d)?.uses ?? []));
-  }
-  return [...seen].sort();
-}
-
 // ---------- canon tiers ----------
 
 // canon:r5xmbv — Five tiers, and a package imports only from tiers below its own
@@ -115,8 +103,16 @@ export function noticeAsks(n) {
   return differs(["body", "standing", "kind", "status"]) || !differs(["title", "why", "parent", "pos"]);
 }
 
-// The open notices that stand in a unit's way, whenever each was raised: merging waits until none is open at or below
-// the unit, and one raised while the unit was written is taken before it merges (harvest map §6 items 200, 202, 281).
+// Whether a notice on another package is on an item the unit uses: a flaw found in that item, or an entry that the item
+// cites and that changed. `used` holds the items, `contract` is the path of the contract that states them.
+export function isOnItem(n, contract, used) {
+  const items = n.kind === "flaw" ? [n.subject] : (n.diff?.sites ?? []).flatMap((s) => (s.path === contract && s.declaration ? [s.declaration.split(".")[0]] : []));
+  return items.some((i) => used.has(i));
+}
+
+// The open notices that stand in a unit's way, whenever each was raised: merging waits until none is open on the unit's
+// own packages or on what they use of others, and one raised while the unit was written is taken before it merges
+// (harvest map §6 items 281, 440).
 export function standing(notices) {
   const inTheWay = notices.filter(noticeAsks);
   return { inTheWay, askNothing: notices.length - inTheWay.length };
