@@ -49,7 +49,7 @@ Packages at and above these type-check.
 
 ## Questions
 
-None for Bob, and none on the canon.
+None for Bob, so none was raised, and none on the canon. The one this report had found possible, on reopening, is settled by the canon: see "Reopening warns too", under "Fixes".
 
 ## Left for others
 
@@ -57,9 +57,9 @@ None for Bob, and none on the canon.
 - **An importer of old records:** a question written by the record alone is read and worked on, but is in no list, search or reverse read until an act writes it once.
 - **`slice/sources` or case preparation:** where "shown to be genuine" is kept (8).
 - **`intake/capture`, `slice/content`:** an instant for "read again" and "out of use" (10).
-- **A check over the whole repository** that no op name is held twice: two were, and nothing saw it.
+- **A check over the whole repository** that no op name is held twice: two were, and nothing saw it. Looked at by hand on landing: 749 names in every package with code, none held twice.
 - **`claude/s-find`:** `INQUIRY_FIND_FIELDS` and the record type `inquiry` are there to be read.
-- **OWED.md:** rows 81 to 83 and item 1 are met for inquiry; `q990ap` is cited.
+- **OWED.md** is brought up to date in this pull request.
 
 ## Fixes
 
@@ -113,9 +113,28 @@ One assertion was changed because the contract says otherwise: `leaving.cases.ts
 
 **Tests.** 30 cases added, and four widened. Two run two members' acts at once. A passage read otherwise is set by hand in `slice/content`'s table, since no second engine is in these cases.
 
-**A possible question for Bob.** Reopening a question the machine raised and nobody took up asks it in the member's name, and warns of no person it names, though taking it up does (`q7x94s`). `reopenQuestion` has no way to acknowledge one. Built as the contract says. Recommendation: let it warn as `takeUpQuestion` does, at the cost of one more argument.
+**Reopening warns too.** The question this report had kept for Bob is settled by the canon: the member is warned "at the act", and decides (`q7x94s`). Reopening a question that the machine raised and nobody took up is the act that asks it, so `reopenQuestion` now takes `acknowledged` and refuses `person_unacknowledged`, as `takeUpQuestion` does. Of any other question it warns of nobody, since whoever asked it was warned. *Users:* none; the screens will call it.
 
 **Left for others.**
 
 - **`kernel/record`, or the importer of old records:** `state_history` can only grow, so a reason an earlier document holds there cannot be expunged.
 - **`cited.version` of a leg on another question** still gives the name of a version expunged from that one since. To clear it, an expunging would write rows of questions its member may not see.
+
+## What can start now
+
+`slice/inquiry` was what most of these waited for. Read from each contract's page and checked against the code.
+
+| Package | Can start | What still blocks it |
+|---|---|---|
+| `slice/steps` | yes, whole | nothing. Its weeks of work aren't counted until `slice/network` counts rows; `slice/action`'s slot may stay empty |
+| `slice/contradiction` | yes, whole | nothing: `readyLegs`, `basesHeld`, `projectsDrawing`, `drawingsMovedAfter` and `ownMatterReader` are there. The assistant's judgments wait for `slice/assistant` |
+| `slice/case-drafts` | yes, whole | nothing. A copy holds words alone until `slice/case-preparation` fills `registerDraftComposer` |
+| `slice/import` | in part: opening files, checking, acceptance, flags | four contracts below it lack what it needs to file or fetch a case: `kernel/provenance`, `intake/fetch`, `intake/capture`, `slice/public-read` (`OWED.md`, "Intake" and "Slices") |
+| `slice/understanding` | in part: aspirations, goals, notes | the code of steps, contradiction, import and docket |
+| `slice/projects` | in part: the objective, the bar, the selection, milestones on questions, reports, the interview | the code of steps, understanding, case-drafts and find |
+
+So steps, contradiction and case-drafts can be built side by side, with the four changes below import.
+
+## Text for harvest map §6
+
+> **Questions, their evidence and their conclusions, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-inquiry-port.md`, which holds every other point with its tradeoff). (a) *Expunging anything from a question takes the whole of its earlier history, every act's words and reasons included;* who acted and when stays. *Tradeoff:* more goes than was named, since the record can't tell which version said it. (b) *Strength is worked out when asked; the letters a search reads may lag by about a minute.* *Tradeoff:* a list and a page may differ. (c) *Where sources can't be read whole, whether they share an origin is "undetermined", never "independent".* (d) *No withheld source's document is read as shown to be genuine,* since nothing records it yet. *Tradeoff:* always the lower letter. (e) *A public role is an office, or a line to a registered body.* *Tradeoff:* a needless warning at times. (f) *A conclusion isn't stopped by a flag raised while the member judged;* it is shown beside the question. *Tradeoff:* they may not have seen it. (g) *A newer copy is compared once and told once.* (h) *Read by the session:* `q7x94s` reaches reopening a question the machine raised and nobody took up, so that act warns of the persons it names.
