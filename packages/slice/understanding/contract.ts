@@ -59,7 +59,6 @@ import type {
   PackageDeclaration,
   PackageStore,
   Randomness,
-  Transaction,
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
@@ -191,9 +190,9 @@ export type UnderstandingStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what this package is given; registers with the record the resolvers of its three kinds of row; registers its
- *  dimension, its producer of items, its consumers, and with capture what it forgets of a document; provides every op
- *  below; and returns the handle, or refuses. Called once by the composition root, at startup, which then registers
- *  `isHypothesis` with each package that keeps facts, and gives `workServes` to each that orders work.
+ *  dimension, its producer of items and its consumers; provides every op below; and returns the handle, or refuses.
+ *  Called once by the composition root, at startup, which then registers `isHypothesis` with each package that keeps
+ *  facts, and gives `workServes` to each that orders work.
  *
  *  Every op that looks admits a member's session and the assistant, but for `notes`, which a session alone may call.
  *  Every authored op admits a session of a member who holds contribute, but for those on a member's own notes and own
@@ -212,7 +211,18 @@ export type RegistrationRefused = "registration_refused";
  *  - `understanding-moves` reads the feeds of what a finding may rest on, and keeps which findings each move reaches
  *    and when, for the item that tells of it. Whether a cause stands is worked out at each reading, and never taken
  *    from here. Where something under a published finding moved, it reads that finding's strength again.
- *  - `understanding-orphans` removes what was held in a project since purged. */
+ *  - `understanding-orphans` removes what was held in a project since purged, and what a document expunged left here.
+ *
+ *  **A document expunged** (`intake/capture`'s `documentsGone`): `understanding-orphans` removes, on its ground and in
+ *  the name of the member who expunged it, the words of every hypothesis, bearing and proposal that names the document
+ *  or a passage of it, of every re-evaluation of a cause it was the target of, and of every decision on something
+ *  noticed that rests on it, with what the finding said, since any may repeat it; leaving a tombstone for each. A
+ *  proposal still open closes, as `expungeWords` has it. From the moment the document is gone nobody is answered any
+ *  of those words. Where it was confidential and a litigation hold stands by then, the removal waits for the hold's
+ *  release. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:3ms3r3 — While open, a hunch links the evidence it joins
 // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
 // canon:7rr71v — A hypothesis is never a leg, and a chain through one is a lead
@@ -1774,21 +1784,6 @@ export declare const expungeWords: Op<
   ActRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown | TextMalformed,
   "authored"
 >;
-/** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
- *  ground and the member, and removes the words of every hypothesis, bearing and proposal that names the document or
- *  a passage of it, of every re-evaluation of a cause it was the target of, and of every decision on something
- *  noticed that rests on it, with what the finding said, since any may repeat it; leaving a tombstone for each. A
- *  proposal still open closes, as `expungeWords` has it. It is what this package registers with `intake/capture`,
- *  where a refusal is thrown. */
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-export declare const forgetUnderstood: (
-  understanding: Understanding,
-  tx: Transaction,
-  document: Id<string>,
-  ground: ExpungeGround,
-  by: Actor,
-) => Outcome<true, GroundIncomplete>;
 
 // ---- for the packages below ----
 

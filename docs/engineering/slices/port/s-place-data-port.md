@@ -93,7 +93,7 @@ The other cities; four vote words and the county court's register; `slice/follow
 
 ## Landing
 
-Merged with `main` at pull request 303, 23 December 2026. The one conflict was in `OWED.md`, and keeps what each side said. The whole tree type-checks. No package was changed by both sides, so no test was run again: `ci` runs them.
+Merged with `main` at pull requests 303 and 306, 23 December 2026. The conflicts were in `OWED.md` alone, and it keeps what each side said. The whole tree type-checks. No package was changed by both sides, so no test was run again: `ci` runs them.
 
 **The data.** One city, Oakland: 101,237 addresses, 129 names of neighborhoods and 7 council districts, in one file of 151 KB, `src/places/oakland.ts`. It holds each address's two areas and no point. It is part of the program, apart from the profile, so a view doesn't copy it, and it is opened at the first address asked. `scripts/place-table.mjs` writes it again from the sources; nothing does so by itself.
 
