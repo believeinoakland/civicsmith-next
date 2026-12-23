@@ -1,7 +1,7 @@
 // What of time rests on documents that are about to be limited to some projects, and what time keeps that goes with
 // them. An event is seen by any one of its attestations, so it stays with whoever sees another; everything else here is
 // seen only with all it rests on.
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import {
   documentOutside,
   type KeptOnDocuments,
@@ -14,6 +14,7 @@ import {
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { EventId, Time } from "../contract.ts";
+import { PARTICIPANT_ID } from "./declare.ts";
 import { standing } from "./events.ts";
 import { json, text } from "./shapes.ts";
 import { TimeState } from "./state.ts";
@@ -59,6 +60,14 @@ class Outside {
     return row === undefined ? "apart" : this.#stands(row);
   }
 
+  /** How a participant stands: by the attestation stating it, and by its event, whose own losses are not its. */
+  participant(id: string): StandsOutside {
+    const [row] = this.#state.rows(sql`SELECT event, attestation FROM ${PARTICIPANT} WHERE id = ${id}`);
+    if (row === undefined) return "apart";
+    const event = this.event(text(row.event));
+    return outsideTogether([event === "loses" ? "apart" : event, this.attestation(row.attestation)]);
+  }
+
   /** How an event stands: by its attestations, and by each that states its status or where, who took part, what it
    *  concerns or what it is within, which a split may have left with another event. */
   event(given: string): StandsOutside {
@@ -88,7 +97,7 @@ class Outside {
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export function eventsOutside(time: Time, asked: LimitAsked): (event: Id<string>) => StandsOutside {
   const outside = new Outside(TimeState.of(time), asked);
-  return (event) => outside.event(event);
+  return (id) => (parseId(PARTICIPANT_ID, id).ok ? outside.participant(id) : outside.event(id));
 }
 
 /** The attestations that rest on one of the documents. */

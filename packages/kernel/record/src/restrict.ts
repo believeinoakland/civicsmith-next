@@ -7,6 +7,7 @@ import type {
   BundleUnknown,
   KeptOnDocuments,
   LimitAsked,
+  OutsideReader,
   ProjectsUnreadable,
   ReasonMissing,
   RecordHold,
@@ -29,6 +30,7 @@ import { citingAny, edgesHere, edgesTo, type HeldEdge, TEAM_WIDE } from "./edges
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { wholeRestriction } from "./reads.ts";
+import { rowKindOf } from "./row-kinds.ts";
 import { type Reach, restrictionOf, restrictionTurn, shownTo, turnEntry, visible } from "./rows.ts";
 import { RESTRICTIONS } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
@@ -199,6 +201,27 @@ export const documentOutside =
     if (isOf(documents, bundle)) return "goes";
     const held = wholeRestriction(given, bundle);
     return held?.every((project) => isOf(within, project)) ? "hidden" : "apart";
+  };
+
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const standsOutside =
+  (given: RecordHold, rows: Readonly<Record<string, OutsideReader>>): OutsideReader =>
+  (asked) => {
+    const { kernel } = Hold.of(given);
+    const registered = new Set([...kernel.rowKinds.values()].map(({ kind }) => kind.prefix));
+    const unknown = Object.keys(rows).find((prefix) => !registered.has(prefix));
+    if (unknown !== undefined) throw new TypeError(`record: ${unknown} is the prefix of no registered row kind`);
+    const bundle = documentOutside(given, asked);
+    // Each reader begins as it is first asked, since one may itself ask this one of what its rows rest on.
+    const begun = new Map<string, ReturnType<OutsideReader>>();
+    return (id) => {
+      const prefix = rowKindOf(kernel, id)?.kind.prefix;
+      if (prefix === undefined) return bundle(id);
+      const reader = begun.get(prefix) ?? rows[prefix]?.(asked);
+      if (reader === undefined) return null;
+      begun.set(prefix, reader);
+      return reader(id);
+    };
   };
 
 export function outsideTogether(on: readonly StandsOutside[]): StandsOutside {

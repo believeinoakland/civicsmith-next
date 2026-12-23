@@ -1,7 +1,17 @@
 // Each change of an occurrence's state, recorded append-only by the consumer `obligation-transitions` alone, and the
 // reads of what was recorded: by date, the feed that reaches members once as "Noticed", and the live deadlines.
 import assert from "node:assert/strict";
-import { append, read, sql } from "@civicsmith/kernel-store";
+import {
+  append,
+  bindPackage,
+  declareTable,
+  openStore,
+  parseStoreName,
+  read,
+  run,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
 import type { Page } from "@civicsmith/substrate-entities";
 import { factsDue, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -9,6 +19,7 @@ import {
   liveDeadlines,
   type MeasuredEvidence,
   matchOccurrence,
+  OBLIGATIONS_PACKAGE,
   type ObligationId,
   type OccurrenceKey,
   type OverduePosition,
@@ -20,9 +31,10 @@ import {
   transitionsOf,
   withdrawObligation,
 } from "../../contract.ts";
-import { TRANSITION } from "../../src/tables.ts";
+import { RUN, TRANSITION } from "../../src/tables.ts";
 import {
   act,
+  actor,
   at,
   day,
   declared,
@@ -30,6 +42,7 @@ import {
   event,
   fields,
   fireOnce,
+  firePass,
   heldApart,
   hiddenFact,
   looked,
@@ -337,7 +350,7 @@ export const Cases = casesObject({
         assert.equal(read.occurrences.at(-1)?.trigger.ref, "2030-02-15");
         latest.push(read.occurrences.find((one) => one.trigger.ref === "2030-01-15")?.key);
       }
-      await fireOnce(w);
+      await firePass(w);
       const { items } = value(overdueNoticed(w.obligations, w.ctx.ann, null, 500));
       assert.ok(items.some((one) => one.occurrence === latest[0]));
     },
@@ -600,4 +613,46 @@ export const Cases = casesObject({
       await wrote(w, withdrawObligation, { obligation: late, reason: "repealed" });
       assert.deepEqual(value(overdueNoticed(w.obligations, w.ctx.ann, null, 500)).items, []);
     },
+
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  "a part left of one obligation's events is not taken for another's once that one is withdrawn": async (s) => {
+    const w = await world(s);
+    at(w, "2026-03-01T16:00:00Z");
+    const [clerk, n] = [await entity(w), await norm(w)];
+    const trigger = { kind: "event", eventKind: "communication", entity: clerk };
+    const ids = [await declared(w, fields(clerk, n, { trigger })), await declared(w, fields(clerk, n, { trigger }))];
+    const [first, second] = ids.sort() as [ObligationId, ObligationId];
+    for (let i = 0; i < 201; i++) {
+      if (i % 20 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+      await event(w, "communication", "2026-02-10", [clerk]);
+    }
+    await fireOnce(w);
+    assert.deepEqual([(await all(w, { obligation: first })).length, await all(w, { obligation: second })], [200, []]);
+    await wrote(w, withdrawObligation, { obligation: first, reason: "Held twice." });
+    await firePass(w);
+    assert.deepEqual(
+      [(await all(w, { obligation: first })).length, (await all(w, { obligation: second })).length],
+      [200, 201],
+    );
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "a pass that an earlier release left under way goes on from the obligation it had finished": async (s) => {
+    const first = value(declareTable({ ...RUN, migrations: RUN.migrations.slice(0, 1) } as never));
+    const tables = OBLIGATIONS_PACKAGE.tables.map((one) => (one === RUN ? first : one));
+    const store = value(
+      openStore(s.storage, value(parseStoreName("ellery-team")), { now: () => 0 }, { fill: (bytes) => bytes }),
+    );
+    const before = value(bindPackage(store, { ...OBLIGATIONS_PACKAGE, tables }));
+    const by = { producedBy: { component: OBLIGATIONS_PACKAGE.name, version: "test" }, actor: actor("ann") };
+    value(
+      transact(before, by, (tx) =>
+        run(tx, sql`INSERT INTO ${first} (one, cursor, due, last_ms) VALUES (1, ${"DUT-2026-0"}, 0, 0)`),
+      ),
+    );
+    const w = await world(s);
+    const { early, late } = await twoDuties(w);
+    await firePass(w);
+    assert.deepEqual((await all(w)).map((one) => one.obligation).sort(), [early, late].sort());
+  },
 });

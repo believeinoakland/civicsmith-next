@@ -1,12 +1,13 @@
 // What of organisations rests on documents that are about to be limited to some projects. A line, an identity claim and
 // a person fact are each seen only with every document and event they name, so one that names nothing else goes with
 // the documents. A member's declared tie names none.
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   documentOutside,
   type KeptOnDocuments,
   type LimitAsked,
+  type OutsideReader,
   outsideTogether,
   type RestingReader,
   restingOutside,
@@ -16,11 +17,18 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { factsConcerning, factsOutside } from "@civicsmith/substrate-money";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { ClaimBasis, Organisations } from "../contract.ts";
+import { IDENTITY_CLAIM_ID, LINE_ID, PERSON_FACT_ID } from "./declare.ts";
 import { json, text } from "./shapes.ts";
 import { OrgState } from "./state.ts";
 import { IDENTITY_CLAIM, LINE, LINE_WITHDRAWAL, PERSON_FACTS } from "./tables.ts";
 
 const listed = (ids: Iterable<string>): string => JSON.stringify([...ids]);
+
+/** The two lines an identity claim is corroborated by, or none. */
+function linesOf(claim: Row): readonly string[] {
+  const basis = json<ClaimBasis>(claim.basis);
+  return "corroborated" in basis ? [basis.corroborated.fact.a, basis.corroborated.fact.b] : [];
+}
 
 /** What each line rests on stands as: of one its document alone states, that document, whatever dates it; of any other,
  *  its basis and the events that bound it. */
@@ -34,6 +42,34 @@ function linesBy(state: OrgState, asked: LimitAsked, document: (bundle: Id<strin
     return [basis, ...bounds.map((one) => event(text(one) as Id<string>))];
   };
 }
+
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const linesOutside =
+  (organisations: Organisations): OutsideReader =>
+  (asked) => {
+    const state = OrgState.of(organisations);
+    const document = documentOutside(state.record, asked);
+    const lineOn = linesBy(state, asked, document);
+    const line = (id: string): StandsOutside => {
+      const [row] = state.rows(sql`SELECT document, from_event, to_event FROM ${LINE} WHERE id = ${id}`);
+      return row === undefined ? "apart" : outsideTogether(lineOn(row));
+    };
+    const claim = (id: string): StandsOutside => {
+      const [row] = state.rows(sql`SELECT basis, documents FROM ${IDENTITY_CLAIM} WHERE id = ${id}`);
+      if (row === undefined) return "apart";
+      const on = json<readonly Id<string>[]>(row.documents).map(document);
+      return outsideTogether([...on, ...linesOf(row).map(line)]);
+    };
+    const personFact = (id: string): StandsOutside => {
+      const [row] = PERSON_FACTS.flatMap((table) => state.rows(sql`SELECT document FROM ${table} WHERE id = ${id}`));
+      return row === undefined ? "apart" : document(text(row.document) as Id<string>);
+    };
+    return (id) => {
+      if (parseId(LINE_ID, id).ok) return line(id);
+      if (parseId(IDENTITY_CLAIM_ID, id).ok) return claim(id);
+      return parseId(PERSON_FACT_ID, id).ok ? personFact(id) : "apart";
+    };
+  };
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const linesResting =
@@ -59,12 +95,15 @@ export const linesResting =
 
     const isGoing = new Set<string>(going);
     for (const row of state.rows(sql`SELECT id, basis, documents, withdrawn_at FROM ${IDENTITY_CLAIM}`)) {
-      const basis = json<ClaimBasis>(row.basis);
-      const lines = "corroborated" in basis ? [basis.corroborated.fact.a, basis.corroborated.fact.b] : [];
       const on = json<readonly Id<string>[]>(row.documents).map(document);
       keep(
         row.id,
-        [...on, ...lines.filter((one) => isGoing.has(one)).map(() => "goes" as const)],
+        [
+          ...on,
+          ...linesOf(row)
+            .filter((one) => isGoing.has(one))
+            .map(() => "goes" as const),
+        ],
         row.withdrawn_at !== null,
       );
     }

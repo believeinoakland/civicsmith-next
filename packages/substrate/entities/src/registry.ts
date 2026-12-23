@@ -125,7 +125,7 @@ function addAliasRow(state: EntitiesState, tx: Transaction, ctx: CallContext, en
 }
 
 /** Why a person's name is refused for a telephone number or a street address in it, or `null` where it holds neither. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 function contactIn(state: EntitiesState, kind: string, names: readonly string[]): ContactInText | null {
   if (kind !== "person") return null;
   const finder = contactFinder(state.jurisdiction().view);

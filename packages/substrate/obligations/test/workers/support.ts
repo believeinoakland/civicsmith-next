@@ -106,6 +106,7 @@ import {
   type Money,
   type MoneyFactId,
   recordFact,
+  registerBindingResolver,
   registerLineReader,
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
@@ -492,6 +493,13 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     }),
   );
   value(registerMoneyHypothesisTest(money, () => false));
+  // Every binding is one Ann adopted, and names no document its table is from.
+  value(
+    registerBindingResolver(money, (_ctx, table, binding) => {
+      const by = { adoptedBy: actor("ann"), at: "2026-01-01T00:00:00.000Z" as never };
+      return { ok: true, value: { binding, table, ...by } };
+    }),
+  );
   const contracts = value(
     startContracts(
       value(bindPackage(store, CONTRACTS_PACKAGE)),
@@ -682,8 +690,32 @@ export async function looked<A, T extends JsonValue, C extends string>(
 /** Fires the scheduler once, as its alarm would, at the clock's instant. */
 export const fireOnce = (w: World) => fire(w.scheduler);
 
+/** Fires the scheduler as its alarm would until nothing is due at the clock's instant, each firing a wake of its own, and
+ *  answers how many it took. */
+export async function firePass(w: World): Promise<number> {
+  for (let fired = 1; fired <= 50; fired++) {
+    const { next } = await fireOnce(w);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    if (next === null || Date.parse(next) > w.clock.now()) return fired;
+  }
+  assert.fail("the consumers never came to an end");
+}
+
 /** Sets the clock to an instant written `YYYY-MM-DDTHH:MM:SSZ`. */
 export const at = (w: World, instant: string) => w.clock.set(Date.parse(instant));
+
+/** Makes the day held for an event other than its attestations give, as a purge of the document stating it does until
+ *  the rebuild has run. Answers what puts it back. */
+export function staleWhen(state: DurableObjectState, event: string): () => void {
+  const db = state.storage.sql;
+  const named = "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%time%\\_event\\_when' ESCAPE '\\'";
+  const [table] = db.exec(named).toArray();
+  if (table === undefined) assert.fail("no table of whens is held");
+  const [held] = db.exec(`SELECT value FROM "${table.name}" WHERE event = ?`, event).toArray();
+  const set = (value: unknown) => db.exec(`UPDATE "${table.name}" SET value = ? WHERE event = ?`, value, event);
+  set("null");
+  return () => void set(held?.value);
+}
 
 // ---- what the record holds ----
 

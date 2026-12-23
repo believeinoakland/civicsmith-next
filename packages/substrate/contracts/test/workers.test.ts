@@ -9,3 +9,4 @@ workersSuite(new URL("./workers/period.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/subcontracts.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/reads.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/files.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/resting.cases.ts", import.meta.url));

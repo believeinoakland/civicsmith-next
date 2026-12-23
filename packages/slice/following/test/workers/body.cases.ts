@@ -113,6 +113,55 @@ export const Cases = casesObject({
     assert.equal(voted?.participants.filter(({ entity: who }) => who === unger).length, 2);
   },
 
+  // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
+  // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
+  "a vote and a seat's end that the source now states otherwise are corrected, and told in the reading": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { body, fife, subject } = await council(w);
+    const { follow } = await following(w, "ann", subject);
+    await w.wake();
+    await w.pass(4 * HOUR);
+    w.pages.set(lists.votes(ITEM), rows(vote(1, ITEM, 734, "No"), vote(2, ITEM, 1012)));
+    w.pages.set(lists.seats("1"), rows(seat(1, 1, 734, "2023-01-03", "2026-12-31")));
+    const met = meeting(MET, 1, "2026-12-16", { EventLastModifiedUtc: "2026-12-22T10:00:00.000" });
+    w.pages.set(lists.meetings("1", FROM), rows(met, meeting(NEXT, 1, "2027-01-06")));
+    // An item's votes are asked for again once in thirty days: as though those had passed.
+    w.state.storage.sql.exec("UPDATE corpus__slice_following__seen SET asked_ms = 0");
+    await w.pass(DAY);
+    const last = (await readings(w, follow)).at(-1);
+    assert.deepEqual(
+      [last?.handed?.written, last?.handed?.moved, last?.handed?.lines],
+      [0, 1, 1],
+      JSON.stringify(last),
+    );
+    const [voted] = (await events(w, body)).filter(({ kind }) => kind === "vote");
+    assert.deepEqual(
+      voted?.participants.map(({ entity: who, role, vote: how }) => [who, role, how]),
+      [
+        [fife, "mover", null],
+        [fife, "voted", "no"],
+      ],
+    );
+    const lines = await w.done("ann", linesOf, {
+      entity: body,
+      kinds: null,
+      direction: "to",
+      withdrawn: true,
+      after: null,
+      limit: 9,
+    });
+    assert.deepEqual(
+      lines.items.map(({ valid, withdrawn }) => [valid.valid.to, withdrawn?.replacedBy ?? null]),
+      [
+        ["2027-01-04", lines.items[1]?.id],
+        ["2026-12-31", null],
+      ],
+    );
+  },
+
   // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
   // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
   "a meeting put on another day moves its event, and what reads as before is not asked for again": async (
@@ -237,6 +286,35 @@ export const Cases = casesObject({
     const enacted = { MatterEnactmentNumber: "13901", MatterEnactmentDate: "2027-01-20T00:00:00" };
     assert.deepEqual(await judged({ MatterStatusName: "Passed", ...enacted }), [3, "routine", null]);
     assert.deepEqual(await judged({ MatterStatusName: "Vetoed", ...enacted }), [4, "changed", "modified"]);
+  },
+
+  // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  "a seat or a meeting listed twice alike is one, and one listed as saying two things is left out": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { body, subject } = await council(w);
+    const [one, other] = [seat(1, 1, 734, "2023-01-03", "2027-01-04"), seat(2, 1, 734, "2019-01-07", "2023-01-02")];
+    w.pages.set(lists.seats("1"), rows(one, one, other, seat(2, 1, 734, "2019-01-07", "2022-06-30")));
+    const met = meeting(MET, 1, "2026-12-16");
+    w.pages.set(
+      lists.meetings("1", FROM),
+      rows(met, met, meeting(NEXT, 1, "2027-01-06"), meeting(NEXT, 1, "2027-01-07")),
+    );
+    const { follow } = await following(w, "ann", subject);
+    await w.wake();
+    await w.pass(4 * HOUR);
+    const [first] = await readings(w, follow);
+    assert.equal(first?.handed?.lines, 1, JSON.stringify(first));
+    const meetings = (await events(w, body)).filter(({ kind }) => kind === "meeting");
+    assert.deepEqual(
+      meetings.map(({ when }) => when?.value),
+      ["2026-12-16T16:00"],
+    );
+    const left = (await w.done("ann", rowsLeftOut, { follow, ...paged })).items;
+    assert.equal(left.filter(({ why }) => why === "refused").length, 2);
   },
 
   // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
