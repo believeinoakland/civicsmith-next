@@ -508,8 +508,14 @@ export type FilingStated = {
   readonly edition: number;
   readonly reason: string;
 } & (
-  | ({ readonly kind: "response"; readonly inPlaceOf: FilingId | null; readonly homeDetails: HomeDetails } & FromOutside<EntryFrom>)
-  | ({ readonly kind: "statement"; readonly homeDetails: HomeDetails } & FromOutside<Extract<EntryFrom, { who: "subject" | "holder" }>>)
+  | ({
+      readonly kind: "response";
+      readonly inPlaceOf: FilingId | null;
+      readonly homeDetails: HomeDetails;
+    } & FromOutside<EntryFrom>)
+  | ({ readonly kind: "statement"; readonly homeDetails: HomeDetails } & FromOutside<
+      Extract<EntryFrom, { who: "subject" | "holder" }>
+    >)
   | ({
       readonly kind: "reaction";
       readonly summary: { readonly words: string; readonly drafted: DraftMark | null } | null;

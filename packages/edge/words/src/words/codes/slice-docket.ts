@@ -32,8 +32,7 @@ export const docket = vocabulary<Met>()({
   subject: "Somebody the case is about",
   holder: "Somebody the team gave the right to have their responses listed",
   other: "Somebody else",
-  listed_whole:
-    "Your response is published whole, as you send it and under the name you give, or not at all.",
+  listed_whole: "Your response is published whole, as you send it and under the name you give, or not at all.",
   subject_is_listed:
     "A response from somebody the case is about, or from somebody given the same right, is always listed.",
   team_decides: "Any other response is listed only if the team chooses to.",

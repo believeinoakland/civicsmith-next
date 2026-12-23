@@ -252,7 +252,11 @@ export const Cases = casesObject({
       const unasked = response(edition, { homeDetails: "own_unasked" });
       const filing = await w.filed(unasked, { document });
       const barred = async (place: "filing" | "receipt") =>
-        w.refused("bo", C.prepareEntry, place === "filing" ? { place, filing } : { place, filing, reason: "An address." });
+        w.refused(
+          "bo",
+          C.prepareEntry,
+          place === "filing" ? { place, filing } : { place, filing, reason: "An address." },
+        );
       const restated = async (homeDetails: C.HomeDetails) => {
         const states = { ...unasked, homeDetails } as never;
         await w.done("bo", C.restateFiling, { filing, seen: await w.seen(filing), states, why: "They answered." });
