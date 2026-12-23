@@ -113,8 +113,4 @@ After the blind verifier's report (`build-checks-verify.md`), 23 December 2026. 
 
 ## Text for harvest map §6
 
-To be numbered by the discussion session.
-
-*Harvest map [§6](../HARVEST-MAP.md#6-decisions-and-open-calls), item NNN. 23 December 2026, decided by the session.*
-
-NNN. **How the agreed checks of the build are carried out** (technical decisions of the unit `build-checks`, 23 December 2026, after Bob's "Build any missing requirements the audit finds"; his own answers are item 419). (1) Biome refuses `any`, `@ts-ignore`, `@ts-expect-error` and casts to a handle's type in product code; an exception states its reason. (2) A committed built file is held to its source by a digest or by a test of its package; `ci` builds nothing. (3) `ci` compares the key lists of changed packages with the canon, and only warns while the canon can't be reached. (4) `canon notices --below` is asked by whoever lands a unit, not by `ci`, which would also refuse the pull requests that settle notices. Every open notice that asks something of the code counts, whenever it was raised. *Readings, for Bob to overturn:* the gate of items 200, 202 and 281 holds the port's units, not a change to the tools; and a notice of a new title, reason or place alone asks nothing of the code. (5) Leaving comments out of what makes a test run again isn't built: a mistake would show a false pass (`q8bgcn5hw`). *Tradeoff:* a session that ignores its instructions could merge past a notice, a digest can't show that somebody wrote it by hand, and a pull request's own code runs with the canon's two secrets. Reasons: `docs/engineering/slices/port/build-checks-port.md`.
+Recorded as item 436: [`rulings/436.md`](../../../harvest/rulings/436.md). Corrected there against the canon and the code: the second reading has its ground, item 354 (4); `q8bgcn5hw` has been answered.

@@ -47,7 +47,7 @@ In `ai-tester`: one test changed since the field it was about is no longer sent;
 - *The run's random name for its conversation is kept 25 hours,* for a later stretch.
 
 ## For Bob
-**The words of `RULES`** (`packages/fleet/agent/src/rules.ts`, 23 rules) await his approval (`mhtmea`), as `agent.md` says they would. Until he gives it they are a draft. Raised on landing: `qhmz6s7f4`. No other question for him.
+**The words of `RULES`** (`packages/fleet/agent/src/rules.ts`, 23 rules) await his approval (`mhtmea`), as `agent.md` says they would. Until he gives it they are a draft. Raised on landing: `qhmz6s7f4`, now `qev7wr4yc`. No other question for him.
 Technical: `251ejq` still says one adapter per provider (already listed).
 
 ## Fixes
@@ -114,4 +114,4 @@ The tests of `fleet/agent` are now 137, all passing.
 
 ## Text for harvest map §6
 
-> **The assistant's worker, and an adapter for each AI provider, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-agent-port.md`, which holds every other point with its tradeoff). No provider was called: every adapter is written from the provider's pages. (a) *A pasted key is used through Cloudflare's gateway by the way the platform itself authenticates,* since a new gateway takes no caller without a token and the worker holds no secret. *Tradeoff:* that way is deprecated, and no page says that it finds a key by its name; if it doesn't, calls are refused, never charged to credits. (b) *Every call asks that nothing of it be logged or kept.* *Tradeoff:* a provider with a closed form may refuse the request until the list says so, the gateway's log shows no use, and long conversations cost more, since nothing is cached. (c) *An answer whose provider doesn't say it is whole counts as cut, and no call to a tool in it is acted on.* *Tradeoff:* some good answers are asked for again. (d) *A brief failure is tried again three times,* four calls at most. (e) *The tester asks an AI by these same adapters;* a provider's own program can't be tested yet, so nothing is offered through one. (f) *The few sentences the worker adds are of its own build.* *Tradeoff:* a half-done update may record another version of them. The 23 rules an AI is told are a draft until Bob approves them (`mhtmea`; question `qhmz6s7f4`).
+Recorded as item 427: [`rulings/427.md`](../../../harvest/rulings/427.md). Corrected there against the canon and the code: the question on the 23 rules is now `qev7wr4yc`.

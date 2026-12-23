@@ -117,7 +117,7 @@ For the coordinating session, since it changes nothing a member sees:
 
 Possibly Bob's, and not raised:
 
-- **How a control explains itself to a finger.** `az6zqv` has a tap open an explanation at once, and a tap on a button presses it. *Done meanwhile:* a finger held on it explains it. *Instead:* a small mark beside each control, which crowds a phone; or a first tap that explains and a second that presses, which makes every press two. *Recommend* the finger held, and a line in the help that says so. **Raised on landing as `qs5jhrj4n`**, on `zngj89`.
+- **How a control explains itself to a finger.** `az6zqv` has a tap open an explanation at once, and a tap on a button presses it. *Done meanwhile:* a finger held on it explains it. *Instead:* a small mark beside each control, which crowds a phone; or a first tap that explains and a second that presses, which makes every press two. *Recommend* the finger held, and a line in the help that says so. **Raised on landing as `qs5jhrj4n`**, on `zngj89`; Bob answered "As recommended" on 23 December.
 
 ## On landing
 
@@ -146,7 +146,7 @@ The survey's section 1 has it with its reasons. Those of one step can be built s
 ## Decided on landing
 
 - **Fourteen packages of screens, not one** (`nxrq5r`). *Tradeoff:* fourteen contracts and a package that joins them, against one of some 33,000 old lines.
-- **A client in a browser names an op** (`rzqj80`). *Tradeoff:* the name is held by a test and not by the compiler.
+- **A client in a browser names an op** (`rzqj80`). *Tradeoff:* the name is held by a test and not by the compiler. It departs from Bob's item 126, so it is asked of him: `qbv6rb4k3`.
 - **The composition root may import an edge that keeps tables** (`shz139`), which is `ui/feed`. *Tradeoff:* one exception to "nothing imports an edge", against a feed below the packages it reads.
 - **The ring of a button that is working stays** (`q5wym0`), since Bob ruled it by itself (DEC-280, `3y9hax`). A reading.
 - **Acts declared reasoned that take no reason** get a unit of their own over their owners. Until then the shell shows what they publish.
@@ -155,4 +155,4 @@ The canon's entries are not folded here; `OWED.md` lists them.
 
 ## Text for harvest map §6
 
-> **The interface: its shell, its look, its feed and its screens' division** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; carries out part of item 415; `../../engineering/slices/port/e-ui-port.md`, `../../engineering/slices/survey/j-interface.md`, and `ui-shell.md` and `ui-feed.md` in `../../engineering/slices/contracts/`, which hold every other point with its tradeoff). (a) *The 88 screens divide into fourteen packages, none importing another* (`nxrq5r`). *Tradeoff:* more contracts, against one package nobody could read whole. (b) *No framework: a screen is data, which the shell draws.* *Tradeoff:* a small renderer of our own. (c) *A screen names an op with its types, held to it by a test* (`rzqj80`, excepted). *Tradeoff:* the compiler doesn't check the name; the handle would bring the 5.5 MB program to the browser. (d) *The shell draws each act by the weight and needs the program publishes, and has no list of acts.* *Tradeoff:* a request for each open object. (e) *Away from the device, the session ends and the page is kept in memory until the password.* *Tradeoff:* closing the page loses what was typed. (f) *`ui/feed` keeps no item, and only `app/plane` imports it* (`shz139`, excepted). *Tradeoff:* each reading asks every producer. (g) *Read by the session:* a working button's ring stays beside the wizard's (`q5wym0`, DEC-280). Open with Bob: how a button explains itself to a finger (`qs5jhrj4n`).
+Recorded as item 431: [`rulings/431.md`](../../../harvest/rulings/431.md). Corrected there against the canon and the code: (c) departs from item 126, which is Bob's, and so is asked of him; `qs5jhrj4n` has been answered.
