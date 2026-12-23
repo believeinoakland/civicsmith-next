@@ -60,7 +60,7 @@ None dropped. Changed because what they hold changed: "their sign-in staying in 
 
 ## What others owe
 - **The coordinator:** in `OWED.md`, point 2 of "What blocks the most" but `nfq5styyf`, the rows of `dist/ai-list`'s data and "the four points of 2", and the older point on a sign-in without its holder can go.
-- **`slice/assistant`, in its code:** hand `Chosen.adapter` on whole; say in `assistantDesk`'s comment that `credential` refuses `no_ai_offered` also where the account asks in another form, at another door or needs a later adapter (it names only the older cause); ask the AI's own search only by `Adapter.search` of those settings; ask `reply` at each step of such a run; keep `falseAlarms` with the run. It has no figure for proposing hypotheses until `found/ai-gate` has items for it.
+- **`slice/assistant`, in its code:** hand `Chosen.adapter` on whole; ask the AI's own search only by `Adapter.search` of those settings; ask `reply` at each step of such a run; keep `falseAlarms` with the run. It has no figure for proposing hypotheses until `found/ai-gate` has items for it.
 - **`fleet/ai-tester`:** it speaks three forms by key. An AI asked in a provider's program can't be tested yet, so no part is offered there until `fleet/agent`'s adapters are used by the tester, which `OWED.md` lists.
 - **The screens:** words for `way_ended`, and the switch for `reply` beside that for standing questions.
 
@@ -87,3 +87,28 @@ From the blind verification (`s-ai-accounts4-verify.md`): nine fixed, none rejec
 **Tradeoff of V4:** an AI that one adapter must ask with different settings on two plans needs an adapter of another name, or an entry of its own. The other way, results kept by settings too, would test each apart and change the list's shape.
 
 **Questions for Bob:** none.
+
+## Landing
+
+23 December 2026. Merged with `main` at item 407, which had changed documents alone since the branch was cut: no conflict, and the whole tree type-checks. No test was run again, since no package was changed on both sides; `ci` runs them.
+
+**Done here for another package.** `slice/assistant`: the comment of `assistantDesk` gives every cause for which `credential` answers `no_ai_offered`. Words alone. Its notes (`contracts/assistant.md`, rows 4, 5 and 14) say what is now done.
+
+**Weighed as Bob's, and none raised.** Whether a plan is offered whose agreement nobody read is settled: terms that could not be read are "not clear", which is said and refuses nothing (`k9bwdy`). Reading them is in `OWED.md`, since one could turn out to rule the work out. The word of `251ejq` is technical, and is listed there under "The canon, still to fold".
+
+## What still stands between the contract of `slice/assistant` and its code
+
+Nothing of `slice/ai-accounts` or `dist/ai-list`, and nothing that stops its main part. It is built together with `fleet/agent`, which has a contract alone. What it would do without at first:
+
+| Missing | What waits for it |
+|---|---|
+| Code of `slice/steps`, `slice/projects`, `slice/understanding`, `slice/plans` and `slice/contradiction` | a run that does a step, and who is told of a find; a run over a project, for its objective, and the interview; the figure for false alarms on a signal; runs that a reply starts; pairs judged. A run has the ops that exist |
+| `found/ai-gate`: items for judging pairs and for hypotheses | what the assistant may propose there: both figures are `null` until then |
+| `intake/fetch`: a mandate told whether a page is to be read or captured | reading an address that only the member wrote |
+| `fleet/keyholder`, `fleet/provider-programs`: a program's own search | an AI's own search on a plan asked in a program |
+| `fleet/ai-tester` with `fleet/agent`'s adapters | offering any AI in a provider's program |
+| Its own contract, first: the words on confidential searches (item 394), and `contactFinder` over what it writes of a person (item 400) | nothing; both are small, and `OWED.md` lists them |
+
+## Text for harvest map §6
+
+> **An adapter for each way of a plan, and what else the assistant needs of AI accounts, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-ai-accounts4-port.md`, which holds every other point with its tradeoff). (a) *Which adapter asks an AI goes by the plan and the way it is connected,* and what tests found stands by adapter, so an AI tested by key isn't offered in a program it wasn't tested in. *Tradeoff:* a longer list, about 10 kB for each form of an AI. (b) *A mark is on the AI whole, though one form failed;* it lapses only where no form passes any part. *Tradeoff:* "watch" doesn't say which form. (c) *Read by the session:* an AI's own search not known counts as none (`e0k0v5`). (d) *Runs that a reply starts are a use of their own,* off until the account's owner switches it on, limited and counted apart. (e) *False alarms are told with the choice and kept by the run.* *Tradeoff:* a later test's figure isn't shown there. (f) *A step whose account now asks in another form is chosen anew.* (g) *A deactivated member's sign-in in a provider's program is ended by its name, without its holder.* *Tradeoff:* whoever holds the keyholder's binding could end one, and read none. (h) *A plan's row in the data is no leave to offer it:* agreements nobody has read are named there. *Tradeoff:* one of them could yet rule unattended work out.
