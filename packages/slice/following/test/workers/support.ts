@@ -323,15 +323,12 @@ export type Options = {
 };
 export type World = Awaited<ReturnType<typeof world>>;
 
-/** The words for a vote, which the first profile does not give yet. */
-const VOTES = ["Aye", "No", "Abstain", "Excused"].map((label) => ({ value: label.toLowerCase(), label }));
-
 export const viewOf = (options: Pick<Options, "voteless" | "courtless"> = {}): View => {
   const profile = get("oakland-alameda" as never);
   const made: Combination = combine(profile === null ? [] : [profile]);
   if (!made.ok) throw new Error("the profile does not combine");
   const vocabulary: Record<string, unknown> = { ...(made.view.vocabulary as object) };
-  if (options.voteless !== true) vocabulary.vote_values = VOTES;
+  if (options.voteless === true) delete vocabulary.vote_values;
   if (options.courtless === true) delete vocabulary.register_words;
   return { ...made.view, vocabulary } as unknown as View;
 };

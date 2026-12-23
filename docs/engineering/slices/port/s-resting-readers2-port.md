@@ -8,7 +8,7 @@
 2. *A line or a vote is corrected* when its source's row says otherwise later. The one before is kept, naming what took its place, and the record's cascade flags what cites it.
 3. *Names found by their words:* left in `OWED.md`. It takes an index with its migration and rebuild, and a change of find's lane.
 4. *Obligations' wake,* measured with 700 events of one body in workerd: 5.0 s to read them and about 6 s for one obligation, longer the more there are. Most of it was the order of events, worked out anew at each comparison; now 1.5 s. The wake then goes through 200 instances a firing, about 0.6 s, however many there are.
-5. *A closure list's citation* was left: `s-place-data` is not on `main`.
+5. *A closure list's citation* was left: `s-place-data` was not on `main`. It landed since, and `OWED.md` lists the citation under `found/civil-time`.
 
 ## Each table that names a document
 
@@ -117,7 +117,7 @@ What still refuses:
 
 ## Landing
 
-Merged with `main` at pull requests 318, 319, 320, 322 and 323, 23 December 2026. The only conflicts were in `OWED.md`, and both sides are kept. The tree type-checks. The packages both sides changed pass: `e2e/journeys`, `slice/following` and `app/plane`. `slice/registers`, which landed meanwhile, brought its reader and has it registered; its rows are the whole team's, so a document one was taken from is not limited afterward.
+Merged with `main` at pull requests 305, 318, 319, 320, 322 and 323, 23 December 2026. The only conflicts were in `OWED.md`, and both sides are kept. The tree type-checks. The packages both sides changed pass: `e2e/journeys`, `slice/following` and `app/plane`. `slice/registers`, which landed meanwhile, brought its reader and has it registered; its rows are the whole team's, so a document one was taken from is not limited afterward.
 
 The change this report lists for `substrate/time`, an event's day compared without its zone, stays listed: a team that puts right a wrong zone may need its events' days to follow, so it is not settled by what was done for lines.
 
