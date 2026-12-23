@@ -167,11 +167,11 @@ export type ResultSource =
 
 /** One test's result as whoever opened and scored it states it: where it comes from; the AI, by one id for every test
  *  of it, listed or not, with its name; the provider, the host and the exact version tested, since another version is
- *  another AI and its results are never this one's; the adapter it was asked through, by its name, since what is found of
- *  an AI in one form is never said of it in another; the day it was tested; the team's name, only where the sealed results
- *  say that the team agreed to be named, and published only once checked with it (`checkName`); the names the AI
- *  answered under; and what was measured, as `found/ai-gate` measures it, with every answer held, on its own invented
- *  items or, for a run of Civicsmith's own alone, on real public matters. It holds no conversation. */
+ *  another AI and its results are never this one's; the adapter it was asked through, by its name, since what is found
+ *  of an AI in one form is never said of it in another; the day it was tested; the team's name, only where the sealed
+ *  results say that the team agreed to be named, and published only once checked with it (`checkName`); the names the
+ *  AI answered under; and what was measured, as `found/ai-gate` measures it, with every answer held, on its own
+ *  invented items or, for a run of Civicsmith's own alone, on real public matters. It holds no conversation. */
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 // canon:npzxaq — Results other teams sent
 export type ResultGiven = {
@@ -256,11 +256,11 @@ export type ServiceState = Published & {
  *  recorded, from what it holds: an announced end marks an AI `watch`, and `retired` when the day comes; a part that
  *  passed Civicsmith's own last test that rated it and is not suitable by the new one, `watch`, or `lapsed` where no
  *  part passes any more; an answer in Civicsmith's own test under a name the list does not give the AI, `watch`; and
- *  teams' figures whose interval lies wholly apart from Civicsmith's own at the same version of the gate, `watch`. Each
- *  is judged of the AI in one form at a time, of those its plans ask it in, and marks the AI whole. A
- *  mark takes effect without anyone confirming it first. One piece of evidence marks an AI once, and what stood when
- *  Bob brought an AI back, whether or not it had made the mark, marks it no more. An AI admitted for the first time
- *  is marked by what stands. Bob is told of every mark he did not make. */
+ *  teams' figures whose interval lies wholly apart from Civicsmith's own at the same version of the gate, `watch`.
+ *  Tests are judged so in one form at a time, of those the AI's plans ask it in, and a mark is on the AI whole. A mark
+ *  takes effect without anyone confirming it first. One piece of evidence marks an AI once, and what stood when Bob
+ *  brought an AI back, whether or not it had made the mark, marks it no more. An AI admitted for the first time is
+ *  marked by what stands. Bob is told of every mark he did not make. */
 // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 export type ListActs = {
@@ -290,16 +290,16 @@ export type ListActs = {
   /** Answers sealed results exactly as they were received. */
   readonly takeSealed: (taken: { readonly receipt: Sha256Hex }) => Acted<string, ReceiptUnknown | FilesUnavailable>;
   /** Keeps what was found in sealed results opened elsewhere, or in a run of Civicsmith's own. The verdicts are not
-   *  taken from it but worked out from what was measured, by the pass marks in force whenever a list is made. The list's
-   *  results join what counting tests measured of an AI in one form, part by part, within one version of the gate, the one the part's
-   *  newest test was made at; an older result joins once it is recorded again at that version, which it is only where
-   *  that version says that it still scores the set the result was made on (`found/ai-gate`'s `SETS_SCORED`). A set of
-   *  items asked twice counts once, as the newest test asked it, and a test that did not finish a part is joined only
-   *  where none did. An AI's own listing goes, in each form, by the newest of Civicsmith's own tests in it that rated each part. The same
-   *  source recorded again takes the place of what was recorded of it, as when a corrected scorer reads it again. A
-   *  result counts for six months from its day, and in an AI's own listing however old it is. Sealed results are kept
-   *  as long as their result counts, and then removed. A challenge stays used even where its result
-   *  is discarded or recorded again under another. */
+   *  taken from it but worked out from what was measured, by the pass marks in force whenever a list is made. The
+   *  list's results join what counting tests measured of an AI in one form, part by part, within one version of the
+   *  gate, the one the part's newest test was made at; an older result joins once it is recorded again at that version,
+   *  which it is only where that version says that it still scores the set the result was made on (`found/ai-gate`'s
+   *  `SETS_SCORED`). A set of items asked twice counts once, as the newest test asked it, and a test that did not
+   *  finish a part is joined only where none did. An AI's own listing goes, in each form, by the newest of Civicsmith's
+   *  own tests in it that rated each part. The same source recorded again takes the place of what was recorded of it,
+   *  as when a corrected scorer reads it again. A result counts for six months from its day, and in an AI's own listing
+   *  however old it is. Sealed results are kept as long as their result counts, and then removed. A challenge stays
+   *  used even where its result is discarded or recorded again under another. */
   // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
   // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
   readonly recordResult: (

@@ -77,8 +77,8 @@ function unfit(form: Form, part: AiPart): readonly C.NotOffered[] {
 const ended = ({ standing }: AiView): readonly C.NotOffered[] =>
   standing === "lapsed" || standing === "retired" ? [{ why: standing }] : [];
 
-/** What keeps a plan from serving an AI by one of its ways: it ended, nobody says how the AI is asked so, its door takes
- *  no form that the AI's adapter writes, or its provider said it no longer serves the AI there. */
+/** What keeps a plan from serving an AI by one of its ways: it ended, nobody says how the AI is asked so, its door
+ *  takes no form that the AI's adapter writes, or its provider said it no longer serves the AI there. */
 export function planReasons(
   catalog: Catalog,
   view: AiView,
@@ -128,8 +128,8 @@ export const reasonsOn = (
     ...planReasons(catalog, view, plan, way),
   ]);
 
-/** Why an AI is not offered at all: what keeps a plan's way from serving it counts only where every way of every plan is
- *  so kept, and what its form lacks only where every form that could serve lacks something. */
+/** Why an AI is not offered at all: what keeps a plan's way from serving it counts only where every way of every plan
+ *  is so kept, and what its form lacks only where every form that could serve lacks something. */
 export function reasonsAnywhere(catalog: Catalog, view: AiView, part: AiPart, terms: Terms): readonly C.NotOffered[] {
   const every = view.plans.flatMap((plan) =>
     // A plan this release could not read may be reached by ways it does not know, and by none it does.

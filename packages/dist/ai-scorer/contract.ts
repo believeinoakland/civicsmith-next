@@ -117,9 +117,10 @@ export type Scored = { readonly judged: readonly Judged[]; readonly left: number
 // ---- tests of the listed AIs ----
 
 /** A test of an AI the list states, admitted or a candidate: by which of its plans it is paid, whose prices are used;
- *  through which of the adapters that plan asks it by, since a test tells of the AI in that form alone;
- *  the address its calls go to, which the list does not state, with no sign-in in it and nothing after its path; whether that asks for a key; the parts to try; and the most
- *  it may cost. What else a test needs, its exact version, that adapter's settings and the names, is the list's. */
+ *  through which of the adapters that plan asks it by, since a test tells of the AI in that form alone; the address its
+ *  calls go to, which the list does not state, with no sign-in in it and nothing after its path; whether that asks for
+ *  a key; the parts to try; and the most it may cost. What else a test needs, its exact version, that adapter's
+ *  settings and the names, is the list's. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 export type RunAsked = {
   readonly ai: AiId;

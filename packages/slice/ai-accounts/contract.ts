@@ -1,12 +1,12 @@
 // The contract of `slice/ai-accounts`: which AI account pays for a piece of AI work, which AIs it may use, what is kept
-// away from AI, what a member is told first, and what the work cost; and the list of AIs those answers rest on. It calls
-// no AI: `slice/assistant`, through whose one seam every AI call passes, asks here before each step and reports after
-// each call. No key and no provider's token ever comes here: a key goes from the browser, by the keyholder's own
-// address, to the gateway's store, or for a test stays with the keyholder while the test runs; a subscription's sign-in
-// stays with its provider's own program or the keyholder, and an organization's federated account has none. What reaches
-// outside is given at the start by the composition root. No provider is named here or in the code behind it: whatever is
-// true of one provider, its plans, prices, terms and way of signing in, is data in the signed list, each fact with the
-// page it was read on and the day.
+// away from AI, what a member is told first, and what the work cost; and the list of AIs those answers rest on. It
+// calls no AI: `slice/assistant`, through whose one seam every AI call passes, asks here before each step and reports
+// after each call. No key and no provider's token ever comes here: a key goes from the browser, by the keyholder's own
+// address, to the gateway's store, or stays with the keyholder, for a test while the test runs, or for a provider's own
+// program that it starts; a subscription's sign-in stays with its provider's own program or the keyholder, and an
+// organization's federated account has none. What reaches outside is given at the start by the composition root. No
+// provider is named here or in the code behind it: whatever is true of one provider, its plans, prices, terms and way
+// of signing in, is data in the signed list, each fact with the page it was read on and the day.
 
 import type {
   AiTester,
@@ -351,9 +351,9 @@ export type ListedStanding = {
     | null;
 };
 
-/** Whether an AI searches the open web by itself: it does not, or its provider's words bar visiting by program the pages
- *  its search finds; it does, and its provider hands the results over; or it does, and the results are kept from us, so
- *  that no address it names was found in a search's results. */
+/** Whether an AI searches the open web by itself: it does not, or its provider's words bar visiting by program the
+ *  pages its search finds; it does, and its provider hands the results over; or it does, and the results are kept from
+ *  us, so that no address it names was found in a search's results. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 export type OwnSearchGiven = "none" | "results_given" | "results_not_given";
 
@@ -435,10 +435,10 @@ export type MoneySpan = { readonly low: Money; readonly high: Money };
 export type Span = { readonly low: number; readonly high: number };
 
 /** What teams' tests found of one AI, listed or not, asked through one adapter, another's tests being a result apart:
- *  each part's result; the speed and cost of standard jobs; and each
- *  test counted, by the day it was made and the grade it carries, with the team named where the service publishes it.
- *  `nameUnchecked` says that a team asked to be named and has not been checked with, so that no name is given. A test
- *  counts for six months. No test's conversation is ever here. */
+ *  each part's result; the speed and cost of standard jobs; and each test counted, by the day it was made and the grade
+ *  it carries, with the team named where the service publishes it. `nameUnchecked` says that a team asked to be named
+ *  and has not been checked with, so that no name is given. A test counts for six months. No test's conversation is
+ *  ever here. */
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 // canon:npzxaq — Results other teams sent
 export type SharedResult = {
@@ -481,27 +481,26 @@ export type AiList = {
 };
 
 /** The text is not a list: a field is missing; a fact has no page or day; a listed version is a moving name, by its
- *  provider's word or, where that is not known, by its own (`latest` and the like); a plan's sign-in is not the one
- *  its ways need; an answer of a provider's to a check has no words quoted, or exceptions that its answer does not
- *  match; a part has a verdict and no test, or the other way round; a built-in plan does not state its free amount
- *  or a way to know its money, or another plan states one; a plan names a door where no way is a key the gateway
- *  holds, names a way twice, or doesn't say once for each of its ways whether it may do unattended work, in words of its provider's
- *  where the answer rests on some; an AI names a plan or provider the list lacks, doesn't say once for each way of a plan
- *  that reaches it how it is asked, or has not one result for each adapter it is asked through; or an adapter's settings
- *  don't say whether the AI searches by itself. The detail names the first place found. */
+ *  provider's word or, where that is not known, by its own (`latest` and the like); a plan's sign-in is not the one its
+ *  ways need; an answer of a provider's to a check has no words quoted, or exceptions that its answer does not match; a
+ *  part has a verdict and no test, or the other way round; a built-in plan does not state its free amount or a way to
+ *  know its money, or another plan states one; a plan names a door where no way is a key the gateway holds, names a way
+ *  twice, or doesn't say once for each of its ways whether it may do unattended work, in words of its provider's where
+ *  the answer rests on some; an AI names a plan or provider the list lacks, doesn't say once for each way of a plan
+ *  that reaches it how it is asked, or has not one result for each adapter it is asked through; or an adapter's
+ *  settings don't say whether the AI searches by itself. The detail names the first place found. */
 export type ListMalformed = "list_malformed";
 /** The list is written in a format this copy does not read; it needs a newer release. */
 export type ListFormatUnknown = "list_format_unknown";
 
-/** Takes a list's text, from outside, and returns the list, or refuses it. What a later list adds never cuts an
- *  older release off from the rest of it: a field, a part or a check the release does not know is passed over, and so is, of how an AI is asked, a way
- *  it does not know, whose plan it leaves out; a
- *  trigger it does not know reads as `other`; of a part's result, a figure of an ability it does not know, or one
- *  the part fell below, is passed over, and a reason it is not rated reads as `null`; and a plan or an AI holding
- *  any other word it does not know, a program, a provider of AIs or a door of the keyholder's that this release lacks and a
- *  limit a part passed with among them, is left out and named in `unread`. Pure, and the one reader: the service that
- *  publishes the list reads its own by it before signing, and signs none with anything unread. It judges no
- *  signature. Never throws. */
+/** Takes a list's text, from outside, and returns the list, or refuses it. What a later list adds never cuts an older
+ *  release off from the rest of it: a field, a part or a check the release does not know is passed over, and so is, of
+ *  how an AI is asked, a way it does not know, whose plan it leaves out; a trigger it does not know reads as `other`;
+ *  of a part's result, a figure of an ability it does not know, or one the part fell below, is passed over, and a
+ *  reason it is not rated reads as `null`; and a plan or an AI holding any other word it does not know, a program, a
+ *  provider of AIs or a door of the keyholder's that this release lacks and a limit a part passed with among them, is
+ *  left out and named in `unread`. Pure, and the one reader: the service that publishes the list reads its own by it
+ *  before signing, and signs none with anything unread. It judges no signature. Never throws. */
 // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
 // canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
 export const readAiList: (
@@ -1724,12 +1723,12 @@ export type ListState = {
 };
 
 /** Why an AI is not offered for a piece of work, every reason that holds: not allowed by the team or the project; a
- *  required check it does not meet, meets with exceptions that a level requiring it does not accept, or that nobody
- *  has answered for it; it has not passed the test for the part, was tested and not rated, for the gate's reason, or
- *  was not tested for it; it lapsed or was retired, or its plan was; the list says no more how
- *  it is asked by the way an account is connected (`way_ended`), so that its owner connects it again by another; its
- *  provider answered that it no longer serves it on a plan; or it needs a newer release, as where the plan's door takes
- *  no form this release has for it. A part's test is of the AI in the form the account's way asks it in. */
+ *  required check it does not meet, meets with exceptions that a level requiring it does not accept, or that nobody has
+ *  answered for it; it has not passed the test for the part, was tested and not rated, for the gate's reason, or was
+ *  not tested for it; it lapsed or was retired, or its plan was; the list says no more how it is asked by the way an
+ *  account is connected (`way_ended`), so that its owner connects it again by another; its provider answered that it no
+ *  longer serves it on a plan; or it needs a newer release, as where the plan's door takes no form this release has for
+ *  it. A part's test is of the AI in the form the account's way asks it in. */
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
 // canon:qqzcdd — The team's administrator sets which listed AIs members may use; a project only narrows; a member adds accounts, not entries
 export type NotOffered =
@@ -2290,8 +2289,8 @@ export type Room = { readonly tokens: number; readonly calls: number; readonly m
  *  the work is done directly in, or `null`. `use` is the part itself, or `standing` or `suggestion` where nobody asked
  *  at that moment, or `reply` for each step of a run that began as a member recorded a reply, and then both that use
  *  and the part must be one the account pays for: whether such runs are switched on where a reply is recorded is what
- *  `estimate` answers of their steps, `use_switched_off` being that they are not. `present` is whether the member
- *  is there now, waiting for the work, or, for the team, whoever asked: the caller says so at each step, since nothing
+ *  `estimate` answers of their steps, `use_switched_off` being that they are not. `present` is whether the member is
+ *  there now, waiting for the work, or, for the team, whoever asked: the caller says so at each step, since nothing
  *  here can tell, and a run that goes on after its member left says `false`. A step is unattended where `present` is
  *  `false`, its `use` is `standing` or it is chosen in a call of the scheduler's, whatever is said. `agreed` names the
  *  owners the member has agreed may pay in place of the first, or of who paid for the act so far. `instead` is an
@@ -2329,11 +2328,11 @@ export type FalseAlarms = {
 
 /** The account and AI a step may use, until `lapses`: who pays; the AI, by the name to send, the adapter that asks it
  *  where the account is connected as it is, with the settings to hand it, by which whoever asks knows whether the AI
- *  searches by itself, and the address, `null` for a listed AI, which `door` or its adapter knows; the door at which its provider
- *  takes the account's key, `null` where the gateway holds none for it, whatever else its plan takes, or the list names
- *  no door; who receives it; the name the member goes by with that provider, `null` for work of no one member's; what
- *  the part passed without, and how often the AI raised a false alarm at that part asked in that form, `null` where no
- *  test counted any, both to be kept with what the step makes, since a later test measures anew; the
+ *  searches by itself, and the address, `null` for a listed AI, which `door` or its adapter knows; the door at which
+ *  its provider takes the account's key, `null` where the gateway holds none for it, whatever else its plan takes, or
+ *  the list names no door; who receives it; the name the member goes by with that provider, `null` for work of no one
+ *  member's; what the part passed without, and how often the AI raised a false alarm at that part asked in that form,
+ *  `null` where no test counted any, both to be kept with what the step makes, since a later test measures anew; the
  *  room the step may take, at most what was asked and what the limits leave; and, where this is not the account the
  *  work, or the act's step before, was first given, which one it moved from and why, to be shown and stoppable: that
  *  one was at a limit, had used its free amount, had no credit, served no AI offered, may not serve while its person is
@@ -2722,12 +2721,13 @@ export type AccountsForWork = {
   /** Takes the call's context, an open hold and whether the member is there now, as `UseAsked.present` has it, and
    *  answers what its account presents for one call, and what its AI is to be told first. It judges again what may have
    *  changed since the hold was given: a stop, the team's or the project's keeping away, the account's removal, the end
-   *  of its loan to the project, a plan or an AI that a newer list says something of that this release cannot read,
-   *  or an AI that is asked now through another adapter or at another door than the hold was given for, as once its
-   *  account is connected in another way (`no_ai_offered`), and, for an account whose provider rules unattended work out, the member's being gone each refuse the very next call, save that a connection's test, which sends no material, is not refused for
-   *  keeping away. A hold given for an unattended step stays one, and any presented in the scheduler's call is. A
-   *  member's step answers `hold_absent` to a session or a run that does not act for that member. Its holder passes it
-   *  to the assistant's worker and to nothing else. */
+   *  of its loan to the project, a plan or an AI that a newer list says something of that this release cannot read, or
+   *  an AI that is asked now through another adapter or at another door than the hold was given for, as once its
+   *  account is connected in another way (`no_ai_offered`), and, for an account whose provider rules unattended work
+   *  out, the member's being gone each refuse the very next call, save that a connection's test, which sends no
+   *  material, is not refused for keeping away. A hold given for an unattended step stays one, and any presented in the
+   *  scheduler's call is. A member's step answers `hold_absent` to a session or a run that does not act for that
+   *  member. Its holder passes it to the assistant's worker and to nothing else. */
   // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
   // canon:g9d4dd — A member's own subscription serves only that member
   // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it

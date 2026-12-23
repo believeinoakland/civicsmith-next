@@ -44,8 +44,8 @@ const PRICES = [
   price("output", "15", LONG),
 ];
 
-const list = {
-  ...listOf({ number: 5 }),
+const list = listOf({
+  number: 5,
   providers: [{ provider: OPENAI.provider, name: { en: "OpenAI" }, page: "https://openai.com/" }],
   plans: [
     plan({ plan: API, provider: OPENAI.provider, ways: ["key", "key_at_gateway", "federated"] }),
@@ -70,7 +70,7 @@ const list = {
       adapter: adapter("north", 1, { store: false }),
     }),
   ],
-};
+});
 
 export const Cases = casesObject({
   // canon:mcrxm7 — Subscriptions, API keys and the built-in Cloudflare AI are all supported from the first build of the multi-AI assistant
