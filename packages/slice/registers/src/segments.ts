@@ -4,15 +4,14 @@ import { readForUse } from "@civicsmith/intake-file-safety";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { RegisterThen, SourceFile } from "../contract.ts";
+import type { RegisterThen, RowFilter, SourceFile } from "../contract.ts";
+import { placeKey, wordsOf } from "./cells.ts";
 import { RecordReader } from "./delimited.ts";
 import type { KeptColumn } from "./describing.ts";
 import { readHeld } from "./files.ts";
 import { RowReader } from "./filter.ts";
 import type { AreaBases } from "./keeping.ts";
-import { IndexReader, type IndexParts, type RowAt, term } from "./segment.ts";
-import { placeKey, wordsOf } from "./cells.ts";
-import type { RowFilter } from "../contract.ts";
+import { type IndexParts, IndexReader, type RowAt, term } from "./segment.ts";
 import type { RegistersState } from "./state.ts";
 import { INDEX, LOOSE, REMOVED, SEGMENT, VERSION } from "./tables.ts";
 import { decoderOf, fromBase64 } from "./text.ts";
@@ -253,4 +252,3 @@ export function mayBeWithin({ amount, days }: RowFilter, row: RowAt): boolean {
     (days === null || meets(row.days, day(days.from), day(days.to)))
   );
 }
-

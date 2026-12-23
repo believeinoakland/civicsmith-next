@@ -22,7 +22,7 @@ import { headingReads } from "./cells.ts";
 import { isNamedRegister } from "./ids.ts";
 import { seesRow } from "./sight.ts";
 import { add, asked, RegistersState, runIn } from "./state.ts";
-import { IMPORT, KNOWN, MARK, MOVED, NAMED, REMOVED, SEGMENT, VERSION } from "./tables.ts";
+import { IMPORT, KNOWN, MARK, MOVED, NAMED, READING, REMOVED, SEGMENT, VERSION } from "./tables.ts";
 import { json, jsonOrNull, textOrNull, written, writtenOrNull } from "./values.ts";
 
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
@@ -30,7 +30,7 @@ import { json, jsonOrNull, textOrNull, written, writtenOrNull } from "./values.t
 export const REGISTERS_WAIT: {
   readonly companyOfficers: "until_beta" | null;
   readonly assisted: "until_providers_proven" | null;
-} = Object.freeze({ companyOfficers: "until_beta", assisted: "until_providers_proven" });
+} = { companyOfficers: "until_beta", assisted: "until_providers_proven" };
 
 /** One file of a register, which is one of its parts. */
 export type FileOf = {
@@ -186,7 +186,7 @@ export const isGone = ({ listed }: Described): boolean => listed.from === "no_lo
  *  sees an import of it. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export function isTold(state: RegistersState, ctx: CallContext, described: Described): boolean {
-  if (!isGone(described) || heldOf(state, described.register) !== null) return true;
+  if (!isGone(described) || heldOf(state, ctx, described.register) !== null) return true;
   return state
     .rows(sql`SELECT project FROM ${IMPORT} WHERE register = ${described.register}`)
     .some((row) => seesRow(ctx, row));
@@ -203,10 +203,13 @@ export function* everyRegister(state: RegistersState, ctx: CallContext): Generat
   const ids = new Set([
     ...lists.registers.map(({ key }) => key),
     ...state.rows(sql`SELECT register FROM ${NAMED}`).map(({ register }) => String(register)),
-    ...state.rows(sql`SELECT register FROM ${KNOWN} WHERE described IS NOT NULL`).map(({ register }) => String(register)),
+    ...state
+      .rows(sql`SELECT register FROM ${KNOWN} WHERE described IS NOT NULL`)
+      .map(({ register }) => String(register)),
   ]);
   const all = [...ids].flatMap((id) => describe(state, id, lists) ?? []);
-  const order = ({ kind, name, register }: Described) => `${KINDS.indexOf(kind)}\u0000${name.toLowerCase()}\u0000${register}`;
+  const order = ({ kind, name, register }: Described) =>
+    `${KINDS.indexOf(kind)}\u0000${name.toLowerCase()}\u0000${register}`;
   all.sort((a, b) => (order(a) < order(b) ? -1 : 1));
   for (const one of all) if (isTold(state, ctx, one)) yield one;
 }
@@ -221,9 +224,10 @@ export const KINDS: readonly RegisterKind[] = [
 
 // ---- what is held of one ----
 
-/** What the team holds of a register: how many rows stand as last read, and when that was. A kept file counts once it
- *  is in use. */
-export function heldOf(state: RegistersState, register: string): Register["held"] {
+/** What the team holds of a register: how many rows stand as last read, and when that was, by a reading that changed
+ *  what is held or one the call may see. A kept file counts once it is in use. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export function heldOf(state: RegistersState, ctx: CallContext, register: string): Register["held"] {
   const row = state.row(
     sql`SELECT COUNT(*) AS files, COALESCE(SUM(rows), 0) AS rows FROM ${SEGMENT} WHERE register = ${register}`,
   );
@@ -241,8 +245,19 @@ export function heldOf(state: RegistersState, register: string): Register["held"
   const marked = count(
     sql`SELECT COUNT(*) AS held FROM ${MARK} m JOIN ${SEGMENT} s ON s.seg = m.home WHERE s.register = ${register}`,
   );
-  const lastRead = textOrNull<Instant>(knownRow(state, register)?.last_read);
-  return { rows: Math.max(0, ready - earlier - removed - marked), lastRead: lastRead ?? state.instant() };
+  return { rows: Math.max(0, ready - earlier - removed - marked), lastRead: lastReadOf(state, ctx, register) };
+}
+
+export function lastReadOf(state: RegistersState, ctx: CallContext, register: string): Instant {
+  const seen = state
+    .rows(
+      sql`SELECT i.project, MAX(r.ended) AS ended FROM ${READING} r JOIN ${IMPORT} i ON i.import = r.import WHERE i.register = ${register} AND r.doing = 'done' GROUP BY i.import`,
+    )
+    .filter((row) => seesRow(ctx, row))
+    .map(({ ended }) => String(ended));
+  const [last] = state.rows(sql`SELECT MIN(at) AS at FROM ${SEGMENT} WHERE register = ${register}`);
+  const changed = textOrNull(knownRow(state, register)?.last_read) ?? textOrNull(last?.at);
+  return ([...seen, ...(changed === null ? [] : [changed])].sort().at(-1) ?? state.instant()) as Instant;
 }
 
 // ---- as it is told ----
@@ -286,7 +301,7 @@ export function partsOf(state: RegistersState, described: Described): Register["
 export const officersWait = ({ kind }: Pick<Described, "kind">): Register["waits"] =>
   kind === "company_officers" && REGISTERS_WAIT.companyOfficers !== null ? "officers_wait" : null;
 
-export function registerTold(state: RegistersState, described: Described): Register {
+export function registerTold(state: RegistersState, ctx: CallContext, described: Described): Register {
   const parts = partsOf(state, described);
   return {
     register: described.register as RegisterId,
@@ -303,7 +318,7 @@ export function registerTold(state: RegistersState, described: Described): Regis
     useLimit: described.limit,
     asksOne: isGone(described) ? [] : [...new Set(described.answers.map(({ is }) => is))],
     waits: officersWait(described),
-    held: heldOf(state, described.register),
+    held: heldOf(state, ctx, described.register),
   };
 }
 
@@ -365,4 +380,3 @@ export function noteMeasured(state: RegistersState, tx: Transaction, register: s
     sql`INSERT INTO ${KNOWN} (register, measured) VALUES (${register}, ${all}) ON CONFLICT (register) DO UPDATE SET measured = excluded.measured`,
   );
 }
-

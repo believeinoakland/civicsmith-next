@@ -5,10 +5,21 @@
 import { type SafetyFeedPosition, useChangesAfter, useOf } from "@civicsmith/intake-file-safety";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { BEGINNING, RecordReader } from "./delimited.ts";
+import { BEGINNING, RecordReader, recordWritten } from "./delimited.ts";
 import { hold, letGo } from "./files.ts";
 import { digestsOf, knownWritten, looseOf } from "./matching.ts";
-import { cutReading, flagFiles, isUnderWay, noteRead, type Reading, readingOf, readingRow, settleReading, tellRows, unmark } from "./reading.ts";
+import {
+  cutReading,
+  flagFiles,
+  isUnderWay,
+  noteRead,
+  type Reading,
+  readingOf,
+  readingRow,
+  settleReading,
+  tellRows,
+  unmark,
+} from "./reading.ts";
 import { IndexMaker, utf8 } from "./segment.ts";
 import { looseIn, readerOf, type Segment, segmentOf } from "./segments.ts";
 import { fromDocument } from "./source.ts";
@@ -16,7 +27,6 @@ import { type RegistersState, runIn, setReached } from "./state.ts";
 import { INDEX, READING, REMOVED, SEGMENT, VERSION } from "./tables.ts";
 import { decoderOf } from "./text.ts";
 import { MINUTE, REGISTER_LIMITS, written } from "./values.ts";
-import { recordWritten } from "./delimited.ts";
 
 /** The causes for which a file is judged again by itself. For any other it stays held until a member acts. */
 // canon:hdw49z — The wait for a scan has no promised length, and the document says that it is waiting and since when
@@ -62,7 +72,8 @@ export async function takeRows(state: RegistersState, ctx: CallContext, until: n
     if (use.ok && use.value.use === "released") {
       await index(state, ctx, segment);
       did = true;
-    } else if (use.ok && use.value.use !== "released" && !STILL_CHECKED.has(use.value.why)) did = holdFrom(state, segment) || did;
+    } else if (use.ok && use.value.use !== "released" && !STILL_CHECKED.has(use.value.why))
+      did = holdFrom(state, segment) || did;
   }
   state.write(null, (tx) => {
     setReached(tx, USES, after);
@@ -100,7 +111,11 @@ async function indexMade(state: RegistersState, ctx: CallContext, segment: Segme
         const digests = digestsOf(cells, segment.keyed);
         const turn = loose.get(n) ?? (digests.key === null ? 0 : null);
         const known = turn === null && digests.key !== null ? digests.key : looseOf(digests, turn ?? 0);
-        maker.add(offset, length, removed.has(n) ? null : { read: reader.read(cells), known: knownWritten(known, digests.cells) });
+        maker.add(
+          offset,
+          length,
+          removed.has(n) ? null : { read: reader.read(cells), known: knownWritten(known, digests.cells) },
+        );
       }
       offset += length;
       n += 1;
@@ -161,14 +176,24 @@ async function index(state: RegistersState, ctx: CallContext, segment: Segment):
   });
 }
 
-function addCounts(tx: Parameters<typeof runIn>[0], { reading, counts }: Reading, added: number, changed: number): void {
+function addCounts(
+  tx: Parameters<typeof runIn>[0],
+  { reading, counts }: Reading,
+  added: number,
+  changed: number,
+): void {
   const next = { ...counts, added: counts.added + added, changed: counts.changed + changed };
   runIn(tx, sql`UPDATE ${READING} SET counts = ${written(next)} WHERE reading = ${reading}`);
 }
 
-export function putIndex(state: RegistersState, tx: Parameters<typeof runIn>[0], seg: number, digest: string, parts: object): void {
+export function putIndex(
+  state: RegistersState,
+  tx: Parameters<typeof runIn>[0],
+  seg: number,
+  digest: string,
+  parts: object,
+): void {
   const [held] = runIn(tx, sql`SELECT digest FROM ${INDEX} WHERE seg = ${seg}`);
   if (held !== undefined && held.digest !== digest) letGo(state, tx, String(held.digest));
   runIn(tx, sql`INSERT OR REPLACE INTO ${INDEX} (seg, digest, parts) VALUES (${seg}, ${digest}, ${written(parts)})`);
 }
-

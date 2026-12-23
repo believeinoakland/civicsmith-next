@@ -54,7 +54,7 @@ export const KNOWN = table(
 // ---- imports, plans and readings ----
 
 /** Every import as it stands. `filter_key` is its filter as filters are compared. `watched` is whether a member wants
- *  it watched, and `off` why it is not, where a member said so or it ended. `last` is its last reading. */
+ *  it watched, and `off` why it is not, where a member said so; `by_name`, whether its filter was found to ask by a person's name as it was last to be read. `last` is its last reading. */
 export const IMPORT = table(
   "import",
   "mutable",
@@ -62,7 +62,7 @@ export const IMPORT = table(
   "import",
   "exported",
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, import TEXT NOT NULL UNIQUE, register TEXT NOT NULL, parts TEXT, filter TEXT NOT NULL, filter_key TEXT NOT NULL, project TEXT, behind TEXT NOT NULL, behind_at TEXT NOT NULL, from_document INTEGER NOT NULL DEFAULT 0, watched INTEGER NOT NULL, off TEXT, whole_only INTEGER NOT NULL DEFAULT 0, ended_day TEXT, ended_by TEXT, ended_at TEXT, ended_ms INTEGER, last INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, import TEXT NOT NULL UNIQUE, register TEXT NOT NULL, parts TEXT, filter TEXT NOT NULL, filter_key TEXT NOT NULL, project TEXT, behind TEXT NOT NULL, behind_at TEXT NOT NULL, from_document INTEGER NOT NULL DEFAULT 0, watched INTEGER NOT NULL, off TEXT, whole_only INTEGER NOT NULL DEFAULT 0, by_name INTEGER NOT NULL DEFAULT 0, ended_day TEXT, ended_by TEXT, ended_at TEXT, ended_ms INTEGER, last INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_by_register ON ${t} (register, filter_key)`,
     sql`CREATE INDEX ${t}_by_behind ON ${t} (behind)`,
   ]),
@@ -142,7 +142,8 @@ export const LOOSE_FILE = table(
 /** Each kept file: its document; the register and the part it is of; the register as it was described then, its kept
  *  columns and its key; the file its rows came from, and the line each stood on there; what its areas were told by; and,
  *  once it is in use, its index and where the parts of that stand. `token` is what the ids of its rows begin with.
- *  `state` is `filed` until its index is made. */
+ *  `state` is `filed` until its index is made. `changes` is `again` where only its index is to be made again, and `empty`
+ *  while a row removed still stands in the file. */
 export const SEGMENT = table(
   "segment",
   "mutable",
@@ -249,6 +250,18 @@ export const BARRED = table(
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, register TEXT NOT NULL, part TEXT NOT NULL, digests TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_register ON ${t} (register, part)`,
+  ]),
+);
+
+/** Each index of a kept file expunged, until what its rows were known by is kept in `BARRED`: the file goes then. */
+export const BARRING = table(
+  "barring",
+  "mutable",
+  ["seg"],
+  null,
+  "never",
+  created((t) => [
+    sql`CREATE TABLE ${t} (seg INTEGER PRIMARY KEY, register TEXT NOT NULL, part TEXT NOT NULL, digest TEXT NOT NULL, parts TEXT NOT NULL)`,
   ]),
 );
 
@@ -372,6 +385,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   REMOVED,
   GONE,
   BARRED,
+  BARRING,
   MOVED,
   UNDER_HOLD,
   SERVICE,

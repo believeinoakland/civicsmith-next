@@ -413,8 +413,7 @@ async function sheetRows(
 }
 
 type Loose = { readonly [key: string]: unknown };
-const isRow = (value: unknown): value is Loose =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+const isRow = (value: unknown): value is Loose => typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The list of rows a JSON text holds: itself a list, or the longest among its fields; its first record the headings,
  *  every field any row has, in the order met. A number is read as it is written. */

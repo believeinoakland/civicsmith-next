@@ -12,7 +12,10 @@ const platform = globalThis as unknown as {
  *  not of it. */
 export const decoderOf = (encoding = "utf-8", fatal = false): Decoder => new platform.TextDecoder(encoding, { fatal });
 
-const Base = globalThis as unknown as { readonly btoa: (text: string) => string; readonly atob: (text: string) => string };
+const Base = globalThis as unknown as {
+  readonly btoa: (text: string) => string;
+  readonly atob: (text: string) => string;
+};
 
 /** Bytes as text that a row can hold, and back. */
 export function base64(bytes: Uint8Array): string {

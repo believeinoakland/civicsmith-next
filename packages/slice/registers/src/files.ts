@@ -4,7 +4,7 @@ import { type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar
 import { deleteFile, putFile, readFile, sql, type Transaction } from "@civicsmith/kernel-store";
 import { accept, refuse } from "./outcome.ts";
 import { type RegistersState, runIn } from "./state.ts";
-import { INDEX, LOOSE_FILE, PIECE } from "./tables.ts";
+import { BARRING, INDEX, LOOSE_FILE, PIECE } from "./tables.ts";
 import { HOUR } from "./values.ts";
 
 /** The bucket cannot be reached: nothing is known, and the work is tried again. */
@@ -47,7 +47,7 @@ const KEPT = HOUR;
 
 const isNamed = (state: RegistersState, digest: string): boolean =>
   state.row(
-    sql`SELECT 1 AS held FROM ${INDEX} WHERE digest = ${digest} UNION ALL SELECT 1 FROM ${PIECE} WHERE digest = ${digest} OR text_digest = ${digest} LIMIT 1`,
+    sql`SELECT 1 AS held FROM ${INDEX} WHERE digest = ${digest} UNION ALL SELECT 1 FROM ${BARRING} WHERE digest = ${digest} UNION ALL SELECT 1 FROM ${PIECE} WHERE digest = ${digest} OR text_digest = ${digest} LIMIT 1`,
   ) !== null;
 
 export const looseDue = (state: RegistersState): number | null => {

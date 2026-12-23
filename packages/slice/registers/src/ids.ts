@@ -1,6 +1,13 @@
 // What is kept here under an id of its own, and the three types of bundle: a register a member named, an import and an
 // alert.
-import { declareIdKind, type Heading, type IdKind, parseHeading, parseId, parseObjectTypeName } from "@civicsmith/kernel-grammar";
+import {
+  declareIdKind,
+  type Heading,
+  type IdKind,
+  parseHeading,
+  parseId,
+  parseObjectTypeName,
+} from "@civicsmith/kernel-grammar";
 import { type BundleType, declareBundleType } from "@civicsmith/kernel-record";
 import type { RowId } from "../contract.ts";
 import { must } from "./outcome.ts";

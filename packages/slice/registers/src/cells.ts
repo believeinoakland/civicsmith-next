@@ -69,7 +69,8 @@ function dayOf(year: number, month: number, day: number): string | null {
 }
 
 const inOrder = (order: DayOrder, [a, b, c]: readonly [string, string, string]): string | null => {
-  const [year, month, day] = order === "year_month_day" ? [a, b, c] : order === "month_day_year" ? [c, a, b] : [c, b, a];
+  const [year, month, day] =
+    order === "year_month_day" ? [a, b, c] : order === "month_day_year" ? [c, a, b] : [c, b, a];
   return year.length === 4 ? dayOf(Number(year), Number(month), Number(day)) : null;
 };
 const ORDERS: readonly DayOrder[] = ["year_month_day", "month_day_year", "day_month_year"];
@@ -81,7 +82,9 @@ export function dayIn(written: string, order: DayOrder | null): string | null {
   const text = written.trim();
   const named = NAMED_FIRST.exec(text) ?? null;
   const [month, day, year] =
-    named !== null ? [named[1], named[2], named[3]] : ((found) => [found?.[2], found?.[1], found?.[3]])(DAY_FIRST.exec(text));
+    named !== null
+      ? [named[1], named[2], named[3]]
+      : ((found) => [found?.[2], found?.[1], found?.[3]])(DAY_FIRST.exec(text));
   if (month !== undefined && day !== undefined && year !== undefined) {
     const at = MONTHS.indexOf(month.slice(0, 3).toLowerCase());
     return at === -1 ? null : dayOf(Number(year), at + 1, Number(day));
@@ -110,7 +113,9 @@ export const dayNumber = (day: string): number => Number(day.replaceAll("-", "")
 // ---- headings ----
 
 const headingWords = (heading: string): readonly string[] =>
-  folded(heading.replace(/([a-z])([A-Z])/g, "$1 $2")).split(APART).filter(Boolean);
+  folded(heading.replace(/([a-z])([A-Z])/g, "$1 $2"))
+    .split(APART)
+    .filter(Boolean);
 const PHONE = /^(?:tele)?(?:phones?|phon|fax(?:es)?|facsimile|mobile|cellphone|telephones?|tel)\d*$/;
 const ADDRESS = /^(?:addr(?:ess(?:es)?)?|adr|street|strt|domicile)\d*$/;
 const NOT_STREET = /^(?:e|email|mail|web|url|ip|internet|http|website)$/;

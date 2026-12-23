@@ -5,7 +5,13 @@
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:18rb1g — The marker that says a piece of work is complete is written last
-import { admitRegisterPart, arrivalsOf, documentFacts, type InformationId, recordSourceStatus } from "@civicsmith/intake-capture";
+import {
+  admitRegisterPart,
+  arrivalsOf,
+  documentFacts,
+  type InformationId,
+  recordSourceStatus,
+} from "@civicsmith/intake-capture";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { DirectingAct } from "@civicsmith/kernel-provenance";
@@ -14,20 +20,62 @@ import { appendLook } from "@civicsmith/slice-looks";
 import type { ColumnRole, ImportReading, ReadingCut, RowFilter, SourceFile } from "../contract.ts";
 import { type Columns, columnsOf, type HasKey, type SetAside, Taker } from "./arriving.ts";
 import { type DelimitedRecord, recordWritten } from "./delimited.ts";
-import { type Described, describe, isGone, keptColumns, limitKnown, listsNow, noteDescribed, noteMeasured, thenOf } from "./describing.ts";
+import {
+  type Described,
+  describe,
+  keptColumns,
+  limitKnown,
+  listsNow,
+  noteDescribed,
+  noteMeasured,
+  thenOf,
+} from "./describing.ts";
 import { hold, letGo, readHeld } from "./files.ts";
 import { isEverything, Wanted } from "./filter.ts";
 import { type AreaBases, Cleaner } from "./keeping.ts";
-import { type Came, CAME_BYTES, cameRead, type Held, heldRead, type Kept, keyOf, keyOfHeld, match } from "./matching.ts";
-import { accept, must, refuse } from "./outcome.ts";
+import {
+  CAME_BYTES,
+  type Came,
+  cameRead,
+  type Held,
+  heldRead,
+  type Kept,
+  keyOf,
+  keyOfHeld,
+  match,
+} from "./matching.ts";
+import { must } from "./outcome.ts";
 import { type LeftOff, readOn } from "./reading-file.ts";
-import { compareBytes, joined, KNOWN_BYTES, utf8 } from "./segment.ts";
-import { candidatesIn, cellsAt, indexOf, linesWritten, looseIn, mayBeWithin, passedIn, readerOf, type Segment, segmentsOf } from "./segments.ts";
+import { joined, KNOWN_BYTES, utf8 } from "./segment.ts";
+import {
+  candidatesIn,
+  cellsAt,
+  indexOf,
+  linesWritten,
+  looseIn,
+  mayBeWithin,
+  passedIn,
+  readerOf,
+  type Segment,
+  segmentsOf,
+} from "./segments.ts";
 import { fromAddress, fromDocument, type OpenFile, type ServedFacts, type Unread } from "./source.ts";
 import { add, RegistersState, runIn } from "./state.ts";
 import { BARRED, FILE, IMPORT, KNOWN, LOOSE, MARK, MOVED, NAMED, PIECE, READING, SEGMENT, VERSION } from "./tables.ts";
 import { base64, fromBase64 } from "./text.ts";
-import { at as instantOf, CLAIM_MS, HOUR, inBatches, json, jsonOrNull, KEPT_FILE_MAX, KEPT_ROWS_MAX, MINUTE, STRETCH_BYTES, textOrNull, written } from "./values.ts";
+import {
+  CLAIM_MS,
+  HOUR,
+  inBatches,
+  json,
+  jsonOrNull,
+  KEPT_FILE_MAX,
+  KEPT_ROWS_MAX,
+  MINUTE,
+  STRETCH_BYTES,
+  textOrNull,
+  written,
+} from "./values.ts";
 
 export type Counts = ImportReading["rows"];
 export const NO_COUNTS: Counts = Object.freeze({
@@ -153,8 +201,7 @@ export function begin(state: RegistersState, tx: Transaction, { files, ...made }
       tx,
       sql`INSERT INTO ${FILE} (reading, n, part, address, inside, document, answers, doing) VALUES (${reading}, ${n}, ${file.part}, ${file.address}, ${file.inside}, ${file.document}, ${file.answers ? 1 : 0}, 'todo')`,
     );
-  if (made.import !== null)
-    runIn(tx, sql`UPDATE ${IMPORT} SET last = ${reading} WHERE import = ${made.import}`);
+  if (made.import !== null) runIn(tx, sql`UPDATE ${IMPORT} SET last = ${reading} WHERE import = ${made.import}`);
   return reading;
 }
 
@@ -200,7 +247,10 @@ export function settleReading(state: RegistersState, tx: Transaction, reading: n
   if (row === undefined || !isUnderWay(String(row.doing))) return;
   const [left] = runIn(tx, sql`SELECT COUNT(*) AS files FROM ${FILE} WHERE reading = ${reading} AND doing <> 'done'`);
   if (Number(left?.files) > 0) return;
-  const [waits] = runIn(tx, sql`SELECT COUNT(*) AS files FROM ${SEGMENT} WHERE reading = ${reading} AND state = 'filed'`);
+  const [waits] = runIn(
+    tx,
+    sql`SELECT COUNT(*) AS files FROM ${SEGMENT} WHERE reading = ${reading} AND state = 'filed'`,
+  );
   if (Number(waits?.files) > 0) {
     runIn(tx, sql`UPDATE ${READING} SET doing = 'awaiting_verdict', due = NULL WHERE reading = ${reading}`);
     return;
@@ -376,8 +426,7 @@ export async function rowsMeeting(
         : await index.rows(numbers.slice(from, from + 2_000));
     const within = rows.filter((row) => mayBeWithin(filter, row));
     const cells = await cellsAt(state, ctx, segment, within);
-    for (const [i, row] of within.entries())
-      if (wanted.meets(reader.read(cells[i] ?? [])) === "yes") found.push(row.n);
+    for (const [i, row] of within.entries()) if (wanted.meets(reader.read(cells[i] ?? [])) === "yes") found.push(row.n);
   }
   return found;
 }
@@ -442,9 +491,15 @@ async function headingsApart(on: OnFile): Promise<readonly string[] | null | Unr
   let headings: readonly string[] | null = null;
   const open = fromAddress(state, ctx, form.headings.address, directedBy(reading));
   const comma = { ...form, delimiter: "comma", headings: { stand: "first_row" } } as const;
-  const end = await readOn(open, { form: comma, inside: null }, null, { until: on.until, now: () => state.now(), bytes: 1_000_000 }, async (records) => {
-    for (const { cells } of records) headings ??= cells;
-  });
+  const end = await readOn(
+    open,
+    { form: comma, inside: null },
+    null,
+    { until: on.until, now: () => state.now(), bytes: 1_000_000 },
+    async (records) => {
+      for (const { cells } of records) headings ??= cells;
+    },
+  );
   if (end.end === "unread") return end.unread;
   if (end.end === "left_off" && end.unread !== null) return end.unread;
   return headings ?? { code: "no_rows" as ForeignCode, later: null, counts: true };
@@ -467,10 +522,22 @@ async function arrive(on: OnFile): Promise<Next> {
     }
   }
   const isCount = reading.import === null;
-  const cleaner = new Cleaner(state.given.view(), keptColumns(described).map(({ role }) => role) as ColumnRole[], cursor.areas);
+  const cleaner = new Cleaner(
+    state.given.view(),
+    keptColumns(described).map(({ role }) => role) as ColumnRole[],
+    cursor.areas,
+  );
   const isHeld = await heldKeys(on);
   const takerFor = (given: Columns) =>
-    new Taker({ described, columns: given, filter: reading.filter, cleaner, isHeld, hold: (bytes) => hold(state, bytes), keepsText: !isCount });
+    new Taker({
+      described,
+      columns: given,
+      filter: reading.filter,
+      cleaner,
+      isHeld,
+      hold: (bytes) => hold(state, bytes),
+      keepsText: !isCount,
+    });
   let taker = columns === null ? null : takerFor(columns);
   let isOther = false;
   let headings: readonly string[] | null = null;
@@ -489,7 +556,13 @@ async function arrive(on: OnFile): Promise<Next> {
     else await taker.take({ [Symbol.iterator]: () => each });
   };
   const inside = textOrNull(file.inside);
-  const end = await readOn(openOf(on), { form, inside }, cursor.left, { until, now: () => state.now(), bytes: STRETCH_BYTES }, take);
+  const end = await readOn(
+    openOf(on),
+    { form, inside },
+    cursor.left,
+    { until, now: () => state.now(), bytes: STRETCH_BYTES },
+    take,
+  );
   if (isOther) return cut(on, { why: "headings_changed" });
   switch (end.end) {
     case "unread":
@@ -526,12 +599,17 @@ async function arrive(on: OnFile): Promise<Next> {
     for (const [heading, cells] of Object.entries(done.tally.emptied))
       emptied[heading] = (emptied[heading] ?? 0) + cells;
     const held = json<Reading["counts"]>(row?.counts);
-    const counts = { ...held, undetermined: held.undetermined + done.tally.undetermined, bytesKept: (held.bytesKept ?? 0) + done.tally.bytes };
+    const counts = {
+      ...held,
+      undetermined: held.undetermined + done.tally.undetermined,
+      bytesKept: (held.bytesKept ?? 0) + done.tally.bytes,
+    };
     runIn(
       tx,
       sql`UPDATE ${READING} SET bytes = bytes + ${passed - before}, rows_read = rows_read + ${done.tally.rowsRead}, counts = ${written(counts)}, emptied = ${written(emptied)}, tries = 0 WHERE reading = ${reading.reading}`,
     );
-    if (source !== null) runIn(tx, sql`UPDATE ${FILE} SET source = ${written(source)} WHERE reading = ${reading.reading} AND n = ${n}`);
+    if (source !== null)
+      runIn(tx, sql`UPDATE ${FILE} SET source = ${written(source)} WHERE reading = ${reading.reading} AND n = ${n}`);
     // A register a member named has the limit the profiles give its headings from the moment they are known.
     // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
     if (known !== null)
@@ -569,9 +647,7 @@ const sourceOf = (
   const inside = textOrNull(file.inside);
   return {
     origin:
-      document === null
-        ? { came: "served", address: String(file.address), at, changed }
-        : originOf(state, document),
+      document === null ? { came: "served", address: String(file.address), at, changed } : originOf(state, document),
     document,
     inside,
     bytes,
@@ -642,7 +718,10 @@ const countHeld = (state: RegistersState, reading: Reading): number => {
 // ---- the rows that came against those held ----
 
 const KEPT_BYTES = 28;
-function keptWritten(rows: readonly Kept[], pieces: number): { readonly bytes: Uint8Array; readonly fence: readonly number[] } {
+function keptWritten(
+  rows: readonly Kept[],
+  pieces: number,
+): { readonly bytes: Uint8Array; readonly fence: readonly number[] } {
   const order = [...rows].sort((a, b) => a.piece - b.piece || a.offset - b.offset);
   const bytes = new Uint8Array(order.length * KEPT_BYTES);
   const of = new DataView(bytes.buffer);
@@ -761,9 +840,7 @@ async function setAgainst(on: OnFile): Promise<Next> {
       held: before.held + matched.stand.length,
       passedOver: before.passedOver + matched.passedOver,
       // What an import adds is counted as its rows are taken out of the files that keep them.
-      ...(isCount
-        ? { added: before.added + matched.added, changed: before.changed + matched.changed.length }
-        : {}),
+      ...(isCount ? { added: before.added + matched.added, changed: before.changed + matched.changed.length } : {}),
     };
     runIn(tx, sql`UPDATE ${READING} SET counts = ${written(counts)} WHERE reading = ${reading.reading}`);
     const next = { ...cursor, next: to + 1 };
@@ -966,7 +1043,9 @@ async function keepNext(on: OnFile): Promise<Next> {
       const first = rows[0] as Kept;
       const last = rows.at(-1) as Kept;
       const all = await readHeld(state, digest, first.offset, last.offset + last.length - first.offset);
-      yield joined(rows.map(({ offset, length }) => all.subarray(offset - first.offset, offset - first.offset + length)));
+      yield joined(
+        rows.map(({ offset, length }) => all.subarray(offset - first.offset, offset - first.offset + length)),
+      );
     }
   }
   const { origin, document } = source;

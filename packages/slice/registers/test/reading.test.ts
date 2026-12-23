@@ -9,7 +9,12 @@ import { bytesOf, filesIn, type Packed } from "../src/zip.ts";
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
 
-function recordsOf(text: string, delimiter: DelimiterName, size = text.length, most = 1000): readonly DelimitedRecord[] {
+function recordsOf(
+  text: string,
+  delimiter: DelimiterName,
+  size = text.length,
+  most = 1000,
+): readonly DelimitedRecord[] {
   const found: DelimitedRecord[] = [];
   let carry = BEGINNING;
   for (let at = 0; at < text.length; at += size) {
@@ -73,7 +78,10 @@ test("a record longer than is taken is told once, with no cell, and the next is 
 test("deflated bytes open alike however they come, and by a decoder put away between any two pieces", () => {
   let seed = 7;
   const drawn = () => (seed = (Math.imul(seed, 48271) >>> 0) % 2147483647);
-  const text = Array.from({ length: 40_000 }, () => `${drawn() % 9999},row ${drawn() % 50},${"ab".repeat(drawn() % 9)}\n`);
+  const text = Array.from(
+    { length: 40_000 },
+    () => `${drawn() % 9999},row ${drawn() % 50},${"ab".repeat(drawn() % 9)}\n`,
+  );
   const plain = utf8(text.join(""));
   for (const options of [{ level: 9 }, { level: 1 }, { level: 0 }, { strategy: 4 }]) {
     const packed = new Uint8Array(deflateRawSync(plain, options));
@@ -176,10 +184,26 @@ test("an archive's files are found by its directory alone, one of more than 4 Gi
 test("an amount or a day reads as it is written, and one that reads two ways is not read", () => {
   const amounts = ["$1,234.50", "(20.00)", "-$5", "1234", ".5", "0", "1.234,56", "12,34", "", "five", "1e3", "- 3"];
   assert.deepEqual(amounts.map(amountIn), [
-    "1234.50", "-20.00", "-5", "1234", "0.5", "0", null, null, null, null, null, "-3",
+    "1234.50",
+    "-20.00",
+    "-5",
+    "1234",
+    "0.5",
+    "0",
+    null,
+    null,
+    null,
+    null,
+    null,
+    "-3",
   ]);
   assert.deepEqual(
-    [compareAmounts("2", "10"), compareAmounts("1.50", "1.5"), compareAmounts("-3", "-2"), compareAmounts("90071992547409931", "90071992547409930")],
+    [
+      compareAmounts("2", "10"),
+      compareAmounts("1.50", "1.5"),
+      compareAmounts("-3", "-2"),
+      compareAmounts("90071992547409931", "90071992547409930"),
+    ],
     [-1, 0, -1, 1],
   );
   const read = (text: string) => [

@@ -4,8 +4,9 @@
 // index each. A search or a reading takes only the stretches it needs. Pure, but for the reader it is given.
 //
 // canon:16nq46 — File bytes and bulk tables are held in R2, beside the scopes
-import type { RowRead } from "./filter.ts";
+
 import { dayNumber } from "./cells.ts";
+import type { RowRead } from "./filter.ts";
 import { decoderOf } from "./text.ts";
 
 /** One row as the index holds it: its number in the file, from 0; where its record stands there; and its earliest and
@@ -223,7 +224,11 @@ export function joined(chunks: readonly Uint8Array[], size = chunks.reduce((sum,
   return all;
 }
 
-export function compareBytes(one: Uint8Array | null | undefined, other: Uint8Array | null | undefined, most = DIGEST_BYTES) {
+export function compareBytes(
+  one: Uint8Array | null | undefined,
+  other: Uint8Array | null | undefined,
+  most = DIGEST_BYTES,
+) {
   for (let at = 0; at < most; at++) {
     const apart = (one?.[at] ?? 0) - (other?.[at] ?? 0);
     if (apart !== 0) return apart;
@@ -321,8 +326,13 @@ export class IndexReader {
     const found: [string, number, number][] = [];
     for (; block + 1 < blocks.length; block++) {
       const begins = blocks[block]?.[1] ?? 0;
-      const text = decoderOf().decode(await this.#read(this.parts.terms + begins, (blocks[block + 1]?.[1] ?? 0) - begins));
-      const lines = text.split("\n").filter(Boolean).map((line) => JSON.parse(line) as [string, number, number]);
+      const text = decoderOf().decode(
+        await this.#read(this.parts.terms + begins, (blocks[block + 1]?.[1] ?? 0) - begins),
+      );
+      const lines = text
+        .split("\n")
+        .filter(Boolean)
+        .map((line) => JSON.parse(line) as [string, number, number]);
       found.push(...lines.filter(([word]) => isIn(word)));
       const [last] = lines.at(-1) ?? [""];
       if (last > from && !isIn(last)) break;

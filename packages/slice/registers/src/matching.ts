@@ -184,8 +184,11 @@ export function match({ came, held, covers, isLoose, hasKey, barred, isWhole }: 
   const met = new Set<string>();
   let added = 0;
   let passedOver = 0;
-  const keep = ({ piece, offset, length, line }: Came & { readonly piece: number }, turn: number | null, was: Held | null) =>
-    void kept.push({ piece, offset, length, line, turn, was: was === null ? null : { seg: was.seg, n: was.n } });
+  const keep = (
+    { piece, offset, length, line }: Came & { readonly piece: number },
+    turn: number | null,
+    was: Held | null,
+  ) => void kept.push({ piece, offset, length, line, turn, was: was === null ? null : { seg: was.seg, n: was.n } });
   const meet = (row: Held): void => {
     met.add(keyOfHeld(row));
     stand.push(row);

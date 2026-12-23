@@ -16,8 +16,8 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { InterestTurns, ProjectFactsReader, Registers, RegistersStart } from "../contract.ts";
 import type { SlotFilled } from "@civicsmith/slice-operations";
+import type { InterestTurns, ProjectFactsReader, Registers, RegistersStart } from "../contract.ts";
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { REACHED } from "./tables.ts";
@@ -89,10 +89,23 @@ export class RegistersState {
   }
 
   /** The next number of a table that numbers its rows. */
-  static next(tx: Transaction, table: TableDeclaration, column: "seq" | "reading" | "seg" | "entry" | "position" | "came"): number {
-    const named = { seq: sql`SELECT MAX(seq) AS last FROM ${table}`, reading: sql`SELECT MAX(reading) AS last FROM ${table}`, seg: sql`SELECT MAX(seg) AS last FROM ${table}`, entry: sql`SELECT MAX(entry) AS last FROM ${table}`, position: sql`SELECT MAX(position) AS last FROM ${table}`, came: sql`SELECT MAX(came) AS last FROM ${table}` };
+  static next(
+    tx: Transaction,
+    table: TableDeclaration,
+    column: "seq" | "reading" | "seg" | "entry" | "position" | "came",
+  ): number {
+    const named = {
+      seq: sql`SELECT MAX(seq) AS last FROM ${table}`,
+      reading: sql`SELECT MAX(reading) AS last FROM ${table}`,
+      seg: sql`SELECT MAX(seg) AS last FROM ${table}`,
+      entry: sql`SELECT MAX(entry) AS last FROM ${table}`,
+      position: sql`SELECT MAX(position) AS last FROM ${table}`,
+      came: sql`SELECT MAX(came) AS last FROM ${table}`,
+    };
     const held = Number(runIn(tx, named[column])[0]?.last ?? 0);
-    const given = Number(runIn(tx, sql`SELECT value FROM ${REACHED} WHERE name = ${`${table.name}.${column}`}`)[0]?.value ?? 0);
+    const given = Number(
+      runIn(tx, sql`SELECT value FROM ${REACHED} WHERE name = ${`${table.name}.${column}`}`)[0]?.value ?? 0,
+    );
     const next = Math.max(held, given) + 1;
     setReached(tx, `${table.name}.${column}`, next);
     return next;

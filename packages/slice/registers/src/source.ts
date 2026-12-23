@@ -1,6 +1,6 @@
 // Where a file's bytes come from: its source, asked a stretch at a time, or a document the record holds. Both are read
 // from any offset on, so that a file of any size is read over as many runs as it takes.
-import { fetchAddress, type FetchRefusal, readPublicAddress } from "@civicsmith/intake-fetch";
+import { type FetchRefusal, fetchAddress, readPublicAddress } from "@civicsmith/intake-fetch";
 import { readForUse } from "@civicsmith/intake-file-safety";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
@@ -59,7 +59,15 @@ export function fromDocument(state: RegistersState, ctx: CallContext, document: 
     let held: Uint8Array | null = first.value.bytes;
     return {
       came: "served",
-      facts: { bytes: size, strong: "held", etag: null, changed: null, at: state.instant(), servedBy: null, made: null },
+      facts: {
+        bytes: size,
+        strong: "held",
+        etag: null,
+        changed: null,
+        at: state.instant(),
+        servedBy: null,
+        made: null,
+      },
       stretch: {
         begins: offset,
         next: async () => {
@@ -120,7 +128,8 @@ export function fromAddress(
 ): OpenFile {
   return async (offset, tag) => {
     const read = readPublicAddress(address);
-    if (!read.ok) return { came: "nothing", unread: { code: read.code as string as ForeignCode, later: null, counts: true } };
+    if (!read.ok)
+      return { came: "nothing", unread: { code: read.code as string as ForeignCode, later: null, counts: true } };
     const answer = await fetchAddress(
       state.given.fetching,
       ctx,

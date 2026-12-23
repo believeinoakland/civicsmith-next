@@ -1,6 +1,7 @@
 // The figures registers works by, and values as rows hold them and as pages give them.
-import { type Id, type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
+
 import { boundOf } from "@civicsmith/found-runtime-limits";
+import { type Id, type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
 import { REASON_MAX } from "@civicsmith/slice-operations";
 
 export const SECOND = 1000;

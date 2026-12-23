@@ -1,9 +1,25 @@
 // The bundles of a register a member named, of an import and of an alert: each written by a member's own act, every
 // version kept, and moved between its states. The front matter holds the record's own fields; what the document says
 // stands in its one section.
-import { canonicalJson, type Id, type Instant, instantAt, type JsonValue, sectionOf, writeDocument } from "@civicsmith/kernel-grammar";
+import {
+  canonicalJson,
+  type Id,
+  type Instant,
+  instantAt,
+  type JsonValue,
+  sectionOf,
+  writeDocument,
+} from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type BundleView, changeState, type GivenFile, promote, readBundle, type StateName, type VersionKey } from "@civicsmith/kernel-record";
+import {
+  type BundleView,
+  changeState,
+  type GivenFile,
+  promote,
+  readBundle,
+  type StateName,
+  type VersionKey,
+} from "@civicsmith/kernel-record";
 import type { Transaction } from "@civicsmith/kernel-store";
 import { BUNDLES, HEADINGS, type Kind } from "./ids.ts";
 import { PACKAGE_NAME } from "./names.ts";
@@ -11,7 +27,8 @@ import { must } from "./outcome.ts";
 import type { RegistersState } from "./state.ts";
 import { json, plain } from "./values.ts";
 
-const bodyOf = (of: Kind, said: object): string => `${HEADINGS[of]}\n\n${canonicalJson(plain(said) as unknown as JsonValue)}\n`;
+const bodyOf = (of: Kind, said: object): string =>
+  `${HEADINGS[of]}\n\n${canonicalJson(plain(said) as unknown as JsonValue)}\n`;
 
 /** What a document says, or `null` for one that does not read. */
 export const saidIn = <T extends object>(of: Kind, body: string): T | null => {
@@ -80,7 +97,14 @@ const viewOf = (state: RegistersState, ctx: CallContext, id: string): BundleView
   must(readBundle(state.given.record, ctx, id as Id<string>), "the reading of a bundle");
 
 /** Writes what a bundle says anew over what it says. */
-export function reviseBundle(state: RegistersState, tx: Transaction, ctx: CallContext, of: Kind, id: string, said: object): VersionKey {
+export function reviseBundle(
+  state: RegistersState,
+  tx: Transaction,
+  ctx: CallContext,
+  of: Kind,
+  id: string,
+  said: object,
+): VersionKey {
   const view = viewOf(state, ctx, id);
   const landed = must(
     promote(state.given.record, tx, ctx, {
@@ -96,7 +120,14 @@ export function reviseBundle(state: RegistersState, tx: Transaction, ctx: CallCo
 }
 
 /** Moves a bundle to another state; one that is in it already stays as it is. */
-export function moveBundle(state: RegistersState, tx: Transaction, ctx: CallContext, id: string, to: string, reason: string): void {
+export function moveBundle(
+  state: RegistersState,
+  tx: Transaction,
+  ctx: CallContext,
+  id: string,
+  to: string,
+  reason: string,
+): void {
   const view = viewOf(state, ctx, id);
   if (view.state === to) return;
   must(
