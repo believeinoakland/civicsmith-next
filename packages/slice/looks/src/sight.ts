@@ -6,6 +6,7 @@ import { registeredHomes } from "@civicsmith/kernel-provenance";
 import { bundleHistory, heldAndVisible, purgedBundle } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { ActAuthorityKind } from "../contract.ts";
+import type { Named } from "./rows.ts";
 import type { LooksState } from "./state.ts";
 import { LEAD, LEAD_SHARE, LEAD_WORDS } from "./tables.ts";
 
@@ -27,6 +28,23 @@ export function homesNow(state: LooksState, capture: string): readonly string[] 
  *  held now. */
 export const homesJudged = (state: LooksState, capture: string, homes: readonly string[]): readonly string[] =>
   homes.length > 0 ? homes : homesNow(state, capture);
+
+/** What whoever sees a row must see: one of the things in each set. A capture is seen by any of its homes; one that has
+ *  none is seen by nobody yet, and stands for itself. */
+const needsOf = (state: LooksState, { ids, act, captures }: Named): readonly (readonly string[])[] => [
+  ...ids.map((id) => [id]),
+  ...(act === null ? [] : [[act]]),
+  ...captures.map(({ capture, homes }) => {
+    const judged = homesJudged(state, capture, homes);
+    return judged.length > 0 ? judged : [capture];
+  }),
+];
+/** Whether whoever sees one row sees the other too, by what each names. */
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+export function seenWith(state: LooksState, one: Named, other: Named): boolean {
+  const seen = needsOf(state, one);
+  return needsOf(state, other).every((need) => seen.some((had) => had.every((thing) => need.includes(thing))));
+}
 
 /** The leads a call may read: those it wrote, and those shared with these projects. */
 export type Reach = { readonly author: string | null; readonly projects: readonly string[] };

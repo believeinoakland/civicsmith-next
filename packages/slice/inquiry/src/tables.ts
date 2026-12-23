@@ -114,7 +114,7 @@ export const DRAWING = table(
   "drawing",
   "question",
   (t) => [
-    sql`CREATE TABLE ${t} (question TEXT NOT NULL, project TEXT NOT NULL, told INTEGER NOT NULL, draws INTEGER NOT NULL, drawing TEXT NOT NULL, PRIMARY KEY (question, project))`,
+    sql`CREATE TABLE ${t} (question TEXT NOT NULL, project TEXT NOT NULL, told INTEGER NOT NULL, draws INTEGER NOT NULL, since TEXT NOT NULL, drawing TEXT NOT NULL, PRIMARY KEY (question, project))`,
     sql`CREATE INDEX ${t}_by_project ON ${t} (project, draws)`,
   ],
   { exportClass: "never" },

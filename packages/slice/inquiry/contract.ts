@@ -2716,7 +2716,8 @@ export const personTied: (inquiries: Inquiries, ctx: CallContext, question: Id<s
   personTiedImpl;
 
 /** Takes the handle and a question, and returns every project that draws on it, hidden ones included, with what each
- *  last told of its drawing (`receiveDrawings`). Internal: it applies no sight, and serves to address what is told to
+ *  last told of its drawing (`receiveDrawings`), and since when it has drawn on it without a break, as this copy heard:
+ *  one that stopped and draws again does so since then. Internal: it applies no sight, and serves to address what is told to
  *  each project's own members and to find where two projects' conclusions differ. Whoever holds it shows neither a
  *  project, nor what it concluded, nor their number to anybody who may not read them. */
 // canon:n6g1rj — A find goes once to each joined member of every project drawing on the question, in the queue and never by email
@@ -2724,7 +2725,11 @@ export const personTied: (inquiries: Inquiries, ctx: CallContext, question: Id<s
 export const projectsDrawing: (
   inquiries: Inquiries,
   question: Id<string>,
-) => readonly { readonly project: Id<string>; readonly drawing: Omit<Drawing, "draws"> }[] = projectsDrawingImpl;
+) => readonly {
+  readonly project: Id<string>;
+  readonly drawing: Omit<Drawing, "draws">;
+  readonly since: Instant;
+}[] = projectsDrawingImpl;
 
 /** A position in the feed of what changed on questions. Positions only increase. */
 export type QuestionPosition = Branded<number, "QuestionPosition">;
