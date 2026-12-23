@@ -1,7 +1,8 @@
 // Values as they enter (text, ids, codes, plain JSON) and the text two equal subjects or authorities share. Pure: nothing
 // here reads storage or the clock.
 import { canonicalJson, compareInstants, type Instant, type JsonValue, parseSha256 } from "@civicsmith/kernel-grammar";
-import type { LookAuthority, LookResult, LookSubject } from "../contract.ts";
+import type { ForeignCode } from "@civicsmith/kernel-ops";
+import type { LookAuthority, LookResult, LookSubject, WebSearchSubject } from "../contract.ts";
 
 /** The longest words of a described subject, in characters, and the most bytes of one part of a look as JSON. */
 export const LOOK_WORDS_MAX = 2000;
@@ -33,6 +34,9 @@ export const saidWithin = (value: unknown, most: number): value is string =>
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 export const isCode = (value: unknown): value is string =>
   typeof value === "string" && /^[a-z0-9_.:-]{1,100}$/.test(value);
+
+/** Whether a value has the shape of an engine's code: words of `[a-z0-9]` joined by underscores. */
+const isEngine = (value: unknown): value is ForeignCode => isCode(value) && /^[a-z0-9]+(_[a-z0-9]+)*$/.test(value);
 
 /** A value from outside as plain JSON, or `undefined` where it holds anything JSON cannot or nests too deep. */
 export function asJson(value: unknown, depth = 0): JsonValue | undefined {
@@ -111,9 +115,21 @@ function subjectRead(value: unknown): LookSubject | null {
   }
 }
 
+/** A run's search of the open web with its own fields alone, so that words given beside them go no further, or `null`
+ *  for a value that is none. */
+// canon:arfq6z — What each level's looks record
+export function webSearchOf(value: unknown): WebSearchSubject | null {
+  if (!isObject(value) || value.kind !== "web_search") return null;
+  const { engine } = value;
+  return engine === null || isEngine(engine) ? { kind: "web_search", engine } : null;
+}
+
 /** A subject as a row of the log holds it, and the words kept apart from it, `null` for a subject that has none. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
-export function partedOf(subject: LookSubject): { readonly held: object; readonly words: string | null } {
+export function partedOf(subject: LookSubject | WebSearchSubject): {
+  readonly held: object;
+  readonly words: string | null;
+} {
   if (subject.kind === "described") return { held: { kind: "described" }, words: subject.words };
   if (subject.kind === "reference")
     return { held: { kind: "reference", document: subject.document }, words: subject.reference };

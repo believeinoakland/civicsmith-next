@@ -102,8 +102,11 @@ export function writeRow(
 const nextPlace = (tx: Transaction): number =>
   Number(runIn(tx, sql`SELECT coalesce(max(place), 0) + 1 AS place FROM ${SEEN}`)[0]?.place);
 
-/** What a subject's equals are found by: its key, or, for one whose words stand apart, those words and the rest of it. */
+/** What a subject's equals are found by: its key, or, for one whose words stand apart, those words and the rest of it.
+ *  A search of the open web has no equal, so it is found by nothing, and its row is keyed by its own id. */
+// canon:arfq6z — What each level's looks record
 function matched(subject: Checked["subject"]) {
+  if (subject.kind === "web_search") return { key: null, rest: null, words: null };
   const { held, words } = partedOf(subject);
   return words === null ? { key: keyOf(held), rest: null, words } : { key: null, rest: keyOf(held), words };
 }

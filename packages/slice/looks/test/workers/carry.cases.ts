@@ -18,6 +18,7 @@ import {
   present,
   refusedWith,
   STEPS,
+  searched,
   show,
   TIPS,
   value,
@@ -73,6 +74,21 @@ export const Cases = casesObject({
     value(await ask(w, "ann", expungeWords, { item: { look: first.look }, ground: { ground: "unlawful_to_hold" } }));
     assert.deepEqual(value(carry(w, "m-1", look)), first);
     assert.deepEqual(value(readLook(w.looks, w.ctx.ann, first.look)).subject, { kind: "described", words: null });
+  },
+
+  // canon:arfq6z — What each level's looks record
+  "a run's search of the open web handed over again is the one it was, and under another message is another": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const by = byRun(w);
+    const first = value(carry(w, "s-1", searched(w), by));
+    assert.deepEqual(value(carry(w, "s-1", searched(w), by)), first);
+    const other = searched(w, { subject: { kind: "web_search", engine: null } });
+    refusedWith(carry(w, "s-1", other, by), "message_reused");
+    const second = value(carry(w, "s-2", searched(w), by));
+    assert.equal(second.logged, "row");
+    assert.notDeepEqual(second, first);
   },
 
   "a blank or long message id is refused, and so is a look by the log's own rules, which leaves its message free":

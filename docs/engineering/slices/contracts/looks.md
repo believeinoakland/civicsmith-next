@@ -52,7 +52,7 @@ What the contracts above this one must provide:
 | `slice/operations` | authority readers for `sweep` and `watch`; `slice/following` for `follow` |
 | `slice/assistant` | the reader for `run`; `carryLook` for each step, then `endRunLooks` once at the end, and which bound stopped the run in its own account of it (`weerrh`), since a run that looked nowhere has no row to say so (`boundUnkept`); the `proposal` source, which still knows of a proposed subject once it is looked at |
 | `slice/steps` | the reader for `step`, and a consumer of `answeredAfter` |
-| `slice/case-signing`, `slice/projects` | the readers for `ratification` and `objective` |
+| `slice/projects` | the reader for `objective` |
 | `slice/case-preparation` | takes its subjects from the case and asks `subjectsLooked` and `textStates` as the preparer |
 
 ## Decisions, each with its tradeoff
@@ -75,7 +75,7 @@ What the contracts above this one must provide:
 - **D16. Every assistant is refused a look that names a purged thing, one minted for the team too.** It has no member behind it, but members read what it writes. Only the scheduler's and the operator's calls are answered `Look.purged`.
 - **D17. A look at a subject whose last look names something purged writes a row of its own,** even a routine revisit. Otherwise it would be counted on a row no member sees, and the live look would vanish with it. *Tradeoff:* one more row after a purge.
 
-- **D18. Words kept with a look that names something purged are expunged by naming the purged thing** (`WordsItem.purged`), by any member, with one answer (`looks-expunge.md`). By the look's own id the answer would have to say that the look is there. By the lead alone, the words of a run's searches would stay out of reach. Limiting it to the looker would leave the words of an assistant, or of a member who left, with nobody to ask. *Tradeoff:* a member is not told whether anything was removed, and any member may remove words that nobody can read.
+- **D18. Words kept with a look that names something purged are expunged by naming the purged thing** (`WordsItem.purged`), by any member, with one answer (`looks-expunge.md`). By the look's own id the answer would have to say that the look is there. By the lead alone, the words of a described subject or a reference looked for under any other authority, such as a step, would stay out of reach (a run's searches keep none: `arfq6z`). Limiting it to the looker would leave the words of an assistant, or of a member who left, with nobody to ask. *Tradeoff:* a member is not told whether anything was removed, and any member may remove words that nobody can read.
 
 ## Questions
 

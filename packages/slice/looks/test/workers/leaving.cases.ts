@@ -33,6 +33,7 @@ import {
   listLeads,
   logOpened,
   looksRebuild,
+  looksUnder,
   readLead,
   recordLead,
   recordLeadLook,
@@ -42,10 +43,14 @@ import {
   actor,
   ask,
   type CallerName,
+  id,
   instant,
+  logged,
   MINUTE,
   OPENED,
   refusedWith,
+  searched,
+  show,
   TIPS,
   value,
   type World,
@@ -102,7 +107,10 @@ async function putBack(s: DurableObjectState, left: Left): Promise<World> {
   value(
     openRestoration(
       restorer,
-      tables.map((table) => ({ ...table, step: 1 })),
+      tables.map((table) => ({
+        ...table,
+        step: LOOKS_PACKAGE.tables.find((one) => one.name === table.table)?.migrations.length ?? 0,
+      })),
       [],
     ),
   );
@@ -220,6 +228,29 @@ export const Cases = casesObject({
       );
       assert.equal(count(leaving(w)).lead_look, 4, "and what is looked into since leaves too");
     },
+
+  // canon:arfq6z — What each level's looks record
+  "a run's searches of the open web leave without words, and in a copy put back each is read as it was": async (s) => {
+    const old = await world(s);
+    const withWords = { kind: "web_search", engine: "exa", words: "towing contract" };
+    const subject = withWords as unknown as ReturnType<typeof searched>["subject"];
+    for (const state of ["looked_absent", "partial", "looked_absent"] as const)
+      logged(old, searched(old, { state, subject }), "run1");
+    const under = (w: World) => {
+      show(w, "run RUN-1", "ann");
+      return value(looksUnder(w.looks, w.ctx.ann, { kind: "run", act: id("RUN-1") }, null, 10)).items;
+    };
+    const before = under(old);
+    assert.equal(before.length, 3);
+    const left = leaving(old);
+    assert.deepEqual(left.rows.get("look_words"), []);
+    assert.ok(!JSON.stringify([...left.rows]).includes("towing"));
+    const w = await putBack(s, left);
+    rebuild(w);
+    assert.deepEqual(under(w), before);
+    logged(w, searched(w, { state: "partial" }), "run1");
+    assert.deepEqual(answeredAfter(w.looks, null, 10).answered, []);
+  },
 
   // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
   // canon:1ddnn4 — Counts of a member's leads and of indeterminate-marker reads are not published; the log's tallies are taken through the viewer's sight

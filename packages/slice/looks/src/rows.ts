@@ -18,6 +18,7 @@ import type {
   ResultSeen,
   SubjectLooked,
   SubjectSeen,
+  WebSearchSubject,
 } from "../contract.ts";
 import { json, textOrNull } from "./shapes.ts";
 import type { Viewer } from "./sight.ts";
@@ -45,6 +46,7 @@ export type Named = {
 
 type HeldSubject =
   | Exclude<LookSubject, { readonly kind: "described" | "reference" }>
+  | WebSearchSubject
   | CutAddress
   | { readonly kind: "reference"; readonly document: string }
   | { readonly kind: "lead"; readonly lead: string }
