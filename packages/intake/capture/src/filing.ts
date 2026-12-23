@@ -59,9 +59,6 @@ export type Filing = {
     /** Whether it is limited to every project the document it was made from is. */
     readonly limits: boolean;
   } | null;
-  /** The document that is the register's file this is a part of, which stays a document of its own: neither the sight
-   *  nor the letter of this one follows it later. */
-  readonly keptFrom?: InformationId | null;
   readonly signedIn: boolean | null;
   /** Where the system fetched it signed in, or the page it was served with; `null` for the rest. */
   readonly place: SourcePlace | null;
@@ -206,18 +203,15 @@ function keepParents(state: CaptureState, tx: Transaction, document: Id<string>,
 }
 
 /** What fetch is told of an arrival that no receipt says. */
-const statedOf = (tx: Transaction, { came, parent, keptFrom = null, place }: Filing) => {
-  const from = came === "redacted" ? (parent?.document ?? null) : keptFrom;
-  return { givenByPerson: from === null ? isByPerson(came) : isGiven(tx, from), place };
-};
-
-/** The ways of coming in by which who gave a document is who gave the one it was made from. */
-const MADE_FROM: readonly string[] = ["unpacked", "redacted", "register_part"] satisfies readonly Arrived["came"][];
+const statedOf = (tx: Transaction, { came, parent, place }: Filing) => ({
+  givenByPerson: came === "redacted" && parent !== null ? isGiven(tx, parent.document) : isByPerson(came),
+  place,
+});
 
 const isByPerson = (came: string): boolean => came === "given" || came === "pulled";
 
-/** Whether a person gave a document, or the archive, the original or the register's file it was made from. Where that is
- *  gone, which can't be told any more, it counts as given. */
+/** Whether a person gave a document, or the archive or the original it was made from. Where the archive is gone, which
+ *  can't be told any more, it counts as given. */
 // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
 function isGiven(tx: Transaction, document: string, seen: ReadonlySet<string> = new Set()): boolean {
   if (seen.has(document)) return false;
@@ -228,7 +222,7 @@ function isGiven(tx: Transaction, document: string, seen: ReadonlySet<string> = 
     rows.some(
       ({ came, from_document: from }) =>
         isByPerson(String(came)) ||
-        (MADE_FROM.includes(String(came)) && from !== null && isGiven(tx, String(from), past)),
+        ((came === "unpacked" || came === "redacted") && from !== null && isGiven(tx, String(from), past)),
     )
   );
 }
@@ -317,7 +311,6 @@ export function arrive(
     | "route"
     | "came"
     | "parent"
-    | "keptFrom"
     | "signedIn"
     | "place"
     | "unprotected"
@@ -329,12 +322,12 @@ export function arrive(
   confirmed: AlreadyHeld["confirmed"],
   receipt: boolean,
 ): void {
-  const { address, served, parent, keptFrom = null, letter, transport, validators, place } = filing;
+  const { address, served, parent, letter, transport, validators, place } = filing;
   const turn = nextTurn(tx, ARRIVAL, document);
   const signed = filing.signedIn === null ? null : bit(filing.signedIn);
   runIn(
     tx,
-    sql`INSERT INTO ${ARRIVAL} (arrival, document, turn, at, by_member, came, note, from_document, from_at, signed_in, route, confirmed, receipt, letter, letter_by, rests, address, address_key, served_by, served_at, transport, etag, last_modified, unprotected) VALUES (${nextNumber(tx, ARRIVAL)}, ${document}, ${turn}, ${at}, ${filing.member}, ${filing.came}, ${filing.note}, ${parent?.document ?? keptFrom}, ${parent?.at ?? null}, ${signed}, ${filing.route}, ${confirmed}, ${bit(receipt)}, ${letter.letter}, ${letter.by}, ${letter.rests}, ${address}, ${address === null ? null : keyOf(address)}, ${served.by}, ${served.at ?? at}, ${transport === null ? null : written(transport)}, ${validators?.etag ?? null}, ${validators?.lastModified ?? null}, ${bit(filing.unprotected)})`,
+    sql`INSERT INTO ${ARRIVAL} (arrival, document, turn, at, by_member, came, note, from_document, from_at, signed_in, route, confirmed, receipt, letter, letter_by, rests, address, address_key, served_by, served_at, transport, etag, last_modified, unprotected) VALUES (${nextNumber(tx, ARRIVAL)}, ${document}, ${turn}, ${at}, ${filing.member}, ${filing.came}, ${filing.note}, ${parent?.document ?? null}, ${parent?.at ?? null}, ${signed}, ${filing.route}, ${confirmed}, ${bit(receipt)}, ${letter.letter}, ${letter.by}, ${letter.rests}, ${address}, ${address === null ? null : keyOf(address)}, ${served.by}, ${served.at ?? at}, ${transport === null ? null : written(transport)}, ${validators?.etag ?? null}, ${validators?.lastModified ?? null}, ${bit(filing.unprotected)})`,
   );
   if (place !== null)
     runIn(

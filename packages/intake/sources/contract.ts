@@ -939,8 +939,7 @@ export type ArrivalGiver = {
 };
 
 /** Takes a document, and answers who gave each arrival of it, the first first. A file cut from an archive, a part of a
- *  page, a redacted copy, and the part kept of a register's file that the record holds, have the arrivals of what they
- *  came from. `originUnseen` says that the document came from
+ *  page and a redacted copy have the arrivals of what they came from. `originUnseen` says that the document came from
  *  one the call may not see: then no arrival is answered, which says neither that a person gave it nor that none did.
  *  Admitted to a member's session. */
 // canon:d5fzkw — Source and disclosure
@@ -1451,8 +1450,7 @@ export const mayBeShown: Op<
  *  withheld.
  *
  *  It is judged on everything held, whatever the call may see, so that what is hidden from a caller is never read as no
- *  source. A file cut from an archive, a redacted copy, and the part kept of a register's file that the record holds,
- *  rest on what they came from. A detail that is public already
+ *  source. A file cut from an archive and a redacted copy rest on what they came from. A detail that is public already
  *  counts, here and in `SourceTold`, only where everyone who may see the document may see its entry, so that a case
  *  never tells its other readers what some members alone were told. */
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason

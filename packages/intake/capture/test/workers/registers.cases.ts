@@ -63,7 +63,6 @@ export const Cases = casesObject({
     refusedWith(await admit(w, "x"), "member_gone");
   },
 
-  // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
   // canon:hdyjxk — A received capture's grade is the member's authored letter, bounded by the computed ceiling
   "a part taken from a document has that document's letter, and none is taken of one not held": async (state, env) => {
     const w = await world(state, env);
@@ -71,8 +70,6 @@ export const Cases = casesObject({
     const from = { fetch: null, servedBy: null, fromDocument: source, file: sha256("phone,name\n5,Roe\n") } as const;
     const kept = value(await admit(w, "name\nRoe\n", from));
     assert.deepEqual([kept.grade.letter, kept.grade.rests], ["C", "register_part"]);
-    // What a person gave, its rows too, gets the timestamp asked once its day has ended.
-    assert.ok(kept.grade.owed.includes("day_end_timestamp"));
     refusedWith(await admit(w, "other", { ...from, fromDocument: "INFO-none" as Id<string> }), "document_unknown");
   },
 

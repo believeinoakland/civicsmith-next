@@ -2,7 +2,7 @@
 // choice an archive save is, the team's signed receipts, and what a cut file carries of its container.
 import assert from "node:assert/strict";
 import { NS_TEAM, timestampInstant, verifySshsig } from "@civicsmith/found-signatures";
-import { type Id, type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { cutReceiptAddress, type Observation, type Receipt } from "@civicsmith/kernel-provenance";
 import * as kernelStore from "@civicsmith/kernel-store";
@@ -178,25 +178,6 @@ const IMPORTED_FILE = {
   publisherShown: false,
   edition: sha256("their edition"),
 } as const satisfies Observation;
-
-/** The rows kept of a public register's file, which was read at its own address. */
-const partOfRegister = (ctx: CallContext): Observation => ({
-  route: "register_part",
-  locator: { locator: "address", address: PAGE },
-  fetch: {
-    retrievedFrom: PAGE,
-    onBehalfOf: ctx.caller,
-    directedBy: { directed: "none" },
-    signedInAs: null,
-  },
-  servedBy: "records.example.gov",
-  fromDocument: null,
-  file: sha256("the whole file"),
-  fileOf: "file",
-  inside: null,
-  fileAt: "2026-12-20T08:00:00.000Z" as Instant,
-  dropped: [],
-});
 
 export const Cases = casesObject({
   // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
@@ -857,7 +838,7 @@ export const Cases = casesObject({
     assert.equal(standing(w, ann, capture).noArchiveSave, "team_turned_off");
   },
 
-  "nothing that was received, signed in for, brought from an archive, cut out, redacted, kept of a register, made in person or came with a page is saved":
+  "nothing that was received, signed in for, brought from an archive, cut out, redacted, made in person or came with a page is saved":
     async (state) => {
       const { w, ann } = await begun(state);
       const container = w.capture(ann, "a zip", UPLOAD);
@@ -871,7 +852,6 @@ export const Cases = casesObject({
         ["made", IN_PERSON, "in_person"],
         ["a seal", partOf(ann, page), "with_page"],
         ["with a name out", redactedFrom(ann, container), "redacted"],
-        ["rows kept", partOfRegister(ann), "register_part"],
       ] as const satisfies readonly (readonly [string, Observation, NoArchiveSave])[]) {
         const { capture } = w.capture(ann, bytes, observed, "ask");
         const { noArchiveSave, owed } = standing(w, ann, capture);

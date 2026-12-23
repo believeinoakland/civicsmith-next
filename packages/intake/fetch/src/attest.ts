@@ -137,8 +137,6 @@ function unsavable(receipts: readonly Receipt[]): NoArchiveSave {
       return "with_page";
     case "redacted":
       return "redacted";
-    case "register_part":
-      return "register_part";
     case "direct":
     case "imported":
       // A file of another team's case that was given as files was asked of nobody.
