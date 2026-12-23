@@ -24,10 +24,30 @@ import { documentProject, Kernel, runIn, seenBy, visible } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { couldSee, keepRemovals } from "./removals.ts";
 import { listingOf, projectOf, text } from "./rows.ts";
-import { DETERMINATIONS, DIRECTIONS, GIVERS, PARTS, RAISED, RECEIPTS, REGISTER, REMOVALS } from "./tables.ts";
+import {
+  DETERMINATIONS,
+  DIRECTIONS,
+  GIVERS,
+  PARTS,
+  RAISED,
+  RECEIPTS,
+  REGISTER,
+  REMOVALS,
+  REMOVALS_TOLD,
+} from "./tables.ts";
 
 /** Every table that holds rows of a document, each keyed by it in its `document` column. */
-const OF_A_DOCUMENT = [REGISTER, PARTS, RECEIPTS, GIVERS, DIRECTIONS, DETERMINATIONS, RAISED, REMOVALS] as const;
+const OF_A_DOCUMENT = [
+  REGISTER,
+  PARTS,
+  RECEIPTS,
+  GIVERS,
+  DIRECTIONS,
+  DETERMINATIONS,
+  RAISED,
+  REMOVALS,
+  REMOVALS_TOLD,
+] as const;
 
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content

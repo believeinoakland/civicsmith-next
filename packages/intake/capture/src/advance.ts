@@ -45,6 +45,7 @@ import { arrivalsAt, keyOf, versionsOf } from "./address.ts";
 import { arrive, askFor, type Filing, fileArrival } from "./filing.ts";
 import { forRequest, keep, nameFiles, type Piece, readHeld, TERM_MS, unname } from "./keep.ts";
 import { isShell, LARGEST, PAGE_READ_MAX, pageText, shownBy } from "./kinds.ts";
+import { noteChanged } from "./numbers.ts";
 import { must } from "./outcome.ts";
 import {
   giveUpParts,
@@ -58,7 +59,7 @@ import {
 } from "./parts.ts";
 import { actOf, endRequest, judged, keepThrough, noteThrough, orderFor, requestRow } from "./requests.ts";
 import { documentRow, limitedTo } from "./sight.ts";
-import { browserAgain, type CaptureState, idOf, noteChanged, runIn } from "./state.ts";
+import { browserAgain, type CaptureState, idOf, runIn } from "./state.ts";
 import { ARRIVAL, DOCUMENT, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
 import { type Over, overCode, type Partly, type Taken, takeIn } from "./take.ts";
 import { json, jsonOrNull, textOrNull, written } from "./values.ts";

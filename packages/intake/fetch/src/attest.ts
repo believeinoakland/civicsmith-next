@@ -51,6 +51,7 @@ import { hostName, readPublicAddress } from "./address.ts";
 import { indexKeyOf, rowsOfHeld } from "./archive.ts";
 import { type Asking, askArchiveSave, askTimestamp } from "./asking.ts";
 import { keepBrowserOf } from "./browsers.ts";
+import { nextNumber } from "./numbers.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { forgetPlaceIn, ownerOf } from "./places.ts";
 import { archiveSavingNow } from "./saving.ts";
@@ -483,7 +484,7 @@ function keepAskings(
     const add = (service: string, at: Instant, why: AttestFailure | null, held: GivenRow | null): Row | undefined =>
       runIn(
         tx,
-        sql`INSERT INTO ${ATTESTATION} (capture, document, kind, service, why, states, token_digest, token, copy, asked, arrival, at) VALUES (${capture}, ${document}, ${askedAs}, ${service}, ${why}, ${held?.states ?? null}, ${held?.token ? sha256(held.token) : null}, ${held?.token ?? null}, ${held?.copy ?? null}, ${asked}, ${arrival}, ${at}) RETURNING *`,
+        sql`INSERT INTO ${ATTESTATION} (attestation, capture, document, kind, service, why, states, token_digest, token, copy, asked, arrival, at) VALUES (${nextNumber(tx, ATTESTATION)}, ${capture}, ${document}, ${askedAs}, ${service}, ${why}, ${held?.states ?? null}, ${held?.token ? sha256(held.token) : null}, ${held?.token ?? null}, ${held?.copy ?? null}, ${asked}, ${arrival}, ${at}) RETURNING *`,
       )[0];
     let row: Row | undefined;
     for (const failure of failures) row = add(failure.service, failure.at, failure.why, null);

@@ -33,6 +33,7 @@ import type {
 import { viewOf } from "./bundle.ts";
 import { strongest } from "./grade.ts";
 import { forRequest, loosen, unname } from "./keep.ts";
+import { nextNumber } from "./numbers.ts";
 import { isPublished } from "./origins.ts";
 import { accept, refuse } from "./outcome.ts";
 import { documentRow, holderOf, limitedTo, seenId } from "./sight.ts";
@@ -48,6 +49,7 @@ import {
   PART,
   REMAINS,
   REQUEST,
+  STILL_HELD,
   WAITING_FILE,
 } from "./tables.ts";
 import { json, jsonOrNull, textOrNull, written } from "./values.ts";
@@ -147,14 +149,20 @@ export function expungeIn(
   const waits =
     capture !== null && runIn(tx, sql`SELECT capture FROM ${WAITING_FILE} WHERE capture = ${capture}`).length > 0;
   const stood = hold.stands === true ? "in_place" : hold.stands === null ? "unknown" : "none";
-  const [gone] = runIn(
+  const position = nextNumber(tx, GONE);
+  runIn(
     tx,
-    sql`INSERT INTO ${GONE} (document, ground, by_member, at, hold, reason) VALUES (${document}, ${written(ground)}, ${ctx.caller}, ${state.instant()}, ${stood}, ${reason}) RETURNING position`,
+    sql`INSERT INTO ${GONE} (position, document, ground, by_member, at, hold, reason) VALUES (${position}, ${document}, ${written(ground)}, ${ctx.caller}, ${state.instant()}, ${stood}, ${reason})`,
   );
   if (holders.length > 0 || waits || removals.length > 0)
     runIn(
       tx,
-      sql`INSERT INTO ${REMAINS} (position, limited_to, waits, holders, removals) VALUES (${Number(gone?.position)}, ${limits === null ? null : written(limits)}, ${waits ? capture : null}, ${written(holders)}, ${written(removals)})`,
+      sql`INSERT INTO ${REMAINS} (position, limited_to, waits, holders, removals) VALUES (${position}, ${limits === null ? null : written(limits)}, ${waits ? capture : null}, ${written(holders)}, ${written(removals)})`,
+    );
+  if (ground.ground !== "confidential" && (holders.length > 0 || removals.length > 0))
+    runIn(
+      tx,
+      sql`INSERT INTO ${STILL_HELD} (ground, day, holders, removals) VALUES (${ground.ground}, ${state.instant().slice(0, 10)}, ${written(holders)}, ${written(removals)})`,
     );
   return accept({ cutFrom, stillHeld: holders });
 }
@@ -255,6 +263,13 @@ export type Remaining = {
   readonly holders: readonly string[];
 };
 
+/** The documents that hold the bytes of a removed one still, of those kept beside its removal. */
+export function holdersLeft(state: CaptureState, { removals, holders }: Row): readonly string[] {
+  const homes = json<RemovalNumber[]>(removals).flatMap((number) => removalHolders(state.given.provenance, number));
+  const others = json<string[]>(holders).filter((holder) => documentRow(state, holder) !== null);
+  return [...new Set([...others, ...homes.map(String)])];
+}
+
 export function remainingOf(state: CaptureState, position: number): Remaining | null {
   const row = state.row(sql`SELECT * FROM ${REMAINS} WHERE position = ${position}`);
   if (row === null) return null;
@@ -263,9 +278,7 @@ export function remainingOf(state: CaptureState, position: number): Remaining | 
     waiting !== null && state.row(sql`SELECT capture FROM ${WAITING_FILE} WHERE capture = ${waiting}`) !== null
       ? waiting
       : null;
-  const homes = json<RemovalNumber[]>(row.removals).flatMap((number) => removalHolders(state.given.provenance, number));
-  const others = json<string[]>(row.holders).filter((holder) => documentRow(state, holder) !== null);
-  const holders = [...new Set([...others, ...homes.map(String)])];
+  const holders = holdersLeft(state, row);
   if (waits === null && holders.length === 0) return null;
   return { limitedTo: jsonOrNull<Id<string>[]>(row.limited_to), waits, holders };
 }

@@ -6,7 +6,7 @@ import { append, type ExpungeGround, type Row, sql, type Transaction } from "@ci
 import type { Provenance, RemovalNumber, RemovedElsewhere } from "../contract.ts";
 import { Kernel, limitedNow, limitedTo, must, numbered, openNow, rows, runIn, seesDocument } from "./kernel.ts";
 import { projectOf, text } from "./rows.ts";
-import { REGISTER, REMOVAL_COUNT, REMOVALS } from "./tables.ts";
+import { REGISTER, REMOVAL_COUNT, REMOVALS, REMOVALS_TOLD } from "./tables.ts";
 
 /** The projects one of which a caller must see to have seen the document, read before its rows go: every one the record
  *  restricts it to, or those its row names where the record holds none. `null` for one open to the
@@ -46,13 +46,13 @@ export function keepRemovals(
   return captures.flatMap((capture) => {
     const homes = runIn(own, sql`SELECT document FROM ${REGISTER} WHERE capture = ${capture} ORDER BY write_order`);
     if (homes.length === 0) return [];
-    // No row of a removal ever leaves, so a copy that did not carry the count holds none to go on from.
-    const removal = numbered(own, REMOVAL_COUNT, null);
-    for (const home of homes)
-      must(
-        append(own, REMOVALS, { removal, document: text(home, "document"), capture, ground, day, limited_to }),
-        "a removal's row",
-      );
+    const removal = numbered(own, REMOVAL_COUNT, sql`SELECT max(removal) AS last FROM ${REMOVALS_TOLD}`);
+    for (const home of homes) {
+      const row = { removal, document: text(home, "document"), capture, ground, day };
+      const written =
+        ground === "confidential" ? append(own, REMOVALS, { ...row, limited_to }) : append(own, REMOVALS_TOLD, row);
+      must(written, "a removal's row");
+    }
     return [removal as RemovalNumber];
   });
 }
@@ -76,7 +76,10 @@ export function removedElsewhere(
 ): readonly RemovedElsewhere[] {
   const kernel = Kernel.of(provenance);
   if (!seesDocument(kernel, ctx, document)) return [];
-  return rows(kernel, sql`SELECT * FROM ${REMOVALS} WHERE document = ${document} ORDER BY removal`)
+  return rows(
+    kernel,
+    sql`SELECT removal, capture, ground, day, limited_to FROM ${REMOVALS} WHERE document = ${document} UNION ALL SELECT removal, capture, ground, day, NULL FROM ${REMOVALS_TOLD} WHERE document = ${document} ORDER BY removal`,
+  )
     .filter((row) => isTold(ctx, row))
     .map((row) =>
       Object.freeze({
@@ -90,5 +93,5 @@ export function removedElsewhere(
 export const removalHolders = (provenance: Provenance, removal: RemovalNumber): readonly Id<string>[] =>
   rows(
     Kernel.of(provenance),
-    sql`SELECT document FROM ${REMOVALS} WHERE removal = ${removal} ORDER BY write_order`,
+    sql`SELECT document, write_order FROM ${REMOVALS} WHERE removal = ${removal} UNION ALL SELECT document, write_order FROM ${REMOVALS_TOLD} WHERE removal = ${removal} ORDER BY write_order`,
   ).map((row) => text(row, "document") as Id<string>);

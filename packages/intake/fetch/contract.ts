@@ -207,9 +207,10 @@ export type FetchStart = {
 
 /** What fetch declares to the store, to ops and to the scheduler: its name, the corpus, its tables, no id kind, and its
  *  dependencies. The tables that keep each host's pace, whose browser is whose and what of one is still to be
- *  destroyed, the team's setting for archive saves and the public keys it signed with are exempt from purge, so that a
- *  purge leaves no member's browser that nobody could destroy, never turns the saves on again, and leaves what was
- *  signed to be checked. */
+ *  destroyed, the team's setting for archive saves, the public keys it signed with and the last numbers given to an
+ *  attempt and to an asking for an attestation are exempt from purge, so that a purge leaves no member's browser that
+ *  nobody could destroy, never turns the saves on again, leaves what was signed to be checked, and has no number given
+ *  twice; those last numbers leave for administrators only, so that a team's copy put back gives none of them again. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:pn1b6y — A cool-off survives a purge of the record
 export const FETCH_PACKAGE: PackageDeclaration<CorpusScope> = FETCH_PACKAGEImpl;

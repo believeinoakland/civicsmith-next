@@ -45,11 +45,12 @@ import { viewOf, writeEdges } from "./bundle.ts";
 import { fileArrival, weigh } from "./filing.ts";
 import { attested, isCoAttested } from "./grade.ts";
 import { asideOf, heldOf, notInABatch, weighingOf } from "./held.ts";
+import { noteChanged } from "./numbers.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { filedOutcome } from "./outcomes.ts";
 import { lacks, type PartServedAs } from "./parts.ts";
 import { documentRow, limitedTo, mustBePresent, seenId, seenRow, sees, seesQuestion, useOf } from "./sight.ts";
-import { add, CaptureState, digestOver, idOf, nextTurn, noteChanged, runIn } from "./state.ts";
+import { add, CaptureState, digestOver, idOf, nextTurn, runIn } from "./state.ts";
 import {
   ACCOUNT,
   ARRIVAL,

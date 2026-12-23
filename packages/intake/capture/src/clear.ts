@@ -3,10 +3,10 @@
 // still held its bytes.
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { abandonFile, deleteFile, parseFileUpload, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { remainingOf } from "./expunge.ts";
+import { holdersLeft, remainingOf } from "./expunge.ts";
 import { namedBy, unname } from "./keep.ts";
 import { type CaptureState, runIn } from "./state.ts";
-import { COMPANION, FILE, NAMED_FILE, REMAINS, SWEEP, UPLOAD } from "./tables.ts";
+import { COMPANION, FILE, NAMED_FILE, REMAINS, STILL_HELD, SWEEP, UPLOAD } from "./tables.ts";
 import { drop } from "./uploads.ts";
 import { jsonOrNull } from "./values.ts";
 
@@ -51,6 +51,11 @@ export async function clear(state: CaptureState, until: number): Promise<boolean
     const position = Number(row.position);
     if (remainingOf(state, position) !== null) continue;
     state.write(null, (tx) => runIn(tx, sql`DELETE FROM ${REMAINS} WHERE position = ${position}`));
+    did = true;
+  }
+  for (const row of state.rows(sql`SELECT * FROM ${STILL_HELD} ORDER BY still LIMIT ${LOOKED_MOST}`)) {
+    if (holdersLeft(state, row).length > 0) continue;
+    state.write(null, (tx) => runIn(tx, sql`DELETE FROM ${STILL_HELD} WHERE still = ${Number(row.still)}`));
     did = true;
   }
   state.write(null, (tx) => runIn(tx, sql`DELETE FROM ${NAMED_FILE} WHERE until_ms <= ${now}`));

@@ -120,6 +120,7 @@ import type {
   HoldInPlace,
   HoldUnknown,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageName,
   PackageStore,
@@ -222,6 +223,7 @@ import {
   whoMayOpen as whoMayOpenImpl,
 } from "./src/limited.ts";
 import { CAPTURE_READINGS as CAPTURE_READINGSImpl } from "./src/readings.ts";
+import { captureRebuild as captureRebuildImpl } from "./src/rebuild.ts";
 import {
   admitImported as admitImportedImpl,
   admitPulled as admitPulledImpl,
@@ -252,7 +254,10 @@ import { CAPTURE_PAGE_MAX as CAPTURE_PAGE_MAXImpl, WORDS_MAX as WORDS_MAXImpl } 
 
 /** What capture declares to the store, to ops, to the record and to the scheduler: its name, the corpus, its tables,
  *  its id kinds and its dependencies. The rows that say what a capture was made for (`Purpose`), the suggestions
- *  made of held captures and the requests are never exported; every other table is, or is stated as derived. */
+ *  made of held captures and the requests are never exported; nor is what this copy alone needs to know of its files.
+ *  What was removed, that other documents still hold the bytes of one removed on any ground but the confidential, and the
+ *  last number given to the rows of each table that numbers them are exported for administrators only. Every other table
+ *  is exported, or is stated as derived (`captureRebuild`). */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:fycvfs — A project's interest in material is a property of the project
 export const CAPTURE_PACKAGE: PackageDeclaration<CorpusScope> = CAPTURE_PACKAGEImpl;
@@ -264,6 +269,17 @@ export const CAPTURE_READINGS: OwnerReadings = CAPTURE_READINGSImpl;
 
 /** Capture's handle, given by the composition root to the packages that depend on capture. */
 export type Capturing = Branded<object, "Capturing">;
+
+/** Takes the handle, and returns what capture does over its own tables once a team's copy is put back. Every file a
+ *  document holds is told of again (`filesArrived`), as it was before; one whose bytes had not been read back when the
+ *  copy was taken is read back first. Every document is marked due, and what is made of it (a page's plan, its links,
+ *  its digests, the page as it looked) is made by capture's own consumer once the document is in use, as it is after
+ *  any capture: until then those tables are empty and their readers answer that nothing is made yet. No request
+ *  travels, so a page whose parts were still coming is asked for no more, and each part it lacks reads as not held.
+ *  The rebuild arms no alarm. The composition root registers it with the package that puts a copy back. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
+export const captureRebuild: (capturing: Capturing) => OwnerRebuild = captureRebuildImpl;
 
 /** Answers the origin system an address names by itself, as the jurisdiction's profiles measure it, or `null` where
  *  its host serves several or none is measured. */
@@ -2922,7 +2938,10 @@ export const expungedUnderHold: (
  *  in order: on what ground, by whom and
  *  when; and what is kept of it while its bytes are still held elsewhere, `null` once they are not: the projects it was
  *  limited to then, `null` where it was open, by which it is judged who could see it; and its digest where a file of
- *  the same bytes waits outside the record (`waitingFiles`), `null` where only documents hold them. Whether a
+ *  the same bytes waits outside the record (`waitingFiles`), `null` where only documents hold them. In a team's copy put
+ *  back it is `null` for each document removed before: no copy carries which removed document's bytes another holds,
+ *  and no file that waited; whoever holds bytes removed on any ground but the confidential is told all the same
+ *  (`CAPTURE_ITEMS`). Whether a
  *  document is a home of the bytes still is `kernel/provenance`'s to say, by the numbers its `expungeDocument` answered
  *  at the removal (`DocumentExpunged.removals`, read by `removalHolders`). It is for `intake/sources`, whose item that
  *  brought the document in gives up what its sender sent, and which tells whoever may act on an item that still holds
@@ -3063,7 +3082,8 @@ export type FileArrived = {
  *  in order, each once its whole is held under its digest and, where it was put in parts, was read back and found to be
  *  that digest's bytes, or to be so no longer (`FileArrived.sound`), with the position to read on from: every one is to
  *  be judged for safety, each as its own. One given as not sound is put again from the next arrival of the same bytes,
- *  and is then given again. An arrival wakes the alarm. Internal: it applies no sight. */
+ *  and is then given again. In a team's copy put back every file held is given again. No position is given twice, there
+ *  either. An arrival wakes the alarm. Internal: it applies no sight. */
 // canon:57kkxv — An upload is one capture under the digest of the whole file
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
 // canon:1a42tc — The intake package keeps a capture as evidence at once, and releases it to use only after a verdict
@@ -3216,7 +3236,8 @@ export type BytesHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
  *  whoever holds the bytes, it says the ground and when, and nothing else of the other: not its id, whom it was
  *  limited to or who removed it. For a document that is a home of the bytes that is what `kernel/provenance`'s
  *  `removedElsewhere` answers. It offers `expungeDocument`; it leaves by the general "resolve", since the document
- *  may rightly stay, and by itself once that is gone too. */
+ *  may rightly stay, and by itself once that is gone too. In a team's copy put back it stands as it did, under the same
+ *  key, but for bytes removed as confidential, which no copy tells of. */
 // canon:j59hcx — A capture's grade note is shown whole, once, when the capture completes
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action

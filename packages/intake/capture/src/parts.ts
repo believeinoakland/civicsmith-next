@@ -93,7 +93,7 @@ const STOPS_MAX = 3;
 /** How often a page's parts are written down as they come. */
 const WRITTEN_EVERY = 10;
 /** The places of what a page loaded and names nowhere, after every part it names. */
-const LOADED_AT = 1_000_000;
+export const LOADED_AT = 1_000_000;
 
 async function htmlOf(state: CaptureState, work: PartsWork): Promise<string | null> {
   const bytes = await readHeld(state, work.capture, 0, Math.max(1, work.bytes));
@@ -387,7 +387,7 @@ async function wholeOf(
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 function knownPart(state: CaptureState, address: string): KnownAsset | null {
   const rows = state.rows(
-    sql`SELECT document, capture, bytes, media_type, served FROM ${PART} WHERE address_key = ${keyOf(address)} AND capture IS NOT NULL AND served IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${ARRIVAL} a WHERE a.document = ${PART}.document AND a.at = ${PART}.served ->> '$.pageAt' AND a.by_member = ${PART}.served ->> '$.by' AND (a.signed_in = 1 OR a.unprotected = 1)) ORDER BY rowid DESC LIMIT 200`,
+    sql`SELECT document, capture, bytes, media_type, served FROM ${PART} WHERE address_key = ${keyOf(address)} AND capture IS NOT NULL AND served IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${ARRIVAL} a WHERE a.document = ${PART}.document AND a.at = ${PART}.served ->> '$.pageAt' AND a.by_member = ${PART}.served ->> '$.by' AND (a.signed_in = 1 OR a.unprotected = 1)) ORDER BY served ->> '$.at' DESC, document DESC, place DESC LIMIT 200`,
   );
   const [latest] = rows;
   if (latest === undefined) return null;
@@ -412,7 +412,7 @@ function knownPart(state: CaptureState, address: string): KnownAsset | null {
 }
 
 /** Why a part is not held, as it is told: a part over the bound for one is too large however that was found. */
-const whyOf = (record: PartRecord): PartNotHeld | null =>
+export const whyOf = (record: PartRecord): PartNotHeld | null =>
   record.ok
     ? null
     : record.fetchReason === "too_large" || record.fetchReason === "address_cut_back"

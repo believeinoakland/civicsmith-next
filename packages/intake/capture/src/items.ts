@@ -14,7 +14,7 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type ExpungeGround, type Row, sql } from "@civicsmith/kernel-store";
 import type { BytesHeldCode, CaptureEndedCode, HolderTold, RequestPausedCode } from "../contract.ts";
 import { expungeDocument, heldDocument, retryCaptureRequest, takeOverCaptureRequest } from "./declare.ts";
-import { remainingOf, toldOf } from "./expunge.ts";
+import { holdersLeft, remainingOf, toldOf } from "./expunge.ts";
 import { noteOf } from "./grade.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -22,7 +22,7 @@ import { completenessOf, lacks } from "./parts.ts";
 import { isPaused, seesRequest } from "./requests.ts";
 import { documentRow, ownSession, purposeTold, sees, seesProject } from "./sight.ts";
 import type { CaptureState } from "./state.ts";
-import { ARCHIVE, ENTRY, GONE, REMAINS, REQUEST } from "./tables.ts";
+import { ARCHIVE, ENTRY, GONE, REMAINS, REQUEST, STILL_HELD } from "./tables.ts";
 import { json, pageOf, textOrNull } from "./values.ts";
 
 const common = { owner: PACKAGE_NAME, aboutBody: false, machineWork: false } as const;
@@ -223,13 +223,13 @@ function heldItem(state: CaptureState, ctx: CallContext, row: Row): Item | null 
   const document = String(row.holder);
   const held = documentRow(state, document);
   if (held === null || !sees(state, ctx, document)) return null;
-  const { ground } = json<ExpungeGround>(row.ground);
+  const ground = String(row.ground) as ExpungeGround["ground"];
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   if (ground === "confidential" && !couldSee(ctx, remainingOf(state, Number(row.position))?.limitedTo ?? null))
     return null;
   const addressed = addressedTo(state, ctx, toldOf(state, held));
   if (addressed === null) return null;
-  const on = String(row.at).slice(0, 10);
+  const on = String(row.day);
   return {
     kind: BYTES_HELD,
     key: String(row.item),
@@ -247,16 +247,20 @@ function heldItem(state: CaptureState, ctx: CallContext, row: Row): Item | null 
   };
 }
 
-/** One row for each removal and each document that still holds its bytes. */
+/** One row for each removal and each document that still holds its bytes: of those made as confidential, whom it may be
+ *  told to turns on the removed document; of the rest, on nothing else of it. */
 function heldRows(state: CaptureState): readonly Row[] {
-  const rows = state.rows(
-    sql`SELECT g.position, g.ground, g.at FROM ${GONE} g JOIN ${REMAINS} r ON r.position = g.position ORDER BY g.position`,
-  );
+  const rows = [
+    ...state.rows(
+      sql`SELECT g.position, 'confidential' AS ground, substr(g.at, 1, 10) AS day, r.holders, r.removals FROM ${GONE} g JOIN ${REMAINS} r ON r.position = g.position WHERE g.ground ->> '$.ground' = 'confidential' ORDER BY g.position`,
+    ),
+    ...state.rows(sql`SELECT ground, day, holders, removals FROM ${STILL_HELD} ORDER BY still`),
+  ];
   const places = new Map<string, number>();
   return rows.flatMap((row) =>
-    (remainingOf(state, Number(row.position))?.holders ?? []).map((holder) => {
+    holdersLeft(state, row).map((holder) => {
       // Two removals of one day on one ground are told apart by how many came before, never by which they were.
-      const alike = `${holder} ${json<ExpungeGround>(row.ground).ground} ${String(row.at).slice(0, 10)}`;
+      const alike = `${holder} ${String(row.ground)} ${String(row.day)}`;
       const place = (places.get(alike) ?? 0) + 1;
       places.set(alike, place);
       return { ...row, holder, item: `${alike} ${place}` };

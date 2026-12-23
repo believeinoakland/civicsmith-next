@@ -4,11 +4,14 @@ import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { deleteBundle, registerProjectReader, releaseRestriction } from "@civicsmith/kernel-record";
+import * as kernelStore from "@civicsmith/kernel-store";
 import { askHold, type ExpungeGround, parseStoreName, purge } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   expungeDocument,
   homesOf,
+  PROVENANCE_PACKAGE,
   type RemovalNumber,
   registerBytes,
   removalHolders,
@@ -172,10 +175,36 @@ export const Cases = casesObject({
     assert.ok(![...one, ...two].includes(three[0] as RemovalNumber));
     assert.deepEqual(holders(w, one), [[]], "a number kept beside an old removal finds no later one");
     const rows = [
-      ...w.state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%removals'"),
+      ...w.state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%removals%'"),
     ].flatMap(({ name }) => [...w.state.storage.sql.exec(`SELECT * FROM "${String(name)}"`)]);
     assert.ok(rows.length > 0);
     for (const { document } of [first, mine, bos, again[0]] as readonly { document: Id<string> }[])
       assert.ok(!JSON.stringify(rows).includes(`"${document}"`), "no row names a document whose bytes went");
   },
+
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "in a copy put back a home left is still told of an unlawful removal, and no copy tells of a confidential one":
+    async (s) => {
+      const old = await world(s);
+      value(registerProjectReader(old.record, (project) => (project === ANNS ? { owners: [actor("ann")] } : null)));
+      const [first, mine] = [capture(old, BYTES, direct()), capture(old, BYTES, uploaded(), limited)];
+      const bos = capture(old, BYTES, uploaded("Ben Tran"), { ...limited, ctx: old.ctx.scheduler, broughtBy: "bo" });
+      const unlawful = await expunged(old, first, UNLAWFUL);
+      const confidential = await expunged(old, mine, CONFIDENTIAL);
+      const copy = takeCopy(kernelStore, s, old.store, PROVENANCE_PACKAGE.name);
+      const travels = Object.entries(copy.rows).filter(([name]) => name.includes("kernel-provenance"));
+      assert.ok(!JSON.stringify(travels).includes("confidential"));
+      await s.storage.deleteAll();
+      const w = await world(s);
+      putBack(kernelStore, w.store, PROVENANCE_PACKAGE.name, copy);
+      assert.deepEqual(holders(w, [...unlawful, ...confidential]), [[bos.document], []]);
+      assert.deepEqual(
+        told(w, w.ctx.ann, bos).map(({ ground }) => ground),
+        ["unlawful_to_hold"],
+      );
+      const [other] = [capture(w, BYTES, direct())];
+      const [later] = await expunged(w, other, UNLAWFUL);
+      assert.ok(Number(later) > Number(confidential[0]), "no number is given again");
+    },
 });

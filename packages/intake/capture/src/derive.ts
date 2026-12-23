@@ -24,6 +24,7 @@ import { pageText } from "./kinds.ts";
 import { judgeLinks } from "./links.ts";
 import { accept, refuse } from "./outcome.ts";
 import { notePage, pageOf } from "./parts.ts";
+import { planAgain, servedPage } from "./replan.ts";
 import { isPaused } from "./requests.ts";
 import { documentRow, seenRow, useOf } from "./sight.ts";
 import { CaptureState, runIn } from "./state.ts";
@@ -86,7 +87,10 @@ async function derivePage(state: CaptureState, row: Row): Promise<boolean> {
   const bytes = await readHeld(state, capture, 0, Math.max(1, size));
   if (bytes === null || bytes.length !== size) return false;
   const plan = state.row(sql`SELECT * FROM ${PAGE_PLAN} WHERE document = ${document}`);
-  const charset = textOrNull(plan?.charset) ?? /charset\s*=\s*"?([^\s;"]+)/i.exec(String(row.media_type ?? ""))?.[1];
+  const charset =
+    textOrNull(plan?.charset) ??
+    /charset\s*=\s*"?([^\s;"]+)/i.exec(String(row.media_type ?? ""))?.[1] ??
+    servedPage(state, document)?.charset;
   const html = pageText(bytes, charset ?? null) ?? "";
   const address = textOrNull(row.address);
 
@@ -96,8 +100,11 @@ async function derivePage(state: CaptureState, row: Row): Promise<boolean> {
   const normalized = made.applied.map(({ rule, count, bytes: volume }) => ({ family: rule, count, bytes: volume }));
 
   const read = plan === null ? null : readPlan(json(plan.plan));
+  const again = plan === null ? await planAgain(state, row, html, charset ?? null) : null;
+  if (again === "again") return false;
+  const settled = again ?? (read?.ok === true ? read.plan : null);
   const begun: { readonly ok: boolean; readonly plan?: CapturePlan } =
-    read?.ok === true ? read : beginCapture({ html, base: address ?? NOWHERE });
+    settled === null ? beginCapture({ html, base: address ?? NOWHERE }) : { ok: true, plan: settled };
   const at = state.instant();
   const page =
     begun.plan === undefined

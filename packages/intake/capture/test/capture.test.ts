@@ -17,6 +17,7 @@ const SUITES = [
   "confided",
   "connections",
   "facts",
+  "rebuilt",
 ];
 for (const cases of SUITES) {
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));
