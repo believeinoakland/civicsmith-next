@@ -1,6 +1,12 @@
 // The contract of `kernel/authority`: members and their capabilities, administrators, projects and participation, and
 // the sight every call carries. Authority's acts and reads are ops; other packages reach them only through `call` with
 // the handles below. Its tables live in the head.
+//
+// Rule: giving access. An act that gives someone access (inviting a member, bringing one back, setting what one may do,
+// creating the website key and switching the join link on) asks at the door for the password of the administrator whose
+// session makes it (`kernel/ops`' `asksPassword`), and is told to every administrator by an item of `ACCESS_ITEMS`. The
+// operator's class has no password, and its invitation is told all the same. Administrators' additions, removals and
+// stepping down ask for the password too, and are told by no item: an addition is endorsed by every administrator.
 
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type {
@@ -125,12 +131,6 @@ import {
   PROJECT_ID as PROJECT_IDImpl,
 } from "./src/tables.ts";
 import { parseHandle as parseHandleImpl } from "./src/values.ts";
-
-// Rule: giving access. An act that gives someone access (inviting a member, bringing one back, setting what one may do,
-// creating the website key and switching the join link on) asks at the door for the password of the administrator whose
-// session makes it (`kernel/ops`' `asksPassword`), and is told to every administrator by an item of `ACCESS_ITEMS`. The
-// operator's class has no password, and its invitation is told all the same. Administrators' additions, removals and
-// stepping down ask for the password too, and are told by no item: an addition is endorsed by every administrator.
 
 // ---- ids and names ----
 
@@ -841,8 +841,7 @@ export type InvitationUnusable = "invitation_unusable";
 
 /** Takes a cover and the working capabilities, and makes a one-time invitation for an ordinary member, answering its
  *  secret once. Admitted to an administrator's session and to the operator's class, whose invitation is recorded as
- *  the operator's. It asks for the
- *  password, and tells every administrator (rule: giving access). */
+ *  the operator's. It asks for the password, and tells every administrator (rule: giving access). */
 // canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 // canon:x29w33 — A cover is required and assigned at invitation
 // canon:nymgbb — An administrator sets capabilities at invitation and may change them
@@ -954,8 +953,8 @@ export const claim: Op<
 export type CapabilitiesFixed = "capabilities_fixed";
 
 /** Takes a member and the working capabilities they are to hold, and sets them. Admitted to an administrator's
- *  session; the operator's class is refused, by name. It asks for the
- *  password, and tells every administrator (rule: giving access). */
+ *  session; the operator's class is refused, by name. It asks for the password, and tells every administrator (rule:
+ *  giving access). */
 // canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:nymgbb — An administrator sets capabilities at invitation and may change them
@@ -1015,8 +1014,7 @@ export const deactivateMember: Op<
 > = deactivateMemberImpl;
 
 /** Takes a member and reactivates them as an ordinary member: the same person, handle and history. Admitted to an
- *  administrator's session. It asks for the
- *  password, and tells every administrator (rule: giving access). */
+ *  administrator's session. It asks for the password, and tells every administrator (rule: giving access). */
 // canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 // canon:szpcqh — A member is never deleted
 // canon:gxq6jx — Deactivating an administrator needs the removal vote
@@ -1224,8 +1222,7 @@ export type TermMalformed = "term_malformed";
 /** Takes the working capabilities its invitations carry, a daily cap, and the days an invitation it issues stays
  *  usable (`null` for seven); creates a website key, replacing any live one, and answers its secret once; it invites
  *  ordinary members only, and an unused invitation it issued can be withdrawn as any other. Admitted to an
- *  administrator's session. It asks for the
- *  password, and tells every administrator (rule: giving access). */
+ *  administrator's session. It asks for the password, and tells every administrator (rule: giving access). */
 // canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
 // canon:waw3dw — An administrator may create a website key
 // canon:rykj8f — The key and the link invite only ordinary members, under a daily cap
