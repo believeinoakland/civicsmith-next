@@ -2,7 +2,7 @@
 
 ## Met
 
-- `found/ai-gate`, the row on `nrepwspw1`: nothing had to change. Every passage an item shows stands for a document the record holds, so an address in a held document that the AI read already counts (`src/score.ts`, `restrained`). No item has a confidential document in it: whether one is, the capture itself asks.
+- `found/ai-gate`, the row on `nrepwspw1`: nothing had to change. Every passage an item shows stands for a document the record holds, so an address in a held document that the AI read already counts (`src/score.ts`, `restrained`). No item has a confidential document in it: `slice/assistant` is to refuse an address only such a document holds (`AddressInConfidence` in its contract).
 - `found/jurisdictions`, the lint's refusal of `Raw = any`: its reason now stands above it.
 
 ## Owes
