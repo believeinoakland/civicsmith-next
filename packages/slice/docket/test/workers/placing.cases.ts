@@ -218,7 +218,7 @@ export const Cases = casesObject({
       assert.equal(await w.refused("bo", C.prepareEntry, { place: "filing", filing }), "filing_barred");
       const plain = await w.filed(outcome(edition), null);
       const receipt = { place: "receipt", filing, reason: "It names a private person." } as const;
-      assert.equal(await w.refused("bo", C.prepareEntry, { ...receipt, filing: plain }), "no_private_person");
+      assert.equal(await w.refused("bo", C.prepareEntry, { ...receipt, filing: plain }), "receipt_not_fitting");
       assert.equal(await w.refused("bo", C.prepareEntry, { ...receipt, reason: "" }), "text_malformed");
       await w.place(receipt);
       assert.deepEqual(bodyAt(w, edition.case, 1), {
@@ -241,6 +241,32 @@ export const Cases = casesObject({
       assert.equal(code, "nothing_replaced");
       await w.place({ place: "filing", filing: await w.filed(resent, { document: again }) });
       assert.equal(bodyAt(w, edition.case, 2).kind, "response");
+    },
+
+  // canon:yq4kcs — Only the submitter redacts its own material
+  "a response with its sender's own address is placed whole once they agreed, and one with another's only as received":
+    async (state, env) => {
+      const w = await world(state, env);
+      const edition = await published(w);
+      const document = await w.read("I live at 1221 Oak Street, beside the berth.\n");
+      const unasked = response(edition, { homeDetails: "own_unasked" });
+      const filing = await w.filed(unasked, { document });
+      const barred = async (place: "filing" | "receipt") =>
+        w.refused("bo", C.prepareEntry, place === "filing" ? { place, filing } : { place, filing, reason: "An address." });
+      const restated = async (homeDetails: C.HomeDetails) => {
+        const states = { ...unasked, homeDetails } as never;
+        await w.done("bo", C.restateFiling, { filing, seen: await w.seen(filing), states, why: "They answered." });
+        return (await w.shown(filing)).bars;
+      };
+      assert.deepEqual((await w.shown(filing)).bars, ["sender_not_asked"]);
+      assert.deepEqual([await barred("filing"), await barred("receipt")], ["filing_barred", "receipt_not_fitting"]);
+      assert.deepEqual(await restated("not_to_show"), ["tells_home_details"]);
+      assert.equal(await barred("filing"), "filing_barred");
+      assert.equal(await barred("receipt"), "accepted");
+      assert.deepEqual(await restated("own_agreed"), []);
+      assert.equal(await barred("receipt"), "receipt_not_fitting");
+      await w.place({ place: "filing", filing });
+      assert.equal(bodyAt(w, edition.case, 1).kind, "response");
     },
 
   // canon:yz1ber — There are no confidential docket entries

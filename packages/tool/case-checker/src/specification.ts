@@ -54,7 +54,7 @@ A part's \`bytes\` is the sum of its files' sizes. Its \`sha256\` is the digest 
 
 ## 4. The files
 
-\`<finding>\` is a finding's key in the case document: words of lower-case letters and digits joined by hyphens, at most 64 characters. \`<material>\` is the digest of a document's or an observation's original. \`<digest>\` is the file's own.
+\`<finding>\` is a finding's key in the case document: words of lower-case letters and digits joined by hyphens, at most 64 characters. \`<material>\` is a document's or an observation's fingerprint, \`sha256\` in the case document. \`<digest>\` is the file's own.
 
 | Path | What it is | Present |
 |---|---|---|
@@ -207,8 +207,8 @@ A signature is an armored SSH signature (SSHSIG, version 1) by an \`ssh-ed25519\
 |---|---|
 | the case document | \`bio-ratify-case <case id> <edition> <digest of case.md>\` |
 | a finding | \`bio-ratify <its question's id> <digest of finding.json>\` |
-| a document or an observation | \`bio-ratify <its id> <its digest>\` |
-| a member's own words for one | \`bio-capture-account <its digest>\`, a newline, then the words of \`signed.statement\` exactly as they stand, with nothing after them |
+| a document or an observation | \`bio-ratify <its id> <its fingerprint>\` |
+| a member's own words for one | \`bio-capture-account <its fingerprint>\`, a newline, then the words of \`signed.statement\` exactly as they stand, with nothing after them |
 
 The first three are all by one key, that of the owner who published. The last is by the member's own, and its signature is \`signed.signature\` in the case document. Every key is in the manifest's \`keys\`, and every key there made a signature.
 
@@ -220,7 +220,7 @@ The team's public page lists its keys. A key that is in the file and not on a li
 
 **The extracted text** of a document is canonical JSON: a list of its units in reading order, each \`{extent, text}\`.
 
-**A passage's \`address\`** is the digest of the canonical JSON of \`{"capture_sha", "chain", "extent", "v"}\`: the capture's digest, the passage's \`chain\` (a text or null), its extent in canonical form as a text, and the number 1.
+**A passage's \`address\`** is the digest of the canonical JSON of \`{"capture_sha", "chain", "extent", "v"}\`: the passage's \`capture\`, which is its document's fingerprint, the passage's \`chain\` (a text or null), its extent in canonical form as a text, and the number 1.
 
 An extent says which part of a document is meant. It has \`kind\`, and \`ref\`, which a person reads and no digest covers. The canonical form is canonical JSON of the fields below, one that is absent as \`null\`:
 

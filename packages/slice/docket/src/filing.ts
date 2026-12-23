@@ -163,6 +163,11 @@ export function barsOf(state: DocketState, ctx: CallContext, one: Filing): reado
   const bars: C.PlacingBar[] =
     document === null ? [] : [...documentBars(state, ctx, document, one.kind === "response")];
   if (one.namesPrivatePerson) bars.push("names_private_person");
+  // canon:yq4kcs — Only the submitter redacts its own material
+  if ("homeDetails" in states) {
+    if (states.homeDetails === "not_to_show") bars.push("tells_home_details");
+    if (states.homeDetails === "own_unasked") bars.push("sender_not_asked");
+  }
   if (states.kind === "reaction") {
     if (held !== null && archivedCopy(state, ctx, held) === null) bars.push("archive_copy_missing");
     if (states.summary === null) bars.push("summary_missing");

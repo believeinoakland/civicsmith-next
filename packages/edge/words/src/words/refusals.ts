@@ -2893,10 +2893,6 @@ export const REFUSALS = {
     "Whoever sent this did not say that the case is about them, or that they were given the same right.",
     "Discard it in the inbox if it is not wanted.",
   ],
-  no_private_person: [
-    "Nobody has said that this names a private person, so it is listed with its text.",
-    "List it as it is, or first say that it names a private person.",
-  ],
   no_standing: [
     "Nobody of that name had the right to have responses listed here on the day this came.",
     "Check the name and the day, or file it as from somebody else.",
@@ -2940,6 +2936,10 @@ export const REFUSALS = {
   quote_differs: [
     "What this quotes is not what the newer edition says has changed.",
     "Prepare it again; the words are taken from the edition.",
+  ],
+  receipt_not_fitting: [
+    "Nobody has said that this names a private person, or gives a home address or a phone number that is not to be public, so it is listed with its text.",
+    "List it as it is, or first say what in it is not to be public.",
   ],
   signer_not_owner: [
     "Whoever signed this does not own the case's project, so it can't be published under that signature.",
