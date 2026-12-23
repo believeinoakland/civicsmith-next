@@ -201,7 +201,7 @@ export const Cases = casesObject({
     assert.deepEqual(by({ field: "by", is: "=", value: "ada" }), [source]);
     assert.deepEqual(by({ field: "theme", is: "=", value: theme }).length, 2);
     assert.deepEqual(by({ field: "through", is: "present" }).length, 1);
-    assert.deepEqual(by({ field: "grade", is: "<=", value: "C" }).includes(told), false);
+    assert.deepEqual(by({ field: "grade", is: ">=", value: "C" }).includes(told), false);
     assert.deepEqual(by({ field: "grade", is: "=", value: "D" }).length, 2);
     assert.deepEqual(by({ field: "recorded", is: "=", value: "2026-12-21" }).length, 7);
     assert.deepEqual(by({ field: "recorded", is: ">", value: "2026-12-21" }), []);
