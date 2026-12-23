@@ -19,6 +19,7 @@ import type {
   Disputed,
   DocumentId,
   DocumentUnknown,
+  Entities,
   EntityId,
   EntityUnknown,
   Reference,
@@ -37,7 +38,7 @@ import { heldSpaces, identifierHolders } from "./identifiers.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { entityIdOf, heldEntity } from "./registry.ts";
 import { documentId, fold, memberText, PROSE_MAX, reference, referenceKey } from "./shapes.ts";
-import { type EntitiesState, heldBound, runIn, text, uncheckedOf } from "./state.ts";
+import { EntitiesState, heldBound, runIn, text, uncheckedOf } from "./state.ts";
 import { ALIAS, CHANGE, DISPUTE, LAST_POSITION, REFERENCE, RESOLUTION, STALE } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -479,4 +480,13 @@ export async function resolutionsForRun(
   if (document === null) return refuse("arguments_malformed");
   if (!state.sees(ctx, document)) return refuse("document_unknown");
   return accept(heldFor((statement) => state.rows(statement), document, null));
+}
+
+export function referencesIn(
+  entities: Entities,
+  ctx: CallContext,
+  document: DocumentId,
+): readonly (Resolution | Unresolved)[] {
+  const state = EntitiesState.of(entities);
+  return state.sees(ctx, document) ? heldFor((statement) => state.rows(statement), document, null) : [];
 }

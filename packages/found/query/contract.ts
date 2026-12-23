@@ -122,8 +122,10 @@ export const wordsFit: (words: Words) => boolean = wordsFitImpl;
 
 // ---- conditions ----
 
-/** How a value is compared. A date typed as a day is compared by whole local days. A grade is compared by its letter,
- *  A first, so `<=B` asks for A or B; undetermined is matched only when asked by name, and never by a comparison. */
+/** How a value is compared. A date typed as a day is compared by whole local days. A grade is compared by its
+ *  strength, so `>=B` asks for A or B, and `<=B` for B and weaker; undetermined is matched only when asked by name, and
+ *  never by a comparison. */
+// canon:0ych53 — A search for a grade and above returns that grade and stronger ones
 export type Comparison = ">" | ">=" | "<" | "<=";
 
 /** What is asked of one field: that it holds any value; that its text matches; that it is a value; that it compares to

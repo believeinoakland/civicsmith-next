@@ -130,12 +130,13 @@ function numberStands(stands: "lower" | "equal" | "higher" | "undetermined", is:
 
 const LETTERS = ["A", "B", "C", "D"];
 
-/** A grade is compared by its letter, A first, and one undetermined is matched only when asked by name. */
+/** A grade is compared by its strength, A the strongest, and one undetermined is matched only when asked by name. */
+// canon:0ych53 — A search for a grade and above returns that grade and stronger ones
 function gradeStands(letter: string | null, is: Compared, asked: string): Stands {
   if (asked === "undetermined") return letter === null;
   if (letter === null) return "undetermined";
   const [held, other] = [LETTERS.indexOf(letter), LETTERS.indexOf(asked)];
-  return numberStands(held === other ? "equal" : held < other ? "lower" : "higher", is);
+  return numberStands(held === other ? "equal" : held < other ? "higher" : "lower", is);
 }
 
 /** Whether a holding compares to one value as asked. */
