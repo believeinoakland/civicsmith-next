@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { OpDescription } from "@civicsmith/kernel-ops";
 import {
+  BROWSER_TOOL_WORDS,
   CHECKER_WORDS,
   codeWord,
   FEED_WORDS,
@@ -340,6 +341,7 @@ test("the programs' words are in the list, and each asks only for what its contr
     new Set(Object.values(of).flatMap(placeholdersOf));
   for (const name of asked(TEAM_COPY_WORDS))
     assert.ok(["what", "count", "code", "fingerprint", "ends", "at", "password"].includes(name), name);
+  for (const name of asked(BROWSER_TOOL_WORDS)) assert.ok(["team", "origin", "size"].includes(name), name);
   const feed = ["team", "slug", "case"];
   const more: Readonly<Record<string, readonly string[]>> = {
     "feed.title": ["title"],
@@ -356,6 +358,7 @@ test("the programs' words are in the list, and each asks only for what its contr
     ["checker", CHECKER_WORDS],
     ["team-copy", TEAM_COPY_WORDS],
     ["feed", FEED_WORDS],
+    ["browser-tool", BROWSER_TOOL_WORDS],
   ] as const)
     for (const [key, en] of Object.entries(of)) assert.equal(english(`${program}.${key}`), en);
 });

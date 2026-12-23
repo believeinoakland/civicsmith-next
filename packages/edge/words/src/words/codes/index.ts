@@ -172,10 +172,12 @@ import { standards } from "./substrate-standards.ts";
 import { ties } from "./substrate-ties.ts";
 import { time, timeRole, timeSequenceBy, timeStageReadingState } from "./substrate-time.ts";
 import { traverse } from "./substrate-traverse.ts";
+import { browserCapture } from "./tool-browser-capture.ts";
 import { caseChecker, caseCheckerUnmet } from "./tool-case-checker.ts";
 
 export const VOCABULARIES = {
   agent,
+  "browser-capture": browserCapture,
   "ai-tester": aiTester,
   browser,
   "file-scanner": fileScanner,

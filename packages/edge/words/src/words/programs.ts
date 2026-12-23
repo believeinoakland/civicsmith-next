@@ -1,8 +1,9 @@
 // The words of what runs or is read outside a team's screens: the program a stranger checks a case with, the one that
-// takes a team's copy, and a case's feed. Each program's contract lists its keys and says what fills a placeholder; a
-// key without words does not compile.
+// takes a team's copy, a case's feed, and the browser tool. Each contract lists its keys and says what fills a
+// placeholder, but for the browser tool's, said at its words; a key without words does not compile.
 
 import type { FeedWords } from "@civicsmith/slice-public-read";
+import type { ToolWords } from "@civicsmith/tool-browser-capture";
 import type { CheckerWords } from "@civicsmith/tool-case-checker";
 import type { TeamCopyWords } from "@civicsmith/tool-team-copy";
 
@@ -414,3 +415,100 @@ export const FEED = {
   "entry.withheld": "An entry that a court order withholds ({orderEntry})",
   "entry.taken_back": "{what}, taken back on {byDate} by the entry {by}",
 } satisfies FeedWords;
+
+/** The browser tool's own page and manifest. `{team}` is the name a page states and `{origin}` where it is; `{size}`
+ *  is the most a copy may hold. A count of what was left out stands beside its word. */
+export const BROWSER_TOOL = {
+  tool_name: "Civicsmith",
+  tool_description: "Give your team the page you are looking at. It reads a page only when you press it.",
+  "at.looking": "Looking at this page",
+  "at.before": "Give this page to your team",
+  "at.cannot": "This page can't be given from here",
+  "at.waiting": "Waiting for your team's Civicsmith",
+  "at.giving": "Passing the copy to your team's page",
+  "at.given":
+    "Your team's page has the copy. It is not in the record until you file it there. If you close or reload that page first, give this page again.",
+  "at.stopped": "The copy was not given.",
+  "waiting.team_page": "Your team's page was opened and has not answered yet.",
+  "waiting.sign_in": "Sign in on your team's page to go on.",
+  "copy.as_sent": "The file, as its source sends it",
+  "copy.as_shown": "The page, as your browser shows it",
+  "takes.address": "The page's whole address. Some addresses hold a key to an account.",
+  "takes.words_shown":
+    "All the words the page shows, down to its end, your own name and messages among them where it shows them.",
+  "takes.pictures_and_styles":
+    "Its pictures and styles, as far as your browser lets them be read. Some may be missing.",
+  "takes.link_addresses": "The addresses its links lead to.",
+  "takes.whole_file": "The whole file, with whatever is filled in, noted or hidden in it.",
+  "leaves.scripts": "Scripts",
+  "leaves.field_entries": "Whatever stands in a field, typed or filled in",
+  "leaves.hidden":
+    "What the page holds and does not show, such as a closed menu. Open a section first to have it taken.",
+  "leaves.other_origins_frames": "Parts shown from other sites",
+  "leaves.media": "Sound and video",
+  "leaves.parts_unread": "Pictures and parts your browser does not let the tool read",
+  "leaves.cookies_and_passwords": "Your cookies, saved passwords and what sites keep in your browser",
+  "leaves.other_tabs": "Your other tabs and windows",
+  "leaves.history": "What you visited before",
+  "left_out.scripts": "Scripts",
+  "left_out.field_entries": "Fields, left empty",
+  "left_out.hidden": "Parts the page did not show",
+  "left_out.other_origins_frames": "Parts shown from other sites",
+  "left_out.media": "Sound and video",
+  "left_out.parts_unread": "Parts that could not be read",
+  "cost.source_sees_your_address": "The site sees your own internet address.",
+  "cost.source_sees_your_sign_in": "The site sees who you are signed in as.",
+  "cost.record_names_you": "Once you file it, the record says that you captured this.",
+  "cost.source_may_be_asked_again":
+    "Your browser may ask the site for the file, or for the page's pictures and styles, again. It may also ask for pictures further down the page, from whichever sites they are kept on.",
+  "cost.connection_unprotected":
+    "This page came over an unprotected connection (http), so somebody between the site and you could have changed it.",
+  "cost.file_may_differ":
+    "The file is what the site answers now. It may differ from what your tab shows, and the tool can't compare the two.",
+  "cannot.closed_to_tools": "Your browser lets no tool read this tab.",
+  "cannot.address_malformed": "This tab's address is not a web address that can be read.",
+  "cannot.address_not_https": "This page's address is not a secure one (https).",
+  "cannot.address_not_public":
+    "This page's address is not one anybody could open: it names no public site, or carries a sign-in name or password.",
+  "cannot.no_web_address": "This tab shows no page of the web, but something such as a file on this device.",
+  "cannot.address_too_long": "This page's address is too long to be taken.",
+  "cannot.teams_own_page": "This is a page of your team's own Civicsmith.",
+  "cannot.private_window": "The tool does not work in a private window.",
+  "stopped.page_changed":
+    "The tab moved on or its address changed, so nothing was taken. Press the tool again on the page.",
+  "stopped.copy_too_large": "The copy would be larger than the tool can pass on.",
+  "stopped.file_not_read":
+    "The file could not be read again: the site refused, sent something else, or led to another place.",
+  "stopped.page_gone": "The page was closed, stopped answering, or your browser took the tool's access back.",
+  "stopped.tool_too_old": "This tool is older than your team's Civicsmith accepts. Update it in your browser.",
+  "stopped.no_shared_protocol":
+    "The tool and your team's Civicsmith are too far apart in version to work together. Update the tool, or ask an administrator whether your team's Civicsmith needs an update.",
+  "stopped.address_not_taken": "Your team's Civicsmith does not take a copy from this address. Its page says why.",
+  "stopped.copy_too_slow": "The copy took too long to make.",
+  "stopped.window_blocked":
+    "Your browser did not let the tool open your team's page. Allow it to open windows, and press the tool again.",
+  "stopped.team_silent":
+    "Your team's page did not answer. Check that it opens at the address you keep, then press the tool again.",
+  "stopped.not_signed_in": "Nobody signed in on your team's page in time.",
+  "stopped.window_gone": "Your team's page was closed.",
+  "stopped.team_stopped": "Your team's page stopped taking the copy.",
+  "stopped.you_stopped": "You stopped it.",
+  "failed.no_team_to_keep": "There is no new team on this page to keep.",
+  "failed.teams_not_written": "Your browser did not save the change to your teams. They are as they were.",
+  "failed.no_copy": "There is no copy here to save any more.",
+  "failed.copy_not_written": "Your browser did not save the file. The copy is still here, so you can try again.",
+  largest: "A copy may hold {size} at most.",
+  "team.found": "This page says that it is the Civicsmith of {team}, at {origin}.",
+  "team.keep": "Keep this team",
+  "team.forget": "Forget this team",
+  "team.none_kept":
+    "You keep no team yet. Open your team's Civicsmith, press the tool there, and choose to keep it. Then come back to this page.",
+  "team.others_kept": "Teams you already keep",
+  "team.alike": "You already keep a team of this name at another address. Check which one is yours.",
+  "team.any_site_can_say": "Any site can say this. Keep it only if this is the address your team gave you.",
+  "act.give": "Give this page",
+  "act.stop": "Stop",
+  "act.save_copy": "Save the copy to this device",
+  "act.save_it_yourself":
+    "You can still save the page or file yourself, and add it in your team's Civicsmith as you add any file.",
+} satisfies ToolWords;

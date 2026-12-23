@@ -3,12 +3,16 @@
   "compilerOptions": {
     "outDir": "../dist/test",
     "rootDir": ".",
-    "types": ["node"]
+    "types": ["node"],
+    "lib": ["es2023", "dom", "dom.iterable"]
   },
   "include": ["."],
   "references": [
     {
       "path": ".."
+    },
+    {
+      "path": "../../../intake/capture"
     }
   ]
 }

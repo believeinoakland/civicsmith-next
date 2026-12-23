@@ -333,6 +333,9 @@ importers:
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../../substrate/traverse
+      '@civicsmith/tool-browser-capture':
+        specifier: workspace:*
+        version: link:../../tool/browser-capture
       '@civicsmith/tool-case-checker':
         specifier: workspace:*
         version: link:../../tool/case-checker
@@ -397,9 +400,6 @@ importers:
       '@civicsmith/slice-understanding':
         specifier: workspace:*
         version: link:../../slice/understanding
-      '@civicsmith/tool-browser-capture':
-        specifier: workspace:*
-        version: link:../../tool/browser-capture
       '@types/node':
         specifier: ^22
         version: 22.20.8
@@ -5322,9 +5322,15 @@ importers:
         specifier: workspace:*
         version: link:../../kernel/store
     devDependencies:
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       typescript:
         specifier: 7.1.2
         version: 7.1.2

@@ -238,6 +238,9 @@
       "path": "../../substrate/traverse"
     },
     {
+      "path": "../../tool/browser-capture"
+    },
+    {
       "path": "../../tool/case-checker"
     },
     {

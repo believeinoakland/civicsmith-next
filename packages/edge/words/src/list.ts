@@ -5,7 +5,7 @@ import { ACTS, WARNED_ACTS } from "./words/acts.ts";
 import { VOCABULARIES } from "./words/codes/index.ts";
 import { ITEMS } from "./words/items.ts";
 import { CLASSES, GRADES, MARKS, SCALES, WEIGHTS } from "./words/marks.ts";
-import { CHECKER, FEED, TEAM_COPY } from "./words/programs.ts";
+import { BROWSER_TOOL, CHECKER, FEED, TEAM_COPY } from "./words/programs.ts";
 import { OWNERS_REFUSALS, REFUSALS } from "./words/refusals.ts";
 import { REMEDIES } from "./words/remedies.ts";
 import { REFUSED_WORDS, SCREEN_WORDS, type ScreenWord } from "./words/screens.ts";
@@ -96,6 +96,9 @@ function* every(): Generator<ListedWord> {
     ["feed", FEED],
   ] as const)
     for (const [key, en] of Object.entries(words)) yield plain(`${program}.${key}`, en);
+  // What a member is told before they give a page, and that any site can say it is a team's.
+  for (const [key, en] of Object.entries(BROWSER_TOOL))
+    yield plain(`browser-tool.${key}`, en, /^(takes|leaves|cost)\.|^team\.any_site_can_say$/.test(key));
   for (const [key, word] of Object.entries(SCREEN_WORDS) as [string, ScreenWord][])
     yield plain(key, word.en, word.protected === true);
 }

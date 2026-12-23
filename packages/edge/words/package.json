@@ -87,6 +87,7 @@
     "@civicsmith/substrate-ties": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",
+    "@civicsmith/tool-browser-capture": "workspace:*",
     "@civicsmith/tool-case-checker": "workspace:*",
     "@civicsmith/tool-team-copy": "workspace:*"
   },
@@ -110,7 +111,6 @@
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-registers": "workspace:*",
     "@civicsmith/slice-understanding": "workspace:*",
-    "@civicsmith/tool-browser-capture": "workspace:*",
     "@types/node": "^22",
     "typescript": "7.1.2"
   }

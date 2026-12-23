@@ -26,6 +26,7 @@ Written with the package, 23 December 2026. What it is and how a word is added: 
 | `ui/*` (`e-ui`) | Fill `{holder}` and `{body}` in a norm's words, and say "criteria stated" or "no criteria stated" and "Not public" of a policy (`qczjb6`). Give the choices an op's arguments write themselves (which list, which order) words as the screen's own. Add each screen's sentences to `src/words/screens.ts`. Say a refusal with `refusalWords`, given the op's description; show the items it names, and `nothingWritten` for an act. Escape what `say` returns. The old list's 7,885 screen words, 486 of the installer and 359 of the wizards were not carried: each belongs to a screen to be built, and the old list is where to look first |
 | `dist/bundler`, `dist/installer` | `CHECKER_WORDS` and `TEAM_COPY_WORDS` to the two programs |
 | `app/plane` | `FEED_WORDS` to `writeFeed` |
+| `app/browser-tool` | `BROWSER_TOOL_WORDS` to the tool's page, and its two manifest words to `_locales/en`; `{team}`, `{origin}` and `{size}` to fill, a team's name as text |
 | Packages that raise items | State in the contract the values that come with each code. They are in the code alone today, so a sentence can't be checked against them; `test/say.test.ts` lists the seven used |
 | `slice/action`, `slice/assistant` | Their pages of the old list hold wording to look at first (`action-*`, `agent-*`) |
 

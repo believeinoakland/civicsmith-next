@@ -209,6 +209,9 @@ export const READ_AS: Readonly<
   "tool/case-checker": {
     refusal: ["FileAltered"],
   },
+  "tool/browser-capture": {
+    provenance: ["CopyReceived"],
+  },
 };
 
 /** The refusals that more than one package declares, with those in which it was read to be the condition its sentence
