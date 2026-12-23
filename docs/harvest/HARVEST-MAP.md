@@ -1265,6 +1265,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **393** [The first drafts of the starter letters may be offered before review, labeled as needing competent review before filing, until a lawyer has reviewed them](rulings/393.md). 23 December, Bob
 - **394** [The assistant searches the web freely, with words it read in confidential material too, and the screen says so](rulings/394.md). 23 December, Bob
 - **395** ["If this finding holds, what could we do, and what else would have to be true?" waits until a team asks for it](rulings/395.md). 23 December, Bob
+- **396** [What the record can cite, as built](rulings/396.md). 23 December, a session, under Bob's delegation
+- **397** [A run's web search in the log of looks, as built](rulings/397.md). 23 December, a session, under Bob's delegation
+- **398** [A copy of a team's documents is made usable again by capture itself, and tells what it can't carry](rulings/398.md). 23 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

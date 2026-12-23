@@ -36,7 +36,7 @@ All 15: `n17c42qmf`, `nn27trjkt`, `nqa7hbf0g`, `nqwtrt1g3`, `nw797gm0b`, `n85c0t
 ## Decided here, each with its tradeoff
 
 1. **An archive's files are remembered once all are known**, though how a document travels is otherwise never stored: only a session or the assistant is told them, and `carriageLapsed` has neither. *Against:* an archive nobody asked about reads as lapsed until `carry` is asked again.
-2. **A document that holds rows no list may be exported of is not carried in a case at all**, only its cited rows (`p454x5` has no exception). *Against:* a captured filing of such a register cannot be shown whole.
+2. **A document that rows were taken from is not carried in a case at all, where the register lets no list be exported**, only its cited rows (`p454x5`). A register's kept file never is, whatever its limits (`razm7v`). *Against:* a finding that rests on anything else in such a document can't be published on it; and a document no rows were taken from isn't caught. `rjqgja` doesn't name the exception, so it is asked of Bob (`qpye4ntbr`).
 3. **What a photo is, is told by its bytes** as it comes into use; before that, by the media type it came with.
 4. **An area that runs past the photo's edge covers what lies inside;** one wholly outside is refused.
 5. **Identical words elsewhere must stand apart:** a whole cell for cells, no cut word for text, so "40" is not found in "1400". *Against:* a passage re-cut mid-word reads C.
@@ -49,7 +49,7 @@ All 15: `n17c42qmf`, `nn27trjkt`, `nqa7hbf0g`, `nqwtrt1g3`, `nw797gm0b`, `n85c0t
 
 ## Questions
 
-None for Bob, and none on the canon. Technical: number 2 follows the words of `p454x5`; if a cited filing should travel whole, that entry needs the exception.
+One for Bob, raised as the item was recorded: number 2 meets his ruling that relied-on documents travel whole (`rjqgja`, `qpye4ntbr`).
 
 ## Left for others
 
@@ -108,7 +108,7 @@ None for Bob, and none on the canon. Technical: number 2 follows the words of `p
 
 **The 15 notices** were read again, and none needs work.
 
-**Questions for Bob:** none raised. Decision 2, the nearest to one, follows `p454x5` as it is worded.
+**Questions for Bob:** none raised at the landing; decision 2 was raised since ("Questions").
 
 **What can start now.** All three, side by side; each package below them has its code.
 
@@ -120,4 +120,6 @@ None for Bob, and none on the canon. Technical: number 2 follows the words of `p
 
 ## Text for harvest map §6
 
-> **What the record can cite, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/port/s-content-port.md`, which holds every other point with its tradeoff). (a) *A document that holds rows of which no list may be exported is never carried whole in a case,* only its cited rows. *Read by the session:* `p454x5` names no exception. *Tradeoff:* a captured filing from such a register cannot be shown whole. (b) *A region of a page may be cited and attested though no reading tells which words stand in it;* the piece says that its words may be wider (`takdxa`, `hg809e`). *Tradeoff:* a leg can rest on a line outside the region, which whoever shows the leg must say. (c) *Identical words in a newer copy must stand apart* to count as the same passage: a whole cell, or no cut word. *Tradeoff:* a passage cut in the middle of a word is graded C. (d) *An account that began as a machine's draft stays marked so,* edited or not. *Tradeoff:* one rewritten whole is still marked. (e) *An area that runs past a photo's edge covers what lies inside; one wholly outside is refused.* *Tradeoff:* a slip at the edge is not told. (f) *A copy that fails is tried again after 2 and 15 minutes, then daily.* *Tradeoff:* it can be a day late.
+Recorded as item 396, in these words.
+
+> **What the record can cite, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-content-port.md`, which holds every other point with its tradeoff). (a) *What the code does now, not a ruling: a register's kept file never travels in a case, only its cited rows* (`razm7v`; Bob's K4403, point 4). *Nor does a document such rows were taken from, where the register's law or terms let no list be exported* (`p454x5`; his point 3). `rjqgja` names neither exception, and whether the second stands is asked of Bob (`qpye4ntbr`). *Tradeoff:* a document no rows were taken from isn't caught. (b) *A region of a page may be cited, and attested over its extent (`takdxa`, `hg809e`), though no reading tells which words stand in it;* the piece then says that its words may be wider. *Tradeoff:* a leg can rest on a line outside the region, which whoever shows the leg must say. (c) *Identical words elsewhere in a newer copy must stand apart* to be graded B (`mvv1h5`): a whole cell, or no cut word. *Tradeoff:* a passage cut in the middle of a word is graded C at best. (d) *An account that began as a machine's draft stays marked so,* edited or not (`0xnnfv`). *Tradeoff:* one rewritten whole is still marked. (e) *An area that runs past a photo's edge covers what lies inside; one wholly outside is refused.* *Tradeoff:* a slip at the edge is not told. (f) *A copy that fails is tried again after 2 and 15 minutes, then daily.* *Tradeoff:* it can be a day late.

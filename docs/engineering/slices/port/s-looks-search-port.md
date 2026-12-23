@@ -8,7 +8,7 @@
 2. **No two such looks are at one subject.** Each writes a row under its own id. None counts as a revisit, answers another look or is answered by one; no channel or repair reader decides anything of it, and it is never a candidate for looking again. The subject is not in `LookSubject`, so the compiler refuses asking how one stands. A summary of the run still reads them together, as `qxbc6a` says.
 3. **No words of a run are kept.** A look under a run whose subject is described in words is refused (`run_words`), at every level, so `look_words` holds none and no export can carry any. A member's lead and the looks on it keep their words, as before.
 4. **The export and the rebuild** needed no change of code: the row leaves as it stands, and a copy put back reads each search as it was, still apart. A new case shows both.
-5. **The authority `ratification` is gone.** A search of the tree found no user; the other uses of the word are other things.
+5. **The authority `ratification` is gone from the contract.** A search of the tree found no user; the other uses of the word are other things. What it was for is still owed ("Questions").
 6. **`wordsExpungedUnderHold`, new,** met by notice `nvx43j3ef`: see below.
 
 **`slice/assistant`'s contract** can be given all that it expects: every search has a look (`WebSearched.look`), since none is ever only counted; its engine and outcome are codes; `Rest`'s `found` reads from the state. No comment there is wrong, and nothing there was changed.
@@ -46,7 +46,7 @@ The package's tests ran once: 121 of 123 passed. The one case that failed, with 
 
 ## Questions (technical; the recommendation is followed)
 
-- **`7senfn`, `arfq6z`, `y120j7`** still name a ratification as a reason to look, and a re-fetch at signing, which no entry asks for (`../contracts/case-signing.md`, T3). *Recommend:* take "a ratification" out of `7senfn` and "the re-fetch at ratification" out of `arfq6z`, and retire `y120j7`. `appendLook` cites `y120j7`; the citation goes with it. Until that is folded, the canon names an authority that the contract lacks.
+- **`7senfn`, `arfq6z`, `y120j7`** name a ratification as a reason to look, and a re-fetch at signing. This report first recommended taking both out of the canon. *Corrected 23 December 2026: not folded, since the source of `y120j7` still calls for it.* A captured page may hold a stylesheet, font or icon taken from an earlier copy, up to a day old (`reuseDecision`; `PagePart.reused`). The old program fetched each such part again as the case was signed, and recorded that it was the same, changed, not to be had or not tried (old repository: `docs/development/CAPTURE-SCALING.md`, item 6, a session's decision of 31 July 2026 under Bob's delegation; `build/requirements/capture.md` R26, in a set Bob approved, K67; `reuseCheck`). That a reused part may be in a signed case is Bob's own ruling. Nothing later revokes the check. So the entries stay, `appendLook` keeps its citation, and the check is owed (`OWED.md`), with an authority for its looks.
 
 ## Owed by others
 
@@ -65,7 +65,7 @@ From the blind verifier's nine findings (`s-looks-search-verify.md`): 8 fixed, 1
 - **V4, fixed.** A reference under a run at the internet's level is refused (`run_words`); at the other levels it is a mention that a document's reading holds, and is taken. An address cannot be judged here: the contract states, as the giver's promise, that a run's search is never given as a look at an address that carries its words.
 - **V5, fixed.** The two agree now: a look that was tried and could not be made is recorded as `looked_indeterminate`, as one held back by pacing always was; one never tried is not given. `y120j7` turns on "not attempted", so a search whose engine was not set up has its look, as `slice/assistant` expects.
 - **V6, fixed.** A case added: words expunged by naming something purged are told of once under a hold, not when the confidential ground is refused, and not again.
-- **V7, rejected here.** The code is right, as the verifier says; `7senfn` and `y120j7` are the canon's to mend, by the fold asked for under "Questions". `appendLook` keeps its citation of `y120j7` until then: that a look not attempted writes no row still holds.
+- **V7, rejected here.** The contract lacks the authority until something gives it; the canon keeps `7senfn` and `y120j7` ("Questions", as corrected). `appendLook` keeps its citation of `y120j7`: that a look not attempted writes no row still holds.
 - **V8, fixed.** `LookLogged` says that a search given as present is refused.
 - **V9, fixed.** D18's reason names what it still holds of: a described subject or a reference under another authority than a lead.
 
@@ -75,7 +75,7 @@ From the blind verifier's nine findings (`s-looks-search-verify.md`): 8 fixed, 1
 
 **Owed by `slice/assistant`, besides the above:** a condition with each search that was refused or not made, and only then; no bound or detail; never a look at an address that carries the words of a search the run made.
 
-**Possible questions for Bob:** none. The fold of `7senfn`, `arfq6z` and `y120j7` is the coordinator's to decide.
+**Possible questions for Bob:** none. `7senfn`, `arfq6z` and `y120j7` were not folded ("Questions").
 
 ## What `slice/assistant` can now rely on
 
@@ -91,4 +91,6 @@ Merged with `main` at item 395, which had changed documents alone since the bran
 
 ## Text for harvest map §6
 
-> **A run's web search in the log of looks, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; it builds item 383, `arfq6z`; `../engineering/slices/port/s-looks-search-port.md`, which holds every other point with its tradeoff). (a) *Each search is a look of its own, naming its engine and no words,* and no two are ever at one subject. *Tradeoff:* nobody can ask whether a run looked for a thing before. (b) *A search that gave results is recorded as "partly found", naming nothing,* since a look that found something must name it (`m8ym60`) and the results are in no log. *Tradeoff:* a screen must word it for a search. (c) *A run's look described in words is refused at every level,* not the internet's alone. *Read by the session:* `arfq6z` speaks only of the open internet. *Tradeoff:* a run's search of the record in words has no look of its own. (d) *Words put as an address or a code cannot be told by the log,* so that none is so given is a promise of whoever gives the look. *Tradeoff:* a mistake there would keep them. (e) *Whoever keeps the holds is told that words were expunged under one, by whom, when and on what ground, never of what* (`5qbxm3`). *Tradeoff:* the holder learns that there were words. (f) *"Ratification" is no longer a reason to look:* nothing used it. *Tradeoff:* until `7senfn`, `arfq6z` and `y120j7` are folded, the canon names a reason that the contract lacks.
+Recorded as item 397, in these words.
+
+> **A run's web search in the log of looks, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; it builds item 383, `arfq6z`; `../../engineering/slices/port/s-looks-search-port.md`, which holds every other point with its tradeoff). (a) *Each search is a look of its own, naming its engine, or that the AI's provider doesn't say which, and no words;* no two are ever at one subject. *Tradeoff:* nobody can ask whether a run looked for a thing before. (b) *A search that gave results is recorded as "partly found", naming nothing* (`qfja78`), since a look recorded as present must name what it found (`m8ym60`). *Tradeoff:* a screen must word it for a search. (c) *A run's look described in words is refused at every level.* *Read by the session:* `arfq6z` speaks only of the open internet. *Tradeoff:* a run's search of the record in words has no look of its own. (d) *The log can't tell words put as an address or a code,* so whoever gives the look promises there are none. *Tradeoff:* a mistake there would keep them. (e) *The package that keeps the holds is given each expunging of words that went on under one, or while that couldn't be asked: by whom, when and on what ground, never of what.* It tells the hold's placer and the administrators where the ground is that the material is unlawful to hold (`5qbxm3`). *Tradeoff:* they learn that there were words. (f) *"Ratification" is out of the contract's reasons to look,* since no package gives it yet; the canon keeps it (`7senfn`, `arfq6z`, `y120j7`). The old program fetched a page's reused parts again at signing, and nothing has revoked that. *Tradeoff:* until it is built (`OWED.md`), a case doesn't say whether such a part was checked.
