@@ -9,14 +9,14 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 1. **The code of `intake/file-safety`, then `intake/acquisition`** (`s-file-safety`, `s-acquisition`). `slice/content` waits on both, `inquiry` on content, and `understanding`, `contradiction`, `projects`, `case-preparation` and `case-signing` on inquiry.
 2. **A place in a published case for carried outcomes and for a determination** (`slice/case-document`; `s-case-form2`). Nobody should sign a first case before it is settled.
 3. **An owner for the record's edge kind `cites`** (`kernel/record`). The code of determinations, action, filings, escalation and plans each needs it.
-4. **`OwnerRebuild`s** (`s-restore-owners`): no team's copy can be put back until each owner offers one.
+4. **`intake/capture`'s `OwnerRebuild`**: every other owner has its own (`s-restore-owners`), and no team's copy can be put back until capture offers one.
 
 ## Kernel
 
 | Package | Owed | By | Blocks | Main |
 |---|---|---|---|---|
 | `kernel/record` | Register the edge kind `cites` | action | the code of determinations, action and plans | no |
-| `kernel/record` | Offer an `OwnerRebuild` for `edges`; make the key of its opaque lists in a copy put back | restore, leaks2 | putting a copy back | no; `s-restore-owners` |
+| `kernel/record` | Offer an `OwnerRebuild` for `edges`; make the key of its opaque lists in a copy put back | restore, leaks2 | putting a copy back | **yes** (`s-restore-owners`) |
 | `kernel/ops` | A refusal may carry when to ask again, and what is wrong with the browser (decided: yes) | fetch-browser | telling a member why a sign-in is refused | no; the next unit on the assistant's search |
 | `kernel/ops`, `kernel/credentials` | A run over the team's record alone; a run opened with no session | assistant | asking outside a question; exploring | **yes** (pull request 257) |
 | `kernel/authority` | Whoever deactivates a member calls `forgetMemberSignIns` | fetch-browser | sign-ins gone at once, not at the next wake | no; the caller is the composition root's |
@@ -39,12 +39,12 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | `intake/fetch` | The day-end timestamp; the archive fallback's figures; `http` | preparation, inquiry | code of operations and case preparation | **yes** (pull request 242) |
 | `intake/fetch`, `intake/capture` | The same three facts of a copy as `kernel/provenance` | browser-tool | as there | no |
 | `intake/capture` | Forget both sign-ins of a page finished through a second one (`etn4a5`) | capture-browser | nothing | no; `s-small-fixes` |
-| `intake/capture` | `OwnerRebuild` for its four tables made from others | found while writing this | putting a copy back | no; for `s-restore-owners` |
+| `intake/capture` | `OwnerRebuild` for its four tables made from others, and for `file` and `file_given`, which never leave | found while writing this | **putting any copy back**, and scanning its files again | no; a unit of its own (`s-restore-owners-port.md`, "Landing") |
 | `intake/sources` | `attributionOf` for a member who is away | preparation, signing | publishing at a set time, which waits until after the beta (item 82) | no: refused on purpose, with a test |
 | `intake/sources` | Keep and give which member knows a withheld source, and what shows a document genuine | case-form | filling those fields of a case | no |
 | `intake/file-safety` | "Ten" fleet members reads nine | keyholder | nothing | no: one citation in its contract; for `s-file-safety` |
 
-**`OwnerRebuild` on `main`:** none of `intake/file-safety`, `acquisition`, `sources` and `fetch` offers one. `sources` and `fetch` need none: no table of theirs is made from others. File safety's code so far, on its branch, needs none either. Acquisition has no code yet, so its unit must say. Only `slice/looks` offers one today.
+**`OwnerRebuild` on `main`:** none of `intake/file-safety`, `acquisition`, `sources` and `fetch` offers one. `sources` and `fetch` need none: no table of theirs is made from others. File safety needs none either. Acquisition has no code yet, so its unit must say. Every other owner whose tables are made from others offers one (`s-restore-owners`).
 
 ## Foundations and the fleet
 
@@ -84,8 +84,8 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | `slice/bias`, `slice/registers` | Feeds of what changed | preparation | voiding a held case | **yes** for bias; registers' in its contract (`rowsMovedAfter`) |
 | `slice/publication` | Tell what it removed under a hold (`nezfkmx1t`) | case-form | action's list of removals | no; `s-case-form2` |
 | `slice/publication` | An order against a whole edition is no ground to delete the next | notes (item 366) | nothing | **yes** (pull request 258) |
-| `slice/publication`, `network`, `guides` | `OwnerRebuild` | restore | putting a copy back | no; `s-restore-owners`, with who gets in first (`9w0rm1`) and the files of imported cases |
-| `slice/public-read` | `OwnerRebuild` for `kept` | restore | putting a copy back | no; the same |
+| `slice/publication`, `network`, `guides` | `OwnerRebuild` | restore | putting a copy back | **yes** (`s-restore-owners`), with who gets in first (`9w0rm1`) and the files of imported cases |
+| `slice/public-read` | `OwnerRebuild` for `kept` | restore | putting a copy back | **yes** (the same) |
 | `slice/projects` | Its code; whether a stake can be read, asked before the commit | signing | preparing a case; any sweep | no: contract alone |
 | `slice/steps` | Start a step inside another package's commit | action | nothing: the screen's two acts serve | no |
 | `slice/network` | Count work kept as rows (steps, actions, preparing a case) | action, preparation | weeks of work shown whole | no |
