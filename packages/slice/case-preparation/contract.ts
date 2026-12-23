@@ -574,6 +574,9 @@ export declare const homeDetails: Op<
 >;
 /** A key given names nothing found in the document, or a mark is no place in it. */
 export type DetailUnknown = "detail_unknown";
+/** What is asked to stay visible is a person's telephone number, which is always covered. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+export type NumberStaysCovered = "number_stays_covered";
 /** Something found that is to be covered has no place that takes it out, being read by a machine in a picture or standing
  *  in a web page's menus, and no member marked an area there. It is marked, or said to be no person's, or left visible;
  *  or the finding does without the document. */
@@ -617,10 +620,11 @@ export declare const checkHomeDetails: Op<
 /** Takes a draft, a document of its case as it was shown, something found in it that is a person's, and why it is to stay
  *  visible, such as that whether an official lives in the district is the question; or `null` to cover it again; and
  *  records it, making the copy anew, and answers how it stands. Everywhere it stands in the document it then does. The
- *  case says that a person's address or number is left visible there, and gives this reason word for word, which the
+ *  case says that a person's home address is left visible there, and gives this reason word for word, which the
  *  screen says; so the reason must not repeat it. It is permanent once the edition is published. What was marked by hand
- *  is left visible by marking it no more, and saying why here, by the place marked. Admitted to a session of a member who
- *  has joined the project and holds contribute. Rung: reasoned. */
+ *  is left visible by marking it no more, and saying why here, by the place marked. A telephone number is refused, since
+ *  none is published. Admitted to a session of a member who has joined the project and holds contribute. Rung:
+ *  reasoned. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 export declare const leaveVisible: Op<
@@ -641,6 +645,7 @@ export declare const leaveVisible: Op<
   | DocumentNotInUse
   | ShownMoved
   | DetailUnknown
+  | NumberStaysCovered
   | DetailUnplaced
   | CoverRefused
   | FilesUnavailable
@@ -885,8 +890,9 @@ export type CaseNotice =
   // canon:yrg26k — The publishing warning says the case republishes these documents in full, and that judging whether it may is the team's
   | { readonly notice: "republishes"; readonly documents: readonly Id<string>[] }
   /** Something of a person is covered in this document: what; what its copy leaves out besides; whether it may show words
-   *  that nobody could read; and whether the document's own address, or an archive's copy of it, which the case gives,
-   *  still shows the whole to anyone. */
+   *  that nobody could read; whether the document's own address, or an archive's copy of it, which the case gives, still
+   *  shows the whole to anyone; and whether an edition already published states the document's own fingerprint unsealed,
+   *  by which what is covered may be found by trying, which can't be taken back. */
   // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   | {
@@ -896,14 +902,13 @@ export type CaseNotice =
       readonly leftOut: CoveredCopy["leftOut"];
       readonly unread: boolean;
       readonly publicElsewhere: boolean;
+      readonly fingerprintPublic: boolean;
     }
-  /** A member left a person's home address or telephone number visible in this document: which, why, who and when. The
-   *  case states the first two. */
+  /** A member left a person's home address visible in this document: why, who and when. The case states that and why. */
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   | {
       readonly notice: "left_visible";
       readonly document: Id<string>;
-      readonly what: HomeDetail;
       readonly reason: string;
       readonly by: Actor;
       readonly at: Instant;

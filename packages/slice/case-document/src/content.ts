@@ -1330,6 +1330,14 @@ function sourceLines(say: Say, material: Material): readonly string[] {
   ];
 }
 
+/** How a material's fingerprint is told, which of a sealed one goes by whether the case carries the copy it is sealed
+ *  for. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+function fingerprintLabel(material: Material) {
+  if (material.is === "observation" || !material.sealed) return "label.fingerprint";
+  return "copy" in material.travels ? "label.fingerprint_sealed" : "label.fingerprint_sealed_alone";
+}
+
 function travelLines(say: Say, { travels, text }: Material): readonly string[] {
   if (travels.as === "passages_only")
     return [
@@ -1363,7 +1371,7 @@ function travelLines(say: Say, { travels, text }: Material): readonly string[] {
         ...(travels.leftOut.length === 0
           ? []
           : [say("copy.left_out", { parts: travels.leftOut.map((one) => say(`copy.left_out.${one}`)).join("; ") })]),
-        ...(text === null ? [] : [say("copy.own_text")]),
+        say(text === null ? "copy.no_text" : "copy.own_text"),
         say("label.copy_digest", { copy: travels.copy }),
       ];
     case "fingerprint":
@@ -1392,8 +1400,8 @@ function extractLines(say: Say, row: RegisterExtract): Item {
         ? say("register.came.served", { address: origin.address, at, changed: origin.changed ?? unknown })
         : say("register.came.given", { at, published: origin.published ?? unknown }),
       ...(file.inside === null ? [] : [say("register.inside", { inside: file.inside })]),
-      file.sha256 === null
-        ? say("register.digest.not_stated", { bytes: file.bytes })
+      file.sha256 === null || file.bytes === null
+        ? say("register.digest.not_stated")
         : say(`register.digest.${file.of}`, { bytes: file.bytes, sha256: file.sha256 }),
       say(
         `register.standing.${standing.standing}`,
@@ -1415,9 +1423,7 @@ function materials({ doc, say }: Teller): readonly Block[] {
       say(`label.is_${material.is}`),
       say("label.title", { title: material.title ?? say("label.not_stated") }),
       say("label.record_id", { document: material.document }),
-      say("sealed" in material && material.sealed ? "label.fingerprint_sealed" : "label.fingerprint", {
-        sha256: material.sha256,
-      }),
+      say(fingerprintLabel(material), { sha256: material.sha256 }),
       ...(material.text === null ? [] : [say("label.text_fingerprint", { sha256: material.text })]),
       ...sourceLines(say, material),
       ...unnamedLines(say, material, support.get(material.sha256) ?? []),

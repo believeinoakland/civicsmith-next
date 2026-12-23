@@ -470,7 +470,7 @@ const registerExtract: Shape<RegisterExtract> = object<RegisterExtract>({
   file: object<RegisterFile>({
     origin: cameFrom,
     inside: orNull(text),
-    bytes: count,
+    bytes: orNull(count),
     sha256: orNull(digest),
     of: oneOf<RegisterFile["of"]>({ file: true, file_in_archive: true, answer: true }),
   }),
@@ -552,7 +552,7 @@ const documentFields = {
   is: oneOf<Exclude<Material["is"], "observation">>({ document: true, photo: true, member_document: true }),
   releases: list(release),
   sealed: flag,
-  leftVisible: list(object<LeftVisible>({ what: homeDetail, reason: text })),
+  leftVisible: list(object<LeftVisible>({ what: word("home_address"), reason: text })),
   // canon:jnt858 — A co-attested Grade B is sufficient to publish
   captureGrade: orNull(oneOf<"A" | "B" | "C">({ A: true, B: true, C: true })),
 };

@@ -663,8 +663,9 @@ export type UseLimit = { readonly law: string; readonly words: string };
  *  changed, or, given to a member, when, and where they say it is published, each `null` where that is not known; the
  *  file within an archive, or `null`; how many bytes; and their digest, with whether it is of the whole file, of the one
  *  within its archive, or of the source's answer to a query. The file is not in the case: whoever obtains it checks the
- *  row against it. The digest is `null` of an answer from which something was left out as it arrived, since an answer can
- *  be of the one row: what was left out is then found by trying until the rest, printed here, gives the digest. */
+ *  row against it. The digest and the size are `null` of an answer from which something was left out as it arrived, since
+ *  an answer can be of the one row: what was left out is then found by trying until the rest, printed here, gives the
+ *  digest, and its length is told by the size. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 export type RegisterFile = {
   readonly origin:
@@ -676,7 +677,7 @@ export type RegisterFile = {
       }
     | { readonly came: "given"; readonly at: CaseMoment; readonly published: string | null };
   readonly inside: string | null;
-  readonly bytes: number;
+  readonly bytes: number | null;
   readonly sha256: Sha256Hex | null;
   readonly of: "file" | "file_in_archive" | "answer";
 };
@@ -710,10 +711,12 @@ export type RegisterExtract = {
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 export type HomeDetail = "home_address" | "phone_number";
 
-/** One thing of a person that a member left visible in a document, and why, in their words. The reader is told that and
- *  the reason, not where it stands, which would lead them to it, and not who decided it: the case is the publisher's. */
+/** One thing of a person that a member left visible in a document, and why, in their words: the address of their home, and
+ *  never their telephone number, which no case publishes. The reader is told that and the reason, not where it stands,
+ *  which would lead them to it, and not who decided it: the case is the publisher's. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-export type LeftVisible = { readonly what: HomeDetail; readonly reason: string };
+export type LeftVisible = { readonly what: "home_address"; readonly reason: string };
 
 /** What a copy in which something is covered leaves out besides, that nobody marked, since it could hold what is covered
  *  out of a reader's sight; as `found/redaction` tells it. */
@@ -740,12 +743,13 @@ export type LeftOutOfCopy =
  *  of a document a member supplied, with neither the original, nor its text, nor a container either came in; as a copy in
  *  which something of a person is covered (`covered`, each kind once), of a document that was fetched or that a member
  *  supplied, the second cleaned as well, with what else the copy leaves out, and with neither the original nor a
- *  container it came in; not at all, only its fingerprint, origin and archived copy; or, for a standard whose text is not free to publish, as the
- *  passages relied on, which the legs on it quote, with how it is cited, how its text may be had, and in words how a
- *  reader comes to read it; or, for a file the team keeps of a public register, as an extract of each row a leg cites,
- *  and never whole, since the rest of it is nobody's evidence here. A photo's copy is verified by `pixels`, its
- *  `pixelsDigest`; `copy` is the digest of that file's bytes, and only informs. A cleaned copy says whether the document
- *  held nothing to clean, and then, and only then, the copy is the document's own file, under its own digest. */
+ *  container it came in; not at all, only its fingerprint, origin and archived copy; or, for a standard whose text is not
+ *  free to publish, as the passages relied on, which the legs on it quote, with how it is cited, how its text may be had,
+ *  and in words how a reader comes to read it; or, for a file the team keeps of a public register, as an extract of each
+ *  row a leg cites, and never whole, since the rest of it is nobody's evidence here. A photo's copy is verified by
+ *  `pixels`, its `pixelsDigest`; `copy` is the digest of that file's bytes, and only informs. A cleaned copy says whether
+ *  the document held nothing to clean, and then, and only then, the copy is the document's own file, under its own
+ *  digest. */
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
@@ -784,11 +788,13 @@ export type OriginalSecret = Branded<string, "OriginalSecret">;
  *  all of the original but what was taken out of it, and for a simple file that is found by trying house numbers, or
  *  names or times, until one gives the original's own digest; the sealed one can't be tried without the secret. The team
  *  can still show whom it chooses that the original is the one it stated, by giving both: anyone makes this text again
- *  with ordinary tools. A timestamp may be asked for over it, since the team made it. */
+ *  with ordinary tools. A timestamp may be asked for over it, since the team made it. A secret of another form is a
+ *  defect and throws. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
 export const sealedOriginal: (original: Sha256Hex, secret: OriginalSecret) => string = sealedOriginalImpl;
-/** Takes the same, and returns the digest of that text: the sealed fingerprint. */
+/** Takes the same, and returns the digest of that text: the sealed fingerprint. A secret of another form is a defect and
+ *  throws. */
 export const sealedFingerprint: (original: Sha256Hex, secret: OriginalSecret) => Sha256Hex = sealedFingerprintImpl;
 
 /** Takes a picture's size and its samples, upright, 8-bit red, green and blue interleaved, rows from the top, and
@@ -863,17 +869,22 @@ export type ReleasedFromHold = {
  *  **The fingerprint** is the capture's own digest where the case carries that very file. Where it carries a copy that is
  *  not the file as it was taken in, the fingerprint is sealed (`sealedFingerprint`), and `sealed` says so: the original's
  *  own would let what the copy leaves out be found by trying. So is that of a document stated by its fingerprint alone,
- *  where the team ever published a copy of it. Nothing else of the case holds the original's own digest or anything made
- *  from it: not an address or a passage, a calculation's input, a timestamp, a signed account, or a signature, each of
- *  which is over the fingerprint stated here. The team keeps one secret for one document, so every case that carries a
- *  copy of it states the same.
+ *  where the team ever published a copy of it, or where one would leave something out: of every photo, of a member's
+ *  document that held something to clean, and of any document in which something of a person was found or marked. Else its
+ *  own fingerprint would be public before the first copy is. One that an earlier edition stated unsealed can't be called
+ *  back: the document is covered all the same, and the owner is told before signing that what is covered may be found
+ *  (`slice/case-preparation`'s notice). Nothing else of the case holds the original's own digest or anything made from
+ *  it: not another capture or a container listed here, an address or a passage, a calculation's input, a timestamp, a
+ *  signed account, or a signature, each of which is over the fingerprint stated here. Since the document can't show that
+ *  of itself, `copy_outdated` judges it by the record. The team keeps one secret for one document, so every case that
+ *  carries a copy of it states the same.
  *
  *  **The text** is stated only where the document travels whole or as a covered copy, since a short text is found by
  *  trying words until some give its digest. Of a document carried whole it is the document's own. Of a covered copy it is
- *  the copy's: the text as the team read the document, a mark of one fixed length standing where something is covered, and
- *  without any part of which it can't be told that nothing covered is left in it. It travels with the copy, so whoever
- *  checks the case finds the passages quoted there. It is not stated where a passage quoted stands in a part left out,
- *  which is then neither confirmed nor denied.
+ *  the copy's, and never the document's: the text as the team read the document, a mark of one fixed length standing
+ *  where something is covered, and without any part of which it can't be told that nothing covered is left in it. It
+ *  travels with the copy, so whoever checks the case finds the passages quoted there. It is not stated where a passage
+ *  quoted stands in a part left out, which is then neither confirmed nor denied.
  *
  *  `leftVisible` is what of a person a member left visible in a document that travels, with why; empty for none. A
  *  document in which nobody looked is not carried (`home_details_unchecked`).
@@ -1230,11 +1241,12 @@ export type WorkbookRecompute = { readonly at: CaseMoment } & (
 
 /** A calculation by a workbook: the file, carried as a copy cleaned of its hidden details, by that copy's digest; the
  *  file as a member supplied it, named by its fingerprint and never carried, sealed (`sealedFingerprint`) unless it held
- *  nothing to clean; whether it held nothing to clean, and then, and only then, the two are one file, under one digest; its bindings; the cells the case reads its
- *  results from, by sheet and cell, each with the value the file holds, as text; what recomputing it found; its method
- *  note, `null` where none was written; and every check a second member made of it, in their order, none where none was
- *  made, which is said too. Its inputs are what its cells are tied to and nothing else. `recomputed` says whether its
- *  input cells are their sources', and is `unbound` where any is tied to none. */
+ *  nothing to clean; whether it held nothing to clean, and then, and only then, the two are one file, under one digest;
+ *  its bindings; the cells the case reads its results from, by sheet and cell, each with the value the file holds, as
+ *  text; what recomputing it found; its method note, `null` where none was written; and every check a second member made
+ *  of it, in their order, none where none was made, which is said too. Its inputs are what its cells are tied to and
+ *  nothing else. `recomputed` says whether its input cells are their sources', and is `unbound` where any is tied to
+ *  none. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
@@ -1975,28 +1987,31 @@ export type DocumentCheck =
   | "passage_misstated"
   /** A relied-on finding rests on a document or observation that travels as its fingerprint only; or, under any
    *  finding, one that is neither a photo nor a document a member supplied travels as a copy with nothing covered, an
-   *  observation travels as a covered one, one carried whole is
-   *  quoted and its extracted text is not stated, so nobody could find the words in it, or one travels as the passages
-   *  relied on alone and is a member's account, says its text may be had otherwise than every leg on a standard held in
-   *  it does, or is a relied-on leg's and no words of it are quoted. */
+   *  observation travels as a covered one, one carried whole is quoted and its extracted text is not stated, so nobody
+   *  could find the words in it, or one travels as the passages relied on alone and is a member's account, says its text
+   *  may be had otherwise than every leg on a standard held in it does, or is a relied-on leg's and no words of it are
+   *  quoted. */
   // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
   // canon:mcngya — Publication is refused while a relied-on finding rests on material that is not presentable
   // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
   | "material_not_presentable"
   /** A photo, or a document a member supplied, travels as it was taken in and not as its copy; or the original, or the
    *  text, of something that does not travel whole is carried as a calculation's input, and so are the rows of a table
-   *  read from something carried as its fingerprint, as the passages relied on, as a register's extracts, or as a photo with
-   *  an area covered (that a table read from a covered copy tells nothing that is covered needs the record),
-   *  whether as an input, in a calculation's result that is itself a table, or in the cells of a workbook that is given
-   *  the table; or the copy of a workbook, or of a document a member supplied, is the file as it was supplied and it is
-   *  not said that there was nothing to clean, or that is said and the copy is another file; or a workbook that was
-   *  cleaned travels whole as a document; or a photo travels as a covered copy; or the digest of the text of something is
-   *  stated that travels neither whole nor as a covered copy. */
+   *  read from something carried as its fingerprint, as the passages relied on, as a register's extracts, or as a photo
+   *  with an area covered, whether as an input, in a calculation's result that is itself a table, or in the cells of a
+   *  workbook that is given the table; and in the last two also the rows of a table that the case says is not carried for
+   *  a covered copy it was read from (that one it does carry tells nothing that is covered needs the record); or the copy
+   *  of a workbook, or of a document a member supplied, is the file as it was supplied and it is not said that there was
+   *  nothing to clean, or that is said and the copy is another file; or a photo's copy or a covered copy is the original
+   *  by the fingerprint stated, or a covered copy is a file that the case carries whole as something else; or a workbook
+   *  that was cleaned travels whole as a document; or a photo travels as a covered copy; or the digest of the text of
+   *  something is stated that travels neither whole nor as a covered copy. */
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
   | "original_carried"
-  /** Something that travels as a copy other than its own file states its original's fingerprint unsealed, or something
-   *  that travels whole, or as its own cleaned copy, or as a register's extracts states one sealed. */
+  /** Something that travels as a copy other than its own file, or a photo that travels as its fingerprint, states its
+   *  original's fingerprint unsealed; or something that travels whole, or as its own cleaned copy, or as a register's
+   *  extracts states one sealed. */
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   | "original_fingerprint_told"
   /** A covered copy covers nothing, or one kind of thing or left-out part is listed twice; or something is said to be
@@ -2004,11 +2019,11 @@ export type DocumentCheck =
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   | "cover_unexplained"
   /** A document that travels as extracts of a register's rows is none this team kept, or has two of one row, one that no
-   *  leg cites, or one whose register, a heading or the limit on its use is left blank, or that states the digest of an
-   *  answer from which a cell or a column was left out, or none of any other file; or a leg cites a place in it that
-   *  no extract is of, or quotes other words than that extract's cells, in their order, with marks between them and
-   *  nothing else but their headings. Marks that could change a figure are none: a dash that touches a word or stands
-   *  before a figure, and a comma, a colon or an apostrophe alone between two digits. */
+   *  leg cites, or one whose register, a heading or the limit on its use is left blank, or that states the digest or
+   *  the size of an answer from which a cell or a column was left out, or lacks either of any other file; or a leg cites a
+   *  place in it that no extract is of, or quotes other words than that extract's cells, in their order, with marks
+   *  between them and nothing else but their headings. Marks that could change a figure are none: a dash that touches a
+   *  word or stands before a figure, and a comma, a colon or an apostrophe alone between two digits. */
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
   | "extract_differs"
@@ -2124,8 +2139,8 @@ export type DocumentCheck =
    *    but for the day right after another, where it may be the one asked once that other had ended;
    *  - in what the case says of the material, its title and a member's signed account of it included, such a day with a
    *    time of day beside it; a time of day in what a hop did; or one, where no day but another is named, in how the
-   *    source knows, why a name is withheld, why its author is undetermined, why it was relied on though self-attested, or
-   *    why it was released from a hold;
+   *    source knows, why a name is withheld, why its author is undetermined, why it was relied on though self-attested,
+   *    why something was left visible in it, or why it was released from a hold;
    *  - in the team's own words of what it did and chose, such a day with a time of day beside it, or a time of day
    *    where the thing told of is itself dated within a day of one: its own acts, what came of a search, what a hop of
    *    other material did, a comment, an exclusion, a stake, a tie, a reason, a set of reasons' statement, what is
@@ -2257,7 +2272,13 @@ export type RecordCheck =
   // canon:r61a2m — The acknowledgment is fresh for each edition
   | "statement_repeated"
   /** The marks on a carried photo changed since its copy was made; a copy said to be of a file that held nothing to
-   *  clean is of one that did; or what is stated as a sealed fingerprint is not the one the team's secret gives. */
+   *  clean is of one that did; or what is stated as a sealed fingerprint, a workbook's among them, is not the one the
+   *  team's secret gives. Or the own digest of an original that must be sealed, or something made from it, stands
+   *  anywhere in the case: as the fingerprint of another capture or a container, such as the same document listed whole
+   *  beside its copy; in the token of a timestamp, which is read for what it is over; or under a member's signed account,
+   *  which is tried against it. Or a document stated by its fingerprint alone has it unsealed where it must be sealed
+   *  (`Material`). */
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   | "copy_outdated"
   /** No member looked, for this case, for a person's home address or telephone number in a document it carries, or in one
@@ -2265,9 +2286,12 @@ export type RecordCheck =
    *  members decided. */
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   | "home_details_unchecked"
-  /** The case tells what one of its copies covers: the same address or number stands in words it quotes, in its own
-   *  words, in a title, in where something of the timeline happened, in a member's account, or in what a calculation
-   *  carries. */
+  /** The case tells what one of its copies covers: the same address or number stands anywhere else in what it states or
+   *  carries. That is in words it quotes or its own words, a title, where something of the timeline happened, a member's
+   *  account, or what a calculation carries; in the address a document came from, its archived copy's or any other
+   *  archive's, each read with its escapes undone; in a hop of custody, or the name of an author or a source; in a
+   *  register's extract, its file's address and its name in an archive included; or in the text of another document
+   *  carried, or why something was left visible there. */
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
   | "home_detail_told"
   /** The document names something of the record that is not published by it. What a leg rests on and states is
@@ -2363,7 +2387,8 @@ export const CHECKS: {
  *  - `instant`: something of such a day is stated to the instant, and not by the day;
  *  - `order`: the case does not list its material in the order of the digests;
  *  - `draft_words`: words written for this case: a sentence, an exclusion, how a source knows, the reason a document is
- *    relied on though self-attested, the publisher's words on a contradiction, or what is disclosed of a calculation;
+ *    relied on though self-attested or something was left visible in it, the publisher's words on a contradiction, or
+ *    what is disclosed of a calculation;
  *  - `record_words`: words the record holds: anything else that is said of the material, of other material or of what the
  *    team did. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
@@ -2427,8 +2452,8 @@ export type ExtractedTextMalformed = "extracted_text_malformed";
 export type PassageNotFound = "passage_not_found";
 /** The case carries no text to find the passage in: its document travels as a copy, a covered one that states no text
  *  among them, a fingerprint, the passages relied on or a register's extracts, since one carried whole and quoted with
- *  no text is `material_not_presentable`. Its words can be neither
- *  confirmed nor denied from the file, which is no fault of the case. */
+ *  no text is `material_not_presentable`. Its words can be neither confirmed nor denied from the file, which is no fault
+ *  of the case. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
 export type PassageTextNotCarried = "passage_text_not_carried";
@@ -2464,10 +2489,10 @@ export const checkPassages: (
 
 /** One file of a case file, by what it is: the case document, its signature and the complete edition; the signed text
  *  and the signature of a finding of the chain, whether the case's own or one it rests on; a document or observation
- *  whole, its extracted text or a covered copy's, or the copy carried in its place; the signature of any document or observation, however
- *  it travels; an attestation's own file, by its digest; a container that something carried whole was taken from, by
- *  its digest; a calculation's input that is carried, or the readings of its identifiers; and a workbook's cleaned
- *  copy. */
+ *  whole, its extracted text or a covered copy's, or the copy carried in its place; the signature of any document or
+ *  observation, however it travels; an attestation's own file, by its digest; a container that something carried whole was
+ *  taken from, by its digest; a calculation's input that is carried, or the readings of its identifiers; and a workbook's
+ *  cleaned copy. */
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 // canon:fp4kz9 — What the case file holds
 export type CaseFileEntry =
@@ -2741,6 +2766,7 @@ export type FixedLabel =
   | "finding_text"
   | "fingerprint"
   | "fingerprint_sealed"
+  | "fingerprint_sealed_alone"
   | "further_findings"
   | "grade"
   | "grade_against_bar"
@@ -3097,10 +3123,11 @@ export type FixedWordKey =
   | "input.not_carried"
   | "copy.nothing_to_clean"
   | "copy.own_text"
+  | "copy.no_text"
   | "copy.left_out"
   | `copy.left_out.${LeftOutOfCopy}`
   | `copy.covered.${HomeDetail}`
-  | `copy.left_visible.${HomeDetail}`
+  | `copy.left_visible.${LeftVisible["what"]}`
   | "workbook.nothing_to_clean"
   // canon:fdjans — A published rendering that is an image is verified by its pixels
   | "photo.file_bytes_only"

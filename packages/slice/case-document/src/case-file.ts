@@ -243,8 +243,11 @@ export function checkManifest(manifest: Manifest, document: CaseDocument, sha: S
   const notWhole = new Set(
     document.materials.filter(({ travels }) => travels.as !== "whole").map(({ sha256: material }) => material),
   );
-  const covered = new Set(
-    document.materials.filter(({ travels }) => travels.as === "covered_copy").map(({ sha256: material }) => material),
+  // A covered copy that states a text has one of its own; the text of any other could only be the original's.
+  const withOwnText = new Set(
+    document.materials
+      .filter(({ text: stated, travels }) => travels.as === "covered_copy" && stated !== null)
+      .map(({ sha256: material }) => material),
   );
   for (const path of needed.keys()) if (!listed.has(path)) fault("file_missing", path);
   for (const { path, sha256: digestOf } of manifest.files) {
@@ -256,7 +259,7 @@ export function checkManifest(manifest: Manifest, document: CaseDocument, sha: S
     const ofOriginal =
       (entry.is === "original" || entry.is === "extracted_text" || entry.is === "container") &&
       notWhole.has(entry.material) &&
-      !(entry.is === "extracted_text" && covered.has(entry.material));
+      !(entry.is === "extracted_text" && withOwnText.has(entry.material));
     if (withheld.has(digestOf) || ofOriginal) fault("original_listed", path);
     else if (!needed.has(path)) fault("file_unexplained", path);
     else {

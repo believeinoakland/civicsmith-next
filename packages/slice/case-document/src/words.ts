@@ -59,12 +59,14 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "travels.covered_copy":
     "Carried as a copy in which something is covered. The original, and anything it came in, are not in the case file.",
   "copy.covered.home_address":
-    "Covered: the house number and street of a person's home. This team's cases do not publish where a person lives.",
+    "Covered: the house number and street of a person's home. A case does not publish where a person lives, unless it says that it does and why.",
   "copy.covered.phone_number":
     "Covered: a person's telephone number. This team's cases do not publish a person's telephone number.",
   "copy.left_visible.home_address": "A person's home address is left visible in this document, because: {reason}",
-  "copy.left_visible.phone_number": "A person's telephone number is left visible in this document, because: {reason}",
-  "copy.own_text": "The text carried with it is the copy's, with a mark where something is covered.",
+  "copy.own_text":
+    "The text carried with it is the copy's, with a mark where something is covered. A part of it that might still tell what is covered is left out.",
+  "copy.no_text":
+    "Its text is not in the case file, so words quoted from it can be checked only by reading the copy itself.",
   "copy.left_out": "The copy also leaves out what could hold the same out of sight: {parts}.",
   "copy.left_out.earlier_versions": "earlier saved versions of the file",
   "copy.left_out.file_details": "details of the file or of a picture in it",
@@ -96,7 +98,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "register.digest.file_in_archive": "SHA-256 of that file, taken out of its archive, {bytes} bytes: {sha256}",
   "register.digest.answer": "SHA-256 of the source's whole answer, {bytes} bytes: {sha256}",
   "register.digest.not_stated":
-    "The SHA-256 of the source's whole answer, {bytes} bytes, is not stated: what was left out of it could be worked out by trying.",
+    "The SHA-256 of the source's whole answer, and its size, are not stated: what was left out of it could be worked out from them by trying.",
   "register.standing.stands": "The row stood in the register when it was last read.",
   "register.standing.gone": "The row is gone from the register, as of {since}.",
   "register.standing.not_found": "The row was looked for in the register again and not found, as of {since}.",
@@ -626,6 +628,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.fingerprint": "Fingerprint (SHA-256): {sha256}",
   "label.fingerprint_sealed":
     "Sealed fingerprint (SHA-256): {sha256}. It is made from the original's own fingerprint and a secret the team keeps, since the original's own would let what the copy leaves out be worked out by trying. The team can show that an original is the one meant by giving both.",
+  "label.fingerprint_sealed_alone":
+    "Sealed fingerprint (SHA-256): {sha256}. It is made from the document's own fingerprint and a secret the team keeps. A copy that the team publishes of this document leaves something out, and the document's own fingerprint would let that be worked out by trying. So a file fetched from the document's origin can't be matched to this one by itself: the team can show that it is the one meant by giving both.",
   "label.text_fingerprint": "Fingerprint of its extracted text (SHA-256): {sha256}",
   "label.author": "Written by: {author}",
   "label.source": "Source: {source}",
@@ -677,7 +681,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "Worked out in a workbook, which has no recipe. It is carried as a copy cleaned of its hidden details, SHA-256 {copy}",
   "workbook.nothing_to_clean":
     "Worked out in a workbook, which has no recipe. It is carried as it was supplied, since it held no hidden details to clean, SHA-256 {copy}",
-  "label.workbook_original": "SHA-256 of the workbook as it was supplied, which is not in the case file: {original}",
+  "label.workbook_original":
+    "Sealed fingerprint (SHA-256) of the workbook as it was supplied, which is not in the case file: {original}. It is made from the workbook's own fingerprint and a secret the team keeps, since its own would let what was cleaned out of it be worked out by trying. The team can show that a workbook is the one meant by giving both.",
   "label.workbook_result": "Cell {cell} of sheet {sheet} holds: {value}",
   "label.input": "Input {name}: SHA-256 {sha256}",
   "label.input_not_included":

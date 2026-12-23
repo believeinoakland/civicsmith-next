@@ -34,7 +34,9 @@ import {
   extract,
   faultsOf,
   finding,
+  input,
   KEY,
+  MINUTES,
   passage,
   REGISTER,
   REGISTER_ID,
@@ -42,6 +44,7 @@ import {
   register,
   rowPassage,
   said,
+  workbook,
 } from "./support.ts";
 
 const words = fixedWords(CASE_FORMAT);
@@ -115,10 +118,31 @@ test("a relied-on document may travel as a covered copy with the copy's own text
   assert.equal(faults("original_carried", { is: "member_document" }), 0);
   // A photo has its own form, and nothing covered is no cover.
   assert.equal(faults("original_carried", { is: "photo" }), 1);
+  assert.equal(faults("material_not_presentable", { is: "observation" }), 1);
   assert.equal(faults("original_fingerprint_told", { sealed: false }), 1);
 });
 
-test("a fingerprint is sealed where a copy travels that is another file than the original, and nowhere else but alone", () => {
+test("a covered copy is neither the original nor a file the case carries whole as something else", () => {
+  const copied = (copy: Sha256Hex) => faults("original_carried", { travels: { ...covered, copy } });
+  assert.equal(copied(covered.copy), 0);
+  assert.equal(copied(SEALED), 1);
+  assert.equal(copied(MINUTES), 1);
+  const photo = { as: "photo_copy", copy: SEALED, pixels: digest("q"), covered: true } as const;
+  assert.equal(faults("original_carried", { is: "photo", travels: photo, text: null }), 1);
+});
+
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("a table the case leaves out for a covered copy is told by no workbook, and one it carries is left to the record", () => {
+  const rate = input({ name: "rate", is: "figure" });
+  const over = (rents: Parameters<typeof input>[0]) =>
+    faultsOf({ ...resting(), calculations: [workbook({ inputs: [input(rents), rate] })] }, "original_carried");
+  const told = { material: SEALED, calculation: workbook().calculation };
+  assert.deepEqual(over({ readFrom: [SEALED], carried: { notCarried: SEALED } }), [told]);
+  assert.deepEqual(over({ readFrom: [SEALED] }), []);
+  assert.deepEqual(over({ readFrom: [MINUTES, SEALED] }), []);
+});
+
+test("a fingerprint is sealed where a copy travels that is another file than the original, or a photo alone", () => {
   const sha = SEALED;
   const forms: readonly (readonly [string, Travels, boolean | null])[] = [
     ["document", { as: "whole", container: null }, false],
@@ -127,6 +151,7 @@ test("a fingerprint is sealed where a copy travels that is another file than the
     ["member_document", { as: "cleaned_copy", copy: digest("c"), nothingToClean: false }, true],
     ["member_document", { as: "cleaned_copy", copy: sha, nothingToClean: true }, false],
     ["document", { as: "fingerprint" }, null],
+    ["photo", { as: "fingerprint" }, true],
     ["document", { as: "register_extract", rows: [] }, false],
   ];
   for (const [is, travels, wanted] of forms)
@@ -147,6 +172,12 @@ test("a cover says what it covers, each thing once, and what is left visible say
     { travels: { ...covered, leftOut: ["links", "links"] } },
     { leftVisible: [{ what: "home_address", reason: " " }] },
     { travels: { as: "fingerprint" }, text: null, leftVisible: visible },
+    {
+      is: "photo",
+      travels: { as: "photo_copy", copy: digest("p"), pixels: digest("q"), covered: true },
+      text: null,
+      leftVisible: visible,
+    },
   ];
   for (const over of unsound) assert.equal(faults("cover_unexplained", over), 1, JSON.stringify(over));
   const both = {
@@ -172,6 +203,10 @@ test("a cover says what it covers, each thing once, and what is left visible say
   const account = [said("The case turns on “Whether she lives in the district is the question”.", { cites })];
   assert.deepEqual(faultsOf(caseOf({ ...resting(both), account }), "sentence_fact_not_cited"), []);
   const written = writeCaseDocument(resting(both));
+  // No number is left visible, whatever the reason.
+  const number = readCaseDocument(written.replace('"what":"home_address"', '"what":"phone_number"'));
+  assert.ok(!number.ok && number.code === "case_malformed");
+  assert.match(String(number.at), /leftVisible/);
   for (const [one, wrong] of [
     ["phone_number", "shoe_size"],
     ["links", "the dog"],
@@ -179,14 +214,60 @@ test("a cover says what it covers, each thing once, and what is left visible say
     const read = readCaseDocument(written.replaceAll(`"${one}"`, `"${wrong}"`));
     assert.equal(read.ok ? null : read.code, "case_malformed");
   }
-  const kinds = Object.keys(words).filter((key) => /^copy\.left_out\./.test(key));
-  assert.equal(kinds.length, new Set(kinds as LeftOutOfCopy[]).size);
+});
+
+test("each thing a copy may leave out besides is read back, and told in words of its own", () => {
+  const parts: Readonly<Record<LeftOutOfCopy, true>> = {
+    earlier_versions: true,
+    file_details: true,
+    program_data: true,
+    attached_files: true,
+    active_content: true,
+    signatures: true,
+    thumbnails: true,
+    text_descriptions: true,
+    drawings: true,
+    notes: true,
+    links: true,
+    tracked_changes: true,
+    chart_values: true,
+    fonts: true,
+    hidden_words: true,
+  };
+  const leftOut = Object.keys(parts) as LeftOutOfCopy[];
+  const page = writeCaseDocument(resting({ travels: { ...covered, leftOut } }));
+  assert.ok(readCaseDocument(page).ok);
+  const told = leftOut.map((one) => words[`copy.left_out.${one}`]);
+  assert.ok(page.includes(told.join("; ")));
+  assert.equal(new Set(told).size, leftOut.length);
+});
+
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
+test("the page is told what its fingerprints are of, and whether the copy's text is there", () => {
+  const page = writeCaseDocument(resting());
+  const says = (over: object, key: keyof typeof words): boolean =>
+    writeCaseDocument(resting(over)).includes(opening(key));
+  assert.ok(page.includes(words["copy.own_text"]) && !page.includes(words["copy.no_text"]));
+  assert.ok(says({ text: null }, "copy.no_text") && !says({ text: null }, "copy.own_text"));
+  // Where no copy is in the case, none is spoken of, and a file fetched is said not to match.
+  const alone = writeCaseDocument(resting({ travels: { as: "fingerprint" }, text: null }));
+  const after = (key: "label.fingerprint_sealed" | "label.fingerprint_sealed_alone") =>
+    words[key].split("{sha256}")[1] as string;
+  assert.ok(alone.includes(after("label.fingerprint_sealed_alone")));
+  assert.equal(alone.includes(after("label.fingerprint_sealed")), false);
+  assert.ok(page.includes(after("label.fingerprint_sealed")));
+  // One address may be covered and another left visible, so why one is covered must not deny the other.
+  assert.match(words["copy.covered.home_address"], /unless it says that it does and why/);
+  // A workbook's original is stated sealed as a document's is.
+  const book = writeCaseDocument(caseOf({ calculations: [workbook()] }));
+  assert.ok(book.includes(words["label.workbook_original"].replace("{original}", workbook().workbook.original)));
+  assert.match(words["label.workbook_original"], /^Sealed fingerprint/);
 });
 
 // canon:fp4kz9 — What the case file holds
-test("the case file carries the covered copy and its own text, and never the original under its path", () => {
-  const doc = resting();
-  const listed = (more: readonly (readonly [CaseFileEntry, Sha256Hex])[]) => {
+test("the case file carries the covered copy and its own text, and never the original under any path of its document", () => {
+  const listed = (more: readonly (readonly [CaseFileEntry, Sha256Hex])[], doc = resting()) => {
     const files = more
       .map(([entry, sha]) => ({ path: caseFilePath(entry), sha256: sha, bytes: 1, part: 1 }))
       .sort((a, b) => (a.path < b.path ? -1 : 1));
@@ -215,10 +296,17 @@ test("the case file carries the covered copy and its own text, and never the ori
   assert.deepEqual(listed([...whole, [{ is: "original", material }, ORIGINAL]]), [["original_listed", "original"]]);
   const other = whole.map(([entry, sha]) => [entry, entry.is === "extracted_text" ? digest("x") : sha] as const);
   assert.deepEqual(listed(other), [["file_differs", "extracted-text.json"]]);
+  // A text where none is stated could only be the original's, and so could a container.
+  assert.deepEqual(listed(whole, resting({ text: null })), [["original_listed", "extracted-text.json"]]);
+  const boxed = listed([...whole, [{ is: "container", material, sha256: ORIGINAL }, ORIGINAL]]);
+  assert.deepEqual(
+    boxed.map(([code]) => code),
+    ["original_listed"],
+  );
 });
 
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-test("the digest of an answer that lost a cell or a column as it came is not stated, and any other file's is", () => {
+test("neither digest nor size of an answer that lost a cell or a column as it came is stated, and any other file's are", () => {
   const { file } = extract();
   const stands = (over: object) => {
     const rows = [{ ...extract(), ...over }];
@@ -232,9 +320,11 @@ test("the digest of an answer that lost a cell or a column as it came is not sta
   const answer = { ...file, of: "answer" } as const;
   const leftOut = ["Street"];
   assert.equal(stands({ file: answer, leftOut })[0], false);
-  const [isSound, page] = stands({ file: { ...answer, sha256: null }, leftOut });
+  const [isSound, page] = stands({ file: { ...answer, sha256: null, bytes: null }, leftOut });
   assert.equal(isSound, true);
-  assert.ok(page.includes(opening("register.digest.not_stated")));
+  assert.ok(page.includes(words["register.digest.not_stated"]));
+  assert.equal(stands({ file: { ...answer, sha256: null }, leftOut })[0], false);
+  assert.equal(stands({ file: { ...file, of: "file", bytes: null }, leftOut })[0], false);
   assert.equal(stands({ file: { ...file, of: "file", sha256: null }, leftOut })[0], false);
   assert.equal(stands({ file: { ...file, of: "file" }, leftOut })[0], true);
 });

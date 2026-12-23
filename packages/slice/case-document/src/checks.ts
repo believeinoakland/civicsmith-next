@@ -736,7 +736,13 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         ((workbook.copy === workbook.original) !== workbook.nothingToClean || withheld.has(workbook.copy));
       const hidden = new Set<Material["sha256"]>();
       for (const input of inputs) {
-        const rowsOf = input.is === "table" ? input.readFrom.filter(hides) : [];
+        // Whether a table read from a covered copy tells what is covered needs the record, unless the case says so itself
+        // by not carrying it for that.
+        const isKeptFor = (one: Material["sha256"]): boolean =>
+          input.carried !== true &&
+          input.carried.notCarried === one &&
+          lists.materials.get(one)?.travels.as === "covered_copy";
+        const rowsOf = input.is === "table" ? input.readFrom.filter((one) => hides(one) || isKeptFor(one)) : [];
         for (const from of rowsOf) hidden.add(from);
         if (input.carried !== true) continue;
         for (const from of rowsOf) carried.add(from);
@@ -749,6 +755,16 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         for (const material of hidden) byCalculation.push({ material, calculation });
       if (supplied) byCalculation.push({ calculation });
     }
+    // Every file the case carries as it was taken in.
+    const whole = new Set(
+      doc.materials.flatMap(({ sha256: one, travels }): readonly (Material["sha256"] | null)[] =>
+        travels.as === "whole"
+          ? [one, travels.container]
+          : travels.as === "cleaned_copy" && travels.nothingToClean
+            ? [one]
+            : [],
+      ),
+    );
     for (const { is, sha256: one, text, travels } of doc.materials) {
       const { as } = travels;
       if (
@@ -757,6 +773,8 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         (is === "photo" && (as === "whole" || as === "cleaned_copy" || as === "covered_copy")) ||
         (is === "member_document" && (as === "whole" || as === "photo_copy")) ||
         (travels.as === "cleaned_copy" && (travels.copy === one) !== travels.nothingToClean) ||
+        ((travels.as === "photo_copy" || travels.as === "covered_copy") && travels.copy === one) ||
+        (travels.as === "covered_copy" && whole.has(travels.copy)) ||
         // Listed as whatever it is, a workbook as it was supplied is never carried.
         (as === "whole" && withheld.has(one))
       )
@@ -768,10 +786,11 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
   original_fingerprint_told: ({ doc }) =>
     doc.materials.flatMap((one): readonly Place[] => {
       if (one.is === "observation") return [];
-      const { travels, sealed, sha256: material } = one;
-      // Stated alone, a fingerprint may be of either kind: nothing of the file is here to try it with, but in another case
-      // there may be.
-      if (travels.as === "fingerprint" || travels.as === "passages_only") return [];
+      const { is, travels, sealed, sha256: material } = one;
+      // Stated alone, a fingerprint may be of either kind, by whether a copy would leave something out, which the record
+      // knows; and a photo's always would.
+      if (travels.as === "fingerprint" || travels.as === "passages_only")
+        return is === "photo" && !sealed ? [{ material }] : [];
       const isAnother = travels.as.endsWith("_copy") && !(travels.as === "cleaned_copy" && travels.nothingToClean);
       return sealed === isAnother ? [] : [{ material }];
     }),

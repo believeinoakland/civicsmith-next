@@ -59,3 +59,44 @@ Every open one on the packages changed, but for the 77 of `edge/words`, which I 
 ## Owed, in `OWED.md`
 - **`slice/import`, at once:** its test case file needs `sealed: false, leftVisible: []` after `releases: []` (`test/workers/case.ts`), and `carriedAt` (`src/findings.ts`) to answer `copy` for a `covered_copy`.
 - `slice/case-preparation` and `slice/action`, in their code; `slice/docket`, a reply published with an entry; `intake/capture`, a timestamp over the sealed fingerprint at the capture; the screens.
+
+## Fixes
+23 December 2026, on the findings about `slice/case-document` (`s-cover-hold-verify.md`). 18 fixed, 1 rejected.
+
+| Finding | | Why, and what was done |
+|---|---|---|
+| V1 | fixed | The page says that a workbook's original is stated by a sealed fingerprint, and how the team shows it. `nothingToClean` already tells which kind it is, so there is no new flag |
+| V2 | fixed | `home_detail_told` names every place a case prints or carries: addresses, archives' locators, custody, authors, sources, a register's file, another document's text. It needs the record, so it is a promise that `slice/case-preparation`'s code must keep |
+| V3 | fixed | `original_carried` refuses a photo's or covered copy that is its own stated original, and a covered copy that is a file carried whole as something else |
+| V4 | fixed | `copy_outdated` judges by the record that the original's own digest stands nowhere: as another capture or as a container. The document can't tell it, since one document may have two captures |
+| V5 | fixed | A document stated by its fingerprint alone is sealed wherever a copy would leave something out, and the document check holds every photo to it. What an earlier edition stated can't be called back, so the owner is told before signing (`fingerprintPublic`) |
+| V6 | fixed | `copy_outdated` also covers a timestamp's token and a member's signed account |
+| V7 | fixed | The size of such an answer is not stated either (`RegisterFile.bytes` may be `null`), and `extract_differs` holds the case to it |
+| V8 | fixed | The words for a covered home say "unless it says that it does and why". Those for a number stand, since none is left visible now (V14) |
+| V9 | fixed | The page says where a covered copy's text isn't carried, and that a part may be left out of one that is |
+| V10 | fixed | A time in the reason for leaving something visible is found with no day named; both comments of the contract name it |
+| V11 | fixed | A text listed where a covered copy states none is `original_listed` |
+| V12 | fixed | A table the case says isn't carried for a covered copy is refused in a workbook's cells and in a result that is a table |
+| V13 | rejected | In code. `k8jkfx` speaks of the document's own text, whose digest would tell what is covered. A covered copy's text is the copy's, holds nothing covered, and lets a stranger find a quotation (`k90vzg`). The contract now says that it is never the document's. The entry's words should say so too: below |
+| V14 | fixed | `vkn739` is settled: numbers are never published, and its one exception is a home address. `LeftVisible` takes an address alone, and `leaveVisible` refuses a number (`number_stays_covered`). This departs from the task the builder had, which said both |
+| V15 | fixed | A sealed fingerprint with no copy in the case has words of its own, which say that a file fetched from the origin can't be matched to it |
+| V16 | fixed | The specification says that a token is over the fingerprint as stated. It also no longer says that any document fetched later is confirmed by its digest: a sealed one isn't |
+| V17 | fixed | Each promise listed has a test |
+| V18 | fixed | The list is typed by `LeftOutOfCopy`, and each part is read back and has words of its own. The tie to `found/redaction` is in `slice/content`, whose code gives one type as the other, since this package may not import it |
+| V19 | fixed | Both comments say that they throw; the long lines are wrapped |
+
+**Contract changes**
+
+| Item | Reason | Contracts that use it |
+|---|---|---|
+| `case-document`: `RegisterFile.bytes` may be `null` | V7 | none (`slice/registers` has a type of its own by that name) |
+| `case-document`: `LeftVisible.what` is `home_address` alone; the word `copy.left_visible.phone_number` is gone | V14 | none |
+| `case-document`: words `label.fingerprint_sealed_alone`, `copy.no_text`; four others reworded | V1, V7, V8, V9, V15 | none |
+| `case-document`: what `original_carried`, `original_fingerprint_told`, `extract_differs`, `hour_told`, `copy_outdated`, `home_detail_told` and `Material` promise | V2 to V7, V10, V12 | case-drafts, case-preparation, case-checker; `Material` also import, publication |
+| `case-preparation`: `NumberStaysCovered`; notice `covered` has `fingerprintPublic`; notice `left_visible` has no `what` | V5, V14 | none (case-signing takes the package, not these) |
+
+**Tests.** `case-document` (214) and `case-checker` (122) pass, each package run once; the 101 packages that depend on the contract type-check. `slice/content`'s tests were not run: nothing it uses changed.
+
+**Questions, in the place of the builder's first two**
+- **For Bob, on `vkn739`, only if someone wants it otherwise: may a telephone number be left visible with a reason?** The rule as it stands says no, and that is now built. Item 417 records that he wasn't asked of a number printed in a document. *Recommend:* leave it so. A later format can allow it, and none can take it back.
+- **Technical, `k8jkfx`'s last sentence.** *Recommend:* "A document's own text, and the fingerprint of that text, are stated only where the document travels whole. A copy in which something is covered travels with its own text, in which that is covered too. For any document that doesn't travel whole the case states no fingerprint of the original's own, but one sealed with a secret the team keeps, wherever a copy leaves something out." `razm7v` as the builder has it, the size included.

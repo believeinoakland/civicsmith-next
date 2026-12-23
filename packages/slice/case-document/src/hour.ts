@@ -446,6 +446,7 @@ const OF_ITS_COMING: ReadonlySet<string> = new Set([
   "author.basis",
   "custody[].who.reason",
   "selfAttested.reason",
+  "leftVisible[].reason",
   "releases[].reasons[]",
 ]);
 
