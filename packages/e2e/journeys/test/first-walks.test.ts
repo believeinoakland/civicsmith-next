@@ -1,12 +1,13 @@
 // The first walks over the whole program, as it is deployed: they prove that its parts are wired, and nothing of what
 // each part does, which its own package's tests prove.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { ownCivicsmith, PATHS } from "@civicsmith/app-plane";
-import { CLAIM, type Copy, copyOf, until } from "./copy.ts";
+import { CLAIM, type Copy, copyOf, type Person, until } from "./copy.ts";
 import { folder, run } from "./folder.ts";
 import { bundledProgram } from "./program.ts";
-import { founded, given, letIn, PASSWORD, signedIn } from "./walks.ts";
+import { founded, given, handedIn, letIn, PASSWORD, photo, signedIn } from "./walks.ts";
 
 const WORDS = "The lease of pier 7 was approved without a vote.";
 const MINUTES = `The board met at the pier.\n\n${WORDS}\n`;
@@ -117,6 +118,54 @@ test("a team's first days, over the whole program", async (t) => {
     const refused = await old.someone().file("original", asked);
     assert.equal(((await refused.json()) as { ok: boolean }).ok, false);
   });
+
+  // canon:mmht2j — Safe view
+  // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
+  await t.test(
+    "a photo is given as its safe view, as a picture of a place and as the copy a case carries",
+    async () => {
+      const taken = await handedIn(ann, photo(40, 20), "pier.png", "image/png");
+      type Viewed = { readonly view: string };
+      const drawn = async (person: Person, op: string, asked: object) =>
+        until(`the view by ${op}`, async () => {
+          const said = await person.does<Viewed>(op, asked);
+          return said.view === "picture" ? said : null;
+        });
+      const isPicture = async (answer: Response, what: string) => {
+        const bytes = new Uint8Array(await answer.arrayBuffer());
+        assert.deepEqual([answer.status, answer.headers.get("content-type")], [200, "image/png"], what);
+        assert.equal(answer.headers.get("content-length"), String(bytes.length), what);
+        assert.equal(new TextDecoder("latin1").decode(bytes.subarray(1, 4)), "PNG", what);
+      };
+      const whole = { document: taken, file: null };
+      await drawn(ann, "ask_safe_view", whole);
+      await isPicture(await ann.file("safe_view", whole), "the safe view");
+
+      // Marked once it is in use, with nothing on it to cover.
+      await until("the photo in use", async () => {
+        const asked = { document: taken, areas: [] };
+        return (await ann.refused("mark_photo", asked)) === "accepted" ? true : null;
+      });
+      const copy = await until("the copy a case carries", async () => {
+        const said = await ann.does<{ as: string; copy?: { digest: string } }>("how_it_travels", { document: taken });
+        return said.as === "photo_copy" ? (said.copy ?? null) : null;
+      });
+      const place = { kind: "document", ref: "document" };
+      await isPicture(await ann.file("picture", { document: taken, place }), "the picture of a place");
+      const carried = await ann.file("copy", { document: taken, copy: copy.digest });
+      const bytes = new Uint8Array(await carried.arrayBuffer());
+      assert.equal(createHash("sha256").update(bytes).digest("hex"), copy.digest);
+
+      const material = { name: "door.png", mediaType: "image/png" };
+      const knock = { material, note: null, contact: null, secret: null };
+      await old.someone().does("knock", knock, photo(30, 30), ["material", "file"]);
+      const listed = { kind: null, status: "new", order: "received", descending: true, after: null, limit: 10 };
+      const { items } = await ann.does<{ items: readonly { item: string }[] }>("inbox", listed);
+      const waits = { item: items[0]?.item ?? "" };
+      await drawn(ann, "ask_waiting_view", waits);
+      await isPicture(await ann.file("waiting_view", waits), "the view of a file that waits");
+    },
+  );
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   await t.test(

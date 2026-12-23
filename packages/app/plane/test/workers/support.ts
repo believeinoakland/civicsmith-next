@@ -18,6 +18,7 @@ export const RELEASE: Release = {
     releasedAt: "https://civicsmith.example.org/releases/cases/checker",
   },
   checkerAt: "/release/check-case.mjs",
+  interfaceBuildAt: "/release/build.txt",
   list: { text: "", signature: "" },
   listKeys: [],
   feedWords: null,
@@ -45,11 +46,17 @@ export const settings = (env: CasesEnv, more: Partial<Installed> = {}): Installe
 });
 
 /** Starts the program in the case's object, and returns what asks it as the platform would. The platform holds every
- *  event back until an object has started, and a case runs in one already, so the start is waited for here. */
-export async function started(state: DurableObjectState, env: CasesEnv, more: Partial<Installed> = {}) {
+ *  event back until an object has started, and a case runs in one already, so the start is waited for here. `storage`
+ *  stands in for the object's own. */
+export async function started(
+  state: DurableObjectState,
+  env: CasesEnv,
+  more: Partial<Installed> = {},
+  storage: DurableObjectStorage = state.storage,
+) {
   let starting: Promise<unknown> = Promise.resolve();
   const platform = {
-    storage: state.storage,
+    storage,
     waitUntil: (goingOn: Promise<unknown>) => state.waitUntil(goingOn),
     blockConcurrencyWhile: (first: () => Promise<unknown>) => {
       starting = first();

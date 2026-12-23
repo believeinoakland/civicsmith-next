@@ -16,7 +16,7 @@
 
 ## Size: over what the canon says
 
-`sdhvdk` asks for "a few hundred lines". `src/` is about 2,480 with its comments, and `compose.ts` about 1,090 of them, 325 being imports. It is starts and slots, one after another, and no rule. The door (505) and the lists (256) are most of the rest. It will grow with thirteen packages more. *Recommend* that the entry say "a table of starts and slots, with no rule", in place of a count.
+`sdhvdk` asks for "a few hundred lines". `src/` is about 2,590 with its comments, and `compose.ts` about 1,110 of them, 325 being imports. It is starts and slots, one after another, and no rule. The door (540) and the lists (256) are most of the rest. It will grow with thirteen packages more. *Recommend* that the entry say "a table of starts and slots, with no rule", in place of a count.
 
 ## Measured
 
@@ -48,7 +48,7 @@ Old: the 24 or so files of `plane`'s tests were listed and not read one by one; 
 
 **Op names:** 894 ops in the packages with code, none held twice; a test holds it. Six pairs are foreseen in contracts without code (`contracts/plane.md`).
 
-**Not tested:** `failed` from inside the object; a drawn feed; `safe_view`, `safe_copy`, `waiting_view`, `picture` and `copy` over HTTP; the sign-in page's connection; the redactor, the spreadsheet engine and `ownNetwork`; the parts' report.
+**Not tested** (as the fixes below left it): a drawn feed; `safe_copy`'s bytes, which need the scanner's container; the sign-in page's connection; a slot that takes several and was given too few.
 
 ## Notices
 
@@ -62,3 +62,36 @@ Any AI work (no gate, no adapter); limiting an open document to projects (`rests
 
 - *Perhaps Bob's:* does a member stay signed in after closing the browser? As built, no; the old program kept them. No ruling found. *Recommend* as built, for shared computers.
 - *Technical:* `sdhvdk`'s size, above. Both packages' entries have no `implements` links, so their `CLAUDE.md` lists no keys.
+
+## Fixes, after the blind verification
+
+[`e-plane-verify.md`](e-plane-verify.md): 18 findings, 17 fixed, one rejected in part (V17). Each fix has a test of the case the verifier found, but where a line says otherwise. The new tests were not run against the code before the fixes.
+
+| Finding | | Why, and how |
+|---|---|---|
+| V1 | fixed | The later healing waits again while requests ended during its wait |
+| V2 | fixed | A failed start is tried again, at most once in ten seconds; an alarm meanwhile throws, so the platform fires it again |
+| V3 | fixed | `null` from a member reads as no answer |
+| V4 | fixed | A `SEAL_KEY` that is missing, published or under 32 characters stops the start, as the contract said |
+| V5 | fixed | The alarm is not set while the copy is nobody's or is being put back, whoever arms it |
+| V6 | fixed | Each kind of file has its own fields, all judged before the package is asked |
+| V7 | fixed | The alarm is healed after a request that failed too |
+| V8 | fixed | The ids no longer held are left out once, for the view and the zone |
+| V9 | fixed | The alarm is armed after a refusal at the door that left an attempt waiting |
+| V10 | fixed | The build is read from a file of the interface's own (`Release.interfaceBuildAt`), and is `null` where none states it |
+| V11 | fixed | The message is cut whole off the head of the stack |
+| V12 | fixed | `after` with no producer is malformed. The timer starts after the checks and is cleared; no test sees the timer |
+| V13 | fixed | The contract states what the door does, 410 and 451 among it; words alone, so no test |
+| V14 | fixed | `AWAITED` is gone: a package with code that is not started fails, an import alone does not pass |
+| V15 | fixed | The case is named for what it shows; a new test fails for any slot neither filled nor on its list of 31 empty ones. Which package will fill each was not worked out |
+| V16 | fixed | Tests of all it names; `safe_view`, `waiting_view`, `picture` and `copy` are walked to their bytes, `safe_copy` to its refusal |
+| V17 | in part | *Fixed:* why there is no kit is now said (`contracts/plane.md`, 17). *Rejected:* making the root smaller. `outside.ts` and `door.ts` hold the adapting of one contract to another and HTTP, which are nobody else's; the rest is starts and slots. The count is the canon's to change (above) |
+| V18 | fixed | The comments say how things are, and the owed work stands in `contracts/plane.md` |
+
+**Found on the way:** the platform dropped `content-length` from every file, so no download said its size. It is told now, and the walk checks it.
+
+**Contract changes, `app/plane` alone:** `Release.interfaceBuildAt`, new and required (V10); what is said of statuses, of a failed start and of `NotStarted` (V13, V2). No package's contract uses them; `e2e/journeys`' entry gives the new field, and `dist/bundler` will.
+
+**For whoever lands next:** `test/names.test.ts` fails once `slice/import`, `slice/docket` or `slice/registers` has code and is not started here. `ci` runs only what a change affects, so it may first fail in another pull request that touches `app/plane`. `fleet/agent` has code on `main` since this branch began, and is not bound here yet.
+
+**Questions:** none new for Bob.

@@ -89,7 +89,7 @@ export async function bindKernel(
   let scheduler: ReturnType<typeof started> | null = null;
   // The one alarm is the object's own.
   // canon:g6ht20 — Alarm
-  const started = (credential: unknown) =>
+  const started = (credential: unknown, works: () => boolean) =>
     kept(
       createScheduler(
         opsOf(SCHEDULER_PACKAGE),
@@ -97,7 +97,10 @@ export async function bindKernel(
         clock,
         {
           get: () => storage.getAlarm(),
-          set: (at) => storage.setAlarm(at),
+          // canon:18xbfb — An idle instance holds no alarm and spends nothing
+          set: async (at) => {
+            if (works()) await storage.setAlarm(at);
+          },
           remove: () => storage.deleteAlarm(),
         },
         storeOf(SCHEDULER_PACKAGE),
@@ -121,9 +124,10 @@ export async function bindKernel(
     opsOf,
     storeOf,
     schedulerNow,
-    /** Makes the scheduler, once the credential it presents is there. */
-    schedule: (credential: unknown) => {
-      scheduler = started(credential);
+    /** Makes the scheduler, once the credential it presents is there. `works` says whether the copy's clock may run:
+     *  packages arm the alarm by their own holds, and while it may not none is set. */
+    schedule: (credential: unknown, works: () => boolean) => {
+      scheduler = started(credential, works);
     },
     /** What every start takes. */
     holds: <S extends Scope>(declaration: PackageDeclaration<S>) => ({

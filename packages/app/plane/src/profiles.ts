@@ -12,26 +12,26 @@ import {
   type ProfileId,
   type View,
 } from "@civicsmith/found-jurisdictions";
-import { type InstanceRoot, profilesReader, teamZoneReader } from "@civicsmith/kernel-instance";
+import type { ProfilesReader, TeamZoneReader } from "@civicsmith/kernel-instance";
 
 export type Jurisdiction = { readonly view: View; readonly conflicts: readonly Conflict[] };
 
-/** Takes instance's hold, and returns the readers made of the profiles chosen and the zone stated, and what forgets the
- *  combinations kept for a request, called as each begins. */
-export function jurisdictionOf(root: InstanceRoot) {
-  const [chosen, stated] = [profilesReader(root), teamZoneReader(root)];
+/** Takes the readers of the profiles chosen and of the zone the team stated, and returns the readers made of both, and
+ *  what forgets the combinations kept for a request, called as each begins. */
+export function jurisdictionOf(choice: ProfilesReader, stated: TeamZoneReader) {
+  /** The profiles chosen, but for one this release no longer holds: the choice stands, and nothing can be read of it. */
+  // canon:zn6py3 — The install offers the jurisdiction profiles held, none preselected, and an update never changes the choice
+  const chosen = (): readonly ProfileId[] => {
+    const held = new Set(list().map(({ id }) => id));
+    return choice().filter((id) => held.has(id));
+  };
   const combinations = new Map<string, Combination>();
   const memo: CombineMemo = {
     get: (ids) => combinations.get(ids.join(" ")),
     set: (ids, combination) => void combinations.set(ids.join(" "), combination),
   };
-  /** Combines the profiles named, but for one this release no longer holds. */
   const read = (ids: readonly ProfileId[]): Jurisdiction => {
-    const held = new Set(list().map(({ id }) => id));
-    const made = combine(
-      ids.filter((id) => held.has(id)),
-      memo,
-    );
+    const made = combine(ids, memo);
     if (!made.ok) throw new Error(`app/plane: the held profiles do not combine: ${made.errors[0]?.code}`);
     // canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
     const own = stated();

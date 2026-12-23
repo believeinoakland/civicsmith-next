@@ -182,7 +182,7 @@ export const RESTING: readonly Declared[] = [
   CASE_DRAFTS_PACKAGE,
 ];
 
-/** Those whose tables name documents and that offer no reader yet. While one is here capture limits no open document to
+/** Those whose tables name documents and that offer no reader. While one is here capture limits no open document to
  *  projects, and says so, since what rests on it there would be left standing with no word. */
 export const RESTING_UNREAD: readonly Declared[] = [
   ENTITIES_PACKAGE,
@@ -235,8 +235,8 @@ export const rebuildsOf = (made: {
   CONTRADICTION_REBUILD,
 ];
 
-/** Whether an id is a hypothesis', by its form alone, as `slice/understanding`'s contract gives it. No package makes one
- *  until that one has code; its own test then takes this one's place. */
+/** Whether an id is a hypothesis', by its form alone, as `slice/understanding`'s contract gives it: a slot left empty would
+ *  let no event, amount, line, duty or calculation be written. */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export const isHypothesis = (id: Id<string>): boolean => id.startsWith("HYP-");
 

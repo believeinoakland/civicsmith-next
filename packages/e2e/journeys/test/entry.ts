@@ -14,6 +14,7 @@ const release: Release = {
     releasedAt: "https://civicsmith.example.org/releases/journeys/checker",
   },
   checkerAt: "/release/check-case.mjs",
+  interfaceBuildAt: "/release/build.txt",
   list: { text: "", signature: "" },
   listKeys: [],
   feedWords: null,

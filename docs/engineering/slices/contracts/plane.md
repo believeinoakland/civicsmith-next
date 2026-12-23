@@ -10,13 +10,17 @@ The contract is `packages/app/plane/contract.ts`. How it was built and measured 
 4. **An op's file goes as a line of JSON and then the bytes.** Base64 would add a third. *Against:* a form of our own, which the interface must write.
 5. **The session is a cookie no script can read,** and its secret is taken out of `sign_in`'s answer. The old program kept it where the page's scripts could read it. *Against:* the door knows two ops by their handles; and the cookie names no end, so a browser that is closed forgets it (below).
 6. **The store's migrations are bound first, one package at a time, each kept before the next.** A first start took 7.6 to 8.8 seconds here, and the platform starts an object over that is not ready in 30. Started over, it goes on from there. *Against:* one more pass at each start, of milliseconds.
-7. **A copy nobody has claimed runs no clock.** `substrate/analysis` writes a row that travels as its consumer first fires, after which no copy could be put back. *Against:* the list of AIs is fetched only after the claim.
-8. **The alarm is healed after every request, and once more 5.5 seconds later,** since the scheduler heals at most once in five seconds, and many packages leave work for another that knows nothing of it. *Against:* the object stays awake that much longer.
+7. **A copy nobody has claimed runs no clock.** `substrate/analysis` writes a row that travels as its consumer first fires, after which no copy could be put back. Packages arm the alarm by their own holds, so it is withheld where the scheduler sets it. *Against:* the list of AIs is fetched only after the claim.
+8. **The alarm is healed after every request, one that failed too, and once more 5.5 seconds later,** and again while requests go on ending, since the scheduler heals at most once in five seconds, and many packages leave work for another that knows nothing of it. *Against:* the object stays awake up to 11 seconds longer.
 9. **The team's stated zone takes the place of the profiles' in the view every package is given** (`a7dtpp`). They read the view's `time_zone` alone. *Against:* where a team states another zone than its profile's, that profile's zone can't be confirmed as a local fact.
 10. **Packages that name documents and offer no resting reader are named to capture all the same,** so that no open document is limited to projects. Leaving them out would limit it and say nothing of what rests there. *Against:* the member is told `rests_elsewhere`, though nothing may rest there.
 11. **A hypothesis is told by its id's form (`HYP-`),** as `slice/understanding`'s contract says its own test will. With the slot empty, no event, amount, line, duty or calculation could be written. No package makes such an id yet, so nothing is let through.
 12. **A project is `open` or `deactivated`** to `slice/operations`. None can be closed before `slice/projects` has code.
 13. **Errors are logged by name and place, without their message,** which may quote a member (`p762cz`). *Against:* a defect is harder to read.
+14. **A start that failed is tried again, at most once in ten seconds,** in the same object, whatever the reason: a storage that was away passes, and telling that from a lasting fault would be a guess. An alarm that fires meanwhile throws, so that the platform fires it again. *Against:* a program put together wrongly starts over and over while it is asked.
+15. **The program does not start without a sound `SEAL_KEY`,** though `kernel/credentials` would, so that an installer that drops it learns so at once. *Against:* the length, 32, is written here too, since credentials' contract exports none.
+16. **The interface's files state their own build,** in a file at `Release.interfaceBuildAt`, and the report reads it. They are put up beside the program and could be another release's. *Against:* the bundler writes one more file; until it does, both parts are reported unhealthy.
+17. **There is no test kit made here.** The canon asks for one per package, in place of a world built by importing the product. The packages that run in Workers have their own already, in `test/workers/support.ts`, over its dependencies' contracts, and none imports this one. A second here would copy them.
 
 ## What a person would meet that the canon does not state
 
@@ -28,7 +32,7 @@ The contract is `packages/app/plane/contract.ts`. How it was built and measured 
 
 | Package | What |
 |---|---|
-| `dist/bundler` | Write the entry; give `Release` (the checker's facts, the signed list and its keys, the feed's words); put the checker among the interface's files |
+| `dist/bundler` | Write the entry; give `Release` (the checker's facts, the signed list and its keys, the feed's words, `interfaceBuildAt`); put the checker among the interface's files, and at `interfaceBuildAt` a text file that holds the build and nothing more |
 | `dist/installer` | Bind what `Installed` names and set `mainConfiguration`; draw the three keys once and keep them; leave `PROFILES` out of a copy meant to be put back |
 | `edge/words` | Words for `PlaneCode`, and the feed's |
 | `ui/shell` | Speak `Asked`, `ItemsAsked`, `FileAskedOf`; send no session secret; ask `?as=data` for public pages |

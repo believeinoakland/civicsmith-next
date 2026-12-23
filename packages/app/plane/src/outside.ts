@@ -9,7 +9,7 @@ import { pdfWorker } from "@civicsmith/fleet-pdf-worker";
 import { providerPrograms } from "@civicsmith/fleet-provider-programs";
 import { type RecomputedCell, sheetWorkerClient } from "@civicsmith/fleet-sheet-worker";
 import { redactFile } from "@civicsmith/found-redaction";
-import { type Acquiring, liveCalibration } from "@civicsmith/intake-acquisition";
+import type { Calibration } from "@civicsmith/intake-acquisition";
 import type { Redactor } from "@civicsmith/intake-capture";
 import type { FetchStart } from "@civicsmith/intake-fetch";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
@@ -104,12 +104,17 @@ const cellOf = ({ sheet, cell, volatile, result, doubt }: RecomputedCell): Engin
   };
 };
 
-/** The spreadsheet worker as analysis asks it, with its agreement as last measured. */
-export function sheetEngine(fleet: Fleet, name: StoreName, acquiring: Acquiring): SheetEngine | null {
+/** The spreadsheet worker as analysis asks it, with its agreement as last measured, which `calibrated` reads for an
+ *  engine and its version. */
+export function sheetEngine(
+  fleet: Fleet,
+  name: StoreName,
+  calibrated: (engine: string, version: string) => Calibration | null,
+): SheetEngine | null {
   const { sheets } = fleet;
   if (sheets === null) return null;
   const agreementOf = (engine: string, version: string) => {
-    const measured = liveCalibration(acquiring, engine, version);
+    const measured = calibrated(engine, version);
     const { cells, workbooks } = (measured?.scores ?? {}) as { readonly cells?: unknown; readonly workbooks?: unknown };
     return measured !== null && typeof cells === "string" && typeof workbooks === "string"
       ? { cells, workbooks, measuredOn: measured.at.slice(0, 10) }
@@ -145,6 +150,9 @@ export const checkerOf = (env: Installed, { checker, checkerAt }: Release): Chec
   },
 });
 
+/** A build as a file states it: one word. */
+const BUILD = /^[\w.+/-]{1,100}$/u;
+
 /** Asks every part which build answers, and whether its binding does, at the moment of the call. */
 // canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
 export function partsProbe(env: Installed, release: Release, fleet: Fleet): PartsProbe {
@@ -158,7 +166,8 @@ export function partsProbe(env: Installed, release: Release, fleet: Fleet): Part
         part: "fleet_member",
         name,
         build: build as string | null,
-        binding: said?.ok === false ? "unhealthy" : "healthy",
+        // A client says by a refusal, or by `null`, that the member did not answer.
+        binding: (said ?? { ok: false }).ok === false ? "unhealthy" : "healthy",
       },
     ];
   };
@@ -167,10 +176,13 @@ export function partsProbe(env: Installed, release: Release, fleet: Fleet): Part
     await (bucket as { head(key: string): Promise<unknown> }).head("none");
     return { build: null, binding: "healthy" };
   };
+  /** The build is what the files themselves state: they are put up beside the program, and may be another release's. */
+  // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
   const files = async (): Promise<Said> => {
-    if (env.ASSETS === undefined) return { build: null, binding: "unhealthy" };
-    const answer = await env.ASSETS.fetch(new Request("https://assets.local/"));
-    return { build: release.build, binding: answer.ok ? "healthy" : "unhealthy" };
+    const answer = await env.ASSETS?.fetch(new Request(`https://assets.local${release.interfaceBuildAt}`));
+    const stated = answer?.ok === true ? (await answer.text()).trim() : "";
+    // Where a file is missing, the platform may answer a page in its place, which states no build.
+    return BUILD.test(stated) ? { build: stated, binding: "healthy" } : { build: null, binding: "unhealthy" };
   };
   const parts: readonly (readonly [PartReport, () => Promise<Said | PartReport[]>])[] = [
     [{ part: "captured_files", build: null, binding: "unknown" }, () => held(env.CAPTURES)],

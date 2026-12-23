@@ -1,5 +1,5 @@
-// What holds over the whole repository, and is seen nowhere else: that every package with code is started here, and that
-// no op's name is held by two.
+// What holds over the whole repository, and is seen nowhere else: that every package with code is started here, that no
+// slot is left empty unseen, and that no op's name is held by two.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -11,22 +11,40 @@ const TIERS = ["kernel", "intake", "substrate", "slice"] as const;
 /** Libraries of their tier: they keep nothing, start nothing and offer no op. */
 const LIBRARIES = ["kernel/grammar", "slice/basis", "slice/case-document", "slice/seal-format"];
 
-/** Packages with a contract alone when this was written. One that gets its code is started here next, and leaves this
- *  list as it is. */
-const AWAITED = [
-  "slice/action",
-  "slice/assistant",
-  "slice/case-preparation",
-  "slice/case-signing",
-  "slice/determinations",
-  "slice/docket",
-  "slice/escalation",
-  "slice/filings",
-  "slice/import",
-  "slice/plans",
-  "slice/projects",
-  "slice/registers",
-  "slice/understanding",
+/** The slots of packages with code that no package with code fills: what needs one refuses by its owner's code, or goes
+ *  without. A slot filled leaves this list; a slot added is filled, or is put here. */
+const EMPTY = [
+  "intake/acquisition registerTranscriber",
+  "intake/acquisition registerWorkOrder",
+  "intake/capture registerRunReader",
+  "kernel/authority registerStakeWatcher",
+  "kernel/credentials registerMemberKey",
+  "kernel/credentials registerOwnKey",
+  "kernel/ops registerAssistantGate",
+  "kernel/store registerHoldCheck",
+  "kernel/work registerRoute",
+  "slice/bias registerMeasure",
+  "slice/bias registerWorkOrder",
+  "slice/bias registerWorkProducts",
+  "slice/case-drafts registerDraftComposer",
+  "slice/content registerRowPlaces",
+  "slice/content registerTranslator",
+  "slice/contradiction registerMeasured",
+  "slice/find registerFocus",
+  "slice/following registerFollowOrder",
+  "slice/following registerInterestSource",
+  "slice/following registerMarkable",
+  "slice/following registerPlanReader",
+  "slice/guides registerRulesCheck",
+  "slice/inquiry registerAcceptedFindings",
+  "slice/inquiry registerWorkOrder",
+  "slice/operations registerWorkOrder",
+  "slice/standing registerStandingReader",
+  "slice/steps registerActionReader",
+  "slice/steps registerStepOrder",
+  "substrate/judgments registerProceeding",
+  "substrate/obligations registerTriggerSource",
+  "substrate/organisations registerProjectConcerns",
 ];
 
 const all = TIERS.flatMap((tier) =>
@@ -34,9 +52,33 @@ const all = TIERS.flatMap((tier) =>
     const contract = readFileSync(new URL(`${tier}/${name}/contract.ts`, PACKAGES), "utf8");
     // A contract whose items are declared and not bound has no code behind it yet.
     const isBuilt = existsSync(new URL(`${tier}/${name}/src`, PACKAGES)) && !/^export declare const/mu.test(contract);
-    return { path: `${tier}/${name}`, isBuilt };
+    return { path: `${tier}/${name}`, isBuilt, contract };
   }),
 );
+
+/** The functions of a package's contract that begin with one of the words given. */
+const functionsOf = (contract: string, words: string): readonly string[] =>
+  [...contract.matchAll(new RegExp(`^export const ((?:${words})[A-Z]\\w*)`, "gmu"))].flatMap(([, name]) => name ?? []);
+
+/** Whether a source calls a function of a package's contract, under the name it imports it by. */
+function calls(source: string, path: string, name: string): boolean {
+  const from = `"@civicsmith/${path.replace("/", "-")}"`;
+  return [...source.matchAll(/^import (?:type )?\{([^}]*)\} from ("[^"]+");$/gmu)].some(([, items = "", at]) => {
+    const taken = at === from ? new RegExp(`(?:^|[\\s,])${name}(?: as (\\w+))?(?:,|\\s|$)`, "u").exec(items) : null;
+    return taken !== null && new RegExp(`\\b${taken[1] ?? name}(?:<[^()]*>)?\\(`, "u").test(source);
+  });
+}
+
+/** Every module of code of the packages, by the package it is of. */
+const sources = readdirSync(PACKAGES).flatMap((tier) =>
+  readdirSync(new URL(`${tier}/`, PACKAGES)).flatMap((name) => {
+    const code = new URL(`${tier}/${name}/src/`, PACKAGES);
+    if (!existsSync(code)) return [];
+    const files = readdirSync(code, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".ts"));
+    return files.map((file) => ({ of: `${tier}/${name}`, text: readFileSync(new URL(file, code), "utf8") }));
+  }),
+);
+const root = sources.filter(({ of }) => of === "app/plane").map(({ text }) => text);
 
 /** The names of the ops a package's contract holds. */
 async function opsOf(path: string): Promise<readonly string[]> {
@@ -61,13 +103,25 @@ test("no op's name is held by two packages", async () => {
 });
 
 test("every package that has code is started here, or is a library that keeps nothing", () => {
-  const compose = readFileSync(new URL("app/plane/src/compose.ts", PACKAGES), "utf8");
-  const bound = readFileSync(new URL("app/plane/src/bound.ts", PACKAGES), "utf8");
   const missing = all
-    .filter(({ path, isBuilt }) => isBuilt && ![...LIBRARIES, ...AWAITED].includes(path))
-    .filter(({ path }) => !`${compose}${bound}`.includes(`"@civicsmith/${path.replace("/", "-")}"`))
+    .filter(({ path, isBuilt }) => isBuilt && !LIBRARIES.includes(path))
+    .filter(({ path, contract }) => {
+      const starts = functionsOf(contract, "start|create|bind|open");
+      return !root.some((source) => starts.some((name) => calls(source, path, name)));
+    })
     .map(({ path }) => path);
   assert.deepEqual(missing, []);
+});
+
+test("every slot a package with code offers is filled by some package, or is known to be empty", () => {
+  const slots = all
+    .filter(({ isBuilt }) => isBuilt)
+    .flatMap(({ path, contract }) => functionsOf(contract, "register").map((name) => ({ path, name })));
+  assert.ok(slots.length > 60, `only ${slots.length} slots were found`);
+  const empty = slots
+    .filter(({ path, name }) => !sources.some(({ of, text }) => of !== path && calls(text, path, name)))
+    .map(({ path, name }) => `${path} ${name}`);
+  assert.deepEqual(empty.sort(), EMPTY);
 });
 
 test("what is declared for the program that takes a copy names each table once, and a reading for each owner once", () => {

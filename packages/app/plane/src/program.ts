@@ -21,14 +21,27 @@ type State = {
 const WATCH = "https://store.internal/watch";
 /** The scheduler heals its alarm at most once in five seconds, so what is written just after is looked for once more. */
 const HEALED_AGAIN = 5_500;
+/** How long after a start that failed the next is tried, in milliseconds: soon enough for a storage that was away a
+ *  moment, and seldom enough that a program put together wrongly does nothing else but start. */
+const TRIED_AGAIN = 10_000;
+
+/** Where an error was thrown, at most eight steps of it. The message stands at the head of the stack and may hold lines
+ *  that look like steps, so it is cut off whole, and where it can't be found there nothing is told. */
+function framesOf({ stack = "", message }: Error): readonly string[] {
+  const at = stack.indexOf(message);
+  const after = at < 0 ? "" : stack.slice(at + message.length);
+  return after
+    .split("\n")
+    .filter((line) => /^\s+at /u.test(line))
+    .slice(0, 8);
+}
 
 /** Logs what happened, by codes, names and numbers; and of an error where it was thrown, its message left out, since a
  *  message may quote what a member wrote. */
 // canon:p762cz — Logs carry codes, keys, ids and measured numbers only
 function log(event: string, facts: Readonly<Record<string, unknown>>, error?: unknown): void {
-  const stack = error instanceof Error ? (error.stack ?? "").split("\n") : [];
-  const thrown = stack.filter((line) => /^\s+at /u.test(line)).slice(0, 8);
-  const at = error === undefined ? {} : { error: error instanceof Error ? error.name : typeof error, at: thrown };
+  const thrown = error instanceof Error ? { error: error.name, at: framesOf(error) } : { error: typeof error, at: [] };
+  const at = error === undefined ? {} : thrown;
   console[error === undefined ? "log" : "error"](JSON.stringify({ event, ...facts, ...at }));
 }
 
@@ -36,79 +49,120 @@ function log(event: string, facts: Readonly<Record<string, unknown>>, error?: un
 const storeOf = (release: Release): MainProgram["Store"] =>
   class Store implements StoreObject {
     readonly #state: State;
+    readonly #env: Installed;
     /** What was started; `null` where it could not be, which every request is then told. */
     #instance: Instance | null = null;
+    /** The start going on, and when the last one ended. */
+    #starting: Promise<void> | null = null;
+    #tried = 0;
     /** Whether the scheduler took up its work, which it does once the copy is somebody's (`Instance.works`). */
     #scheduled = false;
+    /** The later healing going on, and whether a request has ended since its present wait began. */
     #healing: Promise<void> | null = null;
+    #healAgain = false;
 
     constructor(state: never, env: Installed) {
       this.#state = state;
-      void this.#state.blockConcurrencyWhile(async () => {
+      this.#env = env;
+      void this.#start();
+    }
+
+    /** Starts every package, no request being served meanwhile. It never rejects: a start that fails is logged. */
+    #start(): Promise<void> {
+      this.#starting ??= this.#state.blockConcurrencyWhile(async () => {
         const began = Date.now();
         try {
-          const instance = await compose(this.#state.storage, env, release);
+          const instance = await compose(this.#state.storage, this.#env, release);
           if (!restorationUnderway(instance.restoring)) instance.install();
           await instance.admitWhole();
-          this.#instance = instance;
           await this.#schedule(instance);
+          this.#instance = instance;
           log("started", { build: release.build, milliseconds: Date.now() - began });
         } catch (error) {
-          this.#instance = null;
           // The one message logged: `kept` makes it of codes and packages' names alone.
           const code = error instanceof Error && error.message.startsWith("app/plane: ") ? error.message : null;
           log("not_started", { build: release.build, code }, error);
         }
+        this.#tried = Date.now();
+        this.#starting = null;
       });
+      return this.#starting;
+    }
+
+    /** What was started. Where an earlier start failed it is tried again, since what stopped it may have passed, as a
+     *  storage that did not answer has, and an object that is asked often is never made anew. */
+    async #started(): Promise<Instance | null> {
+      if (this.#instance === null && (this.#starting !== null || Date.now() - this.#tried >= TRIED_AGAIN))
+        await this.#start();
+      return this.#instance;
     }
 
     /** Has the scheduler reconcile its alarm, the first time the copy is somebody's. */
     // canon:446hnh — At a start the instance reconciles the alarm from durable state
     async #schedule({ works, scheduler }: Instance): Promise<void> {
       if (this.#scheduled || !works()) return;
-      this.#scheduled = true;
       await start(scheduler);
+      this.#scheduled = true;
     }
 
-    /** Heals the alarm once a request is answered, and once more when it may be healed again. */
+    /** Heals the alarm once a request has ended, and once more when it may be healed again. */
     // canon:8v5qqb — The watchdog, and healing the alarm on a request
     async #heal(instance: Instance): Promise<void> {
       if (!instance.works()) return;
-      await this.#schedule(instance);
-      await heal(instance.scheduler);
-      this.#healing ??= (async () => {
+      try {
+        await this.#schedule(instance);
+        await heal(instance.scheduler);
+      } finally {
+        this.#healAgain = true;
+        this.#healing ??= this.#healLater(instance);
+        this.#state.waitUntil(this.#healing);
+      }
+    }
+
+    /** Heals after a wait, and after another for as long as requests ended during the last: the scheduler may have
+     *  healed for one of them so lately that it does nothing at the end of this wait. */
+    async #healLater(instance: Instance): Promise<void> {
+      while (this.#healAgain) {
+        this.#healAgain = false;
         await new Promise((resolve) => setTimeout(resolve, HEALED_AGAIN));
-        this.#healing = null;
-        if (instance.works()) await heal(instance.scheduler);
-      })().catch((error: unknown) => log("not_healed", {}, error));
-      this.#state.waitUntil(this.#healing);
+        try {
+          if (instance.works()) await heal(instance.scheduler);
+        } catch (error) {
+          log("not_healed", {}, error);
+        }
+      }
+      this.#healing = null;
     }
 
     async fetch(request: Request): Promise<Response> {
-      const instance = this.#instance;
+      const instance = await this.#started();
       if (instance === null) return refused("not_started");
-      instance.begins();
       const waits = (goingOn: Promise<unknown>) => this.#state.waitUntil(goingOn);
+      let said: Response;
       try {
+        instance.begins();
         if (request.url === WATCH) {
           const { rearmed } = instance.works() ? await watch(instance.scheduler) : { rearmed: false };
           if (rearmed) log("alarm_rearmed", {});
           return new Response(null, { status: 204 });
         }
-        const said = await answer(instance, release, request, waits);
-        // What was asked is done by now, so a clock that could not be healed changes nothing of the answer.
-        await this.#heal(instance).catch((error: unknown) => log("not_healed", {}, error));
-        return said;
+        said = await answer(instance, release, request, waits);
       } catch (error) {
         log("request_failed", { path: pathLogged(request) }, error);
-        return refused("failed");
+        said = refused("failed");
       }
+      // Whatever was asked is done by now, or as much of it as will be, so a clock that could not be healed changes
+      // nothing of the answer.
+      await this.#heal(instance).catch((error: unknown) => log("not_healed", {}, error));
+      return said;
     }
 
     // canon:06a5jy — Firing
     async alarm(): Promise<void> {
-      const instance = this.#instance;
-      if (instance === null || !instance.works()) return;
+      const instance = await this.#started();
+      // Thrown, so that the platform fires the alarm again: one that returned would be taken as run.
+      if (instance === null) throw new Error("app/plane: the alarm fired in a program that could not start");
+      if (!instance.works()) return;
       instance.begins();
       const { threw, held, inFlight, admission, budgetSpent } = await fire(instance.scheduler);
       if (threw.length > 0 || held.length > 0 || admission !== null)

@@ -25,14 +25,19 @@ import { mainProgram as mainProgramImpl } from "./src/program.ts";
 // ---- what a release gives ----
 
 /** What a release fixes in the program it builds: its build; the program that checks a case, but for its bytes, which
- *  the interface's files hold (`checkerAt`); the list of AIs it ships with, and the public keys a list is accepted by;
- *  and the words of a case's feed, `null` while it has none, when a feed is answered as data alone. */
+ *  the interface's files hold (`checkerAt`); where those files state the build they are of; the list of AIs it ships
+ *  with, and the public keys a list is accepted by; and the words of a case's feed, `null` while it has none, when a
+ *  feed is answered as data alone. */
 // canon:r15hwp — There is one version and one authority for it, for the main program and every fleet member
 export type Release = {
   readonly build: string;
   readonly checker: Omit<CheckerBuild, "read">;
   /** Where the checker's program is among the interface's files, from its first slash. */
   readonly checkerAt: string;
+  /** Where the interface's files state their build, from its first slash: a file of text that holds the build and nothing
+   *  more, by which a copy reports the build of its interface and its front page as they are, and not as they ought to be. */
+  // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
+  readonly interfaceBuildAt: string;
   readonly list: SignedList;
   readonly listKeys: readonly string[];
   readonly feedWords: FeedWords | null;
@@ -145,6 +150,9 @@ export type MainProgram = {
  *  refuses by the code its own package gives. A copy nobody has claimed sets no alarm, and nothing in it works by
  *  itself, so that it still holds nothing when a team's copy is to be put back into it.
  *
+ *  A start that fails is tried again at a later request or alarm, at most once in ten seconds, and until one succeeds
+ *  every request is answered `not_started`.
+ *
  *  **While a copy is put back** it answers every request `being_put_back`, the public's included, but the calls of the
  *  package that puts it back, and arms no alarm; once the copy is whole the alarm is armed, with no restart. The
  *  interface's own files are given all the same: they hold nothing of the record.
@@ -234,7 +242,8 @@ export type PathUnknown = "path_unknown";
 export type PageUndrawn = "page_undrawn";
 /** A team's copy is being put back into this Civicsmith, which holds a part of a record and not one. */
 export type BeingPutBack = "being_put_back";
-/** The program could not start: a binding is missing or is not of its form, or a release was put together wrongly. */
+/** The program could not start: a binding is missing or is not of its form, a release was put together wrongly, or the
+ *  storage did not answer, which may pass (`mainProgram`). */
 export type NotStarted = "not_started";
 /** Something went wrong here that no package foresaw; what was asked may or may not have been done. */
 export type Failed = "failed";
@@ -245,7 +254,9 @@ export type PlaneCode =
   RequestMalformed | RequestTooLarge | OriginRefused | PathUnknown | PageUndrawn | BeingPutBack | NotStarted | Failed;
 
 /** What is answered as JSON: the value, or a refusal with its code and detail, one of `PlaneCode` or of the package that
- *  refused. The status is 200 for either once a package was asked; else 400, 403, 404, 413, 500 or 503.
+ *  refused. At the program's own addresses the status is 200 for either once a package was asked. This package's own codes
+ *  have 400, 403, 404, 413, 500 or 503. A public address refused by `slice/public-read` has 410 where every edition that
+ *  carried the file was deleted, 451 where an order withholds it, 503 where the storage or the checker's program did not answer, and else 404.
  *
  *  **Who is asking.** `signIn`'s answer sets the session as a cookie no script can read, sent to this address alone, and
  *  its secret is taken out of the answer; `signOut` clears it, as does a session that is over or unknown, whose refusal

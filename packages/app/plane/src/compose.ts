@@ -2,15 +2,14 @@
 // slot one package offers filled with what another makes for it. There is no rule here: what each part does is its
 // package's, and a line that is missing leaves a slot empty, which its owner refuses by.
 //
-// A package that gets its code is added in two places: its start among the others, with its slots below, and its line in
-// `own.ts`. Those with none yet: action, assistant, case-preparation, case-signing, determinations, docket, escalation,
-// filings, import, plans, projects, registers and understanding.
+// A package is added in two places: its start among the others, with its slots below, and its line in `own.ts`.
 import { listSource, sendToService } from "@civicsmith/dist-ai-list";
 import { PASS_MARKS } from "@civicsmith/found-ai-gate";
 import { type ProfileId } from "@civicsmith/found-jurisdictions";
 import {
   ACQUISITION_ITEMS,
   ACQUISITION_PACKAGE,
+  liveCalibration,
   READING_WORK,
   registerPurposeWords,
   startAcquisition,
@@ -77,6 +76,7 @@ import {
   bindSecretsPackage,
   CREDENTIALS_PACKAGE,
   firstEntry,
+  liveToken,
   ownerKeyReader,
   registerQuestionCheck,
   registerSecurityItems,
@@ -88,10 +88,12 @@ import { type Id } from "@civicsmith/kernel-grammar";
 import {
   INSTANCE_PACKAGE,
   installInstance,
+  profilesReader,
   startInstance,
   teamDescriptionReader,
   teamFiscalYearReader,
   teamReader,
+  teamZoneReader,
 } from "@civicsmith/kernel-instance";
 import { itemReader } from "@civicsmith/kernel-notice";
 import {
@@ -113,7 +115,7 @@ import {
   registerTeamReader,
   registerUseReader,
 } from "@civicsmith/kernel-record";
-import { bindSchedulerPackage, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
+import { arm, bindSchedulerPackage, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { fileKey, nameExporter, nameRestorer, type PackageDeclaration } from "@civicsmith/kernel-store";
 import {
   AI_ACCOUNTS_PACKAGE,
@@ -343,12 +345,17 @@ function later<A extends readonly unknown[], T>(what: () => ((...given: A) => T)
   };
 }
 
+/** The fewest characters of the key outside secrets are sealed under. `kernel/credentials` starts with a shorter one and
+ *  refuses each secret as it is given, long after the installation that lost the key. */
+const SEAL_KEY_LEAST = 32;
+
 const jsonOf = <T>(text: string | undefined, none: T): T => (text === undefined ? none : (JSON.parse(text) as T));
 
 /** Takes the object's storage, what the installation bound and what the release fixes, and starts every package. It
  *  serves nothing and sets no alarm. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export async function compose(storage: AlarmStorage, env: Installed, release: Release) {
+  if (!liveToken(env.SEAL_KEY) || env.SEAL_KEY.length < SEAL_KEY_LEAST) kept({ ok: false, code: "seal_key_missing" });
   const clock = { now: () => Date.now() };
   const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes as Uint8Array<ArrayBuffer>) };
   const bound = await bindKernel(storage, env, clock, randomness, PACKAGES);
@@ -376,11 +383,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerSightProducer(ops, authority.sight));
   kept(registerSourceKey(ops, env.SOURCE_KEY));
   kept(registerMemberSecrets(members, credentials.secrets));
-  bound.schedule(credentials.scheduler);
+  // Nothing works by itself until every package has started.
+  let works = (): boolean => false;
+  bound.schedule(credentials.scheduler, () => works());
   // Refused attempts whose country waits are settled within the hour, where nobody uses the site to do it sooner.
   const waiting = attemptsWaiting(credentials.root);
+  const attempts = kept(bindSchedulerPackage(bound.schedulerNow(), CREDENTIALS_PACKAGE));
   kept(
-    registerConsumer(kept(bindSchedulerPackage(bound.schedulerNow(), CREDENTIALS_PACKAGE)), {
+    registerConsumer(attempts, {
       name: "sign-in-attempts",
       phase: kept(parsePhase(0)),
       wake: waiting.due,
@@ -398,7 +408,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   const team = teamReader(instance);
   kept(registerTeamReader(record, team));
-  const profiles = jurisdictionOf(instance);
+  const profiles = jurisdictionOf(profilesReader(instance), teamZoneReader(instance));
   const position = positionReader(members);
   const owners = projectReader(members);
   kept(registerRecordProjects(record, owners));
@@ -458,7 +468,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         tester: fleet.tester,
         send: service === null ? null : sendToService(service),
       },
-      // No adapter is served until `fleet/agent` has code, so no AI is offered for any work.
+      // With no adapter no AI is offered for any work.
       adapters: [],
       marks: PASS_MARKS,
       listKeys: release.listKeys,
@@ -710,14 +720,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       norms,
       policies,
       captures: captureReader(safety),
-      sheets: sheetEngine(fleet, bound.name, acquiring),
+      sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),
     }),
   );
 
   // ---- the slices ----
 
   // The record reads a project's scope only once some package has bound it there, and what gathers from every scope asks
-  // for each project's. `slice/projects` will; until it has code the drafts' package, which keeps no bundle, does.
+  // for each project's. The drafts' package keeps no bundle, and binds it for that alone.
   recordOf(CASE_DRAFTS_PACKAGE);
 
   const bias = kept(
@@ -989,7 +999,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       };
     }),
   );
-  // No project is closed before `slice/projects` has code; one that is deactivated is known here.
+  // The head knows a project that is deactivated, and of none that it is closed.
   kept(
     registerProjectStanding(operating, (project) =>
       owners(project) === null ? null : common.activeProject(project) ? "open" : "deactivated",
@@ -1052,6 +1062,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
 
+  works = () => !restorationUnderway(restoring) && common.custody().administrators.length > 0;
   return {
     ops,
     scheduler: bound.schedulerNow(),
@@ -1067,7 +1078,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     begins: profiles.forget,
     /** Whether the copy is somebody's, so that its clock may run: it was claimed, or put back, and is not being put back
      *  now. Until then no package works by itself, since a row it wrote would keep a team's copy from being put back. */
-    works: (): boolean => !restorationUnderway(restoring) && common.custody().administrators.length > 0,
+    works,
+    /** Arms the alarm for the refused attempts whose country waits, called after each refusal at the door. */
+    // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+    settlesAttempts: async (): Promise<void> => {
+      if (waiting.due() !== null) await arm(attempts);
+    },
     /** What the installation itself does: the founder's one-time password and the profiles, each once. */
     // canon:ghdev7 — The founder claims it with the one-time password and chooses their own password
     install: (): void => {

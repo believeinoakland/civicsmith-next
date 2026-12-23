@@ -120,6 +120,9 @@ function streamOf(bytes: AsyncIterable<Uint8Array>): ReadableStream<Uint8Array> 
   });
 }
 
+/** The platform's stream of a length stated beforehand, which no library of types this package compiles by names. */
+declare const FixedLengthStream: new (size: number) => TransformStream<Uint8Array, Uint8Array>;
+
 type Opened = {
   readonly bytes: AsyncIterable<Uint8Array>;
   readonly size: number | null;
@@ -129,14 +132,10 @@ type Opened = {
 
 function fileAnswer({ bytes, size, mediaType, saveAs }: Opened, headers: Readonly<Record<string, string>>): Response {
   const named = saveAs === null ? "inline" : `attachment; filename*=UTF-8''${encodeURIComponent(saveAs)}`;
-  return new Response(streamOf(bytes), {
-    headers: {
-      ...GUARDS,
-      "content-type": mediaType,
-      "content-disposition": named,
-      ...(size === null ? {} : { "content-length": String(size) }),
-      ...headers,
-    },
+  // The platform tells a reader the length only of a stream made to be of one, and drops a header that says it.
+  const body = size === null ? streamOf(bytes) : streamOf(bytes).pipeThrough(new FixedLengthStream(size));
+  return new Response(body, {
+    headers: { ...GUARDS, "content-type": mediaType, "content-disposition": named, ...headers },
   });
 }
 
@@ -297,6 +296,7 @@ async function ask(instance: Instance, request: Request, asked: Loose): Promise<
   });
   if (!said.ok) {
     count(instance, said.code, headers);
+    await instance.settlesAttempts();
     return told(said as Told, 200, clearing(said.code, headers));
   }
   if (asked.dryRun === true) return told(said);
@@ -320,13 +320,23 @@ async function admitted(
 }
 
 async function items(instance: Instance, ctx: CallContext, { producer, after, limit }: Loose): Promise<Response> {
-  const patience = new Promise((resolve) => setTimeout(resolve, PATIENCE));
-  if (typeof limit !== "number") return refused("request_malformed");
-  if (producer === undefined) return told((await readItems(instance.items, ctx, limit, patience)) as Told);
-  const place = after === undefined ? null : after;
-  if (typeof producer !== "string" || (place !== null && typeof place !== "string"))
-    return refused("request_malformed");
-  return told((await readItemsAfter(instance.items, ctx, producer, place, limit, patience)) as Told);
+  const place = after ?? null;
+  if (typeof limit !== "number" || (place !== null && typeof place !== "string")) return refused("request_malformed");
+  // A place is one producer's: with none named, every producer's first page would be answered as if it were the next.
+  if (producer === undefined ? place !== null : typeof producer !== "string") return refused("request_malformed");
+  let waited: ReturnType<typeof setTimeout> | undefined;
+  const patience = new Promise((resolve) => {
+    waited = setTimeout(resolve, PATIENCE);
+  });
+  try {
+    const { items: reader } = instance;
+    const said = await (typeof producer === "string"
+      ? readItemsAfter(reader, ctx, producer, place, limit, patience)
+      : readItems(reader, ctx, limit, patience));
+    return told(said as Told);
+  } finally {
+    clearTimeout(waited);
+  }
 }
 
 // ---- files for a member ----
@@ -390,17 +400,34 @@ const FILES: Files = {
   },
 };
 
-/** The fields each kind of file is asked by that must be text, `null` allowed for `file` alone. */
-const isAsked = (asked: unknown): asked is Loose =>
-  isObject(asked) &&
-  ["document", "copy", "item"].every((field) => asked[field] === undefined || typeof asked[field] === "string") &&
-  [asked.document, asked.item].some((one) => typeof one === "string");
+const isText = (value: unknown): boolean => typeof value === "string";
+const isTextOrNull = (value: unknown): boolean => value === null || isText(value);
+const WARNINGS: readonly unknown[] = ["own_device", "macros_off"] satisfies FileAskedOf["original"]["confirmed"];
+
+/** What each field a kind of file is asked by must be. A place is judged by the package that reads it. */
+const FIELDS: {
+  readonly [Kind in keyof FileAskedOf]: Readonly<Record<keyof FileAskedOf[Kind], (value: unknown) => boolean>>;
+} = {
+  original: {
+    document: isText,
+    file: isTextOrNull,
+    confirmed: (value) => Array.isArray(value) && value.every((one) => WARNINGS.includes(one)),
+  },
+  safe_view: { document: isText, file: isTextOrNull },
+  safe_copy: { document: isText, file: isTextOrNull },
+  waiting_view: { item: isText },
+  picture: { document: isText, place: (value) => value !== undefined },
+  copy: { document: isText, copy: isText },
+};
+
+const isAsked = (kind: keyof FileAskedOf, asked: unknown): boolean =>
+  isObject(asked) && Object.entries(FIELDS[kind]).every(([field, isSound]) => isSound(asked[field]));
 
 async function file(instance: Instance, request: Request, url: URL): Promise<Response> {
   const kind = url.pathname.slice(PATHS.files.length + 1);
   const asked = parsed(url.searchParams.get("asked") ?? "");
   if (!Object.hasOwn(FILES, kind)) return refused("path_unknown");
-  if (request.method !== "GET" || !isAsked(asked)) return refused("request_malformed");
+  if (request.method !== "GET" || !isAsked(kind as keyof FileAskedOf, asked)) return refused("request_malformed");
   const open = FILES[kind as keyof FileAskedOf] as Files["original"];
   return admitted(instance, request, async (ctx) => {
     const opened = await open(instance, ctx, asked as never);
