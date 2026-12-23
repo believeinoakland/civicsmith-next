@@ -48,7 +48,7 @@
 - *A source not yet stated counts as withheld* (as `restsOf` has it). *Against:* some harmless addresses wait for a member.
 
 ## What others owe (in `OWED.md`)
-- `intake/fetch`: fill `browser` and `askAgain` at the browser's refusals. Its comment at `BrowserRefusal`, that ops passes on the code alone, is now out of date.
+- `intake/fetch`: fill `browser` and `askAgain` at the browser's refusals. **Done at the landing**, below.
 - `fleet/provider-programs`, `fleet/keyholder`: let a program search, and tell its words and results. `slice/ai-accounts`, `dist/ai-list`: say in the adapter's settings whether an AI has a search and hands its results over.
 - The composition root: the engines, the usual one, and `CITES`. A package that connects outside services: the key of a search service.
 - **Any branch under way whose tests register `cites`** must drop that line when it merges `main`.
@@ -93,3 +93,19 @@ None new for Bob. Two of his are open in the viewer, and the contracts are built
 - *After a document is expunged, words of searches stay until the run's member removes them,* since no code can tell whether any came from it. *Against:* it takes a second act, and whoever expunged the document isn't told.
 
 **Owed, new:** `slice/looks`, a described subject whose words nobody says (`OWED.md`). It blocks nothing.
+
+## Landing
+
+23 December 2026. `origin/main` was already in the branch.
+
+**Done here for another package.** `intake/fetch`: its four ops that refuse for the browser (`beginSourceSignIn`, `sourceLogins`, `forgetSavedPassword`, `mendSourceSignIns`) now tell the member who called what is wrong with it (`browser`) or when to ask again (`askAgain`). Its handle functions, such as `openSourceSignIn`, answer `fault` and `until` as before, so the assistant is the one to pass those on. Seven assertions in its sign-in cases now check the detail, and none was weakened. The other changes listed above belong to contracts that aren't settled here (a program's own search, the adapter's settings) or to the composition root, and stay in `OWED.md`.
+
+**Credit** (items 368 and 371): "credit" here is only money at a provider; nothing in this unit speaks of a member's credit in a case.
+
+**For Bob:** nothing new, so there is no `FOR-BOB` file.
+
+## Text for harvest map §6
+
+Beside the paragraphs of items 372 to 374, a new item:
+
+> **The assistant's search, judged answers, and what a refusal tells** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `docs/engineering/slices/port/s-assistant-search-port.md`). (a) *A refusal may say what is wrong with the team's browser, and when to ask again* (`RefusedWhy.browser`, `.askAgain`), under names of their own, so that no refusal starts to tell what its op never meant to. *Tradeoff:* each op must fill them; `intake/fetch` does. (b) *`kernel/record` registers the edge kind `cites` itself* and offers it as `CITES`. *Tradeoff:* one kind is registered otherwise than the rest. (c) *The usual search engine is named in one place, by the composition root;* no engine is named in the assistant's code, and no search site's page is fetched until Bob answers `qaqg367aw`. *Tradeoff:* until then a team may have no engine but an AI's own. (d) *An engine that refused or failed is replaced only once the member chooses another,* an AI's own search included. *Tradeoff:* the run searches no more until they do. (e) *An AI's own search is judged only once it is made,* since its words aren't seen before: one aimed at a person nobody tied to the question is dropped, and the step begun anew. *Tradeoff:* the search was made, and the step costs twice. (f) *A search's results go when the run ends, even under a litigation hold;* its words, engine, time and outcome stay in the log. It follows Bob's "Civicsmith doesn't need to store search results". *Tradeoff:* a hold keeps the answer and not what a search showed. (g) *A source not yet stated counts as withheld* when an address from a held document is judged. *Tradeoff:* some harmless addresses wait for a member. (h) *Of a judged answer only the verdict and the kind of error are kept,* against a mark made of the run and which answer it is, with none of its words; the team sees counts, never whose. It stands until Bob answers `qtw1ywdew`. *Tradeoff:* a wrong answer can't be followed up with its member. (i) *Verdicts aren't exported.* *Tradeoff:* what was measured is lost to a team that leaves with its export. (j) *When a document is expunged, the words of searches made after reading it stay until the run's member, who is told, removes them,* since no code can tell whether any came from it. *Tradeoff:* it takes a second act. Folded besides: `ck4n3caxv` and `c0c6kpkd0`.

@@ -505,8 +505,8 @@ export type BrowserFault =
   /** Its container stopped at its work, or a request of its was not ruled on in time. */
   | "stopped";
 
-/** Why the browser carried nothing. An op here answers the code alone, since `kernel/ops` passes on nothing else a
- *  refusal carries. */
+/** Why the browser carried nothing. An op here answers the fault as `browser` and the instant as `askAgain`, the names
+ *  under which `kernel/ops` passes them on to the member who called. */
 export type BrowserRefusal =
   Refused<BrowserDown, { readonly fault: BrowserFault }> | Refused<BrowserFull, { readonly until: Instant }>;
 

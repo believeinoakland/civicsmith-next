@@ -17,7 +17,7 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 |---|---|---|---|---|
 | `kernel/record` | Register the edge kind `cites` | action | the code of determinations, action and plans | **yes**, `CITES` (`s-assistant-search`) |
 | `kernel/record` | Offer an `OwnerRebuild` for `edges`; make the key of its opaque lists in a copy put back | restore, leaks2 | putting a copy back | no; `s-restore-owners` |
-| `kernel/ops` | A refusal may carry when to ask again, and what is wrong with the browser (decided: yes) | fetch-browser | telling a member why a sign-in is refused | **yes**, `RefusedWhy.browser` and `.askAgain` (`s-assistant-search`); `intake/fetch` is to fill them |
+| `kernel/ops` | A refusal may carry when to ask again, and what is wrong with the browser (decided: yes) | fetch-browser | telling a member why a sign-in is refused | **yes**, `RefusedWhy.browser` and `.askAgain` (`s-assistant-search`); `intake/fetch` fills them |
 | `kernel/ops`, `kernel/credentials` | A run over the team's record alone; a run opened with no session | assistant | asking outside a question; exploring | **yes** (pull request 257) |
 | `kernel/authority` | Whoever deactivates a member calls `forgetMemberSignIns` | fetch-browser | sign-ins gone at once, not at the next wake | no; the caller is the composition root's |
 | `kernel/authority` | Say where a cloned project came from; expunge the reason of `deactivateProject` | projects | nothing | no |
@@ -34,7 +34,7 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | `intake/file-safety`, `intake/acquisition` | Their code | inquiry, capture2 | content, and all above it | no: contracts alone; `s-file-safety`, then `s-acquisition` |
 | `intake/fetch` | Where a member types `https` and the site has only `http`, fetch over `http`, marked and at C at most (item 348 (b)) | item 375 (3) | nothing | no; `s-small-fixes` |
 | `intake/fetch` | `Mandate.covers` is told whether a page is to be read or captured | assistant | reading an address named by the record or a member | no |
-| `intake/fetch` | Fill `browser` and `askAgain` where an op of its refuses for the browser (`beginSourceSignIn` and what follows it); its comment at `BrowserRefusal` says that `kernel/ops` passes on nothing but the code, which is no longer so | assistant-search | telling a member why a sign-in is refused | no |
+| `intake/fetch` | Fill `browser` and `askAgain` where an op of its refuses for the browser (`beginSourceSignIn` and what follows it); its comment at `BrowserRefusal` says that `kernel/ops` passes on nothing but the code, which is no longer so | assistant-search | telling a member why a sign-in is refused | **yes** (`s-assistant-search`) |
 | `intake/fetch` | A mandate that refuses an address may say why (only in a confidential document; the member's own) | assistant-search | nothing: the assistant judges first | no |
 | `intake/fetch` | Ask whether an address would be taken from a member's browser, without beginning | browser-tool | `ReceivingHost.takesAddress` | no |
 | `intake/fetch` | An `http` address taken from a member's own browser, stated as unprotected | browser-tool | giving a page of an `http`-only site | part: `beginOwnBrowserFetch` takes the address; nothing says that it was unprotected |

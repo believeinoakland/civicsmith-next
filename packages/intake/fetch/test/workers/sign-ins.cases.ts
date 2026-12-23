@@ -366,9 +366,9 @@ export const Cases = casesObject({
     ] as const)
       refusedWith(await begin(w, ann, given), code);
     w.team.down = { ok: false, code: "browser-not-started" };
-    refusedWith(await begin(w, ann), "browser_down");
+    refusedWith(await begin(w, ann), "browser_down", { browser: "not_started" });
     w.team.down = { ok: false, code: "browser-full", until: at(START + HOUR) };
-    refusedWith(await begin(w, ann), "browser_full");
+    refusedWith(await begin(w, ann), "browser_full", { askAgain: at(START + HOUR) });
     w.team.down = null;
     // A secret made before the browser had a name is of no browser.
     refusedWith(
@@ -507,12 +507,13 @@ export const Cases = casesObject({
       await refused(w, ann, named(PAGE, team), "login_absent");
       refusedWith(await w.ask(ann, giveUpTeamAccount, { site: SITE }), "capability_missing");
       w.team.down = { ok: false, code: "browser-stopped" };
-      refusedWith(await w.ask(ann, sourceLogins, {}), "browser_down");
+      refusedWith(await w.ask(ann, sourceLogins, {}), "browser_down", { browser: "stopped" });
       const secret = secretOf(value(browserOwner(w.fetching, ann)));
       w.team.down = { ok: false, code: "browser-full", until: at(START + HOUR) };
-      refusedWith(await w.ask(ann, sourceLogins, {}), "browser_full");
-      refusedWith(await w.ask(ann, forgetSavedPassword, OWN), "browser_full");
-      refusedWith(await w.ask(ann, mendSourceSignIns, { from: secret, to: secret }), "browser_full");
+      const askAgain = at(START + HOUR);
+      refusedWith(await w.ask(ann, sourceLogins, {}), "browser_full", { askAgain });
+      refusedWith(await w.ask(ann, forgetSavedPassword, OWN), "browser_full", { askAgain });
+      refusedWith(await w.ask(ann, mendSourceSignIns, { from: secret, to: secret }), "browser_full", { askAgain });
     },
 
   // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
