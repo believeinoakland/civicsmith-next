@@ -1675,8 +1675,9 @@ export type TeamStatement = { readonly kind: StatementKind; readonly sha256: Sha
 /** What the record holds to show when a capture's bytes existed: every asking, oldest first; which are still owed, a
  *  timestamp of a day's end told apart from the others; why no archive save is asked, or `null`, as while one is owed
  *  or held; when the team's setting ended the save that was owed, `null` but for `team_turned_off`, and unmoved when
- *  the setting is turned on again; whether it is co-attested, which takes both a timestamp, whenever asked for, and an
- *  archive's copy, held over the capture itself or over one container it was cut from; the team's signed receipts of a
+ *  the setting is turned on again; whether it is co-attested, which takes a timestamp, whenever asked for, and, where
+ *  any arrival the context may see was from an address, an archive's copy too, held over the capture itself or over one
+ *  container it was cut from; the team's signed receipts of a
  *  copy fetched from an archive; and, for a file cut from a captured archive, each container's own, which it carries
  *  unchanged, nearest first, with whether that container is co-attested.
  *

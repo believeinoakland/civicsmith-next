@@ -2323,7 +2323,8 @@ export type ReviewSeen = Branded<string, "ReviewSeen">;
 
 /** What is told a member as they review a document for release, and stops nothing. */
 export type ReleaseCaution =
-  /** Neither a timestamp and an archive's copy, nor a member's match with a posted copy, stands beside it. */
+  /** It is not co-attested (a timestamp, and an archive's copy where it came from an address), and no member's match
+   *  with a posted copy stands beside it. */
   // canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
   // canon:yevgcz — Co-attestation
   | "neither_co_attested_nor_corroborated"

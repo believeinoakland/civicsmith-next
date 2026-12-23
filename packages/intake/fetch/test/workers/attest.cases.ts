@@ -344,26 +344,26 @@ export const Cases = casesObject({
   // ---- material a person gave ----
 
   // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
-  "material a person gave is timestamped as it comes in and again at 03:00 UTC once its day has ended": async (
-    state,
-  ) => {
-    const { w, ann } = await begun(state);
-    const { capture } = given(w, ann, "minutes");
-    assert.deepEqual(standing(w, ann, capture).owed, ["timestamp", "day_end_timestamp"]);
-    assert.equal(await atWake(w), START);
-    assert.deepEqual(standing(w, ann, capture).owed, ["day_end_timestamp"]);
-    assert.equal(await atWake(w), DAY_END);
-    const held = standing(w, ann, capture);
-    assert.deepEqual([held.owed, held.coAttested], [[], false]);
-    assert.deepEqual(stamps(held), [
-      ["at_capture", "given", at(START)],
-      ["day_end", null, at(DAY_END)],
-    ]);
-    // Neither is owed again, a second sighting on another day among them.
-    given(w, ann, "minutes");
-    assert.deepEqual(standing(w, ann, capture).owed, []);
-    assert.equal(await armAttestations(w.fetching), null);
-  },
+  // canon:yevgcz — Co-attestation
+  "material a person gave is timestamped as it comes in and again at 03:00 UTC once its day has ended, and needs no archive's copy":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      const { capture } = given(w, ann, "minutes");
+      assert.deepEqual(standing(w, ann, capture).owed, ["timestamp", "day_end_timestamp"]);
+      assert.equal(await atWake(w), START);
+      assert.deepEqual(standing(w, ann, capture).owed, ["day_end_timestamp"]);
+      assert.equal(await atWake(w), DAY_END);
+      const held = standing(w, ann, capture);
+      assert.deepEqual([held.owed, held.coAttested], [[], true]);
+      assert.deepEqual(stamps(held), [
+        ["at_capture", "given", at(START)],
+        ["day_end", null, at(DAY_END)],
+      ]);
+      // Neither is owed again, a second sighting on another day among them.
+      given(w, ann, "minutes");
+      assert.deepEqual(standing(w, ann, capture).owed, []);
+      assert.equal(await armAttestations(w.fetching), null);
+    },
 
   "which timestamp is a day's end is told by its asking and never by its date, and neither held spares the other":
     async (state) => {

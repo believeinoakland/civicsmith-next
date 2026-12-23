@@ -334,9 +334,13 @@ const holds = (attempts: readonly AttestationAttempt[], kind: AttestationAttempt
 const holdsStamp = (attempts: readonly AttestationAttempt[]): boolean =>
   attempts.some(({ kind, outcome, asked }) => kind === "timestamp" && outcome === "held" && asked !== "day_end");
 
+/** Whether a capture, by its receipts and what was asked over it, holds every attestation it could be given: one that
+ *  came from no address, by any arrival, has nothing an archive could hold a copy of. */
 // canon:yevgcz — Co-attestation
-const coAttested = (attempts: readonly AttestationAttempt[]): boolean =>
-  holds(attempts, "timestamp") && holds(attempts, "archive_save");
+const coAttested = (receipts: readonly Receipt[], attempts: readonly AttestationAttempt[]): boolean =>
+  holds(attempts, "timestamp") &&
+  (holds(attempts, "archive_save") ||
+    !receipts.some(({ hops }) => hops.some(({ asserts }) => asserts.locator.locator === "address")));
 
 /** Why no archive save is asked, or `null`, as while one is owed or held or was left after its last try. One wanted at an
  *  address cut back since, whose copy went with it or was never made, is asked for no more. */
@@ -376,7 +380,7 @@ export function attestationsOf(
     const its = receiptsOf(state.provenance, ctx, container);
     if (its.length === 0) return [];
     const held = attemptsOf(state, container, its);
-    return [{ container, attempts: held, coAttested: coAttested(held) }];
+    return [{ container, attempts: held, coAttested: coAttested(its, held) }];
   });
   const noArchiveSave = whyNoSave(state, capture, receipts, save, attempts);
   return accept({
@@ -395,7 +399,7 @@ export function attestationsOf(
     ],
     noArchiveSave,
     archiveSaveEnded: noArchiveSave === "team_turned_off" ? (textOrNull(save?.ended) as Instant | null) : null,
-    coAttested: coAttested(attempts) || carried.some((container) => container.coAttested),
+    coAttested: coAttested(receipts, attempts) || carried.some((container) => container.coAttested),
     signedReceipts: signatures
       .filter((row) => row.signature !== null)
       .map(
