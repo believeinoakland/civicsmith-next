@@ -18,10 +18,10 @@ export function toolchainOf(root: string): string {
   return `${process.version}-${process.platform}-${process.arch}-${digest(rest)}`;
 }
 
-/** The programs of the machine that some packages' tests start or, where it has none, skip a test over. */
+/** The programs of the machine that some packages' tests start or, where it has none, skip a test over. pnpm is left
+ *  out: the root package.json fixes its version, and `ci` installs it anew for each run, at a new time. */
 const PROGRAMS = [
   "git",
-  "pnpm",
   "ssh-keygen",
   "openssl",
   "python3",
