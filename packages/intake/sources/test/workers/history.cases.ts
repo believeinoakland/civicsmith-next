@@ -401,14 +401,25 @@ export const Cases = casesObject({
   },
 
   // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
-  "a source whom a member only said they know is held still once their knock was cleared": async (state, env) => {
+  // canon:m3nb22 — A count is a disclosure
+  "a source whom a member only said they know is held for that member alone once their knock was cleared": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
-    const { receipt } = await w.knocked("one");
-    const who = await w.sourceBy(receipt);
-    await w.done("ann", sayKnowsSource, { source: who, knows: true });
-    await w.done("bo", discardItems, { items: [receipt], reason: "nothing in it" });
+    const knocks = [await w.knocked("one"), await w.knocked("two")];
+    const [said, unsaid] = [await w.sourceBy(knocks[0]?.receipt ?? ""), await w.sourceBy(knocks[1]?.receipt ?? "")];
+    await w.done("ann", sayKnowsSource, { source: said, knows: true });
+    await w.done("bo", discardItems, { items: knocks.map(({ receipt }) => receipt), reason: "nothing in it" });
     await w.wait(8 * DAY);
-    assert.deepEqual([(await told(w, "ann", who)).known, (await told(w, "cy", who)).known], [true, null]);
+    assert.equal((await told(w, "ann", said)).known, true);
+    // Nobody else is answered otherwise than of one of whom nothing was said.
+    for (const each of [said, unsaid]) {
+      refusedWith(await w.ask("cy", source, { source: each }), "source_unknown");
+      const page = { source: each, after: null, limit: 9 };
+      refusedWith(await w.ask("cy", givenBy, page), "source_unknown");
+      refusedWith(await w.ask("cy", consents, page), "source_unknown");
+    }
   },
 
   "a source whose only knock was cleared is still seen where they can come back, and gone where nothing is left":

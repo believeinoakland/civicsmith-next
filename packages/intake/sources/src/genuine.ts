@@ -3,7 +3,7 @@ import type { CapturePage, DocumentUnknown, PositionMalformed, WordsMalformed } 
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import type { GenuineStated, ShownGenuine, Sources } from "../contract.ts";
+import type { Attribution, GenuineStated, ShownGenuine, Sources } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pageAfter } from "./pages.ts";
 import { runIn, SourcesState } from "./state.ts";
@@ -21,9 +21,12 @@ const shownIn = (row: Row | undefined): ShownGenuine | null =>
     ? null
     : { by: String(row.shown_by) as ShownGenuine["by"], who: String(row.who), how: String(row.how) };
 
-/** What shows a document genuine by the statement that governs, whoever asks. */
-export const genuineNow = (state: SourcesState, document: string): ShownGenuine | null =>
-  shownIn(statedOf(state, document)[0]);
+/** What shows a document genuine by the statement that governs, and whose it is, whoever asks. */
+export function genuineNow(state: SourcesState, document: string): Attribution["genuine"] {
+  const [row] = statedOf(state, document);
+  const shown = shownIn(row);
+  return row === undefined || shown === null ? null : { shown, by: String(row.by_member) as Actor };
+}
 
 // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
 export function recordShownGenuine(

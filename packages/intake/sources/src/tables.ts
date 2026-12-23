@@ -82,7 +82,7 @@ export const GATEKEEPER = table("gatekeeper", "mutable", ["one"], (t) => [
 // ---- sources ----
 
 /** Each source. `digest` is their secret's, under the team's key; `gave_openly` that something of theirs every member
- *  could see was cleared, so that they are still seen by all. */
+ *  could see was cleared and more is held of them than who says they know them, so that they are still seen by all. */
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 export const SOURCE = table("source", "mutable", ["source"], (t) => [
   sql`CREATE TABLE ${t} (source TEXT PRIMARY KEY, digest TEXT UNIQUE, pseudonym TEXT, at TEXT NOT NULL, gave_openly INTEGER NOT NULL DEFAULT 0)`,

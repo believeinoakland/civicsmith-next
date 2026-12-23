@@ -248,7 +248,7 @@ export const Cases = casesObject({
       const shown = { by: "issuer", who: "the county clerk", how: "it sent the same letter when asked" } as const;
       const first = await w.done("ann", recordShownGenuine, { document, shown, reason: "I asked the clerk" });
       assert.deepEqual(first, { shown, by: "ann", at: at(w.clock.now()), reason: "I asked the clerk" });
-      assert.deepEqual((await w.attribution(document)).genuine, shown);
+      assert.deepEqual((await w.attribution(document)).genuine, { shown, by: "ann" });
       for (const who of ["run", "ann", "away"] as const) assert.equal(value(await isShown(who)), true, who);
       refusedWith(await isShown("cy"), "document_unknown");
       // It holds of that document alone, and not of what was made from it.

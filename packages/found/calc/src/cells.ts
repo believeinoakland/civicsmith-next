@@ -1,7 +1,7 @@
 // A spreadsheet's cell against what it is tied to, or what is stated of it.
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
-import type { CellSource, Figure, TableField } from "../contract.ts";
-import { compareDecimals, parseDecimal } from "./decimal.ts";
+import type { CellSource, Figure } from "../contract.ts";
+import { compareDecimals, decimalText, mk, mulDecimals, parseDecimal, pow10 } from "./decimal.ts";
 import { type Marks, marksOf, numberText } from "./locale.ts";
 import { parseFigure } from "./parse.ts";
 
@@ -44,23 +44,11 @@ const saysToo = (said: Figure, by: Figure): boolean =>
   (!isApproximate(said) || isApproximate(by)) &&
   (!isRounded(said) || isRounded(by) || isApproximate(by));
 
-/** A table's cell as text, an empty one as none. */
+/** A table's cell as text, an empty one as none; and a figure as the text it was read from, `null` where it has none. */
 function textOf(value: JsonValue | Figure): string | null {
   if (value === null) return "";
   if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
-  return isFigure(value) ? null : String(value);
-}
-
-// A field's marks, kept for as long as its table is, since one field is asked of for each of its cells.
-const marksByField = new WeakMap<TableField, Marks | null>();
-function marksFor(field: TableField | null): Marks | null {
-  if (field?.locale === undefined) return null;
-  let marks = marksByField.get(field);
-  if (marks === undefined) {
-    marks = marksOf(field.locale);
-    marksByField.set(field, marks);
-  }
-  return marks;
+  return isFigure(value) ? (value.asRead ?? null) : String(value);
 }
 
 /** A figure as its text is read with a locale's marks, or with none stated; `null` where it doesn't read, or two
@@ -72,8 +60,16 @@ function figureWritten(text: string, marks: Marks | null): Figure | null {
   return read === null || read === "locale_ambiguous" ? null : figureIn(read);
 }
 
-/** A number as a spreadsheet's file holds one, whatever locale its reader sees it in. */
-const HELD_NUMBER = /^-?\d+(?:\.\d+)?$/;
+/** A number as a spreadsheet's file holds one, whatever locale its reader sees it in: digits with at most a point, and
+ *  an exponent where it is very small or large. */
+const HELD_NUMBER = /^(-?\d+(?:\.\d+)?)(?:E([+-]?\d{1,4}))?$/i;
+function figureHeld(text: string): Figure | null {
+  const [, digits, exponent] = (text.length > FIGURE_LENGTH ? null : HELD_NUMBER.exec(text.trim())) ?? [];
+  if (digits === undefined || exponent === undefined) return digits === undefined ? null : figureIn(digits);
+  const [decimal, power] = [parseDecimal(digits), Number(exponent)];
+  if (decimal === null || Math.abs(power) > FIGURE_LENGTH) return null;
+  return figureIn(decimalText(mulDecimals(decimal, power < 0 ? mk(1n, -power) : mk(pow10(power), 0))));
+}
 
 /** Whether a workbook's cell holds what its source does. A workbook keeps a number without its unit, so a bare one is
  *  its source's by its value; what a cell does state beside its number, another currency or that it is a percentage or
@@ -82,22 +78,22 @@ const HELD_NUMBER = /^-?\d+(?:\.\d+)?$/;
 // canon:xt1he5 — A percentage is never an amount, and a currency mark in a cell wins over its column's
 export function sameCell(held: string, { value, field }: CellSource): boolean {
   const text = textOf(value);
-  const holdsNumbers = field?.type === "number" || field?.type === "integer";
-  if (!isFigure(value) && !holdsNumbers) return held === text;
-  const marks = marksFor(field);
-  // Where a point groups, a cell that holds the source's own characters may still hold another number.
-  if (held === text && marks?.group !== ".") return true;
+  if (!isFigure(value)) {
+    if (field?.type !== "number" && field?.type !== "integer") return held === text;
+    // Where a point groups, a cell that holds the source's own characters may still hold another number.
+    if (held === text && (field.locale === undefined || !held.includes("."))) return true;
+  }
+  const marks = field?.locale === undefined ? null : marksOf(field.locale);
   const read = isFigure(value)
     ? value
     : typeof value === "number"
-      ? figureIn(String(value))
-      : text === null
-        ? null
-        : figureWritten(text, marks);
+      ? figureHeld(String(value))
+      : figureWritten(text ?? "", marks);
   // A text that could be a range, as `10-20` could, is compared as the text it is.
   if (read === null || (!isFigure(value) && isRange(read))) return held === text;
-  const cell = HELD_NUMBER.test(held.trim()) ? figureIn(held) : figureWritten(held, marks);
-  if (cell === null || !sameNumbers(cell, read)) return false;
+  const cell = figureHeld(held) ?? figureWritten(held, marks);
+  if (cell === null) return held === text;
+  if (!sameNumbers(cell, read)) return false;
   const { unit, currency } = read.unit === undefined && read.currency === undefined ? (field ?? {}) : read;
   return saysToo(cell, {
     ...read,

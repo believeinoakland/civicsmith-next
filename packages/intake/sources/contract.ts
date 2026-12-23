@@ -1507,8 +1507,10 @@ export type SourceTold = {
 export type TimestampsShown = "any" | "day_end" | { readonly since: Instant };
 
 /** What may be told of who gave a document, for an audience: what it stands on; each source of it, none where it stands
- *  on `no_source`; which of its timestamps may be shown; and what shows it genuine, `null` where nobody has said that
- *  anything does. Whether evidence is independent is `sameGiver`'s to say.
+ *  on `no_source`; which of its timestamps may be shown; and what shows it genuine, with the member who
+ *  said so, `null` where nobody has said that anything does. The member is told for that package to say to whoever
+ *  prepares the case, who judges whether it is independent, as where it is the one who brought the document or knows
+ *  its source; only `shown` is for the case. Whether evidence is independent is `sameGiver`'s to say.
  *  What a document's own words, its name, its note or its custody tell of a source, and what else in a case tells the
  *  hour, is not judged here. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
@@ -1518,7 +1520,7 @@ export type Attribution = {
   readonly sources: readonly SourceTold[];
   readonly timestamps: TimestampsShown;
   // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
-  readonly genuine: ShownGenuine | null;
+  readonly genuine: { readonly shown: ShownGenuine; readonly by: Actor } | null;
 };
 
 /** Takes the handle, the context of a member's session, a document and an audience, and returns what may be told of who
@@ -1615,7 +1617,7 @@ export type PaidMark = {
  *  In the same commit the address is cut back to where its path ends, or to the one given, in every place that kept it
  *  for them or for whoever was signed in, with what was observed of those fetches (`intake/capture`'s
  *  `cutPaidAddress`), and where a member gave it here as evidence, a citation, a reason or what shows a document
- *  genuine, and wrote nothing more. It
+ *  genuine, and wrote nothing more (`attributionsChanged` names the documents this changes the attribution of). It
  *  stays whole only where another captured it as a public page. The screen shows the member the path that stays, before
  *  and after, and says that the rest is destroyed. A mark made again may cut it further; one taken back brings nothing
  *  back. What was searched for is not asked, and is not to be written: so no reason is taken but the service.

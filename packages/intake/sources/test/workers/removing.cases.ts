@@ -6,6 +6,7 @@ import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { type ExpungeGround, tombstones } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  attributionsChanged,
   discardItems,
   expungeDetail,
   expungedUnderHold,
@@ -470,6 +471,39 @@ export const Cases = casesObject({
     );
     assert.equal((await w.itemOf("bo", set.receipt)).handled?.reason, cut);
     assert.equal(kept(w).split(PAGE).length - 1, 1, "it stands in the sentence alone");
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "the feed names each document whose attribution an address cut back changed, and no other": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", PAGE, "Rosa Diaz, 41");
+    const [letter, reasoned, memo] = [
+      await w.bring("ann", "a letter"),
+      await w.bring("ann", "a note"),
+      await w.bring("ann", "a memo"),
+    ];
+    const shown = { by: "public_copy", who: PAGE, how: "it reads the same" } as const;
+    await w.done("ann", recordShownGenuine, { document: letter, shown, reason: "I compared them" });
+    // A reason is told to no package, so its cut changes nothing of the document.
+    await w.done("ann", recordShownGenuine, { document: reasoned, shown: { ...shown, who: "a reader" }, reason: PAGE });
+    const one = (await w.given("ann", memo, "someone_new")) ?? "";
+    await w.disclosed("ann", one, { knownTo: "public", publicAt: { address: PAGE } });
+    await w.settle();
+    const { next } = attributionsChanged(w.sources, null, 200);
+    value(await mark(w, document));
+    const { changed } = attributionsChanged(w.sources, next, 200);
+    assert.deepEqual(changed.map((each) => each.document).sort(), [letter, memo].sort());
+    // Marked again with nothing more to cut, nothing changed.
+    const { next: after } = attributionsChanged(w.sources, null, 200);
+    value(await mark(w, document));
+    assert.deepEqual(attributionsChanged(w.sources, after, 200).changed, []);
+    const cut = "https://people.example.com/search/rosa";
+    assert.deepEqual((await w.attribution(letter)).genuine, { shown: { ...shown, who: cut }, by: "ann" });
+    const [source_] = (await w.attribution(memo)).sources;
+    assert.deepEqual(
+      source_?.shown.map((each) => "where" in each && each.where),
+      [{ address: cut }],
+    );
   },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

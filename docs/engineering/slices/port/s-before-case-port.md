@@ -61,6 +61,37 @@ None for Bob, and none raised. Technical, for a fold: no entry says that who kno
 
 ## Owed by others
 
-- **`slice/case-preparation`:** `knowsSource` from `SourceTold.said` for each member who vouches; a want for one who hasn't said, met by `sayKnowsSource`; `genuine` from `Attribution.genuine`, still read by the owner (`OnlyAReader`, `shown_genuine`).
+- **`slice/case-preparation`:** `knowsSource` from `SourceTold.said` for each member who vouches; a want for one who hasn't said, met by `sayKnowsSource`; `genuine` from `Attribution.genuine.shown`, with `by`, who said so, told to whoever prepares the case and never put in it; still read by the owner (`OnlyAReader`, `shown_genuine`).
 - **`intake/sources`:** `attributionOf` for a member who is away stays refused (OWED.md).
 - **The screens:** both acts; that what shows a document genuine is published as written.
+
+## Fixes
+
+Of the blind verifier's seven findings (`s-before-case-verify.md`), seven fixed, none rejected.
+
+| Id | | What was done, and why |
+|---|---|---|
+| V1 | fixed | A figure's text is its `asRead`, so a cell that can't be read for certain agrees with the characters the figure was read from, and with no others. A cell that reads one way is still judged by its number, even where its characters are the figure's. |
+| V2 | fixed | A source kept only by who said they know them no longer becomes everyone's: it stays for the members who said so, and is `source_unknown` to all others, as if it had been dropped. The case that asserted the leak now asserts the opposite, beside a source of whom nothing was said. |
+| V3 | fixed | A cut address tells of each document it changes the attribution of: by what shows it genuine, and by a public citation of its source, which had the fault before. A mark made again with nothing to cut now rewrites nothing and tells nothing. |
+| V4 | fixed | A number held with an exponent (`1E-4`, `1.50E+2`) is read exactly, as is a JSON number. A source's own text with an exponent stays text, since a recipe doesn't read one either. |
+| V5 | fixed | `Attribution.genuine` names the member who said so, apart from what is for the case. That the letter rises on any member's word stands (decision 5): the canon sets no rule on who may say it. |
+| V6 | fixed | The cache is gone, and a locale's marks are looked up as they are needed: 2.4 microseconds each, and not at all for most cells that hold their source's own characters. `found/formats` `office/parts.ts` was not touched. |
+| V7 | fixed | `sourceWithheld` covers a leg on a finding whose letter is so marked. |
+
+**Contract changes**
+
+| Package | Item | Reason | Whose contracts use it |
+|---|---|---|---|
+| `intake/sources` | shape: `Attribution.genuine` is `{shown, by}` or `null` | V5 | none; `slice/case-preparation` will |
+| `intake/sources` | words: `markPaidResult` | V3 | none |
+| `found/calc` | words: `sameCell` | V1, V4 | none; `substrate/analysis` and `tool/case-checker` call it |
+| `slice/inquiry` | words: `LegReadingShown` | V7 | none |
+
+The checker's specification says the same of a figure's `asRead` and of an exponent. The format of a case is unchanged.
+
+**Tests:** `intake/sources` 117, `found/calc` 71 and `tool/case-checker` 121 pass, each with new cases for these findings; `slice/inquiry` changed in words alone and type-checks, as does `slice/case-preparation`. `substrate/analysis` is left to `ci`.
+
+**A limit:** where a figure's `asRead` reads two ways and its stated value is neither, a cell of the same characters agrees with it. That fault is the figure's, and the case shows both beside each other.
+
+**Questions:** none for Bob.

@@ -1,7 +1,7 @@
 // A spreadsheet's cell against its source, and against what is stated of it.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type CellSource, type Figure, sameCell, sameStated, type TableField } from "../contract.ts";
+import { type CellSource, type Figure, parseFigure, sameCell, sameStated, type TableField } from "../contract.ts";
 
 const dollars: TableField = { name: "amount", type: "number", currency: "USD" };
 const rate: Figure = { value: "93.5", sign: "+", precision: "exact", currency: "USD" };
@@ -62,6 +62,36 @@ test("a number is read as its field's locale writes it, and one read two ways on
   // A number given as one was read already.
   each({ value: 1.234, field: unstated }, ["1.234", "1.2340"], ["1234"]);
   each({ value: { value: "1050", sign: "+", precision: "exact" }, field: null }, ["1050", "1,050.00"], ["1,050"]);
+});
+
+test("a figure read two ways agrees with the text it was read from, and with no other that reads two ways", () => {
+  const figure = (text: string): CellSource => {
+    const read = parseFigure(text);
+    assert.ok(read.ok, text);
+    const { ok: _, ...value } = read;
+    return { value, field: null };
+  };
+  each(figure("$1,050"), ["$1,050", "$1050", "1050", "$1,050.00"], ["1,050", "€1,050", "$1.050", "1.050"]);
+  each(figure("1,050"), ["1,050", "1050"], ["$1,050", "1.050"]);
+  each(figure("$1.234"), ["$1.234", "1.234", "1.2340"], ["$1,234", "1234"]);
+  each(figure("$1,050 to $2,100"), ["$1,050 to $2,100", "$1050 to $2100"], ["$1,050", "1,050 to 2,100"]);
+  // A cell that reads one way is judged by its number, though its characters are the figure's.
+  const read: Figure = { value: "1050", sign: "+", precision: "exact", asRead: "1.050" };
+  each({ value: read, field: null }, ["1050"], ["1.050"]);
+  each({ value: { ...read, asRead: "$99" }, field: null }, ["1050"], ["$99"]);
+});
+
+test("a number a file holds with an exponent is read exactly", () => {
+  const small: TableField = { name: "rate", type: "number", locale: "de-DE" };
+  each({ value: "0,0001", field: small }, ["1E-4", "1e-04", "0.0001", "10E-5"], ["1E-5", "-1E-4", "1E-4%"]);
+  each({ value: { value: "0.0001", sign: "+", precision: "exact" }, field: null }, ["1E-4"], ["1E+4", "1E-40"]);
+  each({ value: "150", field: dollars }, ["1.50E+2", "1.5e2", "0.15E3"], ["1.50E+3", "1.51E+2"]);
+  each({ value: "-150", field: dollars }, ["-1.50E+2"], ["1.50E+2"]);
+  each({ value: 1e-7, field: { name: "rate", type: "number" } }, ["1.0E-7", "0.0000001", "1e-7"], ["1E-8"]);
+  each({ value: 1e21, field: dollars }, ["1E+21", `1${"0".repeat(21)}`], ["1E+20"]);
+  // Text is text, and an exponent past any a number has is none.
+  each({ value: "12E3", field: { name: "account", type: "string" } }, ["12E3"], ["12000"]);
+  each({ value: "1E9999", field: dollars }, ["1E9999"], ["1E9998", "1"]);
 });
 
 test("what is stated of a cell says neither more nor less than the cell", () => {

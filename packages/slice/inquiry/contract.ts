@@ -1257,7 +1257,8 @@ export type SetShown = {
 
 /** One leg on one axis: counted at a letter, with what lowered it and the questions and legs beneath it that set it,
  *  down to the last the caller may see; or counted for nothing, with why; or undetermined, with why. `sourceWithheld`
- *  says that it is taken from a source a case would withhold, whether or not that lowered its letter, and never whose. */
+ *  says that it is taken from a source a case would withhold, or rests on a finding whose letter is so marked, whether or
+ *  not that lowered its letter, and never whose. */
 // canon:bxd3z6 — Every ungraded leg is named
 // canon:e4bb4x — A leg with no earned grade is inert, and where other legs are graded does not suspend the conclusion
 export type LegReadingShown = { readonly leg: LegKey; readonly role: LegRole; readonly ground: string | null } & (

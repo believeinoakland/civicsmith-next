@@ -581,11 +581,12 @@ export interface CellSource {
 /** Whether a spreadsheet's cell holds what its source does. Text is compared exactly: a field's name, and every cell of
  *  a field that isn't of numbers, so that an account `007` isn't `7`. A figure, and a cell of a field of numbers, are
  *  compared by exact decimal value, a range by both its ends, and one that doesn't read as a number, or that two
- *  locales would read differently with none stated, only as the text it is.
+ *  locales would read differently with none stated, only as the text it is; a figure's is the text it was read from
+ *  (`asRead`), so that `$1,050` agrees with the figure read from `$1,050`.
  *
  *  A source is read with the marks of its field's locale, so that `1.050,00` of a German column is 1050. A cell of
- *  digits with at most a point is the number the file holds, read so whatever the locale: `1.050` beside that column's
- *  `1.050` is 1.05, and differs. Any other cell is text, read as its source is. A bare number is its source's by its
+ *  digits with at most a point, and perhaps an exponent (`1.5E-7`), is the number the file holds, read so whatever the
+ *  locale: `1.050` beside that column's `1.050` is 1.05, and differs. Any other cell is text, read as its source is. A bare number is its source's by its
  *  value, since a spreadsheet keeps a number without its unit; a unit, a currency, or that it is rounded or
  *  approximate, where the cell states one, must be its source's. */
 // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
