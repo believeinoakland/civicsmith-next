@@ -245,6 +245,25 @@ test("one too damaged to look into, or older than its container, is what it is d
   await is(noise(600), "application/msword", unread("legacy-word", "declared-type", "same"));
 });
 
+// canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
+test("a rich text file is one behind a byte order mark or much white space, and a mail message is one whatever its headers are folded over", async () => {
+  for (const opening of ["\uFEFF", " ".repeat(70), "\r\n\t", ""]) {
+    await is(`${opening}{\\rtf1 hi}`, null, unread("rtf", "signature"));
+    await is(`${opening}{\\rt1 hi}`, "application/rtf", unread("rtf", "signature", "same"));
+  }
+  await is("{\\r t1 hi}", null, known("text", "content"));
+  const folded = (name: string) => `${name}: a.example\r\n${"\tby b.example with SMTP\r\n".repeat(9)}`;
+  const delivered = `Delivered-To: b@b.example\r\n${folded("Received")}${folded("ARC-Seal")}From: a@a.example\r\nSubject: Hi\r\n\r\nHi`;
+  await is(delivered, null, unread("email", "signature"));
+  await is(delivered, "text/plain", unread("email", "signature", "other"));
+  await is(`\uFEFF${delivered}`, null, unread("email", "signature"));
+  await is("From: a@a.example\nSubject:Hi\nMIME-Version: 1.0\n\nHi", null, unread("email", "signature"));
+  await is("X-One: 1\nContent-Type: Multipart/mixed; boundary=B\n\n--B", null, unread("email", "signature"));
+  // Headers that begin after the words do are part of the words.
+  await is(`The message was:\n\n${delivered}`, null, known("text", "content"));
+  await is(`Subject: a message\n\n${delivered}`, null, known("text", "content"));
+});
+
 test("a memorandum's heading is text, not mail", async () => {
   const memo = "TO: City Council\nFROM: City Clerk\nDATE: May 4, 2026\nSUBJECT: Minutes\n\nThe minutes are attached.\n";
   await is(memo, "text/plain", known("text", "declared-type", "same"));

@@ -13,7 +13,7 @@ import {
   type ToolsAsked,
   verdictNotes,
 } from "../../contract.ts";
-import { pdf } from "./made.ts";
+import { pdf, png } from "./made.ts";
 import {
   actor,
   type CallerName,
@@ -113,6 +113,17 @@ export const Cases = casesObject({
     assert.equal((await ends(script)).check.ended?.result, "clean", "a script alone is not flagged");
     const locked = pdf("", { trailer: "/Encrypt << /Filter /Standard /R 4 /V 4 >>" });
     assert.equal((await ends(locked)).check.ended?.result, "flagged");
+    // A picture is judged by its source, and nobody looked into it.
+    for (const [kind, picture] of [
+      ["png", await png(4, 3)],
+      ["tiff", new Uint8Array([0x49, 0x49, 0x2a, 0, 8, 0, 0, 0, 0, 0])],
+    ] as const) {
+      const { document, check } = await ends(picture);
+      assert.deepEqual([partsOf(check)[0], check.ended?.result], [["structure", "not_scanned"], "incomplete"], kind);
+      const notes = await w.done("ann", verdictNotes, { document, file: null, after: null, limit: 50 });
+      const told = notes.items.filter(({ tool }) => tool === "structure").map(({ why, limit }) => [why, limit]);
+      assert.deepEqual(told[0], ["unscannable", kind]);
+    }
     w.scanner.say("metadefender-core", "slow", { result: "not-scanned", reason: "time-limit" });
     assert.equal((await ends("slow")).check.ended?.result, "incomplete");
     // The same engine through another tool is one engine, and agrees with nobody.

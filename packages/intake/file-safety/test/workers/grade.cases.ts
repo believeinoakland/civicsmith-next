@@ -134,6 +134,9 @@ export const Cases = casesObject({
       ["two.pdf", new Uint8Array([...pdf(), ...zip({ name: "a.txt", body: "x" })]), ["structure_unread"], []],
       ["noise", new Uint8Array([1, 2, 3, 0, 255, 254, 9]), ["format_unchecked"], []],
     ] as const;
+    // Bytes that are no text are not taken for a table because a server said so.
+    const program = await graded(w, "a.csv", new Uint8Array([0x4d, 0x5a, 0x90, 0, 3, 0, 0, 0, 255, 255]), "text/csv");
+    assert.deepEqual(program.reasons, ["format_unchecked"]);
     for (const [name, body, reasons, active] of cases) {
       const seen = await graded(w, name, body);
       assert.deepEqual(seen.reasons, reasons, name);
@@ -168,9 +171,17 @@ export const Cases = casesObject({
     const page = "<!doctype html><html><body><script>x()</script></body></html>";
     assert.deepEqual((await graded(w, "site.zip", zip({ name: "a.html", body: page }))).threat, { threat: "low" });
     w.scanner.list(at("bad.html"));
+    const early = await graded(w, "early.html", `${page}\n\n\n`);
+    assert.deepEqual(early.threat, { threat: "low" });
     await w.tool("cloudflare-intel");
+    const waited = (await w.shown("ann", early.document)).threat;
     const { threat } = await graded(w, "bad.html", `${page}\n`);
     assert.deepEqual(threat, { threat: "high", reasons: ["address_listed"], active: ["script"] });
+    // One whose address waited, and then could not be looked up, was high for that alone too.
+    assert.deepEqual(waited, { threat: "high", reasons: ["address_waiting"], active: ["script"] });
+    w.scanner.answers.checkAddress = { ok: false, code: "list-absent" };
+    const unchecked = await graded(w, "unchecked.html", `${page}\n\n`);
+    assert.deepEqual([unchecked.reasons, unchecked.active], [["address_unchecked"], ["script"]]);
   },
 
   // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
@@ -181,6 +192,8 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const rtf = (body: string): string => `{\\rtf1\\ansi ${body}}`;
     const inField = (instruction: string): string => rtf(`{\\field{\\*\\fldinst ${instruction}}{\\fldrslt words}}`);
+    const shape = (...properties: readonly string[]): string =>
+      rtf(`{\\shp{\\*\\shpinst${properties.map((property) => `{\\sp${property}}`).join("")}}}`);
     const long = "words ".repeat(174_763);
     const acts = ["active_content"];
     const unread = ["structure_unread"];
@@ -191,6 +204,35 @@ export const Cases = casesObject({
       [inField('INCLUDEPICTURE "https://bad.example/a.png" \\\\d'), acts, ["outside_reference"]],
       [inField("{\\b D}{\\i\nDEAUTO} cmd"), acts, ["outside_reference"]],
       [inField(" EMBED Package"), acts, ["embedded_object"]],
+      ...["LINK", "INCLUDE", "INCLUDETEXT", "IMPORT", "DATABASE", "RD"].map(
+        (name) => [inField(` ${name} "https://bad.example/a"`), acts, ["outside_reference"]] as const,
+      ),
+      [rtf("{\\*\\nextfile https://bad.example/a.rtf}"), acts, ["outside_reference"]],
+      [rtf("{\\subdocument1 }"), acts, ["outside_reference"]],
+      [`\uFEFF${rtf("{\\object x}")}`, acts, ["embedded_object"]],
+      [`\uFEFF${rtf("hello")}`, [], []],
+      // How a name looks says nothing of it; words that are not shown where they stand may hide it, as quotes may.
+      [
+        inField("{\\rtlch\\fcs1 \\af0 \\ltrch\\fcs0 \\lang1024\\langfe1024\\noproof\\insrsid12 PAGE  \\\\* ROMAN}"),
+        [],
+        [],
+      ],
+      [inField(" = 1 + 1"), [], []],
+      ...["{\\comment PAGE }DDEAUTO cmd", "{\\footnote PAGE }DDEAUTO cmd", '"DDEAUTO" cmd', "\\~DDEAUTO cmd"].map(
+        (instruction) => [inField(instruction), acts, ["outside_reference"]] as const,
+      ),
+      // A picture of a drawn shape, by the name it was put in by, and one that is linked.
+      [shape("{\\sn pibName}{\\sv C:\\\\pictures\\\\a.png}", "{\\sn pibFlags}{\\sv 2}"), [], []],
+      ...[
+        ["{\\sn pibName}{\\sv http://bad.example/a.png}"],
+        ["{\\sn fillBlipName}{\\sv \\\\\\\\bad.example\\\\a.png}"],
+        ["{\\sn pibName}{\\sv a.png}", "{\\sn pibFlags}{\\sv 14}"],
+        ["{\\sn \\'70ibName}{\\sv a.png}"],
+        ["{\\sn pibName}{\\sv \\'68ttp://bad.example/a.png}"],
+      ].map((properties) => [shape(...properties), acts, ["outside_reference"]] as const),
+      ...["{\\mmdatasource https://bad.example/a}", "{\\mmconnectstr Provider=x}"].map(
+        (source) => [rtf(`{\\*\\mailmerge\\mmlinktoquery${source}}`), acts, ["outside_reference"]] as const,
+      ),
       // A name spelled in numbers, or worked out by a field within it, is not one that can be read here.
       [inField("\\'44\\u68?E cmd"), acts, ["outside_reference"]],
       [inField("{\\field{\\*\\fldinst QUOTE 68 68 69}{\\fldrslt DDE}} cmd"), acts, ["outside_reference"]],
@@ -203,6 +245,8 @@ export const Cases = casesObject({
       [rtf("{\\pict\\bin12 {\\object}{{{}hello"), [], []],
       [rtf("\\bin999 x"), unread, []],
       ["{\\rtf1 {cut", unread, []],
+      [`${rtf("hello")}\\par\\'41\\'42`, unread, []],
+      [`${rtf("hello")}\\'41`, unread, []],
       [`${rtf("hello")}{\\object}`, [...unread, ...acts], ["embedded_object"]],
       [rtf("he\0llo"), unread, []],
     ] as const) {
@@ -221,6 +265,13 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const acts = ["active_content"];
     const file = ["embedded_file"];
+    const page = (encoding = "8bit"): readonly string[] => [
+      "--B",
+      "Content-Type: text/html",
+      `Content-Transfer-Encoding: ${encoding}`,
+      "",
+    ];
+    const lettersOf = (text: string): readonly string[] => btoa(text).match(/.{1,76}/g) ?? [];
     for (const [parts, reasons, active] of [
       [
         [
@@ -245,11 +296,82 @@ export const Cases = casesObject({
         [],
       ],
       [["--B", "", "Please begin 644 letters; name=x", "-- ", "Ann", "", "--B--"], [], []],
+      // A file among the words where they look like a part's end or a header.
+      [["-- ", "Ann", "begin 644 run.exe", "#0V%T", "end"], acts, file],
+      [["--B", "", "Note: the file is here", "begin-base64 644 run.exe", "TVo="], acts, file],
+      [["--B", 'Content-Type: text/plain; a="("; name="run.js"; b=")"', "", "x"], acts, file],
+      [["--B", 'Content-Disposition: inline; a="("; filename="run.js"; b=")"', "", "x"], acts, file],
+      [["--B", "Content-Type: text/calendar", "", "BEGIN:VCALENDAR"], acts, file],
+      [["--B", 'Content-Type: text/plain (a (b) c); a="\\")"', "", "x"], [], []],
+      // The words of a page, as they stand and as they are written.
+      [[...page(), '<img src="https://bad.example/a.png">'], acts, ["outside_reference"]],
+      [[...page(), '<a href="https://city.example/">here</a>'], [], []],
+      [["--B", "Content-Type: text/plain", "", '<img src="https://bad.example/a.png">'], [], []],
+      [[...page("quoted-printable"), '<img src=3D"https://bad.example/a=', '.png">'], acts, ["outside_reference"]],
+      [[...page("quoted-printable"), "<!--", "-->", "", "<scr=", "ipt>x()</script>"], acts, ["script"]],
+      [[...page("quoted-printable"), "<p>There is only=", " one =3D 1</p>"], [], []],
+      [[...page("base64"), ...lettersOf(`<p>${"x".repeat(80)}</p><script>x()</script>`)], acts, ["script"]],
+      [[...page("base64"), ...lettersOf(`<p>${"x".repeat(80)}</p>`)], [], []],
+      [[...page(), `<p>${"x".repeat(70_000)}`, "</p><script>x()</script>"], acts, ["script"]],
+      [[...page(), `${"x ".repeat(600_000)}<script>x()</script>`], acts, ["script"]],
+      [
+        [
+          "--B",
+          "Content-Type: text/plain",
+          "Content-Transfer-Encoding: base64",
+          "",
+          ...lettersOf("x\nbegin 644 a.exe\n"),
+        ],
+        acts,
+        file,
+      ],
+      [
+        [
+          "--B",
+          "Content-Transfer-Encoding: base64",
+          "",
+          "eHh4",
+          "--B",
+          "Content-Transfer-Encoding: base64",
+          "",
+          ...lettersOf("begin 644 a.exe"),
+        ],
+        acts,
+        file,
+      ],
+      [["--B", "Content-Transfer-Encoding: x-own", "", "x"], ["structure_unread"], []],
+      [["--B", `X-Long: ${"x".repeat(1_100_000)}`, "", "x"], ["structure_unread"], []],
+      [
+        ["--B", ...Array.from({ length: 1100 }, () => `X-Long: ${"x".repeat(1000)}`), "", "x"],
+        ["structure_unread"],
+        [],
+      ],
     ] as const) {
       const seen = await graded(w, `${sha256(bytesOf(parts.join()))}.eml`, mail(parts));
       assert.deepEqual(seen.reasons, reasons, parts.join("|"));
       assert.deepEqual(seen.active, active, parts.join("|"));
     }
+    // One served as a text, whatever its headers are folded over; one of two bytes a letter; and a mailbox.
+    const attached = [
+      "Content-Type: multipart/mixed; boundary=B",
+      "",
+      "--B",
+      "Content-Disposition: attachment",
+      "",
+      "x",
+    ];
+    const [from, subject] = ["From: a@example.org", "Subject: hi"];
+    const folded = ["Received: from a.example", ...Array.from({ length: 20 }, () => "\tby b.example with SMTP")];
+    const delivered = [...folded, from, subject, "MIME-Version: 1.0", ...attached].join("\r\n");
+    const wide = new Uint8Array([0xff, 0xfe, ...[...mail(attached)].flatMap((letter) => [letter.charCodeAt(0), 0])]);
+    const box = ["From a@example.org Thu May  4 10:00:00 2026", from, subject, "", "Hello", ""];
+    for (const [name, body, type] of [
+      ["a.txt", delivered, "text/plain"],
+      ["b.txt", wide, "text/plain"],
+      ["c.txt", [...box, ...box.slice(0, 3), ...attached].join("\n"), "text/plain"],
+    ] as const)
+      assert.deepEqual((await graded(w, name, body, type)).active, file, name);
+    assert.deepEqual((await graded(w, "d.txt", [...box, ...box].join("\n"), "text/plain")).threat, { threat: "low" });
     // A line end cut in two where the file is read in pieces ends one line, and not the headers as well.
     const head = mail([]);
     const tail = "Content-Type: text/plain";

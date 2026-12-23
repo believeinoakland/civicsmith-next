@@ -52,3 +52,27 @@ None.
 - **The edge:** the screen that asks for a tool's monthly budget says that tests, lists and hourly figures aren't counted, so a budget set at a paid plan's limit can overrun it.
 - **The packages that cite `n8zqgv`** get a notice of its new paragraph. It speaks of captured files alone, so it asks nothing of them.
 - **The coordinator:** place the text for §6, and close the five notices with the pull request.
+
+## Fixes
+
+23 December 2026, after the blind verification (`s-file-safety2-verify.md`). All twelve findings were real and are fixed; none is rejected. Each has a test, but for V12, which is a comment's form.
+
+- **V1, fixed:** `opensMail` (`found/formats`) asks for three different usual headers, one of them mail's alone, in all of the first headers, however folded; or for a `Content-Type` in parts. A memorandum is still text. A mailbox stays a text to every reader, and file safety alone looks through its messages.
+- **V2, fixed:** `opensRtf` passes over a byte order mark and any white space in the first 64 KiB, and asks for `{\rt`.
+- **V3, fixed:** every line after a message's first headers is read as words too, wherever it seems to stand.
+- **V4, fixed:** quotes are read before comments, and a file name is looked for in the header as given too.
+- **V5, fixed:** in a field's name, any control but those of how letters look, and any start that is no letter, counts as hiding it. A formula (`=`) does not.
+- **V6, fixed:** a drawn shape's picture named by an address, or linked by its flags, and a mail merge's source are outside references. A picture put in from a drive is not.
+- **V7, fixed:** a picture of any kind, a JPEG and a PNG too, is noted `not_scanned`, with its kind as the limit. Its grade is as before; a deeper check of one ends `incomplete`, never clean.
+- **V8, fixed by looking:** decision 5 above is overturned. A mail's words are read as a page's where any part is HTML, out of quoted-printable and base64 too, and a file set among them is found in both. Another way of writing them is `structure_unread`. A calendar counts as a file. The text for harvest map §6 is corrected.
+- **V9, fixed:** a table claimed from its declared type is asked again without that type; bytes that are no text are `format_unchecked`. `found/formats` is unchanged there, since its reader of tables states the cells it cannot read.
+- **V10, fixed:** a control or a symbol after the end counts as something after it.
+- **V11, fixed:** each behavior named has a test.
+- **V12, fixed:** wrapped again.
+
+**Contract:** no type, signature or promise changed; `verdictNotes`' comment is wrapped again.
+
+**Tradeoffs:**
+- A mail whose HTML shows a picture from another host is high, as most newsletters are: `ggtd9f` judges a page by its source alone, not a mail.
+- A mail told by fewer headers than before has no reader in `found/formats`, so its words are no longer read as a plain text's, as for every mail told before.
+- A mail made of a line for every letter takes about 0.4 seconds a megabyte to look at; any usual one takes about 0.04.

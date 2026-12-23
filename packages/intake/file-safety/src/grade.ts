@@ -31,6 +31,7 @@ const REASONS: readonly ThreatReason[] = [
 const BY_STRUCTURE: Readonly<Record<StructureState, readonly ThreatReason[]>> = {
   checked: [],
   page: [],
+  picture: [],
   archive: [],
   unread: ["structure_unread"],
   unchecked: ["format_unchecked"],

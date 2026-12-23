@@ -584,9 +584,9 @@ export type VerdictNote = {
  *  one is open to the team, or is limited to at least every project the other is. It is judged as the two stand now,
  *  and anew when either is opened to the team or limited, or another arrives, so one that arrives after a finding is
  *  told of it at the next firing or request, and may be in use until then. Each hold is then released, or ends, by
- *  itself. Where it is not so, nothing is carried and nothing tells: the other is judged by its own scans. What was carried stays with its hold when the document it came
- *  from is limited afterward; `carriedFrom` then names that one only to a call that may see it, and to any other the
- *  note reads as the document's own.
+ *  itself. Where it is not so, nothing is carried and nothing tells: the other is judged by its own scans. What was
+ *  carried stays with its hold when the document it came from is limited afterward; `carriedFrom` then names that one
+ *  only to a call that may see it, and to any other the note reads as the document's own.
  *
  *  None says who asked. One may show a scan made off its week, as one before an opening is, and never says why.
  *  Admitted to a member's session and to the assistant. */
