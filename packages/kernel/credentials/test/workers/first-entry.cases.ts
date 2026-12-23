@@ -75,4 +75,20 @@ export const Cases = casesObject({
       await w.done(undefined, resetPassword, { link: again.link, password: PASSWORD });
       refusedWith(await letIn(w, "ann"), "already_entered");
     },
+
+  // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+  "naming another administrator ends the link of the one named before, so that one at most holds a way in": async (
+    state,
+  ) => {
+    const { w, choices } = await team(state);
+    state.storage.sql.exec("UPDATE head__kernel_authority__members SET administrator = 0 WHERE member = 'fay'");
+    state.storage.sql.exec("UPDATE head__kernel_authority__members SET administrator = 1 WHERE member = 'bea'");
+    assert.deepEqual(choices(), ["ann", "bea"]);
+    const first = value(await letIn(w, "ann"));
+    const second = value(await letIn(w, "bea"));
+    assert.equal(await w.code(undefined, resetPassword, { link: first.link, password: PASSWORD }), "reset_withdrawn");
+    await w.done(undefined, resetPassword, { link: second.link, password: PASSWORD });
+    await w.signedIn("bea");
+    assert.equal(entryOf(w).entered(actor("ann")), null);
+  },
 });

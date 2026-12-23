@@ -27,7 +27,7 @@ const REASON = "The founder has left.";
 function entry() {
   const told = {
     code: null as null | "already_entered" | "administrator_absent" | "founder_first",
-    entered: null as null | Instant,
+    entered: {} as Record<string, Instant>,
   };
   const asked: string[] = [];
   const firstEntry: FirstEntry = {
@@ -37,7 +37,7 @@ function entry() {
       asked.push(member);
       return { ok: true, value: { link: `link ${asked.length}` as ResetSecret, lapses: LAPSES } };
     },
-    entered: () => told.entered,
+    entered: (member) => told.entered[member] ?? null,
   };
   return { told, asked, firstEntry };
 }
@@ -87,7 +87,8 @@ export const Cases = casesObject({
       clock.advance(60_000);
       await wrote(w, letFirstIn, { member: "bo", reason: "Ann can't be reached." });
       assert.deepEqual(asked, ["ann", "bo"]);
-      told.entered = "2026-12-22T09:32:00Z" as Instant;
+      const entered = "2026-12-22T09:31:30Z" as Instant;
+      told.entered.bo = entered;
       const each = { export: copy.manifest.export, by: "operator" };
       assert.deepEqual((await looked(w, letInNotices, {}, "admin")).notices, [
         {
@@ -95,11 +96,26 @@ export const Cases = casesObject({
           member: "bo",
           at: "2026-12-22T09:31:00.000Z",
           reason: "Ann can't be reached.",
-          entered: told.entered,
+          entered,
         },
         { ...each, member: "ann", at: "2026-12-22T09:30:00.000Z", reason: REASON, entered: null },
       ]);
       refusedWith(await act(w, letInNotices, {}, "member"), "not_an_administrator");
+      // Bo steps down before anyone else has a password, and Ann, who gets in, is named after.
+      clock.advance(60_000);
+      await wrote(w, letFirstIn, { member: "ann", reason: "Bo stepped down." });
+      told.entered.ann = "2026-12-22T09:33:00Z" as Instant;
+      const instants = async () =>
+        (await looked(w, letInNotices, {}, "admin")).notices.map((notice) => [notice.member, notice.entered]);
+      assert.deepEqual(
+        await instants(),
+        [
+          ["ann", told.entered.ann],
+          ["bo", entered],
+          ["ann", null],
+        ],
+        "each who got in is still said to have, and only by the naming whose link it was",
+      );
 
       const next = await taken(w);
       await emptied(s);
@@ -109,6 +125,7 @@ export const Cases = casesObject({
       assert.deepEqual(
         notices.map(({ member, entered }) => [member, entered]),
         [
+          ["ann", null],
           ["bo", null],
           ["ann", null],
         ],

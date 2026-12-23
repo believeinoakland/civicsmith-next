@@ -1,6 +1,7 @@
 // What of provenance leaves in an export: what its rows name, and what a receipt's row withholds.
 import assert from "node:assert/strict";
 import type { Instant } from "@civicsmith/kernel-grammar";
+import { call } from "@civicsmith/kernel-ops";
 import * as kernelStore from "@civicsmith/kernel-store";
 import {
   type Exporter,
@@ -15,6 +16,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   captureUnstated,
+  determineAuthority,
   type Observation,
   PROVENANCE_READINGS,
   type Receipt,
@@ -194,11 +196,42 @@ export const Cases = casesObject({
       assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("letter")), [cut]);
       for (const one of [packet, knock, box, page, cut])
         assert.deepEqual(captureUnstated(w.provenance, w.ctx.ann, one.capture), []);
+      // A record made in person holds the member's attestation too, which what is cut from it repeats.
+      const photo = capture(w, digest("photo"), unpackedFrom(w, digest("box"), "photo.jpg")).receipt;
+      assert.deepEqual(photo.hops.at(-1)?.asserts.locator, inHand);
+      assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("photo")), [photo]);
       const seqs = s.storage.sql.exec("SELECT seq FROM corpus__kernel_provenance__receipts ORDER BY seq").toArray();
       assert.deepEqual(
         seqs.map(({ seq }) => seq),
-        [1, 2, 3, 4, 6],
+        [1, 2, 3, 4, 6, 7],
         "the fifth was purged before the copy was taken",
       );
     },
+
+  // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
+  "where a copy did not carry the last number given, receipts are numbered past every number its rows hold": async (
+    s,
+  ) => {
+    const old = await world(s, async () => false);
+    const letter = capture(old, digest("letter"), uploaded());
+    capture(old, digest("page"), direct());
+    const last = capture(old, digest("last"), direct());
+    const outcome = { status: "determined", issuer: "The City Clerk" };
+    const determined = { capture: digest("letter"), document: letter.document, outcome };
+    value(await call(old.intakeOps, old.ctx.ann, determineAuthority, determined as never));
+    value(await purge(old.store, value(parseStoreName("oakland-team")), { form: "bundle", bundle: last.document }));
+    const { rows, ...copy } = takeCopy(kernelStore, s, old.store, PROVENANCE_READINGS.owner);
+    const { "corpus/kernel-provenance/receipt_count": count, ...carried } = rows;
+    assert.equal(count?.length, 1);
+    await s.storage.deleteAll();
+    const w = await world(s, async () => false);
+    putBack(kernelStore, w.store, PROVENANCE_READINGS.owner, { ...copy, rows: carried });
+    for (const next of ["fourth", "fifth"]) capture(w, digest(next), direct());
+    const seqs = s.storage.sql.exec("SELECT seq FROM corpus__kernel_provenance__receipts ORDER BY seq").toArray();
+    assert.deepEqual(
+      seqs.map(({ seq }) => seq),
+      [1, 2, 4, 5],
+      "the determination was made after the third, though that is gone",
+    );
+  },
 });

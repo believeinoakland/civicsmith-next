@@ -59,19 +59,21 @@ export function letInNoticesRun(
   if (!ctx.sight.administers) return refuse("not_an_administrator");
   const here = runAt(state.query, "completed");
   const rows = state.query(sql`SELECT * FROM ${LET_IN} ORDER BY write_order DESC LIMIT ${LOG_LISTED}`);
-  const latest = rows[0];
+  const completed = here.ok ? here.value.manifest.export : null;
   return accept({
-    notices: rows.map((row) => {
+    notices: rows.map((row, i) => {
       const member = row.member as Actor;
-      // A link ends with the next one, so only the last named here can have come in by one.
-      const isLast = row === latest && here.ok && here.value.manifest.export === row.export;
+      const next = rows[i - 1];
+      // A link ends with the next naming, so whoever chose a password after it did so by another link.
+      const entered = completed === row.export ? state.start.firstEntry.entered(member) : null;
+      const isByThis = entered !== null && (next === undefined || Date.parse(entered) < Date.parse(String(next.at)));
       return {
         export: row.export as ExportId,
         member,
         at: String(row.at) as LetInNotice["at"],
         by: row.by_actor as Actor,
         reason: String(row.reason),
-        entered: isLast ? state.start.firstEntry.entered(member) : null,
+        entered: isByThis ? entered : null,
       };
     }),
   });

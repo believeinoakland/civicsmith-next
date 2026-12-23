@@ -1,6 +1,7 @@
 // What bias answers in a copy put back: every set and debt as they stood, and a feed read again from its start.
 import assert from "node:assert/strict";
 import * as kernelStore from "@civicsmith/kernel-store";
+import { purge } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
 import {
@@ -74,6 +75,36 @@ export const Cases = casesObject({
       assert.deepEqual(debtsRaised(w.bias, w.ctx.ann, raised.next, 9).debts, []);
       await settleAll(w);
       assert.deepEqual(await list(w), debts);
+    },
+
+  // canon:5tpk7x — Bias debt is tracked per work product and shown wherever the work is consulted
+  "debts whose only set was purged before the copy was taken are listed and read page by page in the copy put back":
+    async (state) => {
+      const old = await world(state);
+      const { set } = await inForce(old, [statement()]);
+      const under = stampLens(old.bias, old.ctx.scheduler, null);
+      for (const id of ["r1", "r2"]) finished(old, id, under);
+      value(await purge(old.store, "ellery-team" as never, { form: "bundle", bundle: set }));
+      await settleAll(old);
+      const first = async (w: World) =>
+        value(await act(w, biasDebts, { project: null, open: true, after: null, limit: 1 }));
+      const { items } = await first(old);
+      const copy = takeCopy(kernelStore, state, old.store, BY);
+      assert.deepEqual(
+        ["bias_set", "debt"].map((table) => copy.held[`meaning/slice-bias/${table}`]?.length),
+        [0, 2],
+      );
+
+      await state.storage.deleteAll();
+      const w = await world(state);
+      w.works.held.push(...old.works.held);
+      putBack(kernelStore, w.store, BY, copy);
+      rebuilt(biasRebuild(w.bias));
+      const page = await first(w);
+      assert.deepEqual(page.items, items);
+      const rest = value(await act(w, biasDebts, { project: null, open: true, after: page.next, limit: 9 }));
+      assert.equal(rest.items.length, 1);
+      assert.equal(debtsRaised(w.bias, w.ctx.ann, null, 9).debts.length, 2);
     },
 
   "a copy that holds no set is given no key": async (state) => {

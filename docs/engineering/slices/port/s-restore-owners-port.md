@@ -67,3 +67,14 @@ The old program had none of this: kept 0, dropped 0. **Added 16:** record 2, aut
 - **`intake/capture`:** its rebuild. The work is asynchronous and `rebuild` is not, so it should mark each document due (`derive_due`) and leave it to the consumer. `part` is ordered by `rowid` (`parts.ts`, 379). The last number of each `AUTOINCREMENT` table is lost where its newest row was purged; **`intake/fetch`**'s `attestation` too. `removalHolders` answers none in a copy put back.
 - **The composition root:** the rebuilds, the two new inputs of export and restore, `firstEntry` to `slice/restore` alone, and no other call while `restorationUnderway`.
 - **The edge:** the new words, and `letInNotices` in an administrator's queue. **`dist/installer`:** a copy meant to be put back may have its claim installed.
+
+## Fixes
+23 December 2026, from `s-restore-owners-verify.md`: 6 fixed, 0 rejected. No contract item changed. The tests of the seven packages changed were run once and pass.
+
+- **V1, fixed.** `project_setting` (a project's keep-away, the checks it requires, the AIs it allows) now travels for administrators only, as the team's does. Part 1 above was wrong to say `slice/ai-accounts` held back nothing it can't do without. Case: `put-back.cases.ts` there.
+- **V2, fixed.** `biasRebuild` draws the key where a set or a debt is held. A copy with neither still gets none.
+- **V3, fixed.** Custody notes that were withheld and are not held read as `null`, not as the empty text. A hop that never had notes is stored as such, so it is told apart.
+- **V4, fixed.** `entered` is read for every naming in this copy, and counts for the one whose link was open then: a password chosen after the next naming came by another link. No password is ever removed, so nobody named had come in before.
+- **V5, fixed by the first of the two ways offered.** Where no count travelled, the record's positions go on past the greatest position held, and provenance's receipts past the greatest number a receipt or determination holds. Refusing the copy would go against `NotCarried`, whose `withheld` tables are put back empty and named.
+  *What it can't mend, in a copy taken by an earlier build only:* the number of a newest row already purged may be given again; a place kept in a feed is not read, its key being lost; the feed answers nothing until the first new change; removals are numbered from 1, since none of their rows travels; and a project's keep-away is absent, which `readCopy` names as `withheld`.
+- **V6, fixed (tests alone).** Over real credentials, naming a second administrator ends the first one's link. Votes to remove an administrator and to add an owner, cast before the copy was taken, count in the new copy, and the reason recorded is still the first voter's.

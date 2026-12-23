@@ -585,6 +585,7 @@ export async function world(
       fay = await signedIn("fay");
     },
     ops,
+    store,
     root,
     secrets,
     seam,

@@ -124,4 +124,29 @@ export const Cases = casesObject({
       const next = value(writeNote(w)) as Promoted;
       assert.deepEqual(since(ahead), [next.bundle], "the change last purged held a position that is not given again");
     },
+
+  // canon:g38qjw — The change feed is emitted from the first version
+  "where a copy did not carry the last position given, changes go on past every position its rows hold": async (s) => {
+    const { w: old } = await started(s);
+    const written = [1, 2, 3].map(() => (value(writeNote(old)) as Promoted).bundle);
+    const { rows, ...copy } = takeCopy(kernelStore, s, old.store, BY);
+    const carried = Object.fromEntries(Object.entries(rows).filter(([table]) => !table.endsWith("/feed_keys")));
+    assert.equal(rows["corpus/kernel-record/feed_keys"]?.length, 1);
+    await s.storage.deleteAll();
+    const { w } = await started(s);
+    putBack(kernelStore, w.store, BY, { ...copy, rows: carried });
+    rebuilt(rebuild(w));
+    written.push((value(writeNote(w)) as Promoted).bundle);
+    const positions = s.storage.sql
+      .exec("SELECT position FROM corpus__kernel_record__feed ORDER BY position")
+      .toArray();
+    assert.deepEqual(
+      positions.map(({ position }) => position),
+      [1, 2, 3, 4],
+    );
+    assert.deepEqual(
+      changesAfter(w.notes, null, 10, w.ctx.ann).changes.map(({ bundle }) => bundle),
+      written,
+    );
+  },
 });

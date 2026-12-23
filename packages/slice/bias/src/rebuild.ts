@@ -5,7 +5,7 @@ import type { Bias } from "../contract.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { drawKey } from "./positions.ts";
 import { BiasState } from "./state.ts";
-import { SET } from "./tables.ts";
+import { DEBT, SET } from "./tables.ts";
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export function biasRebuild(bias: Bias): OwnerRebuild {
@@ -14,7 +14,9 @@ export function biasRebuild(bias: Bias): OwnerRebuild {
     owner: PACKAGE_NAME,
     tables: Object.freeze([]),
     rebuild: (): null => {
-      if (state.row(sql`SELECT 1 AS held FROM ${SET} LIMIT 1`) !== null) state.write(null, (tx) => drawKey(state, tx));
+      // A purge of the only set leaves the debts, whose positions need the key as a set's do.
+      const isNeeded = [SET, DEBT].some((table) => state.row(sql`SELECT 1 AS held FROM ${table} LIMIT 1`) !== null);
+      if (isNeeded) state.write(null, (tx) => drawKey(state, tx));
       return null;
     },
   });

@@ -141,14 +141,13 @@ export function withholding(held: {
 }
 
 // The giver's name, the custody notes and the member's attestation put back into the hops `withholding` took them from.
+// Only a hop with notes has them withheld, so none held here means that no export carried them.
 function hopsWhole(hops: readonly Hop[], giver: Withheld["giver"]): readonly Hop[] {
   if (giver === null) return hops;
   return hops.map((hop, i) => ({
     ...hop,
     who: giver.name !== null && i === hops.length - 1 ? giver.name : hop.who,
-    asserts: isInHand(hop)
-      ? { ...hop.asserts, locator: { locator: "in_hand", custody: giver.custody ?? "" } }
-      : hop.asserts,
+    asserts: isInHand(hop) ? { ...hop.asserts, locator: { locator: "in_hand", custody: giver.custody } } : hop.asserts,
     evidence: giver.attested !== null && isAttested(hop) ? giver.attested : hop.evidence,
   }));
 }

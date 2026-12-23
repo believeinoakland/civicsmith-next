@@ -7,17 +7,21 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   AUTHORITY_PACKAGE,
+  agreeOwner,
   claim,
   installClaim,
   inviteMember,
   joinRequests,
+  projectHistory,
   requestToJoin,
   roster as rosterOf,
+  voteAdministratorRemoval,
 } from "../../contract.ts";
-import { REQUESTS } from "../../src/tables.ts";
+import { MEMBER_EVENTS, REQUESTS } from "../../src/tables.ts";
 import { actor, ONE_TIME, PASSWORD, refusedWith, value, world } from "./support.ts";
 
 const BY = AUTHORITY_PACKAGE.name;
+type World = ReturnType<typeof world>;
 const ASKERS = ["bea", "cal", "dee", "eve", "gil", "hal"];
 
 export const Cases = casesObject({
@@ -48,6 +52,50 @@ export const Cases = casesObject({
         "claim_unusable",
       );
       refusedWith(installClaim(w.root, "another"), "claim_spent");
+    },
+
+  // canon:xnd1m9 — A removal is recorded with the deciders and a reason
+  // canon:nf5aww — Ownership changes are recorded with the deciders and a reason
+  "votes cast before a copy was taken count in the one put back, and the reason recorded is still the first voter's":
+    async (state) => {
+      const old = world(state);
+      await old.founded();
+      for (const handle of ["ann", "bea", "zed"]) await old.member(handle);
+      const project = await old.project("fay", "Harbor lease", "discoverable");
+      for (const handle of ["ann", "bea", "zed"]) await old.joined(project, "fay", handle);
+      const remark = (by: string) => `${by}'s reason` as never;
+      const agree = (w: World, by: string) =>
+        w.done(`session:${by}`, agreeOwner, { project, member: actor("bea"), reason: remark(by) });
+      for (const [by, member] of [
+        ["fay", "zed"],
+        ["fay", "ann"],
+        ["zed", "ann"],
+      ] as const)
+        await old.done(`session:${by}`, agreeOwner, { project, member: actor(member), reason: remark(by) });
+      for (const handle of ["cy", "dan", "eli", "flo", "gus"]) old.seedAdministrator(handle);
+      const remove = (w: World, by: string) =>
+        w.done(`session:${by}`, voteAdministratorRemoval, {
+          member: actor("cy"),
+          reason: remark(by),
+          password: PASSWORD,
+        });
+      for (const handle of ["flo", "eli", "dan", "gus"]) old.kept.set(handle, PASSWORD);
+      // The clock stands still, so every vote is of one instant, and each table's own key sorts the first one last.
+      for (const by of ["flo", "eli", "dan"]) await remove(old, by);
+      state.storage.sql.exec("UPDATE head__kernel_authority__removal_votes SET vote = 'v-' || (9 - seq)");
+      for (const by of ["zed", "fay"]) await agree(old, by);
+      const copy = takeCopy(kernelStore, state, old.store, BY);
+
+      await state.storage.deleteAll();
+      const w = world(state);
+      putBack(kernelStore, w.store, BY, copy);
+      w.kept.set("gus", PASSWORD);
+      assert.equal((await remove(w, "gus")).removed, true);
+      const events = w.rows(sql`SELECT deciders, reason FROM ${MEMBER_EVENTS} WHERE event = 'administrator_removed'`);
+      assert.deepEqual(events, [{ deciders: '["dan","eli","flo","gus"]', reason: "flo's reason" }]);
+      assert.equal((await agree(w, "ann")).done, true);
+      const last = (await w.look("session:fay", projectHistory, { project })).at(-1);
+      assert.deepEqual(last?.kind === "owner_added" ? [last.member, last.reason] : last, ["bea", "zed's reason"]);
     },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
