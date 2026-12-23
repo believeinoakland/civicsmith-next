@@ -162,10 +162,10 @@ export const producer = (state: DraftsState): ItemProducerSpec => ({
         const made = about === null ? null : waitingItem(state, ctx, item, about);
         if (made !== null) items.push(made as Item);
       }
-      return accept({ items, next: page.value.next === null ? "copies" : `waits ${page.value.next}` });
-    }
-    if (list !== "copies") return refuse("position_malformed" as ForeignCode);
-    const [project = "", from = ""] = rest;
+      if (page.value.next !== null) return accept({ items, next: `waits ${page.value.next}` });
+      if (items.length >= limit) return accept({ items, next: "copies" });
+    } else if (list !== "copies") return refuse("position_malformed" as ForeignCode);
+    const [project = "", from = ""] = list === "copies" ? rest : [];
     for (const { shelf, draft } of draftsAfter(state, ctx, project, from)) {
       const made = evidenceItem(shelf, draft);
       if (made === null) continue;

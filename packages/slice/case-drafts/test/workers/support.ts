@@ -1,13 +1,21 @@
 // What the cases share: ops called by a caller named, as another package would; questions asked, and drafts written; and
 // time let pass, with what falls due run on the way.
 import assert from "node:assert/strict";
+import {
+  beginUpload,
+  expungeDocument as expungeDocumentOp,
+  finishUpload,
+  putUploadPart,
+} from "@civicsmith/intake-capture";
 import { discardItems, inbox, inboxItem } from "@civicsmith/intake-sources";
-import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
 import { type Answer, type CallContext, call, type Nature, type Op, serve } from "@civicsmith/kernel-ops";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { projectStore, type Transaction, transact } from "@civicsmith/kernel-store";
-import { openQuestion } from "@civicsmith/slice-inquiry";
+import { adoptBiasSet, createBiasSet, moveBiasSet } from "@civicsmith/slice-bias";
+import { openQuestion, readQuestion as readQuestionOp } from "@civicsmith/slice-inquiry";
+import { createEntity } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { SECOND } from "./time.ts";
@@ -23,17 +31,16 @@ export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A 
 export type AnswerOf<O> = O extends Op<infer _A, infer T, infer _C, infer _N> ? T : never;
 type Put = ArgsOf<typeof C.writeDraft>["parts"][number];
 type Sentence = C.DraftSentenceAsked;
+/** Parts by name, each in the form an op is given it, which its own parser reads. */
+type Words = Readonly<Partial<Record<C.DraftPart, unknown>>>;
 
 export const LEAVES = "what_leaves_cannot_be_revoked" as const;
 
 /** A sentence as a member gives one. */
-export const says = (text: string, given: Partial<Sentence> = {}): Sentence => ({
-  text,
-  cites: [],
-  as: "opinion",
-  framedBy: null,
-  ...given,
-});
+export const says = (
+  text: string,
+  given: { readonly cites?: readonly object[]; readonly as?: Sentence["as"]; readonly framedBy?: object } = {},
+): Sentence => ({ text, cites: [], as: "opinion", framedBy: null, ...(given as Partial<Sentence>) });
 export const onFinding = (question: string) => ({ to: "finding", question }) as const;
 /** What was left out, in one sentence, with what it names. */
 export const leftOut = (text: string, ...exclusions: readonly string[]) => ({
@@ -85,15 +92,19 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       source,
     });
 
-  /** Runs what is due, firing after firing, until nothing is due any more or the clock would have to move. */
-  async function settle(firings = 80): Promise<void> {
+  /** Runs what is due, firing after firing, until nothing is due any more or the clock would have to move, and answers
+   *  whether the consumer of the copies was among what ran. */
+  async function settle(firings = 80): Promise<boolean> {
+    let ran = false;
     for (let i = 0; i < firings; i += 1) {
       const alarm = w.alarm();
       // What another package did arms nothing here, so one firing asks every consumer afresh.
-      if (i > 0 && (alarm === null || alarm > clock.now())) return;
+      if (i > 0 && (alarm === null || alarm > clock.now())) return ran;
       const report = await fire(w.scheduler);
-      assert.deepEqual(report.threw, [], "a consumer threw");
+      assert.deepEqual(report.threw, []);
+      ran ||= report.ran.some((name) => String(name) === "review-copies");
     }
+    return ran;
   }
 
   /** Asks a question of the team, or one in a hidden project, which nobody outside it sees. */
@@ -110,7 +121,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   /** Parts to write, each over the stamp it has now. */
   async function puts(
     draft: string,
-    words: { readonly [Part in C.DraftPart]?: C.DraftWordsAsked[Part] },
+    words: Words,
     who: CallerName = "bo",
     project: string = TIPS,
   ): Promise<readonly Put[]> {
@@ -120,19 +131,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     );
   }
   /** Writes parts of a draft, a second later. */
-  async function write(
-    draft: string,
-    words: { readonly [Part in C.DraftPart]?: C.DraftWordsAsked[Part] },
-    who: CallerName = "bo",
-  ) {
+  async function write(draft: string, words: Words, who: CallerName = "bo") {
     clock.advance(SECOND);
     return done(who, C.writeDraft, { project: TIPS, draft, parts: await puts(draft, words, who) });
   }
-  const refusedWrite = async (
-    draft: string,
-    words: { readonly [Part in C.DraftPart]?: C.DraftWordsAsked[Part] },
-    who: CallerName = "bo",
-  ) => refused(who, C.writeDraft, { project: TIPS, draft, parts: await puts(draft, words, who) });
+  const refusedWrite = async (draft: string, words: Words, who: CallerName = "bo") =>
+    refused(who, C.writeDraft, { project: TIPS, draft, parts: await puts(draft, words, who) });
   const copy = (draft: string, who: CallerName = "bo") => done(who, C.readReviewCopy, { project: TIPS, draft });
 
   /** Grants a reader a link, and answers it as it is presented. */
@@ -158,6 +162,58 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     const { seen } = value(C.draftFor(w.caseDrafts, ctx, TIPS, draft));
     return above_((tx) => C.nameDraft(w.caseDrafts, tx, ctx, TIPS, draft as C.CaseDraftId, seen, as_));
   }
+
+  /** A statement that has what somebody says read with scrutiny, in force in a project's lens. */
+  async function scrutiny(project: string): Promise<{ readonly set: string; readonly statement: string }> {
+    const { entity: subject } = await done("ann", createEntity, { kind: "body", label: "Port Board", aliases: [] });
+    const statement = {
+      id: null,
+      kind: "scrutiny",
+      effect: null,
+      subject,
+      text: "Read this body's words beside the record.",
+      justification: "They were revised twice.",
+      citations: [],
+      overrides: null,
+      locked: false,
+      measure: null,
+      drafted: { text: null, justification: null },
+    };
+    const content = {
+      title: "How we read",
+      opening: null,
+      statements: [statement],
+      doesNotEnforce: "It checks no headline.",
+      source: null,
+      drafted: { title: null, opening: null, doesNotEnforce: null },
+    };
+    const { set } = await done("ann", createBiasSet, { project, content, standsAt: "proposed" } as never);
+    await done("ann", moveBiasSet, { set, revision: 1, to: "adopted", reason: "Agreed." } as never);
+    await done("ann", adoptBiasSet, { set, revision: 1, project, reason: "It is how we work." } as never);
+    return { set, statement: "s0001" };
+  }
+
+  /** Has a member bring a text in, and then expunge it, which the feed of what is gone tells of. */
+  async function expungeDocument(text: string): Promise<void> {
+    const bytes = new TextEncoder().encode(text);
+    const { upload } = await done("ann", beginUpload, {
+      sha256: sha256(bytes),
+      bytes: bytes.length,
+      name: "letter.txt",
+      mediaType: null,
+      arrival: { came: "given", from: "a clerk at the counter", where: null },
+      evidence: "document",
+      letter: "B",
+      weighing: { classification: "fact", criticality: "supporting" },
+      purpose: { question: null, project: null },
+      limitedTo: null,
+    });
+    await done("ann", putUploadPart, { upload, index: 0, bytes });
+    const { document } = await done("ann", finishUpload, { upload });
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await done("ann", expungeDocumentOp, { document, ground, reason: "Nobody may hold it." } as never);
+  }
+  const readQuestion = (question: string) => done("ann", readQuestionOp, { question });
 
   /** What case-drafts puts before a member now. */
   async function items(who: CallerName = "ann", limit = 100): Promise<readonly ReadItem[]> {
@@ -199,6 +255,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     record,
     inAbove: above_,
     name,
+    scrutiny,
+    expungeDocument,
+    readQuestion,
     items,
     waiting,
     discard,
