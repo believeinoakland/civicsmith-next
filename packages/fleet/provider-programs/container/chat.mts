@@ -10,7 +10,7 @@ import type { Command } from "./process.mts";
 const UP_MS = 60_000;
 
 /** A port nothing listens on now. */
-function freePort(): Promise<number> {
+export function freePort(): Promise<number> {
   const server = createServer();
   return new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -25,7 +25,7 @@ function freePort(): Promise<number> {
  *  never does. */
 export async function serving(
   run: Run,
-  command: (port: number) => Omit<Command, "home">,
+  command: (port: number) => Omit<Command, "home" | "key">,
   path = "",
 ): Promise<string | null> {
   const port = await freePort();

@@ -23,6 +23,7 @@ import type {
   HeadScope,
   HistoryEntry,
   IdFloor,
+  ImportedFiles,
   NeverExported,
   OwnerReadings,
   PackageDeclaration,
@@ -46,6 +47,7 @@ import {
   EXPORT_DAYS as EXPORT_DAYSImpl,
   EXPORT_FORM as EXPORT_FORMImpl,
   EXPORT_ID as EXPORT_IDImpl,
+  EXPORTED_FILES as EXPORTED_FILESImpl,
   FILE_RANGE_BYTES as FILE_RANGE_BYTESImpl,
   FILES_LISTED as FILES_LISTEDImpl,
   FINDINGS_MAX as FINDINGS_MAXImpl,
@@ -124,6 +126,7 @@ export type ExportStart = {
   readonly exporter: Exporter;
   readonly captured: FileStore;
   readonly published: FileStore;
+  readonly imported: FileStore;
   readonly team: () => TeamSlug | null;
   readonly entities: Entities;
   readonly time: Time;
@@ -381,9 +384,12 @@ export const takeMarkers: Op<
   "authored"
 > = takeMarkersImpl;
 
-/** The file stores whose files travel: the captured and the published. A file derived from a captured one is made again
+/** The file stores whose files travel: the captured, the published and those of other teams' cases this team imported,
+ *  which each state in what they were held as. A file derived from a captured one is made again
  *  where the export goes, and no row names it. */
-export type ExportedFiles = CapturedFiles | PublishedFiles;
+export type ExportedFiles = CapturedFiles | PublishedFiles | ImportedFiles;
+/** Each of them, once. */
+export const EXPORTED_FILES: readonly ExportedFiles[] = EXPORTED_FILESImpl;
 
 /** Where a file's bytes were found when it was taken: held whole; held only in the parts the record states, which are
  *  files of the export themselves; or not held, though a row names it, which the export says rather than hides. */

@@ -10,6 +10,8 @@ export const MANIFEST_DAYS = 14;
 export const PAGE_ROWS = 1000;
 export const PAGE_BYTES = 262_144;
 export const FILES_LISTED = 1000;
+/** The file stores whose files travel, the one list of them. */
+export const EXPORTED_FILES = ["captured", "published", "imported"] as const;
 export const FILE_RANGE_BYTES = 4_194_304;
 export const EXPORT_FORM = 1;
 export const PART_ENTRIES = 1000;

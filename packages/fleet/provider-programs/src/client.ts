@@ -7,7 +7,9 @@ import type {
   AskCode,
   FinishCode,
   Holder,
+  KeyOpened,
   OpenCode,
+  OpenKeyCode,
   ProgramsBinding,
   ProgramsVersion,
   ProviderPrograms,
@@ -41,7 +43,8 @@ const RUN: Table<RunCode> = {
 };
 const { "sign-in-unknown": _unknown, ...REF_OPEN } = REF;
 const { busy: _busy, ...RUN_OPEN } = RUN;
-const OPEN: Table<OpenCode> = { ...REF_OPEN, ...RUN_OPEN, "no-sign-in-page": true };
+const OPEN_KEY: Table<OpenKeyCode> = { ...REF_OPEN, ...RUN_OPEN, "way-not-offered": true };
+const OPEN: Table<OpenCode> = { ...OPEN_KEY, "no-sign-in-page": true };
 const FINISH: Table<FinishCode> = {
   ...REF,
   ...RUN,
@@ -105,6 +108,8 @@ type Answer = Awaited<ReturnType<ProgramsBinding["fetch"]>>;
 
 const isGive = (v: unknown): boolean =>
   isFields(v) && isText(v.action) && isText(v.ticket) && isText(v.ticketField) && isText(v.givenField);
+
+const isInstant = (v: unknown): boolean => isText(v) && Number.isFinite(Date.parse(v));
 
 const STREAM = "ndjson";
 
@@ -180,8 +185,16 @@ export function providerPrograms(binding: ProgramsBinding | null | undefined): P
           v.page.startsWith("https://") &&
           textOrNull(v.codeToType) &&
           (v.give === null || isGive(v.give)) &&
-          isText(v.lapses) &&
-          Number.isFinite(Date.parse(v.lapses)),
+          isInstant(v.lapses),
+      ),
+
+    openKey: (request) =>
+      ask<KeyOpened, OpenKeyCode>(
+        binding,
+        PATHS.openKey,
+        request,
+        OPEN_KEY,
+        (v) => isText(v.signIn) && isText(v.holder) && isGive(v.give) && isInstant(v.lapses),
       ),
 
     // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it

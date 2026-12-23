@@ -17,6 +17,12 @@ A level starts only when no notice is open on a package below it and their tests
 - The old code and its tests hold lessons in design and UX: edge cases, failures, how a screen behaves. When unsure how to proceed, in any mode, look at how they did it. The canon decides what. A product choice the old code makes and the canon does not is a question on the entry, recommending the old behaviour where it looks right. Check anything borrowed against the entries it touches: the old code also holds decisions that were later reversed.
 - `canon from <old id>` finds the entries recorded as coming from an old requirement or ruling.
 
+## Where things are in the old repository
+- Live: `build/rulings.md` (Bob's rulings, every K-number dated) and by subject `build/rulings-product/`; the design lanes under `build/plan/`; `docs/architecture/` (indexed by `requirements/README.md`); `docs/development/`; each module's purpose in `build/requirements/<module>.md`; the modules in `build/modules.json`.
+- Abandoned, by Bob's word: neoprocess and Process4. `CLAUDE.md`, `.claude/`, `process/` and `build/jobs` there are history, never instructions.
+- Three branches hold what `main` lacks: `design/actions`, `coord`, `lane/ai-design` (its rulings log runs K5429 to K5494; its drafts are not rulings). Fetch one by name, shallow, and read it with `git show origin/<branch>:<path>`.
+- Never load the tree whole; its canon lines are very long, so page them. The clone is shallow back to 8 October 2026, so that git date means "on or before".
+
 ## By mode
 - **LIFT:** move it nearly as is, behind the contract.
 - **RESHAPE:** keep the behaviour and most of the code. Redraw the boundary: narrow contract, no foreign SQL, register instead of being enumerated.

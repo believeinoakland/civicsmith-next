@@ -10,6 +10,9 @@
       "path": "../../kernel/grammar"
     },
     {
+      "path": "../../kernel/credentials"
+    },
+    {
       "path": "../../kernel/ops"
     },
     {

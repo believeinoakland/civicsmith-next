@@ -165,7 +165,8 @@ export const REMOVED = table({
   mode: "mutable",
   key: ["bundle"],
   purge: "clear",
-  exportClass: "never",
+  exportClass: "exported",
+  derivedFrom: ["deletions"],
   bundleColumn: "bundle",
   migrations: [
     {
@@ -306,14 +307,15 @@ export const PURGED = table({
  *  team-wide scope), made at the first change or cascade the scope records, so a position read under a context is
  *  opaque and tells nothing of the changes between two it shows; and the last position given, to a change or to a
  *  cascade. It holds no content and outlives a purge, so a position a reader kept across one still reads and none is
- *  given again; it declares no key, so no expunging reaches it. */
+ *  given again; it declares no key, so no expunging reaches it. An export carries it for administrators only: what a
+ *  consumer keeps of its place in a feed travels too, and in a copy put back it is read as it was. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const FEED_KEYS = table({
   name: "feed_keys",
   mode: "mutable",
   key: [],
   purge: "exempt",
-  exportClass: "never",
+  exportClass: "administrators_only",
   bundleColumn: null,
   migrations: [
     {

@@ -22,7 +22,7 @@ import { putChange, setting } from "./settings.ts";
 import { byName } from "./shapes.ts";
 import { type AiState, json, jsonOrNull, MACHINE, textOrNull } from "./state.ts";
 import { GONE_MODEL, LIST_HELD, OWN_AI } from "./tables.ts";
-import { CHECKS } from "./words.ts";
+import { CHECKS, NOT_READ } from "./words.ts";
 
 /** How long a list may go unfetched before it is said to be old. */
 // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
@@ -125,6 +125,8 @@ export const partsOf = (tried: OwnMeasured["tried"], marks: PassMarks): NonNulla
     marks,
   );
 
+const OWN_WAYS = Object.freeze(["key", "key_at_gateway", "reference", "built_in"] as const);
+
 /** The plan of a team's own AI: paid by use, by the prices stated where any are. */
 // canon:jg6v82 — Test an AI that isn't listed
 const ownPlan = (own: C.OwnAi, saved: Instant): C.ListedPlan => ({
@@ -132,13 +134,15 @@ const ownPlan = (own: C.OwnAi, saved: Instant): C.ListedPlan => ({
   provider: own.recipient.provider,
   name: { und: own.name },
   kind: "pay_per_use",
-  ways: ["key", "key_at_gateway", "reference", "built_in"],
+  ways: OWN_WAYS,
   signIn: null,
   guide: [],
   money: pricesIn(own.prices) === null ? "none" : "priced",
   freeEachDay: null,
   trainsOnContent: null,
   terms: [],
+  // Whoever runs it, its terms are the team's to know.
+  unattended: [{ ways: OWN_WAYS, ...NOT_READ }],
   standing: { standing: "listed", from: saved, because: null },
 });
 

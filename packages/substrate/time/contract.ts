@@ -50,6 +50,7 @@ import type {
   Clock,
   MeaningScope,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageStore,
 } from "@civicsmith/kernel-store";
@@ -147,6 +148,7 @@ import {
 } from "./src/handle.ts";
 import { registerTimeItems as registerTimeItemsImpl, TIME_ITEMS as TIME_ITEMSImpl } from "./src/items.ts";
 import { LATE_STAGE as LATE_STAGEImpl } from "./src/lateness.ts";
+import { timeRebuild as timeRebuildImpl } from "./src/put-back.ts";
 import { TIME_READINGS as TIME_READINGSImpl } from "./src/readings.ts";
 import { startTime as startTimeImpl } from "./src/start.ts";
 
@@ -166,6 +168,13 @@ export const TIME_READINGS: OwnerReadings = TIME_READINGSImpl;
 /** Time's handle: given by the composition root to the packages that depend on time, and through which the slots
  *  below are filled. */
 export type Time = Branded<object, "Time">;
+
+/** Takes time's handle, and returns what time does over its own tables once a team's copy is put back: every event's when
+ *  is derived again from its attestations. Which stages are settled is judged by the next overdue scan. The composition
+ *  root registers it with the package that puts a copy back. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+export const timeRebuild: (time: Time) => OwnerRebuild = timeRebuildImpl;
 
 /** The one kind of work time asks for, a proposal in time that `proposeToTime` receives: given by the composition
  *  root to `kernel/work`'s `bindWorkPackage` when it binds time. Taking one up never has a member vouch for a legal

@@ -129,7 +129,7 @@ function judgeCandidate(auth: Authority, candidate: Candidate) {
 const openVotes = (auth: Authority, target: string) => {
   const current = new Set<string>(auth.administrators());
   return auth
-    .rows(sql`SELECT voter, reason FROM ${REMOVAL_VOTES} WHERE target = ${target} AND open = 1 ORDER BY at, rowid`)
+    .rows(sql`SELECT voter, reason FROM ${REMOVAL_VOTES} WHERE target = ${target} AND open = 1 ORDER BY at, seq`)
     .filter((vote) => current.has(String(vote.voter)));
 };
 
@@ -184,8 +184,9 @@ export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovi
       return auth.write(voter, (tx): Outcome<RemovalStanding, never> => {
         exec(
           tx,
-          sql`INSERT INTO ${REMOVAL_VOTES} (vote, target, voter, reason, at, open) VALUES (${auth.entry()}, ${member},
-            ${voter}, ${reason}, ${auth.now()}, 1)`,
+          sql`INSERT INTO ${REMOVAL_VOTES} (vote, target, voter, reason, at, open, seq) VALUES (${auth.entry()}, ${member},
+            ${voter}, ${reason}, ${auth.now()}, 1,
+            (SELECT coalesce(max(seq), 0) + 1 FROM ${REMOVAL_VOTES}))`,
         );
         const votes = openVotes(auth, member);
         const needed = Math.floor(auth.administrators().length / 2) + 1;

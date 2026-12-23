@@ -12,6 +12,7 @@ import {
 } from "@civicsmith/kernel-ops";
 import { fileKindOf, type Scope } from "@civicsmith/kernel-store";
 import type { Exporting, ExportStart } from "../contract.ts";
+import { EXPORTED_FILES } from "./constants.ts";
 import {
   beginExport,
   completeExport,
@@ -40,7 +41,7 @@ import { takeMarkersRun, takePageRun } from "./take.ts";
 type Provided = Outcome<true, OpNotOwned | OpNameTaken | DryRunMismatch | "standing_check_mismatch">;
 
 export function startExport(start: ExportStart): Outcome<Exporting, OpNotOwned | OpNameTaken | DryRunMismatch> {
-  if (fileKindOf(start.captured) !== "captured" || fileKindOf(start.published) !== "published")
+  if (EXPORTED_FILES.some((files) => fileKindOf(start[files]) !== files))
     throw new TypeError("export: a file store was given in another's place");
   const state = new ExportState(start);
   // Serving any call closes registration, so that every page of an export is read by the same readings.

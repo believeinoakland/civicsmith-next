@@ -14,7 +14,7 @@ import type {
   RangeOutOfOrder,
 } from "../contract.ts";
 import { toBase64 } from "./base64.ts";
-import { FILE_RANGE_BYTES, FILES_LISTED } from "./constants.ts";
+import { EXPORTED_FILES, FILE_RANGE_BYTES, FILES_LISTED } from "./constants.ts";
 import { accept, refuse } from "./outcome.ts";
 import { dropManifest, markRemoved, openRun, partAs, partOf, partsTaken, type Run, shapeOf } from "./run.ts";
 import { SCOPES } from "./shapes.ts";
@@ -121,7 +121,7 @@ export async function takeFileRun(
   if (!before.ok) return before;
   const { files, sha256 } = before.value;
   const { offset } = args;
-  const read = await rangeAt(files === "captured" ? state.start.captured : state.start.published, sha256, offset);
+  const read = await rangeAt(state.start[files], sha256, offset);
   if (!read.ok) return read;
   const range = read.value;
   return state.write(ctx, (_tx, query) => {
@@ -164,7 +164,7 @@ const START: Place = ["", ""];
 // The file a position names, or `null` where it names none.
 function placeOf(position: string | null): Place | null {
   const [files = "", sha256 = "", ...more] = position?.split(":") ?? [];
-  const isFile = (files === "captured" || files === "published") && parseSha256(sha256).ok;
+  const isFile = EXPORTED_FILES.some((one) => one === files) && parseSha256(sha256).ok;
   return isFile && more.length === 0 ? [files, sha256] : null;
 }
 

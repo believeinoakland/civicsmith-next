@@ -61,13 +61,15 @@ export function runIn(tx: Transaction, statement: Statement): readonly Row[] {
   return outcome.value;
 }
 
-/** Takes the next number of a counter, which is given to nothing else. */
-export function numbered(tx: Transaction, counter: TableDeclaration): number {
-  const [given] = runIn(
-    tx,
-    sql`INSERT INTO ${counter} (only, last) VALUES (1, 1) ON CONFLICT (only) DO UPDATE SET last = last + 1 RETURNING last`,
-  );
-  return Number(given?.last);
+/** Takes the next number of a counter, which is given to nothing else. Where the counter has given none, it goes on past
+ *  the greatest number `held` finds, as `last`: a copy put back from one that did not carry the counter holds rows that
+ *  were numbered by it. */
+export function numbered(tx: Transaction, counter: TableDeclaration, held: Statement | null): number {
+  const [given] = runIn(tx, sql`UPDATE ${counter} SET last = last + 1 WHERE only = 1 RETURNING last`);
+  if (given !== undefined) return Number(given.last);
+  const first = Number((held === null ? undefined : runIn(tx, held)[0])?.last ?? 0) + 1;
+  runIn(tx, sql`INSERT INTO ${counter} (only, last) VALUES (1, ${first})`);
+  return first;
 }
 
 /** Whether a caller of that sight may see a row about a document recorded under the project (`null` for team-wide

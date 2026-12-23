@@ -23,7 +23,7 @@ One consumer, `weekly-seal`, in the head, armed by the composition root (`armWee
 
 No line of a seal is answered before it is opened. `openingsAfter` is the feed of what was opened, which is public and never changes; `weeksToOpen` tells a member of the project, before signing, which weeks a case would open and up to when that is known. One op, `sealsBehind`, tells administrators that a week has gone 14 days without its timestamp, and never which week.
 
-What its rows name, for an export, is `NETWORK_READINGS`.
+What its rows name, for an export, is `NETWORK_READINGS`. Once a copy is put back its consumer reads the feeds from their start (`NETWORK_REBUILD`).
 
 ## Dependencies
 

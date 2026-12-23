@@ -33,6 +33,16 @@ const COMMANDS = [
   "codex",
   "zcode",
   "cursor-agent",
+  "dsh",
+  "junie",
+  "kimi",
+  "opencode",
+  "poe-code",
+  "poe-agent",
+  "step",
+  "mimo",
+  "droid",
+  "oz",
 ];
 
 export interface Called {

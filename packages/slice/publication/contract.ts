@@ -42,6 +42,7 @@ import type {
   FileUpload,
   IdsExhausted,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageStore,
   PartMalformed,
@@ -124,6 +125,7 @@ import {
   signaturesOf as signaturesOfImpl,
   signingKeys as signingKeysImpl,
 } from "./src/reads.ts";
+import { publicationRebuild as publicationRebuildImpl } from "./src/rebuild.ts";
 import { startPublication as startPublicationImpl } from "./src/start.ts";
 import { CASE_KIND as CASE_KINDImpl, PUBLICATION_PACKAGE as PUBLICATION_PACKAGEImpl } from "./src/tables.ts";
 import { verifyDocketEntry as verifyDocketEntryImpl, verifyEdition as verifyEditionImpl } from "./src/verify.ts";
@@ -175,6 +177,13 @@ export type PublicationStart = {
 
 /** The published record, as the packages above hold it. */
 export type Publication = Branded<object, "Publication">;
+
+/** Takes publication's handle, and returns what publication does over its own tables once a team's copy is put back: what
+ *  each edition names and rests on, and every word a later order may look for, are read again from the signed texts. The
+ *  archives of an edition not yet written, and the destruction of one deleted and not yet destroyed, begin again. The
+ *  composition root registers it with the package that puts a copy back. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const publicationRebuild: (publication: Publication) => OwnerRebuild = publicationRebuildImpl;
 
 /** A registration with a kernel package was refused; the detail names the package (`kernel`) and carries its code. */
 export type RegistrationRefused = "registration_refused";

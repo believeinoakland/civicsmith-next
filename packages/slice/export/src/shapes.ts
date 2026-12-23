@@ -10,7 +10,7 @@ import {
 } from "@civicsmith/kernel-grammar";
 import { type ExpungeGround, parsePackageName, type Scope } from "@civicsmith/kernel-store";
 import type { ExportManifest, ManifestEntry, TableStated } from "../contract.ts";
-import { EXPORT_FORM, EXPORT_ID } from "./constants.ts";
+import { EXPORT_FORM, EXPORT_ID, EXPORTED_FILES } from "./constants.ts";
 import { isObject } from "./values.ts";
 
 /** Every scope, in the order an export states them. */
@@ -74,7 +74,7 @@ const MARKERS = record({
 });
 const FILE = record({
   entry: only("file"),
-  files: only("captured", "published"),
+  files: only(...EXPORTED_FILES),
   sha256: digest,
   holding: only("whole", "in_parts", "absent"),
   size: (value) => value === null || count(value),

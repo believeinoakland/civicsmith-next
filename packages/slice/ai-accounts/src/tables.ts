@@ -60,8 +60,15 @@ export const TEAM_SETTING = table(
   SETTING_SHAPE,
   REQUIRED_AS_CHOSEN,
 );
-/** A project's settings, by its id. */
-export const PROJECT_SETTING = table("project_setting", { project: "owner" }, SETTING_SHAPE, REQUIRED_AS_CHOSEN);
+/** A project's settings, by its id: its keeping away from AI, the checks it requires and the AIs it allows. They travel
+ *  as the team's do, since a project with no row of its own is one that limits nothing. */
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+export const PROJECT_SETTING = table(
+  "project_setting",
+  { exportClass: "administrators_only", project: "owner" },
+  SETTING_SHAPE,
+  REQUIRED_AS_CHOSEN,
+);
 /** A member's settings, by their handle. */
 export const MEMBER_SETTING = table("member_setting", {}, SETTING_SHAPE, REQUIRED_AS_CHOSEN);
 
@@ -112,6 +119,7 @@ export const ACCOUNT = table(
     sql`UPDATE ${t} SET way = 'keyholder', secret = NULL, connection = 'refused', refused_at = COALESCE(refused_at, connected_at) WHERE way = 'sign_in'`,
   ],
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN pays_past_free TEXT`],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN lent_secret TEXT`],
 );
 
 /** Which accounts stand on an owner's list, and in what place; another owner's that left it keeps its row, so that the
