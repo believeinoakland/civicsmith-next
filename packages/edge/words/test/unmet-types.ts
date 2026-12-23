@@ -1154,6 +1154,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/guides": {
     starting: ["RulesCheckRegistered"],
   },
+  "slice/import": {
+    starting: ["ProjectsRegistered", "RegistrationRefused"],
+    names: ["ImportConsumer"],
+    between_packages: ["ImportChange", "ProjectsReader"],
+  },
   "slice/inquiry": {
     starting: ["AcceptedFindingsRegistered", "OpenerBound", "RegistrationRefused", "WorkOrderRegistered"],
     between_packages: ["FlagEvent", "FlagMoved", "NotTheScheduler", "QuestionChanged"],

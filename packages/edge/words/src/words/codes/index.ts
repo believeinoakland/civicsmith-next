@@ -141,7 +141,20 @@ import {
   followingRowChangedBecame,
 } from "./slice-following.ts";
 import { guides, guidesGuideActDid, guidesSharedFor } from "./slice-guides.ts";
-import { imported } from "./slice-import.ts";
+import {
+  imported,
+  importedAcceptance,
+  importedAcceptanceGiven,
+  importedBringing,
+  importedBringingFailure,
+  importedBringingWaits,
+  importedCheckList,
+  importedDocketWatchWhy,
+  importedExpungedPlaceAt,
+  importedFindingMark,
+  importedImportActDid,
+  importedMaterialHeld,
+} from "./slice-import.ts";
 import { inquiry, inquiryLegInIn, inquiryNarrowerPartBecause, inquiryQuestionActDid } from "./slice-inquiry.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
@@ -311,6 +324,17 @@ export const VOCABULARIES = {
   "guides.shared-for": guidesSharedFor,
   "guides.guide-act.did": guidesGuideActDid,
   import: imported,
+  "import.finding-mark": importedFindingMark,
+  "import.bringing": importedBringing,
+  "import.bringing-waits.why": importedBringingWaits,
+  "import.bringing-failure": importedBringingFailure,
+  "import.check-list": importedCheckList,
+  "import.imported-material.held": importedMaterialHeld,
+  "import.acceptance.stands": importedAcceptance,
+  "import.acceptance-given": importedAcceptanceGiven,
+  "import.import-act.did": importedImportActDid,
+  "import.docket-watch.why": importedDocketWatchWhy,
+  "import.expunged-place.at": importedExpungedPlaceAt,
   inquiry,
   "inquiry.question-act.did": inquiryQuestionActDid,
   "inquiry.narrower-part.because": inquiryNarrowerPartBecause,
