@@ -359,6 +359,10 @@ export const portEllery: Profile = {
       { role: "end", pattern: { re: R`^Retires$`, flags: "i" }, basis: "TEST" },
       { role: "as_of", pattern: { re: R`^Correct\s+at$`, flags: "i" }, basis: "TEST" },
       { role: "employee_id", pattern: { re: R`^Payroll\s+No\.?$`, flags: "i" }, basis: "TEST" },
+      { role: "address", pattern: { re: R`^Lodging$`, flags: "i" }, basis: "TEST" },
+      { role: "town", pattern: { re: R`^Port$`, flags: "i" }, basis: "TEST" },
+      { role: "region", pattern: { re: R`^Shire$`, flags: "i" }, basis: "TEST" },
+      { role: "postal_code", pattern: { re: R`^Code$`, flags: "i" }, basis: "TEST" },
       { role: "contact", pattern: { re: R`^Extension$`, flags: "i" }, basis: "TEST" },
     ],
     financial_report_titles: [{ pattern: { re: R`\bStatement\s+of\s+Accounts\b`, flags: "i" }, basis: "TEST" }],
@@ -1633,6 +1637,7 @@ export const portEllery: Profile = {
   address_form: {
     postal_code: { re: R`(\d{5})(?:-\d{4})?` },
     region: { re: R`(?:QX|Q\.X\.|USA)`, flags: "i" },
+    other_region: { re: R`(?:TX|NY|^(?:Texas|New York))` },
     same_words: [
       ["street", "st"],
       ["avenue", "ave"],

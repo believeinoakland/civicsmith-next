@@ -80,10 +80,15 @@ function localitiesBy(jurisdiction: Jurisdiction): (person: Obj) => readonly Loc
     typeof v === "string" || typeof v === "number" ? String(v).trim() || null : null;
   return (o) =>
     ["1", "2"].flatMap((n) => {
-      const [street, town, postalCode] = [o[`PersonAddress${n}`], o[`PersonCity${n}`], o[`PersonZip${n}`]].map(said);
+      const [street = null, town = null, region = null, postalCode = null] = [
+        o[`PersonAddress${n}`],
+        o[`PersonCity${n}`],
+        o[`PersonState${n}`],
+        o[`PersonZip${n}`],
+      ].map(said);
       if (!street && !town && !postalCode) return [];
       where ??= localityReader(jurisdiction.view);
-      const read = where({ street: street ?? null, town: town ?? null, postalCode: postalCode ?? null });
+      const read = where({ street, town, region, postalCode });
       return read.town === null && read.postalCode === null ? [] : [read];
     });
 }

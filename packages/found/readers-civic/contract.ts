@@ -521,7 +521,19 @@ export const compareOrgCharts: (before: OrgChartReading, after: OrgChartReading)
   roster.compareOrgCharts;
 
 /** A roster column's role, as the jurisdiction's `roster_headers` name it. */
-export type RosterRole = "name" | "title" | "unit" | "start" | "end" | "as_of" | "employee_id" | "contact";
+export type RosterRole =
+  | "name"
+  | "title"
+  | "unit"
+  | "start"
+  | "end"
+  | "as_of"
+  | "employee_id"
+  | "address"
+  | "town"
+  | "region"
+  | "postal_code"
+  | "contact";
 
 /** Why a column has no role. */
 export type ColumnUnnamedCode =
@@ -575,7 +587,10 @@ export interface RosterTable {
 }
 
 /** One table row read through its columns' roles, in place: each role's value as written, with any contact point
- *  inside it left unread, and the row's index. */
+ *  inside it left unread, and the row's index. Of an address only `locality` is given: where it is, never its street or
+ *  its unit; whether it is a home or an office the table does not say, and it is absent where nothing of one can be
+ *  told. */
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 export interface RosterTableRow {
   readonly name?: string;
   readonly title?: string;
@@ -584,6 +599,7 @@ export interface RosterTableRow {
   readonly end?: string;
   readonly employeeId?: string;
   readonly asOf?: string;
+  readonly locality?: Locality;
   readonly row: number;
 }
 

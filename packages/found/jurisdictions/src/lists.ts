@@ -270,6 +270,8 @@ export const languageWordKinds = Object.freeze([
   "other_abbreviations",
   "other_time_limits",
   "range_openers",
+  "not_town_words",
+  "organization_words",
 ] as const);
 // What a value is for the kinds that carry one: a month's number (1 to 12), a weekday's (1, Monday, to 7), a number
 // word's value, the unit a time word is, which conjunction a word is, which part of a date a blank stands for, the power
@@ -380,6 +382,10 @@ export const rosterRoles = Object.freeze([
   "end",
   "as_of",
   "employee_id",
+  "address",
+  "town",
+  "region",
+  "postal_code",
   "contact",
 ] as const);
 export const budgetColumns = Object.freeze([

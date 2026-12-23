@@ -561,10 +561,16 @@ export const legislativeSystems: (view: View) => readonly LegislativeSystem[] = 
 
 // ---- where an address is ----
 
-/** An address as a source gives it: written whole, or its parts apart, each `null` where the source gives none. */
+/** An address as a source gives it: written whole, or its parts apart, each `null` where the source gives none; its
+ *  region is its state or country. */
 export type AddressGiven =
   | { readonly whole: string }
-  | { readonly street: string | null; readonly town: string | null; readonly postalCode: string | null };
+  | {
+      readonly street: string | null;
+      readonly town: string | null;
+      readonly region: string | null;
+      readonly postalCode: string | null;
+    };
 
 /** Why the area an address stands in cannot be told. */
 export type AreaUntold =
@@ -572,9 +578,11 @@ export type AreaUntold =
   | "town_unknown"
   /** The address names no house number and street. */
   | "no_street"
-  /** The view holds no such areas, or no address points, of the town. */
+  /** The view holds no such areas, or no address points, of the town; or the address is in another state or country,
+   *  where a town of the same name is another. */
   | "not_held"
-  /** The town's address points hold no such address. */
+  /** The town's address points hold no such address: the number as written, with its letter or fraction, and both
+   *  numbers of a range. */
   | "address_not_found"
   /** The address stands in none of the areas. */
   | "outside_areas"
@@ -587,7 +595,7 @@ export type AreaUntold =
 export type AreaRead =
   { readonly name: string; readonly basis: readonly string[] } | { readonly undetermined: AreaUntold };
 
-/** What may be kept of a person's home address: the town, by the view's own name for one it holds; the postal code, as
+/** What may be kept of a person's home address: the town, by the view's own name for one it holds, else as written; the postal code, as
  *  much of it as the form of the place says names no house, `null` for either the address does not give; and the
  *  neighborhood and the council district it stands in. It never holds the house number, the unit or the street. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
@@ -600,18 +608,25 @@ export type Locality = {
 
 /**
  * Takes a view, and returns what tells of an address where it is. It is made once and asked of many addresses. It
- * works from the view alone and asks nothing outside.
+ * works from the view alone and asks nothing outside. A town the view does not hold is told where the source gives it as
+ * the town, or where a state, a country or a postal code follows it; words that name a unit, a part of a building or a
+ * street are never one, nor are any with a digit or a mark such as "@" in them. An address written whole where its
+ * street or its town goes is read as one. A text of more than 1,000 characters is read as no address.
  *
  * A profile says in `address_form` how addresses are written: `postal_code`, a pattern whose one group is the part that
- * is kept; `region`, what may follow a town, such as a state or a country; `same_words`, lists of words that are one,
- * in small letters and without points (`["street", "st"]`); and its basis. With none, no postal code is read, nor any
- * town the view does not hold.
+ * is kept; `region`, the place's own state and country, and its county, as they may follow a town; `other_region`, any
+ * other, each pattern matched at the end of what is left, `^` standing for the comma before it; `same_words`, lists of words that are one,
+ * in small letters and without points (`["street", "st"]`); and its basis. With none, no postal code is read; and
+ * with none, or no words of the view's language, nor is any town the view does not hold. A state or country given apart
+ * that is not the place's own by `region` is another.
  *
  * It says in `localities`, for each town, once: `town`, its name; `also`, other names addresses give it; `neighborhoods`
  * and `districts`, each `{areas: [{name, rings}], basis}`, a ring being its corners as `longitude latitude`, commas
  * between, and a ring within a ring a hole; and `points`, `{streets: [{name, at}], basis}`, `at` being the street's
  * addresses as `number longitude latitude`, semicolons between; and its basis. Longitude and latitude are in decimal
- * degrees. Profiles that differ on a town leave it out of the view, and `combine` reports it. Never throws.
+ * degrees. A name, letter case, points and `same_words` aside, is one town's: a profile that gives it to two is refused,
+ * and profiles that differ on a town, or on whose a name is, leave it out of the view, and `combine` reports it. Never
+ * throws.
  */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
@@ -626,7 +641,8 @@ export type ContactPlace = {
 };
 
 /** What finds telephone numbers and street addresses in a text: whether it can tell a street, which takes the words of
- *  the view's language; and the stretches it finds, in order and apart. */
+ *  the view's language, so that whoever shows what was left out says that streets were not looked for; and the
+ *  stretches it finds, in order and apart. */
 export type ContactFinder = {
   readonly readsStreets: boolean;
   readonly in: (text: string) => readonly ContactPlace[];
@@ -634,9 +650,11 @@ export type ContactFinder = {
 
 /**
  * Takes a view, and returns what finds telephone numbers and street addresses in a text, so that whoever takes words
- * from a source leaves them behind. It goes by shape and says nothing of whose they are. A street is told by a word
- * such as "Avenue": "100 Broadway" is not found, nor is a post office box, and a number that is written as a telephone
- * number is taken for one. Never throws.
+ * from a source leaves them behind. It goes by shape and says nothing of whose they are. A street is a house number,
+ * one to four words and a word such as "Avenue": "100 Broadway" is not found, nor is a post office box. A number that is
+ * written as a telephone number is taken for one, and a few words that only look like a street are taken for one. An
+ * address that is part of an organization's name ("1221 Oak Street LLC") is none, nor is the number of an office or a
+ * court ("Division 3 Appellate Court"). Never throws.
  */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 export const contactFinder: (view: View) => ContactFinder = contactFinderImpl;

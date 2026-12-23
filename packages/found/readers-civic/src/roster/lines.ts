@@ -10,7 +10,7 @@
 // a name in capitals are not seen, and a two-to-four-word capitalized phrase that is not a person's name is; so
 // nothing built on a span asserts that it is a person.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
-import type { LanguageWordKind } from "@civicsmith/found-jurisdictions";
+import { type ContactFinder, contactFinder, type LanguageWordKind } from "@civicsmith/found-jurisdictions";
 import { compile, hits, IN_PROSE, languageEntries, languagePiece, patterns, vocabulary } from "../shared.ts";
 
 // A word list of the language as a test of one word: plain words looked up in a set (so the common word costs no
@@ -42,6 +42,7 @@ export interface RosterWords {
   readonly nameWhole: RegExp;
   /** Global, so its `lastIndex` is set to 0 before each use and left at 0 after. */
   readonly nameAll: RegExp;
+  readonly contacts: ContactFinder;
   readonly street: RegExp;
   readonly phone: RegExp;
   readonly extension: RegExp;
@@ -84,6 +85,7 @@ export function rosterWords(j: Jurisdiction): RosterWords {
     nameAt: new RegExp(`^(?:${NAME_SRC})`, "u"),
     nameWhole: new RegExp(`^(?:${NAME_SRC})$`, "u"),
     nameAll: new RegExp(`(?<![\\p{L}\\p{N}])${NAME_SRC}(?![\\p{L}\\p{N}])`, "gu"),
+    contacts: contactFinder(j.view),
     street: new RegExp(STREET_SRC, "g"),
     phone: new RegExp(PHONE_SRC, "gi"),
     extension: new RegExp(EXTENSION_SRC, "gi"),
@@ -227,9 +229,10 @@ export interface Bare {
 }
 
 /** A line with every contact point removed: its words closed up, the runs between removed points (a boundary no name
- *  runs across), and how many were removed. */
+ *  runs across), and how many were removed. Of a line whose words are kept, not only counted, every telephone number
+ *  and street address the view's finder knows is removed too. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
-export function withoutContacts(rw: RosterWords, line: string): Bare {
+export function withoutContacts(rw: RosterWords, line: string, isKept = false): Bare {
   const raw = String(line);
   if (!CONTACT_POSSIBLE.test(raw)) {
     const text = tidy(raw);
@@ -251,6 +254,16 @@ export function withoutContacts(rw: RosterWords, line: string): Bare {
   };
   let marked = raw;
   if (raw.includes("@")) marked = cutAll(EMAIL, marked);
+  if (isKept) {
+    let words = "";
+    let at = 0;
+    for (const { from, to } of rw.contacts.in(marked)) {
+      cuts++;
+      words += marked.slice(at, from) + MARK;
+      at = to;
+    }
+    marked = words + marked.slice(at);
+  }
   marked = cutAll(rw.street, marked);
   marked = cutAll(rw.phone, marked);
   marked = cutAll(rw.extension, marked);

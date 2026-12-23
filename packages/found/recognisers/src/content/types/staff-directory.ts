@@ -7,7 +7,7 @@
 // pairing guessed across columns. A directory doesn't say whose a telephone number or a street address is, an office's
 // or a person's own, so an entry keeps neither.
 
-import { type ContactFinder, contactFinder, type View } from "@civicsmith/found-jurisdictions";
+import { type ContactFinder, type ContactPlace, contactFinder, type View } from "@civicsmith/found-jurisdictions";
 import type { Assessment, Change, ContentType, Entity, Reading, Signal } from "../../../contract.ts";
 import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { diffEntities, entity, intactCount } from "../entities.ts";
@@ -182,7 +182,7 @@ export const staffDirectory: ContentType = counted({
     const { all, domain, atDomain, read, cut } = addresses(raw);
     const entities: Entity[] = [];
     const finder = contactFinder(ctx.view);
-    const leftBehind = new Set<string>();
+    const leftBehind = new Set<ContactPlace["is"]>();
     let lineAt = -1;
     let lineEndAt = -1;
     for (const a of all) {

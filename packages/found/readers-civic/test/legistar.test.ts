@@ -216,6 +216,10 @@ test("of each address of a person, its town, postal code, neighborhood and distr
     { town: "San Marlow", postalCode: "04001", neighborhood: untold, district: untold },
   ]);
   assert.equal(was.rows[1]?.localities, undefined);
+  const elsewhere = people({ ...ada, PersonState1: "TX" }).rows[0]?.localities?.[0];
+  assert.deepEqual(elsewhere, { town: "Port Ellery", postalCode: "04999", neighborhood: untold, district: untold });
+  for (const PersonCity1 of ["Apt B", "Broadway", "plee@x.example"])
+    assert.equal(people({ ...ada, PersonCity1 }).rows[0]?.localities?.[0]?.town, null, PersonCity1);
   assert.ok(!/quay|oak lane|1234/i.test(JSON.stringify(was)));
   const compared = compareLegistar(was, people({ ...ada, PersonCity1: "San Marlow" }, bare));
   assert.deepEqual(compared.ok && compared.changes, []);

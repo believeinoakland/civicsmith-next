@@ -36,6 +36,8 @@ export const en: {
     "other_abbreviations",
     "other_time_limits",
     "range_openers",
+    "not_town_words",
+    "organization_words",
   ],
   words: {
     months: [
@@ -404,6 +406,13 @@ export const en: {
       { pattern: { re: R`Terrace` } },
       { pattern: { re: R`Highway` } },
       { pattern: { re: R`Hwy` } },
+      { pattern: { re: R`Circle` } },
+      { pattern: { re: R`Cir` } },
+      { pattern: { re: R`Plz` } },
+      { pattern: { re: R`Alley` } },
+      { pattern: { re: R`Trail` } },
+      { pattern: { re: R`Loop` } },
+      { pattern: { re: R`Crescent` } },
     ],
     address_unit_words: [
       { pattern: { re: R`Suite` } },
@@ -602,6 +611,36 @@ export const en: {
       { pattern: { re: R`(?:minimum|maximum)[ \t]+of` } },
     ],
     range_openers: [{ pattern: { re: R`between` } }],
+    // Where a town is looked for in an address, and what stands there names a direction, a part of a building, a street
+    // known by one word, or whom to write to.
+    not_town_words: [
+      { pattern: { re: R`(?:North|South)(?:east|west)?` } },
+      { pattern: { re: R`East|West` } },
+      { pattern: { re: R`[NS]\.?[EW]?\.?|[EW]\.?` } },
+      { pattern: { re: R`Upper|Lower|Front|Rear|Back|Side|Main` } },
+      { pattern: { re: R`Basement|Penthouse|Building|Bldg\.?|Tower|Lot|Space|Trailer` } },
+      { pattern: { re: R`House|Home|Office|Work|Same|None|Unknown` } },
+      { pattern: { re: R`(?:The\s+)?(?:Broadway|Embarcadero|Esplanade)` } },
+      { pattern: { re: R`P\.?\s?O\.?\s+Box\b.*` } },
+      { pattern: { re: R`(?:Attn|Attention|Care\s+of)\b.*` } },
+    ],
+    // What makes an organization's name of the words before it: "1221 Oak Street LLC", "Superior Court".
+    organization_words: [
+      { pattern: { re: R`L\.?L\.?[CP]\.?` } },
+      { pattern: { re: R`L\.?P\.?` } },
+      { pattern: { re: R`Inc\.?|Incorporated` } },
+      { pattern: { re: R`Corp\.?|Corporation` } },
+      { pattern: { re: R`Co\.?|Company` } },
+      { pattern: { re: R`Ltd\.?|Limited` } },
+      { pattern: { re: R`Associates|Association|Partners|Partnership` } },
+      { pattern: { re: R`Holdings|Properties|Investors|Ventures` } },
+      { pattern: { re: R`Trust|Foundation|Cooperative` } },
+      {
+        pattern: {
+          re: R`(?:Superior|Appellate|Supreme|Municipal|Circuit|Probate|Juvenile|Family|Traffic|Trial|Justice|Federal|State|County|District)\s+Court`,
+        },
+      },
+    ],
     ...enPhrases,
   },
 };

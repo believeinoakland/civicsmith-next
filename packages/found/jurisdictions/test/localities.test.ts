@@ -11,7 +11,8 @@ const viewOf = (...profiles: any[]) => {
   return r.view;
 };
 const PORT = localityReader(viewOf(TEST));
-const street = (street: string, town = "Port Ellery"): AddressGiven => ({ street, town, postalCode: null });
+const street = (street: string | null, town: string | null = "Port Ellery", region: string | null = null) =>
+  ({ street, town, region, postalCode: null }) satisfies AddressGiven;
 const near = (read: any) => read.name ?? read.undetermined;
 const areas = (a: AddressGiven, reader = PORT) => {
   const { neighborhood, district } = reader(a);
@@ -39,22 +40,26 @@ test("an address is read however it is written: parts apart, lines, capitals, sh
     "12 Quay Street, Unit B, Port Ellery, QX, USA",
     "12 Quay St Port Ellery QX 04999",
     "Pat Lee, 12 Quay Street, Port Ellery",
-    "12-14 Quay Street, Port Ellery",
   ])
     assert.deepEqual(areas({ whole }), west, whole);
   assert.deepEqual(areas(street("7 E. Mill Ave")), ["Lantern Hill", "District 1"]);
   assert.deepEqual(areas(street("14A Quay St")), ["Lantern Hill", "District 1"]);
-  assert.deepEqual(areas(street("14B Quay St")), ["Lantern Hill", "District 2"]);
+  assert.deepEqual(areas(street("14-A Quay St")), ["Lantern Hill", "District 1"]);
+  assert.deepEqual(areas(street("12-14 Quay St")), ["areas_disagree", "District 2"], "both of its numbers");
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer
 test("an area that cannot be told is undetermined, and says why", () => {
   const both = (code: string) => [code, code];
-  assert.deepEqual(areas({ street: "12 Quay St", town: null, postalCode: "04999" }), both("town_unknown"));
+  assert.deepEqual(
+    areas({ street: "12 Quay St", town: null, region: null, postalCode: "04999" }),
+    both("town_unknown"),
+  );
   assert.deepEqual(areas({ whole: "Port Ellery, QX" }), both("no_street"));
   assert.deepEqual(areas(street("PO Box 12")), both("no_street"));
   assert.deepEqual(areas(street("12 Quay St", "Fresno")), both("not_held"));
-  assert.deepEqual(areas(street("13 Quay St")), both("address_not_found"));
+  for (const no of ["13", "14B", "12C", "12-18", "12 1/2", "12½"])
+    assert.deepEqual(areas(street(`${no} Quay St`)), both("address_not_found"), no);
   assert.deepEqual(areas(street("12 Quay St West")), both("address_not_found"), "another street, not a unit");
   assert.deepEqual(areas(street("20 Quay St"))[0], "outside_areas", "in the park, which is a hole in the area");
   assert.deepEqual(areas(street("9 East Mill Ave")), both("outside_areas"));
@@ -72,7 +77,7 @@ test("a town the view does not hold is given as written, and never a street writ
   assert.equal(town("5, Oak Lane"), null);
   assert.equal(town("5 Oak Lane"), null);
   assert.equal(town("5 Oak Lane, Apt 4"), null);
-  assert.equal(PORT({ street: null, town: "5 Oak Lane", postalCode: "x" }).town, null);
+  assert.equal(PORT({ street: null, town: "5 Oak Lane", region: null, postalCode: "x" }).town, null);
   const oakland = localityReader(viewOf("oakland-alameda"));
   assert.deepEqual(oakland({ whole: "5 Oak Lane, Oakland, CA 94601-2345" }), {
     town: "Oakland",
@@ -86,6 +91,90 @@ test("a town the view does not hold is given as written, and never a street writ
   assert.deepEqual([none.town, none.postalCode], [null, null]);
 });
 
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+test("no unit, street, part of a building or other contact is kept as a town, whichever field it stands in", () => {
+  const oakland = localityReader(viewOf("oakland-alameda"));
+  for (const text of [
+    "Apt B",
+    "Rear Unit",
+    "Upper",
+    "Attn: Bob",
+    "Attn Bob",
+    "Broadway",
+    "plee@x.example",
+    "West",
+    "P.O. Box Nine",
+    "One Harbor Center",
+    "TX",
+  ]) {
+    assert.equal(oakland({ street: "123 Main St", town: text, region: "CA", postalCode: null }).town, null, text);
+    assert.equal(oakland({ whole: `123 Main St, ${text}` }).town, null, text);
+    assert.equal(oakland({ whole: `123 Main St ${text} CA 94601` }).town, null, text);
+  }
+  assert.equal(oakland({ whole: "123 Main St, Harbor View" }).town, null, "nothing says that it is a town");
+});
+
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+test("the town and the postal code are read wherever a source writes them", () => {
+  const read = (address: AddressGiven, reader: typeof PORT) => {
+    const { town, postalCode } = reader(address);
+    return [town, postalCode];
+  };
+  const oakland = localityReader(viewOf("oakland-alameda"));
+  for (const [whole, town, postalCode] of [
+    ["123 Main St Oakland CA 94601", "Oakland", "94601"],
+    ["123 Main St, Oakland, CA, 94601 (home)", "Oakland", "94601"],
+    ["123 Main St, Oakland, CA 94601, attn Pat Lee", "Oakland", "94601"],
+    ["6 Elm St, Oakland, Oregon", "Oakland", null],
+    ["123 Main, Oakland, Alameda County, CA", "Oakland", null],
+    ["9 Elm St Apt 4 San Marlow CA 94000", "San Marlow", "94000"],
+    ["5 Broadway, New York, NY 10001", "New York", "10001"],
+    ["5 Broadway, New York, New York", "New York", null],
+    ["5 Pier Rd, Port Washington, NY", "Port Washington", null],
+    ["5 Elm St, Albany, Albany County, NY 12201", "Albany", "12201"],
+    ["12 Oakland Ave, Berkeley", "Berkeley", null],
+    ["12 Oakland Ave", null, null],
+    ["5 Oakland", null, null],
+  ] as const)
+    assert.deepEqual(read({ whole }, oakland), [town, postalCode], whole);
+  for (const [given, town, postalCode] of [
+    [street("12 Quay St", "Port Ellery, QX"), "Port Ellery", null],
+    [street("12 Quay St", "Port Ellery QX 04999"), "Port Ellery", "04999"],
+    [street("12 Quay St, Port Ellery, QX 04999", null), "Port Ellery", "04999"],
+    [street("12 Quay St, Port Ellery, QX 04999", ""), "Port Ellery", "04999"],
+  ] as const) {
+    assert.deepEqual(read(given, PORT), [town, postalCode], JSON.stringify(given));
+    assert.deepEqual(areas(given), ["Ropewalk", "District 2"], JSON.stringify(given));
+  }
+  assert.deepEqual(read(street(null, "New York"), PORT), ["New York", null]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a town of the same name in another state is given none of the view's areas", () => {
+  for (const given of [
+    street("12 Quay St", "Port Ellery", "TX"),
+    street("12 Quay St", "Port Ellery", "Ontario"),
+    street("12 Quay St", "Port Ellery, TX"),
+    street("12 Quay St, Port Ellery, TX", null),
+    { whole: "12 Quay St, Port Ellery, TX 75001" },
+    { whole: "12 Quay St Port Ellery TX" },
+    { whole: "12 Quay St, Port Ellery, Texas, USA" },
+  ]) {
+    assert.deepEqual(areas(given), ["not_held", "not_held"], JSON.stringify(given));
+    assert.equal(PORT(given).town, "Port Ellery");
+  }
+  for (const own of ["QX", " q.x. ", "USA", ""])
+    assert.deepEqual(areas(street("12 Quay St", "Port Ellery", own)), ["Ropewalk", "District 2"], own);
+});
+
+test("a text of more than a thousand characters is read as no address, so that no cell of a register takes long", () => {
+  assert.equal(PORT({ whole: `${"a ".repeat(490)}Port Ellery` }).town, "Port Ellery");
+  for (const long of [`${"a ".repeat(500)}Port Ellery`, `${"a,".repeat(500)}Port Ellery`]) {
+    assert.equal(PORT({ whole: long }).town, null);
+    assert.equal(PORT(street(long, long)).town, null);
+  }
+});
+
 test("a malformed form, town, area or point is refused where it stands, and a town given twice", () => {
   const faultsOf = (change: (p: any) => void) => {
     const p = get(TEST);
@@ -97,10 +186,13 @@ test("a malformed form, town, area or point is refused where it stands, and a to
   for (const [change, path] of [
     [(p: any) => (p.address_form.postal_code = { re: "\\d{5}" }), "address_form.postal_code"],
     [(p: any) => (p.address_form.region = { re: "(" }), "address_form.region"],
+    [(p: any) => (p.address_form.other_region = "TX"), "address_form.other_region"],
     [(p: any) => (p.address_form.same_words = "st"), "address_form.same_words"],
     [(p: any) => p.address_form.same_words.push(["st", "saint"]), "address_form.same_words[3]"],
     [(p: any) => (p.localities[0].town = " "), `${town}.town`],
     [(p: any) => p.localities.push({ town: "port ellery", basis: "TEST" }), "localities[1].town"],
+    [(p: any) => p.localities.push({ town: "Pt. Ellery", basis: "TEST" }), "localities[1].town"],
+    [(p: any) => p.localities.push({ town: "Marlow", also: ["Port Ellery"], basis: "TEST" }), "localities[1].also"],
     [(p: any) => (p.localities[0].also = "x"), `${town}.also`],
     [(p: any) => (p.localities[0].neighborhoods.areas = []), `${town}.neighborhoods.areas`],
     [(p: any) => (p.localities[0].neighborhoods.areas[1].name = "Ropewalk"), `${town}.neighborhoods.areas[1]`],
@@ -132,6 +224,24 @@ test("profiles that differ on a town or on how addresses are written leave it ou
   assert.deepEqual([r.view.localities, r.view.address_form], [[], undefined]);
 });
 
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+test("a name that profiles give to different towns is told as neither, whichever names they are given by", () => {
+  for (const change of [
+    (p: any) => (p.localities = [{ town: "Marlow", also: ["Port Ellery"], basis: "TEST" }]),
+    (p: any) => (p.localities[0].town = "Pt. Ellery"),
+  ]) {
+    const other = get(TEST);
+    other.id = "test-other";
+    change(other);
+    const r: any = combine([TEST, other]);
+    assert.deepEqual(
+      r.conflicts.filter((c: any) => c.code === "localities").map((c: any) => c.values.length),
+      [2],
+    );
+    assert.deepEqual(r.view.localities, []);
+  }
+});
+
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 test("telephone numbers and street addresses are found in a text as they are written, and other numbers are not", () => {
   const finder = contactFinder(viewOf(TEST));
@@ -149,6 +259,11 @@ test("telephone numbers and street addresses are found in a text as they are wri
     "15105550100",
     "+44 20 7946 0018",
     "555-0100 ext. 12",
+    "(510) 555–0100",
+    "(510)-555-0100",
+    "510 - 555 - 0101",
+    "510‑555‑0101",
+    "510-555-0107/0108",
   ])
     assert.deepEqual(found(`Pat Lee, ${phone}`), [["phone", phone]], phone);
   for (const address of [
@@ -158,13 +273,36 @@ test("telephone numbers and street addresses are found in a text as they are wri
     "1411 E 31st St",
     "12 quay street",
     "12-14 Quay Street",
+    "12 Skyline Circle",
+    "150 Frank Ogawa Plz",
+    "123-A Main St",
+    "123 1/2 Main St",
+    "123½ Main St",
+    "123 Mâcon Street",
+    "12 Quay St, 2nd Floor",
+    "12 Quay St, Apt. B",
   ])
     assert.deepEqual(found(`Pat Lee, ${address}`), [["street_address", address]], address);
   assert.deepEqual(found("Call 555-0100 or write to 12 Quay Street, Port Ellery 04999"), [
     ["phone", "555-0100"],
     ["street_address", "12 Quay Street"],
   ]);
+  assert.deepEqual(found("Tel.510.555.0109"), [["phone", "510.555.0109"]]);
+  assert.deepEqual(found("No.-510-555-0110"), [["phone", "510-555-0110"]]);
+  assert.deepEqual(found("she lives at 9 elm street with him"), [["street_address", "9 elm street"]]);
+  assert.deepEqual(found("Unit 4 12 Quay Street"), [["street_address", "12 Quay Street"]]);
   for (const other of [
+    // The names of organizations and the numbers of offices.
+    "1221 Oak Street LLC",
+    "3400 E 12th Street Associates LP",
+    "1990 Oak Street Partners LP",
+    "1221 OAK STREET, INC.",
+    "Judge, Department 5 Superior Court",
+    "Presiding Justice, Division 3 Appellate Court",
+    "Clerk 2 Superior Court",
+    "Commissioner, District 4 Park Place",
+    "a 10 minute drive",
+    "2 of the 5 courts of the square",
     "born 1970-05-01",
     "Port Ellery, QX 04999-1234",
     "$1,234,567.89",

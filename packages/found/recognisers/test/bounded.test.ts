@@ -186,6 +186,22 @@ test("a directory's entries keep no telephone number and no street address, whol
   );
   assert.deepEqual(p.leftOut, ["phone", "street_address"]);
   assert.equal(of(people.slice(3, 4).join("\n")).leftOut, undefined);
+  for (const written of [
+    "(510) 555–0100",
+    "510 - 555 - 0101",
+    "Tel.510.555.0109",
+    "510-555-0107/0108",
+    "12 Skyline Circle",
+    "123-A Main St",
+    "123 1/2 Main St",
+    "lives at 9 elm street",
+  ]) {
+    const [one] = of(people.concat(`Pat Lee user9@city.gov ${written}`).join("\n")).entities.slice(-1);
+    assert.ok(
+      !/\d{2}|\d\/|elm|main|skyline/i.test(`${one?.facts.line} ${one?.label}`.replaceAll("user9", "")),
+      written,
+    );
+  }
   // One long line, cut around each address at every offset of the number that follows it.
   for (let pad = 280; pad < 310; pad++) {
     const long = of(`${"w ".repeat(400)}user1@city.gov ${"v".repeat(pad)} (510) 555-0199 ${"z ".repeat(400)}`);

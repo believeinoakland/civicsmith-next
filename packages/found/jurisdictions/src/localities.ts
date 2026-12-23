@@ -1,9 +1,14 @@
 // Where an address is, told from what a view holds and from nothing outside: its town, its postal code, and the
 // neighborhood and council district its address point stands in. A point is found by its street and number, and an area
 // by whether the point stands inside it. What cannot be told is undetermined, with why.
-import type { AddressGiven, AreaRead, AreaUntold, Locality, View } from "../contract.ts";
+import type { AddressGiven, AreaRead, AreaUntold, LanguageWordKind, Locality, View } from "../contract.ts";
 import { compile, isObj, isStr, type Raw } from "./checks.ts";
 import { languageWords } from "./languages/words.ts";
+
+/** The marks written for a hyphen or a dash, as they stand inside a character class. */
+export const DASHES = "-\u2010\u2011\u2012\u2013\u2014\u2212";
+/** The most characters an address has: a longer text is none. */
+const ADDRESS_MOST = 1000;
 
 type Point = readonly [x: number, y: number];
 type Area = { readonly name: string; readonly rings: readonly (readonly Point[])[] };
@@ -20,6 +25,10 @@ type Town = {
 };
 
 const pointRe = /^(-?\d{1,3}(?:\.\d+)?) (-?\d{1,2}(?:\.\d+)?)$/;
+/** A house number, the second one of a range, its letter, its fraction, and the street. */
+const houseRe = new RegExp(
+  `^(\\d{1,6})(?:\\s?[${DASHES}]\\s?(\\d{1,6}))?(?:[${DASHES}]?([A-Za-z]))?(\\s+\\d/\\d|\\s?[\u00bc-\u00be])?\\s+(\\S.*)$`,
+);
 const numberedRe = /^(\d{1,6}[A-Za-z]?) (\S+ \S+)$/;
 
 function pointOf(written: string): Point | null {
@@ -70,10 +79,10 @@ function wordsRead(form: Raw): (written: string) => readonly string[] {
       .map((w) => one.get(w) ?? w);
 }
 
-/** The words given of a kind of the view's language as one group, or one that never matches. */
-export function wordPiece(view: View, kind: "street_words" | "address_unit_words" | "extension_words"): string {
+/** The words of the kinds given of the view's language as one group, or one that never matches. */
+export function wordPiece(view: View, ...kinds: readonly LanguageWordKind[]): string {
   const r = languageWords(view);
-  const sources = r.ok ? r.words.words[kind].map(({ pattern }) => `(?:${pattern.re})`) : [];
+  const sources = r.ok ? kinds.flatMap((kind) => r.words.words[kind].map(({ pattern }) => `(?:${pattern.re})`)) : [];
   return sources.length ? `(?:${sources.join("|")})` : "(?!)";
 }
 
@@ -116,7 +125,34 @@ function areaAt(areas: Areas, pointsBasis: string, points: readonly Point[]): Ar
 
 // ---- an address read ----
 
-type Written = { readonly street: string | null; readonly town: string | null; readonly postalCode: string | null };
+/** What is read of an address: its street as written; its town, where one can be told; its postal code; and whether it
+ *  names another state or country than the place's own. */
+type Written = {
+  readonly street: string | null;
+  readonly town: string | null;
+  readonly postalCode: string | null;
+  readonly isElsewhere: boolean;
+};
+
+/** The end of an address, read from its last words back: what stands before its postal code, state and country, whether
+ *  it named one of them, and the pieces before that. */
+type Tail = {
+  readonly last: string;
+  readonly before: readonly string[];
+  readonly postalCode: string | null;
+  readonly isElsewhere: boolean;
+  readonly isMarked: boolean;
+};
+
+/** An address in its pieces, what is in parentheses left out: a note such as "(home)" is no part of it. */
+const piecesOf = (written: string): readonly string[] =>
+  written.length > ADDRESS_MOST
+    ? []
+    : written
+        .replace(/\([^()]*\)/g, " ")
+        .split(/[,;\n]/)
+        .map((x) => x.replace(/\s+/g, " ").trim())
+        .filter(Boolean);
 
 export function localityReader(view: View): (address: AddressGiven) => Locality {
   const v = view as Raw;
@@ -128,79 +164,174 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
     const town = townOf(given, key);
     for (const name of [given.town, ...listOf(given.also)]) towns.set(key(String(name)), town);
   }
+  const longestTown = Math.max(0, ...[...towns.keys()].map((name) => name.split(" ").length));
   const atEnd = (p: unknown): RegExp | null => {
     const re = compile(p);
     return re && new RegExp(`(?:^|\\s)(?:${re.source})$`, re.flags);
   };
   const postal = atEnd(form?.postal_code);
   const region = atEnd(form?.region);
-  const endsAsStreet = new RegExp(`(?:^|\\s)${wordPiece(view, "street_words")}\\.?$`, "i");
-  const unit = new RegExp(`^(?:${wordPiece(view, "address_unit_words")}(?:\\W|\\d|$)|\\d)`, "i");
+  const otherRegion = atEnd(form?.other_region);
+  const readsWords = languageWords(view).ok;
+  const streetWord = new RegExp(`^${wordPiece(view, "street_words")}\\.?$`, "i");
+  const unitWord = wordPiece(view, "address_unit_words");
+  const unit = new RegExp(`^(?:${unitWord}(?:\\W|\\d|$)|\\d)`, "i");
+  const unitTaken = new RegExp(
+    `^(?:${unitWord}(?![A-Za-z])\\s*[\\w-]+|\\d\\S*(?:\\s+${unitWord}(?![A-Za-z]))?)\\s*`,
+    "i",
+  );
+  const noTown = new RegExp(`^(?:${wordPiece(view, "not_town_words", "address_unit_words")}\\s*)+$`, "i");
+  const endsAsStreet = (written: string): boolean => streetWord.test(written.slice(written.lastIndexOf(" ") + 1));
+  const beginsAsNumber = new RegExp(`^(?:\\d|${wordPiece(view, "numbers")}\\s)`, "i");
+  const isOfStreet = (piece: string): boolean => beginsAsNumber.test(piece) || endsAsStreet(piece) || unit.test(piece);
 
-  /** A town as it may be kept: one held by the name the view gives it, any other as written; and none that holds a
-   *  digit or ends as a street does, which may be a street written where a town goes. */
-  const townKept = (written: string | null): string | null => {
-    const said = written?.replace(/\s+/g, " ").trim() ?? "";
-    if (said === "") return null;
-    const held = towns.get(key(said));
-    if (held) return held.name;
-    return form === null || /\d/.test(said) || endsAsStreet.test(said) || !/\p{L}/u.test(said) ? null : said;
-  };
+  /** Whether words that are no town held may be kept as one: letters alone, that are no unit, no part of a building or
+   *  a street, and do not end as a street does. */
+  const mayBeTown = (said: string): boolean =>
+    form !== null &&
+    readsWords &&
+    /^\p{L}[\p{L}\p{M} .'’-]{2,}$/u.test(said) &&
+    !isOfStreet(said) &&
+    !noTown.test(said);
+
   // Only what the form's group takes is kept: the rest of a longer code can tell one house.
   const postalKept = (written: string | null): string | null => postal?.exec(written?.trim() ?? "")?.[1] ?? null;
 
-  function wholeRead(whole: string): Written {
-    const pieces = whole
-      .split(/[,;\n]/)
-      .map((x) => x.replace(/\s+/g, " ").trim())
-      .filter(Boolean);
+  /** Whether a state or country given apart is another than the place's own. */
+  const isOther = (written: string | null): boolean => {
+    const [said = "", ...more] = written === null ? [] : piecesOf(written);
+    return said !== "" && (more.length > 0 || region?.exec(said)?.index !== 0);
+  };
+
+  function tailOf(pieces: readonly string[], isTownGiven: boolean): Tail {
+    const before = [...pieces];
+    let last = before.pop() ?? "";
     let postalCode: string | null = null;
-    let last = pieces.pop() ?? "";
-    for (let taken = true; taken; ) {
-      taken = false;
-      for (const [re, isPostal] of [
-        [postal, true],
-        [region, false],
-      ] as const) {
-        const m = last === "" ? null : (re?.exec(last) ?? null);
-        if (!m || (isPostal && postalCode !== null)) continue;
-        if (isPostal) postalCode = m[1] ?? null;
-        last = last.slice(0, m.index).trim();
-        taken = true;
+    let isElsewhere = false;
+    let isMarked = false;
+    for (;;) {
+      const previous = before.at(-1);
+      const hasPlaceBefore = previous !== undefined && !isOfStreet(previous);
+      if (last === "") {
+        if (!hasPlaceBefore) break;
+        last = before.pop() ?? "";
       }
-      if (last === "" && pieces.length > 0) {
-        last = pieces.pop() ?? "";
-        taken = true;
-      }
+      const code: RegExpExecArray | null | undefined = postalCode === null ? postal?.exec(last) : null;
+      const own = code ? null : region?.exec(last);
+      const other = code || own ? null : otherRegion?.exec(last);
+      const m = code ?? own ?? other;
+      if (!m) break;
+      const rest = last.slice(0, m.index).trim();
+      // A state's name that would leave no town is the town's own: "New York, NY".
+      if (
+        other &&
+        rest === "" &&
+        (before.length === 0 || isOfStreet(before.at(-1) ?? "")) &&
+        (isElsewhere || isTownGiven || postalCode !== null) &&
+        m[0].trim().length > 3
+      )
+        break;
+      if (code) postalCode = code[1] ?? null;
+      if (other) isElsewhere = true;
+      isMarked = true;
+      last = rest;
     }
-    const from = pieces.findIndex((x) => /^\d/.test(x));
-    if (from >= 0) return { street: pieces.slice(from).join(" "), town: last, postalCode };
-    // With no mark between street and town, only a town the view holds can be told from the street before it.
-    const words = last.split(" ");
-    for (let at = 0; at < words.length; at++)
-      if (towns.has(key(words.slice(at).join(" "))))
-        return { street: words.slice(0, at).join(" ") || null, town: words.slice(at).join(" "), postalCode };
-    return /^\d/.test(last) ? { street: last, town: null, postalCode } : { street: null, town: last, postalCode };
+    return { last, before, postalCode, isElsewhere, isMarked };
   }
 
-  /** The points of the address on the street that its words begin with, where nothing but a unit follows. */
+  /** A town and the street before it, with no mark between them: a town the view holds, and otherwise what follows the
+   *  last street word where a state or a postal code follows it in turn. */
+  function parted(
+    written: string,
+    isMarked: boolean,
+  ): { readonly street: string | null; readonly town: string | null } {
+    const words = written.split(" ");
+    const isNumbered = /^\d/.test(written);
+    for (let at = Math.max(0, words.length - longestTown); at < words.length; at++)
+      if (towns.has(key(words.slice(at).join(" "))) && !(isNumbered && at < 2))
+        return { street: words.slice(0, at).join(" ") || null, town: words.slice(at).join(" ") };
+    if (!isNumbered) return { street: null, town: isMarked ? written : null };
+    const street = words.findLastIndex((word, at) => at > 1 && streetWord.test(word));
+    if (street < 0 || !isMarked) return { street: written, town: null };
+    let rest = words.slice(street + 1).join(" ");
+    while (rest !== "" && unitTaken.test(rest)) rest = rest.replace(unitTaken, "");
+    return mayBeTown(rest)
+      ? { street: words.slice(0, street + 1).join(" "), town: rest }
+      : { street: written, town: null };
+  }
+
+  function readFrom(pieces: readonly string[]): Written {
+    const { last, before, postalCode, isElsewhere, isMarked } = tailOf(pieces, false);
+    const from = before.findIndex((x) => /^\d/.test(x));
+    if (from >= 0 && last !== "") {
+      const isTown = towns.has(key(last)) || (isMarked && mayBeTown(last));
+      return { street: before.slice(from).join(" "), town: isTown ? last : null, postalCode, isElsewhere };
+    }
+    const { street, town } = parted(last || (before.at(-1) ?? ""), isMarked);
+    return {
+      street,
+      town: town !== null && (towns.has(key(town)) || mayBeTown(town)) ? town : null,
+      postalCode,
+      isElsewhere,
+    };
+  }
+
+  function wholeRead(whole: string): Written {
+    const pieces = piecesOf(whole);
+    const read = readFrom(pieces);
+    // Words that are no part of an address may follow it ("attn Pat Lee"): before them, only a town held is told.
+    for (let most = pieces.length - 1; read.town === null && most > Math.max(0, pieces.length - 4); most--) {
+      const shorter = readFrom(pieces.slice(0, most));
+      if (shorter.town !== null && towns.has(key(shorter.town)))
+        return {
+          ...shorter,
+          postalCode: read.postalCode ?? shorter.postalCode,
+          isElsewhere: read.isElsewhere || shorter.isElsewhere,
+        };
+    }
+    return read;
+  }
+
+  function partsRead(given: Extract<AddressGiven, { readonly street: unknown }>): Written {
+    const tail = tailOf(given.town === null ? [] : piecesOf(given.town), true);
+    const written = tail.before.length === 0 ? tail.last : "";
+    const town = towns.has(key(written)) || mayBeTown(written) ? written : null;
+    // A source may write the whole address where its street goes.
+    const inStreet = given.street === null ? null : wholeRead(given.street);
+    const isWhole = inStreet?.town !== null && (town === null || key(inStreet?.town ?? "") === key(town));
+    return {
+      street: isWhole ? (inStreet?.street ?? null) : given.street,
+      town: town ?? inStreet?.town ?? null,
+      postalCode: postalKept(given.postalCode) ?? tail.postalCode ?? inStreet?.postalCode ?? null,
+      isElsewhere: tail.isElsewhere || inStreet?.isElsewhere === true || isOther(given.region),
+    };
+  }
+
+  /** The points of the address on the street that its words begin with, where nothing but a unit follows. An address of
+   *  two numbers stands at both. A number is never read as another: neither its letter nor its fraction is passed over. */
   function pointsAt(town: Town, street: string): readonly Point[] | "no_street" | "address_not_found" {
-    const m = /^(\d{1,6})(?:-\d+)?([A-Za-z]?)(?:\s+1\/2)?\s+(\S.*)$/.exec(street.trim());
-    if (!m?.[1] || !m[3]) return "no_street";
-    const words = m[3].split(/[\s,]+/).filter(Boolean);
+    const m = houseRe.exec(street.trim());
+    if (!m?.[1] || !m[5] || street.length > ADDRESS_MOST) return "no_street";
+    const letter = m[3] ?? "";
+    const asked = (m[2] === undefined ? [`${m[1]}${letter}`] : [m[1], `${m[2]}${letter}`]).map((x) => x.toLowerCase());
+    if (m[4] !== undefined) return "address_not_found";
+    const words = m[5].split(/[\s,]+/).filter(Boolean);
     for (let n = words.length; n > 0; n--) {
       const numbers = town.numbersOn(key(words.slice(0, n).join(" ")));
       const rest = words.slice(n).join(" ");
       if (numbers === null || (rest !== "" && !unit.test(rest))) continue;
-      return numbers.get(`${m[1]}${m[2]}`.toLowerCase()) ?? numbers.get(m[1]) ?? "address_not_found";
+      const points = asked.map((number) => numbers.get(number));
+      return points.every((at) => at !== undefined) ? points.flat() : "address_not_found";
     }
     return "address_not_found";
   }
 
   return (address) => {
-    const said: Written = "whole" in address ? wholeRead(address.whole) : address;
-    const town = townKept(said.town);
-    const postalCode = "whole" in address ? said.postalCode : postalKept(said.postalCode);
+    const said = "whole" in address ? wholeRead(address.whole) : partsRead(address);
+    const named = said.town === null ? undefined : towns.get(key(said.town));
+    const held = said.isElsewhere ? undefined : named;
+    const { postalCode } = said;
+    const town = held?.name ?? said.town;
     const untold = (undetermined: AreaUntold): Locality => ({
       town,
       postalCode,
@@ -208,7 +339,6 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
       district: { undetermined },
     });
     if (town === null) return untold("town_unknown");
-    const held = towns.get(key(town));
     if (held === undefined) return untold("not_held");
     const at =
       said.street === null ? "no_street" : held.pointsBasis === null ? "not_held" : pointsAt(held, said.street);
@@ -253,7 +383,7 @@ export function addressFormFaults(f: Raw, fault: Fault): void {
   const postal = compile(f.postal_code);
   // What is kept of a code is what its one group takes, so a form with none would keep nothing or too much.
   if (!postal || new RegExp(`${postal.source}|`, postal.flags).exec("")?.length !== 2) fault("postal_code");
-  if (f.region !== undefined && !compile(f.region)) fault("region");
+  for (const field of ["region", "other_region"]) if (f[field] !== undefined && !compile(f[field])) fault(field);
   if (f.same_words === undefined) return;
   const seen = new Set<string>();
   if (!Array.isArray(f.same_words)) fault("same_words");
@@ -302,5 +432,10 @@ export function pointsFaults(given: Raw, fault: Fault): void {
 /** The parts of a town that are facts of their own, each with its basis. */
 export const townFacts = Object.freeze(["neighborhoods", "districts", "points"] as const);
 
-/** A town's name as entries are compared by it. */
-export const townKey = (e: Raw): string => String(e?.town).trim().toLowerCase();
+/** Every name a town is given by, as names are compared where addresses are written as the form says. */
+export function townNames(form: Raw): (town: Raw) => readonly string[] {
+  const wordsOf = wordsRead(isObj(form) ? form : null);
+  return (town) => [
+    ...new Set([town?.town, ...listOf(town?.also)].filter(isStr).map((name) => wordsOf(name).join(" "))),
+  ];
+}
