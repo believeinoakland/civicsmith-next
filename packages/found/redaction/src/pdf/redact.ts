@@ -134,7 +134,7 @@ function cutsOf(g: Graph, asked: readonly Asked[], fields: Map<number, string>):
 const EVERYWHERE: Rect = [-1e9, -1e9, 1e9, 1e9];
 
 /** A page's content as one, or null where a part of it is not read. */
-async function contentOf(g: Graph, page: number): Promise<Uint8Array | null> {
+export async function contentOf(g: Graph, page: number): Promise<Uint8Array | null> {
   const c = g.dict(ref(page))?.Contents;
   const parts = g.array(c) ?? (c === undefined ? [] : [c]);
   const read: Uint8Array[] = [];
@@ -149,10 +149,10 @@ async function contentOf(g: Graph, page: number): Promise<Uint8Array | null> {
 }
 const NEWLINE = Uint8Array.of(10);
 
-const annotationsOf = (g: Graph, page: number): readonly PdfValue[] => g.array(g.dict(ref(page))?.Annots) ?? [];
+export const annotationsOf = (g: Graph, page: number): readonly PdfValue[] => g.array(g.dict(ref(page))?.Annots) ?? [];
 
 /** Everything an annotation draws. */
-function* drawnBy(g: Graph, annotation: Entries): Generator<PdfValue> {
+export function* drawnBy(g: Graph, annotation: Entries): Generator<PdfValue> {
   const looks = g.dict(annotation.AP);
   for (const k of ["N", "R", "D"]) {
     const v = looks?.[k];
@@ -197,7 +197,7 @@ const inAreas = (g: Graph, annotation: Entries, areas: readonly Area[]): Area[] 
   return areas.filter((a) => meets(box, a.rect));
 };
 
-const place = (page: number): Extent => ({ kind: "pdf-page", ref: `page ${page + 1}`, page });
+export const place = (page: number): Extent => ({ kind: "pdf-page", ref: `page ${page + 1}`, page });
 
 /** A redacted copy of a PDF, proved. */
 export async function redactPdf(
@@ -266,7 +266,7 @@ export async function redactPdf(
 
 // One sign alone is a bullet or an arrow; two together, or one that touches a letter, are of a word that cannot be
 // looked for.
-const UNKNOWN_WORD = /\ufffd{2}|[\p{L}\p{N}]\ufffd|\ufffd[\p{L}\p{N}]/u;
+export const UNKNOWN_WORD = /\ufffd{2}|[\p{L}\p{N}]\ufffd|\ufffd[\p{L}\p{N}]/u;
 
 const black = ([x0, y0, x1, y1]: Rect): string =>
   `q 0 g ${[x0, y0, x1 - x0, y1 - y0].map(numberText).join(" ")} re f Q\n`;
@@ -335,7 +335,7 @@ async function cutWhole(
 }
 
 /** What a person sees or is told of an annotation or a field, beside what it draws. */
-const SEEN = new Set(["Contents", "RC", "V", "DV", "RV", "TU", "T", "Subj", "Opt", "CA", "AC"]);
+export const SEEN = new Set(["Contents", "RC", "V", "DV", "RV", "TU", "T", "Subj", "Opt", "CA", "AC"]);
 /** Of those, what stands in it, and is not said of it. */
 const STANDS = new Set(["Contents", "RC", "V", "DV", "RV"]);
 /** What of an annotation leads to other things than its own words. */
@@ -343,7 +343,7 @@ const ELSEWHERE = new Set(["P", "Parent", "Popup", "IRT", "AP", "Kids", "Dest", 
 
 /** An annotation's words and where they stand: in arrays, in dictionaries of its own, in streams, and in objects apart,
  *  whose numbers and keys are added to `apart`. */
-async function wordsOf(
+export async function wordsOf(
   g: Graph,
   annotation: Entries,
   keys: ReadonlySet<string>,

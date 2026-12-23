@@ -37,6 +37,7 @@ import { PACKAGE_NAME } from "./names.ts";
 import * as observing from "./observing.ts";
 import { accept, refuse } from "./outcome.ts";
 import * as reads from "./reads.ts";
+import { originalShown } from "./sealing.ts";
 import { ContentState, fill } from "./state.ts";
 import { newerCopiesOf } from "./surviving.ts";
 import { translateContent } from "./translating.ts";
@@ -228,6 +229,7 @@ function provide(state: ContentState): ProvisionCode | null {
     ({ mark: one }) => one,
     (ctx, args) => marks.withdrawMark(state, ctx, args),
   );
+  op(D.originalShown, [session], null, (ctx, args) => originalShown(state, ctx, args));
   op(D.howItTravels, [session], null, (ctx, args) => howItTravels(state, ctx, args));
   return refusals[0] ?? null;
 }

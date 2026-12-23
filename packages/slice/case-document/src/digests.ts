@@ -1,7 +1,7 @@
-// The two digests a case states of things that are no file.
+// The digests a case states of things that are no file it carries.
 
 import { canonicalJson, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
-import type { LensStatement, PixelsDigest } from "../contract.ts";
+import type { LensStatement, OriginalSecret, PixelsDigest } from "../contract.ts";
 
 const inOrder = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -14,6 +14,19 @@ export function lensFingerprint(
     .sort((a, b) => inOrder(a.id, b.id) || inOrder(canonicalJson(a), canonicalJson(b)));
   return sha256(canonicalJson(effective));
 }
+
+export const COVERED_MARK = "█████";
+
+const ORIGINAL = "civicsmith-original/1";
+
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+export function sealedOriginal(original: Sha256Hex, secret: OriginalSecret): string {
+  // One of another form would be easier to try than the 256 bits it stands for.
+  if (!/^[0-9a-f]{64}$/.test(secret)) throw new TypeError("a secret is 64 hexadecimal characters");
+  return `${ORIGINAL}\n${secret}\n${original}\n`;
+}
+export const sealedFingerprint = (original: Sha256Hex, secret: OriginalSecret): Sha256Hex =>
+  sha256(sealedOriginal(original, secret));
 
 const PIXELS = "civicsmith-pixels/1";
 

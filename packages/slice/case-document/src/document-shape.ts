@@ -62,8 +62,11 @@ import type {
   DraftablePart,
   EarlierTimestamp,
   FindingRole,
+  HomeDetail,
   HowTheyKnow,
   JudgedRef,
+  LeftOutOfCopy,
+  LeftVisible,
   LensStatement,
   LevelSearched,
   Look,
@@ -467,8 +470,8 @@ const registerExtract: Shape<RegisterExtract> = object<RegisterExtract>({
   file: object<RegisterFile>({
     origin: cameFrom,
     inside: orNull(text),
-    bytes: count,
-    sha256: digest,
+    bytes: orNull(count),
+    sha256: orNull(digest),
     of: oneOf<RegisterFile["of"]>({ file: true, file_in_archive: true, answer: true }),
   }),
   line: ordinal,
@@ -481,10 +484,35 @@ const registerExtract: Shape<RegisterExtract> = object<RegisterExtract>({
   laterVersion: flag,
   useLimit: orNull(object({ law: text, words: text })),
 });
+const homeDetail = oneOf<HomeDetail>({ home_address: true, phone_number: true });
+const LEFT_OUT: Readonly<Record<LeftOutOfCopy, true>> = {
+  earlier_versions: true,
+  file_details: true,
+  program_data: true,
+  attached_files: true,
+  active_content: true,
+  signatures: true,
+  thumbnails: true,
+  text_descriptions: true,
+  drawings: true,
+  notes: true,
+  links: true,
+  tracked_changes: true,
+  chart_values: true,
+  fonts: true,
+  hidden_words: true,
+};
 const travels: Shape<Travels> = tagged<Travels, "as">("as", {
   whole: object({ as: word("whole"), container: orNull(digest) }),
   photo_copy: object({ as: word("photo_copy"), copy: digest, pixels: digest, covered: flag }),
   cleaned_copy: object({ as: word("cleaned_copy"), copy: digest, nothingToClean: flag }),
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  covered_copy: object({
+    as: word("covered_copy"),
+    copy: digest,
+    covered: list(homeDetail),
+    leftOut: list(oneOf<LeftOutOfCopy>(LEFT_OUT)),
+  }),
   fingerprint: object({ as: word("fingerprint") }),
   passages_only: object({
     as: word("passages_only"),
@@ -523,6 +551,8 @@ const documentFields = {
   ...materialFields,
   is: oneOf<Exclude<Material["is"], "observation">>({ document: true, photo: true, member_document: true }),
   releases: list(release),
+  sealed: flag,
+  leftVisible: list(object<LeftVisible>({ what: word("home_address"), reason: text })),
   // canon:jnt858 — A co-attested Grade B is sufficient to publish
   captureGrade: orNull(oneOf<"A" | "B" | "C">({ A: true, B: true, C: true })),
 };

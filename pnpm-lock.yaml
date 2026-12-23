@@ -2489,6 +2489,9 @@ importers:
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
+      '@civicsmith/found-redaction':
+        specifier: workspace:*
+        version: link:../../found/redaction
       '@civicsmith/intake-acquisition':
         specifier: workspace:*
         version: link:../../intake/acquisition
@@ -2677,12 +2680,18 @@ importers:
       '@civicsmith/found-images':
         specifier: workspace:*
         version: link:../../found/images
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
       '@civicsmith/found-query':
         specifier: workspace:*
         version: link:../../found/query
+      '@civicsmith/found-redaction':
+        specifier: workspace:*
+        version: link:../../found/redaction
       '@civicsmith/found-runtime-limits':
         specifier: workspace:*
         version: link:../../found/runtime-limits
@@ -2741,9 +2750,6 @@ importers:
       '@civicsmith/fleet-ocr-worker':
         specifier: workspace:*
         version: link:../../fleet/ocr-worker
-      '@civicsmith/found-jurisdictions':
-        specifier: workspace:*
-        version: link:../../found/jurisdictions
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../intake/fetch

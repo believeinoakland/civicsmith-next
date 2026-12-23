@@ -156,7 +156,9 @@ function tellLegs(document: CaseDocument, finding: string, legs: ChainFinding["l
   // What is quoted of these is held to their text, or to a register's extracts by a check of the case.
   const judged = new Set(
     document.materials.flatMap(({ sha256: material, travels, text }) =>
-      (travels.as === "whole" && text !== null) || travels.as === "register_extract" ? [material] : [],
+      ((travels.as === "whole" || travels.as === "covered_copy") && text !== null) || travels.as === "register_extract"
+        ? [material]
+        : [],
     ),
   );
   for (const [leg, one] of legs.entries()) {

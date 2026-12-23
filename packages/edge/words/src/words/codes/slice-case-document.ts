@@ -30,6 +30,7 @@ type Met = Codes<
   | At<CaseDocument.DividedFrom, "parent">
   | At<CaseDocument.Material, "is">
   | At<CaseDocument.Travels, "as">
+  | CaseDocument.HomeDetail
   | At<CaseDocument.RegisterExtract, "standing.standing">
   | At<CaseDocument.RegisterFile, "origin.came">
   | At<CaseDocument.RegisterFile, "of">
@@ -180,6 +181,9 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     whole: "The whole document",
     photo_copy: "A copy of the photo with parts covered",
     cleaned_copy: "A copy cleaned of hidden details",
+    covered_copy: "A copy with something covered",
+    home_address: "Where a person lives",
+    phone_number: "A person's telephone number",
     fingerprint: "Its fingerprint alone",
     passages_only: "The passages relied on alone",
     register_extract: "The rows relied on alone",
@@ -299,6 +303,8 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     passage_misstated: "A passage is not what the document says at that place.",
     material_not_presentable: "A document can't be shown as the case says.",
     original_carried: "The case carries an original where it should carry a copy.",
+    original_fingerprint_told: "The case gives an original's own fingerprint where it carries a copy.",
+    cover_unexplained: "It isn't said what a copy covers, or why something is left visible.",
     extract_differs: "Rows from a register are not those the register has.",
     standard_text_carried: "The case carries the text of a standard that must be paid for.",
     standard_passage_unrelied: "The case quotes a standard where nothing rests on it.",
@@ -339,6 +345,9 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     acceptance_lapsed: "Another team's work is no longer accepted.",
     statement_repeated: "A statement is the same as in the edition before, word for word.",
     copy_outdated: "A copy with parts covered is not the newest.",
+    home_details_unchecked:
+      "No member has looked through a document for where a person lives or their telephone number.",
+    home_detail_told: "The case tells elsewhere what is covered in one of its documents.",
     unpublished_reference: "The case points to something that is not published.",
     independence_misstated:
       "What the case says of whether things come from different places is not what the record holds.",

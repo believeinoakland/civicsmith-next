@@ -37,7 +37,7 @@ const names = (all: typeof described) => all.map(({ name }) => String(name)).sor
 // canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
 test("each act weighs what the contract says, and who has no account only opens a link and sends", () => {
-  assert.equal(described.length, 25);
+  assert.equal(described.length, 26);
   const acts = described.filter(({ nature }) => nature === "authored");
   const at = (rung: string) => names(acts.filter(({ weight }) => weight?.rung === rung));
   assert.deepEqual(at("terminal"), ["expunge_from_case_draft", "revoke_review", "set_drafting_aside"]);

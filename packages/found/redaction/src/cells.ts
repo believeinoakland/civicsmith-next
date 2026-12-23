@@ -24,7 +24,7 @@ export type Sheets = ReadonlyMap<string, { readonly part: string; readonly table
 
 const columnOf = (letters: string): number =>
   [...letters.toUpperCase()].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
-const lettersOf = (n: number): string =>
+export const lettersOf = (n: number): string =>
   (n > 26 ? lettersOf(Math.floor((n - 1) / 26)) : "") + String.fromCharCode(65 + ((n - 1) % 26));
 
 const A1 = /^\$?([A-Za-z]{1,3})\$?([0-9]{1,7})(?::\$?([A-Za-z]{1,3})\$?([0-9]{1,7}))?$/;

@@ -316,6 +316,7 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       "citedAs" in material.travels ? material.travels.citedAs : null,
       ...material.custody.map((hop) => ("day" in hop ? hop.day : hop.at)),
       ...(material.is === "observation" ? [] : material.releases.map(({ day }) => day)),
+      ...(material.is === "observation" ? [] : material.leftVisible.map(({ reason }) => reason)),
       ...material.attestations.map((one) => ("day" in one ? one.day : "at" in one ? one.at : null)),
       ...rowsOf(material).flatMap(({ register, cells, file: { origin }, standing }) => [
         register.name,

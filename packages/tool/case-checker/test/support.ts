@@ -338,6 +338,8 @@ export const material = (sha: Sha256Hex, id: string, over: Partial<Document> = {
       : { by: ANA, at: instant(), reason: NO_ARCHIVE },
     captureGrade: "B",
     releases: [],
+    sealed: false,
+    leftVisible: [],
     ...over,
   }) as Material;
 export const minutes = (over: Partial<Document> = {}): Material =>
@@ -435,6 +437,8 @@ export const unnamedMinutes = (
       : { by: ANA, day: day("2026-09-01"), reason: "A timestamp would tell the hour" },
     captureGrade: "B",
     releases: [],
+    sealed: false,
+    leftVisible: [],
     earlierTimestamp,
   };
 };
@@ -445,6 +449,7 @@ export const photo = (over: Partial<Document> = {}): Material =>
     is: "photo",
     title: "The gate",
     travels: { as: "photo_copy", copy: PHOTO_COPY, pixels: PIXELS, covered: false },
+    sealed: true,
     ...over,
   });
 
@@ -877,6 +882,7 @@ export async function pack(document: CaseDocument, packing: Packing = {}): Promi
       if (travels.container !== null)
         put({ is: "container", material: sha, sha256: travels.container }, travels.container);
     } else if ("copy" in travels) put({ is: "copy", material: sha }, travels.copy);
+    if (travels.as === "covered_copy" && extracted !== null) put({ is: "extracted_text", material: sha }, extracted);
     await sign({ is: "material_signature", material: sha }, ratifyStatement(id, sha as never));
     for (const one of attestations) {
       if (one.by === "timestamp") put({ is: "attestation", material: sha, sha256: one.token }, one.token);
