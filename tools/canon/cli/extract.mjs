@@ -104,8 +104,8 @@ export function declarationOf(node) {
   return parts.map((p, i) => (i === 0 ? "" : p.test || parts[i - 1].test ? " › " : ".") + p.name).join("");
 }
 
-// Every leaf token of a file, with its parent set, in order.
-function tokens(sf) {
+// Every leaf token of a file, or of one node of it, with its parent set, in order.
+export function tokens(sf, node = sf) {
   const t = compiler();
   const out = [];
   const visit = (n) => {
@@ -114,7 +114,7 @@ function tokens(sf) {
     if (!kids.length) { out.push(n); return; }
     for (const k of kids) visit(k);
   };
-  visit(sf);
+  visit(node);
   return out;
 }
 

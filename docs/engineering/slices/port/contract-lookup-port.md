@@ -44,7 +44,7 @@ None. Notices taken: none, since no package changed.
 ## Decisions
 
 - **A rule of the head has a name:** a paragraph beginning `// Rule: <name>. `, pointed to by `(rule: <name>)`. No contract names its rules today. *Tradeoff:* one more form to learn; prose can't be followed surely.
-- **A head that names no rule is given whole,** about 240 tokens on average. *Tradeoff:* it repeats with each call. Leaving it out would hide rules such as what a caller who may not see something is told. Once a head names one rule, its unnamed paragraphs show only in the outline, so whoever names one should name all that matter.
+- **A head that names no rule is given whole,** about 240 tokens on average. *Tradeoff:* it repeats with each call. Leaving it out would hide rules such as what a caller who may not see something is told. What a head says before its first rule is given always (V4, below).
 - **The types shown keep their whole comments,** since a refusal code's meaning stands there. *Tradeoff:* about half of what is read.
 - **An item's citations are given as keys,** without titles, which saves about 11,000 tokens of the 333 items. *Tradeoff:* `canon show` tells the title.
 - **A line is cut at 200 characters and a search at 20 lines;** what can be called comes before types. `--all` and `--json` give the rest. *Tradeoff:* a good match may be line 21; the count of the rest is told.
@@ -57,3 +57,31 @@ None. Notices taken: none, since no package changed.
 - **Technical, a recommendation:** fold into `xh1y8s` that an item's comment stands on its own or names the rule it depends on. It is in the building skill alone now.
 - **Before landing,** merge `main` in once `claude/build-checks` is there. Its own handoff edit and this one touch the same line (`next free`), and `claude/ci-once` and `claude/tests-fast` touch `units.js`: three sentences changed here.
 - A new worktree needs `npm ci` in `tools/canon` before `outline` or `item`; without it they say so. The building skill says it too.
+
+## Fixes
+
+23 December 2026, from [the blind verification](contract-lookup-verify.md). Each finding was checked against the code and the contracts: 13 fixed, none rejected. Contract changes: none, and no package changed.
+
+| Finding | | Why, and what is so now |
+|---|---|---|
+| V1 | fixed | Real. A section's prose that says it covers "the next section", or "this section and the next two", comes with those sections' items: `beginRestoration`, `writePage` and `makeManifest` now show `class_refused`. Earlier sections whose prose isn't given are named, so other wordings aren't lost silently |
+| V2 | fixed | Real. A pointer is read from every comment inside a declaration, and only from comments, since `(rule: Name)` can be a parameter |
+| V3 | fixed | Real. A rule goes on until the next one, its text may begin on the next line, and the rules it points to come too |
+| V4 | fixed | Real. What the head says before its first rule always comes, as nothing can point to it |
+| V5 | fixed | Real. The prose of a shown type's section comes with it: `readAgain` shows the table of states |
+| V6 | fixed | Real. A one-letter word and an acronym are parts of a name; all 61 `…A<Word>` names are now found by name on that word |
+| V7 | fixed | Real. Call signatures, and the contract's own aliases and interfaces, are followed: `fileKey`, `openFiles` and `cutAfterTag` are functions. An alias from another contract isn't followed; none of today's names a function |
+| V8 | fixed | Real. The name is checked unless a use of the item itself is found: `uses kernel/store Nonsense` is refused |
+| V9 | fixed | Real. The binding is left out and the line says that the contract declares no type for it. A name that only the package's own files declare is told apart from other contracts', without its file |
+| V10 | fixed | Real. A value that the contract gives stands; only what binds an item to code is left out |
+| V11 | fixed | Real. A renamed re-export is named as the other contract names it, and a type reached through `import * as` is named |
+| V12 | fixed | Real. Any package of the call can be named by its key |
+| V13 | fixed | Eight tests are new, and two are extended (a second package by its key; a wrong name beside a `*` use) |
+
+- **Found while fixing:** a comment that ended a section, just before the next section's line, was taken as the next section's. Mended, with a test.
+- **Two assertions changed,** both to expect more: V4 brings the head's opening paragraph with an item.
+- **The README and the building skill** say how a rule ends, that general paragraphs go before the first rule, and how a section's prose says that it covers later ones.
+- **For the measured figures above:** answers grow a little where a section has prose (10 sections in all contracts). I did not measure the 333 items again.
+- **For the owner of `kernel/store` and `found/jurisdictions`,** when next changed: `FILE_PART_MIN` and 18 lists of `found/jurisdictions` are exported without a type, so the lookup can't tell theirs.
+- **Tests:** `tools/canon`'s, once each after the last change: all pass.
+- **Questions for Bob:** none.

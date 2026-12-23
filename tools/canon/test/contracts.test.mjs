@@ -114,14 +114,147 @@ test("an item comes whole, with what it refers to one level deep, and the rest n
 
 test("an item comes with the rules of the head that it or a type of its names, and with its section's prose; the rest are named", () => {
   const d = itemsIn(TREE, DIR, ["signEdition"]);
-  assert.deepEqual(d.rules, ["Rule: sight. An edition the caller may not see\nanswers as one that isn't held.", "Rule: order. Editions are signed in order.", "Each act below is run once."]);
+  assert.deepEqual(d.rules, ["The contract of `found/signing`: signing.", "Rule: sight. An edition the caller may not see\nanswers as one that isn't held.", "Rule: order. Editions are signed in order.", "Each act below is run once."]);
   assert.deepEqual([d.unnamed, d.otherRules], [["haste"], []]);
   const none = itemsIn(TREE, DIR, ["EDITIONS_MAX"]);
-  assert.deepEqual([none.rules, none.otherRules], [[], ["sight", "order"]]);
+  // what the head says before its first rule can't be pointed to, so it comes with every item
+  assert.deepEqual([none.rules, none.otherRules], [["The contract of `found/signing`: signing."], ["sight", "order"]]);
 });
 
 test("a head that names no rule is given whole, since nothing can point into it", () => {
   assert.deepEqual(itemsIn(TREE, "packages/kernel/store", ["Scope"]).rules, ["The contract of `kernel/store`: storage. It signs nothing."]);
+});
+
+const one = (text, more = {}) => held({ "packages/a/b/package.json": manifest("@c/a-b"), "packages/a/b/contract.ts": text, ...more });
+const itemOf = (text, ...names) => itemsIn(one(text), "packages/a/b", names);
+
+test("a rule goes on until the next one, may begin on the line after its name, and brings the rules it points to", () => {
+  const d = itemOf(`// About.
+//
+// Rule: sight. Nothing is told (rule: far).
+//
+// Its second paragraph.
+//
+// Rule: wrap.
+// Its text on the next line.
+//
+// Rule: far. From afar (rule: sight).
+//
+// Rule: idle. Unused.
+
+/** One (rules: sight,
+ *  wrap). */
+export type One = string;
+`, "One");
+  assert.deepEqual(d.rules, ["About.", "Rule: sight. Nothing is told (rule: far).", "Its second paragraph.", "Rule: wrap.\nIts text on the next line.", "Rule: far. From afar (rule: sight)."]);
+  assert.deepEqual([d.unnamed, d.otherRules], [[], ["idle"]]);
+});
+
+test("a rule is followed from a comment inside a declaration, and not from a parameter's name or a function's body", () => {
+  const head = "// Rule: sight. Text.\n//\n// Rule: line. Text.\n//\n// Rule: Name. Text.\n\n";
+  const type = itemOf(`${head}export type Seen = {
+  /** Null when unseen (rule: sight). */
+  readonly at: null; // as it stood (rule:
+  // line)
+  readonly by: (rule: Name) => void;
+};
+`, "Seen");
+  assert.deepEqual([type.otherRules, type.unnamed], [["Name"], []]);
+  assert.deepEqual(itemOf(`${head}export function go(): void { /* (rule: sight) */ }\n`, "go").otherRules, ["sight", "line", "Name"]);
+});
+
+const SECTIONS = `// Head.
+
+// ---- opening ----
+// Only opening (rule: gone).
+// ---- acts ----
+//
+// Every op of this section and of the
+// next two admits the operator alone.
+//
+// Said of acts alone.
+
+export type A = B;
+// ---- second ----
+export type InSecond = string;
+// ---- third ----
+export type InThird = string;
+// ---- fourth ----
+/** The next day, no section's. */
+export type InFourth = string;
+// ---- types ----
+// What becomes of a B.
+
+export type B = string;
+// ---- one more ----
+// This holds for the next section.
+// ---- last ----
+export type InLast = string;
+`;
+
+test("a section's prose comes with the later sections it says it covers, and no others; what isn't given is named", () => {
+  const every = "Every op of this section and of the\nnext two admits the operator alone.", rules = (n) => itemOf(SECTIONS, n).rules;
+  assert.deepEqual(rules("InSecond"), ["Head.", every]);
+  assert.deepEqual(rules("InThird"), ["Head.", every]);
+  assert.deepEqual(rules("InFourth"), ["Head."]);
+  assert.deepEqual(rules("InLast"), ["Head.", "This holds for the next section."]);
+  assert.deepEqual(itemOf(SECTIONS, "InThird").otherProse, ["opening", "acts"]);
+});
+
+test("a type shown with an item brings its section's prose", () => {
+  const d = itemOf(SECTIONS, "A");
+  assert.deepEqual(d.rules.slice(-2), ["Said of acts alone.", "What becomes of a B."]);
+  assert.deepEqual([d.otherProse, d.unnamed], [["opening"], []]);
+});
+
+test("a function is told by its type: overloaded, called by an interface, or named by an alias", () => {
+  const text = `type Cut = (s: string) => number;
+type Again = (Cut);
+interface Called { (s: string): number }
+type Loop = Loop;
+type Plain = { readonly cut: Cut };
+export const over: { (a: string): string; (a: number): string } = overImpl;
+export const cut: Again = cutImpl;
+export const called: Called = calledImpl;
+export const loop: Loop = loopImpl;
+export const plain: Plain = plainImpl;
+export const made = (a: string): string => a;
+`;
+  assert.deepEqual(outline(one(text), "packages/a/b").items.map((i) => i.kind), ["function", "function", "function", "const", "const", "function"]);
+});
+
+test("a constant keeps a value the contract gives, and loses what binds it to the package's code", () => {
+  const text = `import { MAXImpl, type Inner } from "./src/max.ts";
+import * as lists from "./src/lists.ts";
+import { rank } from "@c/kernel-store";
+export const MAX: number = 50;
+export const CODES: readonly string[] = ["a", "b"];
+export const SAME: number = MAX;
+export const LEAST = MAXImpl;
+export const KINDS: readonly Inner[] = lists.kinds;
+export const ranked: (a: string) => number = rank;
+export const idOf = (value: unknown): string | null => lists.find(value);
+`;
+  const d = itemOf(text, "MAX", "CODES", "SAME", "LEAST", "KINDS", "ranked", "idOf");
+  assert.deepEqual(d.items, [
+    "export const MAX: number = 50;", 'export const CODES: readonly string[] = ["a", "b"];', "export const SAME: number = MAX;",
+    "export const LEAST; // its contract declares no type for it", "export const KINDS: readonly Inner[];",
+    "export const ranked: (a: string) => number;", "export const idOf = (value: unknown): string | null => …;",
+  ]);
+  // a name from the package's own files is no other contract's, and its file is not told
+  assert.deepEqual([d.elsewhere, d.inSource], [{}, ["Inner"]]);
+});
+
+test("what comes from another contract is named as that contract names it", () => {
+  const text = 'import type * as Store from "@c/kernel-store";\nexport { Clock as StoreClock } from "@c/kernel-store";\nexport type At = { readonly in: Store.Scope };\n';
+  const files = { "packages/kernel/store/package.json": manifest("@c/kernel-store") };
+  assert.deepEqual(itemsIn(one(text, files), "packages/a/b", ["StoreClock", "At"]).elsewhere, { "kernel/store": ["Scope", "Clock"] });
+});
+
+test("a name's one-letter words and acronyms are parts of it; a plural acronym is one", () => {
+  const tree = one("export type NotASession = string;\nexport type actionsAtAGlance = string;\nexport type readSQLRows = string;\nexport type OldURLs = string;\n");
+  const found = (w) => searchItems(tree, ["packages/a/b"], [w]).map((i) => i.name);
+  for (const [w, name] of [["session", "NotASession"], ["glance", "actionsAtAGlance"], ["rows", "readSQLRows"], ["sql", "readSQLRows"], ["urls", "OldURLs"]]) assert.deepEqual(found(w), [name], w);
 });
 
 test("several items share what they refer to; a function's body and its parameters' names are no part of it; a re-export says where it is from", () => {
@@ -166,6 +299,8 @@ test("outline and item answer from the checkout with no canon to ask", (t) => {
   assert.match(run("outline", "--for", "slice/cases", "nowhere").out, /^\(no item/);
   const two = run("item", "found/signing", "EditionNumber,EDITIONS_MAX", "kernel/store", "Clock");
   assert.match(two.out, /^==== found\/signing\n[^]*EDITIONS_MAX = 5;[^]*rules of the head they don't point to: sight, order\n\n==== kernel\/store\n[^]*interface Clock/);
+  // a package after the first is named by its key as well
+  assert.match(run("item", "kernel/store", "Clock", "k7m2qx", "EDITIONS_MAX").out, /\n==== found\/signing\n/);
   for (const a of [["item"], ["item", "found/signing"], ["item", "found/signing", "nothing"], ["outline", "found/nothing"]]) assert.equal(run(...a).status, 1);
 });
 
@@ -195,4 +330,8 @@ test("uses narrows to one item, counts a use of the whole contract with it, and 
   assert.equal(run("uses", "found/signing", "Edition").out, "(no package uses Edition)");
   assert.match(run("uses", "kernel/store", "Scope").out, /^\* /);
   assert.match(run("uses", "found/signing", "Nothing").err, /has no item Nothing/);
+  // a use of the whole contract is no sign that it has the item
+  const wrong = run("uses", "kernel/store", "Nothing");
+  assert.deepEqual([wrong.status, wrong.out], [1, ""]);
+  assert.match(wrong.err, /has no item Nothing/);
 });

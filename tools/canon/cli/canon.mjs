@@ -260,11 +260,11 @@ async function outlineOf(args, rest) {
     ...(d.found > d.items.length ? [`(${d.found - d.items.length} more: add a word, or --all)`] : [])].join("\n") || "(no item of its providers holds all these words: try fewer, or their beginnings)"];
 }
 
-// `item <package> <item>... [<package> <item>...]`: what holds a slash, or comes first, names a package.
+// `item <package> <item>... [<package> <item>...]`: what comes first, holds a slash or is a package's key names a package.
 async function itemsOf(rest) {
-  const { folderIn, itemsIn } = await contracts(), source = await checkout(), asked = [];
+  const { folderIn, folderKeyed, itemsIn } = await contracts(), source = await checkout(), asked = [];
   for (const [n, a] of rest.entries()) {
-    if (!n || a.includes("/")) asked.push([folderIn(source, a), []]);
+    if (!n || a.includes("/") || folderKeyed(source, a)) asked.push([folderIn(source, a), []]);
     else asked.at(-1)[1].push(...a.split(",").filter(Boolean));
   }
   if (!asked.length || asked.some(([, names]) => !names.length)) throw new Error("name a package, then its items: item <package> <item>...");
@@ -277,6 +277,8 @@ const printItems = (d) => [
   ...(d.types.length ? ["---- what they refer to", ...d.types] : []),
   [...listed("not shown, of this contract", d.further),
     ...listed("of other contracts", Object.entries(d.elsewhere).map(([p, names]) => `${p} ${names.join(" ")}`)),
+    ...listed("of the package's own files, not declared in its contract", d.inSource),
+    ...listed("earlier sections with prose of their own, not shown", d.otherProse),
     ...listed("rules of the head they don't point to", d.otherRules),
     ...listed("rules they name that the head doesn't have", d.unnamed)].join("\n"),
 ].filter(Boolean).join("\n\n");
@@ -346,7 +348,8 @@ async function main() {
       const pkgs = await api("GET", "/api/packages"), pkg = packageArg(rest[0], pkgs), item = rest[1];
       // A whole-contract use (`*`) may be a use of any item, so it is told with each.
       const rows = (await api("GET", `/api/uses?package=${enc(pkg)}`)).filter((u) => !item || u.item === item || u.item === "*");
-      if (item && !rows.length) (await contracts()).itemsIn(await checkout(), folderOf(pkg, pkgs), [item]); // refuses a name the contract doesn't have
+      // `*` rows stand beside any name, so only a use of the item itself shows that there is such an item.
+      if (item && !rows.some((u) => u.item === item)) (await contracts()).itemsIn(await checkout(), folderOf(pkg, pkgs), [item]); // refuses a name the contract doesn't have
       return print(rows, (d) => d.map((u) => `${u.item}  ← ${u.package} ${u.title || ""}  ${u.path} (${u.declaration})`).join("\n") || `(no package uses ${item ?? "its contract"})`);
     }
     case "merged": {
