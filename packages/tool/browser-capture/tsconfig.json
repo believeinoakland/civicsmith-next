@@ -2,7 +2,8 @@
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": "."
+    "rootDir": ".",
+    "lib": ["es2023", "dom", "dom.iterable"]
   },
   "include": ["contract.ts", "src"],
   "references": [
