@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -161,18 +161,4 @@ test("the first pass kept under a hash stands, on this machine and by Cloudflare
   }
   const large = storeOf({ CLOUDFLARE_ACCOUNT_ID: "a1" }, send) as Store;
   await assert.rejects(large.keep("0000000000000001", new Uint8Array(MOST_BYTES + 1)), /more than it takes/);
-});
-
-test("this machine forgets a pass after thirty days", async (t) => {
-  const folder = mkdtempSync(join(tmpdir(), "build-cache-"));
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
-  for (const [name, days] of [
-    ["old", 31],
-    ["new", 29],
-  ] as const) {
-    writeFileSync(join(folder, name), "x");
-    utimesSync(join(folder, name), NOW / 1000 - days * 86_400, NOW / 1000 - days * 86_400);
-  }
-  machineStore(folder, NOW);
-  assert.deepEqual(readdirSync(folder), ["new"]);
 });

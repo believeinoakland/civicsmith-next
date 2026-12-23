@@ -2,7 +2,6 @@
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": [".node-version", "tsconfig.base.json", "tools/build-cache/src/suite.ts", "tools/build-cache/src/parts.ts"],
   "globalEnv": ["CHECK_TOOLCHAIN"],
-  "cacheMaxAge": "30d",
   "cacheMaxSize": "10GB",
   "futureFlags": { "filterUsingTasks": true, "hashFilePermissions": true },
   "tasks": {
