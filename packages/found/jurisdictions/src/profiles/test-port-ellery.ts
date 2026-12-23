@@ -1629,4 +1629,50 @@ export const portEllery: Profile = {
     { name: "Harbour Renters' Fund", kind: "program", basis: "TEST" },
     { name: "Marlow County", kind: "place", basis: "TEST" },
   ],
+
+  address_form: {
+    postal_code: { re: R`(\d{5})(?:-\d{4})?` },
+    region: { re: R`(?:QX|Q\.X\.|USA)`, flags: "i" },
+    same_words: [
+      ["street", "st"],
+      ["avenue", "ave"],
+      ["east", "e"],
+    ],
+    basis: "TEST",
+  },
+  // Two neighborhoods side by side, the western one with a park in it that is in neither; two districts, north and south.
+  localities: [
+    {
+      town: "Port Ellery",
+      also: ["Pt Ellery"],
+      neighborhoods: {
+        areas: [
+          {
+            name: "Ropewalk",
+            rings: [
+              "-70.02 43.00, -70.01 43.00, -70.01 43.02, -70.02 43.02",
+              "-70.017 43.008, -70.013 43.008, -70.013 43.012, -70.017 43.012",
+            ],
+          },
+          { name: "Lantern Hill", rings: ["-70.01 43.00, -70.00 43.00, -70.00 43.02, -70.01 43.02"] },
+        ],
+        basis: "TEST",
+      },
+      districts: {
+        areas: [
+          { name: "District 1", rings: ["-70.03 43.01, -69.99 43.01, -69.99 43.03, -70.03 43.03"] },
+          { name: "District 2", rings: ["-70.03 42.99, -69.99 42.99, -69.99 43.01, -70.03 43.01"] },
+        ],
+        basis: "TEST",
+      },
+      points: {
+        streets: [
+          { name: "Quay Street", at: "12 -70.019 43.005; 14 -70.005 43.005; 14A -70.005 43.015; 20 -70.015 43.01" },
+          { name: "East Mill Avenue", at: "7 -70.005 43.015; 9 -70.05 43.02; 11 -70.019 43.005; 11 -70.005 43.005" },
+        ],
+        basis: "TEST",
+      },
+      basis: "TEST",
+    },
+  ],
 };

@@ -14,6 +14,7 @@ import { isObj, isTimeZone, listKey, localeKey, memberTypeKey, officesKey, own, 
 import { copy, deepFreeze, get } from "./held.ts";
 import { addressingKey } from "./legislative.ts";
 import { idSpaces, languageWordKinds, vocabularyKeys } from "./lists.ts";
+import { townKey } from "./localities.ts";
 import { validate } from "./validate.ts";
 
 // A deadline's fields that hold one value under its rule and what it applies to; its citations are joined instead.
@@ -55,6 +56,7 @@ const onePerKey: [string, (e: Raw) => string][] = [
 
   ["legal_facts", (e: Raw) => e.key],
   ["procedure_guides", (e: Raw) => e.kind],
+  ["localities", townKey],
 ];
 
 // A key for "equal in everything but basis, confirm-by date and profile". Object keys are sorted, so the order a profile writes its
@@ -847,7 +849,7 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
     }
   }
 
-  for (const sec of ["weekend", "instrument_key"]) {
+  for (const sec of ["weekend", "instrument_key", "address_form"]) {
     if (!has(sec)) continue;
     const given: Raw[] = profiles
       .filter((p: Raw) => p[sec])

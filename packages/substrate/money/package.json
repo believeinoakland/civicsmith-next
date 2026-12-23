@@ -12,6 +12,7 @@
   "dependencies": {
     "@civicsmith/found-calc": "workspace:*",
     "@civicsmith/found-civil-time": "workspace:*",
+    "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-query": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
@@ -27,7 +28,6 @@
     "@civicsmith/substrate-traverse": "workspace:*"
   },
   "devDependencies": {
-    "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-instance": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

@@ -1,5 +1,5 @@
 // The standing lines and person facts in the order of their ids, for the rendering of an export: read only from the
-// tables whose rows travel, so no declared tie, address or contact is among them, whoever calls.
+// tables whose rows travel, so no declared tie or contact is among them, whoever calls.
 import { type IdKind, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, type Statement, sql } from "@civicsmith/kernel-store";

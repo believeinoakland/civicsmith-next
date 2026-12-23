@@ -3296,4 +3296,34 @@ export const oaklandAlameda: Profile = {
       basis: "NOT_YET_REREAD",
     },
   ],
+
+  // Towns and postal codes are read by this. Neighborhoods, council districts and address points are not held yet, so
+  // an address's are undetermined.
+  address_form: {
+    postal_code: { re: R`(\d{5})(?:-?\d{4})?` },
+    region: {
+      re: R`(?:A[KLRZ]|C[AOT]|D[CE]|FL|G[AU]|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|P[AR]|RI|S[CD]|T[NX]|UT|V[AIT]|W[AIVY]|Calif(?:ornia|\.)|U\.?S\.?A?\.?|United\s+States)`,
+      flags: "i",
+    },
+    same_words: [
+      ["street", "st"],
+      ["avenue", "ave", "av"],
+      ["boulevard", "blvd"],
+      ["road", "rd"],
+      ["drive", "dr"],
+      ["lane", "ln"],
+      ["court", "ct"],
+      ["place", "pl"],
+      ["parkway", "pkwy"],
+      ["square", "sq"],
+      ["terrace", "ter"],
+      ["highway", "hwy"],
+      ["circle", "cir"],
+      ["north", "n"],
+      ["south", "s"],
+      ["east", "e"],
+      ["west", "w"],
+    ],
+    basis: "NOT_YET_REREAD",
+  },
 };

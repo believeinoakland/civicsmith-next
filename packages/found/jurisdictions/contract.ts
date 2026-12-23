@@ -3,11 +3,13 @@
 
 import { isLocale as isLocaleImpl, notYetReread as notYetRereadImpl } from "./src/checks.ts";
 import { combine as combineImpl, governingZone as governingZoneImpl } from "./src/combine.ts";
+import { contactFinder as contactFinderImpl } from "./src/contacts.ts";
 import { get as getImpl, list as listImpl } from "./src/held.ts";
 import { rereadDue as rereadDueImpl } from "./src/horizon.ts";
 import { languageWords as languageWordsImpl } from "./src/languages/words.ts";
 import { legislativeSystems as legislativeSystemsImpl } from "./src/legislative.ts";
 import * as lists from "./src/lists.ts";
+import { localityReader as localityReaderImpl } from "./src/localities.ts";
 import { validate as validateImpl } from "./src/validate.ts";
 
 /** A value a profile holds: plain JSON data. */
@@ -168,7 +170,9 @@ export type ProfileFaultCode =
   /** A language tag that is not one well-formed BCP 47 tag. */
   | "locale_invalid"
   /** A pointer or official translation names no source. */
-  | "source_missing";
+  | "source_missing"
+  /** How addresses are written, or a town, its areas or its address points, is malformed, or a town is given twice. */
+  | "locality_invalid";
 
 /** One fault: where in the profile it is, as a path such as `deadlines[2].units`, and what it is. */
 export interface ProfileFault {
@@ -249,7 +253,11 @@ export type ConflictCode =
   /** A procedure guide. */
   | "procedure_guides"
   /** An official local name's explanation or translation in one language. */
-  | "local_names";
+  | "local_names"
+  /** How addresses are written. */
+  | "address_form"
+  /** A town's areas or address points. */
+  | "localities";
 
 /** One profile's value in a conflict, with its basis (and, for some facts, its status or count). */
 export interface ConflictValue {
@@ -550,3 +558,85 @@ export interface LegislativeSystem {
 // canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 export const legislativeSystems: (view: View) => readonly LegislativeSystem[] = legislativeSystemsImpl;
+
+// ---- where an address is ----
+
+/** An address as a source gives it: written whole, or its parts apart, each `null` where the source gives none. */
+export type AddressGiven =
+  | { readonly whole: string }
+  | { readonly street: string | null; readonly town: string | null; readonly postalCode: string | null };
+
+/** Why the area an address stands in cannot be told. */
+export type AreaUntold =
+  /** The address names no town, or none that can be told from its street. */
+  | "town_unknown"
+  /** The address names no house number and street. */
+  | "no_street"
+  /** The view holds no such areas, or no address points, of the town. */
+  | "not_held"
+  /** The town's address points hold no such address. */
+  | "address_not_found"
+  /** The address stands in none of the areas. */
+  | "outside_areas"
+  /** Its points stand in more than one area. */
+  | "areas_disagree";
+
+/** The area an address stands in, with the basis of the areas and of the address points it was told by; or that it is
+ *  undetermined, and why. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type AreaRead =
+  { readonly name: string; readonly basis: readonly string[] } | { readonly undetermined: AreaUntold };
+
+/** What may be kept of a person's home address: the town, by the view's own name for one it holds; the postal code, as
+ *  much of it as the form of the place says names no house, `null` for either the address does not give; and the
+ *  neighborhood and the council district it stands in. It never holds the house number, the unit or the street. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+export type Locality = {
+  readonly town: string | null;
+  readonly postalCode: string | null;
+  readonly neighborhood: AreaRead;
+  readonly district: AreaRead;
+};
+
+/**
+ * Takes a view, and returns what tells of an address where it is. It is made once and asked of many addresses. It
+ * works from the view alone and asks nothing outside.
+ *
+ * A profile says in `address_form` how addresses are written: `postal_code`, a pattern whose one group is the part that
+ * is kept; `region`, what may follow a town, such as a state or a country; `same_words`, lists of words that are one,
+ * in small letters and without points (`["street", "st"]`); and its basis. With none, no postal code is read, nor any
+ * town the view does not hold.
+ *
+ * It says in `localities`, for each town, once: `town`, its name; `also`, other names addresses give it; `neighborhoods`
+ * and `districts`, each `{areas: [{name, rings}], basis}`, a ring being its corners as `longitude latitude`, commas
+ * between, and a ring within a ring a hole; and `points`, `{streets: [{name, at}], basis}`, `at` being the street's
+ * addresses as `number longitude latitude`, semicolons between; and its basis. Longitude and latitude are in decimal
+ * degrees. Profiles that differ on a town leave it out of the view, and `combine` reports it. Never throws.
+ */
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+export const localityReader: (view: View) => (address: AddressGiven) => Locality = localityReaderImpl;
+
+/** A stretch of a text that reads as a telephone number or a street address, from one offset up to another. */
+export type ContactPlace = {
+  readonly is: "phone" | "street_address";
+  readonly from: number;
+  readonly to: number;
+};
+
+/** What finds telephone numbers and street addresses in a text: whether it can tell a street, which takes the words of
+ *  the view's language; and the stretches it finds, in order and apart. */
+export type ContactFinder = {
+  readonly readsStreets: boolean;
+  readonly in: (text: string) => readonly ContactPlace[];
+};
+
+/**
+ * Takes a view, and returns what finds telephone numbers and street addresses in a text, so that whoever takes words
+ * from a source leaves them behind. It goes by shape and says nothing of whose they are. A street is told by a word
+ * such as "Avenue": "100 Broadway" is not found, nor is a post office box, and a number that is written as a telephone
+ * number is taken for one. Never throws.
+ */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+export const contactFinder: (view: View) => ContactFinder = contactFinderImpl;

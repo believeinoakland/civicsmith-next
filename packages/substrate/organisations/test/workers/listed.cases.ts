@@ -70,35 +70,35 @@ export const Cases = casesObject({
   // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
   // canon:ttfbje — A member's ties are seen by that member and by administrators
   // canon:gmza1f — Each fact about a person travels to another team with its citation
-  "lines and person facts leave with an export, and no row that leaves holds a declared tie, an address or a contact":
-    async (s) => {
-      const w = await world(s);
-      const person = await entity(w, "person", "Pat Lee");
-      const office = await entity(w, "office", "Town Clerk");
-      const doc = document(w);
-      const recorded = await line(w, person, office);
-      const { line: tied } = await wrote(w, declareTie, tie(office));
-      const named = await fact(w, person, "name", "Patricia Lee", doc);
-      await fact(w, person, "address", "12 Quay Street", doc);
-      const phone = await fact(w, person, "contact", "555-0100", doc);
-      await wrote(w, withdrawLine, { line: tied, reason: "It ended before the harbor vote." });
-      const exporter = value(nameExporter(w.database, pkg("slice-export")));
-      const rows = leaving(exporter);
-      assert.deepEqual(
-        (rows.get("line") as { readonly id: string }[]).map((row) => row.id),
-        [recorded],
-      );
-      assert.deepEqual(
-        (rows.get("person_fact") as { readonly id: string }[]).map((row) => row.id),
-        [named],
-      );
-      const text = JSON.stringify([...rows]);
-      for (const word of [tied, "harbor", "12 Quay Street", "555-0100"]) assert.ok(!text.includes(word), word);
-      await wrote(w, expunge, { item: { fact: phone }, ground: { ground: "unlawful_to_hold" } });
-      const markers = value(exportTombstones(exporter, "meaning", 0, 100));
-      assert.ok(!JSON.stringify(markers.tombstones).includes(phone));
-      assert.equal((await looked<unknown, readonly Line[], string>(w, tiesOf, { member: null })).length, 1);
-    },
+  "lines and person facts leave with an export, and no row that leaves holds a declared tie or a contact": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const person = await entity(w, "person", "Pat Lee");
+    const office = await entity(w, "office", "Town Clerk");
+    const doc = document(w);
+    const recorded = await line(w, person, office);
+    const { line: tied } = await wrote(w, declareTie, tie(office));
+    const named = await fact(w, person, "name", "Patricia Lee", doc);
+    const contact = await fact(w, person, "contact", "pat@quay.example", doc);
+    await wrote(w, withdrawLine, { line: tied, reason: "It ended before the harbor vote." });
+    const exporter = value(nameExporter(w.database, pkg("slice-export")));
+    const rows = leaving(exporter);
+    assert.deepEqual(
+      (rows.get("line") as { readonly id: string }[]).map((row) => row.id),
+      [recorded],
+    );
+    assert.deepEqual(
+      (rows.get("person_fact") as { readonly id: string }[]).map((row) => row.id),
+      [named],
+    );
+    const text = JSON.stringify([...rows]);
+    for (const word of [tied, "harbor", "pat@quay.example"]) assert.ok(!text.includes(word), word);
+    await wrote(w, expunge, { item: { fact: contact }, ground: { ground: "unlawful_to_hold" } });
+    const markers = value(exportTombstones(exporter, "meaning", 0, 100));
+    assert.ok(!JSON.stringify(markers.tombstones).includes(contact));
+    assert.equal((await looked<unknown, readonly Line[], string>(w, tiesOf, { member: null })).length, 1);
+  },
 
   // canon:ttfbje — A member's ties are seen by that member and by administrators
   "declaring a tie, withdrawing it and matching it change no row that leaves with an export": async (s) => {
@@ -121,9 +121,9 @@ export const Cases = casesObject({
     const doc = document(w);
     const made: string[] = [];
     for (const [kind, said] of [
-      ["address", "12 Quay Street"],
+      ["contact", "pat@quay.example"],
       ["name", "Patricia Lee"],
-      ["contact", "555-0100"],
+      ["locality", "Harbor Town"],
     ] as const) {
       w.clock.advance(1000);
       made.push(await fact(w, person, kind, said, doc));
@@ -158,7 +158,7 @@ export const Cases = casesObject({
     await wrote(w, withdrawLine, { line: ended, reason: "Read wrong." });
     const facts: string[] = [];
     for (let n = 0; n < 3; n += 1) facts.push(await fact(w, person, "name", `Pat ${n}`, doc));
-    await fact(w, person, "address", "12 Quay Street", doc);
+    await fact(w, person, "contact", "pat@quay.example", doc);
     await wrote(w, withdrawPersonFact, { fact: facts.pop() as string, reason: "Read wrong." });
     type Listing = (
       ...given: Parameters<typeof linesListed>

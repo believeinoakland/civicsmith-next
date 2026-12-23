@@ -44,8 +44,7 @@ async function scene(w: FullWorld) {
   const facts = {
     name: await fact(w, ada, "name", "Ada Quay", doc),
     birth: await fact(w, ada, "birth", "1970-05-01", doc),
-    home: await fact(w, ada, "address", "12 Elm Row, Harbor Town", doc),
-    phone: await fact(w, ada, "contact", "555-0100", doc),
+    contact: await fact(w, ada, "contact", "ada@quay.example", doc),
     town: await fact(w, ada, "locality", "Elmhurst quarter", doc),
   };
   const lines = {
@@ -66,7 +65,7 @@ async function scene(w: FullWorld) {
   ])
     value(await act(w, addParticipant, { event: meeting.id, entity: who, role, attestation, vote: null }, "member"));
   const visit = await event(w, "inspection", null, { where: { stated: "at 12 Elm Row" }, concerns: [parcel] });
-  const words = { stated: true, asWritten: "J. Doe, 9 Oak Street" };
+  const words = { stated: true, asWritten: "J. Doe, Oak House" };
   const money = {
     paid: await payment(w, letter, side(board), side(vendor), { concerns: [contract] }),
     toWords: await payment(w, letter, side(board), words),
@@ -175,7 +174,7 @@ export const Cases = casesObject({
       const w = await fullWorld(s, env);
       const r = await scene(w);
       const { export: id } = await Holder.begin(w);
-      const homes = ["Elm", "Oak", "555-0100", "J. Doe", r.parcel, r.facts.home, r.facts.phone, r.facts.town];
+      const homes = ["Elm", "Oak", "quay.example", "J. Doe", r.parcel, r.facts.contact, r.facts.town];
       const withheld: Record<string, unknown> = {};
       for (const format of FORMATS) {
         const part = await rendered(w, id, format);
@@ -215,17 +214,16 @@ export const Cases = casesObject({
     const board = await entity(w, "institution", "Harbor Board");
     const told = await line(w, "holds", ada, board, {
       capacity: "employee",
-      title: "Tenant, 12 Elm Row, tel. 555-0100",
+      title: "Tenant, 12 Elm Row",
     });
-    const kin = await line(w, "related_to", ada, ben, { title: "aunt, \u0665\u0665\u0665-0100" });
+    const kin = await line(w, "related_to", ada, ben, { title: "aunt, \u0665\u0665\u0665-\u0660\u0661" });
     const plain = await line(w, "holds", ben, board, { capacity: "employee", title: "Clerk of the Board" });
     const { export: id } = await Holder.begin(w);
     const title = (record: string) => ({ record, what: "title_in_words" });
     const popolo = await rendered(w, id, "popolo");
     const people = await rendered(w, id, "ftm_people");
     for (const part of [popolo, people])
-      for (const said of ["Elm Row", "555-0100", "aunt"])
-        assert.ok(!part.body.includes(said), `${part.format} ${said}`);
+      for (const said of ["Elm Row", "aunt"]) assert.ok(!part.body.includes(said), `${part.format} ${said}`);
     assert.deepEqual(popolo.withheld, [title(told)]);
     assert.deepEqual([...people.withheld].sort(byRecord), [title(told), title(kin)].sort(byRecord));
     const memberships = new Map(popolo.json.memberships.map((one: Body) => [one.id, one.label]));

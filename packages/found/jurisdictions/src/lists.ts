@@ -42,6 +42,8 @@ export const sections = Object.freeze([
   "forums",
   "language",
   "language_words",
+  "address_form",
+  "localities",
 ] as const);
 export const idSpaces = Object.freeze([
   "enactment",

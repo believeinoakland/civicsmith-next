@@ -156,6 +156,7 @@ export const HARBOR = {
   covers: ["Harbor Town"],
   test: true,
   time_zone: { value: ZONE, status: "researched", basis: T },
+  language: { value: "en", basis: T },
   counterparties: [{ role: "Town Clerk", body: "Town of Harbor", level: "city", elected: false, basis: T }],
   fiscal_year: [
     { body: "Town of Harbor", start: "07-01", named_by: "end", label: "FY{end}", status: "researched", basis: T },

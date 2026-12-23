@@ -10,7 +10,7 @@
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
 
 import type { Jurisdiction, Recognized, SystemUnknown } from "@civicsmith/found-id-spaces";
-import type { JsonValue } from "@civicsmith/found-jurisdictions";
+import type { JsonValue, Locality } from "@civicsmith/found-jurisdictions";
 import type { BoundKey } from "@civicsmith/found-runtime-limits";
 import * as budget from "./src/budget/index.ts";
 import * as compare from "./src/compare.ts";
@@ -235,7 +235,7 @@ export interface BodyName {
 export const readBodyName: (name: unknown, jurisdiction: Jurisdiction) => BodyName = legistar.readBodyName;
 
 /** Whether a field's name is a contact field (an e-mail, phone, fax, street or web address of a person or body),
- *  which no reading ever carries. */
+ *  which no fact of a reading ever is. Of a person's address, `LegistarRow.localities` says what is kept. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 export const isLegistarContactField: (name: string) => boolean = legistar.isContactField;
 
@@ -249,7 +249,12 @@ export type EndPlannedUnknownCode =
  *  corrected; its index in the capture; and that it is the system's own assertion. A seat's `endPlanned` says whether
  *  its end date is after the capture's day (`null` with `capture_date_unknown` when the capture names no date). Two
  *  persons whose names fold to one each name the other in `sameNameAs`; nothing merges. `upperBound` names the facts
- *  that are a last publication, an upper bound on when it was published. */
+ *  that are a last publication, an upper bound on when it was published. `localities` says of each address the source
+ *  gives a person where it is, never its street, whether it is their home or an office, which the source does not say;
+ *  it is absent where nothing of one can be told, and `compareLegistar` reports no change in it, since what a profile
+ *  holds can change it too. */
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 export interface LegistarRow {
   readonly kind: LegistarRowKind;
   readonly key: string;
@@ -263,6 +268,7 @@ export interface LegistarRow {
   readonly endPlannedWhy?: EndPlannedUnknownCode;
   readonly sameNameAs?: readonly number[];
   readonly upperBound?: readonly string[];
+  readonly localities?: readonly Locality[];
 }
 
 /** A list capture's page: where it starts, its size, whether a further page may exist (it was full), and the address
@@ -287,7 +293,8 @@ export interface LegistarReading {
 }
 
 /** Takes a capture and the jurisdiction, and returns its rows, or the refusal. A contact field is never read: each
- *  endpoint's fields come from a closed list, and any fact named as a contact field is dropped besides. */
+ *  endpoint's fields come from a closed list, and any fact named as a contact field is dropped besides. Of a person's
+ *  address only the town, the postal code, the neighborhood and the council district are answered (`localities`). */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published

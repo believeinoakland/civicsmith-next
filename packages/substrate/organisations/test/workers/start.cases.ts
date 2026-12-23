@@ -167,7 +167,7 @@ export const Cases = casesObject({
     assert.equal(LINE_ROLES.holds, undefined);
     assert.equal(EXPORT_CLASSES.member_tie, "never");
     assert.equal(EXPORT_CLASSES.source_link, "never");
-    assert.equal(EXPORT_CLASSES.address_or_contact, "never");
+    assert.equal(EXPORT_CLASSES.contact, "never");
     assert.equal(EXPORT_CLASSES.tie_disclosure, "never");
     assert.equal(EXPORT_CLASSES.tie_noticed, "never");
     assert.equal(EXPORT_CLASSES.line, "exported");

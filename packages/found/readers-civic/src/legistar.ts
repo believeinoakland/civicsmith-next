@@ -3,7 +3,7 @@
 // fields, as the source states it. No date, holder, seat or vote is inferred, completed or corrected, and a row's
 // absence is never read as a seat's or a meeting's absence.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
-import type { JsonValue } from "@civicsmith/found-jurisdictions";
+import { type AddressGiven, type JsonValue, type Locality, localityReader } from "@civicsmith/found-jurisdictions";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
   BodyName,
@@ -66,6 +66,26 @@ export const CONTACT_FIELDS: readonly string[] = Object.freeze([
 const CONTACT_NAME = /e-?mail|phone|fax|address|street|city\d|state\d|zip|www|website/i;
 export function isContactField(name: string): boolean {
   return CONTACT_FIELDS.includes(name) || CONTACT_NAME.test(String(name));
+}
+
+// ---- where a person's address is ----
+
+/** Reads where each address of a person stands, by the jurisdiction. The source gives a person two addresses and does
+ *  not say whether either is their home, so each is taken for one: nothing of the street leaves here. */
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+function localitiesBy(jurisdiction: Jurisdiction): (person: Obj) => readonly Locality[] {
+  let where: ((address: AddressGiven) => Locality) | null = null;
+  const said = (v: unknown): string | null =>
+    typeof v === "string" || typeof v === "number" ? String(v).trim() || null : null;
+  return (o) =>
+    ["1", "2"].flatMap((n) => {
+      const [street, town, postalCode] = [o[`PersonAddress${n}`], o[`PersonCity${n}`], o[`PersonZip${n}`]].map(said);
+      if (!street && !town && !postalCode) return [];
+      where ??= localityReader(jurisdiction.view);
+      const read = where({ street: street ?? null, town: town ?? null, postalCode: postalCode ?? null });
+      return read.town === null && read.postalCode === null ? [] : [read];
+    });
 }
 
 // ---- the address ----
@@ -240,7 +260,7 @@ interface Read {
   readonly ids: Record<string, JsonValue>;
   readonly label: JsonValue;
   readonly facts: Record<string, JsonValue>;
-  readonly extra?: Partial<Pick<LegistarRow, "markers" | "endPlanned" | "endPlannedWhy" | "upperBound">>;
+  readonly extra?: Partial<Pick<LegistarRow, "markers" | "endPlanned" | "endPlannedWhy" | "upperBound" | "localities">>;
 }
 
 const READERS: Readonly<Record<LegistarEndpoint, (o: Obj, j: Jurisdiction, day: string | null) => Read>> = {
@@ -468,8 +488,10 @@ export function read(c: LegistarCapture, jurisdiction: Jurisdiction): LegistarRe
   const reader = READERS[r.endpoint];
   const at = typeof c.at === "string" ? c.at : null;
   const day = at !== null && /^\d{4}-\d{2}-\d{2}/.test(at) ? at.slice(0, 10) : null;
+  const localitiesOf = r.endpoint === "persons" ? localitiesBy(jurisdiction) : () => [];
   const rows: LegistarRow[] = r.objects.map((o, i) => {
     const x = reader(o, jurisdiction, day);
+    const localities = localitiesOf(o);
     const label = typeof x.label === "string" ? x.label : null;
     return {
       kind: spec.kind,
@@ -480,6 +502,7 @@ export function read(c: LegistarCapture, jurisdiction: Jurisdiction): LegistarRe
       source: i,
       assertion: "system",
       ...(x.extra ?? {}),
+      ...(localities.length > 0 ? { localities } : {}),
     };
   });
   const out = r.endpoint === "persons" ? sameNames(rows) : rows;

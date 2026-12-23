@@ -19,7 +19,7 @@ import {
   readLegistar,
   readLegistarAddress,
 } from "../contract.ts";
-import { FIXTURES, fixture, jurisdictionOf, untouched } from "./support.ts";
+import { FIXTURES, fixture, heldJurisdiction, jurisdictionOf, untouched } from "./support.ts";
 
 const PORT = jurisdictionOf({
   vocabulary: {
@@ -185,6 +185,42 @@ test("a reading gives endpoint, client and rows, each with its kind, key, the so
   assert.equal(one.record, 9016);
 });
 
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+test("of each address of a person, its town, postal code, neighborhood and district are kept, and nothing of the street", () => {
+  const ada = {
+    PersonId: 1,
+    PersonFullName: "Ada Quill",
+    PersonAddress1: "12 Quay St",
+    PersonCity1: "Port Ellery",
+    PersonState1: "QX",
+    PersonZip1: "04999-1234",
+    PersonAddress2: "5 Oak Lane",
+    PersonCity2: "San Marlow",
+    PersonZip2: "04001",
+  };
+  const bare = {
+    PersonId: 2,
+    PersonFullName: "Bo Reed",
+    PersonAddress1: "5 Oak Lane",
+    PersonCity1: "",
+    PersonZip1: null,
+  };
+  const people = (...rows: object[]) =>
+    untouched(() => read(ctxOf(`${PE}/persons`, rows), heldJurisdiction("test-port-ellery")));
+  const was = people(ada, bare);
+  const at = (name: string) => ({ name, basis: ["TEST", "TEST"] });
+  const untold = { undetermined: "not_held" };
+  assert.deepEqual(was.rows[0]?.localities, [
+    { town: "Port Ellery", postalCode: "04999", neighborhood: at("Ropewalk"), district: at("District 2") },
+    { town: "San Marlow", postalCode: "04001", neighborhood: untold, district: untold },
+  ]);
+  assert.equal(was.rows[1]?.localities, undefined);
+  assert.ok(!/quay|oak lane|1234/i.test(JSON.stringify(was)));
+  const compared = compareLegistar(was, people({ ...ada, PersonCity1: "San Marlow" }, bare));
+  assert.deepEqual(compared.ok && compared.changes, []);
+});
+
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 test("no row carries a contact field: every named field and any field naming an e-mail, phone, fax, street or web address", () => {
   const values = new Map<string, string>();
@@ -244,6 +280,7 @@ test("no row carries a contact field: every named field and any field naming an 
     read(ctxOf(`${PE}/bodies`, [body])),
   ]);
   for (const [field, s] of values) assert.equal(out.includes(s), false, `${field}'s value reached the output`);
+  assert.ok(!out.includes("localities"), "nothing of these reads as a place");
   for (const f of [
     "PersonEmail",
     "PersonPhone",

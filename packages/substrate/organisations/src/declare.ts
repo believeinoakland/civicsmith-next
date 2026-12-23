@@ -222,7 +222,6 @@ export const PERSON_FACT_KINDS: readonly C.PersonFactKind[] = Object.freeze([
   "birth",
   "death",
   "locality",
-  "address",
   "contact",
 ]);
 
@@ -237,7 +236,7 @@ export const EXPORT_CLASSES: typeof C.EXPORT_CLASSES = Object.freeze({
   line: "exported",
   identity_claim: "exported",
   person_fact: "exported",
-  address_or_contact: "never",
+  contact: "never",
   member_tie: "never",
   tie_disclosure: "never",
   tie_noticed: "never",

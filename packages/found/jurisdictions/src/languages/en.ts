@@ -413,6 +413,8 @@ export const en: {
       { pattern: { re: R`Room` } },
       { pattern: { re: R`Rm\.?` } },
       { pattern: { re: R`Unit` } },
+      { pattern: { re: R`Apartment` } },
+      { pattern: { re: R`Apt\.?` } },
       { pattern: { re: R`#` } },
     ],
     extension_words: [{ pattern: { re: R`x` } }, { pattern: { re: R`ext\.?` } }],

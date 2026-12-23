@@ -24,7 +24,7 @@ It has no implementation yet: every item is declared, none is bound.
 
 ## The contract
 
-**The registers there are** (`Register`): those the active profiles list and those a member named, each with its name, source, address, and size in bytes and rows, every figure saying whether it was stated, counted or estimated. `registers`, `measureRegister`; for one that is not listed `lookAtRegister`, `nameRegister`, `correctRegister`. A column of street addresses or telephone numbers is never kept, nor one nobody described, and a cell that reads as one is emptied (`EMPTIED_CELL`).
+**The registers there are** (`Register`): those the active profiles list and those a member named, each with its name, source, address, and size in bytes and rows, every figure saying whether it was stated, counted or estimated. `registers`, `measureRegister`; for one that is not listed `lookAtRegister`, `nameRegister`, `correctRegister`. A column of telephone numbers is never kept, nor one nobody described. Each telephone number and street address is left out of whatever cell it stands in, as the file arrives (`PHONE_LEFT_OUT`, `ADDRESS_LEFT_OUT`), and of an address its town, postal code, neighborhood and council district are kept in its place (`AddressKept`), worked out by `found/jurisdictions` and never outside.
 
 **What waits** (`REGISTERS_WAIT`) is said in one place: company officers in bulk, and the assisted part.
 

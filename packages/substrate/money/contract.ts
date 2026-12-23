@@ -551,6 +551,11 @@ export type ArgumentsMalformed = "arguments_malformed";
 /** A reason, a label or words as written are blank or past their limit, or a detector's label, denominator or
  *  derivation uses a word no result says; the detail names it. */
 export type TextMalformed = "text_malformed";
+/** A party's words hold what reads as a telephone number or a street address (`found/jurisdictions`' `contactFinder`),
+ *  which is not taken into the record whoever's it is, since the source seldom says. The party is named without it, and
+ *  the source keeps it. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+export type ContactInText = "phone_in_text" | "street_address_in_text";
 /** The figure is not one `found/calc` reads, or carries no currency; the detail carries its fault. */
 export type FigureMalformed = "figure_malformed";
 /** A kind, phase, stage, basis, debt part, fund type, balance class or set purpose is not one of its list; the detail
@@ -658,6 +663,7 @@ export const recordFact: Op<
   | ArgumentsMalformed
   | NotAMember
   | TextMalformed
+  | ContactInText
   | FigureMalformed
   | VocabularyUnknown
   | StageMismatch

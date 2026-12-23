@@ -213,19 +213,19 @@ const factTable = (name: string, exportClass: ExportClass) =>
     ),
   );
 
-/** Every person fact but an address or a contact. */
+/** Every person fact but a contact. */
 // canon:b9k6ym — Person fact
 // canon:gmza1f — Each fact about a person travels to another team with its citation
 export const PERSON_FACT = factTable("person_fact", "exported");
 
-/** Every address and contact a document states of a person. Apart from every other fact, since none of these rows ever
+/** Every contact a document states of a person. Apart from every other fact, since none of these rows ever
  *  leaves. */
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
-export const ADDRESS_OR_CONTACT = factTable("address_or_contact", "never");
+export const CONTACT = factTable("contact", "never");
 
 /** The two tables person facts are held in. */
-export const PERSON_FACTS: readonly TableDeclaration[] = Object.freeze([PERSON_FACT, ADDRESS_OR_CONTACT]);
+export const PERSON_FACTS: readonly TableDeclaration[] = Object.freeze([PERSON_FACT, CONTACT]);
 
 /** The governing link from each source to a person: its evidence, the members who may read it (as JSON), who linked
  *  it and when. No counter: it is keyed by its two ends. */
@@ -370,7 +370,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   RUN,
   IDENTITY_CLAIM,
   PERSON_FACT,
-  ADDRESS_OR_CONTACT,
+  CONTACT,
   SOURCE_LINK,
   SOURCE_LINK_REPLACED,
   CHECK_VERSION,

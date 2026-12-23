@@ -9,7 +9,7 @@ Written 22 December 2026 for `3gq50j` and the screen `6w0wxd`, which no package 
 ## What a member would meet that the canon does not state
 
 **Settled, with the source**
-1. **Columns of street addresses and telephone numbers are dropped as the file arrives,** before anything is stored, and so is any cell that reads as one whole, wherever it stands, judged by itself (`EMPTIED_CELL`); the original's fingerprint and the dropped headings are kept (`vkn739`; Bob, K4403, "doctrine: as recommended", point 5). An organization's address is dropped too, since a sole practitioner's may be a home.
+1. **Street addresses and telephone numbers are dropped as the file arrives,** before anything is stored, wherever in a cell they stand; a column of telephone numbers is dropped whole. The original's fingerprint and the dropped headings are kept (`vkn739`; Bob, K4403, point 5). In an address's place stand its town, postal code, neighborhood and council district, or "undetermined", worked out from the profiles alone (`3gq50j`; item 400). A longer postal code is cut to its first part, since the rest can tell one house. An organization's address and number go too, since a sole practitioner's may be a home and a source seldom says whose one is.
 2. **Company officers are listed and can't be brought in,** whole or in part, until the beta (`3gq50j`). One officer's page can still be captured.
 3. **The assisted part answers "not yet"** to everyone: plain-word questions, proposed matches and proposed watches (`3gq50j`). Both waits are one constant, `REGISTERS_WAIT`. The canon sets them. That the assistant reads no row either is the session's (27).
 4. **What a project brings in is watched by itself; what is read ahead for the team is not** (`3gq50j`; Bob, K4403: "only automatically watch for changes that projects have a stated interest in"). One item for each reading that finds a change, with a count (K4403, point 7).
@@ -25,14 +25,14 @@ Written 22 December 2026 for `3gq50j` and the screen `6w0wxd`, which no package 
 12. **Importing goes through a plan:** the member sees the figures before the act exists. Each says stated, counted or estimated. *Tradeoff:* one step more.
 13. **An exact count reads the whole source and keeps nothing.** *Tradeoff:* a large register is read twice, so an estimate is offered first.
 14. **Any contributing member may read ahead for the team,** once shown the size. K4405 (3) kept it to administrators, but `y830vm`, later, closes their list without it. *Tradeoff:* one member can fill much storage. There is no cap.
-15. **A column nobody described is left out,** and one that reads as an address or a telephone number can't be kept by saying otherwise. *Tradeoff:* a useful column may be missing until someone describes it, and a wrong guess can't be overruled.
-16. **Free text can still hold an address.** A memo column is kept as words. *Tradeoff:* against dropping what a filing says. What is published is checked at publication.
+15. **A column nobody described is left out,** one that reads as telephone numbers can't be kept by saying otherwise, and one that reads as addresses is kept only as what remains of them. *Tradeoff:* a useful column may be missing until someone describes it, and a wrong guess can't be overruled.
+16. **Free text can still hold an address no pattern tells,** such as "100 Broadway". What is found is left out of a memo too. *Tradeoff:* some words that only look like one go with it.
 17. **Only rows new or changed are stored** at a later reading. *Tradeoff:* the last file kept isn't the whole register as it stood that day; the rows and their marks say that.
 18. **A row gone from a register stays,** marked with since when. "Gone" is said only when a file read whole lacks its key; a row amended out of the filter is kept as it now reads; and where the source answers only by a filter, or the row has no key, it says "not found", not which.
 19. **A document limited to named projects can't be a source,** since rows are the team's. *Tradeoff:* a register received in confidence is read as a document only.
 20. **Once rows are held, a named register's file, key and kept columns can't be changed;** it is named again. *Tradeoff:* two entries in the list.
 21. **Removing one row** (a court order, or a listed lawful demand) replaces the kept file with a copy in which that row is empty, and no later reading brings it back. *Tradeoff:* whatever cites another row of that file is flagged once. The answer names the team's own documents that still hold the row. A row expunged with its file isn't brought back either; nothing reopens it, so a mistaken removal is mended only by capturing the source as a document.
-22. **The full export leaves out the kept files of a register under such a limit, and any document it was brought in from,** and states the source and fingerprints instead; the filter travels with its import; cited rows travel with their citations. `p454x5` says "no donor list is exported" with no exception. *Tradeoff:* a team that moves reads that register again.
+22. **No list is left out of an export or a case because it names donors** (Bob, item 399; `p454x5`). The kept files leave with a full export as any document does, and so does a document rows were taken from, which a case carries whole. A case still carries a register's cited rows and not its kept file (`razm7v`). The filter travels with its import. *Tradeoff:* a reader could misuse an exported federal list, whose notice says what the law forbids.
 23. **Watched imports are read weekly.** *Tradeoff:* a daily register is up to a week behind; a member can read it now, or follow one number daily.
 24. **An alert asks once a day.** CourtListener's free key allowed 125 requests a day when read on 21 October 2026, so that is the most; pushing alerts to the team was a paid feature. *Tradeoff:* up to a day's delay. An alert is the service's word and can't be cited; the docket's page can.
 25. **A search says by which filters rows came in,** as far as the reader may see, so "not found" isn't taken for "not in the register". *Tradeoff:* it never claims the list is all of them.
@@ -46,7 +46,7 @@ Written 22 December 2026 for `3gq50j` and the screen `6w0wxd`, which no package 
 33. **A source that serves a large file only whole can't be read by the program;** the plan says so where known. *Tradeoff:* the member captures the file, within a file's limit. The city's campaign finance file ignored requests for a part in October 2026, and its size was only estimated.
 34. **The member told that an alert service fails is the one behind an alert,** not the one who connected it, who might learn from it of a hidden project's alert.
 
-**Truly Bob's:** none. Number 22 comes nearest: the canon's words settle it, but he may want a team that leaves to take those files.
+**Truly Bob's:** none open. He settled number 22 on 23 December 2026 (item 399).
 
 ## Choices, with tradeoffs
 
@@ -62,6 +62,7 @@ Written 22 December 2026 for `3gq50j` and the screen `6w0wxd`, which no package 
 ## What other packages must offer or change
 
 **Must change first (blocks the code)**
+- **The boundaries and address points of the profiles** (unit `s-place-data`, `../port/OWED.md`): the form is in `found/jurisdictions` (`localityReader`), and no profile holds any data yet. A row read before it is there would keep "undetermined" for good, since the street is not kept.
 - **`found/jurisdictions`**: a section of registers: key, kind, name, source, address, access, parts with their files, form, headings with roles and which are left out, the key columns, the parts of a name written over columns, the space of each number and the order of days; the limit on use with the law's words, and the hosts and headings by which a register under it is known; the address for one number, a query the source filters by itself, and stated sizes; and the validator's faults. Facts measured in October 2026 are in the old `build/plan/measures-T52-DEC406.md`; each must be read again.
 - **`intake/capture`**: a door by which a package gives the wanted part of a file as it arrives, with the source file's fingerprint, and capture keeps that part (`captureUnder` keeps what is served whole). Also the redacted copy of a kept file with one row emptied, and `slice/registers` among its forgetters; a redacted copy that says it took a kept file's place; and, before it limits a document to projects afterward (no act does yet), `rowsTakenFrom`.
 - **`kernel/provenance`**: a directing act of the kind `import`; and a receipt that says a capture is part of a file, with that file's fingerprint and the headings dropped.
@@ -74,7 +75,7 @@ Written 22 December 2026 for `3gq50j` and the screen `6w0wxd`, which no package 
 - **`slice/looks`**: an authority of the kind `import`.
 - **`slice/content`** (`Carried`), **`slice/case-document`**, **`slice/publication`**, **`tool/case-checker`**: a row travels as `RowExtract`, never its file; the checker holds the cells to the quotation and says what it can't check; each name in `RowExtract.names` is weighed as any other person's.
 - **`slice/case-preparation`**: reads `rowsMovedAfter`, so that a change made and undone still voids a held case (`4v8k5m`). The code writes the feed in the commit of each change; a row found as it was writes nothing.
-- **`slice/export`**: asks `listExported` of every document, and a manifest entry for a file left out under a limit.
+- **`slice/export`**: nothing. No file is left out under a limit.
 - **The package that keeps litigation holds** (not written): reads `rowsRemovedUnderHold`, as it does capture's.
 - **`substrate/money`**: reads rows into money by `rowsNamed`, at a member's request.
 - **The root**: joins `standingBehind`; gives the record the three bundle types and sealed secrets `ALERT_KEY`.

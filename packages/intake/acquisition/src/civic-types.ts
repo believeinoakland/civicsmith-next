@@ -223,14 +223,22 @@ const capture = (ctx: Asked): civic.LegistarCapture => ({ locator: ctx.locator ?
 
 const legislativeRecords: ContentType = {
   key: "legislative_records",
-  version: 1,
+  version: 2,
   watching: "membership",
   detect: (ctx) => (civic.detectLegistar(capture(ctx)).match ? { match: true, confidence: "certain" } : NO),
   parse(ctx) {
     const given = civic.readLegistar({ ...capture(ctx), at: ctx.at }, of(ctx.view));
     if (!given.ok) return lacking(given.code);
     const entities = given.rows.map((row) =>
-      entity({ kind: row.kind, key: row.key, label: row.label, facts: { ...row.ids, ...row.facts } }, null),
+      entity(
+        {
+          kind: row.kind,
+          key: row.key,
+          label: row.label,
+          facts: { ...row.ids, ...row.facts, ...(row.localities ? { localities: row.localities } : {}) },
+        },
+        null,
+      ),
     );
     return read(given, entities, { client: given.client, endpoint: given.endpoint, record: given.record });
   },

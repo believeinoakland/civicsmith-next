@@ -4,9 +4,10 @@
 // a business directory naming the city's contact, and a roster with no contact points. Three facts decide: density,
 // one organization's domain, and no dates in the same number as the contacts. Self-naming raises likely to certain.
 // It cannot see a directory without addresses, and on a two-column page an entry's `line` is that line, never a
-// pairing guessed across columns.
+// pairing guessed across columns. A directory doesn't say whose a telephone number or a street address is, an office's
+// or a person's own, so an entry keeps neither.
 
-import type { View } from "@civicsmith/found-jurisdictions";
+import { type ContactFinder, contactFinder, type View } from "@civicsmith/found-jurisdictions";
 import type { Assessment, Change, ContentType, Entity, Reading, Signal } from "../../../contract.ts";
 import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { diffEntities, entity, intactCount } from "../entities.ts";
@@ -24,6 +25,8 @@ export const ONE_ORGANISATION = 0.8;
 export const ENTRIES_MAX = 10_000;
 /** The longest `line` an entry carries; a longer line is cut around the address, and the entry says so. */
 export const LINE_MAX = 600;
+/** How much beside a cut line is read with it, so that no number or address the cut goes through is kept in part. */
+const LINE_BESIDE = 120;
 
 // An address found by its `@`, in work linear in the characters walked.
 const EMAIL_AT = /\b[A-Za-z0-9][A-Za-z0-9._%+-]*@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})\b/y;
@@ -104,6 +107,24 @@ function addresses(raw: string): {
   return { all: [...all.values()], domain, atDomain, read, cut };
 }
 
+/** A stretch of the text as an entry carries it, its spaces made one: with no telephone number and no street address,
+ *  and which of them it held. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+function lineOf(raw: string, from: number, to: number, finder: ContactFinder) {
+  const start = Math.max(0, from - LINE_BESIDE);
+  const seen = raw.slice(start, to + LINE_BESIDE);
+  spend(seen.length);
+  const found = finder.in(seen).filter((one) => start + one.to > from && start + one.from < to);
+  let line = "";
+  let at = from - start;
+  for (const one of found) {
+    line += seen.slice(at, Math.max(at, one.from));
+    at = Math.max(at, one.to);
+  }
+  line += seen.slice(at, Math.max(at, to - start));
+  return { line: line.replace(/\s+/g, " ").trim(), leftOut: found.map(({ is }) => is) };
+}
+
 // The title line, when the document names itself as this kind in its first five lines.
 // The words are the jurisdiction's `directory_words`; with none, no title is read.
 const titleLine = (view: View, raw: string): string | null => {
@@ -117,7 +138,7 @@ const NEEDS: WordNeeds = { keys: { directory_words: allUses("directory_words") }
 
 export const staffDirectory: ContentType = counted({
   key: "staff_directory",
-  version: 1,
+  version: 2,
   watching: "membership",
   detect(ctx) {
     const lacking = wordsLacking(ctx.view, NEEDS);
@@ -160,6 +181,8 @@ export const staffDirectory: ContentType = counted({
     const raw = String(ctx.text ?? "");
     const { all, domain, atDomain, read, cut } = addresses(raw);
     const entities: Entity[] = [];
+    const finder = contactFinder(ctx.view);
+    const leftBehind = new Set<string>();
     let lineAt = -1;
     let lineEndAt = -1;
     for (const a of all) {
@@ -171,11 +194,8 @@ export const staffDirectory: ContentType = counted({
       // A line longer than LINE_MAX is cut around the address, so many addresses on one line are not as many copies.
       const long = lineEndAt - lineAt > LINE_MAX;
       const ws = long ? Math.max(lineAt, Math.min(a.offset - LINE_MAX / 2, lineEndAt - LINE_MAX)) : lineAt;
-      const line = raw
-        .slice(ws, long ? ws + LINE_MAX : lineEndAt)
-        .replace(/\s+/g, " ")
-        .trim();
-      const phones = [...new Set(line.match(PHONE) ?? [])];
+      const { line, leftOut } = lineOf(raw, ws, long ? ws + LINE_MAX : lineEndAt, finder);
+      for (const is of leftOut) leftBehind.add(is);
       entities.push(
         entity(
           a.address,
@@ -185,7 +205,6 @@ export const staffDirectory: ContentType = counted({
             address: a.address,
             organisation: a.domain === domain,
             line,
-            phone: phones.join(", ") || null,
             ...(long ? { line_cut: true, line_length: lineEndAt - lineAt } : {}),
           },
           ctx.locate(a.offset),
@@ -202,6 +221,7 @@ export const staffDirectory: ContentType = counted({
         : {}),
       title,
       titleWhy: title ? null : "no_title_line",
+      ...(leftBehind.size ? { leftOut: [...leftBehind].sort() } : {}),
       alsoSatisfies: ctx.alsoSatisfies(),
       at: ctx.at,
     };
