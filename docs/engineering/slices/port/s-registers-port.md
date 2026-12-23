@@ -124,6 +124,8 @@ The profiles' section of registers and Oakland's neighborhoods; the root's wirin
 
 - *A case of `slice/import` that failed by chance in `ci` is mended.* Its test world drew the gap between requests at random, and a short one spent the host's allowance: with the draw held low two cases of `checking.cases.ts` fail each time, and with it held high none. It is now held as in the other test worlds; no assertion changed.
 
+- *So is one of `tool/browser-capture`.* A page has loaded before its lazy pictures come, and the case on which pictures are asked for copied the page without waiting. Served late, the picture is missing each time; the case now serves it late and waits for it.
+
 **Decided on landing.** *Rows held without a neighborhood are filled in when their import is read again, as no change of the register's.* Not built, and in `OWED.md`: until then they say `undetermined`. *Against:* a member who filters by neighborhood misses them meanwhile. It does not arise for Oakland if its data merges before any register is brought in (pull request 305).
 
 **Notices.** The five on this package (`nfjjr90c6`, `nkpzj3hgb`, `nr78gqtyj`, `nct7empr5`, `nmgfqetvs`) were read again and are met: they close with this pull request. Of `nct7empr5`, following now reads more kinds of text as a dataset, which this package does not use; of `nmgfqetvs`, the exception is for a document in a published case, and a register's rows still leave streets and phones out.
