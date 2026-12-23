@@ -7,7 +7,7 @@
 - requirement coverage as research;
 - not every contract item cites a key.
 
-**Adopted.** Ruled since (harvest map §6 items 123-126): Turborepo; consistency by a rigorously followed process; the port and the work after it as two processes (section 5); typed handles for every cross-package use (section 3.1). The seven recommendations of section 6 were ruled "as recommended" (Bob, 19 December 2026; items 126 and 135-140).
+**Adopted.** Ruled since (harvest map §6 items 123-126): Turborepo; consistency by a rigorously followed process; the port and the work after it as two processes (section 5); typed handles for every cross-package use (section 3.1). The seven recommendations of section 6 were ruled "as recommended" (Bob, 19 December 2026; items 126 and 135-140). Item 419 (Bob, 23 December 2026) changes two of them: coverage is computed only when somebody asks, by `canon coverage`, and the viewer shows neither citations nor coverage.
 
 ## 1. The three indexes and the one join
 
@@ -64,7 +64,7 @@ Two further readings come free:
 
 The last is the simplest. It makes the architecture branch's `implements` links the definition, and it turns the architecture gap into a question about the canon's own coverage: which requirements does no package's entry claim? I recommend it, with `in_beta` to filter for the beta. It is decided in the canon by architecture, not inferred from code.
 
-**When coverage is computed.** On demand, at moments that call for it: before a wave closes, before the beta, after a large fold. Never at every merge. A coverage report reads only the indexes, so it costs seconds whatever the size of the product.
+**When coverage is computed.** Only when somebody asks (item 419). Never at every merge. A coverage report reads only the indexes, so it costs seconds whatever the size of the product.
 
 ### System evolution
 
@@ -113,7 +113,7 @@ One kind stays outside code and needs no index: **what the assistant may reach**
 ### 3.3 Where the indexes live, and what they cost
 
 - **Computed from the repository, locally, on demand.** Each is derived from source the session already has, so there is no network round trip (as `DESIGN.md` requires for `cites`). Each package's slice of each index is cached by a hash of its contents, the same hash rule G2 uses for tests. A query rebuilds only the packages that changed since the last query. The cost scales with the change, which meets Bob's condition.
-- **Published to the canon database: only what the viewer needs.** That is a citation count and coverage per entry, so Bob can see in the viewer which entries are built and proven. It is sent once, after a merge to `main`, for the packages that changed. The present `sync-cites` replaces everything from a full scan; it would become incremental by package.
+- **Published to the canon database: only what the viewer needs.** *(Item 419: what the notices need; the viewer shows neither.)* That is a citation count and coverage per entry, so Bob can see in the viewer which entries are built and proven. It is sent once, after a merge to `main`, for the packages that changed. The present `sync-cites` replaces everything from a full scan; it would become incremental by package.
 - **No gate reads them.** They inform builders, architecture and Bob. Nothing fails a merge because of them.
 
 ### 3.4 How to build them: existing tools
@@ -175,7 +175,7 @@ A fold that changes an entry raises notices for the packages its citations and `
 1. **Every cross-package reference names a contract symbol.** Ruled (item 126), enforced by typed handles as in section 3.1.
 2. **Citations attach to declarations, not lines.** I recommend it, as a constraint on the commenting standard.
 3. **"Needs building" means "some package `implements` it", filtered by `in_beta` for the beta.** I recommend it. The alternative is to define it by kind, which brings in entries no package was ever meant to build.
-4. **Coverage is computed on demand, at wave boundaries and before the beta, never per merge.** I recommend it.
+4. **Coverage is computed on demand, at wave boundaries and before the beta, never per merge.** I recommend it. *(Item 419: on request alone.)*
 5. **The indexes are built by a small extraction of our own in `canon`, not by SCIP or another service.** I recommend it.
-6. **The viewer shows each entry's citations and coverage,** published after merges to `main`, incrementally by package. I recommend it. The alternative is to keep everything local and leave the viewer without it.
+6. **The viewer shows each entry's citations and coverage,** published after merges to `main`, incrementally by package. I recommend it. The alternative is to keep everything local and leave the viewer without it. *(Item 419: the viewer shows neither. The citations are published still, for the notices.)*
 7. **Update notices as in section 5,** kept in the canon database and shown in the viewer. I recommend it.

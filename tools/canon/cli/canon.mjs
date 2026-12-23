@@ -3,10 +3,17 @@
 // Hosted: CANON_URL and CANON_TOKEN in the environment. Local (tests, offline work): CANON_DB=<file>.
 // The role is given per session as an argument: --as architect | builder (default builder).
 // Long text (a fold, a question, an answer) goes in a file, never on the command line.
-import { readFileSync, writeFileSync, realpathSync } from "node:fs";
+import { readFileSync, writeFileSync, realpathSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { hostname } from "node:os";
+import { join } from "node:path";
+
+// The exit code where the canon gave no answer or failed to make one, so that `ci` can tell an outage from a refusal.
+const UNREACHED = 3;
+
+// What a search shows unless it is asked for all.
+const FOUND_AT_ONCE = 20;
 
 const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] [--json]
   ls [key]                 a group's children (the top branches without a key)
@@ -33,23 +40,40 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
                            up a sending that broke off, at the package it named
   stale <package>  [--local]   citations whose title differs from the entry's current title (--local: this
                            checkout's, for an unmerged branch)
-  uses <package>           who uses the package's contract items, and where
+  uses <package> [<item>]  who uses the package's contract items, or one of them, and where
   merged --base <sha> --head <sha> [--dry-run]   after a merge to main (CI, after sync-cites): notices for
                            entries it newly cites that changed after its branch left main, and for the
                            users of contract items it changed
   notices [package] [--take]   a package's open notices with their diffs (--take: take them all);
                            without a package, the packages that have open notices, lowest tier first
+  notices --below <package>[,<package>...]   before a unit's code merges: the open notices that stand in its way,
+                           on the packages it changes and on every package below them; exits 1 if there is one
   notice <package> <subject> <file> --kind flaw|contract [--packages <package>,...]
                            raise a flaw in a package's contract, or a contract change for the packages that use it
   notices-done <id>[,<id>...] --by <pr>   close notices, naming the pull request that did the work
   package-keys <package-dir>   rewrite the key list between the markers in the package's CLAUDE.md
-A <package> is given by its key, its name (kernel/record) or its folder; one the canon does not have is refused.`;
+  package-keys --check [<package-dir>...] [--since <sha>]   compare the lists and write nothing: those named, or
+                           those of the packages changed since <sha> (CI), or all; exits 1 if one is out of date
+                           or missing
+  outline <package>        its contract in short: its head, and each item by name, kind and first sentence
+  outline --for <package> <words...> [--all]   the items of the packages it declares in package.json that hold every
+                           word (a word matches the beginning of one), the best ${FOUND_AT_ONCE} first; --all: every one
+  item <package> <item>... [<package> <item>...]   items in full, with the declarations they refer to, one level
+                           deep, and the rules of the contract's head they depend on. This and outline read the
+                           checkout's contract files, and need no network and no canon
+  tiers [<package>...]     whether a package depends on a higher tier; exits 1 if one does. Run on request
+  coverage <package|tier>  of the entries a package owes, those neither its code nor a test cites, and those only
+                           one of them cites. Computed from this checkout, on request
+  coverage --unclaimed     the entries that ask something of code and that no package implements, on request
+A <package> is given by its key, its name (kernel/record) or its folder; one the canon does not have is refused.
+Exits 1 for a refusal or a failed check, 2 for a command it doesn't know, and ${UNREACHED} where the canon can't be reached.`;
 
 // Provisional citation form until the commenting standard is written: "canon:k7m2qx" or "canon k7m2qx".
 export const CITE_RE = /\bcanon[: ]+([0-9a-hjkmnp-tv-z]{6})\b/g;
 
 // The Worker binds one value for each key it is asked the title of, and D1 refuses a query of more than 100.
 const TITLES_AT_ONCE = 100;
+const SHOWN_AT_ONCE = 20;
 
 // The Worker writes what one request brings in one D1 batch, which D1 refuses above 32 MiB, each row's statement
 // counted, and binds one value for each package. So citations and uses go in parts of whole packages, well below both.
@@ -66,7 +90,10 @@ function parseArgs(argv) {
     else if (a === "--take") out.take = true;
     else if (a === "--local") out.local = true;
     else if (a === "--also") out.also = true;
+    else if (a === "--check") out.check = true;
+    else if (a === "--all") out.all = true;
     else if (a === "--dry-run") out["dry-run"] = true;
+    else if (a === "--unclaimed") out.unclaimed = true;
     else if (a.startsWith("--")) out[a.slice(2)] = argv[++i];
     else out._.push(a);
   }
@@ -93,8 +120,9 @@ async function call(send, base, token, who, method, path, body) {
     headers: { authorization: `Bearer ${token}`, "x-canon-role": who.role, "x-canon-by": who.by, "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const res = await send(req);
-  const text = await res.text();
+  const unreached = (why) => Object.assign(new Error(`the canon can't be reached: ${why}`), { exitCode: UNREACHED });
+  const res = await send(req).catch((e) => { throw unreached(e.cause?.message ?? e.message); });
+  const text = await res.text().catch((e) => { throw unreached(e.cause?.message ?? e.message); });
   let data = null;
   // Cloudflare itself answers in text or HTML, as when the Worker is stopped for its time or memory.
   try { data = JSON.parse(text); } catch { /* told below */ }
@@ -103,6 +131,7 @@ async function call(send, base, token, who, method, path, body) {
     const err = new Error(res.status >= 500 || !data ? `${said} (${method} ${path.split("?")[0]}, HTTP ${res.status})` : said);
     err.details = data?.details;
     err.refused = res.status >= 400 && res.status < 500;
+    if (res.status >= 500 || !data) err.exitCode = UNREACHED;
     throw err;
   }
   return data;
@@ -197,11 +226,25 @@ function printNotice(n) {
 const site = (s) => (s.declaration ? `${s.path} (${s.declaration})` : `${s.path}:${s.line}`);
 const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 1 << 28 }).trim();
 const extraction = () => import("./extract.mjs");
+const checks = () => import("./checks.mjs");
+const contracts = () => import("./contracts.mjs");
+const checkout = async () => (await extraction()).fsSource(git("rev-parse", "--show-toplevel"));
 
-// The package folders a range of commits touched.
+// The folder of a package entry in the checkout, and a package entry's name, from its title.
+const nameOf = (e) => e?.title.match(/^`([^`]+)`/)?.[1] ?? null;
+const folderOf = (key, pkgs) => `packages/${nameOf(pkgs.find((e) => e.key === key)) ?? key}`;
+
+// Many entries whole, asked for a few at a time: the Worker reads each with several queries.
+async function showAll(api, keys) {
+  const out = [];
+  for (let i = 0; i < keys.length; i += SHOWN_AT_ONCE) out.push(...await api("GET", `/api/show?key=${keys.slice(i, i + SHOWN_AT_ONCE).join(",")}`));
+  return out;
+}
+
+// The package folders a range of commits touched, whatever folder this runs in.
 async function changedDirs(base, head) {
   const { packageDir } = await extraction();
-  return [...new Set(git("diff", "--name-only", base, head, "--", "packages").split("\n").map(packageDir).filter(Boolean))].sort();
+  return [...new Set(git("diff", "--name-only", base, head, "--", ":/packages").split("\n").map(packageDir).filter(Boolean))].sort();
 }
 
 // When the merged branch left main: for a merge commit, where its parents meet; otherwise the base.
@@ -247,14 +290,57 @@ function scanCitations() {
   return cites;
 }
 
+// A line helps to choose an item; whoever chose it reads the whole with `canon item`, so a long sentence is cut here.
+const SAID_AT_MOST = 200;
+const cut = (s) => (s.length > SAID_AT_MOST ? `${s.slice(0, SAID_AT_MOST).replace(/\s+\S*$/, "")} …` : s);
+const itemLine = (i) => `${i.name}  ${i.kind}${i.says ? `  ${cut(i.says)}` : ""}`;
+
+// The outline of one contract, or with `--for` the items found by words among a package's providers, and how each prints.
+async function outlineOf(args, rest) {
+  const { folderIn, outline, searchItems } = await contracts(), source = await checkout();
+  if (!args.for) {
+    return [outline(source, folderIn(source, rest[0])), ({ head, items }) => [head.join("\n\n"),
+      ...items.flatMap((i, n) => [...(i.section && i.section !== items[n - 1]?.section ? [`\n---- ${i.section}`] : []), itemLine(i)])].join("\n").trim()];
+  }
+  const dir = folderIn(source, args.for), { uses, tests } = (await checks()).dependencies(source).get(dir);
+  const found = searchItems(source, [...new Set([...uses, ...tests])], rest), shown = args.all ? found : found.slice(0, FOUND_AT_ONCE);
+  return [{ found: found.length, items: shown }, (d) => [...d.items.map((i) => `${i.package}  ${itemLine(i)}`),
+    ...(d.found > d.items.length ? [`(${d.found - d.items.length} more: add a word, or --all)`] : [])].join("\n") || "(no item of its providers holds all these words: try fewer, or their beginnings)"];
+}
+
+// `item <package> <item>... [<package> <item>...]`: what comes first, holds a slash or is a package's key names a package.
+async function itemsOf(rest) {
+  const { folderIn, folderKeyed, itemsIn } = await contracts(), source = await checkout(), asked = [];
+  for (const [n, a] of rest.entries()) {
+    if (!n || a.includes("/") || folderKeyed(source, a)) asked.push([folderIn(source, a), []]);
+    else asked.at(-1)[1].push(...a.split(",").filter(Boolean));
+  }
+  if (!asked.length || asked.some(([, names]) => !names.length)) throw new Error("name a package, then its items: item <package> <item>...");
+  return asked.map(([dir, names]) => itemsIn(source, dir, names));
+}
+
+const listed = (title, names) => (names.length ? [`${title}: ${names.join(", ")}`] : []);
+const printItems = (d) => [
+  `==== ${d.package}`, ...d.rules, ...d.items,
+  ...(d.types.length ? ["---- what they refer to", ...d.types] : []),
+  [...listed("not shown, of this contract", d.further),
+    ...listed("of other contracts", Object.entries(d.elsewhere).map(([p, names]) => `${p} ${names.join(" ")}`)),
+    ...listed("of the package's own files, not declared in its contract", d.inSource),
+    ...listed("earlier sections with prose of their own, not shown", d.otherProse),
+    ...listed("rules of the head they don't point to", d.otherRules),
+    ...listed("rules they name that the head doesn't have", d.unnamed)].join("\n"),
+].filter(Boolean).join("\n\n");
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const [cmd, ...rest] = args._;
   if (!cmd || cmd === "help") { console.log(USAGE); return; }
   if (cmd === "notices-done") { args.pr = args.by; delete args.by; } // here --by names the pull request, not the session
+  const print = (data, text) => console.log(args.json ? JSON.stringify(data, null, 2) : text(data));
+  if (cmd === "outline") return print(...await outlineOf(args, rest));
+  if (cmd === "item") return print(await itemsOf(rest), (d) => d.map(printItems).join("\n\n"));
   const api = await client(args);
   const enc = encodeURIComponent;
-  const print = (data, text) => console.log(args.json ? JSON.stringify(data, null, 2) : text(data));
   switch (cmd) {
     case "ls": return print(await api("GET", `/api/ls${rest[0] ? `?key=${enc(rest[0])}` : ""}`), (d) => d.map(line).join("\n") || "(empty)");
     case "show": return print(await api("GET", `/api/show?key=${enc(rest.join(","))}`), (d) => d.map(printShow).join("\n\n"));
@@ -327,8 +413,12 @@ async function main() {
       return print(rows, (d) => d.map((r) => `${r.path}:${r.line} (${r.declaration ?? "?"})  canon:${r.key} — ${r.written ?? ""}\n      now: ${r.status === "current" ? r.title : r.status ? `${r.title} (${r.status})` : "(no such entry)"}`).join("\n") || "(no stale citations)");
     }
     case "uses": {
-      const pkgs = await api("GET", "/api/packages"), pkg = packageArg(rest[0], pkgs);
-      return print(await api("GET", `/api/uses?package=${enc(pkg)}`), (d) => d.map((u) => `${u.item}  ← ${u.package} ${u.title || ""}  ${u.path} (${u.declaration})`).join("\n") || "(no package uses its contract)");
+      const pkgs = await api("GET", "/api/packages"), pkg = packageArg(rest[0], pkgs), item = rest[1];
+      // A whole-contract use (`*`) may be a use of any item, so it is told with each.
+      const rows = (await api("GET", `/api/uses?package=${enc(pkg)}`)).filter((u) => !item || u.item === item || u.item === "*");
+      // `*` rows stand beside any name, so only a use of the item itself shows that there is such an item.
+      if (item && !rows.some((u) => u.item === item)) (await contracts()).itemsIn(await checkout(), folderOf(pkg, pkgs), [item]); // refuses a name the contract doesn't have
+      return print(rows, (d) => d.map((u) => `${u.item}  ← ${u.package} ${u.title || ""}  ${u.path} (${u.declaration})`).join("\n") || `(no package uses ${item ?? "its contract"})`);
     }
     case "merged": {
       // Item 184, without a halt (item 191): run by CI on a push to main, after sync-cites.
@@ -342,6 +432,31 @@ async function main() {
       return print(await api("POST", "/api/merged", body), (d) => d.raised.map((r) => `${r.kind} notice on ${r.package}: ${r.subject}`).join("\n") || "no notices to raise");
     }
     case "notices": {
+      if ("below" in args) {
+        const { dependencies, atOrBelow, lostOf, standing } = await checks();
+        const pkgs = await api("GET", "/api/packages"), deps = dependencies(await checkout());
+        const changed = (args.below ?? "").split(",").filter(Boolean).map((p) => folderOf(packageArg(p, pkgs), pkgs));
+        if (!changed.length) throw new Error("name the packages the unit changes: --below <package>[,<package>...]");
+        const missing = changed.filter((d) => !deps.has(d));
+        if (missing.length) throw new Error(`not in this checkout: ${missing.join(", ")}`);
+        const below = atOrBelow(deps, changed);
+        const lost = [...lostOf(deps, below), ...below.filter((d) => !packageOf(`${d}/`, pkgs)).map((d) => `${d} has no package entry`)];
+        if (lost.length) throw new Error(`what is below can't be told: ${lost.join("; ")}`);
+        const reach = new Map(below.map((d) => [packageOf(`${d}/`, pkgs), d])), open = [];
+        for (const { package: k } of await api("GET", "/api/notices")) if (reach.has(k)) open.push(...await api("GET", `/api/notices?package=${enc(k)}`));
+        const found = { packages: reach.size, ...standing(open) };
+        if (found.inTheWay.length) process.exitCode = 1;
+        const where = (list) => [...reach].flatMap(([k, d]) => {
+          const ids = list.filter((n) => n.package === k).map((n) => `${n.id} (${n.subject})`);
+          return ids.length ? [`  ${k}  ${d.slice("packages/".length)}${changed.includes(d) ? ", which the unit changes" : ""}: ${ids.join(", ")}`] : [];
+        });
+        return print(found, (d) => [
+          d.inTheWay.length ? `${d.inTheWay.length} open notices stand in the way of a merge:` : "no open notice stands in the way of a merge",
+          ...where(d.inTheWay),
+          ...(d.inTheWay.length ? ["Read each with `canon notices <package>`. Take those on a package the unit changes in the unit itself. Have the", "others settled, the lowest package first, and close each with `canon notices-done <id> --by <pr>`; then ask again."] : []),
+          ...(d.askNothing ? [`${d.askNothing} ask nothing of the code: only a title, a reason or a place changed`] : []),
+        ].join("\n"));
+      }
       if (!rest[0]) return print(await api("GET", "/api/notices"), (d) => d.map((r) => `tier ${String(r.tier ?? "?").padEnd(6)} ${r.package}  ${r.notices} open  ${r.title || ""}`).join("\n") || "(no open notices)");
       const pkg = packageArg(rest[0], await api("GET", "/api/packages"));
       if (args.take) return print(await api("POST", "/api/notices/take", { package: pkg }), (d) => d.map(printNotice).join("\n\n") || "(no open notices)");
@@ -354,18 +469,79 @@ async function main() {
     }
     case "notices-done": return print(await api("POST", "/api/notices/done", { ids: rest.join(",").split(",").filter(Boolean), by: args.pr }), (d) => `${d.done} closed`);
     case "package-keys": {
-      // The list a package's CLAUDE.md holds between its markers: the entries its package entry implements, with
-      // their titles, in the one citation form. Generated here and never written by hand.
-      const dir = rest[0].replace(/\/+$/, ""), file = `${dir}/CLAUDE.md`;
-      const pkgs = await api("GET", "/api/packages"), pkg = packageOf(`${dir}/CLAUDE.md`, pkgs);
-      if (!pkg) throw new Error(`no package entry is titled for ${dir}`);
-      const list = await api("GET", `/api/implements?key=${enc(pkg)}`);
-      const keys = list.map((e) => `// canon:${e.key} — ${e.title}`).join("\n");
-      const text = readFileSync(file, "utf8");
-      const re = /(<!-- canon:keys -->\n)[\s\S]*?(<!-- \/canon:keys -->)/;
-      if (!re.test(text)) throw new Error(`${file} has no <!-- canon:keys --> ... <!-- /canon:keys --> markers`);
-      writeFileSync(file, text.replace(re, (_, a, b) => `${a}\`\`\`\n// canon:${pkg} — ${pkgs.find((e) => e.key === pkg).title}\n${keys}\n\`\`\`\n${b}`));
-      return print(list, (d) => `${file}: ${d.length} keys`);
+      // The list a package's CLAUDE.md holds between its markers is made here and never written by hand.
+      const { withKeys } = await checks(), { packageDir } = await extraction();
+      const pkgs = await api("GET", "/api/packages"), root = git("rev-parse", "--show-toplevel");
+      const here = [...new Set((await checkout()).list("packages").map(packageDir).filter(Boolean))];
+      const given = rest.map((p) => folderOf(packageArg(p, pkgs), pkgs));
+      if (args.check && "since" in args && !args.since) throw new Error("give --since <sha>");
+      // a package that was removed has no list; one that is here has to have one
+      const dirs = !args.check ? given.slice(0, 1) : given.length ? given : args.since ? (await changedDirs(args.since, "HEAD")).filter((d) => here.includes(d)) : here;
+      if (!dirs.length && !args.check) throw new Error("name the package's folder");
+      const lists = [];
+      for (const dir of dirs) {
+        const file = join(root, dir, "CLAUDE.md"), pkg = packageOf(`${dir}/`, pkgs);
+        if (!pkg) throw new Error(`no package entry is titled for ${dir}`);
+        if (!existsSync(file)) throw new Error(`${dir} has no CLAUDE.md. Write one that names its contract, with <!-- canon:keys --> and <!-- /canon:keys --> on lines of their own, then run \`node tools/canon/cli/canon.mjs package-keys ${dir}\``);
+        const list = await api("GET", `/api/implements?key=${enc(pkg)}`), text = readFileSync(file, "utf8");
+        const now = withKeys(text, pkgs.find((e) => e.key === pkg), list);
+        if (now === null) throw new Error(`${dir}/CLAUDE.md has no <!-- canon:keys --> ... <!-- /canon:keys --> markers`);
+        if (!args.check) writeFileSync(file, now);
+        lists.push({ dir, keys: list.length, current: now === text });
+      }
+      if (!args.check) return print(lists, ([d]) => `${d.dir}/CLAUDE.md: ${d.keys} keys`);
+      const old = lists.filter((l) => !l.current);
+      if (old.length) process.exitCode = 1;
+      return print(lists, () => old.length
+        ? [`${old.length} of ${lists.length} key lists are not what the canon says. For each, run the command and commit what it writes:`,
+          ...old.map((l) => `  node tools/canon/cli/canon.mjs package-keys ${l.dir}`)].join("\n")
+        : `${lists.length} key lists are what the canon says`);
+    }
+    case "tiers": {
+      const { dependencies, lostOf, upward } = await checks();
+      const pkgs = await api("GET", "/api/packages"), deps = dependencies(await checkout());
+      const asked = rest.length ? new Set(rest.map((p) => folderOf(packageArg(p, pkgs), pkgs))) : null;
+      const absent = asked ? [...asked].filter((d) => !deps.has(d)) : [];
+      if (absent.length) throw new Error(`not in this checkout: ${absent.join(", ")}`);
+      if (!deps.size) throw new Error("this checkout has no packages");
+      const chosen = new Map([...deps].filter(([d]) => !asked || asked.has(d)));
+      const here = new Set([...chosen].flatMap(([d, { uses, tests }]) => [d, ...uses, ...tests]));
+      const entries = await showAll(api, pkgs.filter((e) => here.has(folderOf(e.key, pkgs))).map((e) => e.key));
+      const tier = new Map(entries.map((e) => [`packages/${nameOf(e)}`, e.properties.tier?.value]));
+      const found = { ...upward(chosen, (d) => tier.get(d)), lost: lostOf(chosen) };
+      if (found.up.length || found.unknown.length || found.lost.length) process.exitCode = 1;
+      return print(found, (d) => [
+        `${chosen.size} packages, ${d.count} dependencies: ${d.up.length || "none"} on a higher tier`,
+        ...d.up.map((u) => `  ${u.from} (${u.tiers[0]}) depends on ${u.to} (${u.tiers[1]})${u.testsOnly ? ", in its tests alone" : ""}`),
+        ...(d.unknown.length ? [`the canon gives no tier for: ${d.unknown.join(", ")}`] : []),
+        ...(d.lost.length ? [`no package here has the name: ${d.lost.join("; ")}`] : []),
+      ].join("\n"));
+    }
+    case "coverage": {
+      const { TIERS, owed, coverage, citationsOf, unclaimed } = await checks();
+      if (!rest[0] && !args.unclaimed) throw new Error(`name a package, or a tier (${TIERS.join(", ")}), or give --unclaimed`);
+      const pkgs = await api("GET", "/api/packages");
+      if (args.unclaimed) {
+        const implemented = new Set();
+        for (const { key } of pkgs) for (const e of await api("GET", `/api/implements?key=${enc(key)}`)) implemented.add(e.key);
+        return print(unclaimed(implemented, await api("GET", "/api/tree")), (d) => [`${d.length} entries ask something of code and no package implements them`, ...d.map((e) => `  ${line(e)}`)].join("\n"));
+      }
+      const source = await checkout(), files = source.list("packages");
+      const built = pkgs.filter((e) => files.some((f) => f.startsWith(`${folderOf(e.key, pkgs)}/src/`)));
+      const keys = TIERS.includes(rest[0])
+        ? (await showAll(api, built.map((e) => e.key))).filter((e) => e.properties.tier?.value === rest[0]).map((e) => e.key)
+        : [packageArg(rest[0], pkgs)];
+      const tree = await api("GET", "/api/tree"), found = [];
+      for (const key of keys) {
+        const dir = folderOf(key, pkgs), implemented = (await api("GET", `/api/implements?key=${enc(key)}`)).map((e) => e.key);
+        found.push({ package: key, dir, here: files.some((f) => f.startsWith(`${dir}/`)), ...coverage(owed(implemented, tree), tree, citationsOf(source, dir)) });
+      }
+      const part = (title, list) => (list.length ? [`  ${title} (${list.length})`, ...list.map((e) => `    ${line(e)}`)] : []);
+      return print(found, (d) => d.map((c) => [
+        `${c.dir}: ${c.both.length + c.code.length + c.test.length + c.neither.length} entries that ask something of code, ${c.both.length} cited by its code and by a test; ${c.asksNothing.length} ask nothing`,
+        ...(c.here ? [] : ["  it has no folder in this checkout, so there was no code to read"]),
+        ...part("cited by neither", c.neither), ...part("cited by code and by no test", c.code), ...part("cited by a test and by no code", c.test),
+      ].join("\n")).join("\n\n"));
     }
     default: console.error(USAGE); process.exitCode = 2;
   }
@@ -376,6 +552,6 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   main().catch((e) => {
     console.error(`canon: ${e.message}`);
     if (e.details) console.error(JSON.stringify(e.details, null, 2));
-    process.exitCode = 1;
+    process.exitCode = e.exitCode ?? 1;
   });
 }

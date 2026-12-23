@@ -4,7 +4,6 @@ import { discardItems, type InboxItem, inbox } from "@civicsmith/intake-sources"
 import type { Instant } from "@civicsmith/kernel-grammar";
 import {
   type Addressee,
-  type AnyOp,
   declareItemKind,
   type Item,
   type ItemKind,
@@ -23,8 +22,6 @@ import { partsOf } from "./parts.ts";
 import type { DraftsState, Shelf } from "./state.ts";
 import { DRAFT, DRAWN_FINDING } from "./tables.ts";
 
-const act = (op: unknown): AnyOp => op as AnyOp;
-
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
 // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
 export const READING_ITEM: ItemKind<ReadingWaitsCode> = must(
@@ -36,7 +33,7 @@ export const READING_ITEM: ItemKind<ReadingWaitsCode> = must(
     machineWork: false,
     says: ["comment_waits", "acknowledgment_waits"],
     class: "to_do",
-    resolves: [act(recordReading), act(discardItems)],
+    resolves: [recordReading, discardItems],
   }),
   "the kind of item for what a reader sent",
 );
@@ -50,7 +47,7 @@ export const EVIDENCE_ITEM: ItemKind<CopyEvidenceCode> = must(
     machineWork: false,
     says: ["evidence_no_longer_shown", "findings_changed"],
     class: "to_do",
-    resolves: [act(drawCopy)],
+    resolves: [drawCopy],
   }),
   "the kind of item for a shared copy's evidence",
 );
@@ -82,8 +79,8 @@ function waitingItem(
     detail: { code, values },
     basis: { rests: [{ kind: "inbox_item", id: item.item }], derivation: null },
     door: [
-      { op: act(recordReading), on: { kind: "inbox_item", id: item.item } },
-      { op: act(discardItems), on: { kind: "inbox_item", id: item.item } },
+      { op: recordReading, on: { kind: "inbox_item", id: item.item } },
+      { op: discardItems, on: { kind: "inbox_item", id: item.item } },
     ],
     options: [],
     raised: { at: item.received },
@@ -112,7 +109,7 @@ function evidenceItem(shelf: Shelf, draft: Draft): Item<CopyEvidenceCode> | null
     summary: { code, values },
     detail: { code, values },
     basis: { rests: [{ kind: DRAFT_TARGET, id: draft.id }], derivation: null },
-    door: [{ op: act(drawCopy), on: { kind: DRAFT_TARGET, id: draft.id } }],
+    door: [{ op: drawCopy, on: { kind: DRAFT_TARGET, id: draft.id } }],
     options: [],
     raised: at === null ? { at: null, why: code } : { at },
     deadline: null,

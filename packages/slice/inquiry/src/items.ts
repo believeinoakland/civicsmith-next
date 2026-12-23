@@ -25,8 +25,6 @@ import { Eyes } from "./sight.ts";
 import { type InquiryState, isSession } from "./state.ts";
 import { PAIRING, QUESTION, REMINDER, WAIT } from "./tables.ts";
 
-const act = (op: unknown): AnyOp => op as AnyOp;
-
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 export const SURFACED_ITEM: ItemKind<SurfacedCode> = must(
   declareItemKind<SurfacedCode>({
@@ -65,13 +63,13 @@ export const WAIT_ITEM: ItemKind<WaitDueCode> = must(
     machineWork: false,
     says: ["due", "reminder"],
     class: "to_do",
-    resolves: [act(D.answerWait), act(D.remindMeOfWait)],
+    resolves: [D.answerWait, D.remindMeOfWait],
   }),
   "the kind of item for a wait",
 );
 export const INQUIRY_ITEMS = Object.freeze([SURFACED_ITEM, CITATION_ITEM, WAIT_ITEM] as const);
 
-const onQuestion = (op: unknown, id: string): ItemAct<AnyOp> => ({ op: act(op), on: { kind: "question", id } });
+const onQuestion = (op: AnyOp, id: string): ItemAct<AnyOp> => ({ op, on: { kind: "question", id } });
 const subjectOf = ({ id, words }: Question) => ({ kind: "question", id, title: words });
 
 /** One item for a question the machine surfaced, whatever it rose from, until a member acts on it. */
@@ -192,8 +190,8 @@ function waitItem(state: InquiryState, ctx: CallContext, row: Row, code: WaitDue
     summary: { code, values },
     detail: { code, values },
     basis: { rests: [{ kind: "wait", id: wait }], derivation: null },
-    door: [{ op: act(code === "due" ? D.answerWait : D.remindMeOfWait), on: { kind: "question", id } }],
-    options: code === "due" ? [] : [{ op: act(D.answerWait), on: { kind: "question", id } }],
+    door: [{ op: code === "due" ? D.answerWait : D.remindMeOfWait, on: { kind: "question", id } }],
+    options: code === "due" ? [] : [{ op: D.answerWait, on: { kind: "question", id } }],
     raised: { at: startOf(state, day) },
     deadline: { day },
     addressed: [{ to: "member", member: ctx.caller }],

@@ -9,7 +9,7 @@ import { join } from "node:path";
 
 const require = createRequire(import.meta.url);
 let ts;
-function compiler() {
+export function compiler() {
   if (ts) return ts;
   try { ts = require("typescript"); } catch { ts = null; }
   if (!ts || typeof ts.createSourceFile !== "function") {
@@ -60,7 +60,7 @@ export const packageDir = (path) => /^(packages\/[^/]+\/[^/]+)\//.exec(path)?.[1
 
 // ---------- one file ----------
 
-const parse = (text, path) => compiler().createSourceFile(path, text, compiler().ScriptTarget.Latest, true, compiler().ScriptKind.TS);
+export const parse = (text, path) => compiler().createSourceFile(path, text, compiler().ScriptTarget.Latest, true, compiler().ScriptKind.TS);
 const nameOf = (n) => (n?.name && (compiler().isIdentifier(n.name) || compiler().isStringLiteral(n.name) || compiler().isPrivateIdentifier(n.name)) ? n.name.text : null);
 
 // A test or a group of tests: test("…", …), it("…"), describe("…"), and their .skip/.only/.todo forms.
@@ -104,8 +104,8 @@ export function declarationOf(node) {
   return parts.map((p, i) => (i === 0 ? "" : p.test || parts[i - 1].test ? " › " : ".") + p.name).join("");
 }
 
-// Every leaf token of a file, with its parent set, in order.
-function tokens(sf) {
+// Every leaf token of a file, or of one node of it, with its parent set, in order.
+export function tokens(sf, node = sf) {
   const t = compiler();
   const out = [];
   const visit = (n) => {
@@ -114,7 +114,7 @@ function tokens(sf) {
     if (!kids.length) { out.push(n); return; }
     for (const k of kids) visit(k);
   };
-  visit(sf);
+  visit(node);
   return out;
 }
 

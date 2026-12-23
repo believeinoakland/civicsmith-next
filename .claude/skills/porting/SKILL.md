@@ -4,7 +4,7 @@ description: Porting one module of the old Civicsmith (neobobkrause/civicsmith-c
 ---
 # Porting a module
 
-Use with the `building` skill. This adds only what porting needs.
+Use with the `building` skill. This adds only what porting needs. The packages yours rests on are looked up as that skill says (`canon outline --for`, `canon item`), and their contracts aren't read whole.
 
 ## Where it goes
 The harvest map §4 row gives the module's target package, its mode and its wave. The port runs by dependency level, from the bottom: level 0 depends on nothing in its own tier, each next level only on those below it. All packages of one level may be ported at once. A module whose package's contract is not written waits for it.

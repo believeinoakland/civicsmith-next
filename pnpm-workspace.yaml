@@ -2,6 +2,7 @@
 packages:
   - "packages/*/*"
   - "tools/build-cache"
+  - "tools/checks"
   - "tools/workers-test"
 
 # Why each patch is made is in the CLAUDE.md of the package that holds it.

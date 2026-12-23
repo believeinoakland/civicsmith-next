@@ -152,7 +152,7 @@ export const OPERATIONS_ITEMS = Object.freeze([
 
 const actRef = (act: string): ItemRef => ({ kind: TARGET, id: act });
 const documentRef = (document: string): ItemRef => ({ kind: "document", id: document });
-const option = (op: unknown, on: ItemRef | null): ItemAct<AnyOp> => ({ op: op as AnyOp, on });
+const option = (op: AnyOp, on: ItemRef | null): ItemAct<AnyOp> => ({ op, on });
 
 /** What an act is called: a request's or a sweep's title, and the address of a watch. */
 const titleOf = (act: Row): string =>
@@ -468,12 +468,12 @@ const producer = (state: OperationsState, name: string, of: ItemKind<string>, ma
 
 // canon:qq843j — The items this construct generates
 export const producersOf = (state: OperationsState): readonly ItemProducerSpec[] => [
-  producer(state, "operations_source_moved", MOVED as ItemKind<string>, moved),
-  producer(state, "operations_act_paused", PAUSED as ItemKind<string>, paused),
-  producer(state, "operations_act_stopped", STOPPED as ItemKind<string>, stoppedWith),
-  producer(state, "operations_source_unwatched", UNWATCHED as ItemKind<string>, unwatched),
-  producer(state, "operations_look_owed", RECHECK as ItemKind<string>, recheck),
-  producer(state, "operations_out_of_reach", OUT_OF_REACH as ItemKind<string>, outOfReach),
-  producer(state, "operations_archive_due", ARCHIVE_DUE as ItemKind<string>, archiveDue),
-  producer(state, "operations_sweep_condition", CONDITION as ItemKind<string>, conditions),
+  producer(state, "operations_source_moved", MOVED, moved),
+  producer(state, "operations_act_paused", PAUSED, paused),
+  producer(state, "operations_act_stopped", STOPPED, stoppedWith),
+  producer(state, "operations_source_unwatched", UNWATCHED, unwatched),
+  producer(state, "operations_look_owed", RECHECK, recheck),
+  producer(state, "operations_out_of_reach", OUT_OF_REACH, outOfReach),
+  producer(state, "operations_archive_due", ARCHIVE_DUE, archiveDue),
+  producer(state, "operations_sweep_condition", CONDITION, conditions),
 ];

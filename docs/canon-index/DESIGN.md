@@ -91,7 +91,7 @@ A small command-line program in the repository, `canon`, that every session and 
   - On hover, an entry's reasons (`because`, `serves`, `meets`), the overlays that apply to it, its standing, and its last change; a click opens its full record.
   - Journeys shown as steps linking to each screen in its frame.
   - A way to pose a question or challenge on any entry, stored in `question` for an architecture session to answer and fold.
-- A nightly export to the repository is a backup only; nothing reads it.
+- The canon is not exported: the database is the one copy (Bob, 23 December 2026, harvest map §6 item 419, in place of the nightly export this design had).
 
 ## Size of the thing
 

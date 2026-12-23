@@ -1288,6 +1288,25 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **416** [One cache of passed checks in Cloudflare, and a build process that doesn't run them again](rulings/416.md). 23 December, Bob
 - **417** [A home address printed in a document is covered in a published case, unless a member leaves it visible and gives a reason](rulings/417.md). 23 December, Bob
 - **418** [While a litigation hold covers a case, its draft and each saved version after it are kept; otherwise a draft keeps no history](rulings/418.md). 23 December, Bob
+- **419** [What of the build system runs only when somebody asks, and what isn't built](rulings/419.md). 23 December, Bob
+- **420** [A builder looks up the items of a contract that it uses, and doesn't read the whole](rulings/420.md). 23 December, Bob
+- **421** [No new package work until the process updates are done; then the open notices, lowest tier first](rulings/421.md). 23 December, Bob
+- **422** [No secret scanning by GitHub](rulings/422.md). 23 December, Bob
+- **423** [Where Oakland's neighborhoods and council districts are, as built](rulings/423.md). 23 December, a session, under Bob's delegation
+- **424** [Taking in another team's case, as built](rulings/424.md). 23 December, a session, under Bob's delegation
+- **425** [A case's docket, as built](rulings/425.md). 23 December, a session, under Bob's delegation
+- **426** [Public registers, as built](rulings/426.md). 23 December, a session, under Bob's delegation
+- **427** [The assistant's worker, and an adapter for each AI provider, as built](rulings/427.md). 23 December, a session, under Bob's delegation
+- **428** [The browser tool, as built](rulings/428.md). 23 December, a session, under Bob's delegation
+- **429** [The composition root, as built](rulings/429.md). 23 December, a session, under Bob's delegation
+- **430** [The words, as built](rulings/430.md). 23 December, a session, under Bob's delegation
+- **431** [The interface: its shell, its look, its feed and its screens' division](rulings/431.md). 23 December, a session, under Bob's delegation
+- **432** [How a release is made, and what installs it](rulings/432.md). 23 December, a session, under Bob's delegation
+- **433** [What is covered in a published case, and drafts kept under a hold, as built](rulings/433.md). 23 December, a session, under Bob's delegation
+- **434** [What rests on a document in the substrate, and a source's later row, as built](rulings/434.md). 23 December, a session, under Bob's delegation
+- **435** [What a kept pass rests on, and who keeps it](rulings/435.md). 23 December, a session, under Bob's delegation
+- **436** [How the agreed checks of the build are carried out](rulings/436.md). 23 December, a session, under Bob's delegation
+- **437** [How the contract lookup reads a contract](rulings/437.md). 23 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

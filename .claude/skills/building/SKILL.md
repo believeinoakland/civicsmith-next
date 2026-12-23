@@ -8,12 +8,18 @@ description: Building or changing one Civicsmith package: writing code to its co
 - Read the Foundation and the Common ground: the values and the rules every part of Civicsmith keeps.
 - Read the package's `CLAUDE.md`, its contract (`contract.ts`, the interface), and in full every canon entry it implements (`canon show`). Those entries are the requirements.
 - The standards are canon entries: `canon ls` Engineering (the coding standard, the commenting and citation standard, tests). Follow them; they are not repeated here.
+- Look up what you use of another package, and don't read its contract whole: contracts average 16,000 tokens, and a slice rests on twenty or more. These read your own checkout and need no network (`npm ci` in `tools/canon` once in a new worktree):
+  - `canon outline --for <your package> <words>` finds items by words in the contracts of the packages yours declares. `canon outline <package>` lists one contract's items, for a package you use much of.
+  - `canon item <package> <item>...` gives them in full: their comments, the types they refer to, and the rules they depend on. Ask for several at once, of several packages: what they share comes once. What it names and doesn't show, ask for in turn if you need it.
+  - `canon uses <package> <item>` says who else uses an item, and where, as `main` stands.
+  - Read a whole contract only for the package you are building, or where the lookup isn't enough.
 - Then read the open notices. Bring in more when an identified need calls for it, and never a section with no identified need. Use a worker for a wide search or a read-only check.
 
 ## While building
 - A requirement that is unclear, missing or contradicted is a question on its entry. Never settle it in code. If work can go on around it, go on.
 - Who answers it (harvest map §6 item 208): a technical question (where code lives, interfaces, data shapes, units, caching, internal mechanics, a reading that changes nothing a member sees) is decided by the coordinating session under Bob's delegation. Only a question that changes what members or teams see, can do or are refused, or touches the product's values or trust posture, the Foundation, or a ruling of Bob's, goes to Bob. Only his intent behind a term he coined, a conflict between two of his principles, a new product direction, or information only he holds goes to him. How one for him is raised: the root `CLAUDE.md`, "Questions for Bob".
 - Use another package only through an item of its contract.
+- In a contract you write, an item's comment stands on its own or names the rule it depends on, because its users read the item and not the file. A rule that many items share stands once in the file's head as a paragraph that begins `// Rule: <name>. `, and each comment that depends on it says `(rule: <name>)`; `canon item` then gives the rule with the item. A rule goes on until the next one begins, so what the head says of the whole contract stands before the first. A section's prose that covers later sections says so by "this section and the next two". Mend the older comments of a contract only when you change that package.
 - When unsure how to do something, look at how the old code (`neobobkrause/civicsmith-copy`, read-only) and its tests did it: they hold lessons in design and UX. The canon decides what. A product choice the old code makes and the canon does not is a question on the entry, and anything borrowed is checked against the entries it touches.
 - A package's words come with its code. A new act, item, refusal or code that a person can meet, and a package's first code, fail `ci` until `packages/edge/words` has words for it: write them there in the same pull request (its `CLAUDE.md`, "When a package changes"), and run its type-check and tests, which name what is missing.
 - Cite the key where a change to that entry would require a change to this code, in the one form, with its title.
@@ -21,7 +27,7 @@ description: Building or changing one Civicsmith package: writing code to its co
 ## Notices
 - `canon notices <package>` lists what the package must update, each with its before and after and the sites that cite it. Read those sites; take all the notices in one change.
 - A changed contract item raises notices for its users when merged. Do not edit their packages.
-- During the port, a dependency level's notices, and those of every level below it, are all taken before the next level starts.
+- No unit's code merges while a package it changes, or one below that, has an open notice that asks something of the code, whenever it was raised (harvest map §6 items 200, 202, 281). `canon notices --below <package>,<package>` names those that stand in the way, and exits 1 if there is one. Run it before turning on auto-merge.
 
 ## Tests
 Run a test only when code it covers has changed since it last ran and its result is not already known (Bob, 22 December 2026: "DO NOT run tests unnecessarily. Ever."). Once the change is finished, run the changed package by `pnpm check <folder>`, which goes through the cache every machine and `ci` share (`tools/build-cache/README.md`). The package's own `test` script is `node ../../../tools/build-cache/src/suite.ts`, and its `turbo.json` declares what its tests read or start outside the package: the command's totals say when either is missing. `ci` runs what else is affected before the merge, so don't run it here, and never rerun work already merged.

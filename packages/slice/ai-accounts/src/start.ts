@@ -6,7 +6,6 @@ import {
   type CallContext,
   type DryRunMismatch,
   type OffendingItems,
-  type Op,
   type OpNameTaken,
   type OpNotOwned,
   provideOp,
@@ -43,7 +42,7 @@ export function startAiAccounts(
   ) =>
     provideOp(
       start.ops,
-      op as Op<A, T, Codes, N>,
+      op,
       async (ctx, given) => {
         const args = parse(given);
         // A parser's one refusal is among the codes of every op whose arguments can be malformed.
