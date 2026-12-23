@@ -53,7 +53,7 @@ import { type OperationsState, runIn } from "./state.ts";
 import { ACT, ADDRESS, LOOK } from "./tables.ts";
 import { jsonOrNull, REASON_MAX, said, textOrNull, written } from "./values.ts";
 
-/** A watch as the call is told it, or `null` where a document it is judged against is out of its sight. */
+/** A watch as the call is told it, which sees it: the document it is judged against included. */
 // canon:8z4wzz — See every watched address, including unscheduled ones
 export function watchOf(state: OperationsState, ctx: CallContext, act: Row): Watch {
   const { address, page, archiveSave } = fieldsOf<WatchFields>(act);

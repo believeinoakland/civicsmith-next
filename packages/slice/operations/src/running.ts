@@ -3,9 +3,8 @@
 import { decodeText } from "@civicsmith/found-formats-container";
 import { pageBounds, readListing } from "@civicsmith/found-html-capture";
 import { documentFacts, documentsAt, heldDocuments, type StandingOrder, transportOf } from "@civicsmith/intake-capture";
-import { fallbackFigures } from "@civicsmith/intake-fetch";
 import { readForUse } from "@civicsmith/intake-file-safety";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Found, FoundRemoved, LinkSkipped, ListingRead, RunEnded, SweepFields } from "../contract.ts";
@@ -14,12 +13,13 @@ import { bothSchemes, isClosed, isUnder, keyOf } from "./address.ts";
 import { backlogOf } from "./backlog.ts";
 import { askUnder, type Came, endOf, requestOf, requestSince } from "./fetching.ts";
 import { readable } from "./judging.ts";
+import { dueAfter } from "./looks.ts";
 import { anomalyOf } from "./runs.ts";
 import { plan, whyNot } from "./schedule.ts";
 import { actRow } from "./sight.ts";
 import { type OperationsState, runIn } from "./state.ts";
 import { ACT, OPEN, RUN, RUN_LINK, RUN_PAGE, SWEPT } from "./tables.ts";
-import { isCut, termOf } from "./term.ts";
+import { isCut, type Spent, termOf } from "./term.ts";
 import { at, bit, DAY, idOf, MINUTE, nextCheck, numberOrNull, textOrNull, written } from "./values.ts";
 
 const directing = (sweep: string): StandingOrder["directedBy"] => ({
@@ -143,11 +143,31 @@ function pageFound(state: OperationsState, ctx: CallContext, page: Row, document
 /** Whether a page failed so often in the sweep's last runs that an archive may be asked. */
 // canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
 function pageMayArchive(state: OperationsState, page: Row): boolean {
-  const { afterFailures } = fallbackFigures(state.given.fetching);
-  const last = state.rows(
-    sql`SELECT word FROM ${RUN_PAGE} WHERE sweep = ${String(page.sweep)} AND address = ${String(page.address)} AND n < ${Number(page.n)} AND word IS NOT NULL ORDER BY n DESC LIMIT ${afterFailures}`,
-  );
-  return last.length >= afterFailures && last.every(({ word }) => word === "refused" || word === "unreachable");
+  const failures: number[] = [];
+  for (const row of state.rows(
+    sql`SELECT found, route, asked_ms FROM ${RUN_PAGE} WHERE sweep = ${String(page.sweep)} AND address = ${String(page.address)} AND n < ${Number(page.n)} AND found IS NOT NULL ORDER BY n DESC LIMIT 200`,
+  )) {
+    const counts = row.route === "archive" ? "silent" : countOf(JSON.parse(String(row.found)) as Found);
+    if (counts === "reached") break;
+    if (counts === "failed") failures.push(Number(row.asked_ms));
+  }
+  const [last, first] = [failures[0], failures.at(-1)];
+  return last !== undefined && first !== undefined && isDue(state, { times: failures.length, first, last });
+}
+
+const isDue = (state: OperationsState, failures: Parameters<typeof dueAfter>[1]): boolean => {
+  const from = dueAfter(state, failures);
+  return from !== null && from <= state.now();
+};
+
+/** How what a page or a link was found to be counts in a row of failures: our own holds, what was not sent, what still
+ *  goes on and a browser of ours that stopped say nothing of the source. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+// canon:fyjjkw — The governor records capacity signals only, and its refusal is never counted as the source failing
+function countOf(found: Found): "failed" | "silent" | "reached" {
+  if (found.found === "refused" || found.found === "unreachable") return "failed";
+  if (["held_back", "not_sent", "waiting"].includes(found.found)) return "silent";
+  return found.found === "indeterminate" && found.why === "browser_stopped" ? "silent" : "reached";
 }
 
 /** The removal of a page or a link, as this sweep's earlier runs say when it was first gone. */
@@ -159,10 +179,15 @@ const asRemoved = (found: Found, before: Found | null): Found =>
 
 type PageCame = { readonly found: Found; readonly document: string | null; readonly read: ListingRead["read"] };
 
-function writePage(tx: Transaction, page: Row, { found, document, read }: PageCame, movedTo: string | null): void {
+function writePage(
+  tx: Transaction,
+  page: Row,
+  { found, document, read }: PageCame,
+  { movedTo, route }: Pick<Came, "movedTo" | "route">,
+): void {
   runIn(
     tx,
-    sql`UPDATE ${RUN_PAGE} SET found = ${written(found)}, word = ${found.found}, document = ${document}, moved_to = ${movedTo}, read = ${read} WHERE sweep = ${String(page.sweep)} AND n = ${Number(page.n)} AND place = ${Number(page.place)}`,
+    sql`UPDATE ${RUN_PAGE} SET found = ${written(found)}, word = ${found.found}, route = ${route}, document = ${document}, moved_to = ${movedTo}, read = ${read} WHERE sweep = ${String(page.sweep)} AND n = ${Number(page.n)} AND place = ${Number(page.place)}`,
   );
 }
 
@@ -179,7 +204,7 @@ function takePage(state: OperationsState, ctx: CallContext, page: Row, came: Cam
           read: came.came === "open" && came.found.found !== "unreachable" ? "waiting" : "not_reached",
         };
   state.write(null, (tx) => {
-    writePage(tx, page, told, came.movedTo);
+    writePage(tx, page, told, came);
     if (came.came === "open") noteOpen(state, tx, page, -1 - Number(page.place), came);
     runIn(
       tx,
@@ -252,13 +277,18 @@ type Candidate = { readonly address: string; readonly key: string };
  *  its address. */
 // canon:1g9bz7 — What a sweep's run does
 // canon:1080ds — A sweep's term is one bounded line, a literal or a safe regular expression, matched in linear time
-function matcherOf({ scope, paths, terms }: SweepFields): (address: string, text: string | null) => boolean {
+function matcherOf(
+  { scope, paths, terms }: SweepFields,
+  spent: Spent,
+): (address: string, text: string | null) => boolean {
   const read = terms.map(termOf);
   return (address, text) =>
     isUnder(address, scope) &&
     (paths.length === 0 || isUnder(address, paths)) &&
     (read.length === 0 ||
-      read.some((term) => term.ok && ((text !== null && term.test(text)) || term.test(decoded(address)))));
+      read.some(
+        (term) => term.ok && ((text !== null && term.test(text, spent)) || term.test(decoded(address), spent)),
+      ));
 }
 
 /** An address as a member reads it, its escapes undone. */
@@ -270,38 +300,53 @@ function decoded(address: string): string {
   }
 }
 
-/** Reads the links of a listing page that was cleared, answering whether anything was settled of it. */
+/** The most work one go at a page's links does, in states of the terms' machines: some seconds of a Worker's time at
+ *  the worst, with the one link it ends within. */
+const MATCHED_AT_ONCE = 50_000_000;
+
+/** What a go at a page came to: nothing yet, as it waits; some of its links matched, and more to come; or all of it. */
+type Read = "waits" | "more" | "done";
+
+/** Reads the links of a listing page that was cleared, from where the last go left them. */
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
-async function readPage(state: OperationsState, ctx: CallContext, act: Row, page: Row): Promise<boolean> {
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+async function readPage(state: OperationsState, ctx: CallContext, act: Row, page: Row): Promise<Read> {
   const document = String(page.document);
   const held = readable(state, ctx, document);
-  if (held?.found === "waiting") return false;
-  const settle = (read: ListingRead["read"]): true => {
+  if (held?.found === "waiting") return "waits";
+  const settle = (read: ListingRead["read"]): Read => {
     state.write(null, (tx) =>
       runIn(
         tx,
         sql`UPDATE ${RUN_PAGE} SET read = ${read} WHERE sweep = ${String(page.sweep)} AND n = ${Number(page.n)} AND place = ${Number(page.place)}`,
       ),
     );
-    return true;
+    return "done";
   };
   if (held !== null) return settle("held_from_use");
   const text = await textOf(state, ctx, document);
-  if (text === "later") return false;
+  if (text === "later") return "waits";
   if (text === "too_large" || text === "no_links_readable") return settle(text);
   const listing = readListing({ text, base: baseOf(state, ctx, page) });
   if (!listing.ok)
     return settle(listing.code === "not_a_listing" || !("bound" in listing) ? "no_links_readable" : "too_large");
   // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
   if (listing.form === "sitemap_index") return settle("no_links_readable");
-  const matches = matcherOf(fieldsOf<SweepFields>(act));
+  const spent: Spent = { steps: 0 };
+  const matches = matcherOf(fieldsOf<SweepFields>(act), spent);
+  const start = Number(page.matched);
+  let end = start;
   const found = new Map<string, Candidate>();
   let cut = 0;
-  for (const { url, text: words, cut: isShort } of listing.entries) {
+  for (const { url, text: words, cut: isShort } of listing.entries.slice(start)) {
+    if (spent.steps >= MATCHED_AT_ONCE) break;
+    end += 1;
     if (isShort || isCut(url)) cut += 1;
     const key = keyOf(url);
     if (!found.has(key) && matches(url, words)) found.set(key, { address: url, key });
   }
+  const all = listing.entries.length;
+  const isDone = end === all;
   state.write(null, (tx) => {
     const [sweep, n] = [String(page.sweep), Number(page.n)];
     const [last] = runIn(
@@ -321,17 +366,20 @@ async function readPage(state: OperationsState, ctx: CallContext, act: Row, page
     }
     runIn(
       tx,
-      sql`UPDATE ${RUN_PAGE} SET read = 'read', links = ${listing.entries.length} WHERE sweep = ${sweep} AND n = ${n} AND place = ${Number(page.place)}`,
+      sql`UPDATE ${RUN_PAGE} SET read = ${isDone ? "read" : "waiting"}, links = ${isDone ? all : 0}, matched = ${end} WHERE sweep = ${sweep} AND n = ${n} AND place = ${Number(page.place)}`,
     );
     runIn(
       tx,
-      sql`UPDATE ${RUN} SET links = links + ${listing.entries.length}, cut_links = cut_links + ${cut}, matched = matched + ${place - from}, fetch_ms = ${state.now()} WHERE sweep = ${sweep} AND n = ${n}`,
+      sql`UPDATE ${RUN} SET links = links + ${end - start}, cut_links = cut_links + ${cut}, matched = matched + ${place - from}, fetch_ms = ${state.now()} WHERE sweep = ${sweep} AND n = ${n}`,
     );
   });
-  return true;
+  return isDone ? "done" : "more";
 }
 
 // ---- the links ----
+
+/** What a sweep says, as a digest: it stays the same when the sweep is only taken over or ratified again. */
+const saysOf = (act: Row): string => sha256(String(act.fields));
 
 /** Why a link that matched is not fetched, or `null`. */
 // canon:1g9bz7 — What a sweep's run does
@@ -342,7 +390,7 @@ function skippedAs(state: OperationsState, act: Row, run: Row, link: Row): LinkS
     sql`SELECT * FROM ${SWEPT} WHERE sweep = ${String(act.act)} AND address_key = ${String(link.address_key)}`,
   );
   if (Number(swept?.filed) === 1) return "already_filed";
-  if (swept?.refused_version === act.version) return "format_not_taken_before";
+  if (swept?.refused_fields === saysOf(act)) return "format_not_taken_before";
   // A document fewer than the whole team may see is not told of, not even by being skipped.
   // canon:m3nb22 — A count is a disclosure
   const held = bothSchemes(String(link.address_key)).flatMap((one) => documentsAt(state.given.capturing, one));
@@ -384,7 +432,15 @@ function takeLink(state: OperationsState, act: Row, link: Row, came: Came): void
         ? { found: "first" }
         : { found: "unchanged", by: "same_bytes" }
       : asRemoved(came.found, last === null ? null : (JSON.parse(String(last.found)) as FoundRemoved));
-  const failed = found.found === "refused" || found.found === "unreachable";
+  const counts = countOf(found);
+  const swept = state.row(sql`SELECT failed, failed_ms FROM ${SWEPT} WHERE sweep = ${sweep} AND address_key = ${key}`);
+  const before = { times: Number(swept?.failed ?? 0), first: numberOrNull(swept?.failed_ms) };
+  const failures =
+    counts === "silent"
+      ? before
+      : counts === "failed"
+        ? { times: before.times + 1, first: before.first ?? now }
+        : { times: 0, first: null };
   state.write(null, (tx) => {
     runIn(
       tx,
@@ -392,7 +448,7 @@ function takeLink(state: OperationsState, act: Row, link: Row, came: Came): void
     );
     runIn(
       tx,
-      sql`UPDATE ${SWEPT} SET asked_ms = ${now}, filed = MAX(filed, ${bit(filed)}), document = COALESCE(${filed ? document : null}, document), refused_version = ${found.found === "not_taken" && found.why === "format_not_taken" ? String(act.version) : null}, failed = ${failed ? 1 : 0} * (failed + 1) WHERE sweep = ${sweep} AND address_key = ${key}`,
+      sql`UPDATE ${SWEPT} SET asked_ms = ${now}, filed = MAX(filed, ${bit(filed)}), document = COALESCE(${filed ? document : null}, document), refused_fields = ${found.found === "not_taken" && found.why === "format_not_taken" ? saysOf(act) : null}, failed = ${failures.times}, failed_ms = ${failures.first} WHERE sweep = ${sweep} AND address_key = ${key}`,
     );
     if (came.came === "open") noteOpen(state, tx, link, Number(link.place), came);
   });
@@ -400,7 +456,7 @@ function takeLink(state: OperationsState, act: Row, link: Row, came: Came): void
 
 // ---- a run, step by step ----
 
-/** The most a run asks for in one go before others have theirs. */
+/** The refusals of an order that hold the whole sweep, and are no answer about the one link. */
 const HOLDS: ReadonlySet<string> = new Set([
   "unattended_paused",
   "member_gone",
@@ -421,7 +477,9 @@ async function step(state: OperationsState, ctx: CallContext, act: Row, run: Row
     const address = String(page.address);
     if (isClosed(state, address)) {
       const found: Found = { found: "not_sent", why: "address_closed" };
-      state.write(null, (tx) => writePage(tx, page, { found, document: null, read: "not_reached" }, null));
+      state.write(null, (tx) =>
+        writePage(tx, page, { found, document: null, read: "not_reached" }, { movedTo: null, route: null }),
+      );
       return "on";
     }
     const came = await adopted(state, ctx, act, page, () =>
@@ -445,9 +503,10 @@ async function step(state: OperationsState, ctx: CallContext, act: Row, run: Row
     });
   }
   const swept = state.row(
-    sql`SELECT failed FROM ${SWEPT} WHERE sweep = ${sweep} AND address_key = ${String(link.address_key)}`,
+    sql`SELECT failed, failed_ms FROM ${SWEPT} WHERE sweep = ${sweep} AND address_key = ${String(link.address_key)}`,
   );
-  const mayArchive = Number(swept?.failed) >= fallbackFigures(state.given.fetching).afterFailures;
+  const first = numberOrNull(swept?.failed_ms);
+  const mayArchive = first !== null && isDue(state, { times: Number(swept?.failed), first, last: first });
   const came = await adopted(state, ctx, act, link, () =>
     askUnder(state, ctx, orderFor(act, fields, { address: String(link.address), mayArchive }, false)),
   );
@@ -527,9 +586,9 @@ export async function goOn(
     const cut = cutOf(state, act, run);
     if (cut !== null) return endRun(state, run, cut);
     if (state.now() >= until) return;
-    await readPages(state, ctx, act, run);
+    const hasMore = await readPages(state, ctx, act, run);
     const next = await step(state, ctx, act, runRow(state, sweep, n) as Row);
-    if (next === "on") continue;
+    if (next === "on" || (next === "done" && hasMore)) continue;
     const left = runRow(state, sweep, n) as Row;
     if (next === "done" && !stillWaits(state, left)) return endRun(state, left, null);
     // It goes on once a page is cleared or a capture ended, which the settling run finds; or once pacing allows.
@@ -548,14 +607,14 @@ export async function goOn(
   }
 }
 
-/** Reads the links of every listing page of a run that was cleared; answers whether any was. */
+/** Goes on with the links of each listing page of a run that was cleared, up to one with more than one go matches;
+ *  answers whether there is one. */
 async function readPages(state: OperationsState, ctx: CallContext, act: Row, run: Row): Promise<boolean> {
-  let did = false;
   for (const page of state.rows(
     sql`SELECT * FROM ${RUN_PAGE} WHERE sweep = ${String(run.sweep)} AND n = ${Number(run.n)} AND read = 'waiting' AND document IS NOT NULL ORDER BY place`,
   ))
-    did = (await readPage(state, ctx, act, page)) || did;
-  return did;
+    if ((await readPage(state, ctx, act, page)) === "more") return true;
+  return false;
 }
 
 /** Whether something of a run is still to come: a page to be cleared, or a capture under way. */

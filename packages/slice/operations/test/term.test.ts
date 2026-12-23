@@ -71,7 +71,8 @@ test("a term that refers back, looks around, does not compile or is too large is
     "/(?<n/",
   ])
     assert.equal(fault(term), "term_unreadable", term);
-  for (const term of ["/a{101}/", "/((a{100}){100}){100}/"]) assert.equal(fault(term), "term_too_large", term);
+  for (const term of ["/a{101}/", "/((a{100}){100}){100}/", "/(.{0,99}){0,19}~/"])
+    assert.equal(fault(term), "term_too_large", term);
 });
 
 // canon:1080ds — A sweep's term is one bounded line, a literal or a safe regular expression, matched in linear time
@@ -82,4 +83,19 @@ test("the terms that never end in a matcher that backtracks end here, over as mu
   assert.ok(!finds("b", `${"a".repeat(2048)}b`), "what follows the first 2,048 characters is not read");
   assert.ok(finds("b", `${"a".repeat(2047)}b`));
   assert.deepEqual([isCut("a".repeat(2048)), isCut("a".repeat(2049)), isCut("😀".repeat(2048))], [false, true, false]);
+});
+
+// canon:1080ds — A sweep's term is one bounded line, a literal or a safe regular expression, matched in linear time
+test("what matching did is told, and grows no faster than the text", () => {
+  const work = (term: string, length: number): number => {
+    const [read, spent] = [termOf(term), { steps: 0 }];
+    assert.ok(read.ok && !read.test("a".repeat(length), spent));
+    return spent.steps;
+  };
+  for (const term of ["/(.{0,99}){0,4}~/", "/(a|a)*b/", "wanted"]) {
+    const [half, whole] = [work(term, 1000), work(term, 2000)];
+    assert.ok(half > 0 && whole <= 2.2 * half, `${term} took ${half}, then ${whole}`);
+    assert.equal(work(term, 9000), work(term, 2048));
+    assert.ok(whole <= 2000 * 1001, term);
+  }
 });

@@ -198,23 +198,34 @@ async function runSweeps(state: OperationsState, ctx: CallContext): Promise<bool
 
 // ---- the archive fallback ----
 
-/** The addresses whose archive fallback falls due by their act's own looks and was not asked for since, soonest first. */
-const fallbacks = (state: OperationsState): readonly Row[] =>
-  pauseNow(state) !== null
-    ? []
-    : state
-        .rows(
-          sql`SELECT a.*, d.place, d.fallback FROM ${ADDRESS} d JOIN ${ACT} a ON a.act = d.act WHERE d.fallback IS NOT NULL AND a.state = 'standing' ORDER BY d.fallback LIMIT ${WEIGHED}`,
-        )
-        .filter((act) => whyNot(state, act).length === 0);
+/** The addresses whose archive fallback falls due by their act's own looks and was not asked for since, soonest first,
+ *  those of acts that don't run passed over. */
+function* fallbacks(state: OperationsState): Generator<Row> {
+  if (pauseNow(state) !== null) return;
+  for (let [from, seq, place] = [-1, 0, 0]; ; ) {
+    const rows = state.rows(
+      sql`SELECT a.*, d.place, d.fallback FROM ${ADDRESS} d JOIN ${ACT} a ON a.act = d.act WHERE d.fallback IS NOT NULL AND a.state = 'standing' AND (d.fallback, a.seq, d.place) > (${from}, ${seq}, ${place}) ORDER BY d.fallback, a.seq, d.place LIMIT ${WEIGHED}`,
+    );
+    for (const act of rows) if (whyNot(state, act).length === 0) yield act;
+    const last = rows.at(-1);
+    if (last === undefined || rows.length < WEIGHED) return;
+    [from, seq, place] = [Number(last.fallback), Number(last.seq), Number(last.place)];
+  }
+}
 
-const fallbackNext = (state: OperationsState): number | null => numberOrNull(fallbacks(state)[0]?.fallback);
+function fallbackNext(state: OperationsState): number | null {
+  const [first] = fallbacks(state);
+  return numberOrNull(first?.fallback);
+}
 
 // canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
 async function askArchives(state: OperationsState, ctx: CallContext): Promise<boolean> {
   const until = state.now() + RUN_MS;
   let did = false;
+  let asked = 0;
   for (const row of fallbacks(state)) {
+    if (asked >= BATCH) break;
+    asked += 1;
     if (Number(row.fallback) > state.now() || state.now() >= until) break;
     const act = String(row.act);
     const place = Number(row.place);
@@ -300,6 +311,22 @@ const goneOverNext = (state: OperationsState): number | null => {
 /** Whether a watch was made of a document nothing could be told of yet. */
 const unread = sql`SELECT act FROM ${ACT} WHERE state = 'standing' AND against IS NOT NULL AND watching IS NULL LIMIT 200`;
 
+/** The acts whose turn came and was not taken, for a reason not noted yet, and when the next turn of any comes. Why one
+ *  does not run is told by no feed, and may have ended by the time it runs again, so it is noted as the turn passes,
+ *  once. While fetching is paused nothing is: the pause itself is kept. */
+// canon:sygewt — Every look is recorded, including one that found nothing
+// canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
+function unexplained(state: OperationsState): { readonly acts: readonly Row[]; readonly next: number | null } {
+  const paused = pauseNow(state);
+  if (paused !== null && paused !== "pause_unread") return { acts: [], next: null };
+  const now = state.now();
+  const acts = state
+    .rows(sql`SELECT * FROM ${ACT} WHERE due <= ${now} AND idle IS NULL ORDER BY due`)
+    .filter((act) => whyNot(state, act).length > 0);
+  const [after] = state.rows(sql`SELECT MIN(due) AS next FROM ${ACT} WHERE due > ${now} AND idle IS NULL`);
+  return { acts, next: numberOrNull(after?.next) };
+}
+
 const oweRecord = sql`SELECT * FROM ${ACT} WHERE recorded = 0 LIMIT 200`;
 
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
@@ -310,12 +337,15 @@ function findingsNext(state: OperationsState): number | null {
   if (captured && moved(state, "ended")) return now;
   const isUnread = state.row(unread) !== null;
   if ((judged || isUnread) && moved(state, "uses", "readings")) return now;
+  const { acts, next } = unexplained(state);
+  if (acts.length > 0) return now;
   const least = (row: Row | null): number | null => numberOrNull(row?.next);
   return sooner(
     least(state.row(sql`SELECT MIN(check_ms) AS next FROM ${LOOK} WHERE settled = 0 AND document IS NOT NULL`)),
     least(state.row(sql`SELECT MIN(check_ms) AS next FROM ${OPEN}`)),
     least(state.row(sql`SELECT MIN(check_ms) AS next FROM ${RUN} WHERE ended IS NULL`)),
     goneOverNext(state),
+    next,
   );
 }
 
@@ -399,6 +429,10 @@ async function settleWaiting(state: OperationsState, ctx: CallContext): Promise<
     await claimed(state, `run:${sweep}`, work, (tx, later) => {
       runIn(tx, sql`UPDATE ${RUN} SET check_ms = ${later} WHERE sweep = ${sweep} AND n = ${n}`);
     });
+  }
+  for (const act of unexplained(state).acts) {
+    did = true;
+    state.write(null, (tx) => noteIdle(state, tx, act, whyNot(state, act)));
   }
   const over = goneOverNext(state);
   if (over !== null && over <= state.now()) goOver(state, ctx);

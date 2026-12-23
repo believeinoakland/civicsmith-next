@@ -12,5 +12,9 @@ for (const cases of [
   "resting",
   "telling",
   "enduring",
+  "judging",
+  "explaining",
+  "matching",
+  "rebuilt",
 ])
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));

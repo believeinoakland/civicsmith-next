@@ -50,7 +50,9 @@ An act is a bundle, which holds what a member asked in every version (`bundles.t
 
 - **When it runs:** `schedule.ts`. `plan` works out an act's next turn whenever something moves it; `whyNot` says at each read why it does not run. No consumer wants a wake for an act that does not run.
 - **A look:** `fetching.ts` asks one address through capture; `looking.ts` takes a turn over an act's addresses and takes up what capture finished by itself; `judging.ts` says what was found, and `settle` writes all it sets off, the look's own mark last.
-- **A sweep's run:** `running.ts`, a step at a time, each written as it is done; `term.ts` matches a term in linear time.
+- **A sweep's run:** `running.ts`, a step at a time, each written as it is done; `term.ts` matches a term in linear time, and says how much work it did. A Worker's clock stands still while it computes, so a long list is matched in goes bounded by that work, each written before the next.
+- **Told again:** `act.against_from` is the last look before a version was taken to judge against. What was flagged before it is settled, and what is flagged after a source went back is another item.
+- **Turns not taken:** `standing-findings` wakes as a turn comes, and notes once why the act did not run, since nothing tells of a member who leaves and comes back.
 - **What waits:** a look on its safety check or reading is asked about again as `intake/file-safety` and `intake/acquisition` tell of a change, and otherwise ever less often, since a file found unfit that never was in use is told of by no feed. A capture that goes on by itself stands in `open`, which never leaves.
 
 Whoever gives `watchInvestigation` a transaction, calls `intake/fetch`'s `keepBrowser` before it: it cannot be called within one.

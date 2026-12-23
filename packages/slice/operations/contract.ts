@@ -13,6 +13,7 @@ import type { FormatKey } from "@civicsmith/found-formats";
 import type { ChangeKind, Significance } from "@civicsmith/found-recognisers";
 import type { Acquiring } from "@civicsmith/intake-acquisition";
 import type {
+  BrowserStopped,
   Capturing,
   DocumentUnknown,
   FilesUnavailable,
@@ -514,6 +515,10 @@ export type CannotTell =
    *  in. */
   // canon:4wqggq — A captured page that is only an application shell is "looked, indeterminate", never present
   | "not_rendered"
+  /** The team's own browser stopped each time at that very address, and was asked for it no more. It says nothing of the
+   *  source, so nothing is written on the document, and it counts as no failure. */
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  | BrowserStopped
   /** The file was held out of use: a threat was found, or no scanner could clear it. */
   | "held_from_use"
   /** One of the two versions was removed from the record. */
@@ -603,7 +608,8 @@ export const REMOVAL_WINDOW_HOURS: 24 = REMOVAL_WINDOW_HOURSImpl;
  *
  *  **What is flagged**: a change judged `changed` or `undetermined`, and a confirmed removal, which may be concealment.
  *  The version judged against is never moved by a look (`takeVersion`), so a changed source goes on reading as changed,
- *  and raises nothing more until it serves something new.
+ *  and raises nothing more until it serves something new, or goes back to that version and changes again. An archive's
+ *  copy no newer than the version judged against is no change of the source: it is kept, and flags and tells nothing.
  *
  *  **What is written on the document** (`intake/capture`'s `recordSourceStatus`), on the version judged against and on
  *  the one served just before, in the transaction that settles the look: `modified` for a flagged change, one nobody

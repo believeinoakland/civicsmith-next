@@ -119,9 +119,10 @@ function foundIn({ why, reason, status, until }: NotCaptured, now: Instant): Fou
       return { found: "not_sent", why: addressCode(why) };
     // canon:4wqggq — A captured page that is only an application shell is "looked, indeterminate", never present
     case "application_shell":
-    // A browser that stops at the page each time says nothing of its source.
-    case "browser_stopped":
       return { found: "indeterminate", why: "not_rendered" };
+    // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+    case "browser_stopped":
+      return { found: "indeterminate", why };
     default:
       return { found: "not_taken", why: why as FoundNotTaken["why"] };
   }

@@ -1,20 +1,11 @@
-// Being stopped at any instant, overlapping, waiting on a browser or a host, a copy put back, and a purge.
+// Being stopped at any instant, overlapping, waiting on a browser or a host, and a purge.
 import assert from "node:assert/strict";
 import { readBundle } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { acquireClaim, parseStoreName, purge } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  checkNow,
-  newsAfter,
-  operationsRebuild,
-  ratifySweep,
-  startOperations,
-  stopAct,
-  sweepRuns,
-} from "../../contract.ts";
+import { checkNow, ratifySweep, startOperations, stopAct, sweepRuns } from "../../contract.ts";
 import { looks, watchOf } from "./looking.cases.ts";
-import { plant } from "./requesting.cases.ts";
 import {
   actor,
   DAY,
@@ -136,35 +127,6 @@ export const Cases = casesObject({
     const held = readBundle(w.aboveRecord, await w.as("sam"), id(watch));
     assert.ok(held.ok && String(held.value.state) === "stopped" && held.value.version !== version);
     assert.equal(readBundle(w.aboveRecord, await w.as("ann"), id(watch)).ok, false);
-  },
-  // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
-  "in a copy put back the news goes on past the last given, and what waited for a capture is looked at again": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    w.pages.set(`${SITE}/budget.txt`, { type: "text/plain", body: TEXT });
-    const { request } = await plant(w, "ann");
-    await w.settle();
-    const told = newsAfter(w.operating, null, 5);
-    w.pages.set(MINUTES, "browser absent");
-    const { request: other } = await plant(w, "ann", { addresses: [MINUTES] });
-    await w.wake();
-    await w.settle();
-    assert.equal((await looks(w, "ann", other))[0]?.found.found, "waiting");
-    w.forget("open", "reached", "proposal");
-    for (let time = 0; time < 2; time += 1) assert.equal(operationsRebuild(w.operating).rebuild(null), null);
-    assert.deepEqual((await looks(w, "ann", other))[0]?.found, { found: "not_sent", why: "act_not_in_force" });
-    w.pages.set(MINUTES, { type: "text/plain", body: TEXT });
-    await arm(w.start.scheduler);
-    await w.pass(MINUTE);
-    assert.equal((await looks(w, "ann", other))[0]?.found.found, "first");
-    const next = newsAfter(w.operating, told.next, 5);
-    assert.deepEqual(
-      next.news.map(({ act }) => act),
-      [other],
-    );
-    assert.notEqual(request, other);
   },
   "a purge of an act clears all that is held of it here": async (state, env) => {
     const w = await world(state, env);

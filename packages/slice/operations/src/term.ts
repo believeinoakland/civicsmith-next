@@ -6,15 +6,20 @@ import type { FieldFault } from "../contract.ts";
 import { STANDING_LIMITS } from "./values.ts";
 
 /** The most states a term's machine may have, its counted repetitions written out. */
-const STATES_MAX = 4000;
+const STATES_MAX = 1000;
 /** The largest count a repetition may name. */
 const REPEAT_MAX = 100;
 
 type TermFault = Extract<FieldFault, "term_unreadable" | "term_construct" | "term_too_large">;
 
+/** The work that matching did, in states taken up, so that a caller stops in time: within one go a Worker's clock stands
+ *  still. A state takes some 25 nanoseconds. */
+export type Spent = { steps: number };
+
 /** A term ready to be matched, or what is wrong with it. */
 export type Term =
-  { readonly ok: true; readonly test: (text: string) => boolean } | { readonly ok: false; readonly fault: TermFault };
+  | { readonly ok: true; readonly test: (text: string, spent?: Spent) => boolean }
+  | { readonly ok: false; readonly fault: TermFault };
 
 class Refused extends Error {
   readonly fault: TermFault;
@@ -292,7 +297,7 @@ function machineOf(tree: Node): Machine {
 }
 
 /** Whether the machine finds its term anywhere in the text. No state is taken up twice at one place. */
-function finds({ states, start }: Machine, text: readonly string[]): boolean {
+function finds({ states, start }: Machine, text: readonly string[], spent: Spent): boolean {
   const seen = new Int32Array(states.length).fill(-1);
   const isAt = (edge: Edge, at: number): boolean =>
     edge === "^"
@@ -305,6 +310,7 @@ function finds({ states, start }: Machine, text: readonly string[]): boolean {
     for (let one = left.pop(); one !== undefined; one = left.pop()) {
       if (one < 0 || seen[one] === at) continue;
       seen[one] = at;
+      spent.steps += 1;
       const state = states[one] as State;
       if (state.op === "found") return true;
       if (state.op === "split") left.push(state.other, state.next);
@@ -340,11 +346,18 @@ export const isCut = (text: string): boolean =>
 export function termOf(term: string): Term {
   if (term.length < 3 || !term.startsWith("/") || !term.endsWith("/")) {
     const sought = [...term].map(lower).join("");
-    return { ok: true, test: (text) => matched(text).map(lower).join("").includes(sought) };
+    return {
+      ok: true,
+      test: (text, spent = { steps: 0 }) => {
+        const read = matched(text);
+        spent.steps += read.length;
+        return read.map(lower).join("").includes(sought);
+      },
+    };
   }
   try {
     const machine = machineOf(new Parser(term.slice(1, -1)).whole());
-    return { ok: true, test: (text) => finds(machine, matched(text)) };
+    return { ok: true, test: (text, spent = { steps: 0 }) => finds(machine, matched(text), spent) };
   } catch (error) {
     if (error instanceof Refused) return { ok: false, fault: error.fault };
     throw error;

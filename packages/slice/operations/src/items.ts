@@ -50,12 +50,12 @@ import {
 } from "./declare.ts";
 import type { ActKind } from "./ids.ts";
 import type { WatchFields } from "./looking.ts";
-import { fallbackFrom, foundOf, isRemovalTold, looksBefore } from "./looks.ts";
+import { failingAt, fallbackFrom, foundOf, isRemovalTold, looksBefore } from "./looks.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { pauseNow } from "./pausing.ts";
 import { proposedTo } from "./resting.ts";
-import { behindOf, isOverdue, stands, whyNot } from "./schedule.ts";
+import { behindOf, isDone, isOverdue, looksItself, whyNot } from "./schedule.ts";
 import { ownSession, seesAct, seesDocument } from "./sight.ts";
 import type { OperationsState } from "./state.ts";
 import { conditionsOf } from "./sweeping.ts";
@@ -204,18 +204,27 @@ const actsSeen = (state: OperationsState, ctx: CallContext): readonly Row[] =>
 
 // ---- a source that moved ----
 
-/** Each version that flagged something, once, and each confirmed removal, for as long as the act compares with the
- *  version it moved from. */
-function* moved(state: OperationsState, ctx: CallContext): Generator<Item> {
+/** The looks that flagged something, for as long as the act compares with the version it moved from: of each version,
+ *  and of an address that is gone, the last that did. */
+function flaggedLooks(state: OperationsState): Iterable<Row> {
+  const last = new Map<string, Row>();
   for (const look of state.rows(
-    sql`SELECT l.* FROM ${LOOK} l JOIN ${ACT} a ON a.act = l.act WHERE l.flagged = 1 AND l.against IS NOT NULL AND l.against = a.against ORDER BY l.look`,
-  )) {
+    sql`SELECT l.* FROM ${LOOK} l JOIN ${ACT} a ON a.act = l.act WHERE l.flagged = 1 AND l.against IS NOT NULL AND l.against = a.against AND l.look > a.against_from ORDER BY l.look`,
+  ))
+    last.set(`${String(look.act)} ${textOrNull(look.document) ?? String(look.address_key)}`, look);
+  return last.values();
+}
+
+/** Each version that flagged something, once, and each confirmed removal. One told of again, as a source that went back
+ *  and then changed anew, is another item, so that setting the first aside hides nothing. */
+function* moved(state: OperationsState, ctx: CallContext): Generator<Item> {
+  for (const look of flaggedLooks(state)) {
     const act = state.row(sql`SELECT * FROM ${ACT} WHERE act = ${String(look.act)}`) as Row;
     const [name, against, document] = [String(act.act), String(look.against), textOrNull(look.document)];
     if (!seesAct(state, ctx, act) || (document !== null && !seesDocument(state, ctx, document))) continue;
     const found = foundOf(look);
     const isGone = found.found === "removed";
-    if (isGone && !isRemovalTold(state, name, String(look.address_key))) continue;
+    if (isGone && !isRemovalTold(state, act, look)) continue;
     const [facts = null] = documentFacts(state.given.capturing, [against as Id<string>]);
     const title = facts?.name ?? null;
     const code: SourceMovedCode = isGone
@@ -234,7 +243,7 @@ function* moved(state: OperationsState, ctx: CallContext): Generator<Item> {
       : words("by_comparison" as const);
     yield {
       kind: MOVED,
-      key: `${name}:${document ?? `gone:${String(look.at)}`}`,
+      key: `${name}:${against}:${document ?? "gone"}:${String(look.at)}`,
       subject: { ...documentRef(against), title: title?.trim() === "" ? null : title },
       instances: [],
       case: caseOf(act),
@@ -259,7 +268,10 @@ function* moved(state: OperationsState, ctx: CallContext): Generator<Item> {
 
 // ---- an act nobody stands behind, and one stopped with its document ----
 
-const isPaused = (state: OperationsState, act: Row): boolean => stands(act) && behindOf(state, act).active !== true;
+/** Whether an act that would look by itself does not, since nobody stands behind it. */
+// canon:068rfb — A watched address may be given an end date, after which it is never due
+const isPaused = (state: OperationsState, act: Row): boolean =>
+  looksItself(state, act) && behindOf(state, act).active !== true;
 
 function* paused(state: OperationsState, ctx: CallContext): Generator<Item> {
   for (const act of actsSeen(state, ctx)) {
@@ -354,14 +366,15 @@ function* recheck(state: OperationsState, ctx: CallContext): Generator<Item> {
 
 // ---- a source out of reach, and its archive fallback ----
 
-/** The watches and requests that look by themselves and whose last look found what is given, with that look. */
+/** The watches and requests that stand and whose last look found what is given, with that look. One whose last day has
+ *  passed raises nothing. */
 function* lastFound(
   state: OperationsState,
   ctx: CallContext,
   ...found: readonly string[]
 ): Generator<readonly [Row, Row]> {
   for (const act of actsSeen(state, ctx)) {
-    if (act.kind === "sweep" || !stands(act)) continue;
+    if (act.kind === "sweep" || !(looksItself(state, act) || isDone(act))) continue;
     const [look] = looksBefore(state, String(act.act), Number.MAX_SAFE_INTEGER);
     if (look !== undefined && found.includes(String(look.word))) yield [act, look];
   }
@@ -373,11 +386,12 @@ function* outOfReach(state: OperationsState, ctx: CallContext): Generator<Item> 
     // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
     const code = look.word === "held_back" ? "held_by_our_pacing" : (String(look.word) as OutOfReachCode);
     const values = { address: String(look.address) };
+    const { failedSince, heldSince } = failingAt(state, String(act.act), null);
     yield aboutAct(act, OUT_OF_REACH, {
       key: `${on.id}:${code}`,
       summary: words(code, values),
       detail: words(code, values),
-      since: String(look.at) as Instant,
+      since: (look.word === "held_back" ? heldSince : failedSince) ?? (String(look.at) as Instant),
       options: [option(checkNow, on), option(looksFor, on)],
       addressed: "all_who_see",
     });

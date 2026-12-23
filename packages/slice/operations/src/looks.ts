@@ -95,10 +95,36 @@ const countOf = (row: Row): "failed" | "held" | "silent" | "reached" => {
   if (FAILED.includes(word)) return "failed";
   if (word === "held_back") return "held";
   if (SILENT.includes(word) || row.route === "archive") return "silent";
+  if (word === "indeterminate" && !isAnswered(row)) return "silent";
   return word === "waiting" && row.document === null ? "silent" : "reached";
 };
 
-export type Failing = { readonly times: number; readonly heldBack: number; readonly since: Instant | null };
+/** Whether what could not be told was the source's answer: that the team's own browser stopped is none. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+const isAnswered = (row: Row): boolean => {
+  const found = foundOf(row);
+  return found.found === "indeterminate" && found.why !== "browser_stopped";
+};
+
+const SERVED: readonly string[] = ["first", "unchanged", "changed", "not_taken"];
+
+/** Whether a look found the source serving something at the address, whether or not it was taken in or could be told
+ *  from what is held. */
+// canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
+const wasServed = (row: Row): boolean => {
+  if (row.route === "archive") return false;
+  const word = String(row.word);
+  return SERVED.includes(word) || row.document !== null || (word === "indeterminate" && isAnswered(row));
+};
+
+export type Failing = {
+  readonly times: number;
+  readonly heldBack: number;
+  readonly since: Instant | null;
+  /** When the first of the looks that failed was, and of those our own pacing held back. */
+  readonly failedSince: Instant | null;
+  readonly heldSince: Instant | null;
+};
 
 /** How many looks in a row have not reached the source at an address of an act, or at any where `key` is `null`, and
  *  when it was last reached. */
@@ -112,16 +138,18 @@ export function failingAt(
   let times = 0;
   let heldBack = 0;
   let since: Instant | null = null;
+  let [failedSince, heldSince]: (Instant | null)[] = [null, null];
+  const told = () => ({ times, heldBack, since, failedSince, heldSince }) as Failing;
   for (const row of looksBefore(state, act, Number.MAX_SAFE_INTEGER)) {
     if (key !== null && row.address_key !== key) continue;
     const counts = countOf(row);
-    if (counts === "reached") return { times, heldBack, since, reached: String(row.at) as Instant };
+    if (counts === "reached") return { ...told(), reached: String(row.at) as Instant };
     if (counts === "silent") continue;
-    if (counts === "failed") times += 1;
-    else heldBack += 1;
     since = String(row.at) as Instant;
+    if (counts === "failed") [times, failedSince] = [times + 1, since];
+    else [heldBack, heldSince] = [heldBack + 1, since];
   }
-  return { times, heldBack, since, reached: null };
+  return { ...told(), reached: null };
 }
 
 /** What a watch says of its last looks: the last that reached the source, and how many in a row have not. */
@@ -130,10 +158,19 @@ export function reachOf(state: OperationsState, act: string): Pick<Watch, "lastR
   return { lastReached: reached, failing: since === null ? null : { times, since, heldBack } };
 }
 
-/** From when the archive fallback of an address is due by the act's own looks, or `null` while it is not. */
+/** A run of failures: how many, when the first was, and when the last. */
+type Failures = { readonly times: number; readonly first: number; readonly last: number };
+
+/** From when an archive may be asked after a run of failures, or `null` while it may not. */
 // canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
-export function fallbackFrom(state: OperationsState, act: string, key: string): number | null {
+export function dueAfter(state: OperationsState, { times, first, last }: Failures): number | null {
   const { afterFailures, afterFewerFailures, afterDays } = fallbackFigures(state.given.fetching);
+  if (times >= afterFailures) return last;
+  return times >= afterFewerFailures ? first + afterDays * DAY : null;
+}
+
+/** From when the archive fallback of an address is due by the act's own looks, or `null` while it is not. */
+export function fallbackFrom(state: OperationsState, act: string, key: string): number | null {
   const failures: number[] = [];
   for (const row of looksBefore(state, act, Number.MAX_SAFE_INTEGER)) {
     if (row.address_key !== key) continue;
@@ -141,27 +178,28 @@ export function fallbackFrom(state: OperationsState, act: string, key: string): 
     if (counts === "reached") break;
     if (counts === "failed") failures.push(Number(row.at_ms));
   }
-  const first = failures.at(-1);
-  if (first === undefined) return null;
-  if (failures.length >= afterFailures) return failures[0] as number;
-  return failures.length >= afterFewerFailures ? first + afterDays * DAY : null;
+  const [last, first] = [failures[0], failures.at(-1)];
+  return last === undefined || first === undefined ? null : dueAfter(state, { times: failures.length, first, last });
 }
 
 // ---- a removal ----
 
 /** What a source that answered "not found" or "gone" now is said to have done: removed first when it first answered so
- *  with no look between that found the document there, and confirmed once a day has passed since. */
+ *  with no look between that found it there, and confirmed once a day has passed since. Of an act set going since
+ *  against another version, no look before that counts: that version was met later. */
 // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
 export function removedAs(
   state: OperationsState,
-  look: { readonly act: string; readonly key: string; readonly at: number },
+  act: Row,
+  look: { readonly key: string; readonly at: number },
   status: 404 | 410,
 ): FoundRemoved {
   let first = look.at;
-  for (const row of looksBefore(state, look.act, Number.MAX_SAFE_INTEGER)) {
+  for (const row of looksBefore(state, String(act.act), Number.MAX_SAFE_INTEGER)) {
+    if (Number(row.at_ms) < Number(act.set_ms) && row.against !== act.against) break;
     if (row.address_key !== look.key || Number(row.at_ms) > look.at) continue;
     if (row.word === "removed") first = Number(row.at_ms);
-    else if (row.document !== null && row.route !== "archive") break;
+    else if (wasServed(row)) break;
   }
   return {
     found: "removed",
@@ -171,13 +209,14 @@ export function removedAs(
   };
 }
 
-/** Whether a removal that a look of the act confirmed at the address still stands, no look since having found the
- *  document there. */
-export function isRemovalTold(state: OperationsState, act: string, key: string): boolean {
-  for (const row of looksBefore(state, act, Number.MAX_SAFE_INTEGER)) {
-    if (row.address_key !== key) continue;
-    if (row.word === "removed" && (foundOf(row) as FoundRemoved).confirmed && isSet(row.flagged)) return true;
-    if (row.document !== null && row.route !== "archive") return false;
+/** Whether a removal of the version a look is judged against was flagged at its address and still stands, no look since
+ *  having found anything there. */
+export function isRemovalTold(state: OperationsState, act: Row, { address_key, against }: Row): boolean {
+  for (const row of looksBefore(state, String(act.act), Number.MAX_SAFE_INTEGER)) {
+    if (Number(row.look) <= Number(act.against_from)) return false;
+    if (row.address_key !== address_key) continue;
+    if (row.word === "removed" && isSet(row.flagged) && row.against === against) return true;
+    if (wasServed(row)) return false;
   }
   return false;
 }

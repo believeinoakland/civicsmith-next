@@ -23,8 +23,8 @@ const table = (
   );
 
 /** Every act as it stands. `fields` is what its bundle says, as JSON; `recorded` is 0 while a stop the system made
- *  waits to be written to the bundle. `against` is the document looks are judged against, and `against_key` the address
- *  it came from. `own`, a watch's own frequency; `ended_ms`, the end of its last day; `watching` and `degraded`, what
+ *  waits to be written to the bundle. `against` is the document looks are judged against, `against_key` the address it
+ *  came from, and `against_from` the last look before it was taken for that. `own`, a watch's own frequency; `ended_ms`, the end of its last day; `watching` and `degraded`, what
  *  the document judged against is; `quiet`, how many quiet looks in a row; `set_ms`, when the act was last set going;
  *  `looked_ms`, its last look since; `hold_ms`, until when the team's own pacing holds its next; `resume`, the address
  *  a turn cut short goes on from; `due`, its next turn, and `every_ms`, its interval; `untold`, that when it is due cannot be told; `blocked`, since when its member's
@@ -36,7 +36,7 @@ export const ACT = table(
   "act",
   "exported",
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, project TEXT, state TEXT NOT NULL, version TEXT NOT NULL, recorded INTEGER NOT NULL DEFAULT 1, fields TEXT NOT NULL, basis TEXT, began TEXT, behind TEXT NOT NULL, behind_at TEXT NOT NULL, against TEXT, against_key TEXT, own TEXT, ended_day TEXT, ended_by TEXT, ended_at TEXT, ended_ms INTEGER, watching TEXT, degraded INTEGER NOT NULL DEFAULT 0, quiet INTEGER NOT NULL DEFAULT 0, set_ms INTEGER NOT NULL, looked_ms INTEGER, hold_ms INTEGER, resume INTEGER, due INTEGER, every_ms INTEGER, untold INTEGER NOT NULL DEFAULT 0, blocked INTEGER, ratified TEXT, taken_out TEXT, idle TEXT, held_since TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, project TEXT, state TEXT NOT NULL, version TEXT NOT NULL, recorded INTEGER NOT NULL DEFAULT 1, fields TEXT NOT NULL, basis TEXT, began TEXT, behind TEXT NOT NULL, behind_at TEXT NOT NULL, against TEXT, against_key TEXT, against_from INTEGER NOT NULL DEFAULT 0, own TEXT, ended_day TEXT, ended_by TEXT, ended_at TEXT, ended_ms INTEGER, watching TEXT, degraded INTEGER NOT NULL DEFAULT 0, quiet INTEGER NOT NULL DEFAULT 0, set_ms INTEGER NOT NULL, looked_ms INTEGER, hold_ms INTEGER, resume INTEGER, due INTEGER, every_ms INTEGER, untold INTEGER NOT NULL DEFAULT 0, blocked INTEGER, ratified TEXT, taken_out TEXT, idle TEXT, held_since TEXT)`,
     sql`CREATE INDEX ${t}_by_due ON ${t} (kind, due)`,
     sql`CREATE INDEX ${t}_by_behind ON ${t} (behind)`,
     sql`CREATE INDEX ${t}_by_against ON ${t} (against)`,
@@ -129,8 +129,8 @@ export const CLOSED = table(
   created((t) => [sql`CREATE TABLE ${t} (digest TEXT PRIMARY KEY, at TEXT NOT NULL)`]),
 );
 
-/** Each run of a sweep. `check_ms` is when what waits in it is looked at again, and `ready` that something in it can be
- *  fetched now. */
+/** Each run of a sweep. `check_ms` is when what waits in it is looked at again, and `fetch_ms` from when it has
+ *  something to fetch or to match, `null` where all it has waits. */
 // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
 export const RUN = table(
   "run",
@@ -144,7 +144,8 @@ export const RUN = table(
   ]),
 );
 
-/** Each listing page of a run: what looking at it found, and whether its links were read. */
+/** Each listing page of a run: what looking at it found and by which route, whether its links were read, and how many
+ *  of them were matched so far, a long list being matched over several goes. */
 export const RUN_PAGE = table(
   "run_page",
   "mutable",
@@ -152,7 +153,7 @@ export const RUN_PAGE = table(
   "sweep",
   "exported",
   created((t) => [
-    sql`CREATE TABLE ${t} (sweep TEXT NOT NULL, n INTEGER NOT NULL, place INTEGER NOT NULL, address TEXT NOT NULL, moved_to TEXT, found TEXT, word TEXT, document TEXT, read TEXT NOT NULL, links INTEGER NOT NULL DEFAULT 0, asked_ms INTEGER, PRIMARY KEY (sweep, n, place))`,
+    sql`CREATE TABLE ${t} (sweep TEXT NOT NULL, n INTEGER NOT NULL, place INTEGER NOT NULL, address TEXT NOT NULL, moved_to TEXT, found TEXT, word TEXT, route TEXT, document TEXT, read TEXT NOT NULL, links INTEGER NOT NULL DEFAULT 0, matched INTEGER NOT NULL DEFAULT 0, asked_ms INTEGER, PRIMARY KEY (sweep, n, place))`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ]),
 );
@@ -173,8 +174,8 @@ export const RUN_LINK = table(
 );
 
 /** What each sweep knows of every link that ever matched: the order it first met it (`seq`); when it last asked for it;
- *  whether it filed it, and the document while that is held; the version of the sweep whose formats its file was not of;
- *  and how many times in a row it could not be had, since when. */
+ *  whether it filed it, and the document while that is held; what the sweep said, as a digest, when its file was of a
+ *  format it doesn't take; and how many times in a row it could not be had, since when, our own holds not counted. */
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 export const SWEPT = table(
   "swept",
@@ -183,7 +184,7 @@ export const SWEPT = table(
   "sweep",
   "exported",
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, sweep TEXT NOT NULL, address_key TEXT NOT NULL, asked_ms INTEGER, filed INTEGER NOT NULL DEFAULT 0, document TEXT, refused_version TEXT, failed INTEGER NOT NULL DEFAULT 0, failed_ms INTEGER, UNIQUE (sweep, address_key))`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, sweep TEXT NOT NULL, address_key TEXT NOT NULL, asked_ms INTEGER, filed INTEGER NOT NULL DEFAULT 0, document TEXT, refused_fields TEXT, failed INTEGER NOT NULL DEFAULT 0, failed_ms INTEGER, UNIQUE (sweep, address_key))`,
     sql`CREATE INDEX ${t}_filed ON ${t} (sweep, filed)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ]),

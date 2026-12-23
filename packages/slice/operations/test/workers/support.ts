@@ -230,20 +230,25 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
 };
 export type CallerName = "ann" | "bo" | "cy" | "sam" | "ada" | "run" | "away" | "scheduler";
 
-/** What an address answers: bytes with their type; a status with none; where it redirects; nothing at all; or, for one
- *  that the team's own browser could not be asked for, that it is not there. */
+/** What an address answers: bytes with their type, and the size stated where a case has it state one; a status with
+ *  none; where it redirects; nothing at all; or that the team's own browser is not there, or stops at it. */
 export type Answers =
-  | { readonly type: string; readonly body: Uint8Array | string }
+  | { readonly type: string; readonly body: Uint8Array | string; readonly states?: number }
   | { readonly status: number }
   | { readonly to: string }
   | "down"
-  | "browser absent";
+  | "browser absent"
+  | "browser stops";
 
 // ---- the world ----
 
 export type Options = {
   /** Whether no slot is filled, as before the packages above are there. */
   readonly bare?: true;
+  /** Whether no route takes a proposal's work to an assistant. */
+  readonly routeless?: true;
+  /** How many requests a minute the team sends one host. */
+  readonly appetite?: number;
 };
 export type World = Awaited<ReturnType<typeof world>>;
 
@@ -402,13 +407,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
-  value(
-    registerRoute(work, {
-      route: "member",
-      registered: () => undefined,
-      take: async () => ({ ok: true, value: true }),
-    }),
-  );
+  if (options.routeless !== true)
+    value(
+      registerRoute(work, {
+        route: "member",
+        registered: () => undefined,
+        take: async () => ({ ok: true, value: true }),
+      }),
+    );
   const meaning = (declaration: PackageDeclaration<"meaning">) =>
     value(bindRecordPackage(record, scopes.meaning, declaration, []));
   const ties = value(
@@ -445,14 +451,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   /** What each address answers now, as the team's browser is given it, and how often each was asked. */
   const pages = new Map<string, Answers>();
   const asked: string[] = [];
-  /** What the web archive holds, each a copy made on one day, of an address. */
-  const copies = new Map<string, string>();
-  const STAMP = "20260401000000";
+  /** What the web archive holds, each one copy of an address and when it was made. */
+  const copies = new Map<string, { readonly text: string; readonly made: number }>();
   const fromArchive = (address: string) => {
     const index = /\/cdx\/search\/cdx\?.*url=([^&]*)/.exec(address);
     const original =
       index === null ? address.slice(address.indexOf("id_/") + 4) : `https://${decodeURIComponent(index[1] ?? "")}`;
-    const text = copies.get(original);
+    const copy = copies.get(original);
+    const text = copy?.text;
+    const made = new Date(copy?.made ?? 0);
     const answer = (body: string, headers: readonly { readonly name: string; readonly value: string }[]) => ({
       ok: true,
       status: 200,
@@ -461,7 +468,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       at: at(clock.now()),
     });
     if (index !== null) {
-      const row = [STAMP, original, "text/plain", "200", "A".repeat(32)];
+      const stamp = made.toISOString().replace(/\D/g, "").slice(0, 14);
+      const row = [stamp, original, "text/plain", "200", "A".repeat(32)];
       const rows = [
         ["timestamp", "original", "mimetype", "statuscode", "digest"],
         ...(text === undefined ? [] : [row]),
@@ -473,7 +481,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     if (text === undefined) return { ok: true, status: 404, headers: [], body: null, at: at(clock.now()) };
     return answer(text, [
       { name: "content-type", value: "text/plain" },
-      { name: "memento-datetime", value: "Wed, 01 Apr 2026 00:00:00 GMT" },
+      { name: "memento-datetime", value: made.toUTCString() },
       { name: "link", value: `<${original}>; rel="original"` },
     ]);
   };
@@ -484,15 +492,21 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       // A host that is down answers in neither scheme.
       const page = pages.get(address) ?? pages.get(address.replace(/^http:/, "https:")) ?? { status: 404 };
       if (page === "browser absent") return { ok: false, code: "browser-unreachable" };
+      if (page === "browser stops") return { ok: false, code: "browser-stopped" };
       if (page === "down") return { ok: false, code: "unreachable" };
       const at_ = at(clock.now());
       if ("to" in page)
         return { ok: true, status: 302, headers: [{ name: "location", value: page.to }], body: null, at: at_ };
       if ("status" in page) return { ok: true, status: page.status, headers: [], body: null, at: at_ };
       const body = typeof page.body === "string" ? bytesOf(page.body) : page.body;
-      const headers = [{ name: "content-type", value: page.type }];
+      const headers = [
+        { name: "content-type", value: page.type },
+        ...(page.states === undefined ? [] : [{ name: "content-length", value: String(page.states) }]),
+      ];
       return { ok: true, status: 200, headers, body: new Response(body).body, at: at_ };
     },
+    // It stops at every page it is to show, so that none is rendered.
+    visit: async () => ({ ok: false, code: "browser-stopped" }),
   };
   const fetching = value(
     startFetch({
@@ -508,7 +522,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       ownNetwork: unreachable,
       browser: new Proxy(browser, { get: (target, name) => Reflect.get(target, name) ?? unreachable }) as never,
       signingKey: undefined,
-      settings: { appetitePerMinute: 60 },
+      settings: { appetitePerMinute: options.appetite ?? 60 },
       clock,
       randomness,
     }),
@@ -783,8 +797,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     fetched,
     pages,
     asked,
-    /** Has the web archive hold a copy of an address. */
-    archive: (address: string, text: string): void => void copies.set(address, text),
+    /** Has the web archive hold a copy of an address, made at an instant: before anything a case fetches, unless said. */
+    archive: (address: string, text: string, made = Date.UTC(2026, 3, 1)): void =>
+      void copies.set(address, { text, made }),
     /** Has the alarm looked at as any request that reaches the copy does. */
     wake: async (): Promise<void> => void (await heal(scheduler)),
     catalog,
@@ -828,10 +843,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       const asked = { bundles: [id(document)], restrictedTo, projects: [TIPS, DUES, HUSH], reason };
       const by = { producedBy: { component: CAPTURE_PACKAGE.name, version: "1.0.0" }, actor: ctx.caller };
       value(transact(captureStore, by, (tx) => restrictBundles(captureRecord, tx, ctx, asked)));
-    },
-    /** Empties tables of operations' whose rows never leave, as a copy put back has them. */
-    forget: (...tables: readonly string[]): void => {
-      for (const table of tables) state.storage.sql.exec(`DELETE FROM corpus__slice_operations__${table}`);
     },
     /** What operations puts before a caller, each producer having answered as its contract asks. */
     items: async (who: CallerName): Promise<readonly ReadItem[]> => {

@@ -6,7 +6,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { type ActKind, kindOf } from "./ids.ts";
 import { asked, type OperationsState } from "./state.ts";
 import { ACT } from "./tables.ts";
-import { textOrNull, written } from "./values.ts";
+import { written } from "./values.ts";
 
 /** Whether the call is a member's own signed-in session. */
 export const ownSession = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
@@ -61,9 +61,3 @@ export function isLimitedFrom(state: OperationsState, document: string, project:
   const limits = wholeRestriction(state.given.record, document as Id<string>);
   return limits !== null && (project === null || !limits.includes(project as Id<string>));
 }
-
-/** A document's id where the call may see it, else `null`. */
-export const seenDocument = (state: OperationsState, ctx: CallContext, document: unknown): string | null => {
-  const id = textOrNull(document);
-  return id !== null && seesDocument(state, ctx, id) ? id : null;
-};

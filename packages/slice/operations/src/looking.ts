@@ -1,21 +1,21 @@
 // Looking at the addresses of a watch or a named request: each tried in order until one gives the document, a look
 // written for each; and taking up the captures that went on by themselves.
-import type { StandingOrder } from "@civicsmith/intake-capture";
+import { arrivalsOf, type StandingOrder } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { Found, Look, NotRunning, RequestFields } from "../contract.ts";
+import type { CannotTell, Found, Look, NotRunning, RequestFields } from "../contract.ts";
 import { isClosed } from "./address.ts";
 import { askUnder, type Came, endOf, requestOf } from "./fetching.ts";
 import { note } from "./history.ts";
 import { judge, noteKind, settle } from "./judging.ts";
 import { fallbackFrom, removedAs } from "./looks.ts";
 import { wasPaused } from "./pausing.ts";
-import { plan } from "./schedule.ts";
+import { plan, whyNot } from "./schedule.ts";
 import { actRow } from "./sight.ts";
 import { type OperationsState, runIn } from "./state.ts";
 import { ACT, ADDRESS, LOOK, OPEN } from "./tables.ts";
-import { at, bit, DAY, idOf, json, MINUTE, numberOrNull, textOrNull, written } from "./values.ts";
+import { at, bit, DAY, idOf, json, MINUTE, msOf, numberOrNull, textOrNull, written } from "./values.ts";
 
 type Because = Look["because"];
 
@@ -83,9 +83,8 @@ async function record(state: OperationsState, ctx: CallContext, act: Row, made: 
     if (judged !== null) settle(state, tx, ctx, look, judged);
     else if (came.came !== "document") {
       const { found } = came;
-      const told =
-        found.found === "removed" ? removedAs(state, { act: name, key, at: state.now() }, found.status) : found;
-      settle(state, tx, ctx, look, { found: told, again: false, rendered: false });
+      const told = found.found === "removed" ? removedAs(state, act, { key, at: state.now() }, found.status) : found;
+      settle(state, tx, ctx, look, { found: told, rendered: false });
     }
     if (came.came === "open") {
       const { request, until } = came;
@@ -105,10 +104,12 @@ const checkAt = (state: OperationsState, until: number | null): number =>
 
 // ---- a turn ----
 
+const NOTHING_CAME: readonly CannotTell[] = ["not_rendered", "browser_stopped", "version_removed"];
+
 /** Whether what an address gave ends the turn: it gave the document, or the document is still to come from it. */
 const gave = (found: Found): boolean =>
   ["first", "unchanged", "changed", "waiting", "held_back"].includes(found.found) ||
-  (found.found === "indeterminate" && found.why !== "not_rendered" && found.why !== "version_removed");
+  (found.found === "indeterminate" && !NOTHING_CAME.includes(found.why));
 
 /** Why a turn could not be taken at all: the act does not run, by fetch's own judgment of the order. */
 export type Stopped = Extract<NotRunning, "fetching_paused" | "member_gone" | "browser_unread"> | "not_in_force";
@@ -267,6 +268,21 @@ export async function judgeAgain(state: OperationsState, ctx: CallContext, look:
   });
 }
 
+/** Whom what a capture that went on by itself came to was fetched as: by what capture notes of the document's arrival,
+ *  and where nothing arrived, as the act's mandate in the scheduler's call has it (`readers.ts`). */
+// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+function presentedAs(state: OperationsState, act: Row, open: Row, came: Came | null): string {
+  const [asker, behind] = [String(open.by), String(act.behind)];
+  if (came?.came === "document") {
+    const by = arrivalsOf(state.given.capturing, came.document)
+      .filter((one) => msOf(one.at) >= Number(open.asked_ms))
+      .map((one) => String(one.by))
+      .findLast((one) => one === asker || one === behind);
+    if (by !== undefined) return by;
+  }
+  return open.because === "member_asked" && whyNot(state, act).length > 0 ? asker : behind;
+}
+
 /** Takes up a capture of a look's that went on by itself, once it has ended or its source failed again. */
 export async function takeUp(state: OperationsState, ctx: CallContext, open: Row): Promise<void> {
   const name = String(open.act);
@@ -285,9 +301,10 @@ export async function takeUp(state: OperationsState, ctx: CallContext, open: Row
     sql`SELECT * FROM ${ADDRESS} WHERE act = ${name} AND place = ${Number(open.place)} AND address = ${String(open.address)}`,
   );
   const because = String(open.because) as Because;
-  if (open.look !== null) await answer(state, ctx, act, Number(open.look), ended);
+  const by = presentedAs(state, act, open, ended);
+  if (open.look !== null) await answer(state, ctx, act, { number: Number(open.look), by, came: ended });
   else if (address !== undefined && !(ended.came === "found" && ended.found.found === "not_sent"))
-    await record(state, ctx, act, { by: String(open.by), because, address, came: ended });
+    await record(state, ctx, act, { by, because, address, came: ended });
   gone();
   const next = Number(open.place) + 1;
   // What this address did not give, the next is asked for, where the turn ended here.
@@ -303,18 +320,22 @@ export async function takeUp(state: OperationsState, ctx: CallContext, open: Row
 }
 
 /** Settles a look that waited for its capture, by what that came to. */
-async function answer(state: OperationsState, ctx: CallContext, act: Row, number: number, came: Came): Promise<void> {
-  const name = String(act.act);
+async function answer(
+  state: OperationsState,
+  ctx: CallContext,
+  act: Row,
+  { number, by, came }: { readonly number: number; readonly by: string; readonly came: Came },
+): Promise<void> {
   const look = state.row(sql`SELECT * FROM ${LOOK} WHERE look = ${number} AND settled = 0`);
   if (look === null) return;
   const key = String(look.address_key);
   if (came.came !== "document") {
     const { found } = came;
     const told =
-      found.found === "removed" ? removedAs(state, { act: name, key, at: Number(look.at_ms) }, found.status) : found;
+      found.found === "removed" ? removedAs(state, act, { key, at: Number(look.at_ms) }, found.status) : found;
     state.write(null, (tx) => {
-      runIn(tx, sql`UPDATE ${LOOK} SET moved_to = ${came.movedTo} WHERE look = ${number}`);
-      settle(state, tx, ctx, number, { found: told, again: false, rendered: false });
+      runIn(tx, sql`UPDATE ${LOOK} SET as_member = ${by}, moved_to = ${came.movedTo} WHERE look = ${number}`);
+      settle(state, tx, ctx, number, { found: told, rendered: false });
     });
     return;
   }
@@ -323,7 +344,7 @@ async function answer(state: OperationsState, ctx: CallContext, act: Row, number
   state.write(null, (tx) => {
     runIn(
       tx,
-      sql`UPDATE ${LOOK} SET document = ${document}, against = ${textOrNull(act.against)}, is_new = ${bit(isNew)}, moved_to = ${movedTo}, route = ${route} WHERE look = ${number} AND settled = 0`,
+      sql`UPDATE ${LOOK} SET as_member = ${by}, document = ${document}, against = ${textOrNull(act.against)}, is_new = ${bit(isNew)}, moved_to = ${movedTo}, route = ${route} WHERE look = ${number} AND settled = 0`,
     );
     settle(state, tx, ctx, number, judged);
   });
@@ -351,7 +372,7 @@ async function again(
     );
     if (last !== null && address !== undefined)
       await record(state, ctx, act, {
-        by: String(open.by),
+        by: presentedAs(state, act, open, null),
         because: String(open.because) as Because,
         address,
         came: { came: "found", found: json<Found>(last.found), movedTo: null, route: null },

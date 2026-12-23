@@ -168,6 +168,11 @@ export function endOf(state: OperationsState, day: string): number {
 export const hasEnded = (state: OperationsState, act: Row): boolean =>
   act.ended_ms !== null && Number(act.ended_ms) <= state.now();
 
+/** Whether an act has a turn of its own to come, whatever keeps it from it now: it stands, its last day has not passed,
+ *  and it does not have already the one document it asked for once. */
+export const looksItself = (state: OperationsState, act: Row): boolean =>
+  stands(act) && !hasEnded(state, act) && !isDone(act);
+
 // ---- whether it runs ----
 
 export function behindOf(state: OperationsState, act: Row): Behind {

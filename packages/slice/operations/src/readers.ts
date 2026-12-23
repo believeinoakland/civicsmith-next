@@ -23,11 +23,11 @@ import type {
 import { fieldsOf } from "./acting.ts";
 import { hostOf, isClosed, isUnder, keyOf } from "./address.ts";
 import type { ActKind } from "./ids.ts";
-import { hasEnded, stands, whyNot } from "./schedule.ts";
+import { hasEnded, looksItself, stands, whyNot } from "./schedule.ts";
 import { actRow, seesAct } from "./sight.ts";
 import { OperationsState } from "./state.ts";
 import { ACT, ADDRESS, LOOK, NEWS } from "./tables.ts";
-import { DAY, idOf, limitOf, msOf, textOrNull, written } from "./values.ts";
+import { DAY, idOf, isSet, limitOf, msOf, textOrNull, written } from "./values.ts";
 
 // ---- what an act may fetch ----
 
@@ -127,7 +127,7 @@ export const standingBehind =
       .rows(
         sql`SELECT * FROM ${ACT} WHERE behind = ${member} AND kind IN (SELECT value FROM json_each(${kinds})) ORDER BY seq`,
       )
-      .filter((act) => stands(act) && !hasEnded(state, act))
+      .filter((act) => looksItself(state, act))
       .map(({ act, project }) => ({ ref: idOf(act), project: textOrNull<Id<string>>(project) }));
   };
 
@@ -164,9 +164,12 @@ function unbroken(state: OperationsState, act: string, from: number, to: number)
   const [first, last] = [row?.first ?? null, row?.last ?? null];
   if (first === null || last === null) return null;
   const looks = state.rows(
-    sql`SELECT word, route FROM ${LOOK} WHERE act = ${act} AND look BETWEEN ${first} AND ${last}`,
+    sql`SELECT word, route, flagged FROM ${LOOK} WHERE act = ${act} AND look BETWEEN ${first} AND ${last}`,
   );
-  if (looks.some(({ word }) => word === "changed" || word === "removed")) return false;
+  // An archive's copy that flagged nothing may be older than what is held, and tells of no change.
+  const isChange = ({ word, route, flagged }: Row): boolean =>
+    word === "removed" || (word === "changed" && (route !== "archive" || isSet(flagged)));
+  if (looks.some(isChange)) return false;
   return looks.every(({ word, route }) => word === "unchanged" && route !== "archive") ? true : null;
 }
 
