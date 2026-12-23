@@ -43,8 +43,7 @@ None is closed: that waits for the pull request's number.
 7. **A part filed on its own forgets every place its page had come through,** not only its own. *Tradeoff:* the same.
 
 ## Owed by others
-- **`intake/file-safety`** (another session's): `contract.ts` line 416 cites `sppjdb` as "The ten fleet members"; it is "The nine fleet members".
-- **`slice/assistant`:** its reader of runs must cover an address that stands in a held, non-confidential document the run read (`rf0e22`); fetch and capture only ask it.
+Nothing now. `intake/file-safety`'s citation of `sppjdb` was corrected here, on the merge with `main`; `slice/assistant`'s contract (`runMandate`) already covers an address that stands in a held document that isn't confidential.
 
 ## Questions
 None.
@@ -86,3 +85,15 @@ A look's `detail` from capture gains the value `unprotected` beside `status`; `s
 **Notices since:** `nr76d84nr` and `ns904a8sk` (`qpt20g`, the browser tool's listing in the stores) ask nothing of fetch or capture, which list no tool. `n01sw88v8`, `nphcqx9np` (fetch) and `nz2qarh4e`, `nzy3nhjjy` (capture) came with a merge that this branch doesn't hold yet: a run over the record. Nothing to change: fetch names no run's subject, and capture files such a run's request under no question and no project, as `askForRun` already does.
 
 **Run once at the end:** fetch 224 and capture 197, all passing; `typecheck` of fetch, capture and all that depend on them; Biome clean.
+
+## Landing
+23 December 2026: `main` merged in with no conflict. It had changed neither fetch, capture nor the two fleet packages, so no test was run again here; the whole tree type-checks, and Biome is clean. Item 368's words on credit touch nothing here: neither package speaks of credit.
+
+## Text for harvest map §6
+**Fetching over `http`, and forgetting a sign-in** (23 December 2026; decided by the session under Bob's delegation, items 208 and 243; carries out item 348 (b)):
+- (a) An address is asked over `https` first, and over `http` only where its site can't be reached over `https`, however it was typed or led to; the copy says that it came unprotected and is held at C. *Tradeoff:* a site that is down gets one more request, and one whose `https` alone is down for a while gives a C copy until a later fetch raises it.
+- (b) Google Drive and the web archive are asked over `https` alone. *Tradeoff:* while they can't be reached the fetch fails, against a copy that anyone on the way could have changed.
+- (c) A page that came over `https` takes no part over `http`, and a sign-in never goes over it. *Tradeoff:* a missing picture, and a site with only `http` can't be read signed in.
+- (d) On a page that came over `http`, what it names over `https` is asked for so first. *Tradeoff:* one more request for each such part.
+- (e) A site's refusal that came over `http` says so, and still counts as the site's answer. *Tradeoff:* someone on the way could have forged it; whoever reads it is told that it came unprotected.
+- (f) Removing a document forgets every sign-in its source was asked through, whether or not that one brought the document, and a part forgets all its page's. *Tradeoff:* now and then a member signs in again for nothing, against a source's copy of the words left in a browser nobody can open.
