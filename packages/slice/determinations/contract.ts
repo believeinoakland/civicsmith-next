@@ -40,7 +40,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
-import type { BundleType, EdgeKind, RecordHold } from "@civicsmith/kernel-record";
+import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -176,9 +176,9 @@ export type HeldCases = {
 };
 
 /** What determinations is given at startup: its store handle; its holds on ops, the record, the scheduler, work, bound
- *  with `COMPARISON_WORK`, and items, bound with `DETERMINATIONS_ITEMS`; its hold on questions it opens; the edge kind
- *  `cites`; the handles it reads by; the reader of held cases; authority's readers; the
- *  kinds of lawful demand the active profiles list; the clock and the randomness. */
+ *  with `COMPARISON_WORK`, and items, bound with `DETERMINATIONS_ITEMS`; its hold on questions it opens; the handles it
+ *  reads by; the reader of held cases; authority's readers; the kinds of lawful demand the active profiles list; the
+ *  clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type DeterminationsStart = {
   readonly store: PackageStore;
@@ -188,7 +188,6 @@ export type DeterminationsStart = {
   readonly work: WorkHold;
   readonly items: ItemHold;
   readonly opener: QuestionOpener;
-  readonly cites: EdgeKind;
   readonly inquiries: Inquiries;
   readonly contradictions: Contradictions;
   readonly publication: Publication;

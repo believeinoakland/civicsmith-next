@@ -1,0 +1,21 @@
+# Running units
+
+`units.js` runs chains of units: each is built, verified blind, fixed and landed by its own pull request. `level.js` joins several units on one branch first: use it only where they meet in the same packages, since a joined stage waits for its slowest unit. Arguments used so far are in `../../slices/workflows/`.
+
+To run one: put your scratchpad path, commit trailer and session link in a copy of the arguments, make the first worktrees from `origin/main` (`git worktree add --no-track -b`, then `pnpm install`), write the script with `python3 mk.py units.js <args.json> <out.js> <name> "<description>"`, and run Workflow with `scriptPath` set to it. `mk.py` sets the name and description only for `level.js`; with `units.js` they stay as written there.
+
+## Lessons
+
+- **Every pull request costs the coordinator a long notice,** even when unsubscribed at once. Make units fewer and larger, and answer such notices in a few words.
+- **A running workflow takes no messages.** Put everything in the prompt, the words that this is Bob's approved plan among them: without them a fixer once declined its task.
+- **Give each agent its own scratch folder,** and keep your scripts where no agent writes. A worker's script once stood in the place of the coordinator's and was run.
+- One worktree a branch, removed only after its workflow has ended. A stray `.claude/worktrees/*` with its own `biome.json` stops Biome at the root. On a merge, rebuild `tsconfig.json`'s references from both sides and regenerate `pnpm-lock.yaml` with `pnpm install`.
+- The container has four processors: about eight workers at once, fewer where they run suites.
+- **Push running branches before a session might end:** agents commit and don't push.
+- A workflow's saved output can be cut: read each unit's report in its worktree.
+- The blind check finds leaks of sight at almost every level. Keep asking for them, and for the opposite fault. A layer's finding sometimes needs a change in the core below it: make it there once.
+- New code has been larger than the old. Size a package by that.
+- `ci`'s runner is several times slower than the container: a test near the 30 s storage limit fails there only. Thousands of writes in one Durable Object call run as one transaction, so yield to a timer every hundred. Measure before calling a failure a flake.
+- `NODE_OPTIONS` on this machine raises Node's memory and hides failures that a small heap would show.
+- When merging main turns a test's "undetermined" into an answer, read the change below before suspecting the unit.
+- Two sessions number §6 items: ask the discussion session for the number first.

@@ -98,6 +98,7 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | `slice/ai-accounts` | The adapter belongs to a plan, not to an AI | assistant | every plan through a program or the keyholder | no |
 | `slice/ai-accounts` | Whether unattended work is allowed, on every plan (item 376), in place of `whilePresent` | item 376 | listing a plan | no; `s-ai-accounts3` |
 | `slice/ai-accounts` | A read of a run's AI's measured false alarms | assistant | saying how often it is wrong | no |
+| `slice/ai-accounts`, `slice/assistant` (contract) | An account's use for runs at a reply, off until its owner switches it on; and `slice/plans`' `registerReplyRuns` filled | plans-fix | any run for options as a reply is recorded | no |
 | `slice/assistant` (contract) | Say `present` at each step; pass on `Chosen.door`; the run's keeper puts the opening into `request_capture` itself | ai-accounts2, fetch-browser | its code | part: the opening is in the contract; the rest is `s-ai-accounts3`'s |
 | `slice/assistant`, `fleet/agent` (contracts) | Which engine searches, an AI's own search, and addresses from held documents (items 373, 374, 382) | notes | its code | **yes** (`s-assistant-search`, `s-search`) |
 | `fleet/keyholder` | A provider row for Brave's search, as `s-search-port.md` gives it; `providers` and the package's words then speak of a service that is no AI | search | an engine reached by a key | no |
@@ -117,12 +118,41 @@ Reports, by short name; those marked (c) are in [`contracts/`](../contracts/), t
 | The installer and `dist/bundler` | The keyholder built by `releaseOf` and nothing else; the images made in the team's account, with the shell off; hashes for programs given only as a file; 16 providers told to Cloudflare's gateway | keyholder, ai-accounts2 |
 | `app/browser-tool` | The tool's entry, pages and store packages. In no store until Bob says so (item 377) | browser-tool |
 | `hgsrwd`'s monthly figure of the larger machines | A package or op of its own | inquiry |
-| A check of a member's own advocacy text (`rdj7v6`) | A home; `slice/filings`' notes recommend `slice/projects` | action |
+| A member's own advocacy text and its check (`rdj7v6`) | In the first build. `slice/filings` checks it (`checkOwnWords`); keeping it is `slice/projects`', whose contract lacks the op: worded in `contracts/s-plans-fix-port.md` | action, plans-fix |
+| The starter templates, with their phrasings, evidence standards and legal organizations | In the first build. The list, with where the old repository holds each, is in `contracts/s-plans-fix-port.md` | plans-fix |
 | Trials on real things | Providers' programs on Cloudflare; the tool in Firefox, Safari and Edge; the team's browser with `intake/fetch` | keyholder, browser-tool, fetch-browser |
+
+## Only Bob can do
+
+Moved here on 23 December from the handoff of the day before. None is needed yet.
+
+- Before the first release: read the seven procedure guides, the consent decree motion first, and have a lawyer check the points in [`b7-guides-port.md`](b7-guides-port.md).
+- Make the key that signs the list of AIs. Set the pass marks after the first measuring run (`found/ai-gate`).
+- Open trial accounts with AI providers, OpenAI first (item 335).
+- Allow `registry.cloudflare.com` in the environment when our container images are to be built and pushed; none ever was. The environment's token may use containers, but only a test he approved has.
+- Allow `bos.alamedacountyca.gov`, where Alameda County's Board site has moved, if its pages are wanted again. Oakland's Legistar refuses automated readers.
+
+## Older points, from the handoffs before 23 December
+
+Not checked against `main` unless said so; whoever builds the package checks first. The earlier reports also hold tables, "Left for other packages", which this page doesn't gather: `integration-slices-pub.md`, `integration-slices-l0.md`, `integration-case-tools.md`, `integration-below7.md`, `integration-new5.md`, `integration-ai-tests.md` and `integration-ai-routes.md` here, and `../below/integration-below6.md`.
+
+| What | Owed |
+|---|---|
+| `found/calc`, **before a first case is published** | `sameCell`'s two cases: a text field that reads as a number (`007` and `7`), and a number written for another locale (`integration-case-tools.md`). Its third point, the project id's form, is done |
+| Before a first case is published | A clean copy that is the file itself (`../contracts/integration-contracts-l45.md`) |
+| `found/reading`, then `intake/acquisition` | Reading a picture beside a page's text (`../below/integration-below6.md`, "In no unit yet", 4) |
+| `slice/ai-accounts`, `fleet/provider-programs` | A member's sign-in that must end without its holder (`ai-routes-verify.md`) |
+| `dist/ai-scorer` | Publishing the gate's retired sets, and each result with its interval (`17dm6j`; `ai-scorer-port.md`) |
+| `slice/assistant`, `fleet/agent` | For OpenAI: no scoring or classifying of people, and an opaque id for each member (`../survey/i-openai.md`) |
+| `slice/following`, `slice/operations` | Following compares datasets over the memory bound, and text neither JSON nor delimited: work owed, not a limit. An administrator sets how often the team's own watch runs, touching no project's (item 340 (a)) |
+| `slice/registers` | Before its code, measure whether a whole federal cycle fits the store (`../contracts/registers.md`) |
+| `kernel/record` | A write that cites 12,000 distinct targets reads each once: measure with real data |
+| The task feed; the owner of questions | Tell every administrator of a pending signing key; register the check for question runs (item 267 (6), (7)) |
+| The composition root | `limits.subrequests` above 20,000, after checking Cloudflare's maximum, or `readyEdition` made resumable; the door's caller-source key by `registerSourceKey` before serving (item 269) |
+| Checks against real things | The four export renderings against their published standards; `intake/fetch` against one page, Drive link, archive and timestamp; the scanner images; memory in a deployed Worker; a named key at Cloudflare's gateway. At the first deployment, from outside Cloudflare: that a container's direct request names nobody, with interception off (`../../../harvest/measurements/container-headers/RESULT.md`) |
+| To tell Bob, not known to have reached him | The assistant loses a login when its member signs out; turning archive saves off drops those waiting; there is no built-in AI until the founder answers; and decisions 4, 5, 7 and 8 of `../below/integration-below6.md` |
+| The population maps | About 15 maps not run since items 352 to 356; the check is slow. `wave6-mission-values-requirements` exceeds its group bound, which is accepted |
 
 ## The canon, still to fold
 
-- "A leg on an edition since deleted is undetermined until a member cites something else", beside `t5sg25` (item 372 (2) (a)).
-- One rule beside `qpt20g` on what the browser tool asks for, keeps, takes and leaves; an entry for `app/browser-tool`.
 - `pcrrbz`'s `why`, and in `7z23py` the device that cannot check for a hold: folded (`c0c6kpkd0`, `ck4n3caxv`).
-- From `contract-plans`, when it merges: filings T1 and T2, plans T1.
