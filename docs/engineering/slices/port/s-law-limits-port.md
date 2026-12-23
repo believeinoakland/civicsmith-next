@@ -102,6 +102,8 @@ Decided here, each with its tradeoff:
 
 23 December 2026. `main` was merged in at pull request 293, with `slice/find` and `slice/inquiry`. The only conflict was in `OWED.md`. The 102 packages type-check. The tests of the 11 changed packages that have any were run on the merged code, since the fixes above and `main` both came after the run under "Tests"; all pass (1,429 tests).
 
+In `ci` one test of `found/formats`, which this unit had not touched, passed its limit of 300 seconds: it read five large files of five formats under one limit, and took 125 to 209 seconds in earlier runs that passed. It is now five tests, one for each format, with the same files, checks and limit for each.
+
 What is left of the three items:
 
 - **399:** nothing in code. A register's rows, with their notice, wait for the code of `slice/registers`.
