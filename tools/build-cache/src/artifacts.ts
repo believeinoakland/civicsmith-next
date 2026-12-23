@@ -16,6 +16,7 @@ const refuse = (status: number, code: Code): Response => Response.json({ code },
 
 /** Answers one request. Every path, the unknown ones too, is refused before anything else to a caller who shows no
  *  token of this repository's `ci`. */
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 export async function handle(
   request: Request,
   env: Env,

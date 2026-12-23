@@ -1,0 +1,47 @@
+// The step of the workflow that decides which suites `ci` looks at, run as the runner runs it.
+
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { checkout, write } from "./support.ts";
+
+const WORKFLOW = readFileSync(new URL("../../../.github/workflows/ci.yml", import.meta.url), "utf8");
+const step = WORKFLOW.match(/ {6}- name: What changed\n.*?\n {8}run: \|\n(.*?)(?=\n {6}- )/s)?.[1] ?? "";
+const SCRIPT = step.replace(/^ {10}/gm, "");
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("the packages are looked at when a package changes, or a file that one declares outside itself, and not for other documents", (t) => {
+  assert.match(SCRIPT, /git diff --name-only/);
+  const inputs = ["$TURBO_EXTENDS$", "$TURBO_ROOT$/docs/read/**"];
+  const declares = JSON.stringify({ extends: ["//"], tasks: { test: { inputs } } }, null, 2);
+  for (const [path, turbo, looked] of [
+    ["docs/read/deep/a.md", declares, { canon: "false", packages: "true" }],
+    ["docs/read/deep/a.md", null, { canon: "false", packages: "false" }],
+    ["docs/other.md", declares, { canon: "false", packages: "false" }],
+    ["packages/x/low/contract.ts", null, { canon: "false", packages: "true" }],
+    [".npmrc", null, { canon: "false", packages: "true" }],
+    ["tools/canon/a.mjs", null, { canon: "true", packages: "false" }],
+  ] as const) {
+    const root = checkout(t, turbo === null ? {} : { "packages/x/low/turbo.json": turbo });
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: root }).toString().trim();
+    const before = git("rev-parse", "HEAD");
+    write(root, path, "changed");
+    git("add", "-A");
+    git("-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-qm", "y");
+    const output = join(root, ".turbo-output");
+    execFileSync("bash", ["-e", "-c", SCRIPT], {
+      cwd: root,
+      env: { PATH: process.env.PATH, GITHUB_EVENT_NAME: "push", BEFORE: before, GITHUB_OUTPUT: output },
+    });
+    const { base, ...said } = Object.fromEntries(
+      readFileSync(output, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => line.split("=")),
+    );
+    assert.equal(base, before);
+    assert.deepEqual(said, looked, path);
+  }
+});

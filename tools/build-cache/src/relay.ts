@@ -1,6 +1,7 @@
-// The remote cache Turborepo is given: a server on this machine, for one run, that passes what it asks on to the shared
-// cache. Turborepo takes one token for a whole run, and a run outlasts GitHub's; and a cache that is down must cost a
-// run nothing but the tests it would have saved.
+// The remote cache Turborepo is given: a server on this machine, for one run, and the only cache Turborepo uses. It
+// looks in this machine's own passes and then in the shared cache, and it alone decides what is kept, before anything is
+// written, so that no other run can ever take a pass that says nothing sure. Turborepo takes one token for a whole run,
+// and a run outlasts GitHub's; and a cache that is down or slow must cost a run little but the tests it would have saved.
 
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
@@ -8,16 +9,30 @@ import type { AddressInfo } from "node:net";
 import { HASH } from "./artifacts.ts";
 import type { Store } from "./stores.ts";
 
-/** After this many failures in a row the shared cache is left alone for the rest of the run. */
-const GIVEN_UP_AFTER = 5;
+/** The shared cache is left alone for the rest of a run after this many failures in a row, or this many in all, or once
+ *  its answers have together taken this long beyond what one may take. */
+const FAILURES_IN_A_ROW = 5;
+const FAILURES = 20;
+const PATIENCE_MS = 60_000;
+const USUAL_MS = 2_000;
 
 export type Relay = {
   /** Turborepo's own variables, that send it here. */
   readonly env: Readonly<Record<string, string>>;
   readonly counts: { readonly kept: number; readonly failures: number; readonly withheld: number };
-  /** Why the shared cache last failed, or null. */
+  /** The hashes answered from this machine's own passes. */
+  readonly fromMachine: ReadonlySet<string>;
+  /** Why the shared cache last failed or was left alone, or null. */
   readonly trouble: () => string | null;
   readonly stop: () => Promise<void>;
+};
+
+/** What a run may use of the caches. */
+export type Rules = {
+  /** Whether a hash is of a test that must run each time: neither found nor kept. */
+  readonly barred: (hash: string) => boolean;
+  /** Whether the code has changed since the run began, so that a pass made now is kept nowhere. */
+  readonly changed: () => boolean;
 };
 
 async function bodyOf(request: IncomingMessage): Promise<Uint8Array<ArrayBuffer>> {
@@ -26,17 +41,27 @@ async function bodyOf(request: IncomingMessage): Promise<Uint8Array<ArrayBuffer>
   return new Uint8Array(Buffer.concat(pieces));
 }
 
-/** Starts the relay. `sound` says, as a pass arrives, whether it may be shared: not where the code changed under it. */
-export async function startRelay(store: Store, sound: (hash: string) => boolean): Promise<Relay> {
+/** Starts the relay over this machine's passes and the shared cache, where it has one. */
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+export async function startRelay(
+  machine: Store,
+  shared: Store | null,
+  { barred, changed }: Rules,
+  now: () => number = Date.now,
+): Promise<Relay> {
   const token = randomUUID();
   const counts = { kept: 0, failures: 0, withheld: 0 };
+  const fromMachine = new Set<string>();
   let inARow = 0;
+  let waited = 0;
   let trouble: string | null = null;
 
-  async function attempt<T>(act: () => Promise<T>): Promise<T | null> {
-    if (inARow >= GIVEN_UP_AFTER) return null;
+  async function attempt<T>(act: (store: Store) => Promise<T>): Promise<T | null> {
+    if (shared === null || inARow >= FAILURES_IN_A_ROW || counts.failures >= FAILURES || waited >= PATIENCE_MS)
+      return null;
+    const asked = now();
     try {
-      const answer = await act();
+      const answer = await act(shared);
       inARow = 0;
       return answer;
     } catch (error) {
@@ -44,7 +69,31 @@ export async function startRelay(store: Store, sound: (hash: string) => boolean)
       counts.failures += 1;
       trouble = error instanceof Error ? error.message : String(error);
       return null;
+    } finally {
+      waited += Math.max(0, now() - asked - USUAL_MS);
+      if (waited >= PATIENCE_MS) trouble = "it answered too slowly, and was left alone";
     }
+  }
+
+  async function find(hash: string): Promise<Uint8Array | null> {
+    if (barred(hash)) return null;
+    const own = await machine.read(hash);
+    if (own !== null) {
+      fromMachine.add(hash);
+      return own;
+    }
+    const found = await attempt((store) => store.read(hash));
+    if (found !== null) await machine.keep(hash, found);
+    return found;
+  }
+
+  async function keep(hash: string, body: Uint8Array<ArrayBuffer>): Promise<void> {
+    if (barred(hash) || changed()) {
+      counts.withheld += 1;
+      return;
+    }
+    await machine.keep(hash, body);
+    if ((await attempt((store) => store.keep(hash, body).then(() => true))) === true) counts.kept += 1;
   }
 
   const server = createServer((request, response) => {
@@ -60,11 +109,10 @@ export async function startRelay(store: Store, sound: (hash: string) => boolean)
       if (name === "events") return answer(200);
       if (!HASH.test(name)) return answer(404);
       if (request.method === "PUT") {
-        if (!sound(name)) counts.withheld += 1;
-        else if ((await attempt(() => store.keep(name, body).then(() => true))) === true) counts.kept += 1;
+        await keep(name, body);
         return answer(202, { urls: [] });
       }
-      const found = await attempt(() => store.read(name));
+      const found = await find(name);
       if (found === null) return answer(404);
       response.writeHead(200, { "content-length": found.byteLength, "x-artifact-duration": "0" });
       response.end(request.method === "HEAD" ? undefined : found);
@@ -78,6 +126,7 @@ export async function startRelay(store: Store, sound: (hash: string) => boolean)
       TURBO_TEAMID: "team_civicsmith",
     },
     counts,
+    fromMachine,
     trouble: () => trouble,
     stop: () =>
       new Promise((resolve) => {
