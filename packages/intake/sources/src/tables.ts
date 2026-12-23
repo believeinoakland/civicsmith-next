@@ -82,7 +82,7 @@ export const GATEKEEPER = table("gatekeeper", "mutable", ["one"], (t) => [
 // ---- sources ----
 
 /** Each source. `digest` is their secret's, under the team's key; `gave_openly` that something of theirs every member
- *  could see was cleared, so that they are still seen by all. */
+ *  could see was cleared and more is held of them than who says they know them, so that they are still seen by all. */
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 export const SOURCE = table("source", "mutable", ["source"], (t) => [
   sql`CREATE TABLE ${t} (source TEXT PRIMARY KEY, digest TEXT UNIQUE, pseudonym TEXT, at TEXT NOT NULL, gave_openly INTEGER NOT NULL DEFAULT 0)`,
@@ -122,6 +122,21 @@ export const GIVER = table("giver", "append-only", ["statement"], (t) => [
   sql`CREATE TABLE ${t} (statement TEXT NOT NULL UNIQUE, document TEXT NOT NULL, arrived TEXT NOT NULL, brought_by TEXT, source TEXT, by_member TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
+]);
+
+/** Each member's word on whether they know who a source is; their latest governs. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+export const KNOWING = table("knowing", "append-only", ["statement"], (t) => [
+  sql`CREATE TABLE ${t} (statement TEXT NOT NULL UNIQUE, source TEXT NOT NULL, by_member TEXT NOT NULL, knows INTEGER NOT NULL, at TEXT NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
+]);
+
+/** Every statement of what shows a document genuine, the latest governing; `shown_by`, `who` and `how` are `null` where
+ *  nothing does. Its words tell of what the document holds, so they go when it does. */
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+export const GENUINE = table("genuine", "mutable", ["statement"], (t) => [
+  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, statement TEXT NOT NULL UNIQUE, document TEXT NOT NULL, shown_by TEXT, who TEXT, how TEXT, by_member TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
 ]);
 
 /** Each question made for a source to answer by their secret. */
@@ -204,6 +219,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   READER,
   LEARNED_FROM,
   GIVER,
+  KNOWING,
+  GENUINE,
   ASKED,
   CONSENT,
   CONSENT_EVIDENCE,

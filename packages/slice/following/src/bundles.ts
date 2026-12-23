@@ -6,6 +6,7 @@ import {
   type Instant,
   instantAt,
   type JsonValue,
+  type ObjectTypeName,
   sectionOf,
   writeDocument,
 } from "@civicsmith/kernel-grammar";
@@ -21,7 +22,7 @@ import {
 } from "@civicsmith/kernel-record";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type { TakenUp } from "@civicsmith/slice-operations";
-import type { FollowSettings, FollowSubject } from "../contract.ts";
+import type { FollowSettings, FollowSubject, FOLLOW_TEAM_TEXT as TeamText } from "../contract.ts";
 import { FOLLOW_BUNDLE, FOLLOW_HEADING } from "./ids.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { must } from "./outcome.ts";
@@ -153,3 +154,43 @@ export function moveBundle(
     "a follow's change of state",
   ).version;
 }
+
+// ---- what a search is told ----
+
+/** The entity a subject names, or `null` for none. */
+function entityOf(subject: FollowSubject): string | null {
+  switch (subject.of) {
+    case "body":
+      return subject.body;
+    case "register":
+      return subject.about?.of === "entity" ? subject.about.id : null;
+    case "register_query":
+      return subject.entity;
+    default:
+      return null;
+  }
+}
+
+// canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
+export const FOLLOW_TEAM_TEXT: typeof TeamText = Object.freeze({
+  type: FOLLOW_BUNDLE.name as ObjectTypeName,
+  fields: Object.freeze([]) as readonly [],
+  awaitsReview: Object.freeze([]) as readonly [],
+  read: ({ body }: BundleView) => {
+    const said = saidIn(body);
+    if (said === null) return null;
+    const { subject, from } = said;
+    const entity = entityOf(subject);
+    // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+    const machineWritten = from?.machine === true;
+    return {
+      title: null,
+      parts:
+        subject.of === "register_query"
+          ? [{ part: "identifier" as const, text: subject.identifier, machineWritten }]
+          : [],
+      about: entity === null ? [] : [entity as Id<string>],
+      values: {},
+    };
+  },
+});

@@ -536,13 +536,13 @@ export const Cases = casesObject({
   "a fetch is signed in under no act or under a request of that member's own, and never unattended": async (state) => {
     const { w, ann } = await begun(state);
     const signIn = await signedInAt(w, ann);
-    const order = (kind: "request" | "sweep" | "follow" | "run", act: string): Order => ({
+    const order = (kind: "request" | "sweep" | "follow" | "run" | "import", act: string): Order => ({
       ...under(kind, act),
       signIn,
     });
-    for (const kind of ["request", "sweep", "follow", "run"] as const) stand(w, kind, "ACT-1", "ann");
+    for (const kind of ["request", "sweep", "follow", "run", "import"] as const) stand(w, kind, "ACT-1", "ann");
     stand(w, "request", "ACT-2", "bo");
-    for (const kind of ["sweep", "follow", "run"] as const)
+    for (const kind of ["sweep", "follow", "run", "import"] as const)
       await refused(w, ann, order(kind, "ACT-1"), "fetch_not_callers", false, []);
     await refused(w, ann, order("request", "ACT-2"), "fetch_not_callers", false, []);
     await refused(w, await w.as("scheduler"), order("request", "ACT-1"), "fetch_not_callers", false, []);

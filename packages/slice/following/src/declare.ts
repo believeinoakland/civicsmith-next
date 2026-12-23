@@ -142,7 +142,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
       target: more.on ?? null,
       dryRun: false,
       nature: "authored",
-      weight: { ...weight, neverUndone: false, effectOutside: more.reaches === true },
+      weight: { ...weight, neverUndone: weight.rung === "irreversible", effectOutside: more.reaches === true },
       parse,
     }),
     `the op ${name}`,
@@ -227,6 +227,14 @@ export const follows: typeof C.follows = look(
 export const followHistory: typeof C.followHistory = look(
   "follow_history",
   parser<Args<typeof C.followHistory>>({ followed: text, ...paged }),
+);
+
+// ---- words that may not be held ----
+
+export const expungeFollowWords: typeof C.expungeFollowWords = authored(
+  "expunge_follow_words",
+  rung("irreversible"),
+  parser<Args<typeof C.expungeFollowWords>>({ item: read(shape.followWords), ground: read(shape.expungeGround) }),
 );
 
 // ---- readings ----

@@ -37,7 +37,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { RecordHold } from "@civicsmith/kernel-record";
+import type { RecordHold, RestingReader } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -159,6 +159,7 @@ import {
 } from "./src/handle.ts";
 import { linesListed as linesListedImpl, personFactsListed as personFactsListedImpl } from "./src/listed.ts";
 import { ORGANISATIONS_READINGS as ORGANISATIONS_READINGSImpl } from "./src/readings.ts";
+import { linesResting as linesRestingImpl } from "./src/resting.ts";
 import { startOrganisations as startOrganisationsImpl } from "./src/start.ts";
 
 // ---- ids ----
@@ -1530,6 +1531,19 @@ export const EXPORT_CLASSES: Readonly<
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const ORGANISATIONS_READINGS: OwnerReadings = ORGANISATIONS_READINGSImpl;
 
+/** Takes the handle and a function that gives the scheduler's own context, and returns the reader by which is told what
+ *  here rests on documents that are about to be limited to some projects, by no edge of the record. A line, an identity
+ *  claim or a person fact is seen only with every document and event it names, so one that names nothing besides goes
+ *  with the documents. What counts is what is left behind: each standing line or claim that names one of them, or an
+ *  event or a line that goes with them, beside something that does not; each standing money fact from elsewhere that
+ *  concerns a line that goes; and what cites, outside those projects, a line, a claim or a person fact that goes. It
+ *  answers `null` where such a money fact is from a table whose binding names no document, for which alone the context
+ *  is asked. A member's declared tie names no document, and is never told. The composition root gives the reader to
+ *  `intake/capture`'s `registerRestingReader`, and names this package among `CaptureStart.resting`. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const linesResting: (organisations: Organisations, whole: () => CallContext) => RestingReader = linesRestingImpl;
+
 /** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
  *  answers a page of the standing lines the call may see, in the order of their ids as text, whatever the call's class:
  *  for the rendering of an export, which cites each by its id. Never a member's declared tie, whoever calls. One it may
@@ -1750,6 +1764,7 @@ export const acceptOrganisationsProposal: Op<
   | NotAMember
   | ProposalUnknown
   | TextMalformed
+  | ContactInText
   | VocabularyUnknown
   | EntityRefused
   | LineSelf

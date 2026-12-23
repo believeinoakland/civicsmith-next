@@ -5,7 +5,7 @@ import { extentRelation, readExtent } from "@civicsmith/found-passages";
 import { derivationCap } from "@civicsmith/found-text-chain";
 import { citedFacts } from "@civicsmith/intake-acquisition";
 import { gradeOf } from "@civicsmith/intake-capture";
-import { restsOf } from "@civicsmith/intake-sources";
+import { isShownGenuine, restsOf } from "@civicsmith/intake-sources";
 import { type CitedPassage, neighbours, ownerOf, rederive } from "@civicsmith/kernel-dimension";
 import {
   canonicalJson,
@@ -240,8 +240,8 @@ export class Reading {
   }
 
   /** From whom a passage came, as a published case would tell it: nothing for the team, to whom a source who may not be
-   *  named lowers nothing. No package yet records that something independent shows such a document to be genuine, so
-   *  none is read as shown. */
+   *  named lowers nothing. With no member named, a withheld source's document has the team's word alone behind it; but
+   *  one shown to be genuine has what shows it, as `slice/case-document` reads the same facts of a case. */
   // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
   // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
   #source(
@@ -253,8 +253,11 @@ export class Reading {
     if (asked.audience === "team") return { credit, sourceWithheld: null };
     if (earned.testimony) return { credit, sourceWithheld: earned.relaysUnnamed ? "account" : null };
     const rests = restsOf(this.state.given.sources, this.ctx, target.document, "public");
-    const isWithheld = !rests.ok || rests.value === "withheld" || rests.value === "undetermined";
-    return isWithheld ? { credit: credit ?? "team", sourceWithheld: "document" } : { credit, sourceWithheld: null };
+    if (rests.ok && rests.value !== "withheld" && rests.value !== "undetermined")
+      return { credit, sourceWithheld: null };
+    const shown = isShownGenuine(this.state.given.sources, this.ctx, target.document);
+    if (!shown.ok || !shown.value) return { credit: credit ?? "team", sourceWithheld: "document" };
+    return { credit: credit === "team" || credit === "project" ? null : credit, sourceWithheld: "shown_genuine" };
   }
 
   /** What a passage's connection to the question is earned through: each thing the question is about, and how. */

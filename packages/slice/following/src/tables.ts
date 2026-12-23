@@ -316,6 +316,19 @@ export const INTEREST_READ = table(
   ]),
 );
 
+/** Each expunging that went on while a litigation hold stood, or could not be asked. It names nothing it was of but the
+ *  project. */
+export const UNDER_HOLD = table(
+  "under_hold",
+  "mutable",
+  ["position"],
+  "project",
+  "never",
+  created((t) => [
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT, ground TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+  ]),
+);
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   FOLLOWED,
   READING,
@@ -337,4 +350,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   INTEREST_READ,
   SHELF,
   REACHED,
+  UNDER_HOLD,
 ]);

@@ -29,6 +29,9 @@ export const word = <W extends string>(only: W): Shape<W> => when((value) => val
 export const oneOf = <T extends string>(words: Readonly<Record<T, true>>): Shape<T> =>
   when((value) => typeof value === "string" && Object.hasOwn(words, value));
 
+/** Nothing, said as `null`. */
+export const nothing: Shape<null> = when((value) => value === null);
+
 export const orNull =
   <T>(shape: Shape<T>): Shape<T | null> =>
   (value, at) =>

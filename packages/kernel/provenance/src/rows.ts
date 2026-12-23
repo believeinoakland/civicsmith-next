@@ -14,6 +14,7 @@ import type {
   GiverNotCarried,
   Hop,
   Observation,
+  OwnBrowser,
   Part,
   RaisedPosition,
   Receipt,
@@ -21,6 +22,7 @@ import type {
   StatedGiver,
   UnnamedSender,
 } from "../contract.ts";
+import { isUnprotected } from "./chain.ts";
 import { withheldAct } from "./direction.ts";
 import { DIRECTIONS, GIVERS } from "./tables.ts";
 
@@ -155,8 +157,15 @@ function hopsWhole(hops: readonly Hop[], giver: Withheld["giver"]): readonly Hop
 // A receipt is recorded only with who gave the material, and leaves the store whole, so a giver not held is one that no
 // export carries, in a copy put back.
 // canon:xvmk0h — A source's records are exempt from purge and never leak
-function sourceWhole(kept: ReceivedSource | null, giver: Withheld["giver"]): Receipt["source"] {
-  if (kept === null || kept.source === "own_browser") return kept;
+function sourceWhole(kept: ReceivedSource | null, giver: Withheld["giver"], first: Hop | undefined): Receipt["source"] {
+  if (kept === null) return null;
+  if (kept.source === "own_browser") {
+    // A row written before these two were asked holds neither: the address says the one, and nothing the other.
+    const at = first?.asserts.locator;
+    const { unprotected = at?.locator === "address" && isUnprotected(at.address), copy = null } =
+      kept as Partial<OwnBrowser>;
+    return { ...kept, unprotected, copy };
+  }
   const name = giver?.name ?? null;
   if (name === null) return { source: "not_carried", was: kept.source };
   return kept.source === "stated" ? { source: "stated", giver: name } : { source: "unnamed_sender", receipt: name };
@@ -190,7 +199,7 @@ function receiptOf(row: Row, { giver, direction }: Withheld): HeldReceipt {
       document: text(row, "document") as Id<string>,
       route: text(row, "route") as Observation["route"],
       fetched: whole(row, "fetched") === 1,
-      source: sourceWhole(jsonOrNull(row, "source") as ReceivedSource | null, giver),
+      source: sourceWhole(jsonOrNull(row, "source") as ReceivedSource | null, giver, hops[0]),
       hops: hopsWhole(hops, giver),
       at: text(row, "at") as Instant,
       by: text(row, "by_actor") as Actor,

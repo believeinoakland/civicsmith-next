@@ -75,7 +75,7 @@ export const isLine = (value: string, most: number): boolean =>
   said(value, most) && !/[\n\r\u2028\u2029\v\f\u0085]/.test(value);
 
 /** A limit as every read takes one. */
-export const limitOf = (limit: number, most = OPERATIONS_PAGE_MAX): number =>
+export const limitOf = (limit: number, most: number = OPERATIONS_PAGE_MAX): number =>
   limit > most ? most : Number.isInteger(limit) && limit >= 1 ? limit : 1;
 
 /** A page of what is read in order, each item kept or passed over, with the place of the last one kept where another

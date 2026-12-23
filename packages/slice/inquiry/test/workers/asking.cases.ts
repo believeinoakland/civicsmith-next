@@ -369,7 +369,7 @@ export const Cases = casesObject({
       const question = await w.surface("Why two copies?", document, "hidden", [{ entity: jane }, { document }]);
       const tied = async () => [
         C.personTied(w.inquiries, await w.as("ann"), id(question), jane),
-        C.restingReader(w.inquiries)([document], [TIPS])?.length,
+        C.restingReader(w.inquiries)([document], [TIPS], [])?.length,
       ];
       const reason = "It bears on nothing.";
       await w.done("ann", C.setQuestionAside, { question, seen: await w.seen(question), to: "dismissed", reason });

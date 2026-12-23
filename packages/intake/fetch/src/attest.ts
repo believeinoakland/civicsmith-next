@@ -139,6 +139,8 @@ function unsavable(receipts: readonly Receipt[]): NoArchiveSave {
       return "redacted";
     case "direct":
     case "imported":
+      // A file of another team's case that was given as files was asked of nobody.
+      if (latest.fetch === null) return "received";
       return latest.addressCut && latest.fetch?.signedInAs === null ? "address_cut" : "signed_in";
     default:
       return "received";

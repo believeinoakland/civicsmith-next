@@ -5,6 +5,8 @@ import { canonicalJson, type Instant, type Sha256Hex } from "@civicsmith/kernel-
 import { type Actor, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type CopyStated,
+  isCopyStated,
   type Observation,
   receiptsAt,
   receiptsOf,
@@ -67,6 +69,8 @@ function cut(w: World, container: Sha256Hex, inner: Sha256Hex) {
     );
   });
 }
+
+const address = (text: string) => ({ locator: "address" as const, address: text });
 
 export const Cases = casesObject({
   // canon:dxxr73 — The system builds the chain of hops and never accepts one from a caller
@@ -183,7 +187,6 @@ export const Cases = casesObject({
   "an observation with an empty address or name is refused, and nothing is written": async (s) => {
     const w = await world(s);
     const held = capture(w, digest("container"));
-    const address = (text: string) => ({ locator: "address" as const, address: text });
     const x = "https://clerk.example.gov/x";
     const fetch = fetchOf(x);
     const inHand = { locator: "in_hand" as const, custody: "" };
@@ -221,6 +224,7 @@ export const Cases = casesObject({
         locator: address("https://partner.example.org/1"),
         fetch,
         publisher: "  ",
+        publisherShown: true,
         edition: digest("e"),
       },
       { route: "upload", locator: address(""), source: { source: "stated", giver: "the clerk" } },
@@ -351,7 +355,8 @@ export const Cases = casesObject({
       const w = await world(s);
       const address = "https://portal.example.gov/minutes.pdf";
       const began = "2026-12-21T09:12:00.000Z" as Instant;
-      const source = { source: "own_browser", began, means: "saved_file", signedInAs: "member" } as const;
+      const own = { source: "own_browser", began, means: "saved_file", signedInAs: "member" } as const;
+      const source = { ...own, unprotected: false, copy: null } as const;
       const observed: Observation = {
         route: "own_browser",
         locator: { locator: "address", address },
@@ -448,6 +453,7 @@ export const Cases = casesObject({
       locator: { locator: "address", address: "https://partner.example.org/cases/1" },
       fetch: fetchOf("https://partner.example.org/cases/1"),
       publisher: "Partner Team",
+      publisherShown: true,
       edition,
     });
     assert.deepEqual([receipt.fetch, receipt.source], [fetchOf("https://partner.example.org/cases/1"), null]);
@@ -457,6 +463,92 @@ export const Cases = casesObject({
     );
     assert.equal(receipt.authority.status, "undetermined");
   },
+
+  // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
+  "a file of a case given as files was fetched from nobody, and one not shown to be its team's says only that it is claimed":
+    async (s) => {
+      const w = await world(s);
+      const edition = digest("their edition");
+      const observed = {
+        route: "imported",
+        locator: address("https://partner.example.org/"),
+        fetch: null,
+        publisher: "Partner Team",
+        publisherShown: false,
+        edition,
+      } as const;
+      const bytes = digest("their minutes");
+      const { document, receipt } = capture(w, bytes, observed);
+      assert.deepEqual([receipt.fetched, receipt.fetch, receipt.source], [false, null, null]);
+      assert.deepEqual(
+        receipt.hops.map((hop) => [hop.who, hop.binding, hop.evidence]),
+        [["Partner Team", "stated", evidence("edition_claimed", { edition })]],
+      );
+      assert.deepEqual(receiptsOf(w.provenance, w.ctx.bo, bytes), [receipt], "read back whole");
+      assert.equal(value(receive(w, bytes, document, observed, w.ctx.scheduler)).class, "scheduler");
+      for (const ctx of [w.ctx.operator, w.ctx.away]) {
+        refusedWith(receive(w, bytes, document, observed, ctx), "observation_malformed", ctx.class);
+      }
+      const untold = { ...observed, publisherShown: undefined } as unknown as Observation;
+      refusedWith(receive(w, bytes, document, untold), "observation_malformed");
+    },
+
+  // canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "what a browser stated of its copy, and that its address was unprotected, are kept as stated, and nothing beside them":
+    async (s) => {
+      const w = await world(s);
+      const where = "http://old.example.gov/agenda";
+      const of = (more: object, at = where): Observation => ({
+        route: "own_browser",
+        locator: address(at),
+        source: {
+          source: "own_browser",
+          began: "2026-12-21T09:12:00.000Z" as Instant,
+          means: "browser_tool",
+          signedInAs: null,
+          unprotected: true,
+          copy: null,
+          ...more,
+        },
+      });
+      const takenAt = "2031-01-01T00:00:00Z" as Instant;
+      const copy = {
+        copy: "as_shown",
+        takenAt,
+        left: [
+          { what: "scripts", count: 12 },
+          { what: "field_entries", count: 1 },
+        ],
+      } as const;
+      const bytes = digest("a page as shown");
+      const { document, receipt } = capture(w, bytes, of({ copy: { ...copy, account: "ann@portal" } }));
+      assert.ok(receipt.source?.source === "own_browser");
+      assert.deepEqual([receipt.source.unprotected, receipt.source.copy], [true, copy], "a clock that runs ahead too");
+      assert.deepEqual(receiptsOf(w.provenance, w.ctx.bo, bytes), [receipt], "read back whole");
+      const sent = value(receive(w, bytes, document, of({ copy: { copy: "as_sent", takenAt, left: [] } })));
+      assert.ok(sent.source?.source === "own_browser");
+      assert.equal(sent.source.copy?.copy, "as_sent");
+      const [scripts] = copy.left;
+      const untrue = [
+        { ...copy, copy: "as_printed" },
+        { ...copy, copy: "as_sent" },
+        { ...copy, takenAt: "yesterday" },
+        { ...copy, left: [scripts, scripts] },
+        { ...copy, left: [{ what: "adverts", count: 1 }] },
+        { ...copy, left: [{ what: "hidden", count: 0 }] },
+        { ...copy, left: [{ what: "hidden", count: 1.5 }] },
+      ];
+      assert.ok([copy, { copy: "as_sent", takenAt, left: [] } as const].every(isCopyStated));
+      for (const one of untrue) assert.equal(isCopyStated(one as CopyStated), false, JSON.stringify(one));
+      for (const observed of [
+        of({ unprotected: false }),
+        of({}, "https://old.example.gov/agenda"),
+        ...untrue.map((one) => of({ copy: one })),
+      ]) {
+        refusedWith(receive(w, bytes, document, observed), "observation_malformed", JSON.stringify(observed));
+      }
+    },
 
   // canon:xqn32w — An uploaded archive is opened as a fetched one is, and its files take the upload's received grade
   "a file cut from a fetched container is fetched, its chain the cut and then the container's; from an upload it is not":

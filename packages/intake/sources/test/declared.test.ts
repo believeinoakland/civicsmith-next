@@ -27,7 +27,7 @@ test("no table is cleared by a purge, and none is ever exported", () => {
 
 // canon:k08zk3 — The doorbell is the one route into a team's copy that needs no account, token or session
 test("no op admits the assistant, the scheduler or the operator, and a person with no account reaches three", () => {
-  assert.equal(ops.length, 30);
+  assert.equal(ops.length, 33);
   for (const machine of ["assistant", "scheduler", "operator"] as const)
     assert.deepEqual(
       named(({ classes }) => classes.includes(machine)),

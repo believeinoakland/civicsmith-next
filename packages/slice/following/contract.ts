@@ -43,7 +43,7 @@ import type {
   PositionReader,
   ProjectReader,
 } from "@civicsmith/kernel-authority";
-import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, IdKind, Instant, JsonValue, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
 import type { AnyOp, ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
   CallContext,
@@ -56,12 +56,16 @@ import type {
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { Provenance } from "@civicsmith/kernel-provenance";
-import type { BundleType, RecordHold, VersionKey } from "@civicsmith/kernel-record";
+import type { BundleType, BundleView, RecordHold, VersionKey } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
   CorpusScope,
+  ExpungeGround,
+  GroundIncomplete,
+  HoldInPlace,
+  HoldUnknown,
   OwnerReadings,
   OwnerRebuild,
   PackageDeclaration,
@@ -81,7 +85,7 @@ import type {
   WorkKind,
   WorkRequestId,
 } from "@civicsmith/kernel-work";
-import type { Looks } from "@civicsmith/slice-looks";
+import type { DemandKindUnlisted, KnownDemand, Looks } from "@civicsmith/slice-looks";
 import type {
   ActEnded,
   AddressClosed,
@@ -102,6 +106,7 @@ import type { Entities } from "@civicsmith/substrate-entities";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { FollowReader, Time } from "@civicsmith/substrate-time";
+import { FOLLOW_TEAM_TEXT as FOLLOW_TEAM_TEXTImpl } from "./src/bundles.ts";
 import {
   acceptFollow as acceptFollowImpl,
   answerWatchQuestion as answerWatchQuestionImpl,
@@ -110,6 +115,7 @@ import {
   clearSecondLook as clearSecondLookImpl,
   compareVersions as compareVersionsImpl,
   declineFollow as declineFollowImpl,
+  expungeFollowWords as expungeFollowWordsImpl,
   FOLLOW_WORK as FOLLOW_WORKImpl,
   FOLLOWING_PACKAGE as FOLLOWING_PACKAGEImpl,
   flagSecondLook as flagSecondLookImpl,
@@ -138,6 +144,7 @@ import {
   unlinkWatch as unlinkWatchImpl,
   watchMarks as watchMarksImpl,
 } from "./src/declare.ts";
+import { followWordsExpungedUnderHold as followWordsExpungedUnderHoldImpl } from "./src/expunge.ts";
 import {
   FOLLOW_BUNDLE as FOLLOW_BUNDLEImpl,
   FOLLOW_ID as FOLLOW_IDImpl,
@@ -226,6 +233,25 @@ export const FOLLOW_BUNDLE: BundleType = FOLLOW_BUNDLEImpl;
 /** Following's handle, given by the composition root to the packages that fill its slots or read by it. */
 export type Following = Branded<object, "Following">;
 
+/** What a search is told of a follow, in the shape `slice/find` asks (its `TeamText`), for the composition root to
+ *  register there: the entity it is about, such as the body followed or the one an identifier belongs to, and as its one
+ *  part the identifier a register is asked for, marked as a machine's where the follow was taken up from a machine's
+ *  proposal. A follow has no title and no fields. Whoever may see the follow may see that. Nothing else of it is found by
+ *  its words: an address, a key and the standard a register is about are not. */
+// canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export const FOLLOW_TEAM_TEXT: {
+  readonly type: ObjectTypeName;
+  readonly fields: readonly [];
+  readonly awaitsReview: readonly [];
+  readonly read: (follow: BundleView) => {
+    readonly title: null;
+    readonly parts: readonly { readonly part: "identifier"; readonly text: string; readonly machineWritten: boolean }[];
+    readonly about: readonly Id<string>[];
+    readonly values: Readonly<Record<never, never>>;
+  } | null;
+} = FOLLOW_TEAM_TEXTImpl;
+
 /** What following's exported rows name, for an export: nothing a check follows. The composition root registers it with
  *  the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -244,7 +270,8 @@ export const followingRebuild: (following: Following) => OwnerRebuild = followin
  *  obligations; the reader of the active profiles' view, and of the zone the team's days are read in (`null` while it has
  *  stated none, when they are read in UTC); the readers of the contribute capability, of a caller's position in a
  *  project, of whether a member who makes no call has joined one, of a project's owners and of whether it is active, of
- *  who administers and of who is active; the clock; and the randomness. */
+ *  who administers and of who is active; whether an active profile lists a kind of lawful demand, as `slice/looks` is
+ *  given it; the clock; and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FollowingStart = {
   readonly store: PackageStore;
@@ -273,6 +300,7 @@ export type FollowingStart = {
   readonly activeProject: ActiveProjectReader;
   readonly custody: CustodyReader;
   readonly activeMember: ActiveMemberReader;
+  readonly demandKnown: KnownDemand;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -734,7 +762,9 @@ export const follows: Op<
 /** Something done to a follow or to a policy's watch, as its history keeps it: by whom, `null` for what the system did;
  *  and when. `taken_up` is the acceptance of a proposal of what was followed already, which changed nothing of it
  *  (`from`). `ended` is its last day passing, or its policy's end. `not_read` tells of turns that passed with no
- *  reading: from when until when, how many, and every reason that held; it is written once, when it is read again. */
+ *  reading: from when until when, how many, and every reason that held; it is written once, when it is read again.
+ *  `words_expunged` says that every reason written before it, and all that the follow said before it, was expunged
+ *  (`expungeFollowWords`), and on what ground: an earlier `stopped` then reads as though no reason was given. */
 // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
@@ -745,6 +775,7 @@ export type FollowEntry = { readonly at: Instant; readonly by: Actor | null } & 
       readonly from: TakenUp | null;
     }
   | { readonly did: "stopped"; readonly reason: string | null }
+  | { readonly did: "words_expunged"; readonly ground: ExpungeGround["ground"] }
   | { readonly did: "end_set"; readonly day: string | null }
   | { readonly did: "ended"; readonly why: "last_day" | "policy_over" }
   | {
@@ -764,6 +795,82 @@ export const followHistory: Op<
   ArgumentsMalformed | FollowUnknown | PositionMalformed,
   "look"
 > = followHistoryImpl;
+
+// ---- words that may not be held ----
+
+/** What holds words a member wrote here, as an expunging names it:
+ *  - a follow: all that it said before what it says now, and why it was ever stopped;
+ *  - an item flagged for a second look: the note of every flag on it, open or cleared;
+ *  - a proposal, whether open, taken up or set aside: all of it. */
+export type FollowWordsItem =
+  { readonly follow: string } | { readonly flagged: MarkedItem } | { readonly proposal: string };
+
+/** The item holds no such words that the caller may read, or they are expunged already. The cases are not told apart. */
+export type NothingToExpunge = "nothing_to_expunge";
+
+/** What an expunging answers: that the words are gone; and the follow that may hold the same words still, since it was
+ *  taken up from the proposal expunged, `null` for none. It is expunged by its own call. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+export type FollowWordsExpunged = { readonly expunged: true; readonly remains: FollowId | null };
+
+/** Takes what holds the words and a ground, and expunges the words, leaving a tombstone and never the words, as the act
+ *  of a named member. Who did what, and when, stays, and a flag stays open.
+ *
+ *  Of a follow every earlier version goes whole, since the record can't tell which of them said it, and every reason in
+ *  its history, to which this act is then added; the proposal it was taken up from goes with it. It is read on as it was,
+ *  for whom it was. What it says now stays: what may be corrected of that is first corrected by `changeFollow`, and this
+ *  then removes what it was. The address and the identifier it reads are what a source was asked, which its looks and
+ *  `slice/looks` hold too, and are not reached here. A policy's watch holds no member's words. A proposal expunged goes
+ *  whole, is open no more and is never taken up. A note on a document that is itself expunged is gone already.
+ *
+ *  Any member who contributes may expunge what they may read, their own words or another's. While a litigation hold
+ *  stands, or it cannot be told, the confidential ground is refused: a hold on the follow, on the item flagged or on the
+ *  project of a proposal, and any hold in the team for a proposal of no project. The other grounds proceed, the
+ *  tombstone saying that a hold stood; a lawful demand only of a kind an active profile lists. Admitted to a member's
+ *  session. Rung: irreversible. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const expungeFollowWords: Op<
+  { readonly item: FollowWordsItem; readonly ground: ExpungeGround },
+  FollowWordsExpunged,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | FollowUnknown
+  | NothingToExpunge
+  | GroundIncomplete
+  | DemandKindUnlisted
+  | HoldInPlace
+  | HoldUnknown,
+  "authored"
+> = expungeFollowWordsImpl;
+
+/** A position in the feed of words expunged under a litigation hold. Positions only increase, and are no count. */
+export type FollowWordsPosition = Branded<number, "FollowWordsPosition">;
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the acts that expunged
+ *  words here while a litigation hold stood, or could not be asked, in order, each once however many words it took, for
+ *  the package that keeps the holds, which alone can tell the hold's placer and the administrators: that it was made, in
+ *  which project (`null` for none, or for an item flagged), on what ground, by whom and when, and never of what. `next` is the position to
+ *  read the next page after (the one given, when none is returned). It leaves with no export. Internal: it applies no
+ *  sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const followWordsExpungedUnderHold: (
+  following: Following,
+  after: FollowWordsPosition | null,
+  limit: number,
+) => {
+  readonly expunged: readonly {
+    readonly position: FollowWordsPosition;
+    readonly project: Id<string> | null;
+    readonly ground: ExpungeGround["ground"];
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly hold: "in_place" | "unknown";
+  }[];
+  readonly next: FollowWordsPosition | null;
+} = followWordsExpungedUnderHoldImpl;
 
 // ---- what a reading found ----
 
@@ -1466,7 +1573,8 @@ export const watchMarks: Op<
   "look"
 > = watchMarksImpl;
 
-/** A flag asking the team to look at an item again: the item; who raised it, when, and their note; and who cleared it
+/** A flag asking the team to look at an item again: the item; who raised it, when, and their note, empty once that is
+ *  expunged; and who cleared it
  *  and when, `null` while it is open. */
 // canon:crnvxr — Find
 export type SecondLook = {

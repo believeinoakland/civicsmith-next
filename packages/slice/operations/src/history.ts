@@ -34,9 +34,12 @@ export async function actHistory(
   { act, after, limit }: { readonly act: string; readonly after: string | null; readonly limit: number },
 ): Promise<Outcome<OperationsPage<ActEntry>, ActUnknown | PositionMalformed>> {
   if (seenAct(state, ctx, act) === null) return refuse("act_unknown");
-  const from = after === null ? Number.MAX_SAFE_INTEGER : state.orderOf(after);
-  if (from === null) return refuse("position_malformed");
-  const rows = state.rows(sql`SELECT * FROM ${ENTRY} WHERE act = ${act} AND write_order < ${from} ORDER BY n DESC`);
+  // A place names the entry last read. One whose reason was expunged since stands at another.
+  const order = after === null ? null : state.orderOf(after);
+  const last = state.row(sql`SELECT n FROM ${ENTRY} WHERE act = ${act} AND write_order = ${order}`);
+  if (after !== null && last === null) return refuse("position_malformed");
+  const from = last === null ? Number.MAX_SAFE_INTEGER : Number(last.n);
+  const rows = state.rows(sql`SELECT * FROM ${ENTRY} WHERE act = ${act} AND n < ${from} ORDER BY n DESC`);
   const page = pageOf(
     rows,
     limit,
