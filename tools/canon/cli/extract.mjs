@@ -239,7 +239,8 @@ export function contractItems(text, path = "contract.ts") {
 }
 
 // A contract's outline: its sections and each exported item with the first sentence of its doc comment and its type,
-// without the comments inside it or what binds it to its implementation.
+// without the comments inside it or what binds it to its implementation. A constant whose type isn't written shows
+// what it is written as instead.
 export function contractOutline(text, path = "contract.ts") {
   const t = compiler();
   const sf = parse(text, path);
@@ -248,7 +249,12 @@ export function contractOutline(text, path = "contract.ts") {
   const bare = (n) => flat(printer.printNode(t.EmitHint.Unspecified, n, sf)).replace(/^export (?!\*|(?:type )?\{)(?:declare )?/, "").replace(/;$/, "");
   const first = (doc) => {
     const words = flat(doc.replace(/^\/\*\*|\*\/$/g, "").replace(/^\s*\*/gm, ""));
-    return /^.*?[.:](?=\s+["'`(]?[A-Z]|$)/.exec(words)?.[0] ?? words;
+    return /^.*?(?<!\b(?:e\.g|i\.e|cf|vs|v))[.!?](?=\s+["'`(]?[A-Z]|$)/.exec(words)?.[0] ?? words;
+  };
+  const untyped = (made) => {
+    if (!made) return "";
+    if (t.isArrowFunction(made) || t.isFunctionExpression(made)) return ` = ${bare(made).slice(0, bare(made).lastIndexOf(bare(made.body))).trim()}`;
+    return ` = ${bare(made)}`;
   };
   const out = [];
   for (const s of sf.statements) {
@@ -262,7 +268,7 @@ export function contractOutline(text, path = "contract.ts") {
     if (!exported) continue;
     const doc = comments.map((c) => text.slice(c.pos, c.end)).filter((c) => c.startsWith("/**")).at(-1);
     const types = t.isVariableStatement(s)
-      ? s.declarationList.declarations.map((d) => `const ${bare(d.name)}${d.type ? `: ${bare(d.type)}` : ""}`)
+      ? s.declarationList.declarations.map((d) => `const ${bare(d.name)}${d.type ? `: ${bare(d.type)}` : untyped(d.initializer)}`)
       : [t.isFunctionDeclaration(s) && s.body ? bare(s).slice(0, bare(s).indexOf(bare(s.body))).trim() : bare(s)];
     for (const type of types) out.push({ says: doc ? first(doc) : "", type });
   }

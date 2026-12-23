@@ -18,9 +18,16 @@
     }
   },
   "overrides": [
-    { "includes": ["**/src/**", "!**/packages/kernel/**"], "plugins": ["./tools/lint/handles.grit"] },
     {
-      "includes": ["**/test/**", "**/tools/**"],
+      "includes": ["**/src/**", "**/contract.ts"],
+      "plugins": ["./tools/lint/expected-errors.grit"]
+    },
+    {
+      "includes": ["**/src/**", "**/contract.ts", "!**/packages/kernel/**"],
+      "plugins": ["./tools/lint/handles.grit"]
+    },
+    {
+      "includes": ["**/test/**", "tools/**"],
       "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } }
     }
   ]

@@ -43,13 +43,13 @@ None. Notices taken: none; the changed packages' open notices ask for other work
 ## Decisions
 
 - **The rule on notices is asked by whoever lands a unit, not by `ci`.** 446 were open on 23 December, and 144 stand in the way of `slice/steps` alone. In `ci`, the rule would also refuse the pull requests that settle notices, and any urgent mend. *Tradeoff:* a session that ignores its instructions could still merge.
-- **A notice raised after a unit's first commit doesn't stand in its way,** but does in the next unit's. Otherwise work begun later could hold a finished unit for ever. *Tradeoff:* a unit may merge on a package that has just been asked to change.
+- **A notice stands in a unit's way whenever it was raised.** This was first built the other way, against item 281 (V1 below).
 - **What asks nothing of the code** is a requirement notice whose entry changed only in title, reason or place. A changed doc comment of a contract counts, since the promise stands there. *Tradeoff:* some notices that need only a look still hold a unit.
 - **An open notice holds; one that is taken doesn't,** as the rulings say "open".
 - **What an entry asks of code** is told by its kind and standing: requirement, rule, design, experience, screen and wizard ask, unless still open. *Tradeoff:* a rule that is met by not doing something may show as cited nowhere. The command's help says that its list is of places to look.
 - **`ci` hands the canon's two secrets to a step of pull requests too,** to compare the key lists. *Tradeoff:* a pull request's own code runs with them. Whoever can push a branch here could already do that by changing the workflow, and a fork's pull request gets none.
 - **A digest of built files, and no build in `ci`:** the engine takes minutes and a toolchain. *Tradeoff:* the digest shows that nothing changed since a rebuild was recorded, and can't show that somebody wrote one by hand.
-- **The key lists are checked for changed packages alone,** so that a fold never fails somebody else's pull request.
+- **The key lists are checked for changed packages alone,** so a fold fails only an open pull request that changes the package whose entries it retitled or linked. *Tradeoff:* that pull request runs one command more (V9 below).
 
 ## For the coordinator
 
@@ -57,3 +57,33 @@ None. Notices taken: none; the changed packages' open notices ask for other work
 - `claude/contract-lookup` stands on this branch and replaces the text of `canon outline` and one sentence of `units.js`; it is to merge after this one. Its report says what then becomes of `qmrg61ske`.
 - The `ci` step has been read and its two commands run here; it runs for the first time on this branch's pull request.
 - The numbers of Bob's answers were matched to the items as the task gave them; his list itself was not seen.
+
+## Fixes
+
+After the blind verifier's report (`build-checks-verify.md`), 23 December 2026. All 16 findings are real. 13 are fixed whole; V5, V6 and V9 in part, with the rest rejected for the reason given.
+
+- **V1** fixed. `notices --below` counts every open notice that asks something of the code, whenever it was raised; the skill, `units.js`, `level.js` and the README say so. A pure rewording still doesn't hold a unit (item 354, point 4).
+- **V2** fixed. The exception is `tools/**` from the root, so `src/tools/` of a package is held to the rule.
+- **V3** fixed. `tiers` refuses a package that isn't in the checkout, reads `optionalDependencies`, and names a dependency of this workspace that no `package.json` has. `notices --below` refuses the same.
+- **V4** fixed. A package that is there without a `CLAUDE.md` is refused, and the command gives the same answer from any folder.
+- **V5** fixed, but for three forms. The list is now 41 names, which a test holds to the kernel's contracts; the rule covers `contract.ts`, casts around a handle, `<T>v`, `import(...)`, renamed imports, `typeof` another package's item, and such an item cast to `never`. *Rejected:* refusing `as never` everywhere, since 175 stand in product code, those looked at mostly on data and ids; refusing every `typeof`, most of which are a package's own data or handle; and following a name the file itself gives a type, which a pattern can't. `bound.ts` states its reasons, and the casts of kinds of item in `slice/operations` and `slice/standing`, which this branch had changed already, are gone.
+- **V6** fixed for `@ts-expect-error`. *Not for `@ts-nocheck`:* Biome shows a pattern no comment above a file's first statement, and a scan of its own would be one more check at a merge, which `rgtx4a` rules out. The rule's comment says so.
+- **V7** fixed. A test refuses a package's `biome.json` that leaves out anything but fixtures, `vendor/` and listed built files, or turns anything off.
+- **V8** fixed. `tools/checks/test/lint.test.ts` runs the real configuration over each form, in packages with and without a configuration of their own.
+- **V9** fixed for the outage: the command exits 3 when the canon can't be reached, and `ci` warns and goes on. *Rejected* for the fold: `rgtx4a` names this comparison among those before a merge, and `2807jn` has a package's next change rewrite its titles, so the list is that pull request's own. The report's wrong sentence is corrected.
+- **V10** fixed by notices, since other units hold these packages: `slice/following`, `slice/registers` (whose casts merged meanwhile), `intake/acquisition`, `found/jurisdictions` and `app/plane` (`door.ts`): `nxfyrwjhc`, `nvrftwxxf`, `nxp4rbaak`, `nzwv1dknx`, `nrg56je70`.
+- **V11** fixed. `--below` with no package named is refused.
+- **V12** fixed. Headers are found in block comments, below a licence, as `@generated`, and in `.json` and `.css`. A proof has to be a test of the file's own package; that it does prove the file is for whoever lists it to see.
+- **V13** fixed. `.node-version` is among the table's sources, and only that Node rebuilds it. Rebuilt: the same bytes.
+- **V14** fixed. `canon coverage --unclaimed` lists what asks something of code and no package implements. It was run on a test canon alone, not on the real one, since Bob asked for no report. A package with no folder here is said to have none. Item 419 needs no change.
+- **V15** fixed. A sentence ends at a full stop, not at a colon or "e.g."; a constant without a type shows what it is written as. `claude/contract-lookup` replaces this text later.
+- **V16** fixed. The rule cites `rzqj80` and says what its list is and when to add to it.
+
+**Contract changes:** none.
+
+**Run:** the canon tool's tests (70, all passed), `tools/checks` (12, all passed), and the type check of `slice/operations` and `slice/standing`. Their tests weren't run, nor `app/plane`'s: only types and comments changed there, and `ci` runs them. `ci.yml`'s step runs first on the pull request.
+
+**For the coordinator, and possibly for Bob:**
+
+- **What V1 costs.** By item 281 as written, any open notice at or below a unit holds it. `canon notices --below app/plane` names 275 today, so nothing high up can merge until a clearing round is done, and each merge that changes a contract raises more. If that isn't meant, only Bob can loosen it.
+- Many of `app/plane`'s notices on `slice/registers` say only that `export declare const` became a bound `export const`, which asks nothing of a user. The comparison in `extract.mjs` could leave the binding out. That is not in these findings, and wasn't done.

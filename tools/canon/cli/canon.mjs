@@ -7,6 +7,10 @@ import { readFileSync, writeFileSync, realpathSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { hostname } from "node:os";
+import { join } from "node:path";
+
+// The exit code where the canon gave no answer or failed to make one, so that `ci` can tell an outage from a refusal.
+const UNREACHED = 3;
 
 const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] [--json]
   ls [key]                 a group's children (the top branches without a key)
@@ -38,20 +42,22 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
                            users of contract items it changed
   notices [package] [--take]   a package's open notices with their diffs (--take: take them all);
                            without a package, the packages that have open notices, lowest tier first
-  notices --below <package>[,<package>...] [--head <commit>]   before a unit's code merges: the open notices
-                           that stand in its way, on the packages it changes and on every package below them,
-                           raised before its first commit; exits 1 if there is one
+  notices --below <package>[,<package>...]   before a unit's code merges: the open notices that stand in its way,
+                           on the packages it changes and on every package below them; exits 1 if there is one
   notice <package> <subject> <file> --kind flaw|contract [--packages <package>,...]
                            raise a flaw in a package's contract, or a contract change for the packages that use it
   notices-done <id>[,<id>...] --by <pr>   close notices, naming the pull request that did the work
   package-keys <package-dir>   rewrite the key list between the markers in the package's CLAUDE.md
   package-keys --check [<package-dir>...] [--since <sha>]   compare the lists and write nothing: those named, or
                            those of the packages changed since <sha> (CI), or all; exits 1 if one is out of date
+                           or missing
   outline <package>        its contract in short: each item with its type and its first sentence
   tiers [<package>...]     whether a package depends on a higher tier; exits 1 if one does. Run on request
   coverage <package|tier>  of the entries a package owes, those neither its code nor a test cites, and those only
                            one of them cites. Computed from this checkout, on request
-A <package> is given by its key, its name (kernel/record) or its folder; one the canon does not have is refused.`;
+  coverage --unclaimed     the entries that ask something of code and that no package implements, on request
+A <package> is given by its key, its name (kernel/record) or its folder; one the canon does not have is refused.
+Exits 1 for a refusal or a failed check, 2 for a command it doesn't know, and ${UNREACHED} where the canon can't be reached.`;
 
 // Provisional citation form until the commenting standard is written: "canon:k7m2qx" or "canon k7m2qx".
 export const CITE_RE = /\bcanon[: ]+([0-9a-hjkmnp-tv-z]{6})\b/g;
@@ -71,6 +77,7 @@ function parseArgs(argv) {
     else if (a === "--also") out.also = true;
     else if (a === "--check") out.check = true;
     else if (a === "--dry-run") out["dry-run"] = true;
+    else if (a === "--unclaimed") out.unclaimed = true;
     else if (a.startsWith("--")) out[a.slice(2)] = argv[++i];
     else out._.push(a);
   }
@@ -97,11 +104,13 @@ async function call(send, base, token, who, method, path, body) {
     headers: { authorization: `Bearer ${token}`, "x-canon-role": who.role, "x-canon-by": who.by, "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const res = await send(req);
-  const data = await res.json();
+  const unreached = (why) => Object.assign(new Error(`the canon can't be reached: ${why}`), { exitCode: UNREACHED });
+  const res = await send(req).catch((e) => { throw unreached(e.cause?.message ?? e.message); });
+  const data = await res.json().catch(() => { throw unreached(`it answered ${res.status} and no JSON`); });
   if (!res.ok) {
     const err = new Error(data.error || res.statusText);
     err.details = data.details;
+    if (res.status >= 500) err.exitCode = UNREACHED;
     throw err;
   }
   return data;
@@ -177,16 +186,10 @@ async function showAll(api, keys) {
   return out;
 }
 
-// When the work on a branch began: its first commit that main doesn't have, main's own merged into it left out.
-function began(head) {
-  const own = git("rev-list", "--first-parent", head, "^origin/main").split("\n").filter(Boolean);
-  return own.length ? new Date(git("show", "-s", "--format=%aI", own.at(-1))).toISOString() : new Date().toISOString();
-}
-
-// The package folders a range of commits touched.
+// The package folders a range of commits touched, whatever folder this runs in.
 async function changedDirs(base, head) {
   const { packageDir } = await extraction();
-  return [...new Set(git("diff", "--name-only", base, head, "--", "packages").split("\n").map(packageDir).filter(Boolean))].sort();
+  return [...new Set(git("diff", "--name-only", base, head, "--", ":/packages").split("\n").map(packageDir).filter(Boolean))].sort();
 }
 
 // When the merged branch left main: for a merge commit, where its parents meet; otherwise the base.
@@ -307,16 +310,19 @@ async function main() {
       return print(await api("POST", "/api/merged", body), (d) => d.raised.map((r) => `${r.kind} notice on ${r.package}: ${r.subject}`).join("\n") || "no notices to raise");
     }
     case "notices": {
-      if (args.below) {
-        const { dependencies, atOrBelow, standing } = await checks();
+      if ("below" in args) {
+        const { dependencies, atOrBelow, lostOf, standing } = await checks();
         const pkgs = await api("GET", "/api/packages"), deps = dependencies(await checkout());
-        const changed = args.below.split(",").filter(Boolean).map((p) => folderOf(packageArg(p, pkgs), pkgs));
+        const changed = (args.below ?? "").split(",").filter(Boolean).map((p) => folderOf(packageArg(p, pkgs), pkgs));
+        if (!changed.length) throw new Error("name the packages the unit changes: --below <package>[,<package>...]");
         const missing = changed.filter((d) => !deps.has(d));
         if (missing.length) throw new Error(`not in this checkout: ${missing.join(", ")}`);
-        const reach = new Map(atOrBelow(deps, changed).map((d) => [packageOf(`${d}/`, pkgs), d]));
-        const start = began(args.head || "HEAD"), open = [];
+        const below = atOrBelow(deps, changed);
+        const lost = [...lostOf(deps, below), ...below.filter((d) => !packageOf(`${d}/`, pkgs)).map((d) => `${d} has no package entry`)];
+        if (lost.length) throw new Error(`what is below can't be told: ${lost.join("; ")}`);
+        const reach = new Map(below.map((d) => [packageOf(`${d}/`, pkgs), d])), open = [];
         for (const { package: k } of await api("GET", "/api/notices")) if (reach.has(k)) open.push(...await api("GET", `/api/notices?package=${enc(k)}`));
-        const found = { began: start, packages: reach.size, ...standing(open, start) };
+        const found = { packages: reach.size, ...standing(open) };
         if (found.inTheWay.length) process.exitCode = 1;
         const where = (list) => [...reach].flatMap(([k, d]) => {
           const ids = list.filter((n) => n.package === k).map((n) => `${n.id} (${n.subject})`);
@@ -326,7 +332,6 @@ async function main() {
           d.inTheWay.length ? `${d.inTheWay.length} open notices stand in the way of a merge:` : "no open notice stands in the way of a merge",
           ...where(d.inTheWay),
           ...(d.inTheWay.length ? ["Read each with `canon notices <package>`. Take those on a package the unit changes in the unit itself. Have the", "others settled, the lowest package first, and close each with `canon notices-done <id> --by <pr>`; then ask again."] : []),
-          ...(d.later.length ? [`${d.later.length} raised since the unit began (${d.began}) don't stand in its way, but do in the next one's:`, ...where(d.later)] : []),
           ...(d.askNothing ? [`${d.askNothing} ask nothing of the code: only a title, a reason or a place changed`] : []),
         ].join("\n"));
       }
@@ -343,19 +348,22 @@ async function main() {
     case "notices-done": return print(await api("POST", "/api/notices/done", { ids: rest.join(",").split(",").filter(Boolean), by: args.pr }), (d) => `${d.done} closed`);
     case "package-keys": {
       // The list a package's CLAUDE.md holds between its markers is made here and never written by hand.
-      const { withKeys } = await checks();
-      const pkgs = await api("GET", "/api/packages");
-      const all = async () => (await checkout()).list("packages").filter((f) => /^packages\/[^/]+\/[^/]+\/CLAUDE\.md$/.test(f)).map((f) => f.replace(/\/CLAUDE\.md$/, ""));
-      const given = rest.map((d) => d.replace(/\/+$/, ""));
-      const dirs = !args.check ? given.slice(0, 1) : given.length ? given : args.since ? (await changedDirs(args.since, "HEAD")).filter((d) => existsSync(`${d}/CLAUDE.md`)) : await all();
+      const { withKeys } = await checks(), { packageDir } = await extraction();
+      const pkgs = await api("GET", "/api/packages"), root = git("rev-parse", "--show-toplevel");
+      const here = [...new Set((await checkout()).list("packages").map(packageDir).filter(Boolean))];
+      const given = rest.map((p) => folderOf(packageArg(p, pkgs), pkgs));
+      if (args.check && "since" in args && !args.since) throw new Error("give --since <sha>");
+      // a package that was removed has no list; one that is here has to have one
+      const dirs = !args.check ? given.slice(0, 1) : given.length ? given : args.since ? (await changedDirs(args.since, "HEAD")).filter((d) => here.includes(d)) : here;
       if (!dirs.length && !args.check) throw new Error("name the package's folder");
       const lists = [];
       for (const dir of dirs) {
-        const file = `${dir}/CLAUDE.md`, pkg = packageOf(file, pkgs);
+        const file = join(root, dir, "CLAUDE.md"), pkg = packageOf(`${dir}/`, pkgs);
         if (!pkg) throw new Error(`no package entry is titled for ${dir}`);
+        if (!existsSync(file)) throw new Error(`${dir} has no CLAUDE.md. Write one that names its contract, with <!-- canon:keys --> and <!-- /canon:keys --> on lines of their own, then run \`node tools/canon/cli/canon.mjs package-keys ${dir}\``);
         const list = await api("GET", `/api/implements?key=${enc(pkg)}`), text = readFileSync(file, "utf8");
         const now = withKeys(text, pkgs.find((e) => e.key === pkg), list);
-        if (now === null) throw new Error(`${file} has no <!-- canon:keys --> ... <!-- /canon:keys --> markers`);
+        if (now === null) throw new Error(`${dir}/CLAUDE.md has no <!-- canon:keys --> ... <!-- /canon:keys --> markers`);
         if (!args.check) writeFileSync(file, now);
         lists.push({ dir, keys: list.length, current: now === text });
       }
@@ -373,25 +381,35 @@ async function main() {
         (d) => d.map((x) => (x.section ? `\n---- ${x.section}` : `${x.type}${x.says ? `\n    ${x.says}` : ""}`)).join("\n").trim());
     }
     case "tiers": {
-      const { dependencies, upward } = await checks();
+      const { dependencies, lostOf, upward } = await checks();
       const pkgs = await api("GET", "/api/packages"), deps = dependencies(await checkout());
       const asked = rest.length ? new Set(rest.map((p) => folderOf(packageArg(p, pkgs), pkgs))) : null;
+      const absent = asked ? [...asked].filter((d) => !deps.has(d)) : [];
+      if (absent.length) throw new Error(`not in this checkout: ${absent.join(", ")}`);
+      if (!deps.size) throw new Error("this checkout has no packages");
       const chosen = new Map([...deps].filter(([d]) => !asked || asked.has(d)));
       const here = new Set([...chosen].flatMap(([d, { uses, tests }]) => [d, ...uses, ...tests]));
       const entries = await showAll(api, pkgs.filter((e) => here.has(folderOf(e.key, pkgs))).map((e) => e.key));
       const tier = new Map(entries.map((e) => [`packages/${nameOf(e)}`, e.properties.tier?.value]));
-      const found = upward(chosen, (d) => tier.get(d));
-      if (found.up.length || found.unknown.length) process.exitCode = 1;
+      const found = { ...upward(chosen, (d) => tier.get(d)), lost: lostOf(chosen) };
+      if (found.up.length || found.unknown.length || found.lost.length) process.exitCode = 1;
       return print(found, (d) => [
         `${chosen.size} packages, ${d.count} dependencies: ${d.up.length || "none"} on a higher tier`,
         ...d.up.map((u) => `  ${u.from} (${u.tiers[0]}) depends on ${u.to} (${u.tiers[1]})${u.testsOnly ? ", in its tests alone" : ""}`),
         ...(d.unknown.length ? [`the canon gives no tier for: ${d.unknown.join(", ")}`] : []),
+        ...(d.lost.length ? [`no package here has the name: ${d.lost.join("; ")}`] : []),
       ].join("\n"));
     }
     case "coverage": {
-      const { TIERS, owed, coverage, citationsOf } = await checks();
-      if (!rest[0]) throw new Error(`name a package, or a tier: ${TIERS.join(", ")}`);
-      const pkgs = await api("GET", "/api/packages"), source = await checkout(), files = source.list("packages");
+      const { TIERS, owed, coverage, citationsOf, unclaimed } = await checks();
+      if (!rest[0] && !args.unclaimed) throw new Error(`name a package, or a tier (${TIERS.join(", ")}), or give --unclaimed`);
+      const pkgs = await api("GET", "/api/packages");
+      if (args.unclaimed) {
+        const implemented = new Set();
+        for (const { key } of pkgs) for (const e of await api("GET", `/api/implements?key=${enc(key)}`)) implemented.add(e.key);
+        return print(unclaimed(implemented, await api("GET", "/api/tree")), (d) => [`${d.length} entries ask something of code and no package implements them`, ...d.map((e) => `  ${line(e)}`)].join("\n"));
+      }
+      const source = await checkout(), files = source.list("packages");
       const built = pkgs.filter((e) => files.some((f) => f.startsWith(`${folderOf(e.key, pkgs)}/src/`)));
       const keys = TIERS.includes(rest[0])
         ? (await showAll(api, built.map((e) => e.key))).filter((e) => e.properties.tier?.value === rest[0]).map((e) => e.key)
@@ -399,11 +417,12 @@ async function main() {
       const tree = await api("GET", "/api/tree"), found = [];
       for (const key of keys) {
         const dir = folderOf(key, pkgs), implemented = (await api("GET", `/api/implements?key=${enc(key)}`)).map((e) => e.key);
-        found.push({ package: key, dir, ...coverage(owed(implemented, tree), tree, citationsOf(source, dir)) });
+        found.push({ package: key, dir, here: files.some((f) => f.startsWith(`${dir}/`)), ...coverage(owed(implemented, tree), tree, citationsOf(source, dir)) });
       }
       const part = (title, list) => (list.length ? [`  ${title} (${list.length})`, ...list.map((e) => `    ${line(e)}`)] : []);
       return print(found, (d) => d.map((c) => [
         `${c.dir}: ${c.both.length + c.code.length + c.test.length + c.neither.length} entries that ask something of code, ${c.both.length} cited by its code and by a test; ${c.asksNothing.length} ask nothing`,
+        ...(c.here ? [] : ["  it has no folder in this checkout, so there was no code to read"]),
         ...part("cited by neither", c.neither), ...part("cited by code and by no test", c.code), ...part("cited by a test and by no code", c.test),
       ].join("\n")).join("\n\n"));
     }
@@ -416,6 +435,6 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   main().catch((e) => {
     console.error(`canon: ${e.message}`);
     if (e.details) console.error(JSON.stringify(e.details, null, 2));
-    process.exitCode = 1;
+    process.exitCode = e.exitCode ?? 1;
   });
 }

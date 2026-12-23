@@ -83,6 +83,7 @@ export async function bindKernel(
   }
   const storeOf = <S extends Scope>({ name: owner }: PackageDeclaration<S>): BoundStore<S> => {
     if (!stores.has(owner)) throw new Error(`app/plane: ${owner} is not among the packages bound`);
+    // biome-ignore lint/plugin: a map of every package's store can't keep the scope each was declared with
     return stores.get(owner) as BoundStore<S>;
   };
 
@@ -138,9 +139,11 @@ export async function bindKernel(
       randomness,
     }),
     recordOf: <S extends Scope>(declaration: PackageDeclaration<S>, types: readonly BundleType[] = []) =>
+      // biome-ignore lint/plugin: a scope found by its name loses the type that the declaration gives it
       kept(bindRecordPackage(record, scopes[declaration.scope] as BoundStore<S>, declaration, types)),
     dimensionOf: (declaration: PackageDeclaration) => kept(bindDimensionPackage(dimensions, declaration)),
     itemsOf: (declaration: PackageDeclaration, kinds: Kinds) =>
+      // biome-ignore lint/plugin: a list of several kinds of item can't keep the codes each was declared with
       kept(bindItemPackage(catalog, declaration.name, kinds as readonly ItemKind<string>[])),
     workOf: (declaration: PackageDeclaration, kinds: Kinds) =>
       // biome-ignore lint/plugin: a list of several kinds of work can't keep the types each was declared with
