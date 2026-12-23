@@ -1277,6 +1277,14 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **405** [A member's standing questions, as built](rulings/405.md). 23 December, a session, under Bob's delegation
 - **406** [Following, as built](rulings/406.md). 23 December, a session, under Bob's delegation
 - **407** [What a source tells of where people live, and the late re-scan's share, as built](rulings/407.md). 23 December, a session, under Bob's delegation
+- **408** [The starter letters for Oakland, as built](rulings/408.md). 23 December, a session, under Bob's delegation
+- **409** [An adapter for each way of a plan, and what else the assistant needs of AI accounts, as built](rulings/409.md). 23 December, a session, under Bob's delegation
+- **410** [What import, limiting and expunging need below them, as built](rulings/410.md). 23 December, a session, under Bob's delegation
+- **411** [Steps, as built](rulings/411.md). 23 December, a session, under Bob's delegation
+- **412** [Drafts of a case and their readers, as built](rulings/412.md). 23 December, a session, under Bob's delegation
+- **413** [Where the record disagrees with itself, as built](rulings/413.md). 23 December, a session, under Bob's delegation
+- **414** [Who knows a withheld source, what shows a document genuine, and when a workbook's cell agrees, as built](rulings/414.md). 23 December, a session, under Bob's delegation
+- **415** [The packages that make Civicsmith deployable move up, and start now](rulings/415.md). 23 December, Bob
 
 ### Leaning, not yet firm
 

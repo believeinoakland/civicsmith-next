@@ -95,7 +95,7 @@ The other cities; four vote words and the county court's register; `slice/follow
 
 Merged with `main` at pull requests 303 and 306, 23 December 2026. The conflicts were in `OWED.md` alone, and it keeps what each side said. The whole tree type-checks. No package was changed by both sides, so none was tested again at first.
 
-`ci` then failed on one case of `slice/following`, "where the profiles give no words for a vote". Its test world gave Oakland's profile words for a vote of its own, and for that case left them out; the profile now has them itself. The world now takes the profile's words, and removes them for that case, so every other case reads votes by Oakland's real words. No assertion changed. `slice/following`: 124 pass, 0 fail.
+`ci` then failed on one case of `slice/following`, "where the profiles give no words for a vote". Its test world gave Oakland's profile words for a vote of its own, and for that case left them out; the profile now has them itself. The world now takes the profile's words, and removes them for that case, so every other case reads votes by Oakland's real words. No assertion changed. `slice/following`: 124 pass, 0 fail. The next run failed on a case of `slice/contradiction` whose order followed random ids; `main` had mended it by then, and was merged in again (pull request 308).
 
 **The data.** One city, Oakland: 101,237 addresses, 129 names of neighborhoods and 7 council districts, in one file of 151 KB, `src/places/oakland.ts`. It holds each address's two areas and no point. It is part of the program, apart from the profile, so a view doesn't copy it, and it is opened at the first address asked. `scripts/place-table.mjs` writes it again from the sources; nothing does so by itself.
 
