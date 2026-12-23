@@ -4,8 +4,9 @@
 // member is signed in, sees what came, and files it as they file any upload.
 // The tool passes a copy from one tab to another inside the member's browser, and sends nothing of it, or of the
 // member, anywhere else. All it asks of the network is the source, again, for the file a tab shows or a page's pictures
-// and styles, those alone that the browser had asked for itself. It holds no credential, calls no op, and never learns who the member is. It runs only when pressed.
-// It holds no words, and reaches the browser only through the host its entry gives it.
+// and styles, those alone that the browser had asked for itself. It holds no credential, calls no op, and never learns
+// who the member is. It runs only when pressed. It holds no words, and reaches the browser only through the host its
+// entry gives it.
 
 import type {
   AddressCode,
@@ -173,9 +174,9 @@ export type LeftOutKind =
   /** Sound and moving pictures. */
   | "media"
   /** A picture, style, drawing or closed part that the browser did not let the tool read, as it mostly does not where a
-   *  page keeps its pictures on another host, or had not itself asked for yet, as it may not have far down a page; or that would
-   *  pass the size limit; or what lies deeper in the page, or takes longer to measure, than a browser lets a tool go
-   *  on for. */
+   *  page keeps its pictures on another host, or had not itself asked for yet, as it may not have far down a page; or
+   *  that would pass the size limit; or what lies deeper in the page, or takes longer to measure, than a browser lets
+   *  a tool go on for. */
   | "parts_unread";
 
 /** What was left out of one copy: each kind with how many, those with none not listed. Nothing of `as_sent`. */
@@ -281,8 +282,8 @@ export type PageTaken = { readonly copy: CopyKind; readonly bytes: number; reado
  *  whole, and of the others only the attributes that say how or what they show, or where a link leads. How each looks
  *  is written as the browser worked it out, so a style kept on another host is not missed where its rules cannot be
  *  read. A clip is judged where it is `clip`, or `clip-path` as an inset, a circle or ellipse of a stated size, a
- *  polygon or a path. A file is asked for at its own address, from what the browser already holds where it can, and with the
- *  member's sign-in at that site, as the tab itself asked. */
+ *  polygon or a path. A file is asked for at its own address, from what the browser already holds where it can, and
+ *  with the member's sign-in at that site, as the tab itself asked. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 // canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
 export const takePage: (order: {
@@ -373,7 +374,8 @@ export type PageSays =
   | { readonly civicsmith: "stopped" };
 
 /** The message is none of these or not in this shape, states more than `STATED_LIMITS` allows, names a kind twice in
- *  what is left out, offers as a page the tool made what is no HTML or as a file what is a web page, or holds a title or name that is not as its own promise says. */
+ *  what is left out, offers as a page the tool made what is no HTML or as a file what is a web page, or holds a title or
+ *  name that is not as its own promise says. */
 export type NotOurs = "not_ours";
 /** Reads what a window was sent, as the team's page reads the tool's. */
 export const readToolSays: (value: unknown) => Outcome<ToolSays, NotOurs> = readToolSaysImpl;

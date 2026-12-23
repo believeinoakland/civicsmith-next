@@ -336,7 +336,7 @@ export async function takePage(order: {
     }
     return parts.map((part) => part.trim()).filter((part) => part !== "");
   };
-  /** A value whose sets of pictures each hold the one alone that the browser chose for this screen, and so asked for. */
+  /** A value whose sets of pictures each hold the one alone that the browser chose for this screen and asked for. */
   const chosenIn = (value: string): string => {
     const at = /(?:-webkit-)?image-set\(/.exec(value);
     if (at === null) return value;
@@ -458,7 +458,7 @@ export async function takePage(order: {
 
   /** A part of the plane, in the pixels of the window. */
   type Region = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
-  /** The corner that what is placed in a part is measured from, and how many pixels of the window one of its own takes. */
+  /** The corner that what is placed in a part is measured from, and the window's pixels in one of its own. */
   type Corner = { readonly left: number; readonly top: number; readonly x: number; readonly y: number };
   /** What reaches a node from those it stands in: how much of it can be brought into view, by how it is placed; how
    *  opaque it still is; whether its text can be read; and the styles passed down in the copy. */
@@ -830,7 +830,7 @@ export async function takePage(order: {
     Object.fromEntries(
       Object.entries(own).map(([key, value]) => [key, value === above[key] ? (given[key] ?? value) : value]),
     );
-  /** Where an element of a drawing stands in the window; for one that takes no place, where the nearest around it does. */
+  /** Where an element of a drawing stands in the window; for one that takes no place, the nearest around it. */
   const placeOf = (el: Node | null): DOMMatrix | null => {
     for (let one = el; one !== null; one = parentOf(one))
       try {
@@ -861,7 +861,7 @@ export async function takePage(order: {
     };
     return [of("x"), of("y"), of("width"), of("height")];
   };
-  /** What of a drawing is shown where a `use` repeats `target`: how its places are moved there, and what cuts it off. */
+  /** What of a drawing is shown where a `use` repeats `target`: how it is moved there, and what cuts it off. */
   const movedTo = (el: Element, target: Element, around: Around): Pick<Around, "used" | "flow"> => {
     const [x, y, wide, high] = frameIn(el);
     const here = placeOf(el);
@@ -1067,7 +1067,7 @@ export async function takePage(order: {
   );
   /** Those in which a parser goes on reading a page, so that what is no formula can stand there. */
   const HOLDS_PAGE = /^(mi|mo|mn|ms|mtext)$/;
-  /** A child of a part of a formula. Some parts are read by the place of each child, so one left out keeps its place. */
+  /** A child of a part of a formula. Some are read by the place of each child, so one left out keeps its place. */
   const inFormula = (el: Element, around: Around): Given => {
     const given = partOf(el, around);
     if (spaceOf(el) === MATH)

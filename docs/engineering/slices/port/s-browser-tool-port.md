@@ -55,7 +55,7 @@
 
 ## Fixes
 
-23 December 2026, from the blind verification ([`s-browser-tool-verify.md`](s-browser-tool-verify.md)). 20 findings: 20 fixed, 0 rejected, with limits stated at V9 to V12. Each fault of behavior has a test that fails without its fix. Fifteen tests are new, and the lists of what is shown, hidden and typed in are longer.
+23 December 2026, from the blind verification ([`s-browser-tool-verify.md`](s-browser-tool-verify.md)). 20 findings: 20 fixed, 0 rejected, with limits stated at V9 to V12. Each fault of behavior has a test of the input the verifier found it by. Fifteen tests are new, and the lists of what is shown, hidden and typed in are longer.
 
 | Id | Outcome | Why, and how |
 |---|---|---|
