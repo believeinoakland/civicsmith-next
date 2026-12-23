@@ -196,7 +196,7 @@ async function pasted(text, stays = false) {
 }
 
 /** The Agent Client Protocol, as the programs that offer it were seen to speak it. */
-async function acp({ methods = [], authenticate, usage }) {
+async function acp({ methods = [], authenticate, usage, told = "", tools = false }) {
   const send = (m) => print({ jsonrpc: "2.0", ...m });
   const update = (u) => send({ method: "session/update", params: { sessionId: "s", update: u } });
   for await (const text of createInterface({ input: process.stdin })) {
@@ -209,14 +209,14 @@ async function acp({ methods = [], authenticate, usage }) {
       if (params.value === "absent") send({ id, error: { code: -32602, message: "Invalid params" } });
       else send({ id, result: {} });
     } else if (method === "session/prompt") {
-      const said = params.prompt[0].text;
+      const said = `${told}${params.prompt[0].text}`;
       if (said.includes("SIGNED-OUT") || token() === null) {
         took({ text: said, token: token() });
         send({ id, error: { code: -32000, message: "Your sign-in has expired. Sign in again, then retry." } });
         continue;
       }
       await asked(said);
-      if (said.includes("TOOL")) {
+      if (said.includes("TOOL") || tools) {
         update({ sessionUpdate: "tool_call", toolCallId: "t", kind: "execute", status: "in_progress" });
         await sleep(200);
       }
@@ -362,7 +362,9 @@ const RUNS = {
     print({ type: "final", reason: { kind: text.includes("LONG") ? "max-tokens" : "completed" }, text: "Hello there" });
   },
   async junie() {
-    await acp({ usage: ACP_USE });
+    const agent = readFileSync(join(args[args.indexOf("--agent-location") + 1], "answers.md"), "utf8");
+    const isOff = args[args.indexOf("--agent") + 1] === "answers" && /^tools: \[\]$/m.test(agent);
+    await acp({ usage: { ...ACP_USE, cachedReadTokens: 2 }, told: agent, tools: !isOff });
   },
   async droid() {
     if (args[1] === "--output-format=acp") {

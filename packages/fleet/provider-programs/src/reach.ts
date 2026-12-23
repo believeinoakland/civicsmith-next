@@ -118,7 +118,10 @@ export const programReach: Readonly<Record<string, readonly ProgramReach[]>> = O
   ],
   // By its source. The same host serves the account's payments, notices and exported conversations.
   "deepseek-harness": [{ host: "platform.deepseek.com", paths: ["/auth-api/v0/dsh/"] }, { host: "api.deepseek.com" }],
-  junie: [{ host: "*.jetbrains.com" }, { host: "*.jetbrains.ai" }],
+  // The host its key is taken at, by what it was seen to call there.
+  junie: [
+    { host: "ingrazzio-cloud-prod.labs.jb.gg", paths: ["/api/feature-flags/", "/auth/reset", "/v1/", "/v1beta1/"] },
+  ],
   // Its site outside mainland China, on which the member signs in.
   "kimi-code": [{ host: "auth.kimi.ai" }, { host: "api.kimi.ai", paths: ["/coding/"] }],
   // Its console, its models, and the list of them. The host serves shared conversations beside them.

@@ -447,7 +447,7 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     inPieces: true,
     statesUse: true,
     toolsOff: "container-only",
-    known: { signIn: "read", answers: "reported", toolsOff: "read" },
+    known: { signIn: "run", answers: "run", toolsOff: "run" },
     words: [],
     memoryMib: 2048,
     source: "supplied",

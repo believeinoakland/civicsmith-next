@@ -89,7 +89,7 @@ const CUT_UNSAID = [
   ...["kimi-code", "poe-code", "oz"],
 ];
 /** Programs whose stand-in counts nothing as cached apart, as they were seen to. */
-const CACHED_UNSAID = ["vibe", "hermes", "ollama", "kilo", "devin", "junie"];
+const CACHED_UNSAID = ["vibe", "hermes", "ollama", "kilo", "devin"];
 /** What an answer whole is said to have taken by a program, as its stand-in has it. */
 const saidOf = ({ program, statesUse }: ProgramFacts) => ({
   kind: "done",
