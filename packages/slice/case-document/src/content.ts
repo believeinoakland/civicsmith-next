@@ -41,7 +41,6 @@ import type {
   DeterminedOn,
   DraftablePart,
   EditionSection,
-  HarmStated,
   JudgedRef,
   LevelSearched,
   Material,
@@ -1080,49 +1079,14 @@ function judgedWords({ doc, say }: Teller, { determination, norm }: JudgedRef): 
   });
 }
 
-/** One part of what a breach did, each thing said as what it is. */
-// canon:34yx72 — A consequence states who or what was affected, the measure and the period
-// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
-function harmLines(teller: Teller, { reached, amount, from, to, follows }: HarmStated): readonly (string | Item)[] {
-  const { say } = teller;
-  const day = (one: string | null): string => one ?? say("label.undetermined");
-  return [
-    say("harm.reached", { reached }),
-    amount.state === "undetermined"
-      ? say("harm.undetermined", { why: amount.why })
-      : item(
-          amount.state === "computed"
-            ? say("harm.computed", { figure: figureWords(say, amount.figure) })
-            : say("harm.assessed", { figure: figureWords(say, amount.figure), how: amount.how }),
-          [paragraph(teller.shown(amount.shownBy))],
-        ),
-    say("harm.period", { from: day(from), to: day(to) }),
-    item(
-      say(`harm.follows_${follows.is}`),
-      follows.is === "established" ? [paragraph(teller.shown(follows.shownBy))] : [],
-    ),
-  ];
-}
-
 function outcomeLines(teller: Teller, one: CaseOutcome): readonly (string | Item)[] {
   const { say } = teller;
   switch (one.is) {
     case "success":
-      return [
-        say("outcome.about", { about: one.about }),
-        ...one.figures.map(({ label, figure, shownBy }) =>
-          item(say("outcome.figure", { label, figure: figureWords(say, figure) }), [paragraph(teller.shown(shownBy))]),
-        ),
-        // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
-        ...(one.sequence === null ? [] : [say("outcome.sequence", { says: one.sequence })]),
-        one.cause === null
-          ? say("outcome.cause_not_stated")
-          : item(say("outcome.cause", { says: one.cause.says }), [paragraph(teller.shown(one.cause.shownBy))]),
-      ];
+      return [];
     case "harm_addressed":
       return [
         say("outcome.breach", { judged: judgedWords(teller, one.breach) }),
-        ...harmLines(teller, one.harm),
         ...(one.how === null ? [] : [say(`outcome.how.${one.how}`)]),
       ];
     case "cure":

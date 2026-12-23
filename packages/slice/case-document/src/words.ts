@@ -310,33 +310,15 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "outcome.harm_addressed": "{on}. Harm from a breach, addressed: {says}",
   "outcome.cure": "{on}. A breach since cured: {says}",
   "outcome.carried_by": "Carried into this case by {credit} at {at}",
-  "outcome.about": "In the matter of: {about}",
-  "outcome.figure": "{label}: {figure}",
-  // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
-  "outcome.sequence": "What happened, in order, which is not said to be why: {says}",
-  "outcome.cause": "What brought it about: {says}",
-  "outcome.cause_not_stated": "What brought it about is not stated.",
   "outcome.breach": "The breach: {judged}",
   "outcome.cured_by": "The later act that complied: {judged}",
   "outcome.judged": "determination {item}, {office}: {what}; against {title}",
   // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
-  "outcome.how.remedied": "How it was put right: remedied.",
-  "outcome.how.mitigated": "How it was put right: mitigated.",
-  "outcome.how.compensated": "How it was put right: compensated.",
-  "outcome.how.acknowledged": "How it was put right: acknowledged.",
-  "outcome.how.cannot_be_undone": "How it was put right: it cannot be undone.",
-  // canon:34yx72 — A consequence states who or what was affected, the measure and the period
-  "harm.reached": "Whom or what the harm reached: {reached}",
-  "harm.period": "Over the period: from {from} to {to}",
-  // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
-  "harm.computed": "How much, computed from the record: {figure}",
-  "harm.assessed": "How much, as a member assessed it: {figure}. How they came to it: {how}",
-  "harm.undetermined": "How much is undetermined, and is not zero: {why}",
-  // canon:gaggfp — That the harm follows from the act is a finding of its own, never inferred from sequence
-  "harm.follows_established": "That the harm came of the act is established.",
-  "harm.follows_unproven": "That the harm came of the act is unproven.",
-  // canon:28jaft — A consequence part that measures zero has no cause to establish: it reads not applicable, never unproven
-  "harm.follows_not_applicable": "It measures zero, so whether it came of the act does not apply.",
+  "outcome.how.remedied": "How it was addressed: remedied.",
+  "outcome.how.mitigated": "How it was addressed: mitigated.",
+  "outcome.how.compensated": "How it was addressed: compensated.",
+  "outcome.how.acknowledged": "How it was addressed: acknowledged.",
+  "outcome.how.cannot_be_undone": "How it was addressed: it cannot be undone.",
   "shown.by": "Shown by: {shown}",
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
   "shown.not_carried": "something in the team's record that this case does not carry",

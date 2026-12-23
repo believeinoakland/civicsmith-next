@@ -200,11 +200,10 @@ function quotes(sentence: string, passages: readonly string[], source: readonly 
     .some((span) => source.some((text) => text.includes(span)) || !others.some((text) => text.includes(span)));
 }
 
-/** Everything the case's determinations and outcomes state with what shows it, by its path; `says` is `null` for a
- *  figure. */
+/** Everything the case's determinations and outcomes state with what shows it, by its path. */
 function* shownIn({ determinations, outcomes }: CaseDocument): Generator<{
   readonly at: string;
-  readonly says: string | null;
+  readonly says: string;
   readonly shownBy: readonly ShownBy[];
 }> {
   for (const [i, { norms, cause }] of determinations.entries()) {
@@ -218,12 +217,6 @@ function* shownIn({ determinations, outcomes }: CaseDocument): Generator<{
   for (const [i, one] of outcomes.entries()) {
     const of = `outcomes[${i}]`;
     yield { at: `${of}.says`, says: one.says, shownBy: one.shownBy };
-    if (one.is === "success") {
-      for (const [j, { shownBy }] of one.figures.entries()) yield { at: `${of}.figures[${j}]`, says: null, shownBy };
-      if (one.cause !== null) yield { at: `${of}.cause`, ...one.cause };
-    }
-    if (one.is === "harm_addressed" && one.harm.amount.state !== "undetermined")
-      yield { at: `${of}.harm.amount`, says: null, shownBy: one.harm.amount.shownBy };
   }
 }
 
@@ -279,8 +272,7 @@ export function saidOfMaterial(document: CaseDocument, material: Sha256Hex): rea
     const ofIt = carried.filter(cites);
     if (ofIt.length === 0) continue;
     const others = carried.filter((cite) => !cites(cite));
-    if (others.length === 0 || (says !== null && quotes(says, passages, textsOf(ofIt), textsOf(others))))
-      paths.push(at);
+    if (others.length === 0 || quotes(says, passages, textsOf(ofIt), textsOf(others))) paths.push(at);
   }
 
   for (const lane of ["theyDid", "weDid"] as const)

@@ -1196,6 +1196,9 @@ test("a determination rests on a finding, says all it must, and shows what was a
   // One on no finding of this case is there only for an outcome that names it.
   has(check, { determinations: [determination(), complied()] }, { determination: 1 });
   clean(check, { determinations: [determination(), complied()], outcomes: [cure()] });
+  const [elsewhere] = complied().rests;
+  assert.ok(elsewhere?.from === "published");
+  clean(check, on({ rests: [{ ...elsewhere, case: caseOf().case }] }));
   const accepted = everyForm().determinations[0]?.rests[1];
   assert.ok(accepted?.from === "accepted");
   const both = (work: Partial<AcceptedWork>) =>
@@ -1239,8 +1242,8 @@ test("no act is found noncompliant with a norm that isn't shown to bind, and an 
 
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
-// canon:28jaft — A consequence part that measures zero has no cause to establish: it reads not applicable, never unproven
-test("an outcome is shown by something, claims no cause on the team's own acts, and is of a breach the case states", () => {
+// canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
+test("an outcome is shown by something, a success by more than the team's own acts, and a harm or a cure is of a breach the case states", () => {
   const check = "outcome_unsupported";
   const on = (...outcomes: CaseDocument["outcomes"]) => ({
     determinations: [determination(), complied()],
@@ -1253,25 +1256,14 @@ test("an outcome is shown by something, claims no cause on the team's own acts, 
   has(check, on(cure({ shownBy: [] })), at);
   has(check, on(success({ shownBy: [{ to: "action", item: 4 }] })), at);
   has(check, on(success(), success()), { outcome: 1 });
-  has(check, on(success({ about: " " })), at);
-  clean(check, on(success({ cause: null, sequence: null, figures: [] })));
-  for (const shownBy of [[{ to: "action", item: 0 }], [{ notCarried: true }]] as const)
-    has(check, on(success({ cause: { says: "Our letter", shownBy } })), at);
-  // Beside evidence of another, the team's own act may stand.
-  const { shownBy: evidence } = success().cause ?? assert.fail();
-  clean(check, on(success({ cause: { says: "Our letter", shownBy: [{ to: "action", item: 0 }, ...evidence] } })));
+  // The team's own act shows what it did, and not that anything changed; beside other evidence it may stand.
+  const letter = { to: "action", item: 0 } as const;
+  has(check, on(success({ shownBy: [letter] })), at);
+  clean(check, on(success({ shownBy: [letter, { notCarried: true }] })));
+  clean(check, on(harmAddressed({ shownBy: [letter] })));
 
   has(check, on(harmAddressed({ breach: { determination: 1, norm: 0 } })), at);
   has(check, on(harmAddressed({ breach: { determination: 0, norm: 3 } })), at);
-  const { harm } = harmAddressed();
-  const zero = { ...harm.amount, figure: { value: "0.00", sign: "+", precision: "exact" } } as typeof harm.amount;
-  const measured = (over: Partial<typeof harm>) => on(harmAddressed({ harm: { ...harm, ...over } }));
-  has(check, measured({ amount: zero }), at);
-  clean(check, measured({ amount: zero, follows: { is: "not_applicable" } }));
-  has(check, measured({ follows: { is: "not_applicable" } }), at);
-  has(check, measured({ amount: { state: "undetermined", why: "" } }), at);
-  has(check, measured({ follows: { is: "established", shownBy: [] } }), at);
-
   has(check, on(cure({ curedBy: { determination: 0, norm: 0 } })), at);
   has(check, on(cure({ breach: { determination: 1, norm: 0 }, curedBy: { determination: 0, norm: 0 } })), at);
   const later = (over: Parameters<typeof complied>[0]) => ({
@@ -1280,6 +1272,29 @@ test("an outcome is shown by something, claims no cause on the team's own acts, 
   });
   has(check, later({ norms: [judged({ outcome: "compliant", portion: "another" })] }), at);
   has(check, later({ act: { ...complied().act, office: "The harbor court" } }), at);
+});
+
+// canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
+test("the words of an outcome and of a determination state nothing that what shows them lacks, but what only the record can bear out", () => {
+  const [breach, came] = [{ determination: 0 }, { outcome: 0 }];
+  const lacking = "sentence_fact_not_cited";
+  const outcome = (says: string, shownBy = success().shownBy) => ({ outcomes: [success({ says, shownBy })] });
+  clean(lacking, outcome("Leases now go to a vote"));
+  has(lacking, outcome("Leases now go to a vote, as Dee Park asked"), came);
+  has(lacking, outcome("The Port was paid $9,000 on May 4, 2026"), came);
+  // What something the case doesn't carry shows can't be told from the case.
+  clean(lacking, outcome("Leases now go to a vote, as Dee Park asked", [...success().shownBy, { notCarried: true }]));
+  const beyond = [...success().shownBy, { notCarried: true }] as const;
+  has("sentence_contradicted", outcome("The lease was not approved without a vote", beyond), came);
+
+  const shownBy = [{ to: "leg", finding: "lease", leg: 0 }] as const;
+  const done = (says: string) => ({
+    determinations: [determination({ norms: [judged({ done: { says, shownBy } })] })],
+  });
+  clean(lacking, done("The Port Board approved it on March 3, 2024, and Bo Chen signed"));
+  has(lacking, done("The Port Board approved it on March 4, 2024"), breach);
+  const cause = { says: "Dee Park left the vote out", shownBy };
+  has(lacking, { determinations: [determination({ cause })] }, breach);
 });
 
 // canon:s6dgdk — Checks other parts assign to publication run with these

@@ -15,6 +15,7 @@ import type {
   CreditChosen,
   CreditShown,
   creditAsked,
+  DeterminationsForCases,
   ExpungedPlace,
   HeldState,
   heldFindings,
@@ -123,6 +124,11 @@ export const untold: ReturnType<typeof heldFindings>["untold"] = true;
 /** The actions and the risk class are the document's own. */
 export const stated: Pick<CaseDocument, "actions" | "risk"> = { actions: acts.acts, risk: acts.risk };
 
+/** What determinations give is in the document's own form, as their outcomes are. */
+// canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
+declare const determined: NonNullable<ReturnType<DeterminationsForCases["read"]>>;
+export const concluded: Pick<CaseDocument, "determinations" | "outcomes"> = determined;
+
 /** A signature is over the text of one document, which goes with it. */
 export const text: string = prepared.text;
 export const document: CaseDocument = prepared.document;
@@ -139,9 +145,10 @@ export const late: ForeignCode = "calculation_differs" satisfies LateDisclosureC
 export const byHandle: CreditChosen = { level: "name" };
 // @ts-expect-error no name is typed
 export const typedName: CreditChosen = { level: "name", name: "A. Member" };
-/** A level is chosen for one edition, and is never said to be carried from another. */
+/** A level kept from the last published edition is told from one chosen for this one, by that edition's number. */
 // canon:9xr2xx — Choose how I am named for my observation in a case
-export const inForce: Same<keyof NonNullable<CreditShown["chosen"]>, "level" | "name" | "at"> = true;
+export const kept: NonNullable<CreditShown["chosen"]>["kept"] = 2;
+export const inForce: Same<keyof NonNullable<CreditShown["chosen"]>, "level" | "name" | "at" | "kept"> = true;
 
 /** What could not be told is never held, and gives no cause. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes

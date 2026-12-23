@@ -579,8 +579,7 @@ test("when something was determined or carried here, and the words of why and wh
   const [breach, came] = [{ determination: 0 }, { outcome: 0 }];
   const of = (over: Parameters<typeof determination>[0]) => beside({ determinations: [determination(over)] });
   const carrying = (over: Parameters<typeof success>[0]) => beside({ outcomes: [success(over)] });
-  const { shownBy } = success().cause ?? assert.fail();
-  const cause = (says: string) => ({ says, shownBy });
+  const cause = (says: string) => ({ says, shownBy: success().shownBy });
   assert.deepEqual(told(of({ at: NOON })), [breach]);
   assert.deepEqual(told(of({ at: NINTH })), []);
   assert.deepEqual(told(of({ cause: cause(`It was settled on ${at}`) })), [breach]);
@@ -589,8 +588,6 @@ test("when something was determined or carried here, and the words of why and wh
   assert.deepEqual(told(carrying({ carriedAt: NOON })), [came]);
   for (const over of [
     { says: `We heard on ${at}` },
-    { sequence: `They rang on ${at}` },
-    { cause: cause(`A call on ${at}`) },
     // The day the outcome itself is dated stands beside a time in its words.
     { on: "2024-03-09", says: "We heard at 9:40 pm" },
   ])

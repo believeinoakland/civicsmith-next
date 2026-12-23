@@ -1095,8 +1095,7 @@ test("the fixed words say the rules as they stand of a source not named", () => 
 });
 
 // canon:nh6ewp — The published form of an obligation-against-act finding
-// canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
-// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 test("a determination and an outcome say what is not established, not shown or not carried, and never leave it to be missed", () => {
   const page = (one: CaseDocument, name: string) => section(editionOf(one), name);
   const every = everyForm();
@@ -1112,15 +1111,12 @@ test("a determination and an outcome say what is not established, not shown or n
   const silent = { ...breach, cause: "not_established" } as const;
   assert.ok(page(caseOf({ determinations: [silent] }), "determinations").includes(unstated));
   assert.ok(!page(caseOf({ determinations: [kept] }), "determinations").includes(unstated));
+  const [first] = every.determinations[0]?.norms ?? [];
+  assert.ok(first !== undefined);
+  // Which breach was addressed is said by the act and the norm, so that a reader need not go looking.
   const came = page(every, "outcomes");
-  for (const key of [
-    "outcome.cause_not_stated",
-    "harm.follows_unproven",
-    "harm.follows_not_applicable",
-    "harm.follows_established",
-  ] as const)
-    assert.ok(came.includes(words[key]), key);
-  assert.ok(came.includes(opening("harm.undetermined")));
+  for (const said of ["The Port Board", "It approved the harbor lease", first.title])
+    assert.ok(came.includes(said), said);
 });
 
 // canon:vdjs5z — Bias debt marks the work and never blocks it

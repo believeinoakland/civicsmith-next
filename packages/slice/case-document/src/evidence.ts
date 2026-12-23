@@ -150,35 +150,17 @@ function determinationTexts(say: Say, chain: ReadonlyMap<string, ChainFinding>, 
   );
 }
 
-/** All that is stated of an outcome, its amounts as they are printed; and of a harm addressed or a cure, the acts judged. */
+/** All that is stated of an outcome, and of a harm addressed or a cure, the acts judged. */
 function outcomeTexts(say: Say, { determinations }: CaseDocument, one: CaseOutcome): Evidence {
   const judged = (at: number): readonly string[] => {
     const act = determinations[at]?.act;
     return act === undefined ? [] : [act.what, act.office];
   };
   const told = [one.on, one.says];
-  if (one.is === "success")
-    return texts(
-      ...told,
-      one.about,
-      ...one.figures.flatMap(({ label, figure }) => [label, ...figureTexts(say, figure)]),
-      one.sequence,
-      saidOf(one.cause),
-    );
+  if (one.is === "success") return texts(...told);
   if (one.is === "cure")
     return texts(...told, ...judged(one.breach.determination), ...judged(one.curedBy.determination));
-  const { reached, amount, from, to, follows } = one.harm;
-  return texts(
-    ...told,
-    ...judged(one.breach.determination),
-    reached,
-    ...(amount.state === "undetermined" ? [amount.why] : figureTexts(say, amount.figure)),
-    amount.state === "assessed" ? amount.how : null,
-    from,
-    to,
-    say(`harm.follows_${follows.is}`),
-    one.how === null ? null : say(`outcome.how.${one.how}`),
-  );
+  return texts(...told, ...judged(one.breach.determination), one.how === null ? null : say(`outcome.how.${one.how}`));
 }
 
 export function caseEvidence(document: CaseDocument): SentenceEvidence {

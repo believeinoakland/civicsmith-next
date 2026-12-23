@@ -51,7 +51,6 @@ const OPENED: readonly (ReleasedFromHold | OpenedThinking | ShownGenuine | HowTh
   { notSafeToSay: true },
 ];
 const SHOWN = { says: "a", shownBy: [{ notCarried: true }] } as const;
-const FIGURE = { value: "1", sign: "+", precision: "exact" } as const;
 const REF = { determination: 0, norm: 0 } as const;
 const CARRIED = { on: "2026-09-01", ...SHOWN, carriedBy: { level: "team" }, carriedAt: instant() } as const;
 /** What a determination and each kind of outcome state. */
@@ -105,23 +104,12 @@ const JUDGED: readonly (CaseDetermination | CaseOutcome)[] = [
     ...CARRIED,
     is: "success",
     success: "GAIN-2026-7h3k9m2x5q8d4w6r" as Id<"GAIN">,
-    about: "a",
-    figures: [{ label: "a", figure: FIGURE, shownBy: SHOWN.shownBy }],
-    sequence: null,
-    cause: null,
   },
   {
     ...CARRIED,
     is: "harm_addressed",
     consequence: "HARM-2026-7h3k9m2x5q8d4w6r" as Id<"HARM">,
     breach: REF,
-    harm: {
-      reached: "a",
-      amount: { state: "assessed", figure: FIGURE, how: "b", shownBy: [] },
-      from: null,
-      to: null,
-      follows: { is: "unproven" },
-    },
     how: "remedied",
   },
   { ...CARRIED, is: "cure", breach: REF, curedBy: REF },

@@ -10,7 +10,6 @@ import type {
   CaseDay,
   CaseDocument,
   CaseMoment,
-  CaseOutcome,
   CheckFault,
   Cite,
   HourToldBy,
@@ -348,19 +347,6 @@ type Own = {
   readonly hour?: "draft_words";
 };
 
-/** The words an outcome is told in. Those of what others did stand in the determination it names. */
-const wordsOfOutcome = (one: CaseOutcome): readonly (string | null)[] => {
-  const { says } = one;
-  if (one.is === "success") return [says, one.about, one.sequence, one.cause?.says ?? null];
-  if (one.is === "cure") return [says];
-  const { reached, amount } = one.harm;
-  return [
-    says,
-    reached,
-    amount.state === "assessed" ? amount.how : amount.state === "undetermined" ? amount.why : null,
-  ];
-};
-
 function* ownOf(document: CaseDocument): Generator<Own> {
   const { comments, searched, timeline, actions, exclusions, stakes, bar, thinking, contradictions, ties } = document;
   for (const { text, at: on } of comments) yield { text, on };
@@ -378,12 +364,9 @@ function* ownOf(document: CaseDocument): Generator<Own> {
         for (const text of [one.accepted.accepted.reason, ...one.accepted.unconfirmed])
           yield { text, on: one.accepted.accepted.at, at: { determination } };
   }
+  // What it tells of has a day of its own, beside the day it was carried here.
   for (const [outcome, one] of document.outcomes.entries())
-    for (const text of wordsOfOutcome(one)) {
-      // What it tells of has a day of its own, beside the day it was carried here.
-      yield { text, on: one.on, at: { outcome } };
-      yield { text, on: one.carriedAt, at: { outcome } };
-    }
+    for (const on of [one.on, one.carriedAt]) yield { text: one.says, on, at: { outcome } };
   for (const one of thinking)
     if (one.is === "question") yield { text: one.text };
     else if (one.is !== "withheld") for (const text of [one.text, one.why]) yield { text, on: one.at };

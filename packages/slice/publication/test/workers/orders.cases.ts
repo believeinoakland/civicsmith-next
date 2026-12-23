@@ -142,10 +142,6 @@ function rich(of: Id<"CASE">): Partial<CaseDocument> {
         success: "GAIN-2026-2k7m2p9qa3xtn6bw" as Id<"GAIN">,
         says: CAME,
         shownBy: [{ to: "material", material: MINUTES }],
-        about: "How leases are listed",
-        figures: [],
-        sequence: null,
-        cause: null,
       },
     ],
     contradictions: [

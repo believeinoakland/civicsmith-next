@@ -38,10 +38,12 @@ import type {
 import { calculationKey, writeCalculationInput } from "./calculations.ts";
 import { LEVELS } from "./content.ts";
 import {
+  carriedOf,
   isAcceptanceTold,
   overstatedDeterminations,
   unsupportedDeterminations,
   unsupportedOutcomes,
+  wordedIn,
 } from "./determined.ts";
 import { lensFingerprint } from "./digests.ts";
 import { caseEvidence, officeTexts } from "./evidence.ts";
@@ -81,6 +83,8 @@ class Reading {
   /** Every finding that one of the case is, or comes to rest on. */
   readonly reached: ReadonlySet<ChainFinding>;
   readonly sentences: readonly { readonly part: Part; readonly faults: readonly SentenceFault[] }[];
+  /** The words of a determination or an outcome that what shows them does not bear out, each by its place and why. */
+  readonly worded: readonly { readonly at: Place; readonly codes: ReadonlySet<SentenceFault["code"]> }[];
   readonly #resolves: (cite: Cite) => boolean;
   readonly #strengths: ReadonlyMap<string, Strength>;
 
@@ -105,6 +109,18 @@ class Reading {
       { part: "account" as const, faults: checkSentences(account, evidence) },
       ...STATEMENTS.map((part) => ({ part, faults: checkSentences(doc.statements[part], evidence) })),
     ];
+    this.worded = wordedIn(doc).map(({ at, says, shownBy, names }) => {
+      const { cites, beyond } = carriedOf(shownBy);
+      const faults = checkSentences([{ text: says, cites, as: "fact" }], {
+        of: evidence.of,
+        names: [...evidence.names, ...names],
+      });
+      // What only the record shows, only the record can bear out; and that nothing shows them has a check of its own.
+      const codes = faults
+        .map(({ code }) => code)
+        .filter((code) => code === "sentence_contradicted" || (code === "sentence_fact_not_cited" && !beyond));
+      return { at, codes: new Set(codes) };
+    });
   }
 
   /** The findings of the chain that these are and come to rest on. */
@@ -397,13 +413,17 @@ const departs = ({ recomputed, workbook }: CaseCalculation): boolean =>
 /** The faults of a sentence check, each in the part it was found in. */
 const inSentences =
   (code: SentenceFault["code"]) =>
-  ({ sentences }: Reading): readonly Place[] =>
-    sentences.flatMap(({ part, faults }) =>
+  ({ sentences, worded }: Reading): readonly Place[] => [
+    ...sentences.flatMap(({ part, faults }) =>
       [...new Set(faults.filter((fault) => fault.code === code).map((fault) => fault.sentence))].map((sentence) => ({
         part,
         sentence,
       })),
-    );
+    ),
+    ...new Map(
+      worded.filter(({ codes }) => codes.has(code)).map(({ at: place }) => [JSON.stringify(place), place]),
+    ).values(),
+  ];
 
 /** Names two sides may share though written apart by case or space. */
 const sameName = (name: string): string => plain(name).toLowerCase();

@@ -1239,7 +1239,8 @@ export type ShownBy =
   | Extract<Cite, { readonly to: "finding" | "leg" | "material" | "calculation" | "timeline" | "action" }>
   | { readonly notCarried: true };
 
-/** Something stated, in words, and what shows it. */
+/** Something stated, in words, and what shows it. The words are held to what shows them as a sentence is
+ *  (`checkSentences`), wherever all of that is in the case. */
 export type SaidAndShown = { readonly says: string; readonly shownBy: readonly ShownBy[] };
 
 /** One norm an act was judged against, and what the team determined of the act by it: the norm by its id in the team's
@@ -1265,8 +1266,8 @@ export type NormJudged = {
   readonly questions: readonly string[];
 };
 
-/** One finding a determination rests on: a finding of this case, by its key; one of another edition the team published,
- *  or of an earlier edition of this case; or another team's that this team accepted, with what is said of any accepted
+/** One finding a determination rests on: a finding of this case, by its key, where it stands here at the very version
+ *  determined on; one of another edition the team published, an earlier one of this case included; or another team's that this team accepted, with what is said of any accepted
  *  work, that team's declared stake as last read, that it declares none, or that none was read, and the day its edition
  *  was published, `null` where that is not known. */
 // canon:zx7qjw — A determination rests on published, held or accepted findings
@@ -1322,55 +1323,21 @@ export type CaseDetermination = {
 /** One norm of a determination this case states, each by its place from zero. */
 export type JudgedRef = { readonly determination: number; readonly norm: number };
 
-/** How much harm there was: computed from the record; assessed by a member, with how they came to it; or undetermined,
- *  with why, which is never zero. A figure states its unit or its currency. */
-// canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
-// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
-export type HarmAmount =
-  | { readonly state: "computed"; readonly figure: Figure; readonly shownBy: readonly ShownBy[] }
-  | {
-      readonly state: "assessed";
-      readonly figure: Figure;
-      readonly how: string;
-      readonly shownBy: readonly ShownBy[];
-    }
-  | { readonly state: "undetermined"; readonly why: string };
-
-/** One part of what a breach did: whom or what it reached, in words; how much; from which day to which, each `null` where
- *  it isn't known; and whether the harm came of the act, `established` with what shows it, `unproven`, or
- *  `not_applicable` for a part that measures zero. A person harmed is named only as `person_without_basis` allows, and a
- *  source who is one never is. */
-// canon:34yx72 — A consequence states who or what was affected, the measure and the period
-// canon:gaggfp — That the harm follows from the act is a finding of its own, never inferred from sequence
-// canon:28jaft — A consequence part that measures zero has no cause to establish: it reads not applicable, never unproven
-// canon:yvg4gd — Published text names a harmed person only with consent or where naming people is allowed, and a whistleblower source stays protected
-export type HarmStated = {
-  readonly reached: string;
-  readonly amount: HarmAmount;
-  readonly from: string | null;
-  readonly to: string | null;
-  readonly follows:
-    | { readonly is: "established"; readonly shownBy: readonly ShownBy[] }
-    | { readonly is: "unproven" }
-    | { readonly is: "not_applicable" };
-};
-
-/** One outcome that a member carried into this edition: the day it is dated; the words a reader is to have of it; what
- *  shows it; and who carried it, credited as they chose, and when. It is one of three:
+/** One outcome that a member carried into this edition: the day it is dated; the words the member gave for a reader,
+ *  which are held to what shows it as any sentence is; what shows it; and who carried it, credited as they chose, and
+ *  when. It is one of three, and nothing else of the record behind it is stated: not a figure, an order of events, a
+ *  cause or how much harm there was, which stay inside but for what the member's words say:
  *
- *  - `success`: what changed for the better in one matter, which `about` says in words; figures, each with a label and
- *    what it was computed from; the order of events in words, or `null`, which the page says is not said to be why; and
- *    what brought it about, or `null`, when the page says that this is not stated;
- *  - `harm_addressed`: one part of what a breach did, by the record's id for it, and how it was put right, in one of the
+ *  - `success`: something changed for the better, by the record's id for it;
+ *  - `harm_addressed`: one part of what a breach did was addressed, by the record's id for it, and how, in one of the
  *    offered words or `null`; never by how much of it;
  *  - `cure`: a later act that complied with the norm a breach was of, each by the determination that found so. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 // canon:fnwdmj — Success record
-// canon:m0pr7j — A success record may carry figures computed from cited sources
-// canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
 // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
 // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
+// canon:yvg4gd — Published text names a harmed person only with consent or where naming people is allowed, and a whistleblower source stays protected
 export type CaseOutcome = {
   readonly on: string;
   readonly says: string;
@@ -1378,23 +1345,11 @@ export type CaseOutcome = {
   readonly carriedBy: Credit;
   readonly carriedAt: CaseMoment;
 } & (
-  | {
-      readonly is: "success";
-      readonly success: Id<"GAIN">;
-      readonly about: string;
-      readonly figures: readonly {
-        readonly label: string;
-        readonly figure: Figure;
-        readonly shownBy: readonly ShownBy[];
-      }[];
-      readonly sequence: string | null;
-      readonly cause: SaidAndShown | null;
-    }
+  | { readonly is: "success"; readonly success: Id<"GAIN"> }
   | {
       readonly is: "harm_addressed";
       readonly consequence: Id<"HARM">;
       readonly breach: JudgedRef;
-      readonly harm: HarmStated;
       readonly how: "remedied" | "mitigated" | "compensated" | "acknowledged" | "cannot_be_undone" | null;
     }
   | { readonly is: "cure"; readonly breach: JudgedRef; readonly curedBy: JudgedRef }
@@ -1993,8 +1948,8 @@ export type DocumentCheck =
   // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
   // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
   | "acceptance_incomplete"
-  /** A determination rests on no finding, or on one said to be this case's that is none; it rests on none of this case's
-   *  and no outcome names it; it is stated twice; it judges by no norm, or by one norm and portion twice; or its act, its
+  /** A determination rests on no finding, or on one said to be this case's that is none; it rests on none of this case's,
+   *  in any edition, and no outcome names it; it is stated twice; it judges by no norm, or by one norm and portion twice; or its act, its
    *  office, a name, a norm, an answer of force or binding, what was asked or done, the cause or a claim is blank, or what is said of another team's finding is what `acceptance_incomplete`
    *  refuses. Or what was asked, what was done or the cause is shown by nothing, or by a part the case does not have; or the cause by
    *  nothing the case carries. */
@@ -2008,17 +1963,13 @@ export type DocumentCheck =
   // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
   // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
   | "determination_overstated"
-  /** An outcome, or a word of it, is blank, is stated twice, or is shown by nothing or by a part the case does not have, a
-   *  figure and an established cause of harm included, but for an amount a member assessed, which may rest on nothing and
-   *  is then said to; or what brought a success about is shown by the team's own acts
-   *  alone, or by nothing the case carries. A harm addressed or a cure names a breach that no determination of the case
-   *  finds; a cure is no other determination that an act of the same office complied with the same norm and portion; or a
-   *  harm that measures zero has a cause said of it, or one that doesn't has none. */
+  /** An outcome is blank, is stated twice, or is shown by nothing or by a part the case does not have; or a success is
+   *  shown by the team's own acts alone. A harm addressed or a cure names a breach that no determination of the case
+   *  finds; or a cure is no other determination that an act of the same office complied with the same norm and
+   *  portion. */
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
   // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
   // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
-  // canon:gaggfp — That the harm follows from the act is a finding of its own, never inferred from sequence
-  // canon:28jaft — A consequence part that measures zero has no cause to establish: it reads not applicable, never unproven
   | "outcome_unsupported"
   /** Something tells the hour that material from an unnamed source came in, or narrows it. A day it may have come in is
    *  any that the material's receipts, its custody, the project's record of it or a member's word for it gives, or the
@@ -2219,15 +2170,15 @@ export type RecordCheck =
   // canon:htx6k7 — A confidential act is seen inside the team and never in anything published
   // canon:11j3g7 — The risk classification is included in the evidence package's metadata
   | "actions_misstated"
-  /** What the team determined is not as the record holds it: a determination of the project's on a finding of this case is
-   *  left out though it stands; one is stated otherwise than it is, that something shows it which the case does carry
+  /** What the team determined is not as the record holds it: a determination of the project's on a finding of this case,
+   *  published before, is left out though it stands; one is stated otherwise than it is, that something shows it which the case does carry
    *  included; or one stated reads undetermined, or was superseded. */
   // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
   // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
   | "determination_misstated"
   /** The outcomes are not those that members carried to this case: one that holds is left out, one is stated that nobody
    *  carried or that holds no more, or otherwise than the record has it; or one says that the team's own action brought
-   *  the change about, on evidence that is the team's own act though it is not said to be. */
+   *  the change about, on nothing but evidence that is the team's own act. */
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
   // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
   | "outcome_misstated"
@@ -2303,7 +2254,10 @@ export type CheckFault = {
 /** Takes a case document and returns every fault its document checks find, in the order `CHECKS` lists them; none is
  *  a case that passes them. A relied-on finding's chain is judged to its whole depth. A supporting finding may stand
  *  below the bar, and an axis the bar leaves unset is never asked. Its sentences are judged by `checkSentences` over
- *  `caseEvidence`; one of the account given as the team's own reason is judged as a fact. Never throws. */
+ *  `caseEvidence`; one of the account given as the team's own reason is judged as a fact. So are the words of an outcome,
+ *  and of what a determination says was asked, was done and was the cause, by all that shows them, the names the act
+ *  gives among those they may use; but where something the case does not carry shows them too, only that they contradict
+ *  nothing is judged, and the rest needs the record. Never throws. */
 // canon:36t8tj — The checks before signing
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export const checkCaseDocument: (document: CaseDocument) => readonly CheckFault[] = checkCaseDocumentImpl;
@@ -2855,23 +2809,11 @@ export type FixedWordKey =
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
   | `outcome.${CaseOutcome["is"]}`
   | "outcome.carried_by"
-  | "outcome.about"
-  | "outcome.figure"
-  // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
-  | "outcome.sequence"
-  | "outcome.cause"
-  | "outcome.cause_not_stated"
   | "outcome.breach"
   | "outcome.cured_by"
   | "outcome.judged"
   // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
   | `outcome.how.${Exclude<Extract<CaseOutcome, { is: "harm_addressed" }>["how"], null>}`
-  // canon:34yx72 — A consequence states who or what was affected, the measure and the period
-  | "harm.reached"
-  | "harm.period"
-  | `harm.${HarmAmount["state"]}`
-  // canon:28jaft — A consequence part that measures zero has no cause to establish: it reads not applicable, never unproven
-  | `harm.follows_${HarmStated["follows"]["is"]}`
   | "shown.by"
   | "shown.not_carried"
   // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it

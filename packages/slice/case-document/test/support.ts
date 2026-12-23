@@ -583,17 +583,7 @@ export const success = (over: Partial<OutcomeOf<"success">> = {}): OutcomeOf<"su
   ...carried,
   is: "success",
   success: "GAIN-2026-2k7m2p9qa3xtn6bw" as Id<"GAIN">,
-  says: "The Board now posts every lease before it votes",
-  about: "How the Board approves leases",
-  figures: [
-    {
-      label: "Leases posted since",
-      figure: { value: "12", sign: "+", precision: "exact" },
-      shownBy: [{ notCarried: true }],
-    },
-  ],
-  sequence: "We asked in May, and the Board changed its rule in June",
-  cause: { says: "An auditor's report", shownBy: [{ to: "material", material: LEASE }] },
+  says: "Leases now go to a vote",
   ...over,
 });
 export const harmAddressed = (over: Partial<OutcomeOf<"harm_addressed">> = {}): OutcomeOf<"harm_addressed"> => ({
@@ -602,18 +592,6 @@ export const harmAddressed = (over: Partial<OutcomeOf<"harm_addressed">> = {}): 
   consequence: "HARM-2026-2k7m2p9qa3xtn6bw" as Id<"HARM">,
   says: "The Port repaid the harbor fund",
   breach: { determination: 0, norm: 0 },
-  harm: {
-    reached: "The harbor fund",
-    amount: {
-      state: "assessed",
-      figure: { value: "4200", sign: "+", precision: "exact", currency: "USD" },
-      how: "The rent not asked for",
-      shownBy: [],
-    },
-    from: "2024-03-03",
-    to: null,
-    follows: { is: "established", shownBy: [{ to: "finding", finding: "lease" }] },
-  },
   how: "compensated",
   ...over,
 });
@@ -1104,33 +1082,11 @@ export function everyForm(): CaseDocument {
     ],
     outcomes: [
       success(),
-      success({ success: "GAIN-2026-4k7m2p9qa3xtn6bw" as Id<"GAIN">, figures: [], sequence: null, cause: null }),
       harmAddressed(),
       harmAddressed({
         consequence: "HARM-2026-3k7m2p9qa3xtn6bw" as Id<"HARM">,
-        harm: {
-          reached: "The other bidders",
-          amount: { state: "undetermined", why: "No bids are held" },
-          from: null,
-          to: null,
-          follows: { is: "unproven" },
-        },
+        shownBy: [{ notCarried: true }],
         how: null,
-      }),
-      harmAddressed({
-        consequence: "HARM-2026-4k7m2p9qa3xtn6bw" as Id<"HARM">,
-        harm: {
-          reached: "The Port's staff",
-          amount: {
-            state: "computed",
-            figure: { value: "0", sign: "+", precision: "exact", currency: "USD" },
-            shownBy: [{ notCarried: true }],
-          },
-          from: "2024-03-03",
-          to: "2024-06-30",
-          follows: { is: "not_applicable" },
-        },
-        how: "acknowledged",
       }),
       cure(),
     ],

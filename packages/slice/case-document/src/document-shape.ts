@@ -62,8 +62,6 @@ import type {
   DraftablePart,
   EarlierTimestamp,
   FindingRole,
-  HarmAmount,
-  HarmStated,
   HowTheyKnow,
   JudgedRef,
   LensStatement,
@@ -106,7 +104,7 @@ import type {
   WithheldByOrder,
   WithheldSource,
 } from "../contract.ts";
-import { calculation, figure } from "./calculation-shape.ts";
+import { calculation } from "./calculation-shape.ts";
 import {
   chosen,
   count,
@@ -678,24 +676,6 @@ const determination: Shape<CaseDetermination> = object<CaseDetermination>({
   at: moment,
 });
 const judged: Shape<JudgedRef> = object({ determination: count, norm: count });
-// canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
-const amount: Shape<HarmAmount> = tagged<HarmAmount, "state">("state", {
-  computed: object({ state: word("computed"), figure, shownBy }),
-  assessed: object({ state: word("assessed"), figure, how: text, shownBy }),
-  undetermined: object({ state: word("undetermined"), why: text }),
-});
-type Follows = HarmStated["follows"];
-const harm: Shape<HarmStated> = object<HarmStated>({
-  reached: text,
-  amount,
-  from: orNull(day),
-  to: orNull(day),
-  follows: tagged<Follows, "is">("is", {
-    established: object({ is: word("established"), shownBy }),
-    unproven: object({ is: word("unproven") }),
-    not_applicable: object({ is: word("not_applicable") }),
-  }),
-});
 type Putting = Extract<CaseOutcome, { readonly is: "harm_addressed" }>["how"];
 const carriedFields = { on: day, says: text, shownBy, carriedBy: credit, carriedAt: moment };
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
@@ -704,17 +684,12 @@ const outcome: Shape<CaseOutcome> = tagged<CaseOutcome, "is">("is", {
     ...carriedFields,
     is: word("success"),
     success: id("GAIN"),
-    about: text,
-    figures: list(object({ label: text, figure, shownBy })),
-    sequence: orNull(text),
-    cause: orNull(saidAndShown),
   }),
   harm_addressed: object({
     ...carriedFields,
     is: word("harm_addressed"),
     consequence: id("HARM"),
     breach: judged,
-    harm,
     how: orNull(
       oneOf<Exclude<Putting, null>>({
         remedied: true,

@@ -152,7 +152,8 @@ export type RegistrationRefused = "registration_refused";
  *    late; and goes on with each signing whose files the call that made it did not all carry. It acts for the member
  *    who signed, only while they may still publish it, and does nothing they did not sign. It runs every check again,
  *    before the first file and at the end. Once an edition is in the published record it does what follows: the
- *    prepared case and its draft are closed, and the case file is written. The published record alone says that an
+ *    prepared case and its draft are closed, by which its credits are permanent and the outcomes it states wait for no
+ *    later edition, and the case file is written. The published record alone says that an
  *    edition is out, so whatever a stop left undone is found there and done. The project's stake is shown in the very
  *    turn that publishes, by the act and the consumer alike (`showStake`); one that can't be read then takes nothing
  *    back, since the signed text states it, and is tried again until it is shown. *Cost:* for each edition, every check
@@ -235,12 +236,14 @@ export type NoZone = "no_zone";
  *    that the material was in by then. Where the team is, that can be well into the next day. It refuses nothing;
  *  - `requests`: the requests for comment still open, `null` where they can't be read, which holds nothing back;
  *  - and either that the case stands, with what the key signs, or what fails and is wanted, and then nothing to sign.
- *    */
+ *    A contribution whose member has not answered for this edition is wanted only where no level is kept for it from the
+ *    last edition published (`CreditShown` of `slice/case-preparation`): one that is kept is signed as it stands. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 // canon:e4yyk8 — The ceremony's last step offers publishing now or at a set local date and time
 // canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+// canon:9xr2xx — Choose how I am named for my observation in a case
 // canon:cg6zej — Publication ceremony
 export type ToSign = {
   readonly as: EditionRef;
