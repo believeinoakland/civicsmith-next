@@ -232,6 +232,36 @@ export const Cases = casesObject({
       assert.deepEqual(await still("ann"), []);
     },
 
+  // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a document the owner may not see holds the material too: they are not told which, and whoever brought it in is":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { case: of } = await published(w);
+      const letter = "A letter with a picture nobody may hold.\n";
+      const document = await w.fetched("letter", letter);
+      const says = "We left out this letter.";
+      const rests = { document, origin: null };
+      const asked = {
+        place: "disclosure",
+        case: of,
+        edition: 1,
+        says,
+        drafted: null,
+        document: rests,
+        answers: null,
+      } as const;
+      await w.place(asked);
+      await w.limit(document, [DUES]);
+      const { told } = await remove(w, deletion(of, { what: { copyOf: 1 }, ground: { unlawful: [fileOf(letter)] } }));
+      assert.deepEqual([told.held, told.elsewhere], [[], true]);
+      assert.deepEqual(
+        (await w.items("ann")).map((item) => item.summary.code),
+        ["unlawful_still_held"],
+      );
+      assert.ok(!JSON.stringify(await w.items("bo")).includes(document));
+    },
+
   // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
   "an order is a ground only where it requires deletion and reaches what is named, on whichever docket it stands":
     async (state, env) => {
@@ -254,8 +284,9 @@ export const Cases = casesObject({
       const { told } = await remove(w, { ...on(entered.entry), case: theirs.case }, "cy");
       assert.deepEqual(told.order, { requires: order, says: "A judge ordered it deleted." });
       assert.deepEqual([told.whole?.materials, told.whole?.findings.map(({ touched }) => touched)], [[], [true]]);
-      const codes = (await w.items("bo")).map((item) => item.summary.code);
-      assert.ok(codes.includes("ordered_still_published"));
+      const codes = async (who: "ann" | "bo") => (await w.items(who)).map((item) => item.summary.code);
+      assert.ok((await codes("bo")).includes("ordered_still_published"));
+      assert.deepEqual(await codes("ann"), ["ordered_still_held"]);
 
       // One that has the whole edition deleted leaves what may be published again for the owner to read.
       const whole = { effect: "delete", parts: [{ part: "edition" }] } as const;
@@ -282,6 +313,10 @@ export const Cases = casesObject({
     const { told, placed } = await remove(w, asked);
     assert.deepEqual([told.whole, told.goes, told.stays, told.held], [null, 1, [], [document]]);
     assert.equal(told.underHold, true, "neither ground waits for a hold");
+    const { says: said } = value(docketEntryAt(w.publication, of, placed.entry));
+    assert.ok("entry" in said);
+    const { kind, reason } = said.entry.body as { readonly kind: string; readonly reason: string };
+    assert.deepEqual([kind, reason], ["copy_deletion", asked.reason]);
     const { says, copyDeleted } = value(docketEntryAt(w.publication, of, 1));
     assert.ok("entry" in says && copyDeleted?.by === placed.entry);
     const place = { docket: { case: of, entry: 1 }, as: "captured_copy" };

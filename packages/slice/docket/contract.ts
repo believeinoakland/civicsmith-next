@@ -1741,7 +1741,9 @@ export const restingReader: (docket: Docket) => RestingReader = restingReaderImp
  *  see, is about something asked for; and each entry on such a case's public docket, on its day and, for one that lists
  *  a response, on the day that came. An entry an order withholds is its number and day alone, and a deleted edition its
  *  number and the days it was published and deleted. It gives nothing of the team's own shelf, and no item is evidence.
- *  */
+ *  An item is named by its case and number (`CASE-…#edition-2`, `CASE-…#entry-4`), one of two days by both of its items,
+ *  whose kinds are `edition_published`, `edition_deleted`, `entry_` with the entry's kind, `entry_withheld` and
+ *  `response_received`. */
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
 // canon:3f6drk — A docket entry never makes anything evidence

@@ -220,7 +220,8 @@ export const Cases = casesObject({
     await w.done("cy", C.markPressure, { filing, pressure: "other", note: "Not counsel after all." });
     assert.equal((await w.shown(filing)).pressure?.note, "Not counsel after all.");
     await w.done("cy", C.markPressure, { filing, pressure: null, note: "It is no threat." });
-    assert.equal((await w.shown(filing)).pressure, null);
+    const unmarked = await w.shown(filing);
+    assert.deepEqual([unmarked.pressure, unmarked.history.at(-1)?.did], [null, "unmarked_pressure"]);
     assert.equal(await w.refused("dee", C.markPressure, { filing, pressure: "legal", note: "" }), "text_malformed");
     assert.equal(
       await w.refused("dee", C.markPressure, { filing: "DFIL-2026-0a1b2c3d4e5f6a7b", pressure: null, note: "x" }),

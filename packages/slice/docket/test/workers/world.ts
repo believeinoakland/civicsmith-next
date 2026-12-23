@@ -368,6 +368,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     /** The projects that are counsel matters. */
     counsel: new Set<string>(),
     team: "oakland-team" as TeamSlug | null,
+    /** How often a key's standing was asked, and the asking at which the instance is stopped. */
+    asked: 0,
+    stopsAt: null as number | null,
     /** Whether the bucket the published files are in answers. */
     publishedDown: false,
   };
@@ -407,6 +410,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       holdOf(CREDENTIALS_PACKAGE),
       keyStanding,
       async (_ctx, { member, key }) => {
+        here.asked += 1;
+        if (here.asked === here.stopsAt) throw new Error("the instance is stopped");
         const mine = keys.get(member)?.key === (key as string);
         const why = mine ? (here.revoked.has(member) ? ("key_revoked" as const) : null) : ("key_absent" as const);
         return { ok: true, value: { accepted: why === null, why } };

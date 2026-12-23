@@ -172,8 +172,13 @@ export const Cases = casesObject({
     assert.deepEqual(await w.done("dee", C.openSuggestedResponses, { request: null, ...PAGE }), []);
     const second = await suggest();
     await w.done("dee", C.setResponseAside, { proposal: second as never, reason: `${PRIVATE} did not.` });
+    w.here.hold = true;
     assert.equal((await expunge(w, { at: "suggestion", suggestion: second } as never)).ok, true);
     assert.deepEqual(left(w), []);
+    assert.deepEqual(
+      C.docketExpungedUnderHold(w.docket, null, 10).expunged.map(({ what }) => what),
+      [{ suggestion: second }],
+    );
     const again = await expunge(w, { at: "suggestion", suggestion: second } as never);
     assert.equal(again.ok ? "accepted" : again.code, "nothing_there");
   },

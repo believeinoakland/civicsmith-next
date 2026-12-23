@@ -160,6 +160,25 @@ export const Cases = casesObject({
       paged,
       items.map(({ id }) => id),
     );
+    // Each kind the docket owes says so in its own words.
+    const { inPlaceOf: _, ...said } = response(edition);
+    await w.filed({ ...said, kind: "statement" } as C.FilingStated, { document: await w.read("A speech.\n") });
+    const more = { case: of, edition: 1, reason: "It was missed.", origin: null } as const;
+    await w.filed({ ...more, kind: "disclosure", says: "We rent there.", drafted: null }, null);
+    const order = await w.filed(
+      { ...more, kind: "court_order", received: "2026-12-22" },
+      { document: await w.read("It is ordered.\n") },
+    );
+    const now = await w.items();
+    const codes = now.map((one) => one.summary.code);
+    for (const code of ["statement_owed", "disclosure_owed", "order_to_enter"]) assert.ok(codes.includes(code), code);
+    const entering = now.find((one) => one.summary.code === "order_to_enter");
+    assert.deepEqual([entering?.basis.rests[0]?.id, Array.isArray(entering?.door) && entering.door.length], [order, 1]);
+    for (const one of (await w.owed(of)).items) {
+      if (one.owes !== "filing" || one.filing === owed) continue;
+      const back = { filing: one.filing, seen: await w.seen(one.filing), reason: "Not now." };
+      await w.done("bo", C.takeBackFiling, back);
+    }
     await w.place({ place: "filing", filing: chosen });
     await w.place({ place: "filing", filing: owed });
     assert.deepEqual(
@@ -208,5 +227,13 @@ export const Cases = casesObject({
       assert.deepEqual(await lane(other), []);
       const second = { from: "2026-12-23", to: "2026-12-23" };
       assert.equal((await lane(harbor, second)).length, 3);
+      const document = await w.fetched("order", "It is ordered.\n");
+      const order = { effect: "seal", parts: [{ part: "entry", entry: 1 }] } as const;
+      const says = "A judge ordered that the reply be withheld.";
+      const asking = { place: "court_order", case: of, editions: 1, document, origin: null, carries: false } as const;
+      const ordered = { ...asking, order, says, drafted: null, filing: null } as const;
+      await w.done("bo", C.enterCourtOrder, await w.signed(ordered as C.OrderAsked));
+      const withheld = (await lane(harbor)).filter(([id]) => String(id).endsWith("#entry-1"));
+      assert.deepEqual(withheld, [[`${of}#entry-1`, "entry_withheld", "2026-12-23"]]);
     },
 });

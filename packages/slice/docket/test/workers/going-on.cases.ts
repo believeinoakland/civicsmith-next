@@ -5,7 +5,21 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import { docketEntryAt, docketOf, publishedFileSize } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { DAY, HOUR, outcome, PAGE, published, response, UNLAWFUL, value, type World, world } from "./support.ts";
+import { publish } from "./editions.ts";
+import {
+  DAY,
+  HOUR,
+  OFFICE,
+  outcome,
+  PAGE,
+  published,
+  response,
+  TIPS,
+  UNLAWFUL,
+  value,
+  type World,
+  world,
+} from "./support.ts";
 
 const LARGE = 9 * 1024 * 1024;
 /** A file past what goes within one call, of no kind that is read. */
@@ -110,6 +124,51 @@ export const Cases = casesObject({
     assert.ok(stands?.is === "stopped" && stands.why === "filing_barred");
     await w.pass(DAY);
     assert.equal(entries(w, edition.case), 0);
+  },
+
+  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "a withdrawal stopped after it was signed is finished by the same call sent again, or by itself soon after": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { case: of } = await published(w);
+    const asked = { place: "withdrawal", case: of, editions: 1, reason: "We were wrong." } as const;
+    const signed = await w.signed(asked);
+    const stopped = async (args = signed) => {
+      // The key is asked of before the entry is kept, and again as it is placed.
+      w.here.asked = 0;
+      w.here.stopsAt = 2;
+      await assert.rejects(w.ask("bo", C.withdrawEditions, args), /stopped/);
+      w.here.stopsAt = null;
+    };
+    await stopped();
+    assert.equal(entries(w, of), 0);
+    const again = await w.done("bo", C.withdrawEditions, signed);
+    assert.deepEqual([again.state, entries(w, of)], ["placed", 1]);
+
+    const { finding } = await published(w);
+    const second = await publish(w, { project: TIPS, title: "Another", findings: [{ ...finding, office: OFFICE }] });
+    await stopped(await w.signed({ ...asked, case: second.case }));
+    await w.pass(HOUR);
+    assert.equal(entries(w, second.case), 1);
+  },
+
+  "a small copy whose bucket does not answer is refused to the owner, and nothing of the entry is kept": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const edition = await published(w);
+    const filing = await w.filed(response(edition), { document: await w.read("We put it to a vote.\n") });
+    const signed = await w.signed({ place: "filing", filing });
+    w.here.publishedDown = true;
+    assert.equal(await w.refused("bo", C.placeEntry, signed), "files_unavailable");
+    assert.deepEqual((await w.shown(filing)).stands, { is: "to_place" });
+    assert.deepEqual(w.keeps("SSH SIGNATURE"), []);
+    w.here.publishedDown = false;
+    assert.equal((await w.done("bo", C.placeEntry, signed)).state, "placed");
   },
 
   // canon:18rb1g — The marker that says a piece of work is complete is written last
