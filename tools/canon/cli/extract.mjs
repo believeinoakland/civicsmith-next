@@ -9,7 +9,7 @@ import { join } from "node:path";
 
 const require = createRequire(import.meta.url);
 let ts;
-function compiler() {
+export function compiler() {
   if (ts) return ts;
   try { ts = require("typescript"); } catch { ts = null; }
   if (!ts || typeof ts.createSourceFile !== "function") {
@@ -60,7 +60,7 @@ export const packageDir = (path) => /^(packages\/[^/]+\/[^/]+)\//.exec(path)?.[1
 
 // ---------- one file ----------
 
-const parse = (text, path) => compiler().createSourceFile(path, text, compiler().ScriptTarget.Latest, true, compiler().ScriptKind.TS);
+export const parse = (text, path) => compiler().createSourceFile(path, text, compiler().ScriptTarget.Latest, true, compiler().ScriptKind.TS);
 const nameOf = (n) => (n?.name && (compiler().isIdentifier(n.name) || compiler().isStringLiteral(n.name) || compiler().isPrivateIdentifier(n.name)) ? n.name.text : null);
 
 // A test or a group of tests: test("…", …), it("…"), describe("…"), and their .skip/.only/.todo forms.
@@ -104,8 +104,8 @@ export function declarationOf(node) {
   return parts.map((p, i) => (i === 0 ? "" : p.test || parts[i - 1].test ? " › " : ".") + p.name).join("");
 }
 
-// Every leaf token of a file, with its parent set, in order.
-function tokens(sf) {
+// Every leaf token of a file, or of one node of it, with its parent set, in order.
+export function tokens(sf, node = sf) {
   const t = compiler();
   const out = [];
   const visit = (n) => {
@@ -114,7 +114,7 @@ function tokens(sf) {
     if (!kids.length) { out.push(n); return; }
     for (const k of kids) visit(k);
   };
-  visit(sf);
+  visit(node);
   return out;
 }
 
@@ -236,43 +236,6 @@ export function contractItems(text, path = "contract.ts") {
     }
   }
   return items;
-}
-
-// A contract's outline: its sections and each exported item with the first sentence of its doc comment and its type,
-// without the comments inside it or what binds it to its implementation. A constant whose type isn't written shows
-// what it is written as instead.
-export function contractOutline(text, path = "contract.ts") {
-  const t = compiler();
-  const sf = parse(text, path);
-  const printer = t.createPrinter({ removeComments: true });
-  const flat = (s) => s.replace(/\s+/g, " ").trim();
-  const bare = (n) => flat(printer.printNode(t.EmitHint.Unspecified, n, sf)).replace(/^export (?!\*|(?:type )?\{)(?:declare )?/, "").replace(/;$/, "");
-  const first = (doc) => {
-    const words = flat(doc.replace(/^\/\*\*|\*\/$/g, "").replace(/^\s*\*/gm, ""));
-    return /^.*?(?<!\b(?:e\.g|i\.e|cf|vs|v))[.!?](?=\s+["'`(]?[A-Z]|$)/.exec(words)?.[0] ?? words;
-  };
-  const untyped = (made) => {
-    if (!made) return "";
-    if (t.isArrowFunction(made) || t.isFunctionExpression(made)) return ` = ${bare(made).slice(0, bare(made).lastIndexOf(bare(made.body))).trim()}`;
-    return ` = ${bare(made)}`;
-  };
-  const out = [];
-  for (const s of sf.statements) {
-    const comments = t.getLeadingCommentRanges(text, s.pos) || [];
-    for (const c of comments) {
-      const section = /^\/\/ -{2,}\s*(.*?)\s*-{2,}$/.exec(text.slice(c.pos, c.end));
-      if (section) out.push({ section: section[1] });
-    }
-    const exported = t.isExportDeclaration(s) || t.isExportAssignment(s)
-      || (t.canHaveModifiers(s) && t.getModifiers(s)?.some((m) => m.kind === t.SyntaxKind.ExportKeyword));
-    if (!exported) continue;
-    const doc = comments.map((c) => text.slice(c.pos, c.end)).filter((c) => c.startsWith("/**")).at(-1);
-    const types = t.isVariableStatement(s)
-      ? s.declarationList.declarations.map((d) => `const ${bare(d.name)}${d.type ? `: ${bare(d.type)}` : untyped(d.initializer)}`)
-      : [t.isFunctionDeclaration(s) && s.body ? bare(s).slice(0, bare(s).indexOf(bare(s.body))).trim() : bare(s)];
-    for (const type of types) out.push({ says: doc ? first(doc) : "", type });
-  }
-  return out;
 }
 
 // What changed between two versions of a contract: items added, removed or changed, with before and after.

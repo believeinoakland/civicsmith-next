@@ -1,6 +1,6 @@
-// What `canon tiers`, `canon coverage`, `canon outline`, `canon notices --below` and `canon package-keys --check` work
+// What `canon tiers`, `canon coverage`, `canon notices --below` and `canon package-keys --check` work
 // out, apart from the canon's answers and the printing, which canon.mjs does.
-import { contractOutline, extract, packageDir } from "./extract.mjs";
+import { extract, packageDir } from "./extract.mjs";
 
 // ---------- the packages of the checkout and what each depends on ----------
 
@@ -103,10 +103,6 @@ export function unclaimed(implemented, tree) {
   const claimed = new Set(owed(implemented, tree).map((e) => e.key));
   return tree.filter((e) => asksOfCode(e) && !claimed.has(e.key));
 }
-
-// ---------- canon outline ----------
-
-export const outline = (source, dir) => contractOutline(source.read(`${dir}/contract.ts`), `${dir}/contract.ts`);
 
 // ---------- canon notices --below ----------
 
