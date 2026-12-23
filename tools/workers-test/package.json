@@ -10,7 +10,7 @@
   },
   "scripts": {
     "typecheck": "tsc -b test test/workers",
-    "test": "node --test --no-warnings \"test/**/*.test.ts\""
+    "test": "node ../build-cache/src/suite.ts"
   },
   "dependencies": {
     "esbuild": "0.28.2",
