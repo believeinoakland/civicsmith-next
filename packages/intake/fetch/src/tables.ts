@@ -336,6 +336,14 @@ export const TEAM_KEY = table(
   created((t) => [sql`CREATE TABLE ${t} (public_key TEXT PRIMARY KEY, first_used TEXT NOT NULL)`]),
 );
 
+/** The last number given to a row of `ATTEMPT` and of `ATTESTATION`. It outlives a purge, and an export carries it for
+ *  administrators only: the rows alone would not tell a copy put back of a newest one that a purge cleared. */
+export const LAST_NUMBER = table(
+  "last_number",
+  { key: ["numbered"], exportClass: "administrators_only", purge: "exempt" },
+  created((t) => [sql`CREATE TABLE ${t} (numbered TEXT PRIMARY KEY, last INTEGER NOT NULL)`]),
+);
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   HOST,
   ALLOWANCE,
@@ -360,4 +368,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ATTESTATION,
   TEAM_RECEIPT,
   TEAM_KEY,
+  LAST_NUMBER,
 ]);

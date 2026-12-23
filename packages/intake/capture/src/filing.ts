@@ -30,9 +30,10 @@ import type {
 import { keyOf } from "./address.ts";
 import { createDocument } from "./bundle.ts";
 import { fileFor, hold } from "./keep.ts";
+import { nextNumber, noteChanged } from "./numbers.ts";
 import { must, refuse } from "./outcome.ts";
 import { documentRow, limitedTo } from "./sight.ts";
-import { add, type CaptureState, idOf, nextTurn, noteChanged, runIn } from "./state.ts";
+import { add, type CaptureState, idOf, nextTurn, runIn } from "./state.ts";
 import { ARCHIVE, ARRIVAL, ARRIVAL_PLACE, ASKED_FOR, DOCUMENT, WEIGHING } from "./tables.ts";
 import type { Taken } from "./take.ts";
 import { bit, textOrNull, written } from "./values.ts";
@@ -173,7 +174,7 @@ export function fileArrival(
   const page = taken.page === null ? null : { shell: taken.page.shell, rendered: filing.rendered };
   runIn(
     tx,
-    sql`INSERT INTO ${DOCUMENT} (document, capture, bytes, name, name_from_address, media_type, address, address_key, entered, sized, archive, page, evidence, brought_by, captured_by, parent, made, redacted, limited, held_by, derive_due) VALUES (${document}, ${capture}, ${bytes}, ${filing.name?.text ?? null}, ${bit(filing.name?.fromAddress ?? false)}, ${filing.mediaType}, ${filing.address}, ${filing.address === null ? null : keyOf(filing.address)}, ${at}, ${taken.sized}, ${taken.archive}, ${page === null ? null : written(page)}, ${filing.evidence}, ${filing.member}, ${ctx.caller}, ${parent?.document ?? null}, ${parent?.made ?? null}, ${filing.redacted === null ? null : written(filing.redacted)}, ${bit(limits !== null)}, ${heldAs(state, parent, inherited !== null)}, ${state.now()})`,
+    sql`INSERT INTO ${DOCUMENT} (seq, document, capture, bytes, name, name_from_address, media_type, address, address_key, entered, sized, archive, page, evidence, brought_by, captured_by, parent, made, redacted, limited, held_by, derive_due) VALUES (${nextNumber(tx, DOCUMENT)}, ${document}, ${capture}, ${bytes}, ${filing.name?.text ?? null}, ${bit(filing.name?.fromAddress ?? false)}, ${filing.mediaType}, ${filing.address}, ${filing.address === null ? null : keyOf(filing.address)}, ${at}, ${taken.sized}, ${taken.archive}, ${page === null ? null : written(page)}, ${filing.evidence}, ${filing.member}, ${ctx.caller}, ${parent?.document ?? null}, ${parent?.made ?? null}, ${filing.redacted === null ? null : written(filing.redacted)}, ${bit(limits !== null)}, ${heldAs(state, parent, inherited !== null)}, ${state.now()})`,
   );
   arrive(tx, document, filing, at, "same_bytes", true);
   if (filing.weighing !== null) weigh(tx, document, filing.weighing, at, null);
@@ -326,7 +327,7 @@ export function arrive(
   const signed = filing.signedIn === null ? null : bit(filing.signedIn);
   runIn(
     tx,
-    sql`INSERT INTO ${ARRIVAL} (document, turn, at, by_member, came, note, from_document, from_at, signed_in, route, confirmed, receipt, letter, letter_by, rests, address, address_key, served_by, served_at, transport, etag, last_modified, unprotected) VALUES (${document}, ${turn}, ${at}, ${filing.member}, ${filing.came}, ${filing.note}, ${parent?.document ?? null}, ${parent?.at ?? null}, ${signed}, ${filing.route}, ${confirmed}, ${bit(receipt)}, ${letter.letter}, ${letter.by}, ${letter.rests}, ${address}, ${address === null ? null : keyOf(address)}, ${served.by}, ${served.at ?? at}, ${transport === null ? null : written(transport)}, ${validators?.etag ?? null}, ${validators?.lastModified ?? null}, ${bit(filing.unprotected)})`,
+    sql`INSERT INTO ${ARRIVAL} (arrival, document, turn, at, by_member, came, note, from_document, from_at, signed_in, route, confirmed, receipt, letter, letter_by, rests, address, address_key, served_by, served_at, transport, etag, last_modified, unprotected) VALUES (${nextNumber(tx, ARRIVAL)}, ${document}, ${turn}, ${at}, ${filing.member}, ${filing.came}, ${filing.note}, ${parent?.document ?? null}, ${parent?.at ?? null}, ${signed}, ${filing.route}, ${confirmed}, ${bit(receipt)}, ${letter.letter}, ${letter.by}, ${letter.rests}, ${address}, ${address === null ? null : keyOf(address)}, ${served.by}, ${served.at ?? at}, ${transport === null ? null : written(transport)}, ${validators?.etag ?? null}, ${validators?.lastModified ?? null}, ${bit(filing.unprotected)})`,
   );
   if (place !== null)
     runIn(

@@ -5,8 +5,10 @@ import { NS_TEAM, timestampInstant, verifySshsig } from "@civicsmith/found-signa
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { cutReceiptAddress, type Observation, type Receipt } from "@civicsmith/kernel-provenance";
+import * as kernelStore from "@civicsmith/kernel-store";
 import { askHold, parseStoreName, purge, read, registerHoldCheck, sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   type ArchiveSaveChoice,
   type Attestations,
@@ -342,26 +344,26 @@ export const Cases = casesObject({
   // ---- material a person gave ----
 
   // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
-  "material a person gave is timestamped as it comes in and again at 03:00 UTC once its day has ended": async (
-    state,
-  ) => {
-    const { w, ann } = await begun(state);
-    const { capture } = given(w, ann, "minutes");
-    assert.deepEqual(standing(w, ann, capture).owed, ["timestamp", "day_end_timestamp"]);
-    assert.equal(await atWake(w), START);
-    assert.deepEqual(standing(w, ann, capture).owed, ["day_end_timestamp"]);
-    assert.equal(await atWake(w), DAY_END);
-    const held = standing(w, ann, capture);
-    assert.deepEqual([held.owed, held.coAttested], [[], false]);
-    assert.deepEqual(stamps(held), [
-      ["at_capture", "given", at(START)],
-      ["day_end", null, at(DAY_END)],
-    ]);
-    // Neither is owed again, a second sighting on another day among them.
-    given(w, ann, "minutes");
-    assert.deepEqual(standing(w, ann, capture).owed, []);
-    assert.equal(await armAttestations(w.fetching), null);
-  },
+  // canon:yevgcz — Co-attestation
+  "material a person gave is timestamped as it comes in and again at 03:00 UTC once its day has ended, and needs no archive's copy":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      const { capture } = given(w, ann, "minutes");
+      assert.deepEqual(standing(w, ann, capture).owed, ["timestamp", "day_end_timestamp"]);
+      assert.equal(await atWake(w), START);
+      assert.deepEqual(standing(w, ann, capture).owed, ["day_end_timestamp"]);
+      assert.equal(await atWake(w), DAY_END);
+      const held = standing(w, ann, capture);
+      assert.deepEqual([held.owed, held.coAttested], [[], true]);
+      assert.deepEqual(stamps(held), [
+        ["at_capture", "given", at(START)],
+        ["day_end", null, at(DAY_END)],
+      ]);
+      // Neither is owed again, a second sighting on another day among them.
+      given(w, ann, "minutes");
+      assert.deepEqual(standing(w, ann, capture).owed, []);
+      assert.equal(await armAttestations(w.fetching), null);
+    },
 
   "which timestamp is a day's end is told by its asking and never by its date, and neither held spares the other":
     async (state) => {
@@ -684,6 +686,63 @@ export const Cases = casesObject({
     await w.fire();
     assert.deepEqual(w.net.sent, []);
     assert.equal(await armAttestations(w.fetching), null);
+  },
+
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "a copy put back gives no number of an asking or an attempt again, though the newest was purged, and a place kept goes on":
+    async (state) => {
+      const { w: old, ann } = await begun(state);
+      old.net.on(PAGE, { body: "x" });
+      value(await fetchAddress(old.fetching, ann, named(), bounds()));
+      const { next: place } = attemptsAfter(old.fetching, null, 100);
+      const [kept, purged] = ["minutes", "agenda"].map((bytes) => old.capture(ann, bytes, direct(ann)));
+      await atWake(old);
+      const numbers = (w: World) =>
+        value(read(w.start.store, sql`SELECT attestation, document FROM ${table("attestation")}`));
+      const last = Math.max(...numbers(old).map(({ attestation }) => Number(attestation)));
+      value(registerHoldCheck(old.store, async () => false));
+      const team = value(parseStoreName("oakland-team"));
+      value(await purge(old.store, team, { form: "bundle", bundle: purged?.document as Id<string> }));
+      const highest = Math.max(...numbers(old).map(({ attestation }) => Number(attestation)));
+      assert.ok(highest < last, "the newest asking was the purged document's");
+
+      const copy = takeCopy(kernelStore, state, old.store, FETCH_PACKAGE.name);
+      await state.storage.deleteAll();
+      const { w, ann: again } = await begun(state);
+      putBack(kernelStore, w.store, FETCH_PACKAGE.name, copy);
+      assert.equal(standing(w, again, kept?.capture as Sha256Hex).coAttested, true);
+      const later = w.capture(again, "a letter", direct(again));
+      await atWake(w);
+      const given = numbers(w).filter(({ document }) => document === later.document);
+      assert.ok(given.length > 0 && given.every(({ attestation }) => Number(attestation) > last));
+      w.net.on(PAGE, { body: "x" });
+      value(await fetchAddress(w.fetching, again, named(), bounds()));
+      assert.ok(attemptsAfter(w.fetching, place, 100).attempts.some(({ address }) => address === PAGE));
+    },
+
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "a copy that carries no last numbers goes on after the greatest its rows hold": async (state) => {
+    const { w: old, ann } = await begun(state);
+    old.capture(ann, "minutes", direct(ann));
+    await atWake(old);
+    const numbers = (w: World) =>
+      value(read(w.start.store, sql`SELECT attestation FROM ${table("attestation")} ORDER BY attestation`)).map(
+        ({ attestation }) => Number(attestation),
+      );
+    const held = numbers(old);
+    assert.ok(held.length > 0);
+    const copy = takeCopy(kernelStore, state, old.store, FETCH_PACKAGE.name);
+    const lasts = Object.keys(copy.rows).filter((name) => name.endsWith("/last_number"));
+    assert.equal(lasts.length, 1);
+    await state.storage.deleteAll();
+    const { w, ann: again } = await begun(state);
+    const rows = { ...copy.rows, ...Object.fromEntries(lasts.map((name) => [name, []])) };
+    putBack(kernelStore, w.store, FETCH_PACKAGE.name, { ...copy, rows });
+    w.capture(again, "a letter", direct(again));
+    await atWake(w);
+    const later = numbers(w).slice(held.length);
+    assert.ok(later.length > 0);
+    assert.equal(later[0], Number(held.at(-1)) + 1);
   },
 
   // ---- whose choice an archive save is ----

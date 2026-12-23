@@ -1,6 +1,7 @@
 // A team's whole record put back: every merged package's tables, what each package rebuilds, and the first
 // administrator let in.
 import assert from "node:assert/strict";
+import { companionOf, digestsOf, linksOf } from "@civicsmith/intake-capture";
 import { endorseAdministrator, joinRequests } from "@civicsmith/kernel-authority";
 import { issueResetLink, resetPassword } from "@civicsmith/kernel-credentials";
 import { sha256 } from "@civicsmith/kernel-grammar";
@@ -15,6 +16,7 @@ import { filled, made, PASSWORD, WEEK, whole } from "./whole.ts";
 
 /** The packages that work over tables of their own once a copy is put back. */
 const REBUILDING = [
+  "intake-capture",
   "kernel-record",
   "slice-bias",
   "slice-guides",
@@ -35,12 +37,26 @@ const NEVER_LEFT = [
   "head__kernel_credentials__sessions",
   "meaning__slice_bias__position_key",
 ];
-/** How far work on the clock had come, which begins again. */
+/** How far work on the clock had come, which begins again: a document of capture's is marked due, and what is made of it
+ *  is made again. */
 const BEGUN_AGAIN = [
+  "corpus__intake_capture__companion",
+  "corpus__intake_capture__digest",
+  "corpus__intake_capture__document",
+  "corpus__intake_capture__link",
+  "corpus__intake_capture__sweep",
   "head__slice_network__positions",
   "meaning__slice_bias__pass",
   "published__slice_publication__archiving",
 ];
+/** Capture's files, each given again to whoever judges files, under the next number and with no upload that keeps it. */
+const GIVEN_AGAIN = [
+  "corpus__intake_capture__file",
+  "corpus__intake_capture__file_given",
+  "corpus__intake_capture__last_number",
+];
+/** When a timestamp service was last asked, which the new copy asks for itself. */
+const ASKED_AGAIN = ["corpus__intake_fetch__allowance"];
 /** What tells of the export and of the restoration themselves. */
 const ITS_OWN = [
   "head__slice_export__log",
@@ -58,14 +74,18 @@ export const Cases = casesObject({
       const old = await whole(s, env, "whole-old");
       assert.deepEqual(restoreUnready(old.restoring), [], "every table is read, and every derived one is rebuilt");
       assert.deepEqual(old.rebuilds.map(({ owner }) => owner.slice(owner.indexOf("/") + 1)).sort(), REBUILDING);
-      const { project, lead } = await filled(old);
+      const { project, lead, page } = await filled(old);
       const fay = await old.signedIn("fay");
       await made(old, fay, endorseAdministrator, { candidate: { member: "ann" }, password: PASSWORD });
       const reads = async (w: typeof old, ctx: typeof fay) => ({
         requests: value(await call(w.caller, ctx, joinRequests, { project })),
         lead: value(await call(w.caller, ctx, readLead, { lead, after: null, limit: 9 })),
+        page: value(await call(w.caller, ctx, linksOf, { document: page, after: null, limit: 9 })),
+        looked: { ...value(await companionOf(w.capturing, ctx, page as never)), made: null },
+        digests: digestsOf(w.capturing, ctx, page as never),
       });
       const before = await reads(old, fay);
+      assert.equal(before.page.items.length, 1, "the page's one link is read");
       const held = holding(s);
       const copy = await taken(old as unknown as World);
       await emptied(s);
@@ -78,9 +98,13 @@ export const Cases = casesObject({
         const now = holding(s);
         return Object.keys(held).filter((name) => held[name]?.join("\n") !== now[name]?.join("\n"));
       };
-      assert.deepEqual(others(), [...NEVER_LEFT, ...BEGUN_AGAIN, ...ITS_OWN].sort());
+      assert.deepEqual(others(), [...NEVER_LEFT, ...BEGUN_AGAIN, ...GIVEN_AGAIN, ...ITS_OWN].sort());
       await w.fired();
-      assert.deepEqual(others(), [...NEVER_LEFT, ...ITS_OWN].sort(), "each piece of work came to where it stood");
+      assert.deepEqual(
+        others(),
+        [...NEVER_LEFT, ...GIVEN_AGAIN, ...ASKED_AGAIN, ...ITS_OWN].sort(),
+        "each piece of work came to where it stood",
+      );
       for (const owner of REBUILDING)
         assert.ok(
           Object.entries(held).some(([name, rows]) => name.includes(owner.replaceAll("-", "_")) && rows.length > 0),

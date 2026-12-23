@@ -16,6 +16,7 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type { FilesUnavailable, RawFiles } from "../contract.ts";
+import { nextNumber } from "./numbers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type CaptureState, runIn } from "./state.ts";
 import { ARCHIVE, DOCUMENT, FILE, FILE_GIVEN, HELD_FILE, NAMED_FILE, WAITING_FILE } from "./tables.ts";
@@ -187,11 +188,50 @@ export function fileFor(
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 function give(tx: Transaction, capture: string, sound: boolean): void {
   const given = sound ? 1 : 2;
-  runIn(
+  const holding = runIn(
     tx,
-    sql`INSERT INTO ${FILE_GIVEN} (document, holds, capture, sound) SELECT document, holds, capture, ${sound ? 1 : 0} FROM ${HELD_FILE} WHERE capture = ${capture} AND given <> ${given}`,
+    sql`SELECT document, holds FROM ${HELD_FILE} WHERE capture = ${capture} AND given <> ${given} ORDER BY at, document, holds`,
   );
+  for (const { document, holds } of holding) giveOne(tx, String(document), String(holds), capture, sound);
   runIn(tx, sql`UPDATE ${HELD_FILE} SET given = ${given} WHERE capture = ${capture}`);
+}
+
+/** Puts one holding of a file at the end of the feed. */
+const giveOne = (tx: Transaction, document: string, holds: string, capture: string, sound: boolean): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${FILE_GIVEN} (position, document, holds, capture, sound) VALUES (${nextNumber(tx, FILE_GIVEN)}, ${document}, ${holds}, ${capture}, ${sound ? 1 : 0})`,
+  );
+
+/** Keeps the files a document holds again in a copy put back, and gives each again to whoever judges files, as it was
+ *  given before. One not given yet as the copy was taken was not read back whole, so whether its bytes came is not
+ *  known: it is now, the file standing as its own only part, and given once that is done. Done again, it changes
+ *  nothing. */
+// canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+export function holdAgain(state: CaptureState, tx: Transaction, document: string): void {
+  const held = runIn(
+    tx,
+    sql`SELECT h.holds, h.capture, h.bytes, (SELECT min(given) FROM ${HELD_FILE} o WHERE o.capture = h.capture) AS given FROM ${HELD_FILE} h WHERE h.document = ${document} ORDER BY h.holds, h.capture`,
+  );
+  for (const { holds, capture: digest, bytes, given } of held) {
+    const capture = String(digest);
+    const stands = Number(given) === 0 ? "parts" : Number(given) === 1 ? "whole" : "unsound";
+    const parts = stands === "parts" ? written([{ capture, bytes: Number(bytes) }]) : null;
+    const due = stands === "parts" ? state.now() : null;
+    const [made] = runIn(
+      tx,
+      sql`INSERT INTO ${FILE} (capture, kind, bytes, state, parts, kept_until, due) VALUES (${capture}, 'captured', ${Number(bytes)}, ${stands}, ${parts}, 0, ${due}) ON CONFLICT DO NOTHING RETURNING state`,
+    );
+    if (made?.state === "parts") runIn(tx, sql`UPDATE ${HELD_FILE} SET given = 0 WHERE capture = ${capture}`);
+    const [file] = runIn(tx, sql`SELECT state FROM ${FILE} WHERE capture = ${capture} AND kind = 'captured'`);
+    if (file?.state === "parts") continue;
+    const [told] = runIn(
+      tx,
+      sql`SELECT position FROM ${FILE_GIVEN} WHERE document = ${document} AND holds = ${String(holds)} AND capture = ${capture} LIMIT 1`,
+    );
+    if (told === undefined) giveOne(tx, document, String(holds), capture, file?.state === "whole");
+  }
 }
 
 // ---- reading what is held ----
@@ -237,6 +277,24 @@ export async function readHeld(
   if (parts !== null) return readPieces(state, parts, offset, length);
   const held = await readFile(state.given.files, capture, { offset, length });
   return held.ok ? held.value.bytes : null;
+}
+
+/** Reads a captured file whole: `lost` where what the storage holds is not all of it, or nothing, which no later try
+ *  mends, and `unreachable` where it may be read in a while. */
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+export async function readWhole(
+  state: CaptureState,
+  capture: Sha256Hex,
+  bytes: number,
+): Promise<Uint8Array | "lost" | "unreachable"> {
+  const file = state.row(sql`SELECT state FROM ${FILE} WHERE capture = ${capture} AND kind = 'captured'`);
+  if (file?.state === "unsound") return "lost";
+  const parts = partsOf(state, capture);
+  // Whether one still being made whole is lost is found as that ends.
+  if (parts !== null) return (await readPieces(state, parts, 0, bytes)) ?? "unreachable";
+  const held = await readFile(state.given.files, capture, { offset: 0, length: Math.max(1, bytes) });
+  if (!held.ok) return held.code === "files_unavailable" ? "unreachable" : "lost";
+  return held.value.bytes.length === bytes ? held.value.bytes : "lost";
 }
 
 /** Whether the record took a file in, or it waits: the only files whose bytes leave this package. */

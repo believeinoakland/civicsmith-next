@@ -51,6 +51,7 @@ import { hostName, readPublicAddress } from "./address.ts";
 import { indexKeyOf, rowsOfHeld } from "./archive.ts";
 import { type Asking, askArchiveSave, askTimestamp } from "./asking.ts";
 import { keepBrowserOf } from "./browsers.ts";
+import { nextNumber } from "./numbers.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { forgetPlaceIn, ownerOf } from "./places.ts";
 import { archiveSavingNow } from "./saving.ts";
@@ -333,9 +334,13 @@ const holds = (attempts: readonly AttestationAttempt[], kind: AttestationAttempt
 const holdsStamp = (attempts: readonly AttestationAttempt[]): boolean =>
   attempts.some(({ kind, outcome, asked }) => kind === "timestamp" && outcome === "held" && asked !== "day_end");
 
+/** Whether a capture, by its receipts and what was asked over it, holds every attestation it could be given: one that
+ *  came from no address, by any arrival, has nothing an archive could hold a copy of. */
 // canon:yevgcz — Co-attestation
-const coAttested = (attempts: readonly AttestationAttempt[]): boolean =>
-  holds(attempts, "timestamp") && holds(attempts, "archive_save");
+const coAttested = (receipts: readonly Receipt[], attempts: readonly AttestationAttempt[]): boolean =>
+  holds(attempts, "timestamp") &&
+  (holds(attempts, "archive_save") ||
+    !receipts.some(({ hops }) => hops.some(({ asserts }) => asserts.locator.locator === "address")));
 
 /** Why no archive save is asked, or `null`, as while one is owed or held or was left after its last try. One wanted at an
  *  address cut back since, whose copy went with it or was never made, is asked for no more. */
@@ -375,7 +380,7 @@ export function attestationsOf(
     const its = receiptsOf(state.provenance, ctx, container);
     if (its.length === 0) return [];
     const held = attemptsOf(state, container, its);
-    return [{ container, attempts: held, coAttested: coAttested(held) }];
+    return [{ container, attempts: held, coAttested: coAttested(its, held) }];
   });
   const noArchiveSave = whyNoSave(state, capture, receipts, save, attempts);
   return accept({
@@ -394,7 +399,7 @@ export function attestationsOf(
     ],
     noArchiveSave,
     archiveSaveEnded: noArchiveSave === "team_turned_off" ? (textOrNull(save?.ended) as Instant | null) : null,
-    coAttested: coAttested(attempts) || carried.some((container) => container.coAttested),
+    coAttested: coAttested(receipts, attempts) || carried.some((container) => container.coAttested),
     signedReceipts: signatures
       .filter((row) => row.signature !== null)
       .map(
@@ -483,7 +488,7 @@ function keepAskings(
     const add = (service: string, at: Instant, why: AttestFailure | null, held: GivenRow | null): Row | undefined =>
       runIn(
         tx,
-        sql`INSERT INTO ${ATTESTATION} (capture, document, kind, service, why, states, token_digest, token, copy, asked, arrival, at) VALUES (${capture}, ${document}, ${askedAs}, ${service}, ${why}, ${held?.states ?? null}, ${held?.token ? sha256(held.token) : null}, ${held?.token ?? null}, ${held?.copy ?? null}, ${asked}, ${arrival}, ${at}) RETURNING *`,
+        sql`INSERT INTO ${ATTESTATION} (attestation, capture, document, kind, service, why, states, token_digest, token, copy, asked, arrival, at) VALUES (${nextNumber(tx, ATTESTATION)}, ${capture}, ${document}, ${askedAs}, ${service}, ${why}, ${held?.states ?? null}, ${held?.token ? sha256(held.token) : null}, ${held?.token ?? null}, ${held?.copy ?? null}, ${asked}, ${arrival}, ${at}) RETURNING *`,
       )[0];
     let row: Row | undefined;
     for (const failure of failures) row = add(failure.service, failure.at, failure.why, null);

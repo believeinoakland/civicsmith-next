@@ -19,6 +19,9 @@
   "devDependencies": {
     "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
+    "@civicsmith/intake-capture": "workspace:*",
+    "@civicsmith/intake-fetch": "workspace:*",
+    "@civicsmith/intake-file-safety": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
     "@civicsmith/kernel-instance": "workspace:*",

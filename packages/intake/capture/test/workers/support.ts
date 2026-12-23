@@ -285,6 +285,8 @@ export type Options = Partial<Pick<CaptureStart, "redactor" | "systemOf" | "syst
   /** Whether files are held out of use until a case releases them. */
   readonly unscanned?: true;
   readonly unready?: true;
+  /** Files kept apart from the others of the case, as those of a new copy are. */
+  readonly newFiles?: true;
 };
 
 export type World = Awaited<ReturnType<typeof world>>;
@@ -296,7 +298,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
   // Every case of a file shares one bucket, so each keeps its files under a name of its own.
-  const filesOf = filesName(state);
+  const filesOf = filesName(state, options.newFiles);
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
   const stores = {
     authority: value(bindPackage(store, AUTHORITY_PACKAGE)),
@@ -793,8 +795,8 @@ export function watchFiles(w: World, used: (how: string, key: string) => unknown
 }
 
 /** The name the files of a case are kept under. */
-export const filesName = (state: DurableObjectState) =>
-  value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
+export const filesName = (state: DurableObjectState, newFiles?: true) =>
+  value(parseStoreName(`${newFiles ? "new" : "team"}-${state.id.toString().toLowerCase()}`));
 
 /** What the tables of capture hold whose names end so. */
 export function rowsOf(w: World, table: string): readonly Readonly<Record<string, unknown>>[] {

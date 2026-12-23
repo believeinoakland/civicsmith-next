@@ -37,6 +37,7 @@ import type {
 import { keyOf } from "./address.ts";
 import { CAPTURE_REQUEST_ID } from "./ids.ts";
 import { TERM_MS } from "./keep.ts";
+import { nextNumber } from "./numbers.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { ownSession, purposeTold, runMember, seenId, seesPurpose } from "./sight.ts";
 import { CaptureState, idOf, runIn } from "./state.ts";
@@ -81,7 +82,7 @@ export function makeRequest(state: CaptureState, tx: Transaction, asked: Asked, 
   const expires = asked.by === "run" ? now + DAY : null;
   runIn(
     tx,
-    sql`INSERT INTO ${REQUEST} (request, address, address_key, asker, member, first_member, run, act_kind, act, look, page, weighing, question, project, archive_save, asked, begun, signed, state, work, expires, due, mark, formats, archives) VALUES (${id}, ${asked.address}, ${keyOf(asked.address)}, ${asked.by}, ${member}, ${member}, ${asked.by === "run" ? asked.run : null}, ${act?.kind ?? null}, ${act?.act ?? null}, ${asked.look === null ? null : written(asked.look)}, ${asked.page}, ${asked.weighing === null ? null : written(asked.weighing)}, ${question}, ${project}, ${asked.archiveSave}, ${state.instant()}, ${asked.begun ? 1 : 0}, ${asked.signed ? 1 : 0}, 'waiting', ${written({ stage: "fetch" })}, ${expires}, ${mark === null ? now : now + TERM_MS}, ${mark}, ${asked.takes?.formats ? written(asked.takes.formats) : null}, ${asked.takes?.archives ?? null})`,
+    sql`INSERT INTO ${REQUEST} (seq, request, address, address_key, asker, member, first_member, run, act_kind, act, look, page, weighing, question, project, archive_save, asked, begun, signed, state, work, expires, due, mark, formats, archives) VALUES (${nextNumber(tx, REQUEST)}, ${id}, ${asked.address}, ${keyOf(asked.address)}, ${asked.by}, ${member}, ${member}, ${asked.by === "run" ? asked.run : null}, ${act?.kind ?? null}, ${act?.act ?? null}, ${asked.look === null ? null : written(asked.look)}, ${asked.page}, ${asked.weighing === null ? null : written(asked.weighing)}, ${question}, ${project}, ${asked.archiveSave}, ${state.instant()}, ${asked.begun ? 1 : 0}, ${asked.signed ? 1 : 0}, 'waiting', ${written({ stage: "fetch" })}, ${expires}, ${mark === null ? now : now + TERM_MS}, ${mark}, ${asked.takes?.formats ? written(asked.takes.formats) : null}, ${asked.takes?.archives ?? null})`,
   );
   return id;
 }
@@ -406,7 +407,12 @@ export function endRequest(
     tx,
     sql`DELETE FROM ${REQUEST_ENDED} WHERE request IN (SELECT request FROM ${REQUEST} WHERE request = ${request} AND document IS NULL)`,
   );
-  runIn(tx, sql`INSERT INTO ${REQUEST_ENDED} (request) VALUES (${request}) ON CONFLICT DO NOTHING`);
+  const [told] = runIn(tx, sql`SELECT position FROM ${REQUEST_ENDED} WHERE request = ${request}`);
+  if (told === undefined)
+    runIn(
+      tx,
+      sql`INSERT INTO ${REQUEST_ENDED} (position, request) VALUES (${nextNumber(tx, REQUEST_ENDED)}, ${request})`,
+    );
   runIn(
     tx,
     sql`UPDATE ${REQUEST} SET state = ${ends}, document = coalesce(${document}, document), outcome = coalesce(${outcome === null ? null : written(outcome)}, outcome), refusal = ${refusal === null ? null : written(refusal)}, until_ms = NULL, browser_said = CASE WHEN ${ends} = 'expired' THEN browser_said END, expires = NULL, ended = CASE WHEN document IS NULL THEN ${ends} ELSE coalesce(ended, ${ends}) END, stood_at = ${state.instant()}, answered = max(answered, ${inCall ? 1 : 0}) WHERE request = ${request}`,

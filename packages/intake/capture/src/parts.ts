@@ -93,7 +93,7 @@ const STOPS_MAX = 3;
 /** How often a page's parts are written down as they come. */
 const WRITTEN_EVERY = 10;
 /** The places of what a page loaded and names nowhere, after every part it names. */
-const LOADED_AT = 1_000_000;
+export const LOADED_AT = 1_000_000;
 
 async function htmlOf(state: CaptureState, work: PartsWork): Promise<string | null> {
   const bytes = await readHeld(state, work.capture, 0, Math.max(1, work.bytes));
@@ -101,11 +101,13 @@ async function htmlOf(state: CaptureState, work: PartsWork): Promise<string | nu
 }
 
 /** What is kept of a page beside its file: whether it is a shell, how it was rendered; why none of its parts was taken
- *  up, with how many; and whether nothing can be made of it, since it names more than a page is read for. */
+ *  up, with how many; how many are still to come, which travels as their request does not, so that a copy put back says
+ *  that they are lacking; and whether nothing can be made of it, since it names more than a page is read for. */
 type PageKept = {
   readonly shell: boolean;
   readonly rendered: { readonly ended: Completeness["rendered"] } | null;
   readonly untaken?: { readonly why: PartNotHeld; readonly count: number };
+  readonly coming?: number;
   readonly unmade?: true;
 };
 
@@ -115,7 +117,7 @@ export const pageOf = (row: Row): PageKept | null => jsonOrNull<PageKept>(row.pa
 export function notePage(
   tx: Transaction,
   document: string,
-  noted: Partial<Pick<PageKept, "untaken" | "unmade">>,
+  noted: Partial<Pick<PageKept, "untaken" | "coming" | "unmade">>,
 ): void {
   const [row] = runIn(tx, sql`SELECT page FROM ${DOCUMENT} WHERE document = ${document}`);
   const page = row === undefined ? null : pageOf(row);
@@ -387,7 +389,7 @@ async function wholeOf(
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 function knownPart(state: CaptureState, address: string): KnownAsset | null {
   const rows = state.rows(
-    sql`SELECT document, capture, bytes, media_type, served FROM ${PART} WHERE address_key = ${keyOf(address)} AND capture IS NOT NULL AND served IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${ARRIVAL} a WHERE a.document = ${PART}.document AND a.at = ${PART}.served ->> '$.pageAt' AND a.by_member = ${PART}.served ->> '$.by' AND (a.signed_in = 1 OR a.unprotected = 1)) ORDER BY rowid DESC LIMIT 200`,
+    sql`SELECT document, capture, bytes, media_type, served FROM ${PART} WHERE address_key = ${keyOf(address)} AND capture IS NOT NULL AND served IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${ARRIVAL} a WHERE a.document = ${PART}.document AND a.at = ${PART}.served ->> '$.pageAt' AND a.by_member = ${PART}.served ->> '$.by' AND (a.signed_in = 1 OR a.unprotected = 1)) ORDER BY served ->> '$.at' DESC, document DESC, place DESC LIMIT 200`,
   );
   const [latest] = rows;
   if (latest === undefined) return null;
@@ -412,7 +414,7 @@ function knownPart(state: CaptureState, address: string): KnownAsset | null {
 }
 
 /** Why a part is not held, as it is told: a part over the bound for one is too large however that was found. */
-const whyOf = (record: PartRecord): PartNotHeld | null =>
+export const whyOf = (record: PartRecord): PartNotHeld | null =>
   record.ok
     ? null
     : record.fetchReason === "too_large" || record.fetchReason === "address_cut_back"
@@ -536,7 +538,9 @@ function writeParts(state: CaptureState, tx: Transaction, work: PartsWork, taken
       tx,
       sql`INSERT INTO ${PAGE_PLAN} (document, base, charset, plan) VALUES (${document}, ${work.base}, ${work.charset}, ${written(planJson(taken.plan))}) ON CONFLICT (document) DO UPDATE SET plan = excluded.plan`,
     );
-  return result?.outstanding ?? 0;
+  const coming = result?.outstanding ?? 0;
+  notePage(tx, document, { coming });
+  return coming;
 }
 
 /** How whole a captured page is, or `null` for what is no page. */
@@ -545,11 +549,13 @@ export function completenessOf(state: CaptureState, row: Row): Completeness | nu
   const page = pageOf(row);
   if (page === null) return null;
   const document = String(row.document);
-  const counts = state.rows(
-    sql`SELECT why, count(*) AS parts FROM ${PART} WHERE document = ${document} AND kind <> 'served_page' GROUP BY why ORDER BY why`,
-  );
   const [work] = state.rows(
     sql`SELECT outstanding FROM ${REQUEST} WHERE document = ${document} AND work IS NOT NULL ORDER BY seq LIMIT 1`,
+  );
+  // What was still to come when no request is left to bring it, as in a copy put back, was not fetched.
+  const lost = work === undefined ? (page.coming ?? 0) : 0;
+  const counts = state.rows(
+    sql`SELECT why, sum(parts) AS parts FROM (SELECT why, count(*) AS parts FROM ${PART} WHERE document = ${document} AND kind <> 'served_page' GROUP BY why UNION ALL SELECT 'fetch_failed', ${lost} WHERE ${lost} > 0) GROUP BY why ORDER BY why`,
   );
   // A part held back reads as still to come only while something will come for it.
   const comes = (why: unknown): boolean => work !== undefined && (why === "deferred" || why === "platform_limit");

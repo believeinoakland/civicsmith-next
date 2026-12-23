@@ -207,9 +207,10 @@ export type FetchStart = {
 
 /** What fetch declares to the store, to ops and to the scheduler: its name, the corpus, its tables, no id kind, and its
  *  dependencies. The tables that keep each host's pace, whose browser is whose and what of one is still to be
- *  destroyed, the team's setting for archive saves and the public keys it signed with are exempt from purge, so that a
- *  purge leaves no member's browser that nobody could destroy, never turns the saves on again, and leaves what was
- *  signed to be checked. */
+ *  destroyed, the team's setting for archive saves, the public keys it signed with and the last numbers given to an
+ *  attempt and to an asking for an attestation are exempt from purge, so that a purge leaves no member's browser that
+ *  nobody could destroy, never turns the saves on again, leaves what was signed to be checked, and has no number given
+ *  twice; those last numbers leave for administrators only, so that a team's copy put back gives none of them again. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:pn1b6y — A cool-off survives a purge of the record
 export const FETCH_PACKAGE: PackageDeclaration<CorpusScope> = FETCH_PACKAGEImpl;
@@ -1674,8 +1675,9 @@ export type TeamStatement = { readonly kind: StatementKind; readonly sha256: Sha
 /** What the record holds to show when a capture's bytes existed: every asking, oldest first; which are still owed, a
  *  timestamp of a day's end told apart from the others; why no archive save is asked, or `null`, as while one is owed
  *  or held; when the team's setting ended the save that was owed, `null` but for `team_turned_off`, and unmoved when
- *  the setting is turned on again; whether it is co-attested, which takes both a timestamp, whenever asked for, and an
- *  archive's copy, held over the capture itself or over one container it was cut from; the team's signed receipts of a
+ *  the setting is turned on again; whether it is co-attested, which takes a timestamp, whenever asked for, and, where
+ *  any arrival the context may see was from an address, an archive's copy too, held over the capture itself or over one
+ *  container it was cut from; the team's signed receipts of a
  *  copy fetched from an archive; and, for a file cut from a captured archive, each container's own, which it carries
  *  unchanged, nearest first, with whether that container is co-attested.
  *

@@ -24,7 +24,17 @@ import { documentProject, Kernel, runIn, seenBy, visible } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { couldSee, keepRemovals } from "./removals.ts";
 import { listingOf, projectOf, text } from "./rows.ts";
-import { DETERMINATIONS, DIRECTIONS, GIVERS, PARTS, RAISED, RECEIPTS, REGISTER, REMOVALS } from "./tables.ts";
+import {
+  DETERMINATIONS,
+  DIRECTIONS,
+  GIVERS,
+  PARTS,
+  RAISED,
+  RECEIPTS,
+  REGISTER,
+  REMOVALS,
+  REMOVALS_TOLD,
+} from "./tables.ts";
 
 /** Every table that holds rows of a document, each keyed by it in its `document` column. */
 const OF_A_DOCUMENT = [REGISTER, PARTS, RECEIPTS, GIVERS, DIRECTIONS, DETERMINATIONS, RAISED, REMOVALS] as const;
@@ -62,6 +72,8 @@ export function expungeDocument(
     }
     throw new Error(`provenance: an expunging of rows it holds was refused (${removed.code})`);
   }
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  runIn(own, sql`DELETE FROM ${REMOVALS_TOLD} WHERE document = ${document}`);
   const named = [...new Set([...captures, ...parts])];
   const still = stillNamed(own, named);
   const bytes = named.filter((digest) => !still.has(digest)).sort();

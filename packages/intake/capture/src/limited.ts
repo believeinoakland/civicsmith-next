@@ -37,10 +37,11 @@ import type {
 import { viewOf } from "./bundle.ts";
 import { holding } from "./expunge.ts";
 import { noteWith } from "./held.ts";
+import { noteChanged } from "./numbers.ts";
 import { copiesOf, isBroughtByAnother, isPublished, whose } from "./origins.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { documentRow, holderOf, limitedTo, seenRow, sees } from "./sight.ts";
-import { add, CaptureState, idOf, nextTurn, noteChanged, runIn } from "./state.ts";
+import { add, CaptureState, idOf, nextTurn, runIn } from "./state.ts";
 import {
   ACCOUNT,
   ARRIVAL,
