@@ -167,7 +167,8 @@ test("every plan says once for each of its ways whether it may do unattended wor
   const pages = [{ text: null, page, read }];
   const all = (one: object) => keyed({ ways, unattended: [{ ways, ...one }] });
   for (const right of [
-    { answer: "allowed", words },
+    { answer: "allowed", condition: null, words },
+    { answer: "allowed", condition: { en: "Within its rate limits." }, words },
     { answer: "ruled_out", words },
     { answer: "not_clear", because: "two_meanings", words },
     { answer: "not_clear", because: "silent", words: pages },
@@ -180,7 +181,9 @@ test("every plan says once for each of its ways whether it may do unattended wor
   }
   const at = (rest: string) => inPlan(`unattended[0].${rest}`);
   for (const [wrong, place] of [
-    [{ answer: "allowed", words: [] }, "words"],
+    [{ answer: "allowed", words }, "condition"],
+    [{ answer: "allowed", condition: {}, words }, "condition"],
+    [{ answer: "allowed", condition: null, words: [] }, "words"],
     [{ answer: "ruled_out", words: pages }, "words"],
     [{ answer: "not_clear", because: "two_meanings", words: [] }, "words"],
     [{ answer: "not_clear", because: "silent", words }, "words"],
@@ -195,7 +198,7 @@ test("every plan says once for each of its ways whether it may do unattended wor
   ] as const)
     assert.deepEqual(all(wrong), at(place), JSON.stringify(wrong));
   // Left out, for the whole plan or for one of its ways, said twice, or said of a way it has not.
-  const allowed = { answer: "allowed", words };
+  const allowed = { answer: "allowed", condition: null, words };
   assert.deepEqual(keyed({ unattended: undefined }), inPlan("unattended"));
   for (const said of [[], ["key"], ["key", "key", "reference"], ["key", "built_in"]])
     assert.deepEqual(keyed({ ways, unattended: [{ ways: said, ...allowed }] }), inPlan("unattended"), said.join());

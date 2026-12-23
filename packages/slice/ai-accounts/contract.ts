@@ -244,17 +244,19 @@ export type TermsRead = { readonly text: string | null; readonly page: string; r
 
 /** Whether a plan's provider lets it do work nobody is there for, such as a standing question or exploring:
  *
- *  - `allowed`, in the words given;
+ *  - `allowed`, in the words given, on the condition stated, `null` where they set none;
  *  - `ruled_out`, unambiguously, in the words given;
  *  - `not_clear`, because of `two_meanings` in the words given; because the pages read are `silent` on it; because the
  *    terms were `not_read`; or because they were `not_judged` by the standard that every other answer rests on, with any
  *    words that were found.
  *
- *  Only `ruled_out` refuses anything (`UnattendedRuledOut`). What is not clear is told to the account's owner, with
- *  the reason and any words, where they switch such work on, and is theirs to judge. */
+ *  Only `ruled_out` refuses anything (`UnattendedRuledOut`). A condition, and why the terms are not clear, with any
+ *  words, are told to the account's owner where they switch such work on: the first is theirs to keep, the second
+ *  theirs to judge. */
 // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
 export type Unattended =
-  | { readonly answer: "allowed" | "ruled_out"; readonly words: readonly TermsRead[] }
+  | { readonly answer: "allowed"; readonly condition: ListedWords | null; readonly words: readonly TermsRead[] }
+  | { readonly answer: "ruled_out"; readonly words: readonly TermsRead[] }
   | {
       readonly answer: "not_clear";
       readonly because: "two_meanings" | "silent" | "not_read" | "not_judged";

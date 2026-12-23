@@ -90,7 +90,7 @@ export const Cases = casesObject({
             suggestion: true,
           },
           exploring: "no",
-          unattended: { answer: "allowed", words: ALLOWED },
+          unattended: { answer: "allowed", condition: null, words: ALLOWED },
           openedTo: { projects: false, members: false },
           lentTo: [],
           limits: [],

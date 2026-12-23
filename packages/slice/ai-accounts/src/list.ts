@@ -240,9 +240,8 @@ const unattendedBy = (spot: Spot): C.UnattendedBy => {
       ? words.length === 0
       : (words.length > 0 || rest === "any") && words.every(({ text }) => (text === null) === (rest === "pages"));
   if (!isSo) throw new Fault(read.at);
-  return because === null
-    ? { ways, answer: answer as "allowed" | "ruled_out", words }
-    : { ways, answer: "not_clear", because, words };
+  if (answer === "allowed") return { ways, answer, condition: nullOr(field(spot, "condition"), wordsAt), words };
+  return because === null ? { ways, answer: "ruled_out", words } : { ways, answer: "not_clear", because, words };
 };
 
 /** What a plan says of unattended work, for each of its ways once. */

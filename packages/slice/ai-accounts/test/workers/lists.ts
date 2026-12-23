@@ -100,7 +100,7 @@ export const ALLOWED = [
   },
 ];
 export const allowedBy = (ways: ListedPlan["ways"]): ListedPlan["unattended"] => [
-  { ways, answer: "allowed", words: ALLOWED },
+  { ways, answer: "allowed", condition: null, words: ALLOWED },
 ];
 
 export function plan(given: Partial<ListedPlan> & Pick<ListedPlan, "plan">): ListedPlan {
