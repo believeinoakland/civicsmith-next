@@ -184,7 +184,7 @@ Technical, so a session's to settle (item 208).
 | `app/plane` | A binding for the archive worker, for whoever reads such archives: until then no copy has it installed | e-dist |
 | `fleet/ai-tester`, `archive-worker`, `file-scanner`, `ocr-worker`, `pdf-worker` | A configuration in the contract (classes, limits, schedule, machine, how many at once), as `q4ey8r` asks; and for `fleet/agent` and `fleet/browser` their compatibility date and flags. Until then `packages/dist/bundler/src/programs.ts` states them | e-dist |
 | `fleet/provider-programs` | A program's source (package, image or file) in `ProgramFacts`; the bundler works it out from the locks | e-dist |
-| The direct deploy (`cye777`, `vvgegp`) | A command that puts a release made with `--trial` in an account, fills in what each setting names, draws the secrets, puts the account's own images in the place of Docker Hub's, checks the bytes deployed, and removes it all again. It creates and removes only what carries the trial's own name, and compares what the account holds with what it held before (item 454, whose limits bind it). The trial installation needs it; one plain page serves for the interface | e-dist |
+| The direct deploy (`cye777`, `vvgegp`) | A command that puts a release made with `--trial` in an account, fills in what each setting names, draws the secrets, puts the account's own images in the place of Docker Hub's, checks the bytes deployed, and removes it all again. It creates and removes only what carries the trial's own name, and compares what the account holds with what it held before (item 454, whose limits bind it). The trial installation needs it, once everything is built and every notice settled (item 457) | e-dist |
 | The trial's images | Built with Docker for the first time: the AI tester's and the file scanner's two; the browser's, unless the helper that makes images in the account does it. Pushed to the account's own registry, never to Docker Hub | e-dist |
 | The release workflow | `dist` (c), "What others must do", last row; and the look-up of known weaknesses in others' packages, if it is folded ("The canon") | e-dist |
 | `dist/installer`, with `app/plane` | The release that is ready, its notes, putting it off and skipping it, with its item for the feed; and whether this is a test Civicsmith, stated by `Release` | e-ui |
@@ -197,7 +197,7 @@ Technical, so a session's to settle (item 208).
 
 ## Only Bob can do
 
-Moved here on 23 December from the handoff of the day before. Only the host for the trial installation is needed soon.
+Moved here on 23 December from the handoff of the day before. None is needed yet.
 
 - Find a lawyer to review the starter letters. Until one has, each keeps its label (item 393); nothing waits for it. What to check first in each is in [`s-starter-templates-port.md`](s-starter-templates-port.md), the Brown Act demand before the rest.
 - Allow these hosts, so that the legal organizations and legal aid can be read again: `www.hjta.org`, `firstamendmentcoalition.org`, `www.alrp.org`, `homelessactioncenter.org`, `www.apilegaloutreach.org`, `baylegal.org`, `www.centrolegal.org`, `fvlc.org`, `www.sfbar.org`, `www.lrcl.org`. For the grand jury's form and the City's records portal: `grandjury.acgov.org`, `oaklandca.nextrequest.com`.
@@ -205,7 +205,7 @@ Moved here on 23 December from the handoff of the day before. Only the host for 
 - Make the key that signs the list of AIs. Set the pass marks after the first measuring run (`found/ai-gate`).
 - Open trial accounts with AI providers, OpenAI first (item 335). Every adapter waits to be tried on one.
 - Approve the 23 rules an AI is told, which he is revising with the discussion session (`mhtmea`; question `qev7wr4yc`).
-- For the trial installation, which he has allowed (item 454), allow `registry.cloudflare.com` in the environment's network settings (still refused on 23 December). It takes the images built and pushed, which none ever was. The environment's token may use containers, but only a test he approved has.
+- For the trial installation, which comes once everything is built and every notice settled (items 454, 457), allow `registry.cloudflare.com` in the environment's network settings (still refused on 23 December). It takes the images built and pushed, which none ever was. The environment's token may use containers, but only a test he approved has.
 - Before the first release: two more public repositories in the Docker Hub organization `civicsmith`, `ai-tester` and `archive-worker` (it held `file-scanner-scanner` and `file-scanner-renderer` on 18 October); the release key in the locked environment, and his approval there of each release; at Cloudflare, a public OAuth client for the installer on a verified domain, which can't be undone; and the installer's address.
 - Allow `bos.alamedacountyca.gov`, where Alameda County's Board site has moved, if its pages are wanted again. Oakland's Legistar refuses automated readers.
 - Allow `data.acgov.org`, the County's open data site, so that addresses and districts of the whole county can be read; and the cities' own sites, listed in [`s-place-data-port.md`](s-place-data-port.md).

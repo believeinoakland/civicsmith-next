@@ -1325,6 +1325,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **454** [One trial installation may be made in the account that holds the canon, and is removed afterward](rulings/454.md). 23 December, Bob
 - **455** [A screen in the browser may ask for an act by its name, held by a test](rulings/455.md). 23 December, Bob
 - **456** [A contract is one file with an outline, and has no set length](rulings/456.md). 23 December, a session's reading of Bob's words
+- **457** [The trial installation is made once everything is built, and walked in rounds until a complete walk finds no new flaw; the full installation follows](rulings/457.md). 23 December, Bob
 
 ### Leaning, not yet firm
 
