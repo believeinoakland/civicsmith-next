@@ -1,0 +1,32 @@
+// Which words are protected: a change to their translation from the assistant's draft is recorded as changed. The marks,
+// the acts' names, and what a signed, final, irreversible or outward act does are protected by where they stand in the
+// list; here are the others, that warn before an act or say who can see something.
+
+import type { VocabularyName } from "./words/codes/index.ts";
+
+/** Whole vocabularies of warnings, or of who can see what. */
+// canon:3t497w — A protected word changed from the assistant's draft is recorded as changed and waits on nobody
+export const PROTECTED_VOCABULARIES: readonly VocabularyName[] = ["capture.opening-tells"];
+
+/** Single words of a vocabulary, by key. */
+export const PROTECTED_KEYS: readonly string[] = [
+  "authority.discoverable",
+  "authority.hidden",
+  "browser.readable-by-changed-civicsmith",
+  "browser.replaceable-by-hosting-account",
+  "browser.written-by-civicsmith",
+  "capture.not_limited",
+  "case-drafts.may_be_published_by_name",
+  "case-drafts.what_leaves_cannot_be_revoked",
+  "fetch.record_names_you",
+  "fetch.source_sees_your_address",
+  "fetch.source_sees_your_sign_in",
+  "filings.no_legal_advice",
+  "filings.not_for_filing",
+  "filings.starter",
+  "guides.legal_information_not_legal_advice",
+  "instance.members",
+  "instance.public",
+  "keyholder.replaceable-by-hosting-account",
+  "keyholder.written-by-civicsmith",
+];

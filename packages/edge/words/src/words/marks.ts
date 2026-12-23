@@ -1,0 +1,88 @@
+// The marks: fixed terms that stand beside things in the record, and what each weight, gap, origin and place on the path
+// means. Each carries a note on what it means, for whoever translates it.
+// Carried from the old word list, in the wording approved there, where it still says what is true.
+
+import type { CaptureScale, ConnectionScale, TestimonyScale } from "@civicsmith/kernel-dimension";
+import type { GradeLetter } from "@civicsmith/kernel-grammar";
+import type { ItemClass } from "@civicsmith/kernel-notice";
+import type { Rung } from "@civicsmith/kernel-ops";
+import type { Codes } from "../bind.ts";
+
+/** A fixed term: its name, and what it means. */
+type Term = readonly [name: string, means: string];
+
+/** The weights an act may carry, lightest first. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+export const WEIGHTS = {
+  reversible: ["Reversible", "You can undo this."],
+  reasoned: ["Asks for a reason", "You are asked why, and your reason becomes part of the record."],
+  terminal: ["Ends something", "It ends or removes something; opening it again takes a reason."],
+  attested: ["You sign this", "It is signed with your key and stands under your name."],
+  irreversible: ["Irreversible", "It can never be undone."],
+} as const satisfies Record<Codes<Rung>, Term>;
+
+/** The scales a grade is on. */
+export const SCALES = {
+  capture: ["Capture", "How easily someone else could check that this copy is what its source published, unaltered."],
+  connection: [
+    "Connection",
+    "How easily someone else could check this link: that this payment, vote, office or person is the one meant.",
+  ],
+  testimony: ["Testimony", "How easily someone else could check what a witness says."],
+} as const satisfies Record<Codes<CaptureScale | ConnectionScale | TestimonyScale>, Term>;
+
+const GRADE = "A is easiest to check; D rests on a person's word. A grade never says whether something is true.";
+/** The grades. A letter is the same in every language. */
+export const GRADES = {
+  A: ["A", GRADE],
+  B: ["B", GRADE],
+  C: ["C", GRADE],
+  D: ["D", GRADE],
+} as const satisfies Record<Codes<GradeLetter>, Term>;
+
+/** The classes of item a member is shown. */
+export const CLASSES = {
+  to_do: ["To do", "Something only you can move forward."],
+  noticed: ["Noticed", "Something changed that you may want to know. Nothing is required of you."],
+  status: ["Status", "Where something you follow stands."],
+} as const satisfies Record<Codes<ItemClass>, Term>;
+
+/** The marks no one package has a code for, by the last parts of their keys. */
+// canon:j3jp1x — "Undetermined" is one component, rendered identically everywhere it appears
+export const MARKS = {
+  "gap.undetermined": [
+    "Undetermined",
+    "The record can't determine this from what your team holds, and the reason is always given. An answer, not an error.",
+  ],
+  "gap.withheld": [
+    "Withheld",
+    "Something is here that you can't see, kept back by its source or by who may see it. That it exists is shown, never hidden.",
+  ],
+  "gap.unrated": ["Unrated", "Not graded yet."],
+  "gap.nobody": ["Nobody looked", "No one has searched for this yet. Not the same as “looked for, not found”."],
+  "gap.refused": ["Refused", "Civicsmith won't do this. The reason says why, and what you can do instead."],
+  "origin.machine": [
+    "Machine work",
+    "Made by the assistant or an automatic check, never by a member. It counts only once a member accepts it.",
+  ],
+  "origin.elsewhere": [
+    "Another team's",
+    "From another team's published case, recreated here. It counts only once your team accepts it.",
+  ],
+  "origin.unevaluated": ["Not yet evaluated", "No one in your team has judged this yet."],
+  "origin.accepted": ["Accepted by our team", "A member accepted it, with a reason you can open."],
+  "origin.flagged": ["Flagged", "Someone marked this for a second look."],
+  "origin.search": [
+    "Found by search",
+    "Civicsmith matched these words in what your team holds. Nothing is recorded: a member records it, from its passage, with the usual act.",
+  ],
+  "path.working": ["Working", "Not public; seen by your team's members."],
+  "path.shared-for-review": [
+    "Shared for review",
+    "Named outsiders can read this draft until the owner stops sharing it.",
+  ],
+  "path.published": ["Published", "Signed and public. It can be corrected by a new edition, never removed."],
+  hunch: ["Hunch", "A member's suspicion, labeled as one. Never evidence, and it never moves a finding."],
+  outward: ["Outward", "This leaves your team's Civicsmith. Someone outside will see it."],
+  "never-undone": ["Can't be undone", "Whatever its weight, nothing takes this back."],
+} as const satisfies Record<string, Term>;
