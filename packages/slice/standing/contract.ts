@@ -60,6 +60,32 @@ import type {
   SearchRefused,
 } from "@civicsmith/slice-find";
 import type { StandingQuestions } from "@civicsmith/slice-following";
+import {
+  askStanding as askStandingImpl,
+  changeStanding as changeStandingImpl,
+  clearStanding as clearStandingImpl,
+  readStanding as readStandingImpl,
+  STANDING_PACKAGE as STANDING_PACKAGEImpl,
+  standingNews as standingNewsImpl,
+  standingQuestions as standingQuestionsImpl,
+  stopStanding as stopStandingImpl,
+} from "./src/declare.ts";
+import {
+  STANDING_FOUND as STANDING_FOUNDImpl,
+  STANDING_ITEMS as STANDING_ITEMSImpl,
+  STANDING_NEEDS as STANDING_NEEDSImpl,
+  STANDING_READ as STANDING_READImpl,
+} from "./src/items.ts";
+import {
+  STANDING_NEWS_ID as STANDING_NEWS_IDImpl,
+  STANDING_QUESTION_ID as STANDING_QUESTION_IDImpl,
+} from "./src/names.ts";
+import {
+  registerStandingReader as registerStandingReaderImpl,
+  startStanding as startStandingImpl,
+} from "./src/start.ts";
+import { STANDING_KEPT_DAYS as STANDING_KEPT_DAYSImpl, STANDING_LIMITS as STANDING_LIMITSImpl } from "./src/values.ts";
+import { standingWatches as standingWatchesImpl } from "./src/watches.ts";
 
 // ---- binding ----
 
@@ -68,14 +94,14 @@ import type { StandingQuestions } from "@civicsmith/slice-following";
  *  member's alone. None keeps a word of a document, only ids, places and keys. */
 // canon:yzad1w — The member stops it at any time
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
-export declare const STANDING_PACKAGE: PackageDeclaration<CorpusScope>;
+export const STANDING_PACKAGE: PackageDeclaration<CorpusScope> = STANDING_PACKAGEImpl;
 
 /** A standing question's id kind: prefix `STQ`, opaque, so that no gap tells one member of another's. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const STANDING_QUESTION_ID: IdKind<"STQ">;
+export const STANDING_QUESTION_ID: IdKind<"STQ"> = STANDING_QUESTION_IDImpl;
 /** The id kind of what one look found new: prefix `STN`, opaque. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const STANDING_NEWS_ID: IdKind<"STN">;
+export const STANDING_NEWS_ID: IdKind<"STN"> = STANDING_NEWS_IDImpl;
 /** A standing question's id. */
 export type StandingQuestionId = Id<"STQ">;
 /** The id of what one look found new. */
@@ -130,7 +156,8 @@ export type StandingStart = {
 // canon:aqe6nw — What a consumer costs a team
 export type StandingConsumer =
   /** Makes each question's search again on its day, at the start of that day in the team's zone, and goes on with one
-   *  that was not looked through whole; then hands what is new to the assistant, where it reads for the question. */
+   *  that was not looked through whole. One that could not be made is tried again the next day, whatever the cadence. It
+   *  then hands what is new to the assistant, where it reads for the question. */
   // canon:bk8xbg — Civicsmith re-runs the search on schedule, without the assistant
   // canon:s7qamn — Only when something new turns up does the assistant read it
   | "standing-search"
@@ -138,7 +165,8 @@ export type StandingConsumer =
    *  that ended `STANDING_KEPT_DAYS` ago, but for what a litigation hold keeps, as `clearStanding` has it. */
   | "standing-upkeep";
 
-/** A registration with another package was refused; the detail names the package and carries its code. */
+/** A registration with another package was refused; the detail names the package and carries its code
+ *  (`packageCode`). */
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what this package is given; registers its consumers, the producers of `STANDING_ITEMS`, and with capture what
@@ -150,13 +178,13 @@ export type RegistrationRefused = "registration_refused";
  *  answered as one that never was. The assistant reaches none. */
 // canon:yzad1w — The member stops it at any time
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export declare const startStanding: (
+export const startStanding: (
   start: StandingStart,
 ) => Outcome<
   Standing,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
-  { readonly package?: string; readonly code?: string }
->;
+  { readonly package?: string; readonly packageCode?: string }
+> = startStandingImpl;
 
 // ---- a standing question ----
 
@@ -176,15 +204,15 @@ export type StandingCadence = "daily" | "weekly" | "monthly";
 /** The bounds: the longest words, in characters; the most questions one member has running; the most things one question
  *  knows, past which a match is neither known nor told; and the most things one piece of news names, the rest being
  *  counted. */
-export declare const STANDING_LIMITS: {
+export const STANDING_LIMITS: {
   readonly words: 2_000;
   readonly running: 50;
   readonly known: 10_000;
   readonly news: 500;
-};
+} = STANDING_LIMITSImpl;
 /** How many days what ended is kept before its words, its search and what it told are cleared. It is how long they are
  *  kept, and no bound on what a member may do. */
-export declare const STANDING_KEPT_DAYS: 30;
+export const STANDING_KEPT_DAYS: 30 = STANDING_KEPT_DAYSImpl;
 
 /** Where a question stands: running, with the day it is next asked, or `null` where it has no turn left by its last day,
  *  so that it is not asked again unless either is changed; waiting, since its member is not active, and going
@@ -202,7 +230,10 @@ export type StandingState =
 export type NotLooked = SearchRefused | FindRefused | LaneNotSearched | ForeignCode;
 
 /** A question's last look: when; and whether everything in its reach was looked at, without which "nothing new" is of
- *  what was looked at alone; or why it was not made. */
+ *  what was looked at alone; or why it was not made. In its reach is what the record holds: a document whose text is
+ *  still to be read, is out of use or could not be read whole was not looked at whole, while one of which no bytes are
+ *  held is no part of it, nor are the records of a package that answers no search (`SearchAnswer`'s `notSearched`). Of
+ *  a look that was not made nothing is known or told. */
 // canon:5bp3ng — Absence at one level is not evidence of absence at the next
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type StandingLook = { readonly at: Instant } & (
@@ -273,7 +304,7 @@ export type StandingFull = "standing_full";
 // canon:fpjnm3 — The member chooses how often to check and an end date (an end date is required)
 // canon:a54gxs — Choose how often to check, and until when
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
-export declare const askStanding: Op<
+export const askStanding: Op<
   {
     readonly words: string | null;
     readonly ask: StandingAsk;
@@ -294,41 +325,41 @@ export declare const askStanding: Op<
   | SearchRefused
   | FindRefused,
   "authored"
->;
+> = askStandingImpl;
 
 /** Takes a question of the caller's that runs, how often it is to be asked and its last day, each `null` to leave it,
  *  and changes them, answering it. The last day given stands from now on, for the assistant's reading too. It carries
  *  no rung, on the ground of the caller's own settings. */
 // canon:a54gxs — Choose how often to check, and until when
-export declare const changeStanding: Op<
+export const changeStanding: Op<
   { readonly question: string; readonly every: StandingCadence | null; readonly until: string | null },
   StandingShown,
   ArgumentsMalformed | NotASession | StandingUnknown | StandingEnded | StandingDayRefused,
   "authored"
->;
+> = changeStandingImpl;
 
 /** Takes a question of the caller's that runs and whether the assistant is to read what is new, and has it do so, or no
  *  longer. Where it cannot, the question goes on without and says why. Allowing it again is also how the reading goes on
  *  once its credential has ended. It carries no rung, on the ground of the caller's own settings. */
 // canon:s7qamn — Only when something new turns up does the assistant read it
-export declare const readStanding: Op<
+export const readStanding: Op<
   { readonly question: string; readonly read: boolean },
   StandingShown,
   ArgumentsMalformed | NotASession | StandingUnknown | StandingEnded | StandingWordsMalformed,
   "authored"
->;
+> = readStandingImpl;
 
 /** Takes a question of the caller's and ends it, at once and for good: nothing further is looked for or read. What it
  *  told stays to be read until it is cleared. One that had ended is answered as it stands. It carries no rung, on the
  *  ground of the caller's own settings. */
 // canon:yzad1w — The member stops it at any time
 // canon:wa2jxe — Stop it any time
-export declare const stopStanding: Op<
+export const stopStanding: Op<
   { readonly question: string },
   StandingShown,
   ArgumentsMalformed | NotASession | StandingUnknown,
   "authored"
->;
+> = stopStandingImpl;
 
 /** Takes a question of the caller's, ends it if it runs, and clears its words, its search and what it told, now and for
  *  good, as happens by itself `STANDING_KEPT_DAYS` after it ended. Neither clears what a litigation hold covers, or may
@@ -342,12 +373,12 @@ export declare const stopStanding: Op<
  *  it can never be undone. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
-export declare const clearStanding: Op<
+export const clearStanding: Op<
   { readonly question: string },
   { readonly cleared: true },
   ArgumentsMalformed | NotASession | StandingUnknown | ContextAbsent | HoldInPlace | HoldUnknown,
   "authored"
->;
+> = clearStandingImpl;
 
 /** A page of a read: its items, and the position to read the next page after, `null` when nothing more follows. A limit
  *  is held to 100, and one that is no positive whole number is read as 1. */
@@ -355,12 +386,12 @@ export type StandingPage<T> = { readonly items: readonly T[]; readonly next: str
 
 /** Takes whether only those that run are asked for, a position (or `null`) and a limit, and answers the caller's own
  *  questions, the last asked first. */
-export declare const standingQuestions: Op<
+export const standingQuestions: Op<
   { readonly running: boolean; readonly after: string | null; readonly limit: number },
   StandingPage<StandingShown>,
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
->;
+> = standingQuestionsImpl;
 
 // ---- what turned up ----
 
@@ -404,12 +435,12 @@ export type StandingNews = {
 /** Takes a question of the caller's, or `null` for all of them, a position (or `null`) and a limit, and answers what
  *  turned up, the latest first. News of which the caller may see nothing any more is left out. */
 // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run
-export declare const standingNews: Op<
+export const standingNews: Op<
   { readonly question: string | null; readonly after: string | null; readonly limit: number },
   StandingPage<StandingNews>,
   ArgumentsMalformed | NotASession | StandingUnknown | PositionMalformed,
   "look"
->;
+> = standingNewsImpl;
 
 // ---- the slot the assistant fills ----
 
@@ -423,7 +454,9 @@ export type ReaderAbsent = "reader_absent";
  *  its things, and has that run read them, at once or when what it waits for has come: given again for the same news it
  *  reads once. It begins no reading after the last day given, news that waits to be read included, and tells so by
  *  `ended`. `ended` is given once, when the reader is registered, what is told as each reading ends: that the news
- *  was read, by which run, or why not, and never what was answered. `end` closes the question's run, and answers once it
+ *  was read, by which run, or why not, and never what was answered. A reading that ended before it answered is told as
+ *  `reading_ended`, which says nothing of the next; by any other code, from `read` or `ended`, the assistant no longer
+ *  reads for the question, until news is read again or its member allows it anew. `end` closes the question's run, and answers once it
  *  is closed; given again, or where there is none, it changes nothing and answers the same. The question ends whatever
  *  it answers, and a close that was refused or failed is asked again by `standing-upkeep`. Whatever the run does it only
  *  reads. */
@@ -460,10 +493,10 @@ export type StandingReaderRegistered = "standing_reader_registered";
 /** Takes the handle and the reader, and registers it; there is one. Until it is, every question runs without, and one
  *  asked to be read for says `reader_absent`. */
 // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run
-export declare const registerStandingReader: (
+export const registerStandingReader: (
   standing: Standing,
   reader: StandingReader,
-) => Outcome<true, StandingReaderRegistered>;
+) => Outcome<true, StandingReaderRegistered> = registerStandingReaderImpl;
 
 // ---- what it fills for others ----
 
@@ -472,7 +505,7 @@ export declare const registerStandingReader: (
  *  or it ended, as that member's own act in the call given. */
 // canon:6qdt0r — Watch
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
-export declare const standingWatches: (standing: Standing) => StandingQuestions;
+export const standingWatches: (standing: Standing) => StandingQuestions = standingWatchesImpl;
 
 // ---- what its member is told ----
 
@@ -491,17 +524,17 @@ export type StandingNeedsCode = "not_looked" | "knows_all_it_may" | "no_longer_r
 // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run
 // canon:ctk11w — The answer reaches your queue once
 // canon:yhdy2t — One check across many instances is one item with many instances
-export declare const STANDING_FOUND: ItemKind<StandingFoundCode>;
+export const STANDING_FOUND: ItemKind<StandingFoundCode> = STANDING_FOUNDImpl;
 /** The assistant read what turned up: a Noticed item to the question's member alone, labeled as machine work, in place
  *  of `STANDING_FOUND` and never beside it. It leads to the run, where the answer is, and to the things. A reading that
  *  ends after `STANDING_FOUND` was raised raises none, and is shown on the news. */
 // canon:3wjtq6 — The answer reaches the member's queue once, labeled as the assistant's
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export declare const STANDING_READ: ItemKind<StandingReadCode>;
+export const STANDING_READ: ItemKind<StandingReadCode> = STANDING_READImpl;
 /** A question needs its member: a Status item to them alone, which offers `readStanding`, `changeStanding` and
  *  `stopStanding`, and leaves once it no longer holds. */
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-export declare const STANDING_NEEDS: ItemKind<StandingNeedsCode>;
+export const STANDING_NEEDS: ItemKind<StandingNeedsCode> = STANDING_NEEDSImpl;
 
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each counts and
  *  names only what its member may see when it is read, none is raised of news of which they may see nothing, and none
@@ -509,4 +542,5 @@ export declare const STANDING_NEEDS: ItemKind<StandingNeedsCode>;
 // canon:m3nb22 — A count is a disclosure
 // canon:rj5yxh — Civicsmith sends no email
 // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
-export declare const STANDING_ITEMS: readonly [typeof STANDING_FOUND, typeof STANDING_READ, typeof STANDING_NEEDS];
+export const STANDING_ITEMS: readonly [typeof STANDING_FOUND, typeof STANDING_READ, typeof STANDING_NEEDS] =
+  STANDING_ITEMSImpl;
