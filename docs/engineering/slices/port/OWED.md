@@ -40,6 +40,7 @@ Technical, so a session's to settle (item 208).
 | Package | Owed | By | Blocks | Main |
 |---|---|---|---|---|
 | `found/formats` | An unread picture's place names its member; a workbook's cells read by ranges, for one over 20 MB | acquisition | nothing | no |
+| `found/formats` | A workbook of 140,000 links and notes read with room to spare under 128 MB: its case ran out of memory once in `ci` on 23 December 2026, and passed twice that day on the same code | s-place-data | a Worker reading such a workbook may stop; and any pull request's `ci` may fail by chance | no |
 | `intake/fetch` | `Mandate.covers` is told whether a page is to be read or captured | assistant | reading an address named by the record or a member | no |
 | `intake/fetch` | A mandate that refuses an address may say why (only in a confidential document; the member's own) | assistant-search | nothing: the assistant judges first | no |
 | `intake/acquisition` | Read a register behind a fee as one where Civicsmith fetched it signed in, at a member's act, with their account or the team's (`x05tda`, items 289 and 392 (d)): `isMembersOwn` (`src/recognise.ts`) takes `own_browser` alone. `arrivalsOf` already says `signedIn`, so nothing below stands in the way; `found/readers-civic`'s words for `memberCapture` change with it | records-4 | nothing: such a page stays plain text | no |
