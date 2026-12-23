@@ -2266,7 +2266,8 @@ export type RecordCheck =
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   | "home_details_unchecked"
   /** The case tells what one of its copies covers: the same address or number stands in words it quotes, in its own
-   *  words, in a title, in a member's account, or in what a calculation carries. */
+   *  words, in a title, in where something of the timeline happened, in a member's account, or in what a calculation
+   *  carries. */
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
   | "home_detail_told"
   /** The document names something of the record that is not published by it. What a leg rests on and states is

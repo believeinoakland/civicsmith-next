@@ -44,6 +44,7 @@ Written 22 December 2026 (harvest map §6 items 200-202, 294, 309-332; survey B 
 31. **Translating is an act with an effect outside**, though nothing is kept: the words go to a provider and an account pays. `1952m5` then opens the full dialog stating that. *Against:* a dialog each time, for something Bob wants "on request".
 32. **A in a newer copy is byte for byte, and B identical text** (`mvv1h5`): a change of case, spacing or a sign is C, "affected". *Against:* a notice for a passage that was only laid out anew.
 33. **Only a member asks whether a passage stands in newer copies**, as `6qe22n` has it, not the assistant. *Against:* the assistant can't warn of it by itself.
+- **What is covered in a document is decided by each case and only made here** (harvest map §6 item 417; the choices are in `../port/s-cover-hold-port.md`). A copy is kept for each set of places, and says nothing of which case asked. *Against:* a document in three cases may have three copies.
 
 ### Truly Bob's
 34. **Q1. May a member read a captured document in their own language?** His ruling (V4, 4 October; `6mxbdz`) gives a machine translation, labeled, the original one tap away, for the *team's own writing*. It doesn't name captured documents, and nothing in the canon or his rulings was found that does. A notice in Spanish or Chinese is then closed to a member who doesn't read it.

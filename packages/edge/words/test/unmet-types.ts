@@ -512,7 +512,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["Registered"],
   },
   "found/redaction": {
-    between_packages: ["Place", "RedactOptions"],
+    between_packages: ["LookedAt", "Place", "RedactOptions"],
   },
   "found/runtime-limits": {
     between_packages: ["ProbeEnd"],

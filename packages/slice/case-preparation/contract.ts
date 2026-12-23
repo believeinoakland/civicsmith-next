@@ -19,6 +19,7 @@
 // passed over in silence: the finding that rests on it is named to them as one they cannot publish.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import type { RedactRefusal } from "@civicsmith/found-redaction";
 import type { Acquiring } from "@civicsmith/intake-acquisition";
 import type { Capturing, DocumentNotInUse, ReceivedLetter } from "@civicsmith/intake-capture";
 import type { Fetching } from "@civicsmith/intake-fetch";
@@ -107,7 +108,6 @@ import type {
   CoveredCopy,
   CoverRefused,
   CoverUnmade,
-  NotLookedThrough,
   ObservationId,
   PieceNamed,
   PrintedDetails,
@@ -544,7 +544,7 @@ export type DetailStands =
 /** What of a person was found in one document of a case, and what the case does with it: each address and number found,
  *  by its key, with its words, the places it stands and how it stands in this case; what members marked besides, since
  *  finding them misses some; where the document shows words nobody and nothing read, which the member must look at;
- *  whether streets could be looked for at all; who last checked it for this draft and when, `null` where nobody has as it
+ *  whether streets could be looked for at all; why the document could not be looked through, `null` where it was; who last checked it for this draft and when, `null` where nobody has as it
  *  stands; and the copy that would travel, `null` where nothing is covered or none could be made, and why. `shown` is
  *  given back with an act on it. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
@@ -556,6 +556,7 @@ export type HomeDetailsShown = {
   readonly marked: readonly ToCover[];
   readonly unread: AsData<PrintedDetails["unread"]>;
   readonly readsStreets: boolean;
+  readonly notLookedThrough: AsData<RedactRefusal["detail"]> | null;
   readonly checked: { readonly by: Actor; readonly at: Instant } | null;
   readonly copy: AsData<CoveredCopy> | null;
   readonly cannot: AsData<CoverUnmade> | null;
@@ -568,13 +569,7 @@ export type HomeDetailsShown = {
 export declare const homeDetails: Op<
   DraftNamed & { readonly document: string },
   HomeDetailsShown,
-  | ArgumentsMalformed
-  | NotASession
-  | DraftUnknown
-  | NotInTheCase
-  | DocumentNotInUse
-  | NotLookedThrough
-  | FilesUnavailable,
+  ArgumentsMalformed | NotASession | DraftUnknown | NotInTheCase | DocumentNotInUse | FilesUnavailable,
   "look"
 >;
 /** A key given names nothing found in the document, or a mark is no place in it. */
@@ -587,7 +582,9 @@ export type DetailUnplaced = "detail_unplaced";
  *  covered that was not found, and records that this member looked through the document, making the copy in which all
  *  the rest is covered; and answers how it stands. A document that nobody checked holds the case back
  *  (`home_details_check`), one in which nothing was found included, since finding them misses some. What a check says takes
- *  the place of the check before it, but for what was left visible, which stays so. It holds for this draft, and a next
+ *  the place of the check before it, but for what was left visible, which stays so. A document that could not be looked
+ *  through, being too large or of a kind no copy is made of, is checked by a member who opened it and found nothing to
+ *  cover: it then travels as it is, and a mark in it is refused. It holds for this draft, and a next
  *  edition's is asked anew; a case already prepared with another copy is void. The document is not changed, and what one
  *  project covers in it is told to no other. Admitted to a session of a member who has joined the project and holds
  *  contribute. Rung: reversible. */
@@ -610,7 +607,6 @@ export declare const checkHomeDetails: Op<
   | DraftAside
   | NotInTheCase
   | DocumentNotInUse
-  | NotLookedThrough
   | ShownMoved
   | DetailUnknown
   | DetailUnplaced
@@ -643,7 +639,6 @@ export declare const leaveVisible: Op<
   | DraftAside
   | NotInTheCase
   | DocumentNotInUse
-  | NotLookedThrough
   | ShownMoved
   | DetailUnknown
   | DetailUnplaced

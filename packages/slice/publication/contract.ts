@@ -348,8 +348,8 @@ export type Delivered = "by_signer" | "by_another_member";
 /** An edition as its publisher signed it: the text (`writeCaseDocument`); its signature, over
  *  `caseRatifyStatement` of the case, the edition and the text's digest; for each finding of the document's chain, by its
  *  key, a member of the case or a question one rests on, that finding's own signature, over `ratifyStatement` of its
- *  question and the digest of `writeFinding`; and for each document and observation, by its capture's digest, its own,
- *  over `ratifyStatement` of its id and that digest. All are armored, in `NS_RATIFY` and by one key. */
+ *  question and the digest of `writeFinding`; and for each document and observation, by the fingerprint the text states
+ *  of it, its own, over `ratifyStatement` of its id and that fingerprint. All are armored, in `NS_RATIFY` and by one key. */
 // canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
@@ -797,7 +797,7 @@ export type EntryDay = string;
  *
  *  - `edition`: each edition its entry concerns, whole; and what the next edition says of it, which is its title and
  *    each finding's claim, role and strength again. What another edition carries or says of its own stays there;
- *  - `material`: one document or observation, by its capture's digest: every file of it; and in every signed text all
+ *  - `material`: one document or observation, by the fingerprint the text states of it: every file of it; and in every signed text all
  *    that is said of it but its id and digest, the passages quoted from it, the timeline's items and a contradiction's
  *    side taken from it, each sentence that cites it, or a leg on it, and quotes it, and what a determination or an
  *    outcome states that is shown by it, or by a leg on it, and by nothing else the case carries, or that quotes it;
@@ -1425,7 +1425,8 @@ export type Naming = {
 };
 
 /** Takes the handle, the id of anything in the record or the digest of a capture, a position and a limit, and returns a page
- *  of the published editions whose signed text names it, oldest first. An empty first page says that nothing published
+ *  of the published editions whose signed text names it, oldest first. A document that travels as a copy is named there by
+ *  a sealed fingerprint and not by its digest, so whoever looks for a document asks by its id. An empty first page says that nothing published
  *  names it, so the next case may not either, save as what it publishes itself. An edition deleted names nothing any more.
  *  A naming an order withholds is given and
  *  marked, for preparing a case and for telling a case's owners, never for what a reader is shown. */
@@ -1454,7 +1455,8 @@ export type CaptureReader = (documents: readonly Id<string>[]) => readonly (Sha2
 export const casesResting: (publication: Publication, captures: CaptureReader) => RestingReader = casesRestingImpl;
 
 /** A document or observation that a finding rests on in the newest edition of a case, where that is not withdrawn: its id,
- *  the capture cited, and each such finding with its project, whose owners are told. */
+ *  the capture cited, by the fingerprint the edition states, which is no digest of its bytes where it travels as a copy;
+ *  and each such finding with its project, whose owners are told. */
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
 export type RestingDocument = {
   readonly document: Id<string>;
