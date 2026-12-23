@@ -1288,6 +1288,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **416** [One cache of passed checks in Cloudflare, and a build process that doesn't run them again](rulings/416.md). 23 December, Bob
 - **417** [A home address printed in a document is covered in a published case, unless a member leaves it visible and gives a reason](rulings/417.md). 23 December, Bob
 - **418** [While a litigation hold covers a case, its draft and each saved version after it are kept; otherwise a draft keeps no history](rulings/418.md). 23 December, Bob
+- **419** [What of the build system runs only when somebody asks, and what isn't built](rulings/419.md). 23 December, Bob
 
 ### Leaning, not yet firm
 

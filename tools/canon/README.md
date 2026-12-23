@@ -60,6 +60,33 @@ GET /api/notices?limit=20[&cursor=<next>][&state=…][&kind=…][&package=…][&
 
 Without `limit`, `GET /api/notices` answers the command as before. The live database takes each file in `migrations/` once, in order; `schema.sql` is the whole current schema.
 
+### Before a unit merges
+
+```
+node tools/canon/cli/canon.mjs notices --below slice/steps,slice/inquiry   # exits 1 if a notice stands in the way
+```
+
+Every package is stable before what rests on it merges (harvest map §6 items 200, 202, 281, 354). The command takes the packages a unit changes, follows their `package.json` down (what only their tests use is left out), and names each open notice on any of them that asks something of the code, whenever it was raised. The unit takes those on its own packages; the others are settled first, the lowest package first.
+
+- **A notice raised while the unit was written** holds it like any other: the gate governs when a unit merges, not when its writing starts (item 281).
+- **One that asks nothing of the code** is a requirement notice whose entry changed only in its title, its reason or its place. A change to a contract's doc comment counts, since the promise stands there.
+- **Who asks:** whoever lands the unit, before turning on auto-merge (`docs/engineering/substrate/workflows/units.js`), and not `ci`. In `ci` it would also refuse the pull requests that settle the notices, and any urgent mend, while one is open far below them.
+
+## Asked for, and only then
+
+```
+node tools/canon/cli/canon.mjs outline kernel/notice      # a contract's items, each with its type and first sentence
+node tools/canon/cli/canon.mjs tiers                      # whether a package depends on a higher tier; exits 1 if one does
+node tools/canon/cli/canon.mjs coverage kernel/notice     # what a package owes that its code or its tests don't cite
+node tools/canon/cli/canon.mjs coverage --unclaimed       # what asks something of code and no package implements
+```
+
+Nothing runs `tiers` or `coverage` by itself (Bob, item 419). Coverage takes the entries a package `implements` and all below them. An entry asks something of code by its kind (requirement, rule, design, experience, screen, wizard) and its standing (not open): a convention defines a word, and a journey or use case is met through its screens and rules. A citation of a group counts for what is under it; the list in `CLAUDE.md` counts for nothing, since the canon wrote it. An entry cited nowhere is a place to look, not a defect: another package that implements it may be the one that builds it.
+
+## The key lists
+
+`canon package-keys <folder>` writes the list in a package's `CLAUDE.md`. `ci` runs `canon package-keys --check --since <base>`, which compares the lists of the changed packages with the canon and says which command mends one that is out of date; a changed package without a `CLAUDE.md` is refused too. A fold that retitles or links an entry of a package can make the list of an open pull request that changes the same package out of date: run the command again. While the canon can't be reached the command exits 3, and `ci` warns and goes on.
+
 ## Citations and uses (notices, part 2)
 
 `cli/extract.mjs` reads every TypeScript file under `packages/` with the TypeScript compiler's parser (harvest map §6 item 138) and finds:
@@ -74,9 +101,9 @@ node tools/canon/cli/canon.mjs uses packages/found/signatures      # who uses th
 node tools/canon/cli/canon.mjs merged --base <sha> --head <sha>    # after a merge to main (CI): the notices it missed (item 184)
 ```
 
-A package is named by its key, its name (`kernel/record`) or its folder; one the canon does not have is refused. `sync-cites --since` replaces only the packages sent (item 139). Both forms send whole packages in parts of about 1 MiB, since D1 refuses a batch above 32 MiB; a part that fails is tried three times, and then the command says what failed and which `--from <package>` takes the sending up again. CI sends every package only when `cli/extract.mjs` or the pinned TypeScript changed; after a change to how `packageOf` in `cli/canon.mjs` names a file's package, run `sync-cites` by hand. `merged` raises a requirement notice for each entry a package newly cites that changed after the branch left `main`, and a contract notice on each package that uses a contract item the merge changed or removed. CI runs both on every push to `main`, with the repository secrets `CANON_URL` and `CANON_TOKEN`. `canon cites <key>` still searches the whole checkout with `git grep`.
+A package is named by its key, its name (`kernel/record`) or its folder; one the canon does not have is refused. `sync-cites --since` replaces only the packages sent (item 139). Both forms send whole packages in parts of about 1 MiB, since D1 refuses a batch above 32 MiB; a part that fails is tried three times, and then the command says what failed and which `--from <package>` takes the sending up again. `ci` sends every package only when `cli/extract.mjs` or the pinned TypeScript changed; after a change to how `packageOf` in `cli/canon.mjs` names a file's package, run `sync-cites` by hand. `merged` raises a requirement notice for each entry a package newly cites that changed after the branch left `main`, and a contract notice on each package that uses a contract item the merge changed or removed. `ci` runs both on every push to `main`, with the repository secrets `CANON_URL` and `CANON_TOKEN`. `canon cites <key>` still searches the whole checkout with `git grep`.
 
-**Dependency: TypeScript 5.9 (`typescript@5.9.3`, pinned), for this tool only.** The repository's packages use TypeScript 7, whose npm package offers only the new compiler's API, which runs the native compiler as a separate process and has no in-process parser. The extraction needs only a parse of each file, which TypeScript 5.9's JavaScript API gives in-process, with no build step. Run `npm ci` in `tools/canon` before `npm test` or the commands that extract (`sync-cites`, `stale --local`, `merged`); every other command needs nothing installed. Revisit when TypeScript 7's API offers a parse in-process.
+**Dependency: TypeScript 5.9 (`typescript@5.9.3`, pinned), for this tool only.** The repository's packages use TypeScript 7, whose npm package offers only the new compiler's API, which runs the native compiler as a separate process and has no in-process parser. The extraction needs only a parse of each file, which TypeScript 5.9's JavaScript API gives in-process, with no build step. Run `npm ci` in `tools/canon` before `npm test` or the commands that extract (`sync-cites`, `stale --local`, `merged`, `coverage`, `outline`); every other command needs nothing installed. Revisit when TypeScript 7's API offers a parse in-process.
 
 ## What the Worker enforces
 

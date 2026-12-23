@@ -8,6 +8,7 @@ description: Building or changing one Civicsmith package: writing code to its co
 - Read the Foundation and the Common ground: the values and the rules every part of Civicsmith keeps.
 - Read the package's `CLAUDE.md`, its contract (`contract.ts`, the interface), and in full every canon entry it implements (`canon show`). Those entries are the requirements.
 - The standards are canon entries: `canon ls` Engineering (the coding standard, the commenting and citation standard, tests). Follow them; they are not repeated here.
+- Before using another package, read `canon outline <package>`: its contract's items, each with its type and first sentence. Open its `contract.ts` only for the items you use.
 - Then read the open notices. Bring in more when an identified need calls for it, and never a section with no identified need. Use a worker for a wide search or a read-only check.
 
 ## While building
@@ -21,7 +22,7 @@ description: Building or changing one Civicsmith package: writing code to its co
 ## Notices
 - `canon notices <package>` lists what the package must update, each with its before and after and the sites that cite it. Read those sites; take all the notices in one change.
 - A changed contract item raises notices for its users when merged. Do not edit their packages.
-- During the port, a dependency level's notices, and those of every level below it, are all taken before the next level starts.
+- No unit's code merges while a package it changes, or one below that, has an open notice that asks something of the code, whenever it was raised (harvest map §6 items 200, 202, 281). `canon notices --below <package>,<package>` names those that stand in the way, and exits 1 if there is one. Run it before turning on auto-merge.
 
 ## Tests
 Run a test only when code it covers has changed since it last ran and its result is not already known (Bob, 22 December 2026: "DO NOT run tests unnecessarily. Ever."). Once the change is finished, run the changed package by `pnpm check <folder>`, which goes through the cache every machine and `ci` share (`tools/build-cache/README.md`). The package's own `test` script is `node ../../../tools/build-cache/src/suite.ts`, and its `turbo.json` declares what its tests read or start outside the package: the command's totals say when either is missing. `ci` runs what else is affected before the merge, so don't run it here, and never rerun work already merged.

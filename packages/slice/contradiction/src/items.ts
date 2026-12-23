@@ -36,7 +36,6 @@ import { type ContradictionState, isSession } from "./state.ts";
 import { RUN } from "./tables.ts";
 import { askingOf, responsesTo, toldOf, unseenStanding } from "./unseen.ts";
 
-const op = (one: unknown): AnyOp => one as AnyOp;
 const base = (n: number, name: string, machineWork: boolean) =>
   ({ owner: PACKAGE_NAME, name, id: `contradiction-${n}`, aboutBody: false, machineWork }) as const;
 
@@ -60,7 +59,7 @@ const duties = (n: number, name: string, machine: boolean): ItemKind<C.Candidate
       ...base(n, name, machine),
       says: ["to_resolve", machine ? "no_member_acted" : "no_difference_found"],
       class: "to_do",
-      resolves: [D.sayHowTheyDiffer, D.sayOneIsWrong, D.takeUpCandidate].map(op),
+      resolves: [D.sayHowTheyDiffer, D.sayOneIsWrong, D.takeUpCandidate],
     }),
     `the kind of item ${name}`,
   );
@@ -74,7 +73,7 @@ const UNSEEN: ItemKind<C.UnseenCode> = must(
     ...base(5, "unseen_conflicts", false),
     says: ["unseen_record", "another_asked", "projects_named", "responded"],
     class: "to_do",
-    resolves: [D.askToResolve, D.respondToConflict].map(op),
+    resolves: [D.askToResolve, D.respondToConflict],
   }),
   "the kind of item for a conflict with an unseen record",
 );
@@ -117,7 +116,7 @@ function isTold(eyes: Eyes, one: Candidate): boolean {
   return drawing.some((project) => eyes.takesPart(project)) || !drawing.some((project) => eyes.learnsOf(project));
 }
 
-const onIt = (one: unknown, on: ItemRef): ItemAct<AnyOp> => ({ op: op(one), on });
+const onIt = (op: AnyOp, on: ItemRef): ItemAct<AnyOp> => ({ op, on });
 type Doors = readonly [ItemAct<AnyOp>, ...ItemAct<AnyOp>[]];
 
 /** The acts that would not be refused for a duty's sides or where it stands: its question's, once it has one. */

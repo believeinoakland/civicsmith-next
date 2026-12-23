@@ -61,7 +61,7 @@ const SECOND_WORD: ItemKind<SecondWordCode> = must(
     name: "second_word_waited_for",
     id: "file-safety-3",
     class: "to_do",
-    resolves: [releaseHold as unknown as AnyOp],
+    resolves: [releaseHold],
     says: ["one_word_given"],
   }),
   "the kind of item about a hold that waits for a second word",
@@ -94,7 +94,7 @@ const COPY_LEFT: ItemKind<CopyLeftCode> = must(
 
 export const FILE_SAFETY_ITEMS = Object.freeze([PLACED, LISTED, SECOND_WORD, TROUBLE, COPY_LEFT] as const);
 
-const act = (op: unknown, on: ItemRef): ItemAct<AnyOp> => ({ op: op as AnyOp, on });
+const act = (op: AnyOp, on: ItemRef): ItemAct<AnyOp> => ({ op, on });
 const documentRef = (id: string): ItemRef => ({ kind: "document", id });
 const titled = (title: string | null): string | null => (title === null || title.trim() === "" ? null : title);
 

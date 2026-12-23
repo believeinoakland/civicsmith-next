@@ -187,9 +187,10 @@ Three more gains bear on the other requirements:
 | Type check (`tsc -b`, incremental) | changed packages and their dependents | already needed to build; scales with the change |
 | Format and lint | changed files | seconds |
 | Tests | tests whose inputs changed (rule G2) | scales with the change |
-| Tier order | `package.json` of changed packages | milliseconds; no source read |
+| Key lists (`canon package-keys --check`) | the `CLAUDE.md` of changed packages, against the canon | seconds |
+| Built files (`tools/checks`) | every committed built file, against its source | under a second |
 
-Nothing else. No citation checks, no scan of a whole package, no check that a change stays in one package's folder (a contract change rightly reaches its users).
+The tier-order check, first in this table, is a command run on request, `canon tiers` (Bob, harvest map §6 item 419). Nothing else. No citation checks, no scan of a whole package, no check that a change stays in one package's folder (a contract change rightly reaches its users).
 
 ## What this supersedes
 

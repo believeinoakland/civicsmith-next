@@ -32,7 +32,6 @@ import { type DocketState, isSession, owns, seesProject } from "./state.ts";
 import { type Ground, type StillHeld, stillHeld } from "./still.ts";
 import { CITED_TOLD, FILING, UNDER_WAY } from "./tables.ts";
 
-const op = (one: unknown): AnyOp => one as AnyOp;
 const base = (n: number, name: string) =>
   ({ owner: PACKAGE_NAME, name, id: `docket-${n}`, aboutBody: false, machineWork: false }) as const;
 
@@ -42,7 +41,7 @@ const WAITS: ItemKind<C.SubmissionWaitsCode> = must(
     ...base(1, "docket_submission_waits"),
     says: ["claimed_response_waits", "submission_waits"],
     class: "to_do",
-    resolves: [D.fileToDocket, D.setClaimAside, discardItems].map(op),
+    resolves: [D.fileToDocket, D.setClaimAside, discardItems],
   }),
   "the kind of item for what somebody sent",
 );
@@ -55,7 +54,7 @@ const OWES: ItemKind<C.DocketOwesCode> = must(
       ...(["order_to_enter", "contradiction_found", "late_disclosure", "listing_chosen"] as const),
     ],
     class: "to_do",
-    resolves: [D.placeEntry, D.enterCourtOrder, D.declineFiling].map(op),
+    resolves: [D.placeEntry, D.enterCourtOrder, D.declineFiling],
   }),
   "the kind of item for what the docket owes",
 );
@@ -130,7 +129,7 @@ const toOwners = (state: DocketState, one: Case) => ({
   case: { kind: "project" as const, id: one.project },
   addressed: [{ to: "owners" as const, project: one.project }] as Addressed,
 });
-const on = (what: unknown, ref: ItemRef | null): ItemAct<AnyOp> => ({ op: op(what), on: ref });
+const on = (op: AnyOp, ref: ItemRef | null): ItemAct<AnyOp> => ({ op, on: ref });
 const filingRef = (id: string): ItemRef => ({ kind: D.FILING_TARGET, id });
 
 type Stage = (state: DocketState, ctx: CallContext) => Promise<readonly Made[]>;

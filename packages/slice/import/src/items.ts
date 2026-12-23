@@ -31,7 +31,6 @@ import { ACCEPTED, BRINGING, DOCKET, EDITION, ENTRY, WATCH } from "./tables.ts";
 import { textOrNull } from "./values.ts";
 import { behindOf, watchersOf, watchOf, watchShown } from "./watching.ts";
 
-const op = (one: unknown): AnyOp => one as AnyOp;
 const base = (n: number, name: string) =>
   ({ owner: PACKAGE_NAME, name, id: `import-${n}`, aboutBody: false, machineWork: false }) as const;
 
@@ -58,7 +57,7 @@ export const BRINGING_PAUSED: ItemKind<C.BringingPausedCode> = must(
     ...base(2, "bringing_paused"),
     says: ["bringing_paused"],
     class: "to_do",
-    resolves: [D.takeUpBringing, D.stopBringing].map(op),
+    resolves: [D.takeUpBringing, D.stopBringing],
   }),
   "the kind of item for a bringing in whose member left",
 );
@@ -105,7 +104,7 @@ export const ACCEPTANCE_RAISED: ItemKind<C.AcceptanceRaisedCode> = must(
       "gap_not_stated",
     ],
     class: "to_do",
-    resolves: [D.keepAcceptance, D.withdrawAcceptance].map(op),
+    resolves: [D.keepAcceptance, D.withdrawAcceptance],
   }),
   "the kind of item for what is raised on an acceptance",
 );
@@ -114,7 +113,7 @@ export const DOCKET_WATCH_PAUSED: ItemKind<C.WatchPausedCode> = must(
     ...base(5, "docket_watch_paused"),
     says: ["watch_paused"],
     class: "to_do",
-    resolves: [op(D.watchDocket)],
+    resolves: [D.watchDocket],
   }),
   "the kind of item for a watch whose members left",
 );
@@ -145,7 +144,7 @@ type Raising<K extends string> = {
   readonly code: K;
   readonly values: Readonly<Record<string, string | number | boolean | null>>;
   readonly rests?: readonly { readonly kind: string; readonly id: string }[];
-  readonly options?: readonly unknown[];
+  readonly options?: readonly AnyOp[];
   readonly at: Instant;
   readonly addressed: Addressed;
 };
@@ -163,7 +162,7 @@ function made<K extends string>(given: Raising<K>): Item {
     detail: words,
     basis: { rests: [subject, ...rests], derivation: null },
     door: null,
-    options: options.map((one): ItemAct<AnyOp> => ({ op: op(one), on: subject })),
+    options: options.map((one): ItemAct<AnyOp> => ({ op: one, on: subject })),
     raised: { at },
     deadline: null,
     addressed,
