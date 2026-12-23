@@ -1261,6 +1261,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **389** [How a team's copy put back asks who gets in first](rulings/389.md). 23 December, a session, under Bob's delegation
 - **390** [How a captured file is judged fit to use, as built](rulings/390.md). 23 December, a session, under Bob's delegation
 - **391** [The porting session starts its own successor at about half its context, to a depth of 6, and only one porting session works at a time](rulings/391.md). 23 December, Bob
+- **392** [What a captured document contains, as built](rulings/392.md). 23 December, a session, under Bob's delegation
+- **393** [The first drafts of the starter letters may be offered before review, labeled as needing competent review before filing, until a lawyer has reviewed them](rulings/393.md). 23 December, Bob
+- **394** [The assistant searches the web freely, with words it read in confidential material too, and the screen says so](rulings/394.md). 23 December, Bob
+- **395** ["If this finding holds, what could we do, and what else would have to be true?" waits until a team asks for it](rulings/395.md). 23 December, Bob
 
 ### Leaning, not yet firm
 
