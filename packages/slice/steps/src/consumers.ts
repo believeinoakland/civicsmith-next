@@ -20,18 +20,18 @@ import { ITS_OWN, removeStep } from "./write.ts";
 /** After the packages whose questions and looks they follow. */
 const PHASE = must(parsePhase(6), "the phase of steps' consumers");
 const HOUR = 3_600_000;
-/** How long one run works before it leaves the rest to the next, and the most pieces it does. */
-const RUN_MS = 15_000;
-const PIECES = 500;
+/** The most pieces one run does before it leaves the rest to the next. No piece awaits anything, and the platform's clock
+ *  stands still meanwhile, so it is their number that bounds a run. */
+const PIECES = 200;
 
 const at = (ms: number): Instant => instantAt(ms, "millisecond");
 
-/** Does what is waiting, a piece at a time, until there is none or its time is up. */
-function until(state: StepsState, piece: () => boolean): boolean {
-  const end = state.now() + RUN_MS;
-  let did = false;
-  for (let i = 0; i < PIECES && state.now() <= end && piece(); i++) did = true;
-  return did;
+/** Does what is waiting, a piece at a time, until there is none or a run has done its share; and says whether it did
+ *  any. */
+function until(piece: () => boolean): boolean {
+  let done = 0;
+  while (done < PIECES && piece()) done += 1;
+  return done > 0;
 }
 
 const consumer = (name: string, dueAt: () => Instant | null, run: (ctx: CallContext) => boolean): ConsumerSpec => ({
@@ -135,7 +135,7 @@ function looksConsumer(state: StepsState): ConsumerSpec {
     return row === null || row.due === null ? null : at(Number(row.due));
   };
   return consumer("steps-looks", dueAt, (ctx) =>
-    until(state, () => {
+    until(() => {
       const took = takeAnswered(state, ctx);
       const waiting = state.rows(sql`SELECT * FROM ${LOOK} WHERE due <= ${state.now()} ORDER BY since LIMIT 500`);
       const next = firstOf(state, waiting, HOUR);
@@ -157,7 +157,7 @@ function orphansConsumer(state: StepsState): ConsumerSpec {
     "steps-orphans",
     () => (orphan() === null ? null : state.instant()),
     (ctx) =>
-      until(state, () => {
+      until(() => {
         const row = orphan();
         if (row !== null) state.write(ctx, (tx) => removeStep(state, tx, String(row.step), ITS_OWN));
         return row !== null;
@@ -174,7 +174,7 @@ function costsConsumer(state: StepsState): ConsumerSpec {
     return row === null || row.due === null ? null : at(Number(row.due));
   };
   return consumer("steps-costs", dueAt, (ctx) =>
-    until(state, () => {
+    until(() => {
       const waiting = state.rows(
         sql`SELECT step, cost_due AS since FROM ${STEP} WHERE cost_due <= ${state.now()} ORDER BY cost_due LIMIT 500`,
       );
