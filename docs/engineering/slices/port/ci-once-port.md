@@ -34,7 +34,9 @@ In `ci`, on pull request 314:
 
 **Passed here, not run by `ci`:** `slice/docket` and `slice/import` ran on this machine before run 2 (875 and 917 s); run 2 took both from the cache. The other way, 43 of `ci`'s passes were used here while run 1 was still going. Every test run 2 did run rests on a package the merge changed, checked against the packages' dependencies. After run 3 failed, run 4 took its 110 passes from the cache.
 
-Run 6 (51395597502) changed only words: 222 tasks, 210 from the cache, 12 ran, 0 failed, 5.0 minutes. Those 12 should not have run. They are the packages that count the machine's programs, and with run 5 I had added pnpm to these, which `ci` installs at a new time each run; in runs 2 and 4 the six of them I checked came from the cache. Pull request 314 merged with that fault; the next one takes pnpm out again.
+Run 6 (51395597502) changed only words: 222 tasks, 210 from the cache, 12 ran, 0 failed, 5.0 minutes. Those 12 should not have run. They are the packages that count the machine's programs, and with run 5 I had added pnpm to these, which `ci` installs at a new time each run; in runs 2 and 4 the six of them I checked came from the cache. Pull request 314 merged with that fault; the next one (323) takes pnpm out again. That the 12 now stay cached rests on runs 2 and 4; no run has yet looked them up since.
+
+With `turbo.json` on main, only what a pull request touches is looked up. Run 7 (51396974424), one small package: 2 tasks, 0 from the cache, 2 ran, 0.1 minutes in tasks, 38 seconds for the whole check. The push after it changes only these words; its figures are in a comment on pull request 323.
 
 A stranger, from `ci`'s runner (run 1): with no token, a token for another audience, or one altered, reading and writing are refused with 401, for a pass that is there and one that isn't. A fork's pull request was not tried: GitHub's documentation says that its write permissions, `id-token` among them, are lowered to read, and without `id-token: write` no token can be asked for.
 
