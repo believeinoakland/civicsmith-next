@@ -20,7 +20,7 @@ Written 22 December 2026 (harvest map §6 items 36, 49, 201, 208, 243, 309-371; 
 9. A packet can be made at any stage without a determination, for a claim or a defense. Counsel is named at the highest tier. It is never published or fileable, and never says that there is a claim (`g65vv8`, `84v8v9`, `svd9p8`, `7616x2`).
 10. A partner's signature is its own act, with the same fingerprint (`7etyts`).
 11. An invited member who hasn't joined prepares nothing for a project (Bob, K4557).
-12. A profile's templates are Civicsmith's own (`7j4qch`). A first draft is offered before anyone has reviewed it, labeled as needing competent review before filing, and the label comes off a version once a lawyer has reviewed it (`mnvwe4`; Bob, item 393). The label blocks nothing and isn't part of what is sent. *The contract still says the earlier rule:* it is offered only with a named writer, a professional's review and an approver. What must change is in `../port/OWED.md`.
+12. A profile's templates are Civicsmith's own (`7j4qch`). A first draft is offered before anyone has reviewed it, labeled as needing competent review before filing, and the label comes off a version once a lawyer has reviewed it (`mnvwe4`; Bob, item 393). The label blocks nothing and isn't part of what is sent. A team's member may record a lawyer's review of a starter version, and in that team it takes the label off (`reviewTemplate`, `asLawyer`).
 
 ### Decided by the session, with the tradeoff
 13. **A filing that claims a breach waits for a member to state its risk.** "Undetermined is never tier 1" (`bdt86h`). One that claims none asks, seeks evidence or enforces the team's own request, and never waits (`v54d2e`). *Against:* a filing that claims nothing can go out with nobody having judged its risk; the page says so.
@@ -69,7 +69,7 @@ None found.
 - **`slice/action`**: `registerBundleAction`, added when this landed, takes `actionOfFiling`, so that `holdCheck` counts a hold on a text's action. Until its code stands a hold on the action alone stops an expunging here but not a purge of the draft by itself.
 
 **Smaller**
-- `found/jurisdictions`, data: the Oakland profile has no templates, phrasings or evidence standards, and two legal organizations. Owed in the first build (item 313), and listed with where the old repository holds each in `s-plans-fix-port.md`. Until it has them, a team there writes its own words.
+- `found/jurisdictions`, data: the Oakland profile holds starter templates and evidence standards, and English phrasings stand in this package's `src/phrasings.ts` (`../port/s-starter-templates-port.md`). Its two legal organizations are still to be read again at their sources.
 - `edge/words`: each `FaceLine` in the text's language, and the packet's marking.
 - `slice/case-signing`: `registerOpened`.
 - `slice/case-document`: `caseEvidence` is for a case; this package makes its own `SentenceEvidence`. No change.
