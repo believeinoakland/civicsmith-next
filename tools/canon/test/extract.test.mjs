@@ -6,12 +6,12 @@ import { fileURLToPath } from "node:url";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { openLocal } from "../src/d1-node.js";
 import { handle } from "../src/app.js";
 import * as core from "../src/core.js";
 import { citationsIn, packageCitations, importsIn, contractItems, contractDiff, extract, fsSource, gitSource, mergeEffects } from "../cli/extract.mjs";
-import { packageOf } from "../cli/canon.mjs";
+import { packageOf, partsOf } from "../cli/canon.mjs";
 
 const schema = fileURLToPath(new URL("../schema.sql", import.meta.url));
 const cli = fileURLToPath(new URL("../cli/canon.mjs", import.meta.url));
@@ -384,6 +384,45 @@ test("the command: sync-cites --since and merged run end to end against a local 
   assert.match(run("notice", "found/signatures", "sign", detail, "--kind", "contract", "--packages", "kernel/ops"), new RegExp(`raised for ${keys.b}`));
   assert.match(run("notices", "kernel/ops", "--take"), /taken by ci/);
   assert.match(run("notices", "kernel/ops"), /no open notices/);
+});
+
+test("the command: every package goes in parts D1 takes, broken off and taken up again", async () => {
+  const { root, commit } = repo();
+  const dbFile = join(mkdtempSync(join(tmpdir(), "canon-db-")), "canon.db");
+  const env = { ...process.env, CANON_DB: dbFile };
+  const run = (...a) => execFileSync(process.execPath, [cli, ...a, "--as", "architect", "--by", "ci"], { cwd: root, encoding: "utf8", env });
+  // more packages than D1 binds values, and more in all than it takes in one batch
+  const names = Array.from({ length: 130 }, (_, i) => `p${String(i).padStart(3, "0")}`), long = "x".repeat(280_000);
+  const keys = Object.fromEntries(names.map((n) => [n, `pp0${n.slice(1)}`]));
+  const db = openLocal(dbFile, schema);
+  for (const n of names) await db.prepare("INSERT INTO entry (key, title, kind) VALUES (?, ?, 'package')").bind(keys[n], `\`found/${n}\` — ${n}`).run();
+  commit(Object.fromEntries(names.flatMap((n) => [[`packages/found/${n}/package.json`, `{"name":"@civicsmith/${n}"}`],
+    [`packages/found/${n}/src/a.ts`, `// canon:${keys.p000} — ${long}\nexport const a = 1;\n`]])), "many");
+  const held = () => db.db.prepare("SELECT DISTINCT package FROM citation ORDER BY package").all().map((r) => r.package);
+  const all = names.map((n) => keys[n]).sort();
+  // rows of a package that is no longer there, and a canon that fails at one package's rows
+  db.db.exec("INSERT INTO citation (key, path, line, package) VALUES ('zzzzz9', 'packages/found/gone/a.ts', 1, 'zzzzz9')");
+  db.db.exec(`CREATE TRIGGER broken BEFORE INSERT ON citation WHEN NEW.package = '${keys.p060}' BEGIN SELECT RAISE(ABORT, 'the disk is full'); END`);
+  const failed = spawnSync(process.execPath, [cli, "sync-cites"], { cwd: root, encoding: "utf8", env });
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /internal error: the disk is full \(POST \/api\/citations, HTTP 500\); trying again/);
+  const [, count, from] = /(\d+) of 130 packages were sent; take it up again with: sync-cites --from (found\/p\d+)/.exec(failed.stderr);
+  assert.equal(from, `found/${names[Number(count)]}`);
+  assert.ok(Number(count) > 0 && Number(count) <= 60);
+  assert.equal(held().length, Number(count) + 1);
+  db.db.exec("DROP TRIGGER broken");
+  assert.match(run("sync-cites", "--from", from), new RegExp(`^${130 - Number(count)} citations`));
+  assert.deepEqual(held(), all);
+  assert.match(run("sync-cites"), /^130 citations and 0 uses \(the whole index\)/);
+  assert.deepEqual(held(), all);
+});
+
+test("the parts hold whole packages, in order, each package once and none left out", () => {
+  const packages = Array.from({ length: 200 }, (_, i) => `p${i}`);
+  const parts = partsOf({ packages, citations: [{ key: "a", package: "p150" }, { key: "b", package: "p3" }], uses: [{ item: "u", package: "p150" }] });
+  assert.deepEqual(parts.flatMap((p) => p.packages), packages);
+  assert.ok(parts.every((p) => p.packages.length <= 90 && [...p.citations, ...p.uses].every((r) => p.packages.includes(r.package))));
+  assert.equal(parts.flatMap((p) => [...p.citations, ...p.uses]).length, 3);
 });
 
 test("the API: stale, uses and merged", async () => {
