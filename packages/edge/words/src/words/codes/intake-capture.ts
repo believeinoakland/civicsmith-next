@@ -84,6 +84,7 @@ export const capture = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     page: "because it came as part of a page that has this grade",
     original: "because it was made from an original that has this grade",
     imported: "because it came with another team's published case",
+    register_part: "because it is what was kept of a public register's file",
     cited_only: "because only a citation of it is held",
     no_replayable_archive: "No way of capturing here reaches grade A, which takes an archive anybody can play back.",
     settled: "The page had finished loading.",

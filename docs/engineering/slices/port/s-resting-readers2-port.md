@@ -117,7 +117,7 @@ What still refuses:
 
 ## Landing
 
-Merged with `main` at pull request 319, 23 December 2026. The one conflict was in `OWED.md`, and both sides are kept. The tree type-checks (108 packages). `e2e/journeys`, the one package both sides changed, passes its 11 tests.
+Merged with `main` at pull requests 319, 322, 318 and 323, 23 December 2026. The only conflicts were in `OWED.md`, and both sides are kept. The tree type-checks. The packages both sides changed pass: `e2e/journeys`, `slice/following` and `app/plane`. `slice/registers`, which landed meanwhile, brought its reader and has it registered; its rows are the whole team's, so a document one was taken from is not limited afterward.
 
 The change this report lists for `substrate/time`, an event's day compared without its zone, stays listed: a team that puts right a wrong zone may need its events' days to follow, so it is not settled by what was done for lines.
 

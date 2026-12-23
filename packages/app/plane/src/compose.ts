@@ -13,6 +13,7 @@ import {
   liveCalibration,
   READING_WORK,
   registerPurposeWords,
+  registerRegisterFiles,
   startAcquisition,
   textReader,
 } from "@civicsmith/intake-acquisition";
@@ -152,6 +153,7 @@ import {
   observationText,
   passageReader,
   registerCited,
+  registerRowPlaces,
   startContent,
 } from "@civicsmith/slice-content";
 import {
@@ -181,7 +183,9 @@ import {
   standingBehind as followingBehind,
   watchedReader as followingWatched,
   followsResting,
+  interestTurns,
   marksReader,
+  registerInterestSource,
   registerStandingQuestions,
   startFollowing,
 } from "@civicsmith/slice-following";
@@ -235,6 +239,19 @@ import {
   restingDocuments,
   startPublication,
 } from "@civicsmith/slice-publication";
+import {
+  ALERT_KEY,
+  interestSource,
+  REGISTER_WORK,
+  REGISTERS_BUNDLES,
+  REGISTERS_ITEMS,
+  REGISTERS_PACKAGE,
+  registerInterestTurns,
+  standingBehind as registersBehind,
+  registersResting,
+  rowPlaces,
+  startRegisters,
+} from "@civicsmith/slice-registers";
 import {
   RESTORE_PACKAGE,
   registerOwnerRebuild,
@@ -614,6 +631,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         CONTENT_PACKAGE,
         OPERATIONS_PACKAGE,
         FOLLOWING_PACKAGE,
+        REGISTERS_PACKAGE,
         FIND_PACKAGE,
         STANDING_PACKAGE,
       ].map(({ name }) => name),
@@ -887,6 +905,24 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       obligations,
     }),
   );
+  const registers = kept(
+    startRegisters({
+      ...holds(REGISTERS_PACKAGE),
+      ...common,
+      ...intake,
+      derived: derivedOf(REGISTERS_PACKAGE),
+      record: recordOf(REGISTERS_PACKAGE, REGISTERS_BUNDLES),
+      work: workOf(REGISTERS_PACKAGE, [REGISTER_WORK]),
+      items: itemsOf(REGISTERS_PACKAGE, REGISTERS_ITEMS),
+      secrets: kept(bindSecretsPackage(credentials.sealed, REGISTERS_PACKAGE.name, [ALERT_KEY])),
+      operating,
+      contents,
+      following,
+      entities,
+      // No profile lists a register yet, so a team brings in those its members name.
+      listed: () => ({ registers: [], limits: [] }),
+    }),
+  );
   const importing = kept(
     startImport({
       ...holds(IMPORT_PACKAGE),
@@ -991,6 +1027,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       const behind = [
         operationsBehind(operating, "watch"),
         followingBehind(following),
+        registersBehind(registers),
         importsStandingBehind(importing),
       ];
       const said = await Promise.all(behind.map((read) => read(member)));
@@ -1045,6 +1082,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [PUBLICATION_PACKAGE.name]: casesResting(publication, digests),
     [OPERATIONS_PACKAGE.name]: actsResting(operating),
     [FOLLOWING_PACKAGE.name]: followsResting(following),
+    [REGISTERS_PACKAGE.name]: registersResting(registers),
     [INQUIRY_PACKAGE.name]: inquiryResting(inquiries),
     [STEPS_PACKAGE.name]: stepsResting(steps),
     [CONTRADICTION_PACKAGE.name]: contradictionResting(contradictions),
@@ -1056,6 +1094,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   kept(registerPurposeWords(acquiring, purposeWordsReader(inquiries)));
   kept(registerCited(contents, citedReader(inquiries)));
+  const rowsAt = rowPlaces(registers);
+  kept(registerRowPlaces(contents, rowsAt));
+  kept(registerRegisterFiles(acquiring, rowsAt.holds));
+  kept(registerInterestSource(following, interestSource(registers)));
+  kept(registerInterestTurns(registers, interestTurns(following)));
 
   for (const register of [
     () => tiesHypotheses(ties, isHypothesis),
@@ -1158,6 +1201,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     guides,
     operating,
     following,
+    registers,
     finding,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));

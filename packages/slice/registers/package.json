@@ -6,7 +6,7 @@
     ".": "./contract.ts"
   },
   "scripts": {
-    "typecheck": "tsc -b test",
+    "typecheck": "tsc -b test test/workers",
     "test": "node --test --no-warnings \"test/**/*.test.ts\""
   },
   "dependencies": {
@@ -37,6 +37,20 @@
     "@civicsmith/substrate-entities": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/fleet-file-scanner": "workspace:*",
+    "@civicsmith/kernel-dimension": "workspace:*",
+    "@civicsmith/substrate-contracts": "workspace:*",
+    "@civicsmith/substrate-money": "workspace:*",
+    "@civicsmith/substrate-norms": "workspace:*",
+    "@civicsmith/substrate-obligations": "workspace:*",
+    "@civicsmith/substrate-organisations": "workspace:*",
+    "@civicsmith/substrate-policies": "workspace:*",
+    "@civicsmith/substrate-standards": "workspace:*",
+    "@civicsmith/substrate-ties": "workspace:*",
+    "@civicsmith/substrate-time": "workspace:*",
+    "@civicsmith/substrate-traverse": "workspace:*",
+    "@civicsmith/workers-test": "workspace:*",
+    "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",
     "typescript": "7.1.2"
   }

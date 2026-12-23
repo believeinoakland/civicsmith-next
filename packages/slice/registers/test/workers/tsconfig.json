@@ -1,0 +1,62 @@
+{
+  "extends": "../../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../../dist/test/workers",
+    "rootDir": ".",
+    "types": ["@cloudflare/workers-types", "node"]
+  },
+  "include": ["*.ts"],
+  "references": [
+    {
+      "path": "../../../../fleet/file-scanner"
+    },
+    {
+      "path": "../../../../found/jurisdictions"
+    },
+    {
+      "path": "../../../../kernel/credentials"
+    },
+    {
+      "path": "../../../../kernel/dimension"
+    },
+    {
+      "path": "../../../../substrate/entities"
+    },
+    {
+      "path": "../../../../substrate/ties"
+    },
+    {
+      "path": "../../../../substrate/time"
+    },
+    {
+      "path": "../../../../substrate/traverse"
+    },
+    {
+      "path": "../.."
+    },
+    {
+      "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../../../../substrate/policies"
+    },
+    {
+      "path": "../../../../substrate/contracts"
+    },
+    {
+      "path": "../../../../substrate/money"
+    },
+    {
+      "path": "../../../../substrate/standards"
+    },
+    {
+      "path": "../../../../substrate/norms"
+    },
+    {
+      "path": "../../../../substrate/obligations"
+    },
+    {
+      "path": "../../../../substrate/organisations"
+    }
+  ]
+}

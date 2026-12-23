@@ -32,6 +32,7 @@ import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
 import type * as PublicRead from "@civicsmith/slice-public-read";
 import type * as Publication from "@civicsmith/slice-publication";
+import type * as Registers from "@civicsmith/slice-registers";
 import type * as Restore from "@civicsmith/slice-restore";
 import type * as Standing from "@civicsmith/slice-standing";
 import type * as Steps from "@civicsmith/slice-steps";
@@ -80,6 +81,7 @@ type OfOps =
   | RefusedBy<typeof Network>
   | RefusedBy<typeof Operations>
   | RefusedBy<typeof PublicRead>
+  | RefusedBy<typeof Registers>
   | RefusedBy<typeof Restore>
   | RefusedBy<typeof Standing>
   | RefusedBy<typeof Steps>
@@ -2694,6 +2696,86 @@ export const REFUSALS = {
   ],
   setting_missing_path: ["The tool's path is missing.", "Copy it from the tool's own page and enter it."],
   setting_malformed_path: ["The tool's path is not in a form the tool can take.", "Check it on the tool's own page."],
+  register_unknown: ["There is no such register on the list.", "Choose one from the list, or name it first."],
+  register_listed: ["There is a register at that address on the list already.", "Open that one."],
+  register_known: [
+    "This register is listed for the places your team works in, and no member changes what is said of it.",
+    "Tell an administrator what is wrong with it.",
+  ],
+  register_in_use: [
+    "Your team holds rows of this register, so its files, its key and what its columns hold stay as they are.",
+    "Name it anew as another register.",
+  ],
+  statement_malformed: [
+    "Something said of this register is empty, too long, said twice, or does not fit the rest.",
+    "Check its files, its columns and its key.",
+  ],
+  column_is_contact: [
+    "This column reads as telephone numbers, or as street addresses while it is said to hold something else.",
+    "Leave telephone numbers out, and say of the other that it holds street addresses.",
+  ],
+  source_unread: [
+    "The site did not answer, or what it gave holds no rows.",
+    "Try again in a few minutes, or capture the file yourself and use that document.",
+  ],
+  no_longer_listed: [
+    "This register is no longer listed for the places your team works in, so it is not read again.",
+    "Search the rows your team holds; they stay.",
+  ],
+  officers_wait: [
+    "Registers of company officers can't be brought in yet.",
+    "Look the company up at the register's own site.",
+  ],
+  assisted_waits: [
+    "The assistant can't work with registers yet.",
+    "Do it yourself: everything here can be done without it.",
+  ],
+  columns_unsaid: [
+    "Nobody has said yet how this register's file is written, or what its columns hold.",
+    "Look at the register's file, and say what each column holds.",
+  ],
+  filter_malformed: [
+    "Something in what you ask for is empty, too long, or not an amount, a day or a number.",
+    "Check each part of what you ask for.",
+  ],
+  filter_unanswerable: [
+    "This register has no column that could answer part of what you ask for.",
+    "Leave that part out, or choose another register.",
+  ],
+  not_that_register: [
+    "This document is not a file of that register: its headings are others, or it holds no rows.",
+    "Choose the document again, or the register it belongs to.",
+  ],
+  plan_counting: ["The rows are still being counted.", "Wait for the count, or stop it."],
+  plan_stale: ["What is said of the register has changed since you planned this.", "Plan it again."],
+  nothing_under_way: ["It is not being read just now.", "There is nothing more to do."],
+  unwatchable: ["This can't be watched.", "Open it to see why. You can have it read again yourself."],
+  row_unknown: ["There is no such row.", "Search the register again."],
+  row_removed: ["This row was removed for good.", "There is nothing more to do."],
+  row_held: ["The file this row stands in is being held back.", "Open the file's document to see why."],
+  name_alone: [
+    "This number belongs to no kind that tells one person or organization from another, and a name alone never does.",
+    "Look for a row that has a number of theirs.",
+  ],
+  not_an_identifier: [
+    "That column holds no number of the register's own, or stands empty in this row.",
+    "Choose a column that holds a number.",
+  ],
+  no_answer_for_one: [
+    "This register can't be asked for one number of that kind.",
+    "Bring in the rows with that number for your project instead. They are then watched.",
+  ],
+  service_unknown: ["There is no such alert service.", "Choose one from the list."],
+  secret_malformed: ["The key is empty, too long, or holds something no key has.", "Copy the key again, whole."],
+  key_refused: ["The service refused this key.", "Copy the key again from your team's account there."],
+  keys_unready: [
+    "Nothing can be kept sealed here yet, so the key can't be kept.",
+    "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
+  ],
+  alerts_full: [
+    "Your team has asked for as many alerts as the service gives free of charge.",
+    "Stop one that is no longer needed.",
+  ],
   credential_malformed: [
     "You are not signed in, or the link you used is incomplete.",
     "Sign in, or check that you have the whole link.",
@@ -3003,6 +3085,33 @@ export const OWNERS_REFUSALS = {
       "Open the docket to see its entries.",
     ],
   },
+  registers: {
+    document_limited: [
+      "This document is limited to certain projects, and the rows of a register are the whole team's.",
+      "Open the document to the whole team first, if it may be.",
+    ],
+    identifier_unnamed: [
+      "The number is empty, too long, holds no digit, or is not the one the service gives a docket.",
+      "Copy it from the register's page, or from the address of the docket's page at the service.",
+    ],
+    import_unknown: [
+      "Your team has brought in nothing of that name that you can see.",
+      "Go back to the list of what was brought in.",
+    ],
+    not_connected: ["This alert service is not connected.", "Give it your team's own free key first."],
+    nothing_to_expunge: [
+      "There is nothing here that you can see and that could be removed.",
+      "To remove what is said of a register now, correct it first.",
+    ],
+    part_unknown: ["The register has no such part.", "Choose one of the parts it lists."],
+    plan_unknown: ["You have no such plan, or it is more than a week old.", "Plan it again."],
+    reading_under_way: ["It is being read now.", "Wait until the reading ends, or stop it."],
+    reading_unknown: ["There is no such reading.", "Open what was brought in to see its readings."],
+    standing_unknown: [
+      "There is nothing of that name being watched that you can see.",
+      "Go back to the list of what was brought in, or of the alerts.",
+    ],
+  },
   ties: {
     not_the_author: ["Only the member who made this connection, or an administrator, can do that.", "Ask that member."],
     proposal_set_aside: [
@@ -3034,6 +3143,7 @@ export const OWNERS_REFUSALS = {
   obligations: OwnRefusals<typeof Obligations>;
   organisations: OwnRefusals<typeof Organisations>;
   publication: OwnRefusals<typeof Publication>;
+  registers: OwnRefusals<typeof Registers>;
   ties: OwnRefusals<typeof Ties>;
   time: OwnRefusals<typeof Time>;
 };

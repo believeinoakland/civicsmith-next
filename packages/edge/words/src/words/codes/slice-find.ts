@@ -70,6 +70,7 @@ export const find = vocabulary<Met, typeof UNMET>()({
   unread: "Only part of it has been read.",
   pictures: "The words in its pictures were not searched.",
   no_text: "It has no text.",
+  register_rows: "Its rows are a public register's, which is searched by itself.",
   "no-reader": "No program here reads files of this kind.",
   archive: "It is an archive; its files are searched one by one.",
   "format-undetermined": "It can't be told what kind of file it is.",

@@ -7,7 +7,7 @@
   },
   "scripts": {
     "typecheck": "tsc -b test test/workers",
-    "test": "node --test --no-warnings \"test/**/*.test.ts\""
+    "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
     "@civicsmith/found-court-citations": "workspace:*",
