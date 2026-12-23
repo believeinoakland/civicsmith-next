@@ -12,6 +12,7 @@ import {
 import {
   ARCHIVED,
   ARCHIVES,
+  COPIES_DESTROYED,
   DESTROYED,
   EDITIONS,
   ENDS,
@@ -108,6 +109,7 @@ export const PUBLICATION_READINGS: OwnerReadings = Object.freeze({
     [ARCHIVES.name]: namesOf(file("sha256", "bytes")),
     [ARCHIVED.name]: SAYS_NOTHING,
     [DESTROYED.name]: SAYS_NOTHING,
+    [COPIES_DESTROYED.name]: SAYS_NOTHING,
     [REMOVED_UNDER_HOLD.name]: SAYS_NOTHING,
   }),
   // A text goes only with an edition deleted for cause, and every row of it goes by its digest.

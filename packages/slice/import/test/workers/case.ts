@@ -169,6 +169,8 @@ const material = (sha: Sha256Hex, id: string, title: string, text: Sha256Hex | n
     selfAttested: { by: ANA, at: AT, reason: "The page takes no archive" },
     captureGrade: "B",
     releases: [],
+    sealed: false,
+    leftVisible: [],
   }) as unknown as Material;
 
 // ---- the case ----

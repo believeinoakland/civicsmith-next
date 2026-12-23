@@ -1,6 +1,6 @@
 # A person's address covered in a published case, and drafts kept under a hold: report
 
-23 December 2026, branch `claude/s-cover-hold`, from `main` at pull request 317. It carries out harvest map items 417 and 418. **It can't merge before two lines of `slice/import` change** ("Owed", first row): that package was another unit's, so I left it alone.
+23 December 2026, branch `claude/s-cover-hold`, from `main` at pull request 317. It carries out harvest map items 417 and 418. The two lines of `slice/import` it needed were changed as it landed ("On landing").
 
 ## What was done
 1. **Item 417.** A document travels as `covered_copy` (`slice/case-document`): what is covered, what else the copy leaves out, and its own text. `found/redaction` finds what is looked for, with the places that take it out (`findPlaces`). `slice/content` finds addresses and numbers in the file and in what a machine read of its pictures, makes the copy, reads it back, and says what nobody could look through (`printedDetails`, `coverDocument`). A member's document is covered and then cleaned. `slice/case-preparation`'s contract has the member's check and `leaveVisible`; the checker reads the form.
@@ -100,3 +100,35 @@ Every open one on the packages changed, but for the 77 of `edge/words`, which I 
 **Questions, in the place of the builder's first two**
 - **For Bob, on `vkn739`, only if someone wants it otherwise: may a telephone number be left visible with a reason?** The rule as it stands says no, and that is now built. Item 417 records that he wasn't asked of a number printed in a document. *Recommend:* leave it so. A later format can allow it, and none can take it back.
 - **Technical, `k8jkfx`'s last sentence.** *Recommend:* "A document's own text, and the fingerprint of that text, are stated only where the document travels whole. A copy in which something is covered travels with its own text, in which that is covered too. For any document that doesn't travel whole the case states no fingerprint of the original's own, but one sealed with a secret the team keeps, wherever a copy leaves something out." `razm7v` as the builder has it, the size included.
+
+## On landing
+
+23 December 2026. `main` was merged in at pull request 313, with one conflict, in `OWED.md`: both sides' rows are kept, but for those met here. The whole tree type-checks (105 packages).
+
+**Changed here, in other packages**
+- `slice/import`: `carriedAt` answers the copy's place for a `covered_copy`, and its test case states `sealed` and `leftVisible`.
+- `slice/public-read`: the comment of `FingerprintPage` says that a document whose copy alone was published is "not published" by its own digest, as a photo's original is.
+- `app/plane`: its list of slots nothing fills yet names `registerDraftHolds`, until `slice/action` has its code.
+
+**Tests run:** those of `edge/words`, `slice/publication`, `slice/public-read` and `slice/import`, which both sides or this landing changed, and of `app/plane`. The rest are `ci`'s.
+
+**Questions, settled**
+- *May a telephone number be left visible with a reason?* Not raised for Bob: `vkn739` answers it. Numbers "are never published, with one exception", and that is a home address.
+- *`k8jkfx` and `razm7v`.* Technical: what is covered must not be found by trying, which follows from item 417, and reading (3) of that item ("states the original's fingerprint") was the session's own. The words to fold, by a session in the architecture role: for `k8jkfx`'s last sentence, those under "Questions" above; for `razm7v`, "with that file's fingerprint and date, but for an answer from which something was left out, whose fingerprint and size are not stated".
+- *A covered document's own address, and its archived copy's, stay in the case* (`r6x1v0`), and the owner is told before signing.
+- `qg9zc2c9d`: Bob, "As recommended." An event keeps its place as stated, as the code does. Its row is gone from `OWED.md`.
+- No question was raised for Bob.
+
+**Notices.** Those listed above close with this pull request, and so do `nqjtpj0nn` (`slice/public-read`), and `n0fahq8fw` and `npr02nmns` (`slice/case-drafts`), which ask nothing of it: a copy that a docket entry carries can be deleted, and no draft holds one.
+
+## What three packages must do
+
+| Package | For addresses and numbers (item 417) | For drafts under a hold (item 418) |
+|---|---|---|
+| `slice/case-preparation` | `homeDetails`, `checkHomeDetails` and `leaveVisible`, over `slice/content`'s `printedDetails` and `coverDocument`. Hold the case back until a member looked through each document (`home_details_check`), and where something can't be covered (`cover`). Give `carry` what is covered; state `originalSeal` of whatever travels as a copy, with every address, signed account and timestamp over it; the copy's text by `coveredText`. Refuse a number left visible. Look for what is covered in every other place the case prints (`tellsCovered`). Tell the owner what is covered, left visible, public elsewhere, or already stated by an unsealed fingerprint. Void a check when any of it changes | Nothing |
+| `slice/case-signing` | Show the owner those wants, faults and notices as preparation gives them. Sign each document by the fingerprint the prepared text states, never by the capture's digest. A check void since then stops the signing | Nothing |
+| `slice/action` | Nothing | Take `caseDrafts` as it starts, and give `registerDraftHolds` its `publicationHeld`, which answers for a draft with no case yet (`null`) by the project's holds, and `null` where it can't tell. Call `draftHoldReleased` for the project of every hold released on it or on a case of it. Placing one needs no call |
+
+## Text for harvest map §6
+
+> **What is covered in a published case, and drafts kept under a hold, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; carries out Bob's items 417 and 418; `../../engineering/slices/port/s-cover-hold-port.md`, which holds every other point with its tradeoff). (a) *A member looks through every document a case carries;* what is found by its shape is covered unless they say it is no person's. *Tradeoff:* a step before every case, and a letterhead is passed over again in each. (b) *Read by the session: a telephone number is always covered,* since `vkn739` excepts a home address alone. (c) *The case gives the reason an address was left visible, not where it stands or who decided* (417 (5)). *Tradeoff:* a reader can't tell whose judgment it was. (d) *A document that travels as a copy is stated by a fingerprint sealed with a secret the team keeps,* which replaces 417 (3): by the plain one, a house number is found by trying. *Tradeoff:* a file fetched from its origin can't be matched to the case unless the team shows the seal. (e) *The case still gives the document's own address, where the whole may stand;* the owner is told. (f) *Versions of a draft are kept from the act that writes over them, and also where nobody can tell whether a hold stands;* a release removes them. *Tradeoff:* until `slice/action` has its code, every version is kept.

@@ -129,7 +129,9 @@ export function keepFacts(
 function carriedAt({ sha256: material, travels }: Material): string | null {
   const at = (is: "original" | "copy") => caseFilePath({ is, material });
   if (travels.as === "whole") return at("original");
-  return travels.as === "photo_copy" || travels.as === "cleaned_copy" ? at("copy") : null;
+  return travels.as === "photo_copy" || travels.as === "cleaned_copy" || travels.as === "covered_copy"
+    ? at("copy")
+    : null;
 }
 /** The words by which an edition says what changed in it. */
 export const whatChanged = (document: CaseDocument): readonly string[] =>
