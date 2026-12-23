@@ -18,7 +18,8 @@ import { aiTester as aiTesterImpl } from "./src/client.ts";
 /** A way of speaking to an AI, and the version of it this release has. A saved AI names one. */
 export type TestAdapter = { readonly name: string; readonly version: number };
 
-/** The adapters the tester speaks through: OpenAI's Responses form; the chat completions form, which most other hosts
+/** The adapters the tester speaks through, which are the assistant's own (`ADAPTERS` of `fleet/agent`), those by which an
+ *  AI is asked at an address with a key: OpenAI's Responses form; the chat completions form, which most other hosts
  *  and self-hosted servers take; and Anthropic's Messages form. An AI's address is what stands before the form's own path,
  *  as `https://api.example.com/v1`; an address that ends in that path is taken too. */
 // canon:251ejq — One adapter per provider, with plans, prices and models held as data
@@ -51,9 +52,9 @@ export type AiTested = {
 /** What Civicsmith's own run of a listed AI states, and a team's test leaves out. `secret`: that of the set in use, or
  *  `null` for a set drawn for this run alone. `each`: how many items of every form; fewer than the gate's `FULL_SET` is
  *  for trying, and is not judged. `answersAs`: the names the AI answers under, empty where any is taken. `settings`:
- *  fields added to every request, in the adapter's own form, as the list hands them to the assistant. Only those that how
- *  a model reasons, samples and lays out its answer are set by, or that label a request, are taken: one that could make a
- *  call cost more than it is weighed at is not. What the test itself sets stays as it sets it. */
+ *  what the list hands the assistant's adapter, less whether the AI searches by itself, which no test has it do. Those the
+ *  adapter takes are taken (`Adapter.settings` of `fleet/agent`) and no other; none of them makes a call cost more than
+ *  it is weighed at. */
 export type OwnRun = {
   readonly secret: string | null;
   readonly each: number;

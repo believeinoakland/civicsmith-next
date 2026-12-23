@@ -189,18 +189,6 @@ for (const [form, status, error] of FILTERS)
   });
 
 test("one asking refused in words nobody knows leaves the rest of its part as it was answered, unrated", async () => {
-  const { found, heard } = trying(
-    (one, call) => (call === 1 ? refusal(400, { message: "We would rather not." }) : plain(one, call)),
-    "openai-responses",
-    "case_account",
-    "explore",
-  );
-  const { holds, measure } = await found();
-  // The same request without the field it need not have was taken, so that field is left out from then on.
-  assert.deepEqual([holds?.leftOut, measure.parts.case_account?.unfinished], [[], 0]);
-  const later = heard.filter(({ tools }) => tools.length > 0);
-  assert.ok(later.length > 0 && later.every(({ body }) => !("include" in body)));
-
   let words = "";
   const odd = trying(
     (one, call) => {

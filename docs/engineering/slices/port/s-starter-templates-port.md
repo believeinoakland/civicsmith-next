@@ -56,7 +56,7 @@ Every package that depends on `found/jurisdictions` type-checks (101 tasks).
 - **Letters avoid the phrases a list points out,** so a member settles only their own words.
 
 ## Questions
-None raised. For Bob to overturn if he reads item 393 otherwise: the first two decisions above.
+One for Bob, raised when item 408 was recorded: `q5epdvcbv`, when the label comes off, and whether a team's template made from a starter letter keeps it (the first and third decisions above). That a lawyer's review recorded by a member counts in that team stands as decided.
 
 ## Fixes
 23 December 2026, from the blind check (`s-starter-templates-verify.md`). 16 fixed, 1 not fixable from here.
@@ -112,7 +112,7 @@ Merged with `main` at pull request 300, 23 December 2026. The one conflict was i
 
 Nothing else listed for others was both small and settled.
 
-**Questions for Bob:** none raised. Item 393 settles who may take the label off and that a letter goes out without review; the readings of it are below, for him to overturn.
+**Questions for Bob:** none raised. Item 393 settles who may take the label off and that a letter goes out without review; the readings of it are below. Since asked of him: `q5epdvcbv` ("Questions").
 
 ## Each template, and what a lawyer should check first
 
@@ -144,4 +144,6 @@ Every address and the day it was read stand with the template, in `oakland-alame
 
 ## Text for harvest map §6
 
-> **The starter letters for Oakland, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243, on his item 393; `../../engineering/slices/port/s-starter-templates-port.md`, which lists each letter, its sources and what a lawyer should check first). 19 templates, all by Civicsmith and all labeled; five are briefings for counsel. *Read by the session, for Bob to overturn:* (a) *The label comes off only when a lawyer reviewed the whole of that version and found no concerns; a later concern brings it back.* *Tradeoff:* a lawyer who objects to a detail keeps it on until the next version. (b) *A member may record a lawyer's review, which takes the label off in that team alone; nobody checks that the reviewer is a lawyer.* *Tradeoff:* a wrong word removes it. (c) *A team's own template never has the label,* one made from a starter letter too; what it was made from is shown. *Tradeoff:* copying loses the warning. *Decided:* (d) *Which grades of evidence a venue takes is Civicsmith's reading;* no venue uses our scale. *Tradeoff:* it looks more exact than the law is. (e) *From 1 January 2027 a records request is counted in business days, on the courts' closures,* since the law doesn't say which days are business days. *Tradeoff:* it may differ by a day or more from the agency's count. (f) *A request open across that day is counted both ways, and shows two dates.*
+Recorded as item 408.
+
+> **The starter letters for Oakland, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243, on his item 393; `../../engineering/slices/port/s-starter-templates-port.md`, which lists each letter, its sources and what a lawyer should check first). 19 templates, all by Civicsmith and all labeled; five are briefings for counsel. The package that offers them, `slice/filings`, has a contract and no code. *Open with Bob* (`q5epdvcbv`), since item 393 says only that the label may be removed once a lawyer reviews a draft. What stands meanwhile: (a) the label comes off a version when a lawyer reviewed the whole of it and found no concerns, and a later concern brings it back; (b) by the contract, a team's own template never has it, one copied from a starter letter too. *Decided:* (c) *By the contract, a member may record a lawyer's review, which takes the label off in that team alone; nobody checks that the reviewer is a lawyer.* *Tradeoff:* a wrong word removes it. (d) *What a venue asks of evidence is quoted from its law; which of our grades fit that is Civicsmith's reading,* since no venue uses our scale. *Tradeoff:* it looks more exact than the law is. (e) *From 1 January 2027 a records request is counted in business days, on the courts' closures,* since the law doesn't say which days are business days. *Tradeoff:* it may differ by a day or more from the agency's count. (f) *A request still open across that day is counted both ways; where the two dates differ, its due date is uncertain between them.*

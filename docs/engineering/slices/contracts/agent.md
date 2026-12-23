@@ -60,6 +60,6 @@ Written 22 December 2026 (harvest map §6 items 83, 170, 200-202, 256, 309-366; 
 
 **Settled:** no provider is named outside this package (`ytmrs2`). A copy with no worker says the assistant is unavailable (`s185ka`). A brief failure is tried again a few times (`236385`).
 
-**Decided by the session:** three tries at a brief failure; an answer not in its form is asked for once more; one call at a time for a sign-in, so a member's parallel work waits.
+**Decided by the session:** a brief failure is tried again, three times at most; an answer not in its form is asked for once more; one call at a time for a sign-in, so a member's parallel work waits.
 
-**Truly Bob's:** the words of `RULES`, which `mhtmea` has him approve. They are written with the code and brought to him then. It is an act of his to come, not a question.
+**Truly Bob's:** the words of `RULES`, which `mhtmea` has him approve. They are written with the code, as a draft, and he is asked for his approval (`qhmz6s7f4`).

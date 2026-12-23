@@ -66,14 +66,14 @@ export function liesAt(
   return { liesAt: places.slice(0, PLACES_MOST), liesElsewhere: places.length > PLACES_MOST };
 }
 
-/** What both sides of a pair are held by, each project once. */
+/** What both sides of a pair are held by, each project once, by id: the order of the sides follows ids drawn at random. */
 export function holdersOfBoth(whole: Eyes, a: Side, b: Side): readonly Holder[] {
   const held = new Map<string, Holder>();
   for (const one of [...holdersOf(whole, a), ...holdersOf(whole, b)]) {
     const before = held.get(one.project);
     held.set(one.project, before === undefined || before.restsOnly ? one : before);
   }
-  return [...held.values()];
+  return [...held.values()].sort((one, other) => (one.project < other.project ? -1 : 1));
 }
 
 /** Whether not every member may see both sides, so that some project may be kept from one. */
