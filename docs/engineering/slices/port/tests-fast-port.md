@@ -64,4 +64,4 @@ All that were there are kept: the counts per package are the same as in `ci`'s l
 
 ## Contract changes, notices, questions
 
-No contract changed; no notice taken. No question for Bob.
+No contract changed. No question for Bob. I took no notices: `kernel/grammar`, `kernel/store`, `intake/capture`, `slice/following`, `slice/import` and `slice/inquiry` have some open (31 in all), which I did not read; they are for those packages' own units.
