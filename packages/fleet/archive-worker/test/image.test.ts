@@ -307,7 +307,9 @@ test("while it unpacks what compresses well, the reader answers others, and stop
   leaving.abort();
   await left;
   const since = performance.now();
-  assert.ok((await freed(small)).ok);
+  // What is no archive is answered at once, so the time is the reader's own until it is free.
+  const next = await freed(put(note));
+  assert.equal(!next.ok && next.code, "not-the-format");
   assert.ok(performance.now() - since < took / 2, "not kept until the reading would have ended");
 });
 
