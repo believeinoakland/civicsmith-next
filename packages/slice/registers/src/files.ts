@@ -4,7 +4,7 @@ import { type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar
 import { deleteFile, putFile, readFile, sql, type Transaction } from "@civicsmith/kernel-store";
 import { accept, refuse } from "./outcome.ts";
 import { type RegistersState, runIn } from "./state.ts";
-import { BARRING, INDEX, LOOSE_FILE, PIECE } from "./tables.ts";
+import { BARRING, INDEX, LOOSE_FILE, PIECE, READING } from "./tables.ts";
 import { HOUR } from "./values.ts";
 
 /** The bucket cannot be reached: nothing is known, and the work is tried again. */
@@ -44,6 +44,15 @@ export async function readHeld(
 
 /** How long a file nothing names is kept, longer than any run works. */
 const KEPT = HOUR;
+
+/** Has files nothing names go at the next upkeep, since rows were removed that they may hold: but for those of a
+ *  reading under way, which may be about to name them. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const hurry = (tx: Transaction): void =>
+  void runIn(
+    tx,
+    sql`UPDATE ${LOOSE_FILE} SET since = 0 WHERE NOT EXISTS (SELECT 1 FROM ${READING} WHERE doing IN ('waiting', 'reading'))`,
+  );
 
 const isNamed = (state: RegistersState, digest: string): boolean =>
   state.row(

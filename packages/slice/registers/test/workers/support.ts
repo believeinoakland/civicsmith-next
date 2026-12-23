@@ -22,6 +22,7 @@ import {
   expungeDocument,
   type FileStated,
   finishUpload,
+  heldDocument,
   INFORMATION,
   newerDocuments,
   putUploadPart,
@@ -35,6 +36,8 @@ import { FETCH_PACKAGE, registerMandateReader, startFetch } from "@civicsmith/in
 import {
   FILE_SAFETY_ITEMS,
   FILE_SAFETY_PACKAGE,
+  releaseHold,
+  standingHolds,
   startFileSafety,
   TOOL_KEY,
   useReader,
@@ -191,6 +194,7 @@ import {
   type ListedRegister,
   type ProjectFacts,
   planImport,
+  readImportAgain,
   REGISTER_WORK,
   REGISTERS_BUNDLES,
   REGISTERS_ITEMS,
@@ -740,7 +744,19 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   value(registerMandateReader(fetching, "run", () => null));
   value(registerActReader(provenance, "run", () => true));
   const catalog = createItemCatalog();
+  /** Whether the next use of this package's own files fails. */
+  let fails: () => boolean = () => false;
   const bucket = timeless(env.FILES);
+  const failable = new Proxy(bucket, {
+    get: (target, name) => {
+      const held = Reflect.get(target, name) as unknown;
+      if (typeof held !== "function") return held;
+      return async (...given: readonly unknown[]) => {
+        if (fails()) throw new Error("the bucket is away");
+        return Reflect.apply(held, target, given) as unknown;
+      };
+    },
+  });
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
   const [captureStore, captureRecord] = [bound(CAPTURE_PACKAGE), corpus(CAPTURE_PACKAGE, [INFORMATION])];
   const capturing = value(
@@ -782,13 +798,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
   /** What the scanner says of each file by its digest; of every other that it is clean. */
   const verdicts = new Map<string, readonly string[]>();
+  let flagged = false;
   const scanner = {
     scan: async (targets: readonly { readonly digest: string }[]) =>
       here.scanning
         ? {
             ok: true,
             verdicts: targets.map(({ digest }): Verdict => {
-              const findings = verdicts.get(digest);
+              const findings = verdicts.get(digest) ?? (flagged ? ["Eicar-Signature"] : undefined);
               return {
                 ...(findings === undefined ? { result: "clean" } : { result: "found", findings }),
                 digest,
@@ -944,7 +961,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       randomness,
     }),
   );
-  const derived = value(openFiles(bucket, filesOf, "derived", REGISTERS_PACKAGE.name));
+  const derived = value(openFiles(failable, filesOf, "derived", REGISTERS_PACKAGE.name));
   const start: RegistersStart = {
     store: bound(REGISTERS_PACKAGE),
     derived,
@@ -1018,11 +1035,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   };
 
   /** Runs what is due, firing after firing, until nothing is due any more or the clock would have to move. */
+  const threw = (report: Awaited<ReturnType<typeof fire>>): void => {
+    if (!mayThrow) assert.deepEqual(report.threw, [], "a consumer threw");
+  };
+  let mayThrow = false;
   async function settle(firings = 60): Promise<void> {
     for (let i = 0; i < firings; i += 1) {
       if (alarm === null || alarm > clock.now()) return;
-      const report = await fire(scheduler);
-      assert.deepEqual(report.threw, [], "a consumer threw");
+      threw(await fire(scheduler));
     }
   }
   /** Lets time pass, running what falls due on the way. */
@@ -1030,8 +1050,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     const until = clock.now() + milliseconds;
     for (let i = 0; i < 400 && alarm !== null && alarm <= until; i += 1) {
       if (alarm > clock.now()) clock.advance(alarm - clock.now());
-      const report = await fire(scheduler);
-      assert.deepEqual(report.threw, [], "a consumer threw");
+      threw(await fire(scheduler));
     }
     if (clock.now() < until) clock.advance(until - clock.now());
   }
@@ -1114,6 +1133,62 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     refused,
     settle,
     pass,
+    /** The name the store keeps a table of this package's under. */
+    table: (name: string): string =>
+      state.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .toArray()
+        .map((one) => String(one.name))
+        .find((one) => one.includes("slice_registers") && one.endsWith(`_${name}`)) ?? assert.fail(`no table ${name}`),
+    /** Every row of every table there is, as text. */
+    every: (): string =>
+      JSON.stringify(
+        state.storage.sql
+          .exec("SELECT name FROM sqlite_master WHERE type = 'table'")
+          .toArray()
+          .map(({ name }) => String(name))
+          .filter((name) => !name.startsWith("_cf") && !name.startsWith("sqlite"))
+          .map((name) => state.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()),
+      ),
+    begin: async (plan_: string): Promise<string> => (await done("ann", importRegister, { plan: plan_ })).import.import,
+    imports: async () =>
+      (await done("ann", imports, { register: null, project: null, watched: false, ...paged })).items,
+    refusedSearch: (who: CallerName, args: ArgsOf<typeof searchRegisters>) => refused(who, searchRegisters, args),
+    planned: (given: Bringing) => ask("ann", planImport, askedOf(given)),
+    /** How a document stands, as capture tells it. */
+    held: (document: string) => done("ann", heldDocument, { document }),
+    /** Every file kept for this team, as text. */
+    files: async (): Promise<string> => {
+      const { objects } = await env.FILES.list({ limit: 1000 });
+      const all: string[] = [];
+      for (const { key } of objects)
+        if (key.includes(state.id.toString().toLowerCase()))
+          all.push(new TextDecoder("latin1").decode(await (await env.FILES.get(key))?.arrayBuffer()));
+      return all.join("\n");
+    },
+    /** Has the scanner find something in every file it is given, or in none. */
+    flagAll: (is: boolean): void => {
+      flagged = is;
+    },
+    /** Has two members release every file a scanner found something in. */
+    release: async (): Promise<void> => {
+      const { items } = await done("ann", standingHolds, { after: null, limit: 50 } as never);
+      const reason = "It is a false alarm.";
+      for (const { hold } of items as readonly { readonly hold: string }[]) {
+        await done("ann", releaseHold, { hold, reason });
+        await done("bo", releaseHold, { hold, reason });
+      }
+    },
+    /** Has uses of this package's files fail as a case says. */
+    failing: (when: () => boolean): void => {
+      fails = when;
+      mayThrow = true;
+    },
+    again: (id_: string, who: CallerName = "ann", document: string | null = null): Promise<RegisterImport> =>
+      done(who, readImportAgain, {
+        import: id_,
+        from: document === null ? { at: "source" } : { at: "document", document },
+      }),
     bring,
     /** A file brought in, scanned and read. */
     read: async (bytes: Uint8Array | string, given: Partial<FileStated> = {}, who: CallerName = "ann") => {
@@ -1430,3 +1505,6 @@ export const cellsOf = (
   heading: string,
 ) => rows.items.map(({ latest }) => latest.cells.find((cell) => cell.heading === heading)?.written ?? null);
 export type { AlertServiceName, RegisterStated };
+
+export const refusedCode = (answer: { readonly ok: boolean; readonly code?: string }): string =>
+  answer.ok ? "accepted" : String(answer.code);

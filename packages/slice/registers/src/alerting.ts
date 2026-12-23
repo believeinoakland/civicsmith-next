@@ -406,7 +406,13 @@ export async function askAlerts(state: RegistersState, ctx: CallContext, until: 
       ? await ask(state, service, SERVICES[service].entries(String(row.identifier)), key.value.reveal())
       : "silent";
     if (answer !== "silent" && "held" in answer) {
-      state.write(null, (tx) => runIn(tx, sql`UPDATE ${ALERT} SET due = ${answer.held} WHERE alert = ${id}`));
+      // Every other that is due would be held as this one is.
+      state.write(null, (tx) =>
+        runIn(
+          tx,
+          sql`UPDATE ${ALERT} SET due = ${answer.held} WHERE alert = ${id} OR (service = ${service} AND due < ${answer.held})`,
+        ),
+      );
       return did;
     }
     const entries =

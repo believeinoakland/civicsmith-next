@@ -4,14 +4,16 @@
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 import { type SafetyFeedPosition, useChangesAfter, useOf } from "@civicsmith/intake-file-safety";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { BEGINNING, RecordReader, recordWritten } from "./delimited.ts";
 import { hold, letGo } from "./files.ts";
-import { digestsOf, knownWritten, looseOf } from "./matching.ts";
+import type { Place } from "./ids.ts";
+import { digestsOf, heldRead, keyOf, knownWritten, looseOf } from "./matching.ts";
 import {
   cutReading,
   flagFiles,
   isUnderWay,
+  mayComeIntoUse,
   noteRead,
   type Reading,
   readingOf,
@@ -20,25 +22,13 @@ import {
   tellRows,
   unmark,
 } from "./reading.ts";
-import { IndexMaker, utf8 } from "./segment.ts";
-import { looseIn, readerOf, type Segment, segmentOf } from "./segments.ts";
+import { type IndexParts, IndexMaker, KNOWN_BYTES, utf8 } from "./segment.ts";
+import { indexOf, looseIn, readerOf, type Segment, segmentOf, segmentsOf } from "./segments.ts";
 import { fromDocument } from "./source.ts";
 import { type RegistersState, runIn, setReached } from "./state.ts";
 import { INDEX, READING, REMOVED, SEGMENT, VERSION } from "./tables.ts";
 import { decoderOf } from "./text.ts";
 import { MINUTE, REGISTER_LIMITS, written } from "./values.ts";
-
-/** The causes for which a file is judged again by itself. For any other it stays held until a member acts. */
-// canon:hdw49z — The wait for a scan has no promised length, and the document says that it is waiting and since when
-const STILL_CHECKED: ReadonlySet<string> = new Set([
-  "awaiting_scan",
-  "scanner_absent",
-  "scanner_unreachable",
-  "signatures_absent",
-  "signatures_stale",
-  "scan_undecided",
-  "file_unreadable",
-]);
 
 const USES = "uses";
 const ASKED = "rows.asked";
@@ -72,8 +62,7 @@ export async function takeRows(state: RegistersState, ctx: CallContext, until: n
     if (use.ok && use.value.use === "released") {
       await index(state, ctx, segment);
       did = true;
-    } else if (use.ok && use.value.use !== "released" && !STILL_CHECKED.has(use.value.why))
-      did = holdFrom(state, segment) || did;
+    } else if (!mayComeIntoUse(state, ctx, segment.document)) did = holdFrom(state, segment) || did;
   }
   state.write(null, (tx) => {
     setReached(tx, USES, after);
@@ -139,11 +128,13 @@ async function index(state: RegistersState, ctx: CallContext, segment: Segment):
   if (made === null) return;
   const digest = await hold(state, made.bytes);
   const { seg, reading, register } = segment;
+  const doubled = await doubledIn(state, segment, made.parts, made.bytes);
   const isAgain = state.row(sql`SELECT seg FROM ${INDEX} WHERE seg = ${seg}`) !== null;
   state.write(ctx.caller, (tx) => {
     const [still] = runIn(tx, sql`SELECT state, changes FROM ${SEGMENT} WHERE seg = ${seg}`);
     if (still === undefined || still.state !== "filed") return;
     putIndex(state, tx, seg, digest, made.parts);
+    for (const { n, held } of doubled) standAside(tx, { seg, n }, held);
     runIn(tx, sql`UPDATE ${SEGMENT} SET state = 'ready' WHERE seg = ${seg}`);
     // One whose index is made again, its rows known already, tells of nothing new.
     if (isAgain || still.changes !== null) return;
@@ -169,11 +160,43 @@ async function index(state: RegistersState, ctx: CallContext, segment: Segment):
     noteRead(state, tx, register);
     const row = readingRow(state, reading);
     if (row === null) return;
-    addCounts(tx, readingOf(row), segment.rows - versions.length, versions.length);
+    addCounts(tx, readingOf(row), segment.rows - versions.length - doubled.length, versions.length);
     if (row.doing === "awaiting_verdict")
       runIn(tx, sql`UPDATE ${READING} SET doing = 'taking_rows' WHERE reading = ${reading}`);
     settleReading(state, tx, reading);
   });
+}
+
+/** The rows of a file held from use until now that another file came to hold meanwhile. */
+async function doubledIn(state: RegistersState, segment: Segment, parts: IndexParts, bytes: Uint8Array) {
+  const row = readingRow(state, segment.reading);
+  if (row?.doing !== "cut") return [];
+  const own = bytes.subarray(parts.known, parts.known + (parts.fence[256] ?? 0) * KNOWN_BYTES);
+  const known = new Map([...heldRead(own, segment.seg)].map((one) => [keyOf(one.known), one.n]));
+  const found = new Map<number, Place>();
+  for (const other of segmentsOf(state, segment.register, segment.part)) {
+    const index = other.seg === segment.seg ? null : indexOf(state, other.seg);
+    for (const one of index === null ? [] : heldRead(await index.known(0, 255), other.seg)) {
+      const n = known.get(keyOf(one.known));
+      if (n !== undefined) found.set(n, { seg: other.seg, n: one.n });
+    }
+  }
+  return [...found].map(([n, held]) => ({ n, held }));
+}
+
+/** Makes a row that another file holds already an earlier version of that one, and no row of its own. */
+function standAside(tx: Transaction, place: Place, held: Place): void {
+  const [version] = runIn(tx, sql`SELECT home, home_n FROM ${VERSION} WHERE seg = ${held.seg} AND n = ${held.n}`);
+  const home = version === undefined ? held : { seg: Number(version.home), n: Number(version.home_n) };
+  if (version === undefined)
+    runIn(
+      tx,
+      sql`INSERT INTO ${VERSION} (seg, n, home, home_n, turn, latest) VALUES (${held.seg}, ${held.n}, ${held.seg}, ${held.n}, 1, 1)`,
+    );
+  runIn(
+    tx,
+    sql`INSERT OR REPLACE INTO ${VERSION} (seg, n, home, home_n, turn, latest) VALUES (${place.seg}, ${place.n}, ${home.seg}, ${home.n}, (SELECT MIN(turn) - 1 FROM ${VERSION} WHERE home = ${home.seg} AND home_n = ${home.n}), 0)`,
+  );
 }
 
 function addCounts(

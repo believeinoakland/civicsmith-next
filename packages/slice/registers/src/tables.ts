@@ -148,7 +148,7 @@ export const SEGMENT = table(
   "segment",
   "mutable",
   ["seg"],
-  null,
+  "document",
   "exported",
   created((t) => [
     sql`CREATE TABLE ${t} (seg INTEGER PRIMARY KEY, token TEXT NOT NULL UNIQUE, document TEXT NOT NULL UNIQUE, capture TEXT NOT NULL, register TEXT NOT NULL, part TEXT NOT NULL, reading INTEGER NOT NULL, state TEXT NOT NULL, rows INTEGER NOT NULL, columns TEXT NOT NULL, keyed TEXT NOT NULL, left_out TEXT NOT NULL, described TEXT NOT NULL, source TEXT NOT NULL, lines TEXT NOT NULL, areas TEXT NOT NULL, at TEXT NOT NULL, from_document TEXT, changes TEXT)`,
@@ -190,7 +190,7 @@ export const VERSION = table(
  *  them. */
 export const LOOSE = table(
   "loose",
-  "append-only",
+  "mutable",
   ["seg", "n"],
   null,
   "exported",

@@ -20,7 +20,7 @@ import {
 import type { ImportId, RegisterWordsItem, RowId, RowRemoved } from "../contract.ts";
 import { BEGINNING, RecordReader, recordWritten } from "./delimited.ts";
 import { namedRow } from "./describing.ts";
-import { letGo, readHeld } from "./files.ts";
+import { hurry, letGo, readHeld } from "./files.ts";
 import type { Place } from "./ids.ts";
 import { seenImport } from "./importing.ts";
 import { digestsOf, looseOf } from "./matching.ts";
@@ -185,6 +185,7 @@ export async function removeRow(
         }
         if (known !== null) bar(tx, segment, known);
         forgetPlaces(tx, home);
+        hurry(tx);
         tellRows(state, tx, { register: segment.register, reading: null }, "removed", [home]);
         if (underHold)
           add(tx, UNDER_HOLD, {
@@ -291,11 +292,9 @@ export const forgetterOf =
       runIn(tx, sql`DELETE FROM ${INDEX} WHERE seg = ${seg}`);
     }
     add(tx, GONE, { seg, token, register, ground: written(ground), at: state.instant() });
-    for (const table of [LOOSE, SEGMENT]) {
-      const taken = expunge(tx, table, { seg }, ground, by, hold);
-      if (!taken.ok && taken.code !== "nothing_to_expunge")
-        throw new TypeError(`registers: a kept file's rows were not removed (${taken.code})`);
-    }
+    runIn(tx, sql`DELETE FROM ${LOOSE} WHERE seg = ${seg}`);
+    must(expunge(tx, SEGMENT, { seg }, ground, by, hold), "the expunging of what is kept of a file");
+    hurry(tx);
   };
 
 /** Takes what the rows of expunged files were known by out of their indexes, and lets the indexes go. */

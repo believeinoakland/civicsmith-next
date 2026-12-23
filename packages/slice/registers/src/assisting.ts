@@ -211,8 +211,7 @@ async function doAs(
     until: null,
   });
   if (!followed.ok) return refuse(followed.code as string as ForeignCode);
-  const { follow } = followed.value as unknown as { readonly follow: { readonly follow: FollowId } };
-  return accept({ took: "watch", follow: follow.follow });
+  return accept({ took: "watch", follow: followed.value.written.follow.follow });
 }
 
 export async function declineForRegisters(

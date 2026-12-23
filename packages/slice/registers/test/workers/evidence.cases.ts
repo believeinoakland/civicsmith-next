@@ -1,0 +1,319 @@
+// A row as evidence: known again by its key or its cells, cited, extracted for a case, matched by a number, removed for
+// good; and what is told of it all to the packages that rest on rows.
+import assert from "node:assert/strict";
+import { limitToProjects } from "@civicsmith/intake-capture";
+import { textOf } from "@civicsmith/intake-acquisition";
+import { readContent } from "@civicsmith/slice-content";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  citeRow,
+  extractOf,
+  identifierSubject,
+  type ListedLimit,
+  matchRow,
+  readRow,
+  registersResting,
+  removeRow,
+  type RegisterRow,
+  type RowId,
+  rowPlaces,
+  rowsMovedAfter,
+  rowsNamed,
+  rowsRemovedUnderHold,
+  rowsTakenFrom,
+} from "../../contract.ts";
+import {
+  brought,
+  cellsOf,
+  DUES,
+  entity,
+  everyRow,
+  FILINGS,
+  filed,
+  HOUR,
+  importOf,
+  listing,
+  paged,
+  refusedCode,
+  search,
+  serve_,
+  THREE,
+  TIPS,
+  value,
+  type World,
+  world,
+} from "./support.ts";
+
+const LIMIT: ListedLimit = {
+  limit: "federal_contributors",
+  law: "52 U.S.C. 30111(a)(4)",
+  words: "May not be sold or used to solicit contributions.",
+  hosts: ["filings.example.gov"],
+  headings: ["id", "committee"],
+};
+const USE = { limit: LIMIT.limit, law: LIMIT.law, words: LIMIT.words };
+
+const held = async (state: DurableObjectState, env: never, over = {}): Promise<World> => {
+  const w = await world(state, env);
+  w.here.limits.push(LIMIT);
+  w.here.listed.push(listing({ limit: LIMIT.limit, ...over }));
+  serve_(w, filed(...THREE));
+  return w;
+};
+const rowOf = async (w: World, first: string): Promise<RegisterRow> => {
+  const { items } = await search(w);
+  return items.find(({ latest }) => latest.cells.some(({ written }) => written === first)) ?? assert.fail(`no ${first}`);
+};
+const moved = (w: World) =>
+  rowsMovedAfter(w.registers, null, 100).moved.map(({ did, row }) => [did, row === null ? null : "row"]);
+
+export const Cases = casesObject({
+  // canon:nnapet — The store is accretive
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a key on several rows, or none at all, loses no row and takes none for another's change": async (state, env) => {
+    const w = await held(state, env as never);
+    const [one, two] = THREE;
+    if (one === undefined || two === undefined) return;
+    const twice = { ...one, amount: "300", memo: "amended" };
+    serve_(w, filed(one, twice, two, two));
+    const made = await brought(w);
+    assert.deepEqual([made.last.rows.added, (await search(w)).items.length], [4, 4]);
+    const again = async (...rows: typeof THREE) => {
+      serve_(w, filed(...rows), `"${Math.random()}"`);
+      await w.again(made.import);
+      await w.settle();
+      const { added, changed, gone, notFound, held: stood } = (await importOf(w, made.import)).last.rows;
+      return [added, changed, gone, notFound, stood];
+    };
+    assert.deepEqual(await again(two, one, two, twice), [0, 0, 0, 0, 4]);
+    assert.deepEqual(await again(one, twice, two), [0, 0, 0, 1, 3]);
+    assert.deepEqual(await again(one, { ...twice, amount: "301" }, two), [1, 0, 0, 1, 2]);
+
+    w.here.listed[0] = listing({ keyed: [], key: "keyless" });
+    const other = await brought(w, { register: "keyless" });
+    assert.deepEqual([other.last.rows.added, other.last.rows.held], [3, 0]);
+    const second = await brought(w, { register: "keyless" });
+    assert.deepEqual([second.last.rows.added, second.last.rows.held], [0, 3]);
+  },
+
+  // canon:hf5a4g — Every reference points at content, in one target vocabulary
+  // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+  // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+  "a row is cited as a piece of the file that keeps it, and travels as an extract with its source and its limit": async (
+    state,
+    env,
+  ) => {
+    const w = await held(state, env as never);
+    const text = filed(...THREE);
+    await brought(w);
+    const jane = await rowOf(w, "Jane");
+    assert.deepEqual(jane.useLimit, USE);
+    const cited = await w.done("ann", citeRow, { row: jane.row, document: null });
+    assert.deepEqual([cited.document, cited.useLimit], [jane.latest.document, USE]);
+    const same = await w.done("bo", citeRow, { row: jane.row, document: jane.latest.document });
+    assert.equal(same.address, cited.address);
+    const shown = await w.done("cy", readContent, { document: cited.document, address: cited.address });
+    assert.deepEqual([shown.useLimit, JSON.stringify(shown.text).includes("250.00")], [USE, true]);
+    const extract = value(await extractOf(w.registers, await w.as("bo"), cited.document, jane.latest.place as never));
+    assert.deepEqual(
+      [extract.is, extract.line, extract.source.sha256, extract.leftOut, extract.names, extract.laterVersion],
+      ["register_extract", 2, w.sha256(text), ["phone"], ["Jane Roe"], false],
+    );
+    assert.deepEqual(extract.cells[5], { heading: "amount", written: "250.00" });
+    const place = (range: string) => ({ kind: "sheet-range", ref: "x", sheet: "csv", range }) as never;
+    const two = value(await extractOf(w.registers, await w.as("bo"), cited.document, place("C2:C2")));
+    assert.deepEqual([two.cells, two.names], [[{ heading: "last", written: "Roe" }], ["Roe"]]);
+    for (const range of ["A1:C1", "A2:C3", "A2:Z2", "A99:C99"])
+      assert.equal(refusedCode(await extractOf(w.registers, await w.as("bo"), cited.document, place(range))), "not_a_row");
+    // The file is no text of the record's.
+    const stands = await w.done("ann", textOf, { document: cited.document });
+    assert.deepEqual(stands.state, { text: "register_rows" });
+    const places = rowPlaces(w.registers);
+    assert.deepEqual([places.holds(cited.document), places.size(cited.document)], [true, { rows: 4, columns: 9 }]);
+    const rows = value(await places.cells(await w.as("ann"), cited.document, 1, 2));
+    assert.deepEqual([rows.length, rows[0]?.[0], rows[1]?.[2]], [2, "id", "Roe"]);
+    assert.equal(refusedCode(await places.cells(await w.as("ann"), cited.document, 3, 9)), "not_a_row");
+
+    const unknown = { row: `ROW-${"0".repeat(32)}-0`, document: null };
+    assert.equal(await w.refused("ann", citeRow, unknown), "row_unknown");
+    assert.equal(await w.refused("ann", citeRow, { row: "ROW-1", document: null }), "row_unknown");
+    assert.equal(await w.refused("ann", citeRow, { row: jane.row, document: "INFO-none" }), "document_unknown");
+    const [named, none] = await rowsNamed(w.registers, await w.as("ann"), [jane.row, unknown.row as RowId]);
+    assert.deepEqual([named?.row, none], [jane.row, null]);
+  },
+
+  // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a row that reads otherwise or is gone says so in its extract, flags what cites it, and is in the feed": async (
+    state,
+    env,
+  ) => {
+    const w = await held(state, env as never);
+    const made = await brought(w);
+    const jane = await rowOf(w, "Jane");
+    const { document } = await w.done("ann", citeRow, { row: jane.row, document: null });
+    const [one, two] = THREE;
+    const again = async (...rows: typeof THREE) => {
+      serve_(w, filed(...rows), `"${rows.length}${rows[0]?.amount}"`);
+      await w.again(made.import);
+      await w.settle();
+    };
+    await again({ ...(one as (typeof THREE)[0]), amount: "20" }, two as (typeof THREE)[0]);
+    const extract = value(await extractOf(w.registers, await w.as("ann"), document, jane.latest.place as never));
+    assert.deepEqual([extract.laterVersion, extract.cells[5]?.written], [true, "250.00"]);
+    const facts = await w.held(document);
+    assert.equal(facts.source?.status, "modified");
+    const read = await w.done("ann", readRow, { row: jane.row, ...paged });
+    assert.deepEqual(read.items.map(({ cells }) => cells[5]?.written), ["20", "250.00"]);
+    const first = await w.done("ann", readRow, { row: jane.row, after: null, limit: 1 });
+    const second = await w.done("ann", readRow, { row: jane.row, after: first.next, limit: 1 });
+    assert.deepEqual([second.items[0]?.cells[5]?.written, second.next], ["250.00", null]);
+    assert.equal(await w.refused("ann", readRow, { row: jane.row, after: "x", limit: 1 }), "position_malformed");
+    assert.deepEqual(moved(w).map(([did]) => did).sort(), ["changed", "gone"]);
+    await again(...THREE);
+    assert.deepEqual(moved(w).slice(2).map(([did]) => did).sort(), ["came_back", "changed"]);
+    const all = rowsMovedAfter(w.registers, null, 100).moved;
+    const tail = rowsMovedAfter(w.registers, all[1]?.position ?? null, 100).moved;
+    assert.deepEqual(tail, all.slice(2));
+    // The profiles say otherwise of the limit, and of the register.
+    w.here.limits[0] = { ...LIMIT, words: "Otherwise." };
+    w.here.listed[0] = listing({ limit: LIMIT.limit, name: "Contributions" });
+    await w.pass(25 * HOUR);
+    const last = moved(w).slice(4);
+    assert.deepEqual(last, [
+      ["register_changed", null],
+      ["use_limit_changed", null],
+    ]);
+  },
+
+  // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
+  "a row is matched to somebody by a number in its space, and never by a name": async (state, env) => {
+    const w = await held(state, env as never);
+    await brought(w);
+    const jane = await entity(w, "person", "Jane Roe");
+    const row = await rowOf(w, "Jane");
+    assert.deepEqual(row.matches, []);
+    const asked = { row: row.row, heading: "filer", entity: jane };
+    assert.equal(await w.refused("ann", matchRow, { ...asked, heading: "last" }), "not_an_identifier");
+    assert.equal(await w.refused("ann", matchRow, { ...asked, heading: "id" }), "name_alone");
+    assert.equal(await w.refused("ann", matchRow, { ...asked, entity: "ENT-none" }), "entity_unknown");
+    assert.equal(await w.refused("ann", matchRow, { ...asked, row: "ROW-none" }), "row_unknown");
+    const poe = await rowOf(w, "Edgar");
+    assert.equal(await w.refused("ann", matchRow, { ...asked, row: poe.row }), "not_an_identifier");
+    const subject = await w.done("ann", identifierSubject, { register: FILINGS, is: "filer", value: " 77 " });
+    assert.deepEqual(subject, {
+      of: "register_query",
+      address: "https://filings.example.gov/filer/77",
+      identifier: "77",
+      is: "filer",
+      entity: null,
+    });
+    const one = (over: object) =>
+      w.refused("ann", identifierSubject, { register: FILINGS, is: "filer", value: "77", ...over } as never);
+    assert.equal(await one({ is: "docket" }), "no_answer_for_one");
+    assert.equal(await one({ value: "Roe" }), "identifier_unnamed");
+    assert.equal(await one({ register: "none" }), "register_unknown");
+  },
+
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "a removed row is empty in every file that kept it, moves no other, and never comes back": async (state, env) => {
+    const w = await held(state, env as never);
+    const made = await brought(w);
+    const [one, two, three] = THREE as readonly [(typeof THREE)[0], (typeof THREE)[0], (typeof THREE)[0]];
+    serve_(w, filed({ ...one, memo: "secret word" }, two, three), '"2"');
+    await w.again(made.import);
+    await w.settle();
+    const jane = await rowOf(w, "Jane");
+    const edgar = await rowOf(w, "Edgar");
+    const asked = { row: jane.row, ground: { ground: "court_order", order: "No. 5" }, reason: "An order." } as const;
+    assert.equal(await w.refused("ann", removeRow, { ...asked, reason: " " }), "reason_malformed");
+    assert.equal(await w.refused("ann", removeRow, { ...asked, ground: { ground: "court_order", order: "" } }), "ground_incomplete");
+    const demand = { ground: "lawful_demand", demandKind: "none", demand: "x" } as const;
+    assert.equal(await w.refused("ann", removeRow, { ...asked, ground: demand }), "demand_kind_unlisted");
+    w.here.hold = true;
+    assert.equal(await w.refused("ann", removeRow, { ...asked, ground: { ground: "confidential" } }), "hold_in_place");
+    w.here.hold = null;
+    assert.equal(await w.refused("ann", removeRow, { ...asked, ground: { ground: "confidential" } }), "hold_unknown");
+    w.here.hold = true;
+    const gone = await w.done("ann", removeRow, asked);
+    assert.deepEqual([gone.underHold, gone.copies.length, gone.stillHeld], [true, 2, []]);
+    w.here.hold = false;
+    await w.settle();
+    assert.equal(await w.refused("ann", readRow, { row: jane.row, ...paged }), "row_removed");
+    assert.equal(await w.refused("ann", removeRow, asked), "row_removed");
+    const kept = await w.done("ann", readRow, { row: edgar.row, ...paged });
+    assert.deepEqual(kept.row.latest.place, edgar.latest.place);
+    assert.notEqual(kept.row.latest.document, edgar.latest.document);
+    assert.deepEqual(cellsOf(await search(w), "first"), ["Edgar", "Janet"]);
+    assert.deepEqual((await search(w, { names: ["jane"] })).items, []);
+    assert.ok(!everyRow(w).includes("secret word"));
+    assert.equal((await w.files()).includes("secret word"), false);
+    const under = rowsRemovedUnderHold(w.registers, null, 10);
+    assert.deepEqual(under.removed.map(({ row, hold }) => [row, hold]), [[jane.row, "in_place"]]);
+    assert.deepEqual(rowsRemovedUnderHold(w.registers, under.next, 10).removed, []);
+
+    const again = await brought(w);
+    assert.deepEqual([again.last.rows.added, again.last.rows.passedOver, again.last.rows.held], [0, 1, 2]);
+    assert.ok(moved(w).some(([did]) => did === "removed"));
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a kept file expunged takes its rows with it, and leaves those kept in another too with what is left of them": async (
+    state,
+    env,
+  ) => {
+    const w = await held(state, env as never);
+    const made = await brought(w);
+    const [one, two, three] = THREE as readonly [(typeof THREE)[0], (typeof THREE)[0], (typeof THREE)[0]];
+    const jane = await rowOf(w, "Jane");
+    const edgar = await rowOf(w, "Edgar");
+    serve_(w, filed({ ...one, amount: "20" }, two, three), '"2"');
+    await w.again(made.import);
+    await w.settle();
+    await w.expunge(jane.latest.document);
+    await w.settle();
+    const left = await w.done("ann", readRow, { row: jane.row, ...paged });
+    assert.deepEqual([left.items.length, left.row.standing.standing], [1, "not_read"]);
+    assert.equal(await w.refused("ann", readRow, { row: edgar.row, ...paged }), "row_removed");
+    await w.pass(2 * HOUR);
+    const again = await brought(w);
+    assert.deepEqual([again.last.rows.added, again.last.rows.passedOver], [0, 3]);
+    assert.deepEqual(cellsOf(await search(w), "amount"), ["20"]);
+    // What a reading sets aside goes within hours of its end.
+    await w.pass(3 * HOUR);
+    assert.ok(!(await w.files()).includes("Edgar"));
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
+  "a register behind an account comes in from a document, which says where from, and is then not limited": async (
+    state,
+    env,
+  ) => {
+    const w = await held(state, env as never, { access: "account" });
+    assert.equal(refusedCode(await w.planned({})), "act_required");
+    const document = await w.read(filed(...THREE));
+    assert.equal(refusedCode(await w.planned({ document: "INFO-none" })), "document_unknown");
+    const other = await w.read("a,b\n1,2\n");
+    assert.equal(refusedCode(await w.planned({ document: other })), "not_that_register");
+    const made = await brought(w, { document, project: TIPS });
+    assert.deepEqual(made.watched, { watched: false, why: "act_required" });
+    const [file] = made.last.files;
+    assert.deepEqual([file?.origin.came, file?.document], ["given", document]);
+    assert.equal(rowsTakenFrom(w.registers)(document), true);
+    assert.deepEqual(registersResting(w.registers)([document], [TIPS], null as never), [document]);
+    assert.deepEqual(rowPlaces(w.registers).limitOn(document), USE);
+    const limit = { documents: [document], limitedTo: [TIPS], reason: "It was given in confidence." };
+    assert.equal(await w.refused("ann", limitToProjects, limit as never), "rests_elsewhere");
+    const confided = await w.read(`${filed(...THREE)}\n`, { limitedTo: [DUES] } as never);
+    assert.equal(refusedCode(await w.planned({ document: confided })), "document_limited");
+    const row = await rowOf(w, "Jane");
+    const gone = await w.done("ann", removeRow, {
+      row: row.row,
+      ground: { ground: "unlawful_to_hold" },
+      reason: "It may not be held.",
+    });
+    assert.deepEqual(gone.stillHeld, [document]);
+  },
+});

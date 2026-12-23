@@ -156,6 +156,10 @@ class Run {
   /** Reads a body from where the file was left off, to its end or to the end of what this run may take. */
   async #read(from: LeftOff, stretch: Stretch): Promise<RunEnd> {
     const { facts, packed } = from;
+    if (facts.strong === null && (packed?.bytes ?? facts.bytes ?? 0) > ONE_GO_MAX) {
+      await stretch.stop();
+      return { end: "cut", cut: { why: "source_whole" } };
+    }
     const inflater =
       from.inflate === null
         ? null
@@ -227,7 +231,7 @@ class Run {
       await stretch.stop();
     }
 
-    const isOver = inflater !== null ? inflater.ended : packed !== null ? at >= ends : isAtEnd;
+    const isOver = inflater !== null ? inflater.ended : packed !== null ? at >= ends : isAtEnd && at >= (facts.bytes ?? 0);
     if (isOver && unread === null) {
       await this.#take(records.read(text.last(), true));
       return { end: "whole", bytes: hashed, sha256: hash.digest(), facts };

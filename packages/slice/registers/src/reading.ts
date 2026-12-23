@@ -14,6 +14,7 @@ import {
 } from "@civicsmith/intake-capture";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import { useOf } from "@civicsmith/intake-file-safety";
 import type { DirectingAct } from "@civicsmith/kernel-provenance";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { appendLook } from "@civicsmith/slice-looks";
@@ -116,6 +117,24 @@ export const readingOf = (row: Row): Reading => ({
 });
 export const readingRow = (state: RegistersState, reading: number): Row | null =>
   state.row(sql`SELECT * FROM ${READING} WHERE reading = ${reading}`);
+/** The causes for which a file is judged again by itself. For any other it stays held until a member acts. */
+// canon:hdw49z — The wait for a scan has no promised length, and the document says that it is waiting and since when
+const STILL_CHECKED: ReadonlySet<string> = new Set([
+  "awaiting_scan",
+  "scanner_absent",
+  "scanner_unreachable",
+  "signatures_absent",
+  "signatures_stale",
+  "scan_undecided",
+  "file_unreadable",
+]);
+/** Whether a file is in use, or may come into use by itself. */
+export function mayComeIntoUse(state: RegistersState, ctx: CallContext, document: string): boolean {
+  const use = useOf(state.given.safety, ctx, document as Id<string>, null);
+  if (!use.ok) return use.code === "file_unknown";
+  return use.value.use === "released" || STILL_CHECKED.has(use.value.why);
+}
+
 export const isUnderWay = (doing: string): boolean => doing !== "done" && doing !== "cut";
 
 /** Where the work on one file stands, beside what it is doing. */
@@ -135,6 +154,8 @@ type Cursor = {
   /** Where in the pieces the next kept file begins. */
   readonly from: { readonly k: number; readonly i: number };
   readonly files: number;
+  /** What the reading had counted before this file's rows were set against those held. */
+  readonly counted: Counts | null;
 };
 const BEGUN: Cursor = {
   covered: 0,
@@ -148,6 +169,7 @@ const BEGUN: Cursor = {
   next: 0,
   from: { k: 0, i: 0 },
   files: 0,
+  counted: null,
 };
 
 /** More rows covered than this are not looked up as a file arrives: every row with a key is set aside instead. */
@@ -339,6 +361,8 @@ async function advance(on: OnFile): Promise<Next> {
       return await cover(on);
     case "arriving":
       return await arrive(on);
+    case "aside":
+      return await takeTurn(on);
     case "matching":
       return await setAgainst(on);
     default:
@@ -373,6 +397,7 @@ const heldFilesOf = ({ state, reading, file }: Pick<OnFile, "state" | "reading" 
  *  says. */
 async function cover(on: OnFile): Promise<Next> {
   const { state, ctx, reading, n, cursor, until } = on;
+  if (!isEverything(reading.filter) && waitsFor(on)) return { wait: state.now() + SETTLING };
   const goingOn = { ...cursor };
   if (!isEverything(reading.filter)) {
     const wanted = new Wanted(reading.filter);
@@ -614,7 +639,7 @@ async function arrive(on: OnFile): Promise<Next> {
     // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
     if (known !== null)
       runIn(tx, sql`UPDATE ${NAMED} SET limit_key = ${written(known)} WHERE register = ${reading.register}`);
-    writeFile(on, tx, end.end === "whole" ? "matching" : "arriving", next);
+    writeFile(on, tx, end.end === "whole" ? "aside" : "arriving", next);
   });
   if (source !== null) noteSizes(on, source);
   if (end.end === "left_off" && end.unread !== null) return notRead(on, end.unread);
@@ -674,7 +699,7 @@ function noteSizes({ state, reading, file }: OnFile, source: SourceFile): void {
   const row = readingRow(state, reading.reading);
   const others = Number(
     state.row(
-      sql`SELECT COUNT(*) AS files FROM ${FILE} WHERE reading = ${reading.reading} AND doing IN ('matching', 'keeping', 'done')`,
+      sql`SELECT COUNT(*) AS files FROM ${FILE} WHERE reading = ${reading.reading} AND doing IN ('aside', 'matching', 'keeping', 'done')`,
     )?.files,
   );
   const at = state.instant();
@@ -773,6 +798,53 @@ export function barredOf(state: RegistersState, register: string, part: string):
 export function homeOf(state: RegistersState, place: { readonly seg: number; readonly n: number }) {
   const row = state.row(sql`SELECT home, home_n FROM ${VERSION} WHERE seg = ${place.seg} AND n = ${place.n}`);
   return row === null ? { seg: place.seg, n: place.n } : { seg: Number(row.home), n: Number(row.home_n) };
+}
+
+/** How long a reading waits for the rows of a file kept before it. */
+const SETTLING = MINUTE;
+
+/** Whether rows of the same part are in a kept file that is still to be judged: until its index is made nobody can tell
+ *  which rows are held. One that file safety holds from use is waited for no longer. */
+const waitsFor = ({ state, ctx, reading, file }: OnFile): boolean =>
+  state
+    .rows(
+      sql`SELECT document FROM ${SEGMENT} WHERE register = ${reading.register} AND part = ${String(file.part)} AND state = 'filed'`,
+    )
+    .some(({ document }) => mayComeIntoUse(state, ctx, String(document)));
+
+/** Takes the turn to set a file's rows against those held. One reading does at a time for one part of a register, from
+ *  the first row to the last file kept of it: two at once would each keep a row the other did. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+async function takeTurn(on: OnFile): Promise<Next> {
+  const { state, reading, file, cursor } = on;
+  if (waitsFor(on)) return { wait: state.now() + SETTLING };
+  const others = state.rows(
+    sql`SELECT f.*, r.as_member FROM ${FILE} f JOIN ${READING} r ON r.reading = f.reading WHERE r.register = ${reading.register} AND f.part = ${String(file.part)} AND f.reading <> ${reading.reading} AND r.import IS NOT NULL AND r.doing IN ('waiting', 'reading') AND f.doing IN ('matching', 'keeping')`,
+  );
+  const isCount = reading.import === null;
+  const active = others.filter((other) => state.given.activeMember(String(other.as_member) as Actor) === true);
+  if (!isCount && active.length > 0) return { wait: state.now() + SETTLING };
+  state.write(null, (tx) => {
+    // One whose member left gives its turn up, and sets its rows against what is held anew once it goes on.
+    if (!isCount) for (const other of others) giveUpTurn(tx, other);
+    const { counts } = readingOf(readingRow(state, reading.reading) as Row);
+    writeFile(on, tx, "matching", { ...cursor, counted: counts });
+  });
+  return "did";
+}
+
+function giveUpTurn(tx: Transaction, other: Row): void {
+  const [reading, n] = [Number(other.reading), Number(other.n)];
+  const cursor = json<Cursor>(other.cursor);
+  const [row] = runIn(tx, sql`SELECT counts FROM ${READING} WHERE reading = ${reading}`);
+  const { gone, notFound, held, passedOver } = cursor.counted ?? NO_COUNTS;
+  const counts = { ...json<Counts>(row?.counts), gone, notFound, held, passedOver };
+  runIn(tx, sql`UPDATE ${READING} SET counts = ${written(counts)} WHERE reading = ${reading}`);
+  runIn(tx, sql`DELETE FROM ${PIECE} WHERE reading = ${reading} AND n = ${n} AND kind = 'kept'`);
+  runIn(
+    tx,
+    sql`UPDATE ${FILE} SET doing = 'aside', cursor = ${written({ ...cursor, next: 0, from: BEGUN.from })} WHERE reading = ${reading} AND n = ${n}`,
+  );
 }
 
 async function setAgainst(on: OnFile): Promise<Next> {
@@ -1095,7 +1167,7 @@ async function keepNext(on: OnFile): Promise<Next> {
         sql`INSERT INTO ${SEGMENT} (seg, token, document, capture, register, part, reading, state, rows, columns, keyed, left_out, described, source, lines, areas, at, from_document) VALUES (${seg}, ${drawn}, ${filed}, ${capture}, ${reading.register}, ${String(file.part)}, ${reading.reading}, 'filed', ${rows.length}, ${written(columns)}, ${written(cursor.columns?.keyed ?? [])}, ${written((cursor.columns?.leftOut ?? []).map((one) => one.heading))}, ${written(thenOf(described))}, ${written(source)}, ${base64(linesWritten(rows.map(({ line }) => line)))}, ${written(cursor.areas)}, ${state.instant()}, ${document})`,
       );
       for (const [i, { turn, was }] of rows.entries()) {
-        if (turn !== null && (turn > 0 || (cursor.columns?.keyed.length ?? 0) > 0)) add(tx, LOOSE, { seg, n: i, turn });
+        if (turn !== null && (turn > 0 || (cursor.columns?.keyed.length ?? 0) > 0)) runIn(tx, sql`INSERT INTO ${LOOSE} (seg, n, turn) VALUES (${seg}, ${i}, ${turn})`);
         if (was !== null) nextVersion(tx, was, { seg, n: i });
       }
       noteDescribed(state, tx, describe(state, reading.register) ?? described);
