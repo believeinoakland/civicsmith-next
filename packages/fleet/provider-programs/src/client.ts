@@ -243,6 +243,8 @@ export function providerPrograms(binding: ProgramsBinding | null | undefined): P
 
     signOut: (ref) =>
       ask<SignedOut, RefCode>(binding, PATHS.signOut, ref, REF, (v) => typeof v.programSignedOut === "boolean"),
+
+    forget: ({ signIn, member }) => ask(binding, PATHS.forget, { signIn, member }, REF, () => true),
   };
 }
 

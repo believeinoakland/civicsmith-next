@@ -349,7 +349,7 @@ export declare const startAssistant: (
 ) => Outcome<
   Assistant,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
-  { readonly of?: string; readonly code?: string }
+  { readonly of?: string; readonly packageCode?: string }
 >;
 
 // ---- what a member asks for ----
@@ -1360,8 +1360,10 @@ export declare const ASSISTANT_ITEMS: readonly [
  *  At each step and each call it says whether the member is there (`UseAsked.present`, and `credential`'s own), by
  *  `attendRun`: a run that reads for a standing question is never attended, and a translation, made in its member's
  *  call, always is. Where a call is refused `unattended_ruled_out`, since the member left after the step was chosen, or
- *  `no_ai_offered`, since a newer list has the plan or the AI in an entry this release can't read, the step is chosen
- *  again: it goes to the next account that serves it, or the run waits or ends as that choice has it.
+ *  `no_ai_offered`, since the AI can't be asked by it any more, or not as the step would ask it (a newer list has the
+ *  plan or the AI in an entry this release can't read, or needs a later version of its adapter; or the account is now
+ *  asked through another adapter or at another door), the step is chosen again: it goes to the next account that serves
+ *  it, or the run waits or ends as that choice has it.
  *
  *  It judges again, before each step and each call, whether every document whose words the run holds may still be read
  *  in it: limited to a project the run is not over, kept from AI or expunged since, it goes from what the run found,

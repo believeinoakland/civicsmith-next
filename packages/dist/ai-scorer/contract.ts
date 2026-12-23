@@ -117,12 +117,15 @@ export type Scored = { readonly judged: readonly Judged[]; readonly left: number
 // ---- tests of the listed AIs ----
 
 /** A test of an AI the list states, admitted or a candidate: by which of its plans it is paid, whose prices are used;
- *  the address its calls go to, which the list does not state, with no sign-in in it and nothing after its path; whether that asks for a key; the parts to try; and the most
- *  it may cost. What else a test needs, its exact version, adapter, settings and names, is the list's. */
+ *  through which of the adapters that plan asks it by, since a test tells of the AI in that form alone; the address its
+ *  calls go to, which the list does not state, with no sign-in in it and nothing after its path; whether that asks for
+ *  a key; the parts to try; and the most it may cost. What else a test needs, its exact version, that adapter's
+ *  settings and the names, is the list's. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 export type RunAsked = {
   readonly ai: AiId;
   readonly plan: AiPlanId;
+  readonly adapter: string;
   readonly address: string;
   readonly withKey: boolean;
   readonly parts: readonly AiPart[];
@@ -177,7 +180,7 @@ export type RunState =
   | { readonly state: "lost" };
 
 /** A test of a listed AI: its name, under which its result is recorded; what was asked; the exact version tested; when it
- *  was started; and how it stands. */
+ *  was started; and how it stands. The adapter's name is empty for a test started before it was kept. */
 export type OwnTest = {
   readonly run: string;
   readonly asked: RunAsked;
@@ -190,6 +193,8 @@ export type OwnTest = {
 export type AiUnknown = "ai_unknown";
 /** The list does not reach the AI by that plan. */
 export type PlanUnknown = "plan_unknown";
+/** On that plan the list asks the AI through no adapter of that name. */
+export type AdapterNotAsked = "adapter_not_asked";
 /** The list needs a later version of the adapter than the tester has. */
 export type AdapterTooOld = "adapter_too_old";
 /** There is no test of that name. */
@@ -257,6 +262,7 @@ export type ScorerActs = {
     | ListUnavailable
     | AiUnknown
     | PlanUnknown
+    | AdapterNotAsked
     | AdapterTooOld
     | TesterUnavailable
     | KeyRouteUnavailable

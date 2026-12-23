@@ -17,7 +17,7 @@ import {
   setLimits,
   switchAccount,
 } from "../../contract.ts";
-import { ai, dollars, from, listOf, plan, reached, stated } from "./lists.ts";
+import { adapter, ai, dollars, from, listOf, plan, reached, stated } from "./lists.ts";
 import { HOUR, LIMITS, PASSWORD, refusedWith, value, world } from "./support.ts";
 
 const TEAM = { kind: "team" } as const;
@@ -44,8 +44,8 @@ const PRICES = [
   price("output", "15", LONG),
 ];
 
-const list = {
-  ...listOf({ number: 5 }),
+const list = listOf({
+  number: 5,
   providers: [{ provider: OPENAI.provider, name: { en: "OpenAI" }, page: "https://openai.com/" }],
   plans: [
     plan({ plan: API, provider: OPENAI.provider, ways: ["key", "key_at_gateway", "federated"] }),
@@ -67,10 +67,10 @@ const list = {
       moves: { known: false },
       // What its people may read by default is not settled, so the check is unanswered for the API.
       plans: [reached(API, stated(PRICES), { no_human_reading: { known: false } }), reached(CHATGPT)],
-      adapter: { name: "north", atLeast: 1, settings: { store: false } },
+      adapter: adapter("north", 1, { store: false }),
     }),
   ],
-};
+});
 
 export const Cases = casesObject({
   // canon:mcrxm7 — Subscriptions, API keys and the built-in Cloudflare AI are all supported from the first build of the multi-AI assistant
@@ -91,7 +91,7 @@ export const Cases = casesObject({
       const chosen = value(await w.choose(w.fay, w.asked("fay", { act, room })));
       assert.deepEqual(
         [chosen.model, chosen.recipient, chosen.adapter.settings],
-        ["gpt-6.2-sol", OPENAI, { store: false }],
+        ["gpt-6.2-sol", OPENAI, { search: { known: false }, store: false }],
       );
       assert.ok(chosen.endUser !== null && !chosen.endUser.includes("fay"));
       const call = async () => value(await w.seam.credential(await w.admit(w.fay), chosen.hold, true));

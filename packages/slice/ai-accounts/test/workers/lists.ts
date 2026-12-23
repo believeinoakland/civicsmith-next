@@ -3,15 +3,19 @@
 import { providers } from "@civicsmith/fleet-keyholder";
 import { type ProgramFacts, programCatalog } from "@civicsmith/fleet-provider-programs";
 import { AI_PARTS as PARTS } from "@civicsmith/found-ai-gate";
+import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type {
+  AdapterSettings,
   AiId,
   AiList,
   AiPlanId,
   AiProviderId,
+  AskedBy,
   CheckAnswer,
   Day,
   Fact,
   ListedAi,
+  ListedForm,
   ListedPlan,
   Money,
   PriceLine,
@@ -125,36 +129,82 @@ export function plan(given: Partial<ListedPlan> & Pick<ListedPlan, "plan">): Lis
 /** What the built-in AI does for nothing in a day: more than any case uses that does not say so. */
 export const FREE_EACH_DAY = dollars("1000");
 
+/** An adapter as a list names it, saying nothing of whether the AI searches by itself unless a case does. */
+export const adapter = (
+  name: string,
+  atLeast = 1,
+  settings: { readonly [setting: string]: JsonValue } & Partial<AdapterSettings> = {},
+): AskedBy["adapter"] => ({ name, atLeast, settings: { search: { known: false }, ...settings } });
+const NORTHS = adapter("north", 1, { effort: "low" });
+
 type Reached = ListedAi["plans"][number];
 /** A plan that reaches an AI, every check met but what a case says. */
 export const reached = (
   plan: AiPlanId,
   prices: Reached["prices"] = { known: false },
   checks: Partial<Reached["checks"]> = {},
-): Reached => ({ plan, prices, checks: { ...each(CHECKS, stated(MET)), ...checks } });
+): Reached => ({
+  plan,
+  asked: [{ ways: [], adapter: NORTHS }],
+  prices,
+  checks: { ...each(CHECKS, stated(MET)), ...checks },
+});
 
-export function ai(given: Partial<ListedAi> & Pick<ListedAi, "ai">): ListedAi {
-  return {
-    name: `The AI ${given.ai}`,
-    provider: NORTH.provider,
-    host: NORTH.host,
-    developer: { name: "North Labs", place: stated("Canada") },
-    model: `${given.ai}-2026-10-01`,
-    moves: { known: false },
-    answersAs: [],
-    plans: [reached(KEYS, stated(PRICES)), reached(SEAT), reached(PASS)],
-    endsOn: { known: false },
-    adapter: { name: "north", atLeast: 1, settings: { effort: "low" } },
-    parts: each(PARTS, result("passes")),
-    typical: each(PARTS, null),
-    standing: listed,
-    ...given,
-  };
+/** What a case changes of an AI: its fields, or, of an AI asked in one form, the adapter it is asked by on every plan
+ *  and what was found of it so asked. */
+export type AiChange = Partial<ListedAi> &
+  Partial<Omit<ListedForm, "adapter">> & { readonly adapter?: AskedBy["adapter"] };
+
+function changed(held: ListedAi, { adapter: by, parts, typical, ...change }: AiChange): ListedAi {
+  const next = { ...held, ...change };
+  const plans = next.plans.map((plan) =>
+    by === undefined ? plan : { ...plan, asked: plan.asked.map((one) => ({ ...one, adapter: by })) },
+  );
+  const names = [...new Set(plans.flatMap(({ asked }) => asked.map((one) => one.adapter.name)))];
+  const [found] = held.forms as [ListedForm];
+  const forms = names.map((name) => ({
+    adapter: name,
+    parts: parts ?? found.parts,
+    typical: typical ?? found.typical,
+  }));
+  return { ...next, plans, forms: change.forms ?? forms };
 }
 
+export const ai = (given: AiChange & Pick<ListedAi, "ai">): ListedAi =>
+  changed(
+    {
+      ai: given.ai,
+      name: `The AI ${given.ai}`,
+      provider: NORTH.provider,
+      host: NORTH.host,
+      developer: { name: "North Labs", place: stated("Canada") },
+      model: `${given.ai}-2026-10-01`,
+      moves: { known: false },
+      answersAs: [],
+      plans: [reached(KEYS, stated(PRICES)), reached(SEAT), reached(PASS)],
+      endsOn: { known: false },
+      forms: [{ adapter: "north", parts: each(PARTS, result("passes")), typical: each(PARTS, null) }],
+      standing: listed,
+    },
+    given,
+  );
+
+type Made = Omit<AiList, "unread">;
+/** A list whose AIs, where each is asked in one form, are asked so by every way of each plan. */
+const fitted = (list: Made): Made => ({
+  ...list,
+  ais: list.ais.map((held) => ({
+    ...held,
+    plans: held.plans.map((one) => {
+      const ways = list.plans.find(({ plan }) => plan === one.plan)?.ways ?? ["key" as const];
+      return one.asked.length === 1 ? { ...one, asked: one.asked.map((asked) => ({ ...asked, ways })) } : one;
+    }),
+  })),
+});
+
 /** The whole list, with what a case changes. */
-export function listOf(given: Partial<AiList> = {}): Omit<AiList, "unread"> {
-  return {
+export function listOf(given: Partial<AiList> = {}): Made {
+  return fitted({
     format: "civicsmith-ai-list/1",
     number: 1,
     issued: from("2026-12-20T12:00:00Z"),
@@ -200,30 +250,29 @@ export function listOf(given: Partial<AiList> = {}): Omit<AiList, "unread"> {
         ai: SOUTH,
         ...SOUTHERN,
         plans: [reached(FREE)],
-        adapter: { name: "south", atLeast: 1, settings: null },
+        adapter: adapter("south"),
       }),
       ai({
         ai: MINI,
         ...CLOUD,
         plans: [reached(BUILT_IN, stated(PRICES))],
-        adapter: { name: "cloud", atLeast: 1, settings: null },
+        adapter: adapter("cloud"),
       }),
     ],
     results: [],
     ...given,
-  };
+  });
 }
 
 /** The list with one AI changed. */
-export const withAi = (id: AiId, change: Partial<ListedAi>, list = listOf()): Omit<AiList, "unread"> => ({
-  ...list,
-  ais: list.ais.map((held) => (held.ai === id ? { ...held, ...change } : held)),
-});
+export const withAi = (id: AiId, change: AiChange, list = listOf()): Made =>
+  fitted({ ...list, ais: list.ais.map((held) => (held.ai === id ? changed(held, change) : held)) });
 /** The list with one plan changed. */
-export const withPlan = (id: AiPlanId, change: Partial<ListedPlan>, list = listOf()): Omit<AiList, "unread"> => ({
-  ...list,
-  plans: list.plans.map((held) =>
-    held.plan === id ? { ...held, ...(change.ways && { unattended: allowedBy(change.ways) }), ...change } : held,
-  ),
-});
+export const withPlan = (id: AiPlanId, change: Partial<ListedPlan>, list = listOf()): Made =>
+  fitted({
+    ...list,
+    plans: list.plans.map((held) =>
+      held.plan === id ? { ...held, ...(change.ways && { unattended: allowedBy(change.ways) }), ...change } : held,
+    ),
+  });
 export { byProgram, each, PARTS, stated };

@@ -14,7 +14,23 @@ import {
   ownersAi,
   removeAccount,
 } from "../../contract.ts";
-import { ai, BUILT_IN, CLOUD, FREE, from, KEYS, LARGE, listOf, MINI, SMALL, withAi, withPlan } from "./lists.ts";
+import { result } from "./gate.ts";
+import {
+  adapter,
+  BUILT_IN,
+  CLOUD,
+  each,
+  FREE,
+  from,
+  KEYS,
+  LARGE,
+  listOf,
+  MINI,
+  PARTS,
+  SMALL,
+  withAi,
+  withPlan,
+} from "./lists.ts";
 import { listKey } from "./signing.ts";
 import { at, DAY, LIMITS, PASSWORD, refusedWith, value, type World, world } from "./support.ts";
 
@@ -219,13 +235,13 @@ export const Cases = casesObject({
         ...withPlan(
           FREE,
           { standing: { standing: "lapsed", from: from("2026-12-01T00:00:00Z"), because: "answers_changed" } },
-          withAi(SMALL, { adapter: { name: "north", atLeast: 9, settings: null } }),
+          withAi(SMALL, { adapter: adapter("north", 9) }),
         ),
         results: [
           {
             ai: null,
             name: "A model at home",
-            parts: ai({ ai: LARGE }).parts,
+            ...{ adapter: "north", parts: each(PARTS, result("passes")) },
             jobs: [],
             tests: [{ by: null, nameUnchecked: true, day: from<never>("2026-12-01"), grade: "B" }],
           },

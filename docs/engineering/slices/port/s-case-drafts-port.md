@@ -90,3 +90,29 @@ From the blind verification (`s-case-drafts-verify.md`), each checked against th
 **Tests.** All pass: `slice/publication`'s 89, and `slice/case-drafts`'. In the whole run of the latter one new case failed by a fault in the case itself, which made an act before the others were asked; `moving.cases.ts` alone was run again. The new cases were not run against the code as it was before. Every package that depends on either type-checks.
 
 **Possible questions for Bob:** none that must wait. For the coordinator to tell him as done: an addressee written with a telephone number or a street address is refused, an office's too, since words don't show whether an addressee is a person. `vkn739` does not reach an office's address, so this is stricter than the canon; the member leaves the address out.
+
+## What others can now rely on
+
+- **`slice/case-preparation`.** One slot, `registerDraftComposer`. `compose` is given a draft whole (`DraftWhole`), after the member's words are kept: one that refuses or throws leaves the act done, with the copy not drawn. What it gives is kept only if nothing wrote, moved or drew the draft meanwhile. `stands` is asked at every read of a copy and `false` hides all its evidence; one that throws hides it too, and is asked again an hour later. `draftFor` gives a member who has joined the project the draft with how it stood (`DraftSeen`), and `nameDraft`, an owner's act, refuses it if it has moved since, inside the transaction that prepares the case. `statementFacts` says who wrote the statement of what was left out and who read it, and never lists a reading of an earlier statement or of another case. `framing_carried` and `not_factual` are listed as missing here: the composer need not list the first, and does no harm if it does.
+- **`slice/case-signing`.** `draftWasPublished` may be called again after a stop. Grants end with the commit of the edition even if it never runs.
+- **`slice/projects`.** `drafts` lists a project's drafts for whoever has joined, the last changed first, with what each stands for (a new case, the next edition of one, or a published one); that is all `Readiness` needs to tell `absent` from `draft`. Anyone else is answered `project_unknown`, by which `draftsUnread` is told. A draft is no bundle and moves no edge.
+- **`slice/docket`.** It imports nothing from here and needs nothing. What a reader of a review copy sends is an inbox item of the kind `review_reading`, which belongs to this package and never reaches the docket; once an edition is published every link to its draft is dead, so whatever an outsider then sends comes to the docket's own door.
+
+## Landing
+
+Merged with `main` at pull request 300, 23 December 2026. The conflict was in `OWED.md` alone, and the two sides had changed no package in common. The whole tree type-checks. No op name here is another package's.
+
+Two small changes were made besides:
+
+- **The detail of a refused start is `packageCode`** in fourteen contracts that had `code`, none with code yet: every slice contract without code, but `slice/steps`, whose own branch has made the same change.
+- **The cases' clock counts the reading of a stored file's bytes,** as in `slice/following` and `slice/operations`, whose cases failed on a slow machine without it. No assertion changed.
+
+This package's tests were run once after that: 75 pass, 66 of them cases in workerd. `ci` runs the rest.
+
+The other changes listed under "Left for others" need code that doesn't exist yet, or a new promise by `slice/network`.
+
+**Questions for Bob:** none was raised. The bounds on readers were given to him to be told of, not to be asked. That an addressee's text with a telephone number or a street address is refused, an office's too, follows item 407 (a) and (b), which settle the same case for what a source tells: it is told by shape, and a text a member types is refused, not cut.
+
+## Text for harvest map §6
+
+> **Drafts of a case and their readers, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-case-drafts-port.md`, which holds every other point with its tradeoff). (a) *A reader's link ends at the last instant of its last day, fixed when it is made,* and its secret's digest is deleted once an act ends it (`9p0qcr`). *Tradeoff:* no act brings a link back. (b) *A link to a project that became a counsel matter opens nothing* (`k8qf1p`). *Tradeoff:* the roster still shows it as live. (c) *If it can't be told whether evidence in a copy may still be shown, it is hidden, and asked again an hour later;* only a plain no clears it. (d) *If the evidence can't be composed, the member's words are kept and the copy says it is not drawn.* *Tradeoff:* a defect shows only as that. (e) *A draft named for an edition is closed once that edition is published, even if the call that closes it was stopped.* *Tradeoff:* so is one whose case was then prepared again from no draft. (f) *A name or an addressee with a telephone number or a street address in it is refused, an office's too,* since words don't show whose it is (`vkn739`; item 407). *Tradeoff:* stricter than the canon; the member leaves the address out. (g) *Read by the session:* a machine's proposal states only facts, opinions and questions, edited or not; commentary and narrative are a member's own words. (h) *Readers may send 20 things an hour through one link and 100 on one draft.* *Tradeoff:* a busy reader waits.

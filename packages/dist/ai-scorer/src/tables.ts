@@ -2,7 +2,7 @@
 import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
-const table = (name: string, statements: Migration["statements"]): TableDeclaration =>
+const table = (name: string, ...steps: readonly Migration["statements"][]): TableDeclaration =>
   must(
     declareTable({
       name,
@@ -11,7 +11,7 @@ const table = (name: string, statements: Migration["statements"]): TableDeclarat
       purge: "exempt",
       exportClass: "never",
       bundleColumn: null,
-      migrations: [{ step: 1, statements }],
+      migrations: steps.map((statements, before) => ({ step: before + 1, statements })),
     }),
     `the table ${name}`,
   );
@@ -30,10 +30,17 @@ export const JUDGED = table("judged", (t) => [
 /** Each test of a listed AI, by its name: the AI's facts and prices as it was started with, and how it stands, as JSON.
  *  `is_begun` is 1 once the tester said that it has the test, `is_over` once nothing more is to be done for it, and
  *  `recorded` once its result is with the service. `set_name` is the set it was made on, once that is known. */
-export const RUN = table("run", (t) => [
-  sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, started_ms INTEGER NOT NULL, ai TEXT NOT NULL, host TEXT NOT NULL, model TEXT NOT NULL, given TEXT NOT NULL, how TEXT NOT NULL, is_begun INTEGER NOT NULL, is_over INTEGER NOT NULL, recorded INTEGER NOT NULL, set_name TEXT)`,
-  sql`CREATE INDEX ${t}_by_start ON ${t} (started_ms)`,
-  sql`CREATE INDEX ${t}_by_set ON ${t} (set_name)`,
-]);
+export const RUN = table(
+  "run",
+  (t) => [
+    sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, started_ms INTEGER NOT NULL, ai TEXT NOT NULL, host TEXT NOT NULL, model TEXT NOT NULL, given TEXT NOT NULL, how TEXT NOT NULL, is_begun INTEGER NOT NULL, is_over INTEGER NOT NULL, recorded INTEGER NOT NULL, set_name TEXT)`,
+    sql`CREATE INDEX ${t}_by_start ON ${t} (started_ms)`,
+    sql`CREATE INDEX ${t}_by_set ON ${t} (set_name)`,
+  ],
+  // Which adapter a test asked the AI through was not kept: its name is empty, and what the test found says it.
+  (t) => [
+    sql`UPDATE ${t} SET given = json_set(given, '$.asked.adapter', '') WHERE json_type(given, '$.asked.adapter') IS NULL`,
+  ],
+);
 
 export const TABLES = [JUDGED, RUN] as const;

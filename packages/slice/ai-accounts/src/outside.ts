@@ -7,6 +7,7 @@ import {
   type ProviderPrograms,
   providerPrograms,
   readSignInRef,
+  type SignInId,
   type SignInRef,
 } from "@civicsmith/fleet-provider-programs";
 import {
@@ -23,7 +24,7 @@ import {
 } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Actor, sql } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { wake } from "./access.ts";
 import type { Account } from "./account.ts";
@@ -31,7 +32,7 @@ import { AI_PROGRAM_LOAN_PURPOSE, AI_PROGRAM_SIGN_IN_PURPOSE } from "./declare.t
 import { accept, must, refuse } from "./outcome.ts";
 import { emptyPlace } from "./places.ts";
 import { type AiState, MACHINE } from "./state.ts";
-import { ACCOUNT, KEYHOLDER_CONNECTION, LOAN, SIGN_IN } from "./tables.ts";
+import { ACCOUNT, KEYHOLDER_CONNECTION, LOAN, PROGRAM_SIGN_IN, SIGN_IN } from "./tables.ts";
 
 /** The providers' programs and the keyholder of this copy; one it has not answers so to every call. */
 export const programsOf = (state: AiState): ProviderPrograms => state.given.reach.programs ?? providerPrograms(null);
@@ -126,15 +127,23 @@ function refIn(text: string): SignInRef | null {
   }
 }
 
+/** Records what names a sign-in in a provider's program, beside the secret that opens it. */
+export const keepNamed = (state: AiState, by: Actor, { signIn, member }: SignInRef, secret: SealedSecretId): void =>
+  state.write(by, (put) =>
+    put(
+      sql`INSERT INTO ${PROGRAM_SIGN_IN} (in_program, member, secret, made_ms) VALUES (${signIn}, ${member}, ${secret}, ${state.nowMs()})`,
+    ),
+  );
+
 // ---- ending what is kept ----
 
 /** What became of something ended: whether whoever keeps it holds none of it any more, and how it stands with the
  *  provider. */
 export type Ended = { readonly gone: boolean; readonly atProvider: C.AtProvider };
 
-/** Ends a sign-in in a provider's program and destroys what opens it. What opens it is kept, for the upkeep to end it by,
- *  where the program's host does not answer, where the seal's key is missing, and where the session of this call ended
- *  meanwhile. What no longer opens at all is destroyed, and its sign-in stays with the program, closed to everyone. */
+/** Ends a sign-in in a provider's program and destroys what opens it. What opens it is kept, for the upkeep to end it
+ *  by, where the program's host does not answer, where the seal's key is missing, and where the session of this call
+ *  ended meanwhile. What no longer opens at all is destroyed, and its sign-in is ended by its name. */
 async function endInProgram(state: AiState, ctx: CallContext, secret: SealedSecretId): Promise<Ended> {
   const opened = await openSignIn(state, ctx, secret);
   if (!opened.ok && (opened.code === "seal_key_missing" || opened.code === "not_the_calls"))
@@ -146,7 +155,36 @@ async function endInProgram(state: AiState, ctx: CallContext, secret: SealedSecr
     else if (out.code !== "sign-in-unknown" && out.code !== "worker-absent") return { gone: false, atProvider };
   }
   await destroySecret(state.given.secrets, ctx, secret);
+  const named = state.row(sql`SELECT in_program, member FROM ${PROGRAM_SIGN_IN} WHERE secret = ${secret}`);
+  if (named === null) return { gone: true, atProvider };
+  if (!opened.ok) return { gone: await endClosed(state, named), atProvider };
+  forgetNamed(state, named);
   return { gone: true, atProvider };
+}
+
+const forgetNamed = (state: AiState, { in_program }: Row): void =>
+  state.write(MACHINE, (put) => put(sql`DELETE FROM ${PROGRAM_SIGN_IN} WHERE in_program = ${in_program ?? null}`));
+
+/** Ends a sign-in in a provider's program that nothing opens any more, and answers whether it is over; one the
+ *  program's host does not answer for is found again. */
+// canon:szpcqh — A member is never deleted
+export async function endClosed(state: AiState, named: Row): Promise<boolean> {
+  const out = await programsOf(state).forget({ signIn: named.in_program as SignInId, member: String(named.member) });
+  // A copy whose programs were taken away has nothing of it left to end.
+  if (!out.ok && out.code !== "sign-in-unknown" && out.code !== "worker-absent") return false;
+  forgetNamed(state, named);
+  return true;
+}
+
+/** Every sign-in in a provider's program whose secret was destroyed, with when it was opened. */
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+export function closedSignIns(state: AiState): readonly { readonly named: Row; readonly made: number }[] {
+  const rows = state.rows(sql`SELECT * FROM ${PROGRAM_SIGN_IN} ORDER BY made_ms, in_program`);
+  if (rows.length === 0) return [];
+  const kept = new Set<string>(
+    sealedSecrets(state.given.secrets).flatMap(({ id, destroyed }) => (destroyed === null ? [id] : [])),
+  );
+  return rows.flatMap((named) => (kept.has(String(named.secret)) ? [] : [{ named, made: Number(named.made_ms) }]));
 }
 
 export const WITHDRAWN: { readonly [W in Withdrawal | "left"]: C.AtProvider } = {

@@ -451,6 +451,16 @@ export class Hold {
     return this.leaving;
   }
 
+  /** Destroys what is kept of a sign-in nobody can open any more. */
+  // canon:szpcqh — A member is never deleted
+  async forget(member: string): Promise<{ readonly ok: true } | ReturnType<typeof no<RefCode>>> {
+    const kept = await this.deps.storage.get<Kept>(KEPT);
+    if (kept === undefined || !same(kept.member, await digest(member))) return no("sign-in-unknown");
+    if (this.leaving === null) await this.end();
+    else await this.leaving;
+    return { ok: true };
+  }
+
   private async leave(kept: Kept, holder: string): Promise<{ readonly ok: true; readonly programSignedOut: boolean }> {
     let programSignedOut = false;
     // Without its door, or a container, the program cannot be shown its sign-in, and what is kept is destroyed all the same.

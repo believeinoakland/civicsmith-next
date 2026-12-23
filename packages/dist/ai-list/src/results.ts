@@ -218,6 +218,7 @@ const jobs: Reader<C.ResultGiven["jobs"]> = (value, at) => {
         {
           ai: null,
           name: "one",
+          adapter: "any",
           parts: NOT_TESTED,
           jobs: value,
           tests: [],
@@ -246,6 +247,7 @@ export const resultGiven: Reader<C.ResultGiven> = (value, at) => {
     provider: said,
     host: said,
     model: said,
+    adapter: said,
     day,
     team: orNull(said),
     answeredAs: list(said),
@@ -286,7 +288,7 @@ export async function recordResult(
     { readonly at?: string }
   >
 > {
-  const { source: from, ai, name, provider, host, model, answeredAs, measure: measured } = given;
+  const { source: from, ai, name, provider, host, model, adapter, answeredAs, measure: measured } = given;
   if (given.day > state.today()) return refuse("arguments_malformed", { at: "day" });
   const id = from.kind === "team" ? from.receipt : from.run;
   const challenge = from.kind === "team" ? from.challenge : null;
@@ -315,7 +317,7 @@ export async function recordResult(
     maker,
     (put) => {
       put(
-        sql`INSERT OR REPLACE INTO ${RESULT} (source, kind, ai, name, provider, host, model, day, version, team, found, recorded) VALUES (${id}, ${from.kind}, ${ai}, ${name}, ${provider}, ${host}, ${model}, ${given.day}, ${measured.version}, ${team}, ${found}, ${state.nowMs()})`,
+        sql`INSERT OR REPLACE INTO ${RESULT} (source, kind, ai, name, provider, host, model, adapter, day, version, team, found, recorded) VALUES (${id}, ${from.kind}, ${ai}, ${name}, ${provider}, ${host}, ${model}, ${adapter}, ${given.day}, ${measured.version}, ${team}, ${found}, ${state.nowMs()})`,
       );
       if (sealed === null) return;
       put(sql`UPDATE ${SEALED} SET state = ${"recorded"} WHERE place = ${String(sealed.place)}`);
@@ -383,6 +385,8 @@ export type Test = Found &
     readonly kind: C.ResultSource["kind"];
     readonly ai: AiId;
     readonly name: string;
+    /** The adapter it was asked through. */
+    readonly adapter: string;
     readonly day: Day;
     /** The name the team asked to be shown under, and whether it was checked with that team. */
     readonly team: string | null;
@@ -398,6 +402,7 @@ const testOf = (row: Row): Test =>
     provider: row.provider,
     host: row.host,
     model: row.model,
+    adapter: row.adapter,
     day: row.day,
     team: row.team,
     isNameChecked: Number(row.name_checked) === 1,
@@ -412,6 +417,14 @@ const testsOf = (state: ServiceState, ai: C.AiFacts, kind: Test["kind"]): readon
     )
     .map(testOf)
     .filter((test) => isSame(test, ai));
+
+/** The adapters an AI's plans ask it through, each once: the forms in which something is found of it. */
+// canon:251ejq — One adapter per provider, with plans, prices and models held as data
+export const formsOf = ({ plans }: Pick<ListedAi, "plans">): readonly string[] => [
+  ...new Set(plans.flatMap(({ asked }) => asked.map((one) => one.adapter.name))),
+];
+export const inForm = (tests: readonly Test[], adapter: string): readonly Test[] =>
+  tests.filter((test) => test.adapter === adapter);
 
 export const ownTests = (state: ServiceState, ai: C.AiFacts): readonly Test[] => testsOf(state, ai, "civicsmith");
 /** Teams' tests of an AI that count. */

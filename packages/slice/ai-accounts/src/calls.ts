@@ -8,7 +8,7 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type Account, type HealthHeld, heldAccount, isRuledOut } from "./account.ts";
 import { Catalog } from "./catalog.ts";
-import { isAttended, keptOf } from "./choose.ts";
+import { askedAs, isAttended, keptOf } from "./choose.ts";
 import { instantOf } from "./days.ts";
 import { isLentFor, loanTo } from "./loans.ts";
 import { costBy, METERED, type MeteredUse, money, tokensOf } from "./money.ts";
@@ -40,6 +40,8 @@ type Hold = {
   readonly ai: C.AiId;
   readonly plan: C.AiPlanId;
   readonly isUnattended: boolean;
+  /** What the step was given to ask its AI by (`askedAs`), `null` for one held before that was kept. */
+  readonly askedBy: string | null;
   readonly row: Row;
 };
 
@@ -58,6 +60,7 @@ function holdOf(state: AiState, id: unknown): Hold | null {
         ai: row.ai as C.AiId,
         plan: row.plan as C.AiPlanId,
         isUnattended: Number(row.unattended) === 1,
+        askedBy: textOrNull(row.asked_by),
         row,
       };
 }
@@ -111,7 +114,15 @@ function stillServes(
   // What a newer list says of the plan or the AI may be the very reason it may serve no more.
   // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
   const catalog = new Catalog(state);
-  if (catalog.plan(account.plan) === null || catalog.ai(held.ai) === null) return refuse("no_ai_offered");
+  const view = catalog.ai(held.ai);
+  if (catalog.plan(account.plan) === null || view === null) return refuse("no_ai_offered");
+  // Connected again in another way, or asked by a newer list through another adapter, the account presents what does not
+  // fit the request this step would make.
+  // canon:251ejq — One adapter per provider, with plans, prices and models held as data
+  const form = view.formOn(account.plan, account.way);
+  if (held.askedBy !== null && askedAs(catalog, account, form) !== held.askedBy) return refuse("no_ai_offered");
+  // The same adapter may be asked for in a later version than this release has.
+  if (form !== null && !form.isServable) return refuse("no_ai_offered");
   // A connection's test sends none of the material that is kept away.
   if (held.use !== "connection_test") {
     const kept = keptNow(state);

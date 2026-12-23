@@ -215,7 +215,7 @@ export declare const startRegisters: (
 ) => Outcome<
   Registers,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
-  { readonly package?: string; readonly code?: string }
+  { readonly package?: string; readonly packageCode?: string }
 >;
 
 // ---- what waits ----

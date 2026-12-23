@@ -20,7 +20,7 @@ import {
   shareCounts,
   switchAccount,
 } from "../../contract.ts";
-import { BUILT_IN, CLOUD, dollars, from, KEYS, LARGE, NORTH, SMALL, withAi, withPlan } from "./lists.ts";
+import { adapter, BUILT_IN, CLOUD, dollars, from, KEYS, LARGE, NORTH, SMALL, withAi, withPlan } from "./lists.ts";
 import { at, DAY, HOUR, LIMITS, PASSWORD, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
@@ -381,7 +381,7 @@ export const Cases = casesObject({
 
   "a connection's test refuses an account with nothing to present, and one none of whose AIs this release can reach":
     async (state) => {
-      const later = { adapter: { name: "north", atLeast: 9, settings: null } };
+      const later = { adapter: adapter("north", 9) };
       const w = await world(state, { list: withAi(LARGE, later, withAi(SMALL, later)) });
       const waiting = await w.account(w.fay, OWN, { given: { way: "key_at_gateway" }, on: false });
       refusedWith(await w.seam.chooseToTest(await w.admit(w.fay), waiting.account), "not_connected");
