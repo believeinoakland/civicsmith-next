@@ -119,8 +119,10 @@ function stillServes(
   // Connected again in another way, or asked by a newer list through another adapter, the account presents what does not
   // fit the request this step would make.
   // canon:251ejq — One adapter per provider, with plans, prices and models held as data
-  if (held.askedBy !== null && askedAs(catalog, account, view.formOn(account.plan, account.way)) !== held.askedBy)
-    return refuse("no_ai_offered");
+  const form = view.formOn(account.plan, account.way);
+  if (held.askedBy !== null && askedAs(catalog, account, form) !== held.askedBy) return refuse("no_ai_offered");
+  // The same adapter may be asked for in a later version than this release has.
+  if (form !== null && !form.isServable) return refuse("no_ai_offered");
   // A connection's test sends none of the material that is kept away.
   if (held.use !== "connection_test") {
     const kept = keptNow(state);

@@ -236,7 +236,9 @@ function findingsOn(state: ServiceState, ai: C.AiFacts): readonly Finding[] {
       evidence: `${isOver ? "ended" : "ends"}:${ai.endsOn.value}`,
     });
   }
-  const tests = ownTests(state, ai);
+  const asked = formsOf(ai);
+  // One made through an adapter none of its plans uses says nothing of the AI as it is asked.
+  const tests = ownTests(state, ai).filter(({ adapter }) => asked.includes(adapter));
   const names = [ai.model, ...ai.answersAs];
   for (const { answeredAs, source } of tests)
     if (answeredAs.some((name) => !names.includes(name)))
@@ -244,7 +246,7 @@ function findingsOn(state: ServiceState, ai: C.AiFacts): readonly Finding[] {
 
   const { marks } = state.given;
   const teams = teamsTests(state, ai);
-  const forms = formsOf(ai).map((adapter) => ({ own: inForm(tests, adapter), teams: inForm(teams, adapter) }));
+  const forms = asked.map((adapter) => ({ own: inForm(tests, adapter), teams: inForm(teams, adapter) }));
   const isAnyPassed = forms.some(({ own }) => Object.values(ownVerdicts(own, marks)).some(isPass));
   for (const form of forms) {
     for (const { part, by } of failedParts(form.own, marks))

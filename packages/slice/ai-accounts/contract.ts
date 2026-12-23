@@ -370,7 +370,8 @@ export type AdapterSettings = {
 /** How an AI is asked where an account on a plan is connected in any of these ways: the adapter that writes the
  *  request, by its name, the least version of it needed, and the settings it is handed. It goes by the way as well as
  *  the plan, since one plan may take a key at a door and be signed in to in its provider's program, whose forms are not
- *  the same. */
+ *  the same. Where an AI is asked through one adapter in several places, the least version and the settings are the same
+ *  in each but for `search`, which no test uses: what tests found stands by the adapter's name. */
 // canon:251ejq — One adapter per provider, with plans, prices and models held as data
 export type AskedBy = {
   readonly ways: readonly ConnectWay[];
@@ -487,8 +488,9 @@ export type AiList = {
  *  know its money, or another plan states one; a plan names a door where no way is a key the gateway holds, names a way
  *  twice, or doesn't say once for each of its ways whether it may do unattended work, in words of its provider's where
  *  the answer rests on some; an AI names a plan or provider the list lacks, doesn't say once for each way of a plan
- *  that reaches it how it is asked, or has not one result for each adapter it is asked through; or an adapter's
- *  settings don't say whether the AI searches by itself. The detail names the first place found. */
+ *  that reaches it how it is asked, says it of a way that a plan read whole has not, is asked through one adapter in two
+ *  ways that differ, or has not one result for each adapter it is asked through; or an adapter's settings don't say
+ *  whether the AI searches by itself. The detail names the first place found. */
 export type ListMalformed = "list_malformed";
 /** The list is written in a format this copy does not read; it needs a newer release. */
 export type ListFormatUnknown = "list_format_unknown";
@@ -2420,7 +2422,8 @@ export type RecipientNotTold = "recipient_not_told";
 /** The account was stopped by a call charged to the gateway's own credits. */
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
 export type AccountStopped = "account_stopped";
-/** None of the AIs the account serves is offered for this work. */
+/** None of the AIs the account serves is offered for this work. To `credential`: the AI the step was given can't be asked
+ *  by it any more, or not as the step would ask it; the step chooses again. */
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
 export type NoAiOffered = "no_ai_offered";
 /** The account picked instead is not one the member may use here, or the first is not down. */
@@ -2721,9 +2724,10 @@ export type AccountsForWork = {
   /** Takes the call's context, an open hold and whether the member is there now, as `UseAsked.present` has it, and
    *  answers what its account presents for one call, and what its AI is to be told first. It judges again what may have
    *  changed since the hold was given: a stop, the team's or the project's keeping away, the account's removal, the end
-   *  of its loan to the project, a plan or an AI that a newer list says something of that this release cannot read, or
-   *  an AI that is asked now through another adapter or at another door than the hold was given for, as once its
-   *  account is connected in another way (`no_ai_offered`), and, for an account whose provider rules unattended work
+   *  of its loan to the project, a plan or an AI that a newer list says something of that this release cannot read, an
+   *  AI that now needs a later version of its adapter than this release has, or one that is asked now through another
+   *  adapter or at another door than the hold was given for, as once its account is connected in another way
+   *  (`no_ai_offered`), and, for an account whose provider rules unattended work
    *  out, the member's being gone each refuse the very next call, save that a connection's test, which sends no
    *  material, is not refused for keeping away. A hold given for an unattended step stays one, and any presented in the
    *  scheduler's call is. A member's step answers `hold_absent` to a session or a run that does not act for that

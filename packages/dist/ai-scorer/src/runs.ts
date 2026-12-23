@@ -173,7 +173,9 @@ function resultOf(
   const read = scored(found.holds, namesOf({ model, answersAs: ai.answersAs }), today);
   if (!read.ok) return { because: read.code };
   const { answeredAs, measure, set } = read.scoring;
-  return { result: { ...common, answeredAs, measure, ...usesOf(measure, read.scoring, prices) }, set };
+  // A test started before its adapter was kept is of the one its results name.
+  const adapter = common.adapter === "" ? read.scoring.adapter : common.adapter;
+  return { result: { ...common, adapter, answeredAs, measure, ...usesOf(measure, read.scoring, prices) }, set };
 }
 
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part

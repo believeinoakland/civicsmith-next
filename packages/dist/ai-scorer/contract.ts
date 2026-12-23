@@ -180,7 +180,7 @@ export type RunState =
   | { readonly state: "lost" };
 
 /** A test of a listed AI: its name, under which its result is recorded; what was asked; the exact version tested; when it
- *  was started; and how it stands. */
+ *  was started; and how it stands. The adapter's name is empty for a test started before it was kept. */
 export type OwnTest = {
   readonly run: string;
   readonly asked: RunAsked;

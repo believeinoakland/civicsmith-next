@@ -32,7 +32,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "alibaba-api",
@@ -55,7 +56,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "amazon-bedrock",
@@ -78,7 +80,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "amp-free",
@@ -105,7 +108,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "amp-individual",
@@ -132,7 +136,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "amp-team",
@@ -159,7 +164,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "anthropic-individual",
@@ -191,7 +197,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "anthropic-team",
@@ -221,7 +228,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "anthropic-api",
@@ -244,7 +252,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "cerebras-api",
@@ -267,7 +276,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "cerebras-trial",
@@ -290,7 +300,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "devin-individual",
@@ -327,7 +338,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "devin-teams",
@@ -364,7 +376,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "devin-enterprise",
@@ -401,7 +414,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "cohere-api",
@@ -426,7 +440,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "deepseek-api",
@@ -469,7 +484,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "factory-individual",
@@ -520,7 +536,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "factory-teams",
@@ -550,7 +567,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "factory-business",
@@ -580,7 +598,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "fireworks-api",
@@ -603,7 +622,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "copilot-individual",
@@ -630,7 +650,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "copilot-business",
@@ -657,7 +678,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "google-individual",
@@ -684,7 +706,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "google-ultra",
@@ -711,7 +734,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "google-team",
@@ -738,7 +762,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "gemini-business",
@@ -765,7 +790,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "gemini-enterprise",
@@ -792,7 +818,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "gemini-api",
@@ -815,7 +842,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "gemini-api-unpaid",
@@ -838,7 +866,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "google-cloud",
@@ -860,7 +889,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "huggingface-user",
@@ -888,7 +918,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "huggingface-organization",
@@ -916,7 +947,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "jetbrains-individual",
@@ -943,7 +975,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "jetbrains-business",
@@ -970,7 +1003,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "kilo-individual",
@@ -1008,7 +1042,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "kilo-teams",
@@ -1048,7 +1083,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "kilo-enterprise",
@@ -1088,7 +1124,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "kilo-api",
@@ -1126,7 +1163,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "meta-muse",
@@ -1158,7 +1196,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "meta-api",
@@ -1183,7 +1222,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "meta-api-managed",
@@ -1208,7 +1248,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "minimax-plan",
@@ -1251,7 +1292,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": ["the terms of MiniMax's own program"]
   },
   {
     "plan": "minimax-api",
@@ -1294,7 +1336,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": ["the terms of MiniMax's own program"]
   },
   {
     "plan": "mistral-individual",
@@ -1339,7 +1382,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "mistral-team",
@@ -1384,7 +1428,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "mistral-api",
@@ -1422,7 +1467,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "kimi-code",
@@ -1458,7 +1504,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": ["Kimi's user agreement", "Kimi's paid-service agreement"]
   },
   {
     "plan": "moonshot-api",
@@ -1481,7 +1528,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "nous-subscription",
@@ -1508,7 +1556,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "nous-api",
@@ -1531,7 +1580,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "ollama-individual",
@@ -1557,7 +1607,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "ollama-team",
@@ -1583,7 +1634,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "openai-individual",
@@ -1613,7 +1665,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "openai-business",
@@ -1643,7 +1696,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "openai-api",
@@ -1666,7 +1720,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "opencode-go",
@@ -1714,7 +1769,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": ["OpenCode's Customer Agreement"]
   },
   {
     "plan": "opencode-go-teams",
@@ -1762,7 +1818,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": ["OpenCode's Customer Agreement"]
   },
   {
     "plan": "opencode-console",
@@ -1810,7 +1867,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": ["OpenCode's Customer Agreement"]
   },
   {
     "plan": "openrouter-individual",
@@ -1836,7 +1894,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "openrouter-organization",
@@ -1862,7 +1921,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "openrouter-enterprise",
@@ -1888,7 +1948,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "perplexity-api",
@@ -1911,7 +1972,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "poe-subscription",
@@ -1937,7 +1999,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "poe-shared",
@@ -1963,7 +2026,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "poe-api",
@@ -1986,7 +2050,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "stepfun-plan",
@@ -2011,7 +2076,8 @@
         ]
       }
     ],
-    "untried": ["program"]
+    "untried": ["program"],
+    "unread": []
   },
   {
     "plan": "stepfun-api",
@@ -2034,7 +2100,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "tabnine-user",
@@ -2069,7 +2136,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": ["Tabnine's license agreement"]
   },
   {
     "plan": "tabnine-service",
@@ -2094,7 +2162,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": ["Tabnine's license agreement"]
   },
   {
     "plan": "tabnine-enterprise",
@@ -2119,7 +2188,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": ["Tabnine's license agreement"]
   },
   {
     "plan": "codebuddy-individual",
@@ -2144,7 +2214,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "codebuddy-enterprise",
@@ -2169,7 +2240,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "warp-individual",
@@ -2194,7 +2266,8 @@
         ]
       }
     ],
-    "untried": ["program", "program_key"]
+    "untried": ["program", "program_key"],
+    "unread": []
   },
   {
     "plan": "warp-business",
@@ -2219,7 +2292,8 @@
         ]
       }
     ],
-    "untried": ["program", "program_key"]
+    "untried": ["program", "program_key"],
+    "unread": []
   },
   {
     "plan": "xai-individual",
@@ -2244,7 +2318,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "x-subscription",
@@ -2269,7 +2344,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "xai-team",
@@ -2294,7 +2370,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "xai-api",
@@ -2317,7 +2394,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "cursor-individual",
@@ -2342,7 +2420,8 @@
         ]
       }
     ],
-    "untried": ["program_key"]
+    "untried": ["program_key"],
+    "unread": []
   },
   {
     "plan": "cursor-team",
@@ -2372,7 +2451,8 @@
         ]
       }
     ],
-    "untried": ["program_key"]
+    "untried": ["program_key"],
+    "unread": []
   },
   {
     "plan": "xiaomi-plan",
@@ -2399,7 +2479,8 @@
         ]
       }
     ],
-    "untried": ["program"]
+    "untried": ["program"],
+    "unread": ["Xiaomi's account agreement"]
   },
   {
     "plan": "xiaomi-plan-team",
@@ -2426,7 +2507,8 @@
         ]
       }
     ],
-    "untried": ["program"]
+    "untried": ["program"],
+    "unread": ["Xiaomi's account agreement"]
   },
   {
     "plan": "xiaomi-api",
@@ -2460,7 +2542,8 @@
         ]
       }
     ],
-    "untried": ["program"]
+    "untried": ["program"],
+    "unread": ["Xiaomi's account agreement"]
   },
   {
     "plan": "zai-plan",
@@ -2487,7 +2570,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "zai-plan-team",
@@ -2514,7 +2598,8 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   },
   {
     "plan": "zai-api",
@@ -2537,6 +2622,7 @@
         ]
       }
     ],
-    "untried": []
+    "untried": [],
+    "unread": []
   }
 ]

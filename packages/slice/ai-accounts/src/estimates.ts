@@ -17,12 +17,13 @@ type Known = Extract<C.Estimate, { readonly known: true }>;
 
 const spanOf = (counts: readonly number[]): C.Span => ({ low: Math.min(...counts), high: Math.max(...counts) });
 
-/** An estimate from this copy's latest steps of a part by an AI on a plan, or `null` with too few. */
-function fromSteps(state: AiState, ai: C.AiId, plan: C.AiPlanId, part: AiPart): Known | null {
+/** An estimate from this copy's latest steps of a part by an AI on a plan, asked in the one form, or `null` with too
+ *  few. A step held before its form was kept is of none. */
+function fromSteps(state: AiState, { ai, form }: ServingView, plan: C.AiPlanId, part: AiPart): Known | null {
   const steps = state.rows(
     sql`SELECT h.hold AS hold, COUNT(*) AS calls, SUM(c.tokens) AS tokens, SUM(c.tokens IS NULL) AS untold, SUM(c.cost IS NULL) AS silent
       FROM ${USE_HOLD} h JOIN ${AI_CALL} c ON c.hold = h.hold
-      WHERE h.part = ${part} AND h.ai = ${ai} AND h.plan = ${plan} AND h.use <> ${"connection_test"} AND h.ended_at IS NOT NULL
+      WHERE h.part = ${part} AND h.ai = ${ai} AND h.plan = ${plan} AND json_extract(h.asked_by, '$[0]') = ${form.adapter.name} AND h.use <> ${"connection_test"} AND h.ended_at IS NOT NULL
       GROUP BY h.hold ORDER BY h.made_ms DESC, h.hold LIMIT ${LATEST}`,
   );
   if (steps.length < ENOUGH) return null;
@@ -71,7 +72,7 @@ export function estimateFor(
   plan: C.AiPlanId,
   part: AiPart,
 ): C.Estimate {
-  const own = fromSteps(state, view.ai, plan, part);
+  const own = fromSteps(state, view, plan, part);
   if (own !== null) return own;
   const typical = view.form.typical(part);
   if (typical === null) return { known: false };
@@ -98,7 +99,7 @@ export function typicalCost(
 ): C.Money | null {
   if (catalog.plan(plan)?.money === "none") return null;
   const listed = view.form.typical(part)?.money ?? null;
-  const own = fromSteps(state, view.ai, plan, part)?.money ?? [];
+  const own = fromSteps(state, view, plan, part)?.money ?? [];
   const span = [...own, ...(listed === null ? [] : [listed])].find(
     ({ high }) => (currency === null || high.currency === currency) && isAbove(decimal(high.amount), ZERO),
   );

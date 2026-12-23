@@ -44,10 +44,10 @@ What a contributor must keep:
 
 ## The plans' data
 
-`facts/plans.json` holds, for each kind of account at each provider that this release has a way to connect: the ways, what it is signed in to by, the door its key is taken at, and whether it allows unattended work, in the provider's words. Whoever keeps the list completes a row into a `PlanFacts` (its name, kind, guide, money and terms) and gives it by `setFacts`, leaving out `account` and `untried`.
+`facts/plans.json` holds, for each kind of account at each provider that this release has a way to connect: the ways, what it is signed in to by, the door its key is taken at, and whether it allows unattended work, in the provider's words. Whoever keeps the list completes a row into a `PlanFacts` (its name, kind, guide, money and terms) and gives it by `setFacts`, leaving out `account`, `untried` and `unread`.
 
 - The values are those of `docs/engineering/slices/survey/provider-terms/judging/UNATTENDED-RESULT.md`, whose name for the account is `account`. They change with a new judging alone, never by one session's reading.
-- A row is no leave to offer the plan. `untried` names its ways whose program was only read about: each is run first.
+- A row is no leave to offer the plan. `untried` names its ways whose program was only read about: each is run first. `unread` names the agreements that nobody read, as the same page lists them: any of them could rule unattended work out, whatever the answer beside it, so it is read before the plan is offered.
 - A way that the account's own terms bar has no place here, nor has one this release lacks. An answer that rests on a page nobody read isn't filled in.
 
 ## Deploying it

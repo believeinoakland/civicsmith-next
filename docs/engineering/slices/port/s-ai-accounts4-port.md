@@ -46,11 +46,13 @@ None dropped. Changed because what they hold changed: "their sign-in staying in 
 - *`search` stands in the settings, not beside them,* where `fleet/agent` reads it. *Against:* the scorer must leave it out of a test's request.
 - *False alarms are told with the choice and kept by the asker.* *Against:* a run shows what was known when it worked, not a later test's figure.
 - *`forget` needs no holder.* *Against:* whoever holds the keyholder's binding could end a sign-in whose name and member it knows; it can read none.
-- *No conversion of facts or results held in the older form.* Results are cleared to be scored again; facts are to be set again. *Against:* it would lose them in a service that ran; none was ever deployed, and no list was signed.
+- *Results held in the older form are cleared to be scored again; facts are converted* (V3, below). *Against:* a service that ran would lose its own results. None was ever deployed, and no list was signed.
 
 ## The plans' data: what is not in it, or not sure
 - **Left out, with no page read that settles it:** Kimi Business, Perplexity Enterprise Pro, Fireworks Nexus Pro, Team and Enterprise, and the Grok API through Cursor. Of none do we know the address its key goes to, or its agreement wasn't read. Azure has no door: it fits a team's own AI.
 - **Left out, since the terms or item 361 bar the way:** Alibaba's and Xiaomi's plan keys, Cohere's trial key, Fire Pass, Amp's free key, Meta's Muse key, StepFun's and Z.ai's plan keys, Kiro, Augment, ByteDance; and every sign-in to another application but Hugging Face's and OpenRouter's, the two the keyholder has.
+- **Left out, though judged "allowed":** the Perplexity account by its Computer MCP Server. It is a sign-in to another application, and the keyholder has no row for it.
+- **Rests on an agreement nobody read** (`unread` in the data, from "Limits" of `UNATTENDED-RESULT.md`): Kimi Code (the user and paid-service agreements); OpenCode's Go, Go Teams and Console (the Customer Agreement); Tabnine's three accounts (the license agreement); Xiaomi's three (the account agreement); MiniMax's two (the terms of its own program). Of these only Xiaomi's API account by key is answered "not read"; the others are answered from the words that were read. Any of these agreements could rule unattended work out.
 - **"Silent" rows:** DeepSeek and StepFun by key now cite the terms that `deepseek.md` and `stepfun.md` (section L) say were read in full and don't speak of it. The other three silent rows have no way here.
 - **`untried`:** StepFun's, Xiaomi's and Warp's programs, and a key for Cursor: each is run first (`OWED.md`).
 - **Conditions reworded:** Anthropic's individual plan, Meta's Muse Code and Xiaomi's Token Plan, whose cells held notes of the judging. Xiaomi's leaves out that one reader said "for coding work".
@@ -58,9 +60,30 @@ None dropped. Changed because what they hold changed: "their sign-in staying in 
 
 ## What others owe
 - **The coordinator:** in `OWED.md`, point 2 of "What blocks the most" but `nfq5styyf`, the rows of `dist/ai-list`'s data and "the four points of 2", and the older point on a sign-in without its holder can go.
-- **`slice/assistant`, in its code:** hand `Chosen.adapter` on whole; ask the AI's own search only by `Adapter.search` of those settings; ask `reply` at each step of such a run; keep `falseAlarms` with the run. It has no figure for proposing hypotheses until `found/ai-gate` has items for it.
+- **`slice/assistant`, in its code:** hand `Chosen.adapter` on whole; say in `assistantDesk`'s comment that `credential` refuses `no_ai_offered` also where the account asks in another form, at another door or needs a later adapter (it names only the older cause); ask the AI's own search only by `Adapter.search` of those settings; ask `reply` at each step of such a run; keep `falseAlarms` with the run. It has no figure for proposing hypotheses until `found/ai-gate` has items for it.
 - **`fleet/ai-tester`:** it speaks three forms by key. An AI asked in a provider's program can't be tested yet, so no part is offered there until `fleet/agent`'s adapters are used by the tester, which `OWED.md` lists.
 - **The screens:** words for `way_ended`, and the switch for `reply` beside that for standing questions.
 
 ## Questions
 None for Bob. Technical: `251ejq` says "one adapter per provider". The contracts have one for each form in which a provider is asked, named for each way of a plan. *Recommend* that the entry say so; followed meanwhile.
+
+## Fixes
+From the blind verification (`s-ai-accounts4-verify.md`): nine fixed, none rejected. Tests now: `slice/ai-accounts` 263, `dist/ai-list` 61 (one passed over), `dist/ai-scorer` 35.
+
+| Id | | Why, and what was done |
+|---|---|---|
+| V1 | fixed | An estimate, and the room in money taken from it, goes by this copy's own steps asked through the same adapter. A step held before its form was kept counts for none. |
+| V2 | fixed | An answer under another name marks an AI only where the test went through an adapter one of its plans uses. |
+| V3 | fixed | `FACT` has a migration: the one adapter becomes that of every way of each plan, its own search not known. `RUN` has one: a test under way has an empty adapter's name and is recorded by the one its results name; with none named, the service refuses it and it stays `unrecorded`. Both are tested against the earlier shape. |
+| V4 | fixed | A list that asks an AI through one adapter with two least versions or two settings is refused. `search` may differ, since no test uses it. |
+| V5 | fixed | `credential` answers `no_ai_offered` once the adapter must be later than this release's. |
+| V6 | fixed | `unread` in the data names the agreements nobody read; the report lists them, and the Perplexity account left out. |
+| V7 | fixed | A way that a plan read whole has not is a fault of the list. It is passed over only where its plan is left out. |
+| V8 | fixed | `NoAiOffered` says what it means to `credential`. `slice/assistant`'s comment is listed above as owed. |
+| V9 | fixed | The package's `CLAUDE.md` names the sign-ins' and members' names among what never leaves. |
+
+**Contract changes,** all in words, no type changed: ai-accounts `AskedBy`, `ListMalformed` (used by `dist/ai-list`, `dist/ai-scorer`), `NoAiOffered`, `AccountsForWork.credential` (used by `slice/assistant`); ai-scorer `OwnTest` (used by none).
+
+**Tradeoff of V4:** an AI that one adapter must ask with different settings on two plans needs an adapter of another name, or an entry of its own. The other way, results kept by settings too, would test each apart and change the list's shape.
+
+**Questions for Bob:** none.

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { keyDoors, providers } from "@civicsmith/fleet-keyholder";
 import { programCatalog } from "@civicsmith/fleet-provider-programs";
 import type { PartResult } from "@civicsmith/found-ai-gate";
-import { type AskedBy, doubtfulWords, type ListedPlan, readAiList } from "../contract.ts";
+import { type AskedBy, doubtfulWords, type ListedAi, type ListedPlan, readAiList } from "../contract.ts";
 import {
   allowedBy,
   BUILT_IN,
@@ -242,6 +242,9 @@ test("an AI says once for each way of a plan how it is asked, with one result fo
     [[by([one]), by(rest)], "read"],
     [[by(rest)], unequal],
     [[by([one, ...rest, "program"])], unequal],
+    // A way nobody knows is news only of a plan left out for it.
+    [[by([one, ...rest, "programm"])], unequal],
+    [[by([one, ...rest]), by(["programm"])], unequal],
     [[by([one, ...rest]), by([one])], notOnce],
     [[], notOnce],
     [[by([])], ["list_malformed", "ais[0].plans[0].asked[0].ways"]],
@@ -273,6 +276,36 @@ test("an AI says once for each way of a plan how it is asked, with one result fo
     [KEYS],
   );
   assert.deepEqual(later.value.ais[0]?.plans[0]?.asked, [asked]);
+});
+
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+test("an AI is asked alike by one adapter by every way of every plan, but for whether it searches by itself", () => {
+  const [held] = listOf().ais as [ListedAi];
+  const [{ adapter }] = held.plans[0]?.asked as [AskedBy];
+  const read = (change: object, isOnOnePlan: boolean) => {
+    const plans = held.plans.map((one, index) => {
+      const [{ ways }] = one.asked as [AskedBy];
+      const other = { ...adapter, ...change };
+      if (!isOnOnePlan) return index === 1 ? { ...one, asked: [{ ways, adapter: other }] } : one;
+      const [first, ...rest] = ways;
+      return index === 0
+        ? {
+            ...one,
+            asked: [
+              { ways: [first], adapter },
+              { ways: rest, adapter: other },
+            ],
+          }
+        : one;
+    });
+    return faultAt(text((list) => Object.assign(first(list, "ais"), { plans })));
+  };
+  for (const isOnOnePlan of [true, false]) {
+    const fault = ["list_malformed", `ais[0].plans[${isOnOnePlan ? 0 : 1}].asked`];
+    assert.deepEqual(read({ atLeast: 7 }, isOnOnePlan), fault);
+    assert.deepEqual(read({ settings: { ...adapter.settings, effort: "high" } }, isOnOnePlan), fault);
+    assert.equal(read({ settings: { search: stated("results_given"), effort: "low" } }, isOnOnePlan), "read");
+  }
 });
 
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another

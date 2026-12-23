@@ -35,6 +35,7 @@ import {
   plan,
   reached,
   SEAT,
+  SMALL,
   stated,
   withAi,
   withPlan,
@@ -165,6 +166,48 @@ export const Cases = casesObject({
       refusedWith(await present(third), "no_ai_offered");
       assert.equal(value(await w.choose(ann, w.asked("ann"))).adapter.name, other.name);
     },
+
+  // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+  "an estimate from this copy's own steps is of those asked in the same form": async (state) => {
+    const list = twoForms();
+    const [held] = list.ais as [(typeof list.ais)[number]];
+    const taken = { calls: { low: 50, high: 50 }, tokens: { low: 5000, high: 5000 }, money: null, over: 9 };
+    const forms = held.forms.map((one) =>
+      one.adapter === PROGRAM.name ? { ...one, typical: { ...none, ask: taken } } : one,
+    );
+    const w = await world(state, { list: { ...list, ais: [{ ...held, forms }] } });
+    const ann = await w.member("ann");
+    const made = await w.account(ann, OWN, { plan: SEAT });
+    const estimated = async () => {
+      const told = await w.seam.estimate(await w.admit(ann), [{ asked: w.asked("ann"), times: 1 }]);
+      return told.estimate.known ? [told.estimate.from, told.estimate.calls.high] : null;
+    };
+    for (let step = 0; step < 5; step += 1) await w.used(ann, "ann");
+    assert.deepEqual(await estimated(), ["own_acts", 1]);
+    await signedIn(w, ann, made);
+    assert.deepEqual(await estimated(), ["list", 50]);
+    for (let step = 0; step < 5; step += 1) await w.used(ann, "ann");
+    assert.deepEqual(await estimated(), ["own_acts", 1]);
+  },
+
+  // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+  "a step presents nothing once a newer list needs a later version of its adapter than this release has": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const ann = await w.member("ann");
+    await w.account(ann, OWN);
+    const { hold } = value(await w.choose(ann, w.asked("ann")));
+    const present = async () => w.seam.credential(await w.admit(ann), hold, true);
+    value(await present());
+    const list = listOf();
+    const later = adapter("north", 99, { effort: "low" });
+    const ais = [LARGE, SMALL].reduce((held, id) => withAi(id, { adapter: later }, held), list);
+    w.published.list = await w.key.sign({ ...ais, number: 2 });
+    await w.fire();
+    refusedWith(await w.choose(ann, w.asked("ann")), "no_ai_offered");
+    refusedWith(await present(), "no_ai_offered");
+  },
 
   "an account connected by a way its plan has no more serves nothing until it is connected by another": async (
     state,

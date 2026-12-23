@@ -2,20 +2,24 @@ import assert from "node:assert/strict";
 import { AI_PARTS } from "@civicsmith/found-ai-gate";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
+  append,
   bindPackage,
   declareTable,
   openStore,
   parseActor,
   parsePackageName,
   parseStoreName,
+  type Row,
   run,
+  type Statement,
   sql,
+  type TableDeclaration,
   transact,
 } from "@civicsmith/kernel-store";
 import type { AiId, Day, ListedForm, ListedStanding, SendToService } from "@civicsmith/slice-ai-accounts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { AI_LIST_ROUTES, askChallenge, listActs, listSource, SEALED_MAX, sendToService } from "../../contract.ts";
-import { RESULT, SEALED, TABLES } from "../../src/tables.ts";
+import { TABLES } from "../../src/tables.ts";
 import {
   ai,
   allAtEighty,
@@ -59,6 +63,28 @@ async function fromTeam(made: Bench, sealed: string, given: Changed = {}): Promi
   value(await made.keeper.recordResult(own(sealed, { source, answeredAs: [], ...given })));
   return receipt;
 }
+
+type Tables = { readonly [T in "fact" | "move" | "result" | "sealed"]: TableDeclaration };
+/** Writes rows into the tables as the first release made them, a statement each, or a row for a table only added to. */
+function asBefore(state: DurableObjectState, rows: (tables: Tables) => readonly (Statement | Row)[]): void {
+  const clock = { now: () => Date.UTC(2026, 11, 20) };
+  const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
+  const store = value(openStore(state.storage, value(parseStoreName("ai-list")), clock, randomness));
+  const tables = TABLES.map((table) => value(declareTable({ ...table, migrations: table.migrations.slice(0, 1) })));
+  const name = value(parsePackageName("@civicsmith/dist-ai-list"));
+  const before = value(bindPackage(store, { name, scope: "head", tables, idKinds: [], dependsOn: [] }));
+  const by = { producedBy: { component: name, version: "0" }, actor: value(parseActor("keeper")) };
+  const byName = Object.fromEntries(tables.map((table) => [String(table.name), table])) as unknown as Tables;
+  value(
+    transact(before, by, (tx) => {
+      for (const row of rows(byName))
+        value<unknown, string>("move" in row ? append(tx, byName.move, row) : run(tx, row as Statement));
+      return { ok: true, value: true } as const;
+    }),
+  );
+}
+const insert = (fact: TableDeclaration, of: string, id: string, place: number, stated: object): Statement =>
+  sql`INSERT INTO ${fact} (of, id, place, fact) VALUES (${of}, ${id}, ${place}, ${JSON.stringify(stated)})`;
 
 /** The parts a test tried. */
 const only = (tried: Tried): Tried => tried;
@@ -329,6 +355,9 @@ export const Cases = casesObject({
   "a test answered under a name the list does not give the AI marks it watch": async (state) => {
     const made = await listing(state);
     value(await made.keeper.recordResult(own("run-1", { answeredAs: ["north-large-1001"] })));
+    assert.equal((await standing(made))?.standing, "listed");
+    // Asked through an adapter none of its plans uses, whatever answered says nothing of it.
+    value(await made.keeper.recordResult(own("run-0", { adapter: "another", answeredAs: ["north-small"] })));
     assert.equal((await standing(made))?.standing, "listed");
     value(await made.keeper.recordResult(own("run-2", { answeredAs: ["north-small"] })));
     assert.equal((await standing(made))?.because, "another_model_answered");
@@ -988,32 +1017,10 @@ export const Cases = casesObject({
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
   "a result kept in an earlier form is let go, and its sealed results wait to be opened again": async (state) => {
-    const clock = { now: () => Date.UTC(2026, 11, 20) };
-    const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
-    const store = value(openStore(state.storage, value(parseStoreName("ai-list")), clock, randomness));
-    const earlier = TABLES.map((table) => value(declareTable({ ...table, migrations: table.migrations.slice(0, 1) })));
-    const name = value(parsePackageName("@civicsmith/dist-ai-list"));
-    const before = value(bindPackage(store, { name, scope: "head", tables: earlier, idKinds: [], dependsOn: [] }));
-    const [result, sealed] = [RESULT, SEALED].map((table) => earlier[(TABLES as readonly object[]).indexOf(table)]);
-    assert.ok(result !== undefined && sealed !== undefined);
-    const by = { producedBy: { component: name, version: "0" }, actor: value(parseActor("keeper")) };
-    value(
-      transact(before, by, (tx) => {
-        value(
-          run(
-            tx,
-            sql`INSERT INTO ${result} (source, kind, ai, name, provider, host, model, day, version, team, found, recorded) VALUES (${NOWHERE}, ${"team"}, ${NORTH}, ${"North"}, ${"north"}, ${"north"}, ${VERSION}, ${"2026-12-19"}, ${"gate-0"}, NULL, ${"{}"}, 1)`,
-          ),
-        );
-        value(
-          run(
-            tx,
-            sql`INSERT INTO ${sealed} (place, receipt, received_ms, length, state, nameless) VALUES (${"sealed/1"}, ${NOWHERE}, 1, 8, ${"recorded"}, 0)`,
-          ),
-        );
-        return { ok: true, value: true } as const;
-      }),
-    );
+    asBefore(state, ({ result, sealed }) => [
+      sql`INSERT INTO ${result} (source, kind, ai, name, provider, host, model, day, version, team, found, recorded) VALUES (${NOWHERE}, ${"team"}, ${NORTH}, ${"North"}, ${"north"}, ${"north"}, ${VERSION}, ${"2026-12-19"}, ${"gate-0"}, NULL, ${"{}"}, 1)`,
+      sql`INSERT INTO ${sealed} (place, receipt, received_ms, length, state, nameless) VALUES (${"sealed/1"}, ${NOWHERE}, 1, 8, ${"recorded"}, 0)`,
+    ]);
     const made = await listing(state);
     assert.deepEqual(await made.results(), []);
     assert.deepEqual(
@@ -1021,6 +1028,47 @@ export const Cases = casesObject({
       [NOWHERE],
     );
   },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "what was stated of an AI asked through one adapter alone is kept, as asked so by every way of each of its plans":
+    async (state) => {
+      const ways = ["key", "reference"] as const;
+      const held = facts({ plans: [plan({ ways, unattended: [{ ...NOT_READ, ways }] })] });
+      const asked = (settings: object) => [
+        { ways, adapter: { name: "north", atLeast: 2, settings: { ...settings, search: { known: false } } } },
+      ];
+      const now = (one: (typeof held.ais)[number], settings: object) => ({
+        ...one,
+        plans: one.plans.map((by) => ({ ...by, asked: asked(settings) })),
+      });
+      const admitted = {
+        ...{ standing: "listed", because: null, evidence: null, made_by: "bob", at: "2026-12-19T00:00:00.000Z" },
+      };
+      asBefore(state, ({ fact }) => [
+        ...held.providers.map((one) => insert(fact, "provider", one.provider, 0, one)),
+        ...held.plans.map((one) => insert(fact, "plan", one.plan, 1, one)),
+        ...held.ais.map((one, at) => {
+          const plans = one.plans.map(({ asked: _, ...by }) => by);
+          const settings = one.ai === NORTH ? { effort: "low" } : null;
+          return insert(fact, "ai", one.ai, 2 + at, {
+            ...{ ...one, plans },
+            adapter: { name: "north", atLeast: 2, settings },
+          });
+        }),
+        { ...admitted, move: 1, of: "plan", id: KEYS },
+        { ...admitted, move: 2, of: "ai", id: NORTH },
+      ]);
+      const made = await bench(state);
+      await made.service.upkeep();
+      value(await made.keeper.state());
+      const [north, south] = held.ais as [(typeof held.ais)[number], (typeof held.ais)[number]];
+      assert.deepEqual(value(await made.keeper.statedFacts()), {
+        ...held,
+        ais: [now(north, { effort: "low" }), now(south, {})],
+      });
+      const [listed] = (await made.list()).ais;
+      assert.deepEqual([listed?.ai, listed?.forms.map(({ adapter }) => adapter)], [NORTH, ["north"]]);
+    },
 
   "an unknown path or act, or an argument that is no JSON, is refused, and an unanswering service is said to be":
     async (state) => {
