@@ -52,10 +52,10 @@ const FORMATS: Readonly<Record<RenderingFormat, Format>> = {
   fiscal_data_package: FISCAL_DATA_PACKAGE,
 };
 
-/** What no rendering holds of any record, whether or not the record holds it: where people live and are reached, and
+/** What no rendering holds of any record, whether or not the record holds it: where people live and how they are reached, and
  *  what was bought in the document's own words. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
-const NEVER_RENDERED = ["person_address", "person_contact", "person_locality", "purchase_in_words"];
+const NEVER_RENDERED = ["person_contact", "person_locality", "purchase_in_words"];
 
 /** Where a part begins: its number, which of its format's lists it reads first, and the record it reads after. */
 type Place = { readonly part: number; readonly list: number; readonly after: string | null };

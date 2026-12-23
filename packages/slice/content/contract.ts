@@ -307,13 +307,12 @@ export type ContentUnknown = "content_unknown";
 
 /** A limit on how a register's rows are used, as `slice/registers` tells it: its key in the profiles, `null` for one a
  *  member stated; the law or the terms it comes from, and their own words, which go with every row wherever it is
- *  shown; and whether no list of its rows is ever exported. */
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+ *  shown. It is information for the reader: nothing is left out of a case or an export for it. */
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type UseLimit = {
   readonly limit: string | null;
   readonly law: string;
   readonly words: string;
-  readonly noList: boolean;
 };
 
 /** What `slice/registers` answers of a document that is a register's kept file, in place of a reading of it, since no
@@ -322,7 +321,7 @@ export type UseLimit = {
  *  the first asked on, at least one, fewer than asked meaning only that the rest is to be asked for; and the limit on the use of what stands in a document, `null` for none, for a kept file and
  *  for a document rows were taken from. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type RowPlaces = {
   readonly holds: (document: Id<string>) => boolean;
   readonly size: (document: Id<string>) => { readonly rows: number; readonly columns: number } | null;
@@ -422,7 +421,7 @@ export type Withdrawn = { readonly at: Instant; readonly reason: string };
 // canon:ycxmf0 — Stale
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type ContentShown = {
   readonly address: ContentAddress;
   readonly document: HoldsContent;
@@ -1341,9 +1340,8 @@ export type ContainerCarried =
  *  `cleaned_copy`: as a copy of what a member supplied, without its hidden details; `same` says that it held none, so
  *  that the copy is the file itself. `waiting`: that copy is still being made. `unchecked`: a photo nobody has checked.
  *  `cannot`: no copy can be made, and why. `register_extract`: it is a register's kept file, which never travels; each
- *  row a case cites travels as an extract of it (`slice/registers`' `extractOf`). `list_withheld`: rows of a register
- *  whose law or terms let no list be exported stand in it, so that it can't be carried, and only its rows are cited.
- *  `held`: it is out of use. None of it says whether a case asked: a cleaned
+ *  row a case cites travels as an extract of it (`slice/registers`' `extractOf`). A document that rows were taken from
+ *  travels as any other. `held`: it is out of use. None of it says whether a case asked: a cleaned
  *  copy is made of every document that needs one once it is in use, which is when its `waiting` counts from.
  *
  *  What a member supplied is whatever no fetch of this copy's ever brought: given, taken in person, saved from their
@@ -1353,7 +1351,7 @@ export type ContainerCarried =
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type Carried =
   | { readonly as: "whole"; readonly is: "document"; readonly container: ContainerCarried | null }
   | { readonly as: "whole"; readonly is: "observation" }
@@ -1370,7 +1368,6 @@ export type Carried =
   | { readonly as: "unchecked" }
   | { readonly as: "cannot"; readonly is: "photo" | "member_document"; readonly why: CopyUnmade }
   | { readonly as: "register_extract"; readonly useLimit: UseLimit | null }
-  | { readonly as: "list_withheld"; readonly useLimit: UseLimit }
   | { readonly as: "held"; readonly heldFrom: HeldFrom };
 
 /** Takes a document or an observation, and answers how it would travel in a case, for a member preparing one or
@@ -1446,7 +1443,7 @@ export const readCopy: (
  *  the same (`ContentShown`); whether it is of an observation its author withdrew; and the limit on the use of what
  *  stands in its document, as `ContentShown` has it. With these anyone can make the address again. */
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
-// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type Content = {
   readonly address: ContentAddress;
   readonly document: Id<string>;

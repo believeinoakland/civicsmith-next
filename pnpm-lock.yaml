@@ -4207,6 +4207,9 @@ importers:
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
@@ -4247,9 +4250,6 @@ importers:
         specifier: workspace:*
         version: link:../traverse
     devDependencies:
-      '@civicsmith/found-jurisdictions':
-        specifier: workspace:*
-        version: link:../../found/jurisdictions
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
@@ -4420,6 +4420,9 @@ importers:
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
@@ -4460,9 +4463,6 @@ importers:
         specifier: workspace:*
         version: link:../time
     devDependencies:
-      '@civicsmith/found-jurisdictions':
-        specifier: workspace:*
-        version: link:../../found/jurisdictions
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../traverse

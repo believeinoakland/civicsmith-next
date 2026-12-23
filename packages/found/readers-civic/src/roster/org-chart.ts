@@ -94,7 +94,7 @@ function readBoxes(raw: string, j: Jurisdiction, keep: boolean): Boxes {
       const s = selfNamingLine(x, selfPatterns);
       if (s) b.self.push(s);
     }
-    const { text } = withoutContacts(rw, x.text);
+    const { text } = withoutContacts(rw, x.text, keep);
     if (!text) return;
     const rep = keep ? REPORTS.exec(text) : null;
     if (rep?.[1] && rep[2]) b.pairs.push({ from: rep[1].trim(), to: rep[2].trim(), offset: x.offset });

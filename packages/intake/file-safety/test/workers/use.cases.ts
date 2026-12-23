@@ -361,7 +361,7 @@ export const Cases = casesObject({
   },
 
   // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
-  "a file never scanned goes before one scanned again, however long that one has waited": async (state, env) => {
+  "a file never scanned goes before one scanned again": async (state, env) => {
     const w = await world(state, env);
     await w.scanned("ann", "an old file");
     w.clock.advance(WEEK + HOUR);
@@ -374,6 +374,94 @@ export const Cases = casesObject({
     };
     await w.settle();
     assert.deepEqual(order, [sha256("a new file"), sha256("an old file")]);
+  },
+
+  // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+  "a weekly scan four weeks late has a share of a batch that new files would fill, though a scan of it failed since":
+    async (state, env) => {
+      const w = await world(state, env);
+      await w.scanned("ann", "an old file");
+      const many = 210;
+      for (let n = 0; n < many; n += 1) await w.bring("ann", `new file ${n}`);
+      const batches: string[][] = [];
+      let isDown = true;
+      w.scanner.answers.scan = (targets) => {
+        batches.push(targets.map(({ digest }) => digest));
+        if (isDown) return { ok: false, code: "worker-unreachable", status: null };
+        return { ok: true, verdicts: targets.map(({ digest }) => w.scanner.verdict("clamav", digest, CLEAN)) };
+      };
+      const old = sha256("an old file");
+      // Three weeks late it waits behind them all.
+      w.clock.advance(4 * WEEK);
+      await w.settle();
+      assert.ok(!batches[0]?.includes(old));
+      assert.ok(batches[1]?.includes(old), "it was asked for, and the scanner did not answer");
+      batches.length = 0;
+      isDown = false;
+      w.clock.advance(WEEK + HOUR);
+      await w.settle();
+      assert.equal(batches[0]?.length, 200);
+      assert.ok(batches[0]?.includes(old));
+    },
+
+  // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+  "a file whose first scan gave no answer has the same share, once its scan again is four weeks late": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    w.scanner.say("clamav", "an old file", { result: "unknown", cause: { code: "engine-error" } });
+    await w.scanned("ann", "an old file");
+    for (let n = 0; n < 210; n += 1) await w.bring("ann", `new file ${n}`);
+    const batches: string[][] = [];
+    w.scanner.answers.scan = (targets) => {
+      batches.push(targets.map(({ digest }) => digest));
+      return { ok: true, verdicts: targets.map(({ digest }) => w.scanner.verdict("clamav", digest, CLEAN)) };
+    };
+    w.clock.advance(5 * WEEK);
+    await w.settle();
+    assert.equal(batches[0]?.length, 200);
+    assert.ok(batches[0]?.includes(sha256("an old file")));
+  },
+
+  // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+  "the late scans take a quarter of a batch at most, by files and by bytes, and the new files have the rest": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const oldOnes = Array.from({ length: 60 }, (_, n) => `old file ${n}`);
+    for (const old of oldOnes) await w.bring("ann", old);
+    await w.settle();
+    for (let n = 0; n < 210; n += 1) await w.bring("ann", `new file ${n}`);
+    const batches: string[][] = [];
+    w.scanner.answers.scan = (targets) => {
+      batches.push(targets.map(({ digest }) => digest));
+      return { ok: true, verdicts: targets.map(({ digest }) => w.scanner.verdict("clamav", digest, CLEAN)) };
+    };
+    w.clock.advance(5 * WEEK + HOUR);
+    await w.settle();
+    const old = new Set<string>(oldOnes.map((one) => sha256(one)));
+    assert.equal(batches[0]?.length, 200);
+    assert.equal(batches[0]?.filter((digest) => old.has(digest)).length, 50);
+  },
+
+  // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+  "late files that are large take no more than a quarter of what a batch holds": async (state, env) => {
+    const w = await world(state, env);
+    const large = [1, 2, 3].map((n) => new Uint8Array(6 * 1_048_576).fill(n));
+    for (const bytes of large) await w.scanned("ann", bytes);
+    for (let n = 0; n < 210; n += 1) await w.bring("ann", `new file ${n}`);
+    const batches: string[][] = [];
+    w.scanner.answers.scan = (targets) => {
+      batches.push(targets.map(({ digest }) => digest));
+      return { ok: true, verdicts: targets.map(({ digest }) => w.scanner.verdict("clamav", digest, CLEAN)) };
+    };
+    w.clock.advance(5 * WEEK + HOUR);
+    await w.settle();
+    const old = new Set<string>(large.map((bytes) => sha256(bytes)));
+    assert.equal(batches[0]?.length, 200);
+    assert.equal(batches[0]?.filter((digest) => old.has(digest)).length, 2);
   },
 
   // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own

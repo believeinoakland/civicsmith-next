@@ -4,6 +4,7 @@
 // one-source, exact-figure, no-hypothesis and no-obligation rules are kept: a fact is a row, and no row passes the
 // record's gate.
 import { type Figure, parseFigure } from "@civicsmith/found-calc";
+import { contactFinder } from "@civicsmith/found-jurisdictions";
 import type { Id, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -12,6 +13,7 @@ import { eventOf } from "@civicsmith/substrate-time";
 import type {
   BalanceClass,
   CitationRefused,
+  ContactInText,
   DebtPart,
   DocumentNotInUse,
   FactSource,
@@ -65,6 +67,7 @@ const LINE_PREFIX = "LIN-";
 export type JudgeCode =
   | "arguments_malformed"
   | "text_malformed"
+  | ContactInText
   | "figure_malformed"
   | "vocabulary_unknown"
   | "stage_mismatch"
@@ -150,6 +153,7 @@ function readParty(state: MoneyState, ctx: CallContext, value: unknown): Judging
   if (!keysAre(value, ["stated"], ["entity", "fund", "account", "asWritten", "identifier"]))
     return refuse("arguments_malformed");
   const ids: Record<"entity" | "fund" | "account", EntityId | null> = { entity: null, fund: null, account: null };
+  let isOrganization = false;
   for (const field of ["entity", "fund", "account"] as const) {
     const given = value[field] ?? null;
     if (given === null) continue;
@@ -158,6 +162,7 @@ function readParty(state: MoneyState, ctx: CallContext, value: unknown): Judging
     if (held === null || !held.ok) return refuse("entity_unknown", id === null ? {} : { items: [id as Id<string>] });
     if (field === "fund" && held.value.kind !== "fund") return refuse("entity_unknown", { items: [held.value.id] });
     ids[field] = held.value.id;
+    if (held.value.kind !== "person" && held.value.kind !== "source") isOrganization = true;
   }
   const writtenGiven = value.asWritten ?? null;
   const asWritten = writtenGiven === null ? null : memberText(writtenGiven, NAME_MAX);
@@ -170,6 +175,13 @@ function readParty(state: MoneyState, ctx: CallContext, value: unknown): Judging
     const held = memberText(idGiven.value, NAME_MAX);
     if (space === null || held === null) return refuse("text_malformed");
     identifier = { space, value: held };
+  }
+  // A party written as its identifier alone is that number, however like a telephone number it reads; and an
+  // organization's number and address are nobody's own.
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+  if (asWritten !== null && asWritten !== identifier?.value && !isOrganization) {
+    const [contact] = contactFinder(state.jurisdiction().view).in(asWritten);
+    if (contact !== undefined) return refuse(`${contact.is}_in_text` as const);
   }
   if (ids.entity === null && ids.fund === null && ids.account === null && asWritten === null && identifier === null)
     return refuse("arguments_malformed");

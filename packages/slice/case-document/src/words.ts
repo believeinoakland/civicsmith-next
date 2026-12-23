@@ -75,7 +75,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "register.standing.not_read": "The row has not been looked for again since {since}.",
   "register.later_version":
     "The register has since read otherwise for this row, and the team holds that later version.",
-  // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+  // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
   "register.use_limit": "Limit on the use of this row, by {law}: {words}",
   "travels.passages_only":
     "Not included, because its text is not known to be free to publish ({access}). This case states how it is cited, its fingerprint and the passages relied on. It is cited as {cited_as}. To read it: {how_to_read}",

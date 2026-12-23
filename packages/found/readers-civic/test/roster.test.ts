@@ -21,7 +21,7 @@ import {
   type StaffRosterReading,
 } from "../contract.ts";
 import { allDocs, docOf, EMPTY, FIRST, FW18, FW20, HARBOR, ROSTER_DOCS, textOf } from "./roster-views.ts";
-import { freeze, jurisdictionOf } from "./support.ts";
+import { freeze, heldJurisdiction, jurisdictionOf } from "./support.ts";
 
 const D = ROSTER_DOCS.documents;
 const doc = (k: string) => {
@@ -371,6 +371,43 @@ test("a held roster table is read through its columns' roles in place: a contact
   assert.deepEqual(readRosterTable({ header: ["Name"], rows: null } as never, FIRST), { ok: false, code: "no_rows" });
   const undated = readRosterTable({ header: ["Name"], rows: [["A B"]] }, FIRST);
   assert.equal(undated.ok && undated.asOf, null);
+});
+
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+test("of a roster's address its town, postal code, neighborhood and district are kept, and nothing of the street", () => {
+  const t = readRosterTable(
+    {
+      header: ["Officer", "Post", "Lodging", "Port", "Shire", "Code"],
+      rows: [
+        ["Ada Quill", "Clerk", "12 Quay St, Apt 4", "Port Ellery", "QX", "04999-1234"],
+        ["Bo Reed", "Clerk", "12 Quay St, Port Ellery, TX 75001", "", "", ""],
+        ["Cy Dunn", "Clerk", "5 Oak Lane", "", "", ""],
+      ],
+    },
+    heldJurisdiction("test-port-ellery"),
+  );
+  assert.ok(t.ok);
+  const at = (name: string) => ({ name, basis: ["TEST", "TEST"] });
+  const untold = { undetermined: "not_held" };
+  assert.deepEqual(
+    t.rows.map((r) => r.locality),
+    [
+      { town: "Port Ellery", postalCode: "04999", neighborhood: at("Ropewalk"), district: at("District 2") },
+      { town: "Port Ellery", postalCode: "75001", neighborhood: untold, district: untold },
+      undefined,
+    ],
+  );
+  assert.doesNotMatch(JSON.stringify(t.rows), /quay|oak lane|apt|1234/i);
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+test("a roster's cells keep no telephone number or street address in any of the writings the view's finder knows", () => {
+  const written = ["(510) 555\u20130100", "510 - 555 - 0101", "510-555-0107/0108", "123 1/2 Main St", "9 elm street"];
+  const rows = written.map((w) => ["Ann Lee", `Analyst ${w}`]);
+  const t = readRosterTable({ header: ["Name", "Title"], rows }, FIRST);
+  assert.ok(t.ok);
+  assert.deepEqual(new Set(t.rows.map((r) => r.title)), new Set(["Analyst"]));
 });
 
 test("a roster table over the cell limit, or a header over the column limit, is refused with the limit's code", () => {

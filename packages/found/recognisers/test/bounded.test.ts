@@ -138,14 +138,14 @@ test("every type's detect and parse count the characters they examine, in work t
   }
 });
 
-test("a directory below the bound is read whole: every address, no cut, the lines as they stand", () => {
+test("a directory below the bound is read whole: every address and no cut", () => {
   const text = `${addresses(300, "\n")}\nStaff Directory\n`;
   assert.equal(type("staff_directory").detect({ text, view: HELD }).match, true);
   const p = parse("staff_directory", text);
   assert.deepEqual([p.entities.length, p.entries, p.entriesCut], [300, 300, undefined]);
   const last = p.entities[299];
   assert.equal(last?.key, "user299@city.gov");
-  assert.equal(last?.facts.line, "Person 299 <user299@city.gov> (510) 555-1299");
+  assert.equal(last?.facts.line, "Person 299 <user299@city.gov>");
   assert.equal(last?.facts.line_cut, undefined);
 });
 
@@ -160,6 +160,53 @@ test("addresses on one line past the bound are read to the bound, each line cut 
   assert.ok((p.readTo as number) > 0 && (p.readTo as number) < text.length);
   assert.ok(p.entities.every((e) => String(e.facts.line).length <= 600 && e.facts.line_cut === true));
   assert.equal(p.entities[0]?.key, "user0@city.gov");
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+test("a directory's entries keep no telephone number and no street address, whole or in part, and the reading says so", () => {
+  const of = (text: string) => parse("staff_directory", `Staff Directory\n${text}`);
+  const entry = (n: number, more: string) => `Person ${n}, Clerk user${n}@city.gov ${more}`;
+  const people = [
+    entry(0, "(510) 555-0100 ext. 12"),
+    entry(1, "home 510.555.0101"),
+    entry(2, "12 Quay Street, Apt 4, Oakland 94601"),
+    entry(3, "Room 214"),
+    entry(4, "+1 510 555 0104"),
+  ];
+  const p = of(people.join("\n"));
+  assert.deepEqual(
+    p.entities.map((e) => e.facts.line),
+    [
+      "Person 0, Clerk user0@city.gov",
+      "Person 1, Clerk user1@city.gov home",
+      "Person 2, Clerk user2@city.gov , Oakland 94601",
+      "Person 3, Clerk user3@city.gov Room 214",
+      "Person 4, Clerk user4@city.gov",
+    ],
+  );
+  assert.deepEqual(p.leftOut, ["phone", "street_address"]);
+  assert.equal(of(people.slice(3, 4).join("\n")).leftOut, undefined);
+  for (const written of [
+    "(510) 555–0100",
+    "510 - 555 - 0101",
+    "Tel.510.555.0109",
+    "510-555-0107/0108",
+    "12 Skyline Circle",
+    "123-A Main St",
+    "123 1/2 Main St",
+    "lives at 9 elm street",
+  ]) {
+    const [one] = of(people.concat(`Pat Lee user9@city.gov ${written}`).join("\n")).entities.slice(-1);
+    assert.ok(
+      !/\d{2}|\d\/|elm|main|skyline/i.test(`${one?.facts.line} ${one?.label}`.replaceAll("user9", "")),
+      written,
+    );
+  }
+  // One long line, cut around each address at every offset of the number that follows it.
+  for (let pad = 280; pad < 310; pad++) {
+    const long = of(`${"w ".repeat(400)}user1@city.gov ${"v".repeat(pad)} (510) 555-0199 ${"z ".repeat(400)}`);
+    assert.ok(!/\d{2}/.test(String(long.entities[0]?.facts.line)), String(pad));
+  }
 });
 
 test("the staff directory finds the addresses a global pattern of the same shape finds, whatever surrounds them", () => {

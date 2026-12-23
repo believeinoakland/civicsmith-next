@@ -54,7 +54,7 @@ async function found(w: World, more: Partial<ContentSought>, who: "ann" | "cy" =
   return page.items.map(({ piece }) => piece.address);
 }
 
-const LIMIT: UseLimit = { limit: "fec", law: "11 CFR 104.15", words: "Not for soliciting.", noList: true };
+const LIMIT: UseLimit = { limit: "fec", law: "11 CFR 104.15", words: "Not for soliciting." };
 
 export const Cases = casesObject({
   // canon:w5j55g — Search at content grain
@@ -198,10 +198,10 @@ export const Cases = casesObject({
     const nothing = await portionEarns(w.contents, ctx, { ...piece, document: id("INFO-none") }, connection);
     assert.equal(!nothing.ok && nothing.code, "content_unknown");
   },
-  // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+  // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-  "a register's row is cited by its cells, carries the law's notice, and travels as an extract and never as its file":
+  "a register's row is cited by its cells, carries the law's notice and travels as an extract; a document of such rows travels whole":
     async (state, env) => {
       const w = await world(state, env);
       const rows = [
@@ -246,10 +246,10 @@ export const Cases = casesObject({
       assert.deepEqual(value(same), { grade: "A" });
       assert.deepEqual(await carry(w.contents, ctx, [kept, listed]), [
         { as: "register_extract", useLimit: LIMIT },
-        { as: "list_withheld", useLimit: LIMIT },
+        { as: "whole", is: "document", container: null },
       ]);
       const stated = [kept, listed].map((document) => ({ document, copy: null, container: null }));
-      assert.deepEqual(carriageLapsed(w.contents, stated, at(w.clock.now())), [listed]);
+      assert.deepEqual(carriageLapsed(w.contents, stated, at(w.clock.now())), []);
       const row = value(await cite(w.contents, ctx, kept, { ...RANGE, range: "A2:B2" }));
       const cell = value(await cite(w.contents, ctx, kept, { kind: "sheet-cell", ref: "x", sheet: "csv", cell: "A2" }));
       assert.deepEqual([row.place.ref, cell.place.ref, cell.wordsWider], ["row 2", "csv!A2", false]);

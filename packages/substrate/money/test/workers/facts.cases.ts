@@ -383,6 +383,30 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+  "a party's words with a telephone number or a street address are refused; a number that is its identifier is not":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const paid = (payee: object) => act(w, recordFact, factArgs(doc, { payee: { stated: true, ...payee } }));
+      for (const [asWritten, code] of [
+        ["J. Smith, 9 Oak Street", "street_address_in_text"],
+        ["J SMITH 510-555-0100", "phone_in_text"],
+      ] as const)
+        refusedWith(await paid({ asWritten }), code);
+      // An organization's address is no person's: in its name, or where the member says which organization it is.
+      const [held, pat] = [await entity(w, "institution", "Harbor Supply"), await entity(w, "person", "Pat Lee")];
+      for (const payee of [
+        { asWritten: "1221 Oak Street LLC" },
+        { asWritten: "1990 Oak Street Partners LP" },
+        { asWritten: "Harbor Supply, 9 Oak Street, 510-555-0100", entity: held },
+      ])
+        assert.ok((await paid(payee)).ok, payee.asWritten);
+      refusedWith(await paid({ asWritten: "P. Lee, 9 Oak Street", entity: pat }), "street_address_in_text");
+      const number = "5105550100";
+      assert.ok((await paid({ asWritten: number, identifier: { space: "vendor", value: number } })).ok);
+    },
+
   // canon:bg0ks5 — A fund's balance uses the classes of its fund type's family
   // canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
   "a balance class is taken only on a balance of a fund whose type is held, from that type's family": async (s) => {

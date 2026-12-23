@@ -13,6 +13,7 @@ import {
   linkSourceToPerson,
   type PersonFact,
   personFactsOf,
+  recordLine,
   recordPersonFact,
   type SourceLink,
   samePersonCandidates,
@@ -232,7 +233,7 @@ export const Cases = casesObject({
     refusedWith(await act(w, samePersonCandidates, { person: office, limit: 5 }), "entity_refused");
   },
 
-  // canon:n9s455 — Person facts are dated names, birth, death, locality, and an address or contact as a document states it
+  // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
   // canon:282yp2 — People are held fully: the record holds what cited documents state
   "a person fact is held as the document states it, seen as its document is seen, and corrected by withdrawal": async (
     s,
@@ -251,8 +252,9 @@ export const Cases = casesObject({
       ...fields,
     });
     const { fact: id } = await wrote(w, recordPersonFact, fact({}));
-    await wrote(w, recordPersonFact, fact({ kind: "address", value: "1 Main St", cites: onPage(hidden) }));
-    refusedWith(await act(w, recordPersonFact, fact({ kind: "biography" })), "vocabulary_unknown");
+    await wrote(w, recordPersonFact, fact({ kind: "contact", value: "pat@quay.example", cites: onPage(hidden) }));
+    for (const kind of ["biography", "address"])
+      refusedWith(await act(w, recordPersonFact, fact({ kind })), "vocabulary_unknown");
     refusedWith(await act(w, recordPersonFact, fact({ value: "" })), "text_malformed");
     refusedWith(await act(w, recordPersonFact, fact({ person: office })), "entity_refused");
     refusedWith(await act(w, recordPersonFact, fact({ valid: { valid: { from: "nope" } } })), "validity_malformed");
@@ -282,6 +284,56 @@ export const Cases = casesObject({
     assert.equal(kept?.withdrawn?.reason, "Moved.");
     refusedWith(await act(w, personFactsOf, { person: office }), "entity_refused");
   },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+  // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+  "no telephone number or street address is taken into a person's fact or a line's title, whichever field it is in":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const [pat, office] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Town Clerk")];
+      const fact = (kind: string, said: string) =>
+        act(w, recordPersonFact, {
+          person: pat,
+          kind,
+          value: said,
+          valid: days("2020-01-01", null),
+          cites: onPage(doc),
+        });
+      const line = (title: string) =>
+        act(w, recordLine, {
+          kind: "holds",
+          from: pat,
+          to: office,
+          role: null,
+          capacity: "appointed",
+          title,
+          valid: days("2020-01-01", null),
+          basis: { passage: onPage(doc) },
+        });
+      for (const [kind, said, code] of [
+        ["contact", "(510) 555-0100", "phone_in_text"],
+        ["contact", "pat@quay.example or 5105550100", "phone_in_text"],
+        ["locality", "12 Quay Street, Harbor Town", "street_address_in_text"],
+        ["birth", "1970; 12 quay street", "street_address_in_text"],
+      ] as const)
+        refusedWith(await fact(kind, said), code);
+      refusedWith(await line("Clerk, tel. 555-0100"), "phone_in_text");
+      for (const [kind, said] of [
+        ["contact", "pat@quay.example"],
+        ["locality", "94601"],
+        ["locality", "Ropewalk, Harbor Town"],
+        ["birth", "1970-05-01"],
+      ] as const)
+        value(await fact(kind, said));
+      for (const title of [
+        "Clerk of the Harbor",
+        "Judge, Department 5 Superior Court",
+        "Presiding Justice, Division 3 Appellate Court",
+        "Commissioner, District 4 Park Place",
+      ])
+        value(await line(title));
+    },
 
   // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
   // canon:4nb9x3 — People, members and sources are three regimes, kept apart

@@ -1969,7 +1969,7 @@ test("The test profile: test true, every basis TEST, every section and vocabular
     combine([FIRST, TEST]).conflicts.filter(
       (c: any) =>
         !c.at.startsWith("practice") &&
-        !["locale", "time_zone", "weekend", "records_help", "fiscal_year[*]"].includes(c.at) &&
+        !["locale", "time_zone", "weekend", "records_help", "address_form", "fiscal_year[*]"].includes(c.at) &&
         !c.at.startsWith("action_kinds[records_request]"),
     ),
     [],

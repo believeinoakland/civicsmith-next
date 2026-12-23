@@ -623,7 +623,7 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
       return [
         ...(passage.quoted === "" ? [] : [quote(passage.quoted)]),
         paragraph(where),
-        // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+        // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
         ...(limit === null ? [] : [paragraph(say("register.use_limit", limit))]),
       ];
     });

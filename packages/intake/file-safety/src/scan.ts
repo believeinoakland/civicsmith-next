@@ -21,6 +21,12 @@ import { noted, notLooked, silenceOf } from "./verdicts.ts";
 /** How many files are taken up at once, and the most bytes a batch of several holds. */
 const ARRIVED_MOST = 200;
 const BATCH_BYTES = 64 * 1_048_576;
+/** How late a weekly scan is before it has a share of each batch, and that share: so many files, and so many bytes past
+ *  what the others hold. */
+// canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+const LATE = 4 * WEEK;
+const LATE_FILES = scannerLimits.scanBatch / 4;
+const LATE_BYTES = BATCH_BYTES / 4;
 
 // ---- taking up what arrived ----
 
@@ -144,31 +150,45 @@ export function isBeingScanned(state: SafetyState, { document, file }: FileRow):
 
 type Batch = { readonly mark: string; readonly files: readonly FileRow[] };
 
-/** Claims the files next to be scanned: those never scanned first, then those that have waited longest. */
+/** Claims the files next to be scanned: those never scanned first, then those that have waited longest, with room kept
+ *  for the weekly scans that are far too late. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 function claimBatch(state: SafetyState): Batch | null {
   const now = state.now();
+  const late = state.rows(
+    sql`SELECT * FROM ${FILE} WHERE owed <= ${now - LATE} AND due <= ${now} ORDER BY owed, file_no LIMIT ${LATE_FILES}`,
+  );
   const due = state.rows(
     sql`SELECT * FROM ${FILE} WHERE due <= ${now} ORDER BY scanned, due, file_no LIMIT ${scannerLimits.scanBatch}`,
   );
+  const share = withinBytes(state, late, LATE_BYTES);
+  const isShared = new Set(share.map(({ no }) => no));
+  const others = due.filter(({ file_no }) => !isShared.has(Number(file_no)));
+  const first = withinBytes(state, others.slice(0, scannerLimits.scanBatch - share.length), BATCH_BYTES);
+  const files = [...first, ...share];
+  if (files.length === 0) return due.length === 0 ? null : claimBatch(state);
+  const mark = state.drawn("claim");
+  claimFiles(state, files, mark);
+  return { mark, files };
+}
+
+/** The first of the files that hold no more bytes together than given, and one at least. */
+function withinBytes(state: SafetyState, rows: readonly Row[], most: number): readonly FileRow[] {
   const files: FileRow[] = [];
   let bytes = 0;
-  for (const held of due) {
+  for (const held of rows) {
     const row = fileOf(held);
     // One whose batch still goes on here is not asked for twice: what comes of it is taken under its own mark.
     if (held.claim !== null && state.isGoing(scanName(String(held.claim)))) {
       claimFiles(state, [row], String(held.claim));
       continue;
     }
-    if (files.length > 0 && bytes + row.bytes > BATCH_BYTES) break;
+    if (files.length > 0 && bytes + row.bytes > most) break;
     files.push(row);
     bytes += row.bytes;
   }
-  if (files.length === 0) return due.length === 0 ? null : claimBatch(state);
-  const mark = state.drawn("claim");
-  claimFiles(state, files, mark);
-  return { mark, files };
+  return files;
 }
 
 function claimFiles(state: SafetyState, files: readonly FileRow[], mark: string): void {
@@ -236,33 +256,36 @@ export function settle(
       sql`SELECT tries, claim, tools_due FROM ${FILE} WHERE document = ${file.document} AND file = ${file.file}`,
     );
     if (row === undefined || row.claim !== mark) return;
-    const { due, tries } = nextScan(state, said, asked, row);
+    const { due, owed, tries } = nextScan(state, said, asked, row);
+    // One first looked at with no answer is owed its next scan from the day that falls due, however often it is tried.
+    const isScanned = hasRead || said?.why === "too_large";
     runIn(
       tx,
-      sql`UPDATE ${FILE} SET scanned = max(scanned, ${hasRead || said?.why === "too_large" ? 1 : 0}), due = ${due}, tries = ${tries}, claim = NULL WHERE document = ${file.document} AND file = ${file.file}`,
+      sql`UPDATE ${FILE} SET scanned = max(scanned, ${isScanned ? 1 : 0}), due = ${due}, owed = coalesce(${owed}, owed, ${isScanned ? due : null}), tries = ${tries}, claim = NULL WHERE document = ${file.document} AND file = ${file.file}`,
     );
   });
 }
 
+/** When a file is next scanned, and when its next weekly scan falls due: `null` where this scan was none. */
 function nextScan(
   state: SafetyState,
   said: Noted | null,
   asked: number,
   row: Row,
-): { readonly due: number; readonly tries: number } {
+): { readonly due: number; readonly owed: number | null; readonly tries: number } {
   // The run had no room for it: it goes with the next.
-  if (said === null) return { due: state.now(), tries: 0 };
-  if (said.why === "file_altered") return { due: asked + DAY, tries: 0 };
+  if (said === null) return { due: state.now(), owed: null, tries: 0 };
+  if (said.why === "file_altered") return { due: asked + DAY, owed: null, tries: 0 };
   // A team that has no scanner gets one with a new release, whose first firing asks again.
-  if (said.why === "scanner_absent") return { due: state.now() + HOUR, tries: 0 };
+  if (said.why === "scanner_absent") return { due: state.now() + HOUR, owed: null, tries: 0 };
   if (said.result === "unknown" || (said.result === "not_scanned" && said.why !== "too_large")) {
     const tries = Number(row.tries) + 1;
-    return { due: state.now() + retryAfter(tries - 1), tries };
+    return { due: state.now() + retryAfter(tries - 1), owed: null, tries };
   }
   // The tools of every file keep their own week, which a scan tried again or made for an opening does not begin anew.
   const isTheirs = toolRows(state).some((tool) => tool.everyFile && tool.state === "on");
   const theirs = isTheirs ? Math.max(state.now(), Number(row.tools_due)) : asked + WEEK;
-  return { due: Math.min(asked + WEEK, theirs), tries: 0 };
+  return { due: Math.min(asked + WEEK, theirs), owed: asked + WEEK, tries: 0 };
 }
 
 // ---- the tools that work on every file ----
