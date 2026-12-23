@@ -1,0 +1,71 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": ".",
+    "types": ["node"]
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../app/plane"
+    },
+    {
+      "path": "../../edge/words"
+    },
+    {
+      "path": "../../fleet/agent"
+    },
+    {
+      "path": "../../fleet/ai-tester"
+    },
+    {
+      "path": "../../fleet/archive-worker"
+    },
+    {
+      "path": "../../fleet/browser"
+    },
+    {
+      "path": "../../fleet/file-scanner"
+    },
+    {
+      "path": "../../fleet/keyholder"
+    },
+    {
+      "path": "../../fleet/ocr-worker"
+    },
+    {
+      "path": "../../fleet/pdf-worker"
+    },
+    {
+      "path": "../../fleet/provider-programs"
+    },
+    {
+      "path": "../../fleet/sheet-worker"
+    },
+    {
+      "path": "../../found/formats-container"
+    },
+    {
+      "path": "../../found/runtime-limits"
+    },
+    {
+      "path": "../../found/signatures"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../slice/ai-accounts"
+    },
+    {
+      "path": "../../slice/web-search"
+    },
+    {
+      "path": "../../tool/case-checker"
+    },
+    {
+      "path": "../../tool/team-copy"
+    }
+  ]
+}
