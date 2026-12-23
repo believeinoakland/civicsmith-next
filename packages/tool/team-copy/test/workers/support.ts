@@ -117,13 +117,13 @@ const READINGS = [EXPORT_READINGS, RESTORE_READINGS, PROBE_READINGS];
 const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "published"];
 const WRITER = { producedBy: { component: PROBE, version: "1.0.0" }, actor: value(parseActor("ann")) };
 
-/** A team whose founder, Fay, still administers it, and where nobody has got in. */
+/** A team that Fay, its founder, and Ann administer, and where nobody has got in. */
 const FAY: FirstEntry = {
-  choices: () => ["fay" as Actor],
+  choices: () => ({ founder: "fay" as Actor, others: ["ann" as Actor] }),
   letIn: (_tx, _ctx, member) =>
-    member === "fay"
+    member === "fay" || member === "ann"
       ? { ok: true, value: { link: "csr_0f" as ResetSecret, lapses: "2026-12-29T09:30:00Z" as Instant } }
-      : { ok: false, code: member === "ann" ? "founder_first" : "administrator_absent" },
+      : { ok: false, code: "administrator_absent" },
   entered: () => null,
 };
 
@@ -360,7 +360,6 @@ const KEYS: Readonly<Record<TeamCopyWordKey, true>> = {
   "refused.migration_failed": true,
   "refused.row_malformed": true,
   "refused.administrator_absent": true,
-  "refused.founder_first": true,
   "refused.already_entered": true,
   "refused.other": true,
   "misfit.table_unknown": true,
@@ -395,6 +394,7 @@ const KEYS: Readonly<Record<TeamCopyWordKey, true>> = {
   "program.writing": true,
   "program.put_back": true,
   "program.enter_again": true,
+  "program.founder_first": true,
   "program.may_enter": true,
   "program.let_in": true,
 };

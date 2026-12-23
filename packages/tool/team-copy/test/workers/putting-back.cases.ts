@@ -61,6 +61,7 @@ export const Cases = casesObject({
           "program.writing",
           "program.put_back",
           "program.enter_again",
+          "program.founder_first",
           "program.may_enter",
         ],
       ],
@@ -85,26 +86,26 @@ export const Cases = casesObject({
     const w = await world(s, env, "tool-entry-new");
     const letIn = (member: string, more: string[] = [], civicsmith = w.at("operator")) =>
       program(
-        ["let-in", member, "--to", "https://harbor.example", "--reason", "She founded the team.", ...more],
+        ["let-in", member, "--to", "https://harbor.example", "--reason", "Who can be reached.", ...more],
         null,
         civicsmith,
         w.own,
       );
     assert.deepEqual((await letIn("fay")).keys, ["refused.other"], "nothing was put back yet");
     const { lines } = await putBack(w, folder);
-    assert.ok(lines.at(-1)?.startsWith("program.may_enter fay|"));
-    for (const [member, code] of [
-      ["ann", "refused.founder_first"],
-      ["mal", "refused.administrator_absent"],
-    ] as const) {
-      const ran = await letIn(member);
-      assert.deepEqual([ran.status, ran.keys], [2, [code]]);
-    }
-    assert.deepEqual(await letIn("fay"), {
-      status: 0,
-      lines: ["program.let_in fay|{count}|{code}|{fingerprint}|2026-12-29T09:30:00Z|{at}|csr_0f"],
-      keys: ["program.let_in"],
-    });
+    assert.deepEqual(
+      lines.slice(-2).map((line) => line.split("|")[0]),
+      ["program.founder_first fay", "program.may_enter ann"],
+      "the founder is said first, and apart from the others",
+    );
+    const refused = await letIn("mal");
+    assert.deepEqual([refused.status, refused.keys], [2, ["refused.administrator_absent"]]);
+    for (const member of ["fay", "ann"])
+      assert.deepEqual(await letIn(member), {
+        status: 0,
+        lines: [`program.let_in ${member}|{count}|{code}|{fingerprint}|2026-12-29T09:30:00Z|{at}|csr_0f`],
+        keys: ["program.let_in"],
+      });
     assert.deepEqual((await letIn("fay", [], w.at("ann"))).keys, ["refused.class_refused"]);
     assert.deepEqual((await letIn("fay", ["--fingerprint", "0".repeat(64)])).keys, ["program.usage"]);
     assert.deepEqual((await program(["let-in", "fay"], null, null, w.own)).keys, ["program.usage"]);

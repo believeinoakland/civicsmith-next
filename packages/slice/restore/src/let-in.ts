@@ -1,6 +1,11 @@
 // Who gets in first once a copy is put back: the naming of one of its administrators, and what every administrator is
 // told of it.
-import type { AdministratorAbsent, AlreadyEntered, FounderFirst, ResetIssued } from "@civicsmith/kernel-credentials";
+import type {
+  AdministratorAbsent,
+  AlreadyEntered,
+  FirstEntryChoices,
+  ResetIssued,
+} from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, append, parseActor, sql } from "@civicsmith/kernel-store";
@@ -12,7 +17,7 @@ import { runAt } from "./run.ts";
 import type { RestoreState } from "./state.ts";
 import { LET_IN } from "./tables.ts";
 
-type Refusal = ReasonMalformed | RestorationUnbegun | StepOther | AdministratorAbsent | FounderFirst | AlreadyEntered;
+type Refusal = ReasonMalformed | RestorationUnbegun | StepOther | AdministratorAbsent | AlreadyEntered;
 
 // The link and the row that tells of it land in one commit, so that no one is let in untold.
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
@@ -44,11 +49,9 @@ export function letFirstInRun(
   });
 }
 
-export function firstInChoicesRun(
-  state: RestoreState,
-): Outcome<{ readonly administrators: readonly Actor[] }, RestorationUnbegun | StepOther> {
+export function firstInChoicesRun(state: RestoreState): Outcome<FirstEntryChoices, RestorationUnbegun | StepOther> {
   const run = runAt(state.query, "completed");
-  return run.ok ? accept({ administrators: state.start.firstEntry.choices() }) : run;
+  return run.ok ? accept(state.start.firstEntry.choices()) : run;
 }
 
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first

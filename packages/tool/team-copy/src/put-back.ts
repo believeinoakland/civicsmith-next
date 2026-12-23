@@ -134,10 +134,11 @@ class Giver {
     }
   }
 
-  /** Who may be named to get in first. */
-  async choices(): Promise<readonly string[]> {
-    const { administrators } = this.must(await ask(this.#civicsmith, firstInChoices, {}, { administrators: "object" }));
-    return Array.isArray(administrators) ? administrators.filter((one) => typeof one === "string") : [];
+  /** Who may be named to get in first: the founder, or `null`, and the others. */
+  async choices(): Promise<{ readonly founder: string | null; readonly others: readonly string[] }> {
+    const shape = { founder: "mark", others: "object" } as const;
+    const { founder, others } = this.must(await ask(this.#civicsmith, firstInChoices, {}, shape));
+    return { founder, others: Array.isArray(others) ? others.filter((one) => typeof one === "string") : [] };
   }
 
   async complete(): Promise<void> {
@@ -205,7 +206,10 @@ async function goOn(session: Session, giver: Giver, { export: id, parts }: Expor
   await giver.complete();
   session.say("program.put_back", { what: id });
   session.say("program.enter_again");
-  for (const member of await giver.choices()) session.say("program.may_enter", { what: member });
+  // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+  const { founder, others } = await giver.choices();
+  if (founder !== null) session.say("program.founder_first", { what: founder });
+  for (const member of others) session.say("program.may_enter", { what: member });
   return 0;
 }
 

@@ -26,12 +26,12 @@ const REASON = "The founder has left.";
 /** What lets an administrator in, answering as told and noting whom it was asked for. */
 function entry() {
   const told = {
-    code: null as null | "already_entered" | "administrator_absent" | "founder_first",
+    code: null as null | "already_entered" | "administrator_absent",
     entered: {} as Record<string, Instant>,
   };
   const asked: string[] = [];
   const firstEntry: FirstEntry = {
-    choices: () => ["ann" as Actor],
+    choices: () => ({ founder: "fay" as Actor, others: ["ann" as Actor] }),
     letIn: (_tx, _ctx, member) => {
       if (told.code !== null) return { ok: false, code: told.code };
       asked.push(member);
@@ -64,7 +64,7 @@ export const Cases = casesObject({
       refusedWith(await act(w, firstInChoices), "step_other");
       await giver.pages(writePage);
       await giver.complete();
-      assert.deepEqual(await looked(w, firstInChoices), { administrators: ["ann"] });
+      assert.deepEqual(await looked(w, firstInChoices), { founder: "fay", others: ["ann"] });
       for (const wrong of [
         { member: "ann" },
         { member: 7, reason: REASON },
@@ -73,7 +73,7 @@ export const Cases = casesObject({
         refusedWith(await act(w, letFirstIn, wrong), "arguments_malformed");
       for (const reason of [" ", "x".repeat(1001)]) refusedWith(await name(w, "ann", reason), "reason_malformed");
       refusedWith(await name(w, ""), "administrator_absent");
-      for (const code of ["already_entered", "administrator_absent", "founder_first"] as const) {
+      for (const code of ["already_entered", "administrator_absent"] as const) {
         told.code = code;
         refusedWith(await name(w, "ann"), code);
       }

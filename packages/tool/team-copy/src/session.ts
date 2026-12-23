@@ -49,7 +49,6 @@ const TOLD: ReadonlySet<string> = new Set<Exclude<ToldRefusal, "other">>([
   "migration_failed",
   "row_malformed",
   "administrator_absent",
-  "founder_first",
   "already_entered",
 ]);
 
