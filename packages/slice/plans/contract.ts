@@ -1283,7 +1283,7 @@ export declare const askForOptions: Op<
 /** Takes an action the caller could record a reply to, and answers what doing so would start: the plans for which a run
  *  for options would be started, in turn, and what those runs are estimated to take on the account that would pay; or,
  *  with no plan, why none would, as where that account's owner has not switched such runs on, `null` where no plan is
- *  concerned. The screen on which a reply is recorded shows it first. */
+ *  concerned or nothing starts such runs yet. The screen on which a reply is recorded shows it first. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
@@ -1466,8 +1466,8 @@ export declare const registerReplyRuns: (plans: Plans, runs: ReplyRuns) => Outco
  *  (`PLAN_WORK`), and has a run started, for each open plan the reply reaches (`PlansConsumer`) for which the member
  *  could themselves ask (`askForOptions`): the plan the action came from first, then the newest first, one run for each
  *  plan. The run reads the reply itself, whether or not the plan is marked yet. What it proposes is held apart as any
- *  proposal is, and changes nothing of the plan. Where a run is refused, the reply is recorded all the same, its request
- *  stays with the member as one they asked, and no run is started for it later by itself. */
+ *  proposal is, and changes nothing of the plan. Where a run is refused, the reply is recorded all the same, the
+ *  request stays with the member as one they asked, and no run is started for it later by itself. */
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started

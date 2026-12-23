@@ -22,7 +22,7 @@ Each entry's history was read first; none had been folded. Every title stands. T
 5. `cv9c1fpfe`: `mxjzg3`, `0pr841`, `2s39kf`.
 6. `c8fs7hd3z`: new `r3y9ev`, the browser tool's rule; new `5xtc28`, `app/browser-tool`; the group of edge packages names it.
 
-They leave notices for the packages that cite these. To add in their own next change: `slice/inquiry` cites `q990ap`; `tool/browser-capture` cites `r3y9ev`; `slice/projects` lists `rdj7v6`.
+The population maps' check was too slow to finish; what it asks of a folded entry (current, its source rows kept, no ruling id or "group" in a body) was checked by hand. The folds leave notices for the packages that cite these. To add in their own next change: `slice/inquiry` cites `q990ap`; `tool/browser-capture` cites `r3y9ev`; `slice/projects` lists `rdj7v6`.
 
 ## Contract changes
 | Package | Items | Used by |
