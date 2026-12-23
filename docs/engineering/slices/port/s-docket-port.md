@@ -55,7 +55,7 @@ All 15, to close with the pull request: `n6x208d22` `na2f5f59s` `nfbwdh694` `nrm
 - **`slice/import`:** its item `entry_copy_deletion`; read the kind `copy_deletion` and `copyDeleted`.
 - **`slice/case-preparation`:** `registerLateDisclosures`; until then every answer says `other_disclosures` is untold. **`slice/action`:** `fileFor`, `docketMovedAfter`, `docketExpungedUnderHold`. **`slice/understanding`:** `docketMovedAfter`.
 - **The composition root:** the four fields above; `restingReader` and the name in `CaptureStart.resting`; `publishedLane` as `published`; `DOCKET_ITEMS`, `RESPONSE_WORK`, `DOCKET_READINGS`.
-- **`edge/words`:** `entry.copy_deletion`, the codes of the items, what a sender is told. **The screens:** the dialogs of `placeEntry`, `withdrawEditions`, `enterCourtOrder` and `deleteForCause`, and point 8.
+- **`edge/words`:** met on landing, below. **The screens:** the dialogs of `placeEntry`, `withdrawEditions`, `enterCourtOrder` and `deleteForCause`, and point 8.
 
 ## Fixes
 
@@ -94,12 +94,14 @@ All 15, to close with the pull request: `n6x208d22` `na2f5f59s` `nfbwdh694` `nrm
 
 ## On landing
 
-23 December 2026. `main` was merged in without conflict, and the whole tree type-checks. No package was changed on both sides, so no test was run again here; `ci` runs them.
+23 December 2026. `main` was merged in without conflict, and the whole tree type-checks. `main` then moved: `edge/words` landed, which holds the words of every package with code. The docket's came with this pull request, and only the tests of `edge/words` were run, since no other package's result was unknown; `ci` runs the rest.
+
+**Words (`edge/words`).** Its 16 acts, 6 kinds of item, 42 refusals with 3 more it means otherwise, and the codes in its answers, and the entry kind `copy_deletion`. Who sends a response is told that an address or phone number in it is published with it, and an owner is told, before an entry is published, to look for a home address in the document it carries; both follow Bob's answer to `qn2ajv2jk`. Corrected there: a `statement` entry was called the team's, and is the subject's; a grant of standing was said to let somebody add to the docket, which anyone may ask to, and is the right to have responses listed (`t3mrhk`).
 
 **Home addresses (item 417), ruled the same day.** In a published case an address printed in a document is covered, unless a member leaves it visible and gives a reason. The docket's copies are of two sorts.
 
 - *A response, or a statement of the subject's.* Three rules of Bob's meet: a home address is never published (`vkn739`), only the submitter redacts its own material (`yq4kcs`), and an entry is public whole or not at all (`yz1ber`). He was asked of documents alone. Raised as **`qn2ajv2jk`**; recommended: the sender's own address as they sent it, once they were told, and anyone else's listed as received. Until he answers, the copy goes as sent; a member who marks the filing as naming a private person has it listed without its text. Nothing can be published yet.
-- *A document the team adds itself:* an order, a disclosure, an outcome. Read here as under item 417, since `vkn739` allows no other exception. A member can file a redacted copy made in `intake/capture`, and an order may go without its copy. What is missing is that the docket asks whether a member looked, and keeps the reason where an address is left. *Not built:* item 417 leaves to the contract of the case what readers are told of it, and the docket should say it in the same form. *Against:* until then nothing but the screen reminds an owner.
+- *A document the team adds itself:* an order, a disclosure, an outcome. Read here as under item 417, since `vkn739` allows no other exception. A member can file a redacted copy made in `intake/capture`, and an order may go without its copy. What is missing is that the docket asks whether a member looked, and keeps the reason where an address is left. *Not built:* item 417 leaves to the contract of the case what readers are told of it, and the docket should say it in the same form. *Against:* until then only the words before the act remind an owner.
 
 The citations of `vkn739` carry its new title.
 

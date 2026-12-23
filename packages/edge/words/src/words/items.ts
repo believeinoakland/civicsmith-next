@@ -1,0 +1,473 @@
+// The words of every kind of item put before a member, by the kind's name: what the kind is called, and a sentence for
+// each code its items say. A placeholder is a value the item gives with the code.
+//
+// canon:1w356k — Tone by moment
+
+import type { ItemKindWords } from "../bind.ts";
+
+export const ITEMS = {
+  reading_ended: {
+    name: "A document was read",
+    says: {
+      read_whole: "This document was read, all of it.",
+      read_in_part: "This document was read in part.",
+      holds_no_text: "This document was read, and holds no text.",
+      not_read: "This document could not be read. It says why.",
+      pictures_unread: "Some of its pictures were not read.",
+      asked: "A member asked for this reading.",
+      took_long: "The reading took long.",
+      stopped_short: "The reading stopped before the end.",
+    },
+  },
+  engine_measures_worse: {
+    name: "A program that reads documents does worse than thought",
+    says: {
+      engine_measures_worse:
+        "A program that read these documents was measured again and does worse than their grades say. Nothing was graded anew.",
+      by_measurement: "Measured before at {was}, now at {now}.",
+    },
+  },
+  capture_ended: {
+    name: "A capture has ended",
+    says: {
+      captured: "This was captured.",
+      already_held: "Your team already held this.",
+      not_whole: "This was captured, and some of its parts or files are missing.",
+      needs_login: "This waits for you to sign in at its source.",
+      brought_nothing: "Nothing could be captured.",
+    },
+  },
+  capture_request_paused: {
+    name: "A request to capture waits for somebody",
+    says: {
+      asker_left: "The member who asked for this has left. It goes on once another member takes it over.",
+    },
+  },
+  removed_bytes_held: {
+    name: "Something removed elsewhere is still held here",
+    says: {
+      removed_elsewhere: "The same file was removed elsewhere in your team's record, and is still held here.",
+      unlawful_to_hold: "It was removed because it is unlawful to hold.",
+      confidential: "It was removed because it was given in confidence.",
+      court_order: "It was removed because a court ordered it.",
+      lawful_demand: "It was removed because a lawful demand required it.",
+    },
+  },
+  scan_hold_placed: {
+    name: "A file was held back",
+    says: {
+      threat_found: "The file scanner found a threat in this file, and it is held back.",
+      warned: "A checking tool warned about this file, and it is held back.",
+      hold_stands: "It is still held back.",
+      hold_released: "It has since been released.",
+      warning_ended: "The tool that warned has since found nothing in it.",
+    },
+  },
+  address_listed: {
+    name: "A file came from a dangerous address",
+    says: {
+      addresses_listed: "Every address this file came from is on a list of dangerous ones.",
+    },
+  },
+  second_word_waited_for: {
+    name: "A held file waits for a second member",
+    says: {
+      one_word_given: "One member would release this file. It takes a second, different member to agree.",
+    },
+  },
+  security_tool_in_trouble: {
+    name: "A checking tool is not working",
+    says: {
+      switched_off: "{tool} was switched off, because it did not keep files private as your team requires.",
+      handling_changed: "{tool} is not used, because how it handles files has changed. Look at it, then decide.",
+      not_offered: "{tool} is not used, because it is no longer offered.",
+      budget_spent: "{tool} has used up its budget for this month, so it checks no more files until the next.",
+    },
+  },
+  copy_left_behind: {
+    name: "A checking tool kept a copy",
+    says: {
+      copy_left: "A copy of a file could not be deleted from a checking tool. Delete it there.",
+    },
+  },
+  removed_file_held: {
+    name: "A file removed elsewhere is still in the inbox",
+    says: {
+      removed_elsewhere: "The same file was removed elsewhere in your team's record, and is still held in the inbox.",
+      unlawful_to_hold: "It was removed because it is unlawful to hold.",
+      confidential: "It was removed because it was given in confidence.",
+      court_order: "It was removed because a court ordered it.",
+      lawful_demand: "It was removed because a lawful demand required it.",
+    },
+  },
+  security_level_high: {
+    name: "Many attempts to get in",
+    says: {
+      level_high: "Somebody is trying to get into your team's Civicsmith far more often than usual.",
+      above_usual: "There were many more refused attempts than your team usually sees.",
+      got_through: "One got in soon after many were refused. Ask that member whether it was them.",
+      since_before_counts: "This has gone on for longer than attempts are counted back.",
+    },
+  },
+  review_reading_waits: {
+    name: "A reader answered on a draft",
+    says: {
+      comment_waits: "A reader sent a comment on this draft. It joins the draft once a member takes it in.",
+      acknowledgment_waits:
+        "A reader sent word that they read what this draft leaves out. It counts once a member takes it in.",
+    },
+  },
+  review_copy_evidence: {
+    name: "A shared draft shows old evidence",
+    says: {
+      evidence_no_longer_shown:
+        "The evidence in this shared draft can no longer be shown to its readers. Draw it again.",
+      findings_changed: "A finding in this shared draft has changed since it was drawn. Draw it again.",
+    },
+  },
+  machine_leads: {
+    name: "Civicsmith found a possible contradiction",
+    says: {
+      may_conflict: "These two may contradict each other.",
+      cannot_tell: "It can't be told whether these two contradict each other.",
+      no_member_acted: "Machine work: no member has looked at it yet.",
+    },
+  },
+  member_leads: {
+    name: "A member found a possible contradiction",
+    says: {
+      may_conflict: "These two may contradict each other.",
+      cannot_tell: "It can't be told whether these two contradict each other.",
+    },
+  },
+  machine_duties: {
+    name: "Civicsmith found a contradiction in your team's record",
+    says: {
+      to_resolve: "Your team holds two things that contradict each other. It has to be settled.",
+      no_member_acted: "Machine work: no member has looked at it yet.",
+    },
+  },
+  member_duties: {
+    name: "A member found a contradiction in your team's record",
+    says: {
+      to_resolve: "Your team holds two things that contradict each other. It has to be settled.",
+      no_difference_found:
+        "A member found nothing that explains why two findings differ. Both projects have to settle it.",
+    },
+  },
+  unseen_conflicts: {
+    name: "Something contradicts what your project rests on",
+    says: {
+      unseen_record: "Something your project rests on contradicts a record you can't see.",
+      another_asked: "Another project would like to settle this with yours.",
+      projects_named: "The projects have now been told of each other, and can talk.",
+      responded: "Another project has answered.",
+    },
+  },
+  follow_changed: {
+    name: "Something you follow has changed",
+    says: {
+      rows_changed: "Rows were added, taken off or changed here.",
+      differs_untold: "This has changed, and it can't be told how. Open both versions to compare them.",
+      removed: "This is gone from its address. It may have moved, or somebody may have taken it down.",
+      newly_listed: "This page lists policies you hold no copy of.",
+      by_comparison: "Found by comparing two copies your team holds.",
+      by_two_looks: "Found by looking twice, a day apart.",
+    },
+  },
+  policy_changed: {
+    name: "A policy has changed",
+    says: {
+      policy_reads_otherwise: "This policy now says something else than before.",
+      differs_untold: "This policy's copy has changed, and it can't be told how. Open both versions to compare them.",
+      removed: "This policy is gone from its address. It may have moved, or somebody may have taken it down.",
+      by_comparison: "Found by comparing two copies your team holds.",
+      by_two_looks: "Found by looking twice, a day apart.",
+    },
+  },
+  marked_changed: {
+    name: "Something you watch has changed",
+    says: {
+      marked_changed: "Several things changed here.",
+      newer_copy: "There is a newer copy of this.",
+      source_changed: "This changed at its source.",
+      source_gone: "This is gone from its source.",
+      named_in: "New documents name this.",
+      follow_changed: "What is followed here has changed.",
+      state_moved: "This has moved on.",
+      words_changed: "The words of this have changed.",
+      parts_changed: "The parts of this have changed.",
+      by_comparison: "Found by comparing two copies your team holds.",
+      by_two_looks: "Found by looking twice, a day apart.",
+      by_the_record: "Found in your team's record.",
+      found_in_several_ways: "Found in several ways. Its page shows each.",
+    },
+  },
+  follow_paused: {
+    name: "Something followed waits for somebody",
+    says: {
+      follow: "This is no longer being read.",
+      policy_watch: "This policy is no longer being watched.",
+      member_gone: "The member behind it has left. It goes on once another member takes it over.",
+    },
+  },
+  keep_or_stop: {
+    name: "Keep watching this, or stop",
+    says: {
+      plan_closed: "The plan that needed this watch was closed. Keep the watch until a day, or stop it.",
+      promises_met:
+        "Everything promised in the plan that needed this watch was done. Keep the watch until a day, or stop it.",
+    },
+  },
+  copy_due: {
+    name: "A new copy is due",
+    says: {
+      copy_due: "It is time for a new copy of this, and only a member can capture it.",
+      account: "It stands behind an account.",
+      fee: "It costs money to read.",
+    },
+  },
+  follow_unread: {
+    name: "Something followed can't be read",
+    says: {
+      overdue: "This should have been read by now.",
+      unreachable: "This could not be reached.",
+      refused: "The site refused it.",
+      leads_elsewhere: "Its address now leads somewhere else.",
+      shell_only: "Only the frame of the page came, without its text.",
+      held_from_use: "What came is being held back.",
+      not_taken: "What came was not a document that can be read.",
+      held_by_our_pacing: "Your team is leaving this site alone for a while.",
+      browser_unread: "Civicsmith hasn't yet seen which browser the member behind this uses.",
+      body_unread: "Civicsmith can't read this body's records yet.",
+      address_closed: "A document at this address was removed from the record, so it is not asked for.",
+    },
+  },
+  question_surfaced: {
+    name: "The assistant raised a question",
+    says: {
+      surfaced: "The assistant raised a question: “{words}”",
+      unjudged: "Machine work: no member has taken it up yet.",
+    },
+  },
+  cited_passage_moved: {
+    name: "A passage you rely on has changed",
+    says: {
+      changed: "A passage this question rests on now reads differently.",
+      not_found: "A passage this question rests on is no longer there.",
+      undetermined: "It can't be told whether a passage this question rests on is still there.",
+      newer_copy: "There is a newer copy of its document. Take the newer copy, or keep the one cited.",
+      read_again: "Its document was read again. Take the new reading, or keep the one cited.",
+      by_comparison: "Found by comparing the passage with the newer text.",
+    },
+  },
+  wait_due: {
+    name: "Something you wait for",
+    says: {
+      due: "The day has come: {what}",
+      reminder: "You asked to be reminded: {what}",
+    },
+  },
+  source_moved: {
+    name: "Something watched has changed",
+    says: {
+      modified: "This has changed at its source.",
+      differs_untold: "This has changed at its source, and it can't be told how. Open both versions to compare them.",
+      removed: "This is gone from its address. It may have moved, or somebody may have taken it down.",
+      by_comparison: "Found by comparing two copies your team holds.",
+      by_two_looks: "Found by looking twice, a day apart.",
+    },
+  },
+  act_paused: {
+    name: "A watch or request waits for somebody",
+    says: {
+      watch: "This watch is paused.",
+      request: "This request is paused.",
+      sweep: "This regular search is paused.",
+      member_gone: "The member behind it has left. It goes on once another member takes it over.",
+    },
+  },
+  act_stopped_with_document: {
+    name: "A watch or request has stopped",
+    says: {
+      watch: "This watch has stopped.",
+      request: "This request has stopped.",
+      document_removed: "A document at its address was removed from the record.",
+    },
+  },
+  source_unwatched: {
+    name: "Nobody watches something your project rests on",
+    says: {
+      rests_objective: "Something your project aims at rests on this source, and nobody watches it.",
+      rests_finding: "A finding your project published rests on this source, and nobody watches it.",
+    },
+  },
+  look_owed: {
+    name: "A look is overdue",
+    says: {
+      watch: "This watch should have looked by now.",
+      request: "This request should have looked by now.",
+      sweep: "This regular search should have run by now.",
+      overdue: "It is overdue.",
+      unwatchable: "It can't be watched.",
+      meetings_unread: "When the body meets can't be told.",
+      browser_unread: "Civicsmith hasn't yet seen which browser the member behind it uses.",
+    },
+  },
+  source_out_of_reach: {
+    name: "A source can't be reached",
+    says: {
+      unreachable: "{address} does not answer.",
+      refused: "{address} refuses Civicsmith.",
+      held_by_our_pacing: "Your team is leaving {address} alone for a while.",
+    },
+  },
+  archive_fallback_due: {
+    name: "A web archive can be asked",
+    says: {
+      archive_due: "This source has failed again and again. You can look for it in a web archive.",
+    },
+  },
+  sweep_condition: {
+    name: "A regular search needs a look",
+    says: {
+      held_at_ceiling: "This search found as much as it may take, so there may be more.",
+      yield_anomaly: "This search found far more or far less than usual.",
+      pages_unreachable: "Some pages of this search could not be reached.",
+      redirected_out: "The pages of this search now lead somewhere else.",
+      silent: "This search has found nothing for a long time.",
+    },
+  },
+  domain_no_longer_shown: {
+    name: "Your team's web domain is no longer shown",
+    says: {
+      domain_no_longer_shown: "{host} is no longer shown as your team's, because it could not be verified.",
+      no_file: "There is no file at the address shown.",
+      redirected: "The address leads somewhere else.",
+      other_address: "The file names another address.",
+      other_team: "The file names another team.",
+      not_the_file: "What is there is not the file.",
+      no_answer: "{host} did not answer.",
+      other_answer: "{host} gave an answer that can't be used.",
+      no_team: "Your team's name has not been recorded.",
+      no_origin: "The address of your team's Civicsmith is not known.",
+      not_checked: "It has not been checked yet.",
+    },
+  },
+  docket_submission_waits: {
+    name: "Somebody sent something about a published case",
+    says: {
+      claimed_response_waits:
+        "Somebody who says the case is about them, or that they were given the same right, sent a response. It waits to be filed.",
+      submission_waits: "Somebody sent something about this case. It waits for a member to file it or discard it.",
+    },
+  },
+  docket_owes: {
+    name: "Something waits to be put on a case's docket",
+    says: {
+      response_owed: "A response waits to be listed.",
+      statement_owed: "Something the subject said in public elsewhere waits to be listed.",
+      edition_owed: "A newer edition was published, and the docket doesn't say yet what changed.",
+      disclosure_owed: "Something the case would have had to disclose waits to be listed.",
+      order_to_enter: "A court order waits to be entered.",
+      contradiction_found: "A contradiction was found since this case was signed, and has to be disclosed.",
+      late_disclosure: "Something else has come up since this case was signed, and has to be disclosed.",
+      listing_chosen: "A member chose this for the public docket. An owner lists it or declines.",
+    },
+  },
+  docket_placing_stopped: {
+    name: "An entry that was signed was not published",
+    says: {
+      sign_again: "This entry was not published. Prepare it again and sign it.",
+    },
+  },
+  docket_cited_passage: {
+    name: "A passage a published case quotes may have changed at its source",
+    says: {
+      changed: "A newer copy of the document holds this passage with other words.",
+      not_found: "A newer copy of the document no longer holds this passage.",
+      undetermined: "It can't be told whether a newer copy of the document still holds this passage.",
+      newer_copy: "Your team holds a newer copy of a document this case quotes. The published case stays as it is.",
+      by_comparison: "The two texts were compared.",
+    },
+  },
+  docket_still_published: {
+    name: "Something removed elsewhere is still published",
+    says: {
+      unlawful_still_published:
+        "Something this case or its docket carries was removed elsewhere because it is unlawful to hold.",
+      ordered_still_published:
+        "Something this case or its docket carries was removed elsewhere because a court ordered it.",
+      demanded_still_published:
+        "Something this case or its docket carries was removed from your team's record on a lawful demand. It may stay published.",
+    },
+  },
+  docket_still_held: {
+    name: "Something deleted from what is published is still held here",
+    says: {
+      unlawful_still_held:
+        "A file of this document was deleted from what your team has published because it is unlawful to hold. The document is still in your team's record.",
+      ordered_still_held:
+        "A file of this document was deleted from what your team has published because a court ordered it. The document is still in your team's record.",
+    },
+  },
+  standing_found: {
+    name: "Your question turned something up",
+    says: {
+      turned_up: "New for your question: {things}",
+      turned_up_at_least: "New for your question: at least {things}",
+    },
+  },
+  standing_read: {
+    name: "The assistant read for your question",
+    says: {
+      read_what_turned_up: "Machine work: the assistant read what turned up for your question.",
+      read_part_of_it: "Machine work: the assistant read part of what turned up for your question.",
+    },
+  },
+  standing_needs: {
+    name: "Your question needs you",
+    says: {
+      not_looked: "Your question could not be asked again lately. It is tried again each day.",
+      knows_all_it_may: "Your question has turned up as much as it can keep in mind. Ask it anew to go on.",
+      no_longer_read: "The assistant can't read for your question any more. The question goes on without it.",
+    },
+  },
+  step_overdue: {
+    name: "A step is past its date",
+    says: {
+      overdue: "This step is past the day set for it.",
+    },
+  },
+  step_reminder: {
+    name: "Your reminder of a step",
+    says: {
+      reminder: "You asked to be reminded about this step today. Only you are told.",
+    },
+  },
+  step_found_later: {
+    name: "What was looked for came later",
+    says: {
+      found_later:
+        "You looked for this and didn't find it; something has since arrived. Your earlier search stays as it was.",
+      same_subject: "It is about the same thing you looked for.",
+    },
+  },
+  step_cost_shared: {
+    name: "A step's cost is shared",
+    says: {
+      shared:
+        "This step costs money and serves questions that several projects draw on. Civicsmith records no split and no payment.",
+      message: "An owner of another project that draws on this step wrote to you about its cost.",
+    },
+  },
+  successor_overdue: {
+    name: "What should have come next has not",
+    says: {
+      successor_overdue: "What should have come after this has not appeared in time.",
+      not_appeared: "Nothing in the record shows that it came.",
+      counted_after: "The days were counted from what came before it.",
+      counted_to_the_day: "It was due on a set day.",
+    },
+  },
+} satisfies Readonly<Record<string, ItemKindWords>>;

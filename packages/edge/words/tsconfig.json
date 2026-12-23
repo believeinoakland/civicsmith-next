@@ -1,0 +1,250 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../fleet/agent"
+    },
+    {
+      "path": "../../fleet/ai-tester"
+    },
+    {
+      "path": "../../fleet/browser"
+    },
+    {
+      "path": "../../fleet/file-scanner"
+    },
+    {
+      "path": "../../fleet/keyholder"
+    },
+    {
+      "path": "../../found/ai-gate"
+    },
+    {
+      "path": "../../found/calc"
+    },
+    {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/formats"
+    },
+    {
+      "path": "../../found/formats-container"
+    },
+    {
+      "path": "../../found/formats-pdf"
+    },
+    {
+      "path": "../../found/html-capture"
+    },
+    {
+      "path": "../../found/id-spaces"
+    },
+    {
+      "path": "../../found/images"
+    },
+    {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/query"
+    },
+    {
+      "path": "../../found/reading"
+    },
+    {
+      "path": "../../found/recognisers"
+    },
+    {
+      "path": "../../found/redaction"
+    },
+    {
+      "path": "../../found/runtime-limits"
+    },
+    {
+      "path": "../../found/text-chain"
+    },
+    {
+      "path": "../../intake/acquisition"
+    },
+    {
+      "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/fetch"
+    },
+    {
+      "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/sources"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/credentials"
+    },
+    {
+      "path": "../../kernel/dimension"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/instance"
+    },
+    {
+      "path": "../../kernel/notice"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/provenance"
+    },
+    {
+      "path": "../../kernel/record"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../../kernel/work"
+    },
+    {
+      "path": "../../slice/action"
+    },
+    {
+      "path": "../../slice/ai-accounts"
+    },
+    {
+      "path": "../../slice/basis"
+    },
+    {
+      "path": "../../slice/bias"
+    },
+    {
+      "path": "../../slice/case-document"
+    },
+    {
+      "path": "../../slice/case-drafts"
+    },
+    {
+      "path": "../../slice/content"
+    },
+    {
+      "path": "../../slice/contradiction"
+    },
+    {
+      "path": "../../slice/determinations"
+    },
+    {
+      "path": "../../slice/export"
+    },
+    {
+      "path": "../../slice/filings"
+    },
+    {
+      "path": "../../slice/find"
+    },
+    {
+      "path": "../../slice/following"
+    },
+    {
+      "path": "../../slice/guides"
+    },
+    {
+      "path": "../../slice/import"
+    },
+    {
+      "path": "../../slice/inquiry"
+    },
+    {
+      "path": "../../slice/looks"
+    },
+    {
+      "path": "../../slice/network"
+    },
+    {
+      "path": "../../slice/operations"
+    },
+    {
+      "path": "../../slice/public-read"
+    },
+    {
+      "path": "../../slice/publication"
+    },
+    {
+      "path": "../../slice/restore"
+    },
+    {
+      "path": "../../slice/seal-format"
+    },
+    {
+      "path": "../../slice/standing"
+    },
+    {
+      "path": "../../slice/steps"
+    },
+    {
+      "path": "../../slice/web-search"
+    },
+    {
+      "path": "../../substrate/analysis"
+    },
+    {
+      "path": "../../substrate/contracts"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/judgments"
+    },
+    {
+      "path": "../../substrate/law"
+    },
+    {
+      "path": "../../substrate/money"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligations"
+    },
+    {
+      "path": "../../substrate/organisations"
+    },
+    {
+      "path": "../../substrate/policies"
+    },
+    {
+      "path": "../../substrate/standards"
+    },
+    {
+      "path": "../../substrate/ties"
+    },
+    {
+      "path": "../../substrate/time"
+    },
+    {
+      "path": "../../substrate/traverse"
+    },
+    {
+      "path": "../../tool/browser-capture"
+    },
+    {
+      "path": "../../tool/case-checker"
+    },
+    {
+      "path": "../../tool/team-copy"
+    }
+  ]
+}
