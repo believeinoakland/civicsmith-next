@@ -16,7 +16,7 @@ import { keepNames } from "./naming.ts";
 import { againInterpret } from "./parts.ts";
 import { placeFrom, storedFacts } from "./places.ts";
 import type { BesideKept } from "./reads.ts";
-import { type ContentRead, contentDigest, readContent, textGiven } from "./recognise.ts";
+import { type ContentRead, contentDigest, readContent, textGiven, unreadContent } from "./recognise.ts";
 import {
   chainOf,
   chainWritten,
@@ -27,10 +27,11 @@ import {
   readingOf,
   readingRow,
 } from "./rows.ts";
+import { inUse } from "./sight.ts";
 import { type AcquisitionState, runIn } from "./state.ts";
 import { CHANGE, DOCUMENT, LADDER, PICTURE, READING, RESTS, UNIT } from "./tables.ts";
-import { json, jsonOrNull, written, writtenOrNull } from "./values.ts";
-import { type Claimed, finishWork, stillClaimed } from "./work.ts";
+import { json, jsonOrNull, STEP_TRIES, written, writtenOrNull } from "./values.ts";
+import { type Claimed, finishWork, letGo, putOff, stillClaimed } from "./work.ts";
 
 /** Notes that a reading of a document ended, or a request for its pictures did. */
 export function noteChange(
@@ -84,7 +85,7 @@ function writeEnd(state: AcquisitionState, tx: Transaction, reading: ReadingRow,
 interface Worked {
   readonly content: ContentRead;
   readonly digest: ContentHash | null;
-  readonly cutAt: boolean;
+  readonly cutAt: number | null;
   /** What a workbook hides, `null` for what is none or was not looked into. */
   readonly hidden: readonly BesideItem[] | null;
 }
@@ -104,24 +105,41 @@ function unlook(tx: Transaction, { reading, row }: ReadingRow): void {
   runIn(tx, sql`UPDATE ${READING} SET beside = ${written({ ...beside, looked })} WHERE reading = ${reading}`);
 }
 
-/** Works out what a reading's text says. */
+/** Works out what a reading's text says; or, where its file could not be had just now, puts the end of the reading off
+ *  to be tried again and answers `null`. After `STEP_TRIES` tries, or where working it out ended the program as often
+ *  (`isGivenUp`), the reading ends all the same, saying that the reader of its kind failed. */
 export async function workOut(
   state: AcquisitionState,
   ctx: CallContext,
+  work: Claimed,
   row: DocumentRow,
   reading: ReadingRow,
   facts: DocumentFacts | null,
-): Promise<Worked> {
+  isGivenUp: boolean,
+): Promise<Worked | null> {
+  if (isGivenUp) return { content: unreadContent(reading), digest: null, cutAt: null, hidden: null };
   const given = await textGiven(state, ctx, row, reading);
+  if (!given.ok) {
+    if (!inUse(state, ctx, work.document)) {
+      letGo(state, work, null);
+      return null;
+    }
+    if (work.tries + 1 < STEP_TRIES) {
+      putOff(state, work, work.tries + 1, given.code);
+      return null;
+    }
+  }
   const made = await contentDigest(state, reading.reading);
   const digest = made === null ? null : { of: made.of, digest: made.digest as string as Sha256Hex };
   const hidden = await hiddenIn(state, ctx, row, reading, facts);
-  return { content: readContent(state, row, reading, given), digest, cutAt: given.cut, hidden };
+  return given.ok
+    ? { content: readContent(state, row, reading, given.value), digest, cutAt: given.value.cut, hidden }
+    : { content: unreadContent(reading), digest, cutAt: null, hidden };
 }
 
 /** Writes what the reader of a document's kind found, names included, in the place of what an earlier one did. */
 // canon:syd3dk — A reading, its state and its first batch land together, and until the last batch its state says how far it has got
-function writeContent(
+export function writeContent(
   state: AcquisitionState,
   tx: Transaction,
   ctx: CallContext,
@@ -152,6 +170,7 @@ export async function endWhole(
   ctx: CallContext,
   work: Claimed,
   finished: FinishedReading,
+  isGivenUp: boolean,
 ): Promise<void> {
   const row = documentRow(state, work.document);
   const reading = readingRow(state, work.reading);
@@ -161,7 +180,8 @@ export async function endWhole(
     joinUnread(tx, work.document, reading.reading);
     return leftUnread(tx, reading.reading, finished.cut !== null);
   });
-  const worked = await workOut(state, ctx, row, { ...reading, left }, factsKnown(finished));
+  const worked = await workOut(state, ctx, work, row, { ...reading, left }, factsKnown(finished), isGivenUp);
+  if (worked === null) return;
   const held = currentReading(state, work.document);
   const before = held === null || held.reading === reading.reading ? null : held;
   state.write(null, (tx) => {

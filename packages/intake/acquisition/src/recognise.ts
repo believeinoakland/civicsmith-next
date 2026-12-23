@@ -1,7 +1,7 @@
 // What a document is, judged on each axis, and what the reader of its kind finds in its text.
 import { type FormatKey, formatRows } from "@civicsmith/found-formats";
 import { decodeText, type Sha256Hex, sha256Hasher } from "@civicsmith/found-formats-container";
-import type { Extent } from "@civicsmith/found-passages";
+import type { Extent, SheetRangeExtent } from "@civicsmith/found-passages";
 import type { Classifiable, FirstFacts, PageRecord } from "@civicsmith/found-reading";
 import {
   type Classification,
@@ -20,12 +20,13 @@ import {
 import { arrivalsOf } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import { readForUse } from "@civicsmith/intake-file-safety";
-import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
+import type { Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { DocumentProfile } from "../contract.ts";
-import { columnName } from "./cells.ts";
+import { columnName, cornersOf } from "./cells.ts";
 import { civicTypes, isSourceKey, WHOLE } from "./civic-types.ts";
+import { accept, refuse } from "./outcome.ts";
 import { utf8 } from "./platform.ts";
 import type { ContentHeld, DocumentRow, ReadingRow } from "./rows.ts";
 import type { AcquisitionState } from "./state.ts";
@@ -63,8 +64,13 @@ const asked = (state: AcquisitionState, row: DocumentRow, format: FormatKey | nu
   contentType: mediaTypeOf(format, row.mediaType),
   view: state.given.view(),
   // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
-  memberCapture: arrivalsOf(state.given.capturing, row.document).some(({ came }) => came === "own_browser"),
+  memberCapture: isMembersOwn(state, row.document),
 });
+
+/** Whether a member fetched a document in their own browser, without which a register that a fee or an account stands
+ *  before is not read. */
+export const isMembersOwn = (state: AcquisitionState, document: DocumentRow["document"]): boolean =>
+  arrivalsOf(state.given.capturing, document).some(({ came }) => came === "own_browser");
 
 /** A document's kind as its classification has it. */
 // canon:0bp6a8 — Every classification records its recognizer, version, confidence, signals and time, on the capture
@@ -127,8 +133,10 @@ export function profileOf(
 export interface TextGiven {
   readonly supplied: SuppliedText | string;
   readonly ofPart: boolean;
-  /** The text stopped at the most that is given at once. */
-  readonly cut: boolean;
+  /** How many characters were given, where the text was cut off at the most that is given at once; else `null`. */
+  readonly cut: number | null;
+  /** The place a reader's own account of where it read something is of. */
+  readonly placeOf: (source: SourceRef | SheetCell) => Extent | null;
   /** The pages an engine or a model read. */
   readonly machinePages: ReadonlySet<number>;
   readonly machine: boolean;
@@ -152,8 +160,71 @@ export function* ownUnits(state: AcquisitionState, reading: string): Generator<R
   }
 }
 
-/** The most cells a reader is handed as cells beside the text. */
-const CELLS_GIVEN = 200_000;
+/** The most cells a reader is handed as cells beside the text, which stops where they do. */
+export const CELLS_GIVEN = 200_000;
+
+/** The place a reader names of a document of pages or paragraphs; a cell of a sheet names itself. */
+// canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
+function placeOf(source: SourceRef | SheetCell): Extent | null {
+  switch (source.kind) {
+    case "pdf-page":
+      return { kind: "pdf-page", ref: source.ref ?? `page ${source.page + 1}`, page: source.page };
+    case "doc-para":
+      return Number.isInteger(source.para)
+        ? { kind: "doc-para", ref: source.ref ?? `¶${source.para + 1}`, para: source.para }
+        : null;
+    case "sheet-cell":
+      return { ...source, ref: `${source.sheet}!${source.cell}` };
+    default:
+      return null;
+  }
+}
+
+/** Where the readers that go by a sheet's cells say they read: a cell as it was handed to them. */
+interface SheetCell {
+  readonly kind: "sheet-cell";
+  readonly sheet: string;
+  readonly cell: string;
+}
+
+/** The rows of the sheets of a document as its kind's reader is given them: their text, a paragraph a row, so that what
+ *  is read in one has its place; and their cells. */
+class Sheets {
+  readonly rows: { readonly para: number; readonly text: string }[] = [];
+  readonly #places: Extent[] = [];
+  readonly #cells = new Map<string, { text: string; cells: object[] }>();
+  cells = 0;
+
+  add({ sheet, range }: SheetRangeExtent, text: string, numbers: readonly number[]): void {
+    const held = this.#cells.get(sheet) ?? { text: "", cells: [] };
+    this.#cells.set(sheet, held);
+    held.text += held.text === "" ? text : `\n${text}`;
+    const { top, left } = cornersOf(range) ?? { top: 1, left: 1 };
+    for (const [n, line] of text.split("\n").entries()) {
+      const row = numbers[n] ?? top + n;
+      const values = line.split("\t");
+      for (const [column, value] of values.entries())
+        if (value !== "") {
+          this.cells++;
+          held.cells.push({ source: { kind: "sheet-cell", sheet, cell: `${columnName(left + column)}${row}` }, value });
+        }
+      const own = `${columnName(left)}${row}:${columnName(left + values.length - 1)}${row}`;
+      this.rows.push({ para: this.#places.length, text: line });
+      this.#places.push({ kind: "sheet-range", ref: `${sheet}!${own}`, sheet, range: own });
+    }
+  }
+
+  get given(): readonly { readonly name: string; readonly text: string; readonly cells: readonly object[] }[] {
+    return [...this.#cells].map(([name, sheet]) => ({ name, ...sheet }));
+  }
+
+  /** The row a paragraph stands for, or the cell a reader names. */
+  placeOf(source: SourceRef | SheetCell): Extent | null {
+    return source.kind === "doc-para" ? (this.#places[source.para] ?? null) : placeOf(source);
+  }
+}
+
+const cellsIn = (text: string): number => text.split(/[\t\n]/).filter((value) => value !== "").length;
 
 /** A document's own text as a reading holds it, for the reader of its kind: pages, paragraphs or sheets, as its places
  *  are. A web page and a data file are given as they were served, where they are small enough to hold, since their
@@ -164,33 +235,44 @@ export async function textGiven(
   ctx: CallContext,
   row: DocumentRow,
   reading: ReadingRow,
-): Promise<TextGiven> {
-  const { left } = reading;
-  const short = left !== null && (left.owed > 0 || left.rest || (left.complete === "partial" && !left.onlyPictures));
+): Promise<Outcome<TextGiven, string>> {
+  const short = isShort(reading);
   const format = reading.profile?.format.format ?? null;
   if ((format === "html" || format === "json" || format === "xml") && row.bytes <= CONTENT_CHARS) {
     const whole = await readForUse(state.given.safety, ctx, row.document, null, { offset: 0, length: row.bytes });
-    const text = whole.ok ? decodeText(whole.value.bytes) : null;
-    if (text !== null && "text" in text)
-      return { supplied: text.text, ofPart: short, cut: false, machinePages: new Set(), machine: false };
+    // Its reader goes by the markup, so the text alone would be read as something it is not.
+    if (!whole.ok) return refuse(whole.code);
+    const text = decodeText(whole.value.bytes);
+    if ("text" in text)
+      return accept({
+        supplied: text.text,
+        ofPart: short,
+        cut: null,
+        placeOf,
+        machinePages: new Set(),
+        machine: false,
+      });
   }
   const pages: { page: number; text: string }[] = [];
   const paragraphs: { para: number; text: string }[] = [];
-  const sheets = new Map<string, { text: string; cells: object[] }>();
+  const sheets = new Sheets();
   const others: string[] = [];
   const machinePages = new Set<number>();
-  let cells = 0;
   let machine = false;
-  let left_ = CONTENT_CHARS;
-  let cut = false;
+  let characters = 0;
+  let cut: number | null = null;
   for (const unit of ownUnits(state, reading.reading)) {
     const text = String(unit.text);
-    if (text.length > left_) {
-      cut = true;
+    const place = json<Extent>(unit.place);
+    if (characters + text.length > CONTENT_CHARS) {
+      cut = CONTENT_CHARS;
       break;
     }
-    left_ -= text.length;
-    const place = json<Extent>(unit.place);
+    if (place.kind === "sheet-range" && sheets.cells + cellsIn(text) > CELLS_GIVEN) {
+      cut = characters;
+      break;
+    }
+    characters += text.length;
     if (Number(unit.machine) === 1) {
       machine = true;
       if (place.kind === "pdf-page") machinePages.add(place.page);
@@ -203,20 +285,11 @@ export async function textGiven(
       const last = paragraphs.at(-1);
       if (last?.para === place.para) last.text += text;
       else paragraphs.push({ para: place.para, text });
-    } else if (place.kind === "sheet-range") {
-      const sheet = sheets.get(place.sheet) ?? { text: "", cells: [] };
-      sheets.set(place.sheet, sheet);
-      sheet.text += sheet.text === "" ? text : `\n${text}`;
-      const numbers = json<readonly number[] | null>(unit.line_rows ?? "null") ?? [];
-      for (const [n, line] of text.split("\n").entries())
-        for (const [column, value] of line.split("\t").entries())
-          if (value !== "" && cells < CELLS_GIVEN) {
-            cells++;
-            const cell = `${columnName(column + 1)}${numbers[n] ?? n + 1}`;
-            sheet.cells.push({ source: { kind: "sheet-cell", sheet: place.sheet, cell }, value });
-          }
-    } else others.push(text);
+    } else if (place.kind === "sheet-range")
+      sheets.add(place, text, json<readonly number[] | null>(unit.line_rows ?? "null") ?? []);
+    else others.push(text);
   }
+  const isSheets = sheets.rows.length > 0;
   const undetermined =
     pages.length === 0
       ? []
@@ -226,16 +299,23 @@ export async function textGiven(
   const given: SuppliedText =
     pages.length > 0
       ? { pages, undetermined }
-      : sheets.size > 0
-        ? {
-            document: [...sheets.values()].map((sheet) => sheet.text).join("\n"),
-            sheets: [...sheets].map(([name, sheet]) => ({ name, ...sheet })),
-          }
-        : others.length > 0
-          ? { document: [...paragraphs.map((one) => one.text), ...others].join("\n") }
-          : { paragraphs };
-  return { supplied: given, ofPart: short || cut, cut, machinePages, machine };
+      : isSheets
+        ? { paragraphs: sheets.rows, sheets: sheets.given }
+        : // A header, a note or a text box follows the paragraphs with no place of its own, and takes none from them.
+          { paragraphs: [...paragraphs, ...others.map((text) => ({ text }))] };
+  return accept({
+    supplied: given,
+    ofPart: short || cut !== null,
+    cut,
+    placeOf: isSheets ? (source) => sheets.placeOf(source) : placeOf,
+    machinePages,
+    machine,
+  });
 }
+
+/** Whether some of a reading's own text was not read, a picture beside it aside. */
+export const isShort = ({ left }: ReadingRow): boolean =>
+  left !== null && (left.owed > 0 || left.rest || (left.complete === "partial" && !left.onlyPictures));
 
 // ---- what the reader found ----
 
@@ -255,14 +335,19 @@ export interface ContentRead {
   readonly names: readonly Found[];
 }
 
-const placeOf = (source: SourceRef | null | undefined): Extent | null => {
-  if (source === null || source === undefined) return null;
-  if (source.kind === "pdf-page")
-    return { kind: "pdf-page", ref: source.ref ?? `page ${source.page + 1}`, page: source.page };
-  return source.kind === "doc-para" && Number.isInteger(source.para)
-    ? { kind: "doc-para", ref: source.ref ?? `¶${source.para + 1}`, para: source.para }
-    : null;
-};
+/** What is told where the reader of a document's kind could not be run at all. */
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+export const unreadContent = (reading: ReadingRow): ContentRead => ({
+  kind: null,
+  held: {
+    type: reading.profile?.kind.type ?? null,
+    facts: {},
+    factsMachineRead: false,
+    why: "reader_failed",
+    ofPart: isShort(reading),
+  },
+  names: [],
+});
 
 /** A value as plain data; what JSON cannot hold is left out. */
 const asData = (value: unknown): JsonValue => JSON.parse(JSON.stringify(value ?? null)) as JsonValue;
@@ -271,7 +356,7 @@ const asData = (value: unknown): JsonValue => JSON.parse(JSON.stringify(value ??
 // canon:jcjkvd — References in a reading are carried as they appear, not resolved to entities here
 const foundOf = (entity: Entity, given: TextGiven): Found => {
   const sources = entity.occurrences ?? (entity.source === undefined ? [] : [entity.source]);
-  const places = sources.flatMap((source) => placeOf(source) ?? []);
+  const places = sources.flatMap((source) => (source === null ? [] : (given.placeOf(source) ?? [])));
   return {
     kind: entity.kind,
     key: isSourceKey(entity.key) ? entity.key : null,

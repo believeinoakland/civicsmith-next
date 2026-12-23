@@ -1,5 +1,6 @@
 // Two captures of one address compared, by layers.
 import assert from "node:assert/strict";
+import { combine } from "@civicsmith/found-jurisdictions";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { compareCaptures, readAgain, rereadCost } from "../../contract.ts";
 import { pdf } from "./made.ts";
@@ -75,6 +76,69 @@ export const Cases = casesObject({
       ["changed", null, "reader_missing", "bytes_differ"],
     );
   },
+
+  // canon:5etp4n — The failure asymmetry governs every default: when uncertain, be noisy
+  // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
+  "two captures are never told as the same where a page of either was not read, or their text differs far on": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const scan = { pictures: [[0, 0, 600, 800]] } as const;
+    for (const both of [
+      await two(w, pdf([scan]), pdf([scan, scan])),
+      await two(w, pdf([{ text: ["Same"] }, scan], "one"), pdf([{ text: ["Same"] }, scan], "two")),
+    ]) {
+      const change = await w.done("ann", compareCaptures, both);
+      assert.deepEqual(
+        [change.verdict, change.meaningful, change.confirmed, change.why],
+        ["changed", null, null, "reader_failed"],
+      );
+    }
+    // A photograph beside text that was read is no text of the document's own.
+    const report = { text: ["The report"], pictures: [[60, 100, 460, 400]] } as const;
+    const shown = await w.done("ann", compareCaptures, await two(w, pdf([report], "one"), pdf([report], "two")));
+    assert.deepEqual([shown.verdict, shown.confirmed?.kind], ["unchanged", "same_substance"]);
+    const long = (fee: number) => `${`${"word ".repeat(2000)}\n\n`.repeat(450)}The fee is ${fee}.\n`;
+    const far = await w.done("ann", compareCaptures, await two(w, long(40), long(90)));
+    assert.deepEqual([far.verdict, far.meaningful, far.confirmed, far.why], ["changed", null, null, "not_compared"]);
+  },
+
+  // canon:6ktk56 — A confirmation survives a change: on a list, what did not move is still reported
+  // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
+  "a register its member fetched in their own browser says which row left it, and one that was not is not read as one":
+    async (state, env) => {
+      const made = combine(["oakland-alameda" as never]);
+      if (!made.ok) assert.fail("the profile does not combine");
+      const w = await world(state, env, { view: made.view });
+      const rows = [
+        ["03/04/2024", "Petition for Writ of Mandate filed by Harbour Residents Association."],
+        ["04/11/2024", "Answer filed by Port Ellery Harbour Commission."],
+        ["09/02/2024", "Exhibit B unsealed by order of the court."],
+      ];
+      const register = (of: typeof rows): string =>
+        `<!DOCTYPE html><html><head><title>Case Summary | eCourt Public Portal</title></head><body><h2>Case Summary</h2><dl><dt>Case Number:</dt><dd>24CV000123</dd><dt>Case Title:</dt><dd>Harbour Residents Association vs. Port Ellery Harbour Commission</dd></dl><h3>Parties</h3><table class="parties"><thead><tr><th>Party</th><th>Party Type</th></tr></thead><tbody><tr><td>Harbour Residents Association</td><td>Petitioner</td></tr></tbody></table><h3>Register of Actions</h3><table class="register-of-actions"><thead><tr><th>Date</th><th>Description</th><th>Document</th></tr></thead><tbody>${of.map(([date, words]) => `<tr><td>${date}</td><td>${words}</td><td></td></tr>`).join("")}</tbody></table></body></html>`;
+      const portal = {
+        ...from("https://eportal.alameda.courts.ca.gov/?q=node/410&case=24CV000123"),
+        mediaType: "text/html",
+      };
+      const before = await w.read(register(rows), portal);
+      const after = await w.read(register(rows.slice(0, 2)), portal);
+      const plain = await w.done("ann", compareCaptures, { before, after });
+      assert.notEqual(plain.type, "ecourt_roa");
+      // As the hand-over from the member's own browser records it.
+      const arrivals = w.state.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%intake_capture%_arrival'")
+        .one();
+      w.state.storage.sql.exec(`UPDATE "${String(arrivals.name)}" SET came = 'own_browser'`);
+      const change = await w.done("ann", compareCaptures, { before, after });
+      assert.deepEqual([change.type, change.why], ["ecourt_roa", "type_assessed"]);
+      assert.deepEqual(
+        change.changes.map(({ type }) => type),
+        ["possibly_delisted"],
+      );
+      assert.equal(change.confirmed?.kind, "type_confirmed");
+    },
 
   // canon:602wa6 — A list whose entries cannot be read falls back to a substance check and says it is degraded
   "a list read in part is compared by its substance, and no entry of it is told as gone": async (state, env) => {

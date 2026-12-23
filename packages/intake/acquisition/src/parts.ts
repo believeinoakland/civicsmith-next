@@ -30,8 +30,8 @@ import { accept, must, refuse } from "./outcome.ts";
 import { keyOf, WHOLE, within } from "./places.ts";
 import { currentReading, type DocumentRow, documentRow, type ReadingRow, workRow } from "./rows.ts";
 import { inUse, sees, seesFinding, seesPurpose } from "./sight.ts";
-import { AcquisitionState, runIn, yearOf } from "./state.ts";
-import { NAMED, PART, REASON } from "./tables.ts";
+import { AcquisitionState, runIn, USES, yearOf } from "./state.ts";
+import { BESIDE, DOCUMENT, NAMED, PART, REASON } from "./tables.ts";
 import {
   CLAIM_MS,
   foreign,
@@ -41,6 +41,7 @@ import {
   position,
   readPosition,
   roomFor,
+  STEP_TRIES,
   textOrNull,
   written,
 } from "./values.ts";
@@ -167,11 +168,11 @@ const purposeIn = (row: Row): Purpose => ({
   project: textOrNull<Id<string>>(row.project),
 });
 
-export function interpretCited(
+export async function interpretCited(
   acquiring: Acquiring,
   ctx: CallContext,
   { document, part, finding }: { readonly document: Id<string>; readonly part: Extent; readonly finding: Id<string> },
-): Outcome<true, DocumentUnknown | PlaceOutside, Partial<PlaceFinding>> {
+): Promise<Outcome<true, DocumentUnknown | PlaceOutside, Partial<PlaceFinding>>> {
   if (ctx.away) throw new TypeError("acquisition: a call made for a member who is away cites nothing");
   const state = AcquisitionState.of(acquiring);
   if (!sees(state, ctx, document)) return refuse("document_unknown");
@@ -187,7 +188,7 @@ export function interpretCited(
     );
     askPart(state, tx, document, part, true, added.length > 0);
   });
-  state.armSoon();
+  await state.arm();
   return accept(true);
 }
 
@@ -292,44 +293,112 @@ export async function interpretNext(state: AcquisitionState, ctx: CallContext): 
   if (next === undefined) return false;
   const { row, document } = next;
   const mark = state.drawn("claim");
+  // A claim found standing past its end was held by a run that ended the program, or could not write what it made.
+  const tries = Number(row.tries) + (row.claim === null ? 0 : 1);
   state.write(null, (tx) =>
-    runIn(tx, sql`UPDATE ${PART} SET due = ${now + CLAIM_MS}, claim = ${mark} WHERE part_no = ${row.part_no ?? null}`),
+    runIn(
+      tx,
+      sql`UPDATE ${PART} SET due = ${now + CLAIM_MS}, claim = ${mark}, tries = ${tries} WHERE part_no = ${row.part_no ?? null}`,
+    ),
   );
   const held = documentRow(state, document);
   const reading = currentReading(state, document);
-  const place = json<Extent>(row.place);
-  let kinds = json<Kinds>(row.kinds);
-  let drawn = json<Drawn>(row.drawn);
-  if (held === null || !inUse(state, ctx, document)) return settle(state, row, mark, kinds, drawn, false);
+  if (held === null || reading === null || !inUse(state, ctx, document))
+    return letPartGo(state, row, mark, () => false);
   // Names, dates and files are each tied to a passage, and none can be cited before the first reading has ended.
-  const ended = reading !== null && reading.state === "held" && workRow(state, document, "first") === null;
-  for (const { kind, state: stands } of kinds) {
-    if (stands.stands !== "waiting") continue;
-    if (reading === null || (!ended && kind !== "cells" && reading.state !== "refused")) continue;
-    const done = await interpret(state, ctx, held, reading, place, kind, row, drawn);
+  const ended = reading.state === "held" && workRow(state, document, "first") === null;
+  const canBegin = (kind: InterpretKind): boolean => ended || kind === "cells" || reading.state === "refused";
+  const place = json<Extent>(row.place);
+  let drawn = json<Drawn>(row.drawn);
+  let isGivenUp = tries >= STEP_TRIES;
+  for (const { kind, state: stands } of json<Kinds>(row.kinds)) {
+    if (stands.stands !== "waiting" || !canBegin(kind)) continue;
+    const asked = askedSoFar(state, row, kind);
+    // Each is written as it is done, so the one that ended the program is the first that waits.
+    const done = isGivenUp
+      ? notDone("reader-ended")
+      : await interpret(state, ctx, held, reading, place, kind, row, drawn);
+    isGivenUp = false;
     drawn = { ...drawn, ...done.drawn };
-    kinds = kinds.map((one) => (one.kind === kind ? { kind, state: done.stands } : one));
+    if (!keepDone(state, row, mark, { kind, state: done.stands }, drawn, asked)) return true;
   }
-  return settle(state, row, mark, kinds, drawn, true);
+  return letPartGo(state, row, mark, canBegin);
 }
 
-/** Writes how each kind stands and lets the part go: it waits for the reading's end, or for its document's release,
- *  which both make it due again. */
-function settle(state: AcquisitionState, row: Row, mark: string, kinds: Kinds, drawn: Drawn, went: boolean): boolean {
-  state.write(null, (tx) => {
+/** How far what has a kind done anew had come: the reasons a part's dates are drawn for, and the documents that came
+ *  into use, any of which may be an agenda's file. */
+const askedSoFar = (state: AcquisitionState, { document, part }: Row, kind: InterpretKind): number => {
+  if (kind === "agenda_files") return state.mark(USES) ?? 0;
+  if (kind !== "dates") return 0;
+  const last = state.row(
+    sql`SELECT MAX(reason_no) AS last FROM ${REASON} WHERE document = ${document ?? null} AND part = ${part ?? null}`,
+  );
+  return Number(last?.last ?? 0);
+};
+
+/** Writes how one kind stands, unless it was asked for anew while it was done, when it waits still; and says whether the
+ *  part is still this run's. */
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+function keepDone(
+  state: AcquisitionState,
+  row: Row,
+  mark: string,
+  done: Kinds[number],
+  drawn: Drawn,
+  asked: number,
+): boolean {
+  return state.write(null, (tx) => {
     const [held] = runIn(tx, sql`SELECT kinds FROM ${PART} WHERE part_no = ${row.part_no ?? null} AND claim = ${mark}`);
     // The document was read again meanwhile, or it is gone: what was made of the reading before is not written.
-    if (held === undefined) return;
-    // A kind asked for anew while this ran waits still.
-    const asked = json<Kinds>(held.kinds);
-    const added = asked.filter(({ kind }) => !kinds.some((one) => one.kind === kind));
-    const now = [...kinds, ...added];
+    if (held === undefined) return false;
+    const stands = askedSoFar(state, row, done.kind) === asked ? done.state : WAITING;
+    const kinds = json<Kinds>(held.kinds).map((one) => (one.kind === done.kind ? { ...one, state: stands } : one));
     runIn(
       tx,
-      sql`UPDATE ${PART} SET kinds = ${written(now)}, drawn = ${written(drawn)}, claim = NULL, due = ${added.length > 0 ? state.now() : null} WHERE part_no = ${row.part_no ?? null}`,
+      sql`UPDATE ${PART} SET kinds = ${written(kinds)}, drawn = ${written(drawn)}, tries = 0 WHERE part_no = ${row.part_no ?? null}`,
+    );
+    return true;
+  });
+}
+
+/** Lets a part go: due again at once where a kind that can begin still waits, asked for while the others were done; else
+ *  it waits for the reading's end, or for its document's release, which both make it due again. */
+function letPartGo(
+  state: AcquisitionState,
+  row: Row,
+  mark: string,
+  canBegin: (kind: InterpretKind) => boolean,
+): boolean {
+  state.write(null, (tx) => {
+    const [held] = runIn(tx, sql`SELECT kinds FROM ${PART} WHERE part_no = ${row.part_no ?? null} AND claim = ${mark}`);
+    if (held === undefined) return;
+    const waits = json<Kinds>(held.kinds).some((one) => one.state.stands === "waiting" && canBegin(one.kind));
+    runIn(
+      tx,
+      sql`UPDATE ${PART} SET claim = NULL, tries = 0, due = ${waits ? state.now() : null} WHERE part_no = ${row.part_no ?? null}`,
     );
   });
-  return went;
+  return true;
+}
+
+/** Has the files of agendas placed once more where one of their links is to an address a document was captured at that
+ *  has come into use, for the parts that somebody had interpreted. */
+// canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+export function againFiles(state: AcquisitionState, tx: Transaction, addresses: readonly string[]): void {
+  if (addresses.length === 0) return;
+  // As a link is kept, up to where its address ends, so that one that names a place on the page counts too.
+  const links = written(addresses.map((address) => `"target":${written(address).slice(0, -1)}`));
+  for (const row of runIn(
+    tx,
+    sql`SELECT p.part_no, p.kinds FROM ${PART} p JOIN ${DOCUMENT} d ON d.document = p.document WHERE p.kinds LIKE '%"agenda_files"%' AND EXISTS (SELECT 1 FROM ${BESIDE} b JOIN json_each(${links}) l WHERE b.reading = d.current AND b.what = 'link' AND instr(b.items, l.value) > 0)`,
+  )) {
+    const kinds = json<Kinds>(row.kinds).map((one) => (one.kind === "agenda_files" ? { ...one, state: WAITING } : one));
+    runIn(
+      tx,
+      sql`UPDATE ${PART} SET kinds = ${written(kinds)}, due = CASE WHEN claim IS NULL THEN ${state.now()} ELSE due END WHERE part_no = ${row.part_no ?? null}`,
+    );
+  }
 }
 
 interface Done {
@@ -375,6 +444,8 @@ async function interpret(
 
 /** The most references or dates one call to another package takes. */
 const GIVEN_MOST = 500;
+/** The most characters of what one part gave another package that its row keeps. */
+const GIVEN_CHARS = 1_000_000;
 const batches = <T>(list: readonly T[]): readonly (readonly T[])[] =>
   Array.from({ length: Math.ceil(list.length / GIVEN_MOST) }, (_, n) =>
     list.slice(n * GIVEN_MOST, (n + 1) * GIVEN_MOST),
@@ -453,6 +524,9 @@ async function resolveNames(
   before: Drawn,
 ): Promise<Done> {
   const rows = namedIn(state, reading.reading, place);
+  const given = rows.flatMap((row) => referenceAt(document, row) ?? []);
+  // What was given is kept in one row, which holds only so much: a smaller part of the same document is taken.
+  if (written(given).length > GIVEN_CHARS) return notDone("names_over");
   const done = await resolveRows(state, ctx, document, rows);
   if (!done.ok) return notDone(done.code);
   const { references, resolved } = done.value;
@@ -510,10 +584,10 @@ async function drawFiles(
   place: Extent,
   before: Drawn,
 ): Promise<Done> {
-  const memberships = filesOf(state, state.given.view(), reading, place)
-    // One of the two held out of use belongs to nothing until it is released, and is asked for again then.
-    .filter(({ item, file }) => inUse(state, ctx, item) && inUse(state, ctx, file))
-    .map(({ item, file, place: at }) => ({ item, file, basis: { document, extent: at } }));
+  // One of the two held out of use belongs to nothing until it is released, and is asked for again then.
+  const memberships = filesOf(state, state.given.view(), reading, place, (one) => inUse(state, ctx, one)).map(
+    ({ item, file, place: at }) => ({ item, file, basis: { document, extent: at } }),
+  );
   for (const batch of batches(memberships)) {
     const answer = await call(state.given.ops, ctx, recordFileMemberships, { memberships: batch });
     if (!answer.ok) return notDone(answer.code);

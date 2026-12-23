@@ -244,6 +244,17 @@ export const Cases = casesObject({
     // Each amount a line prints is one: seven, four and two of them.
     assert.deepEqual([content.type, content.why, content.items.length], ["budget_table", null, 13]);
     assert.ok(content.items.every(({ kind, facts }) => kind === "budget_line" && facts.amount !== null));
+    // A line stands at the cell that names its fund, in its own row.
+    assert.deepEqual(
+      content.items.map(({ places }) => places.map((place) => place.kind === "sheet-cell" && place.cell)),
+      ["G2", "G2", "G2", "G2", "G2", "G2", "G2", "G3", "G3", "G3", "G3", "G4", "G4"].map((cell) => [cell]),
+    );
+    const [unit] = (await w.done("ann", readText, { document, from: null, limit: 1 })).items;
+    await w.done("ann", interpretPart, { document, part: unit?.place as never, for: FOR_TIPS });
+    await w.settle();
+    const [part] = (await w.done("ann", interpretedParts, { document, ...page })).items;
+    const names = part?.kinds.find(({ kind }) => kind === "names")?.state;
+    assert.equal(names?.stands === "done" && names.found, 13);
   },
 
   "a text of three million characters lands in batches, each of its units once": async (state, env) => {

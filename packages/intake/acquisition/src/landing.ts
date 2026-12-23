@@ -554,8 +554,8 @@ export function leftUnread(tx: Transaction, reading: string, rest: boolean): Lef
   return { complete, pictures: shown, onlyPictures: shown > 0 && other === 0, overLimit, owed, owedPdf, rest };
 }
 
-/** What a reader states that costs no text. */
-const NO_TEXT_LOST = new Set<Unread["code"]>([
+/** What a reader states that costs no text, and so is no part unread. */
+export const NO_TEXT_LOST = new Set<Unread["code"]>([
   "hidden-words-kept",
   "furniture-kept",
   "links-unread",

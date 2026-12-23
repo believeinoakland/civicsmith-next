@@ -1,11 +1,11 @@
 // Work on a document's text: taken up under a claim, tried again after a failure that may pass, and what is told of it.
-import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
-import { type Row, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
-import type { Progress, ReadingAsked, RereadWhat, Serves, Stalled } from "../contract.ts";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { Progress, ReadingAsked, Serves, Stalled } from "../contract.ts";
 import type { WorkFor } from "./rows.ts";
 import { type AcquisitionState, runIn } from "./state.ts";
-import { PART, WORK } from "./tables.ts";
-import { at, CLAIM_MS, json, jsonOrNull, numberOrNull, retryAfter, WAITED_LONG_MS, written } from "./values.ts";
+import { WORK } from "./tables.ts";
+import { at, CLAIM_MS, DAY, json, jsonOrNull, numberOrNull, retryAfter, WAITED_LONG_MS, written } from "./values.ts";
 
 /** What a member asked to have read again: as they asked it, with the pictures each by its key; or pages transcribed. */
 export type AskedFor =
@@ -23,8 +23,6 @@ export type AskedFor =
       readonly project: Id<string> | null;
       readonly account: string;
     };
-
-export type { RereadWhat };
 
 /** A piece of work taken up for one run. */
 export interface Claimed {
@@ -114,14 +112,22 @@ export const stillClaimed = (state: AcquisitionState, { document, kind, mark }: 
   state.row(sql`SELECT 1 AS held FROM ${WORK} WHERE document = ${document} AND kind = ${kind} AND claim = ${mark}`) !==
   null;
 
-/** Lets a claim go, the work due again at once, or never while its document is out of use. */
-export const letGo = (state: AcquisitionState, { document, kind, mark }: Claimed, due: number | null): void =>
-  void state.write(null, (tx) =>
+/** Lets a claim go, the work due again at once, or never while its document is out of use. What a member asked for has
+ *  then had its turn. */
+export const letGo = (state: AcquisitionState, work: Claimed, due: number | null): void =>
+  void state.write(null, (tx) => {
+    const { document, kind, mark } = work;
+    if (due !== null && kind === "asked" && stillClaimed(state, work)) runIn(tx, hadItsTurn(state, document));
     runIn(
       tx,
       sql`UPDATE ${WORK} SET due = ${due}, claim = NULL WHERE document = ${document} AND kind = ${kind} AND claim = ${mark}`,
-    ),
-  );
+    );
+  });
+
+/** Puts what a member asked for behind all else that members ask for, once a page or a picture of it was read: it waits
+ *  from now, so that a long request holds up no other. */
+export const hadItsTurn = (state: AcquisitionState, document: string): Statement =>
+  sql`UPDATE ${WORK} SET since = MAX(${state.now()}, (SELECT MAX(since) + 1 FROM ${WORK} WHERE kind = 'asked')) WHERE document = ${document} AND kind = 'asked'`;
 
 /** Puts work off after a failure that may pass, saying which step failed and when it is tried next. */
 export function putOff(state: AcquisitionState, { document, kind, mark }: Claimed, tries: number, code: string): void {
@@ -135,6 +141,19 @@ export function putOff(state: AcquisitionState, { document, kind, mark }: Claime
   );
 }
 
+/** Has work whose end was given up, and still cannot be written, tried once a day and no oftener, and says so. The claim
+ *  stands, so a program that ends once more leaves it at that. */
+export function putFarOff(state: AcquisitionState, { document, kind, mark }: Claimed, code: string): void {
+  const next = state.now() + DAY;
+  const stalled = written({ code, next: at(next) });
+  state.write(null, (tx) =>
+    runIn(
+      tx,
+      sql`UPDATE ${WORK} SET due = ${next}, stalled = ${stalled} WHERE document = ${document} AND kind = ${kind} AND claim = ${mark}`,
+    ),
+  );
+}
+
 /** Notes that a step came through: nothing stalls, and the next begins with no failure behind it. */
 export const cameThrough = (tx: Transaction, { document, kind }: Pick<Claimed, "document" | "kind">): void =>
   void runIn(tx, sql`UPDATE ${WORK} SET tries = 0, stalled = NULL WHERE document = ${document} AND kind = ${kind}`);
@@ -143,15 +162,6 @@ export const cameThrough = (tx: Transaction, { document, kind }: Pick<Claimed, "
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 export const finishWork = (tx: Transaction, { document, kind }: Pick<Claimed, "document" | "kind">): void =>
   void runIn(tx, sql`DELETE FROM ${WORK} WHERE document = ${document} AND kind = ${kind}`);
-
-/** When work of a kind is next due, or `null` where none is. */
-export function dueAt(state: AcquisitionState, table: TableDeclaration, kind: WorkFor | null): number | null {
-  const row =
-    kind === null
-      ? state.row(sql`SELECT MIN(due) AS due FROM ${PART} WHERE due IS NOT NULL`)
-      : state.row(sql`SELECT MIN(due) AS due FROM ${table} WHERE kind = ${kind} AND due IS NOT NULL`);
-  return numberOrNull(row?.due);
-}
 
 // ---- what is told of it ----
 
@@ -177,5 +187,3 @@ export function stalledOf(state: AcquisitionState, work: Row): Stalled | null {
   if (nothing !== null) return { code: nothing, next: null };
   return jsonOrNull<{ readonly code: Stalled["code"]; readonly next: Instant }>(work.stalled) as Stalled | null;
 }
-
-export type { Sha256Hex };

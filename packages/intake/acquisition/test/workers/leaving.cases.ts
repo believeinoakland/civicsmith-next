@@ -69,7 +69,7 @@ export const Cases = casesObject({
   },
 
   // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-  "a copy put back finds names again and reads from its start what was not read to its end": async (state, env) => {
+  "a copy put back finds names again": async (state, env) => {
     const w = await world(state, env);
     const document = await w.read("Ada Marsh spoke.\n");
     await w.done("ann", stateReading, {

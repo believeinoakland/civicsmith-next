@@ -66,7 +66,7 @@ const inOrder = (a: Placed, b: Placed): number => a.at.page - b.at.page || top(b
 const isAbove = (a: Placed, b: Placed): boolean =>
   a.at.page < b.at.page || (a.at.page === b.at.page && top(a) >= top(b));
 
-/** The memberships of the files linked in a part of an agenda: each file, held here as a document, in the item, held
+/** The memberships of the files linked in a part of an agenda: each file, a document in use here, in the item, in use
  *  here too, whose link stands last above it, over a page break as well. */
 // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
 export function filesOf(
@@ -74,6 +74,7 @@ export function filesOf(
   view: View,
   reading: ReadingRow,
   part: Extent,
+  inUse: (document: Id<string>) => boolean,
 ): readonly MembershipFound[] {
   const links = state
     .rows(sql`SELECT items FROM ${BESIDE} WHERE reading = ${reading.reading} AND what = 'link' ORDER BY n`)
@@ -94,16 +95,24 @@ export function filesOf(
   return files.flatMap((file) => {
     if (!extentCovers(part, file.at)) return [];
     const item = items.filter((one) => isAbove(one, file)).at(-1);
-    const [held, of] = [heldAt(state, file.address), item === undefined ? null : heldAt(state, item.address)];
+    const held = heldAt(state, file.address, inUse);
+    const of = item === undefined ? null : heldAt(state, item.address, inUse);
     return held === null || of === null || held === of ? [] : [{ item: of, file: held, place: file.at }];
   });
 }
 
-/** The document last captured at an address and in use here since, or `null` where none is. */
-const heldAt = (state: AcquisitionState, address: string): Id<string> | null => {
+/** The last to come into use here of the documents captured at an address that are in use now, or `null` where none
+ *  is. */
+const heldAt = (
+  state: AcquisitionState,
+  address: string,
+  inUse: (document: Id<string>) => boolean,
+): Id<string> | null => {
   const bare = address.replace(/#.*$/, "");
-  const row = state.row(
-    sql`SELECT document FROM ${DOCUMENT} WHERE address IN (${bare}, ${address}) ORDER BY released DESC LIMIT 1`,
+  return (
+    state
+      .rows(sql`SELECT document FROM ${DOCUMENT} WHERE address IN (${bare}, ${address}) ORDER BY released DESC`)
+      .map(({ document }) => String(document) as Id<string>)
+      .find(inUse) ?? null
   );
-  return row === null ? null : (String(row.document) as Id<string>);
 };

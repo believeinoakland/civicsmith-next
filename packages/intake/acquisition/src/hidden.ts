@@ -4,14 +4,11 @@ import type { DocumentFacts, Extent } from "@civicsmith/found-passages";
 import { readForUse } from "@civicsmith/intake-file-safety";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { BesideItem } from "../contract.ts";
-import { cellAt, columnName } from "./cells.ts";
+import { BOOK_MOST, cellAt, columnName } from "./cells.ts";
 import type { DocumentRow, ReadingRow } from "./rows.ts";
 import type { AcquisitionState } from "./state.ts";
 
 const BOOKS = new Set(["xlsx", "ods", "xls"]);
-/** The largest workbook that is looked into whole beside its reading: a larger one would not leave the reading room. */
-// canon:pwc60v — A Worker has a 128 MB memory ceiling
-const BOOK_MOST = 20 * 1024 * 1024;
 
 /** The place a hidden part takes on its sheet, as far as the sheet is used; `null` for a sheet whose use is not known. */
 function placeOf(part: HiddenPart, facts: DocumentFacts | null): Extent | null {

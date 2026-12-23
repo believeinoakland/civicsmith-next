@@ -28,7 +28,16 @@ import { inUse } from "./sight.ts";
 import { type AcquisitionState, runIn } from "./state.ts";
 import { PICTURE, READING, TRY, WORK } from "./tables.ts";
 import { foreign, json, STEP_TRIES, written } from "./values.ts";
-import { type AskedFor, type Claimed, cameThrough, finishWork, letGo, putOff, stillClaimed } from "./work.ts";
+import {
+  type AskedFor,
+  type Claimed,
+  cameThrough,
+  finishWork,
+  hadItsTurn,
+  letGo,
+  putOff,
+  stillClaimed,
+} from "./work.ts";
 
 type Pictures = Extract<AskedFor, { what: "pictures" }>;
 
@@ -126,6 +135,7 @@ function goOn(state: AcquisitionState, tx: Transaction, ctx: CallContext, work: 
       tx,
       sql`UPDATE ${WORK} SET what = ${written(what)}, progress = ${written(progress)}, due = ${state.now()}, claim = NULL WHERE document = ${work.document} AND kind = ${work.kind}`,
     );
+    runIn(tx, hadItsTurn(state, work.document));
     return;
   }
   const reading = currentReading(state, work.document);

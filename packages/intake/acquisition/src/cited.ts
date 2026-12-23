@@ -28,10 +28,10 @@ import type {
   UnitsHeld,
   UnitsPosition,
 } from "../contract.ts";
-import { cellAt } from "./cells.ts";
+import { cornersOf } from "./cells.ts";
 import { indexedOf } from "./landing.ts";
 import { accept, refuse } from "./outcome.ts";
-import { pictureKey, placeFrom, within } from "./places.ts";
+import { keyOf, pictureKey, placeFrom, within } from "./places.ts";
 import { type PictureReadRow, unitRows } from "./reads.ts";
 import { chainOf, type DocumentRow, documentRow, type ReadingRow } from "./rows.ts";
 import { openText, textHeld } from "./sight.ts";
@@ -81,19 +81,6 @@ function* candidates(state: AcquisitionState, reading: string, place: Extent): G
     after = [Number(last.ord), Number(last.sub)];
   }
 }
-
-const cornersOf = (range: string) => {
-  const [from = "", to = from] = range.split(":");
-  const [a, b] = [cellAt(from), cellAt(to)];
-  return a === null || b === null
-    ? null
-    : {
-        top: Math.min(a.row, b.row),
-        bottom: Math.max(a.row, b.row),
-        left: Math.min(a.column, b.column),
-        right: Math.max(a.column, b.column),
-      };
-};
 
 /** The cells of a unit's rows that lie in a range, a line a row; `null` where none does. */
 function cellsWithin(row: Row, range: string): string | null {
@@ -156,16 +143,84 @@ const covers = (place: Extent, unit: Extent): boolean => extentCovers(place, uni
 const kindOfItem = (item: Extract<BesideItem, { of: "envelope" }>["item"]): Part["kind"] =>
   item === "comment" ? "comment" : item === "speaker-note" ? "speaker-note" : "tracked-deletion";
 
-/** The text of a place, each piece on a line, cut off past the most one answer holds. */
-export function textAt(state: AcquisitionState, reading: ReadingRow, place: Extent): string {
-  const texts: string[] = [];
-  let left = ANSWER_CHARS;
-  for (const { text } of partsAt(state, reading, place)) {
-    texts.push(text);
-    left -= text.length;
-    if (left < 0) break;
+/** Which of some words stand at a place, letter for letter, each with whether a machine read any of them from a
+ *  picture; `null` where the place has no text. The place is searched to its end, its pieces a line apart, and no more
+ *  of it held at once than words may stand across. */
+// canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export function wordsAt(
+  state: AcquisitionState,
+  reading: ReadingRow,
+  place: Extent,
+  words: readonly string[],
+): ReadonlyMap<string, { readonly machineRead: boolean }> | null {
+  const left = new Set(words);
+  const most = Math.max(0, ...words.map(({ length }) => length));
+  const found = new Map<string, { readonly machineRead: boolean }>();
+  let held: readonly { readonly text: string; readonly machine: boolean }[] = [];
+  let hasText = false;
+  for (const { text, machineRead } of partsAt(state, reading, place)) {
+    held = [...held, { text: hasText ? `\n${text}` : text, machine: machineRead }];
+    hasText = true;
+    const all = held.map((one) => one.text).join("");
+    for (const one of left) {
+      const at = all.indexOf(one);
+      if (at === -1) continue;
+      left.delete(one);
+      found.set(one, { machineRead: isMachineIn(held, at, at + one.length) });
+    }
+    if (left.size === 0) break;
+    held = endOf(held, most - 1);
   }
-  return texts.join("\n");
+  return hasText ? found : null;
+}
+
+/** How quotations stand at the places they are given with: with whether a machine read any of the words, `false` for one
+ *  that is not there, `null` where the place has no text. Those of one place are looked for together. */
+export function quotesAt(
+  state: AcquisitionState,
+  reading: ReadingRow,
+  quotes: readonly { readonly place: Extent; readonly quote: string }[],
+): readonly ({ readonly machineRead: boolean } | false | null)[] {
+  const wanted = new Map<string, { readonly place: Extent; readonly words: string[] }>();
+  const keys = quotes.map(({ place }) => keyOf(place));
+  for (const [n, { place, quote }] of quotes.entries()) {
+    const key = keys[n] ?? "";
+    const one = wanted.get(key) ?? { place, words: [] };
+    wanted.set(key, one);
+    one.words.push(quote);
+  }
+  const found = new Map([...wanted].map(([key, { place, words }]) => [key, wordsAt(state, reading, place, words)]));
+  return quotes.map(({ quote }, n) => {
+    const there = found.get(keys[n] ?? "") ?? null;
+    return there === null ? null : (there.get(quote) ?? false);
+  });
+}
+
+/** Whether a machine read any of the pieces that hold the characters from one place to another. */
+function isMachineIn(
+  pieces: readonly { readonly text: string; readonly machine: boolean }[],
+  from: number,
+  to: number,
+): boolean {
+  let start = 0;
+  return pieces.some(({ text, machine }) => {
+    const begins = start;
+    start += text.length;
+    return machine && begins < to && start > from;
+  });
+}
+
+/** The last characters of pieces that follow one another, still in pieces. */
+function endOf<T extends { readonly text: string }>(pieces: readonly T[], characters: number): readonly T[] {
+  const kept: T[] = [];
+  let left = characters;
+  for (const one of [...pieces].reverse()) {
+    if (left <= 0) break;
+    kept.unshift(one.text.length <= left ? one : { ...one, text: one.text.slice(-left) });
+    left -= one.text.length;
+  }
+  return kept;
 }
 
 // ---- a passage ----
@@ -256,20 +311,24 @@ export function textReader(acquiring: Acquiring): TextReader {
   };
 }
 
+const RUNS_AT_ONCE = 500;
+
 /** Whether a value stands across the seam of two runs of one long element. */
 function isAcrossRuns(state: AcquisitionState, reading: string, value: string): boolean {
-  const runs = state.rows(
-    sql`SELECT ord, sub, place, text FROM ${UNIT} WHERE reading = ${reading} AND json_extract(place, '$.run') IS NOT NULL ORDER BY ord, sub`,
-  );
-  return runs.some((row, n) => {
-    const next = runs[n + 1];
-    if (next === undefined) return false;
-    const [one, other] = [placeFrom(row.place), placeFrom(next.place)] as const;
-    const run = "run" in one && "run" in other ? [Number(one.run), Number(other.run)] : null;
-    if (run === null || run[1] !== (run[0] ?? 0) + 1) return false;
-    const seam = `${String(row.text).slice(-value.length)}${String(next.text).slice(0, value.length)}`;
-    return seam.includes(value);
-  });
+  let before: { readonly run: number; readonly end: string } | null = null;
+  for (let after: readonly [number, number] = [-1, 0]; ; ) {
+    const rows = state.rows(
+      sql`SELECT ord, sub, json_extract(place, '$.run') AS run, substr(text, 1, ${value.length}) AS start, substr(text, -${value.length}) AS end FROM ${UNIT} WHERE reading = ${reading} AND (ord, sub) > (${after[0]}, ${after[1]}) AND json_extract(place, '$.run') IS NOT NULL ORDER BY ord, sub LIMIT ${RUNS_AT_ONCE}`,
+    );
+    for (const row of rows) {
+      const run = Number(row.run);
+      if (before !== null && run === before.run + 1 && `${before.end}${String(row.start)}`.includes(value)) return true;
+      before = { run, end: String(row.end) };
+    }
+    const last = rows.at(-1);
+    if (last === undefined || rows.length < RUNS_AT_ONCE) return false;
+    after = [Number(last.ord), Number(last.sub)];
+  }
 }
 
 // ---- the units an index holds ----

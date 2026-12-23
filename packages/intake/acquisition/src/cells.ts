@@ -1,6 +1,7 @@
 // The typed cells of a range of a sheet or of a table, read from the captured file each time they are asked for.
 import { type CellKind, type CellsExtent, readCells, readWorkbook } from "@civicsmith/found-formats";
 import type { DocTableExtent, Extent } from "@civicsmith/found-passages";
+import { readBounds } from "@civicsmith/found-runtime-limits";
 import { readForUse } from "@civicsmith/intake-file-safety";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -27,10 +28,31 @@ export function columnName(column: number): string {
   return name;
 }
 
+/** The rows and columns a range names, whichever corners it is written by; `null` for what is none. */
+export function cornersOf(
+  range: string,
+): { readonly top: number; readonly bottom: number; readonly left: number; readonly right: number } | null {
+  const [from = "", to = from] = range.split(":");
+  const [a, b] = [cellAt(from), cellAt(to)];
+  return a === null || b === null
+    ? null
+    : {
+        top: Math.min(a.row, b.row),
+        bottom: Math.max(a.row, b.row),
+        left: Math.min(a.column, b.column),
+        right: Math.max(a.column, b.column),
+      };
+}
+
 /** Whether a place can hold typed cells: a range of a sheet, or a table of a word-processing document. */
 // canon:ka4v3v — Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's
 export const holdsCells = ({ kind }: Extent): boolean =>
   kind === "sheet-range" || kind === "sheet-cell" || kind === "doc-table";
+
+/** The largest file whose cells are read, or whose hidden parts are looked for, since that takes the file whole and
+ *  several times its size of memory: a larger one would end the program every member shares. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+export const BOOK_MOST = readBounds.table.bytes.standard;
 
 type Read = Outcome<
   readonly CellShown[],
@@ -48,6 +70,8 @@ export async function cellsOf(
 ): Promise<Read> {
   if (place.kind === "doc-table") return accept(tableCells(state, reading, place));
   if (place.kind !== "sheet-range" && place.kind !== "sheet-cell") return refuse("not_cells");
+  // Its rows are read as text all the same, whatever its size.
+  if (row.bytes > BOOK_MOST) return refuse("cells_unreadable", { why: readBounds.table.bytes.key });
   const whole = await readForUse(state.given.safety, ctx, row.document, null, { offset: 0, length: row.bytes });
   if (!whole.ok) return refuse(whole.code === "file_not_in_use" ? "document_not_in_use" : "files_unavailable") as Read;
   const { bytes } = whole.value;
@@ -90,11 +114,8 @@ export async function cellsOf(
 }
 
 function withinRange(range: string): (row: number, column: number) => boolean {
-  const [from = "", to = from] = range.split(":");
-  const [a, b] = [cellAt(from), cellAt(to)];
-  if (a === null || b === null) return () => true;
-  const between = (n: number, x: number, y: number): boolean => n >= Math.min(x, y) && n <= Math.max(x, y);
-  return (row, column) => between(row, a.row, b.row) && between(column, a.column, b.column);
+  const of = cornersOf(range);
+  return (row, column) => of === null || (row >= of.top && row <= of.bottom && column >= of.left && column <= of.right);
 }
 
 /** The formulas of a sheet by their cells, `null` for one that can't be written out. A workbook too large to be looked

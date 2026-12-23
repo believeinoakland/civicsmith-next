@@ -227,7 +227,7 @@ export const Cases = casesObject({
     const finding = await w.finding(document);
     const hidden = await w.finding(document, [DUES]);
     for (const one of [finding, finding, hidden])
-      value(interpretCited(w.acquiring, ann, { document, part, finding: one }));
+      value(await interpretCited(w.acquiring, ann, { document, part, finding: one }));
     const [waits] = (await w.done("ann", interpretedParts, { document, ...page })).items;
     assert.ok(waits?.kinds.every(({ state: stands }) => stands.stands === "waiting"));
     await w.settle();
@@ -247,8 +247,8 @@ export const Cases = casesObject({
       { how: "cited", finding },
     ]);
     const away = await w.as("away");
-    assert.throws(() => interpretCited(w.acquiring, away, { document, part, finding }));
-    const outside = interpretCited(w.acquiring, ann, { document, part: { ...part, para: 7 }, finding });
+    await assert.rejects(interpretCited(w.acquiring, away, { document, part, finding }));
+    const outside = await interpretCited(w.acquiring, ann, { document, part: { ...part, para: 7 }, finding });
     assert.equal(!outside.ok && outside.code, "place_outside");
   },
 

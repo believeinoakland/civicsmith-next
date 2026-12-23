@@ -2,7 +2,7 @@
 // than the documents that rest on it say. Each is worked out at each read, for the caller alone.
 import type { StatedWhy } from "@civicsmith/found-reading";
 import { arrivalsOf } from "@civicsmith/intake-capture";
-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type AnyOp,
   declareItemKind,
@@ -136,8 +136,9 @@ const readBy =
   };
 
 function endedItem(state: AcquisitionState, ctx: CallContext, row: Row): Item | null {
-  const document = String(row.document);
-  if (!sees(state, ctx, document)) return null;
+  const document = String(row.document) as Id<string>;
+  // canon:0qey3p — A document awaiting its safety check reads "held for its safety check", never "not yet extracted"
+  if (!sees(state, ctx, document) || !inUse(state, ctx, document)) return null;
   const code = String(row.says) as ReadingItemCode;
   const values = { picturesUnread: Number(row.pictures) === 1 };
   return {

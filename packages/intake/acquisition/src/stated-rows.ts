@@ -5,7 +5,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor, Row } from "@civicsmith/kernel-store";
 import type { ReadingContent, StatedReading, StatedReadingId } from "../contract.ts";
-import { textAt } from "./cited.ts";
+import { quotesAt, wordsAt } from "./cited.ts";
 import { currentReading, type ReadingRow } from "./rows.ts";
 import type { AcquisitionState } from "./state.ts";
 import { json, jsonOrNull, textOrNull } from "./values.ts";
@@ -20,17 +20,32 @@ export type HoldsKept =
       readonly stands: Extract<StatedReading["holds"], { of: "cleaned" }>["stands"];
     });
 
-/** Whether a document's current reading has a text at a place still; `null` where nothing is read there now. */
+/** Whether a document's current reading has each of some quotations at its place still; `null` for one where nothing is
+ *  read there now. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
-export function stillThere(
+const namesStill = (
+  state: AcquisitionState,
+  reading: ReadingRow | null,
+  names: readonly { readonly place: unknown; readonly quote: string }[],
+): readonly (boolean | null)[] =>
+  reading === null || reading.state === "refused"
+    ? names.map(() => null)
+    : quotesAt(
+        state,
+        reading,
+        names.map(({ place, quote }) => ({ place: place as Extent, quote })),
+      ).map((there) => (there === null ? null : there !== false));
+
+/** The same of all the words of one table or text at its one place. */
+function wordsStill(
   state: AcquisitionState,
   reading: ReadingRow | null,
   place: unknown,
-  quotes: readonly string[],
+  words: readonly string[],
 ): boolean | null {
   if (reading === null || reading.state === "refused") return null;
-  const text = textAt(state, reading, place as Extent);
-  return text === "" ? null : quotes.every((quote) => text.includes(quote));
+  const found = wordsAt(state, reading, place as Extent, words);
+  return found === null ? null : words.every((one) => found.has(one));
 }
 
 const quotesOf = (holds: Exclude<HoldsKept, { of: "names" }>): readonly string[] =>
@@ -40,13 +55,11 @@ export function statedOf(state: AcquisitionState, _ctx: CallContext, row: Row): 
   const document = String(row.document);
   const reading = currentReading(state, document);
   const kept = json<HoldsKept>(row.holds);
+  const still = kept.of === "names" ? namesStill(state, reading, kept.names) : [];
   const holds: StatedReading["holds"] =
     kept.of === "names"
-      ? {
-          of: "names",
-          names: kept.names.map((name) => ({ ...name, still: stillThere(state, reading, name.place, [name.quote]) })),
-        }
-      : ({ ...kept, still: stillThere(state, reading, kept.place, quotesOf(kept)) } as StatedReading["holds"]);
+      ? { of: "names", names: kept.names.map((name, n) => ({ ...name, still: still[n] ?? null })) }
+      : ({ ...kept, still: wordsStill(state, reading, kept.place, quotesOf(kept)) } as StatedReading["holds"]);
   return {
     stated: String(row.stated) as StatedReadingId,
     document: document as InformationId,

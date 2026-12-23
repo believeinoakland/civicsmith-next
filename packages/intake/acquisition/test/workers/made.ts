@@ -130,11 +130,14 @@ export function container(members: Readonly<Record<string, Uint8Array | string>>
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const RELS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
-/** A word-processing document of paragraphs, a table of cells, and a picture among them where one is given. */
+/** A word-processing document of paragraphs, a table of cells, a picture among them where one is given, and a page
+ *  header where one is. */
 export const docx = (
   paragraphs: readonly string[],
   table: readonly (readonly string[])[] = [],
   picture: Uint8Array | null = null,
+  type: "png" | "gif" = "png",
+  header: string | null = null,
 ): Uint8Array<ArrayBuffer> => {
   const drawn =
     '<w:p><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="900000" cy="900000"/><wp:docPr id="1" name="P"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:blipFill><a:blip r:embed="rId9"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
@@ -145,16 +148,26 @@ export const docx = (
     ...paragraphs.map((text) => `<w:p><w:r><w:t xml:space="preserve">${text}</w:t></w:r></w:p>`),
     ...(table.length === 0 ? [] : [`<w:tbl>${rows}</w:tbl>`]),
     ...(picture === null ? [] : [drawn]),
+    ...(header === null ? [] : ['<w:sectPr><w:headerReference w:type="default" r:id="rId8"/></w:sectPr>']),
+  ].join("");
+  const related = [
+    ...(picture === null ? [] : [`<Relationship Id="rId9" Type="${RELS}/image" Target="media/image1.${type}"/>`]),
+    ...(header === null ? [] : [`<Relationship Id="rId8" Type="${RELS}/header" Target="header1.xml"/>`]),
   ].join("");
   return container({
-    "[Content_Types].xml": `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`,
+    "[Content_Types].xml": `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="${type}" ContentType="image/${type}"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>${header === null ? "" : '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>'}</Types>`,
     "_rels/.rels": `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RELS}/officeDocument" Target="word/document.xml"/></Relationships>`,
     "word/document.xml": `${XML}<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="${RELS}"><w:body>${body}</w:body></w:document>`,
-    ...(picture === null
+    ...(related === ""
       ? {}
       : {
-          "word/_rels/document.xml.rels": `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId9" Type="${RELS}/image" Target="media/image1.png"/></Relationships>`,
-          "word/media/image1.png": picture,
+          "word/_rels/document.xml.rels": `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${related}</Relationships>`,
+        }),
+    ...(picture === null ? {} : { [`word/media/image1.${type}`]: picture }),
+    ...(header === null
+      ? {}
+      : {
+          "word/header1.xml": `${XML}<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>${header}</w:t></w:r></w:p></w:hdr>`,
         }),
   });
 };

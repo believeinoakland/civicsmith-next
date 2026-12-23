@@ -2,7 +2,8 @@
 // reader, and every attempt to resolve a name; and what it answers the log's frontier. All of it is the system's own,
 // made in the consumers' calls.
 import type { PageRecord } from "@civicsmith/found-reading";
-import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { heldDocuments, holdersOf } from "@civicsmith/intake-capture";
+import { compareInstants, type Id, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import {
@@ -28,7 +29,7 @@ import { type ContentHeld, currentReading, documentRow, type ReadingRow } from "
 import { inUse, sees } from "./sight.ts";
 import { AcquisitionState, runIn } from "./state.ts";
 import { DOCUMENT, NAMED, PAGE, READING } from "./tables.ts";
-import { CONTENT_CHARS, foreign, json, position, readPosition, STEP_TRIES } from "./values.ts";
+import { ACQUISITION_PAGE_MAX, foreign, json, position, readPosition, STEP_TRIES } from "./values.ts";
 
 const logged = (
   state: AcquisitionState,
@@ -124,7 +125,7 @@ export function lookAtContent(
   ctx: CallContext,
   document: Id<string>,
   { why, ofPart }: ContentHeld,
-  cutAt: boolean,
+  cutAt: number | null,
 ): void {
   const capture = documentRow(state, document)?.capture;
   if (capture === undefined) return;
@@ -135,7 +136,7 @@ export function lookAtContent(
     subject: { kind: "capture", capture },
     state: !read ? "looked_indeterminate" : ofPart ? "partial" : "present",
     condition: why === "no_reader" ? "no_reader" : why === null ? null : "text_undetermined",
-    bound: cutAt ? bound("text_given_in_part", CONTENT_CHARS) : null,
+    bound: cutAt === null ? null : bound("text_given_in_part", cutAt),
     result: read && !ofPart ? { kind: "capture", capture } : null,
     detail: detail("content_read", { stands: read && !ofPart ? "whole" : "part" }),
   });
@@ -167,7 +168,6 @@ export function lookAtName(
 
 // ---- the frontier ----
 
-/** How much a reading must have found for the log to call its look a trace: every attempt at a text leaves one. */
 // canon:t3e882 — A subject with no recorded look has three possible causes, read in order
 export function captureAsked(
   acquiring: Acquiring,
@@ -186,6 +186,18 @@ const homesOf = (state: AcquisitionState, ctx: CallContext, capture: string) =>
     .rows(sql`SELECT * FROM ${DOCUMENT} WHERE capture = ${capture} ORDER BY released, document`)
     .filter((row) => sees(state, ctx, String(row.document)));
 
+/** When the record first held a capture, by the first of its documents the call may see, in use or not yet; `null` where
+ *  it may see none. */
+function firstHeld(state: AcquisitionState, ctx: CallContext, capture: Sha256Hex): Instant | null {
+  const { capturing } = state.given;
+  const holders = holdersOf(capturing, capture).map(({ document }) => document);
+  let first: Instant | null = null;
+  for (let at = 0; at < holders.length; at += ACQUISITION_PAGE_MAX)
+    for (const held of heldDocuments(capturing, ctx, holders.slice(at, at + ACQUISITION_PAGE_MAX)))
+      if (held !== null && (first === null || compareInstants(held.entered, first) < 0)) first = held.entered;
+  return first;
+}
+
 function askedOf(state: AcquisitionState, ctx: CallContext, capture: Sha256Hex): SubjectAsked<CaptureSubject> {
   const homes = homesOf(state, ctx, capture);
   const read = homes.some(
@@ -196,7 +208,7 @@ function askedOf(state: AcquisitionState, ctx: CallContext, capture: Sha256Hex):
   );
   return {
     subject: { kind: "capture", capture },
-    entered: (homes[0]?.released ?? null) as SubjectAsked["entered"],
+    entered: firstHeld(state, ctx, capture),
     trace: read ? "held" : "none",
   };
 }
@@ -307,8 +319,10 @@ const repairs =
   (ctx, subjects) =>
     subjects.map((subject) => {
       if (subject.kind !== "capture") return null;
-      for (const { document } of homesOf(state, ctx, subject.capture)) {
-        const [why] = better(state, ctx, String(document) as Id<string>);
+      for (const home of homesOf(state, ctx, subject.capture)) {
+        const document = String(home.document) as Id<string>;
+        // canon:0qey3p — A document awaiting its safety check reads "held for its safety check", never "not yet extracted"
+        const [why] = inUse(state, ctx, document) ? better(state, ctx, document) : [];
         if (why !== undefined) return foreign(why);
       }
       return null;

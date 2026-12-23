@@ -158,5 +158,11 @@ export const Cases = casesObject({
     );
     assert.equal(await w.done("ann", measureEngine, { engine: ENGINE, version: "0.11.0", probe: null }), null);
     assert.deepEqual(await engines(), []);
+    // Another version was never measured, whatever was measured of the engine before it.
+    await w.done("ann", measureEngine, { engine: ENGINE, version: "0.11.0", probe: "forty pages" });
+    const now = w.clock.now();
+    const next = await w.done("ann", measureEngine, { engine: ENGINE, version: "0.12.0", probe: "forty pages" });
+    assert.equal(next?.owedSince, new Date(now).toISOString());
+    assert.equal(liveCalibration(w.acquiring, ENGINE, "0.12.0"), null);
   },
 });

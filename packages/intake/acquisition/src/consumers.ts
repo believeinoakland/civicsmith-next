@@ -9,11 +9,11 @@ import { sql } from "@civicsmith/kernel-store";
 import { findOwed, owedNext } from "./calibrating.ts";
 import { driveReading } from "./drive.ts";
 import { must } from "./outcome.ts";
-import { interpretNext, resolveRows } from "./parts.ts";
+import { againFiles, interpretNext, resolveRows } from "./parts.ts";
 import { readNextPicture } from "./pictures.ts";
 import { documentRow, readingRow } from "./rows.ts";
 import { inUse } from "./sight.ts";
-import { type AcquisitionState, runIn, setMark } from "./state.ts";
+import { type AcquisitionState, runIn, setMark, USES } from "./state.ts";
 import { DOCUMENT, NAMED, PART, STATED, WORK } from "./tables.ts";
 import { at, HOUR, RUN_MS } from "./values.ts";
 import { claimNext } from "./work.ts";
@@ -21,7 +21,6 @@ import { claimNext } from "./work.ts";
 /** Reading follows the scan in a firing, and what members wait for comes before the backlog of first readings. */
 const phase = (n: number): Phase => must(parsePhase(n), "a phase of acquisition's");
 
-const USES = "uses";
 /** The most changes of use one batch takes up. */
 const USES_MOST = 100;
 
@@ -42,6 +41,7 @@ function takeUses(state: AcquisitionState, ctx: CallContext): boolean {
   const { index } = state.following();
   state.write(null, (tx) => {
     const now = state.now();
+    const addresses: string[] = [];
     for (const [n, document] of documents.entries()) {
       const one = held[n];
       if (one === null || one === undefined || one.capture === null) continue;
@@ -54,6 +54,7 @@ function takeUses(state: AcquisitionState, ctx: CallContext): boolean {
         runIn(tx, sql`UPDATE ${WORK} SET due = NULL WHERE document = ${document} AND claim IS NULL`);
         continue;
       }
+      if (one.address !== null) addresses.push(one.address);
       if (known === null) {
         const since = changes.findLast((change) => change.document === document)?.at ?? state.instant();
         runIn(
@@ -74,6 +75,7 @@ function takeUses(state: AcquisitionState, ctx: CallContext): boolean {
         sql`UPDATE ${STATED} SET due = ${now} WHERE document = ${document} AND due > ${now} AND withdrawn_at IS NULL`,
       );
     }
+    againFiles(state, tx, addresses);
     setMark(tx, USES, next);
   });
   return true;

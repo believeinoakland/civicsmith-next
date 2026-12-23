@@ -312,6 +312,8 @@ export type Options = {
   readonly pdf?: PdfWorker;
   /** Whether nothing follows the readings yet. */
   readonly unfollowed?: true;
+  /** Whether nobody is set to take the work a package asks for. */
+  readonly unrouted?: true;
   readonly build?: string;
   readonly view?: View;
 };
@@ -449,16 +451,17 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
   const requested: string[] = [];
-  value(
-    registerRoute(work, {
-      route: "member",
-      registered: () => undefined,
-      take: async (_ctx, request) => {
-        requested.push(request.id);
-        return { ok: true, value: true };
-      },
-    }),
-  );
+  if (options.unrouted !== true)
+    value(
+      registerRoute(work, {
+        route: "member",
+        registered: () => undefined,
+        take: async (_ctx, request) => {
+          requested.push(request.id);
+          return { ok: true, value: true };
+        },
+      }),
+    );
   const meaning = (declaration: PackageDeclaration<"meaning">) =>
     value(bindRecordPackage(record, scopes.meaning, declaration, []));
   const ties = value(
@@ -818,7 +821,7 @@ export const everyRow = (w: World): string =>
 // ---- arguments ----
 
 export const NOTHING = { question: null, project: null } as const;
-const FACT = { classification: "fact", criticality: "supporting" } as const;
+export const FACT = { classification: "fact", criticality: "supporting" } as const;
 export const FOR_TIPS = { question: null, project: TIPS } as const;
 
 export const stated = (bytes: Uint8Array, given: Partial<FileStated> = {}): FileStated => ({

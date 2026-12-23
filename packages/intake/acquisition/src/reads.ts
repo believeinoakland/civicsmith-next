@@ -1,7 +1,7 @@
 // What is told of a document's text, and the text itself: where it stands, what was not read, its pictures, its pages
 // and past readings, its units, its lines, what stands beside it, and what the reader of its kind found.
 import type { Unread } from "@civicsmith/found-formats";
-import { type Extent, extentCovers } from "@civicsmith/found-passages";
+import { type Extent, extentCovers, extentRelation } from "@civicsmith/found-passages";
 import type { OcrLine, PageProducer, PageRecord } from "@civicsmith/found-reading";
 import { unreadStands } from "@civicsmith/found-reading";
 import { derivationCap } from "@civicsmith/found-text-chain";
@@ -36,7 +36,7 @@ import type {
 } from "../contract.ts";
 import { better } from "./better.ts";
 import type * as D from "./declare.ts";
-import { isUndecodedPage, isUnlisted } from "./landing.ts";
+import { isUndecodedPage, isUnlisted, NO_TEXT_LOST } from "./landing.ts";
 import { wordsIn } from "./naming.ts";
 import { accept, refuse } from "./outcome.ts";
 import { asText, keyOf, parsePlace, pictureKey, placeFrom, within } from "./places.ts";
@@ -291,14 +291,6 @@ function pageUnread(state: AcquisitionState, reading: string, record: PageRecord
   return unreadPictures > 0 || part.picturesUndetermined || part.partlyLegible || part.undecoded ? part : null;
 }
 
-/** What a reader states that costs no text is no part unread. */
-const COSTS_NOTHING = new Set<Unread["code"]>([
-  "hidden-words-kept",
-  "furniture-kept",
-  "links-unread",
-  "properties-unread",
-]);
-
 /** Everything of a reading that was not read, with its place among the rest. */
 function* unreadIn(
   state: AcquisitionState,
@@ -317,7 +309,7 @@ function* unreadIn(
     sql`SELECT n, items FROM ${BESIDE} WHERE reading = ${reading} AND what = 'unread' ORDER BY n`,
   ))
     for (const [n, one] of json<readonly Unread[]>(row.items).entries())
-      if (!COSTS_NOTHING.has(one.code) && !(allRead && one.code === "picture-unread"))
+      if (!NO_TEXT_LOST.has(one.code) && !(allRead && one.code === "picture-unread"))
         yield {
           item: { of: "part", code: one.code, part: one.part, at: one.at, detail: one.detail, count: one.count },
           at: [1, Number(row.n), n],
@@ -577,19 +569,29 @@ function startAt(state: AcquisitionState, reading: string, place: Extent): reado
   }
   if (place.kind === "document") return [-1, 0];
   const narrowed = place.kind === "pdf-page" ? place.page : null;
+  // A paragraph of a table is placed by itself, and the cell it stands in is told beside its place.
+  const table = place.kind === "doc-table" ? place.table : null;
+  const isIn = (row: Row): boolean => {
+    if (place.kind === "doc-table") return place.cell === undefined || extentRelation(json(row.cell), place) === "same";
+    const at = placeFrom(row.place);
+    return extentCovers(place, at) || extentCovers(at, place) || (at.kind === "pdf-page" && narrowed !== null);
+  };
   for (let after: readonly [number, number] = [-1, 0]; ; ) {
     const rows = state.rows(
-      sql`SELECT ord, sub, place, anchor FROM ${UNIT} WHERE reading = ${reading} AND (ord, sub) > (${after[0]}, ${after[1]}) AND (${narrowed} IS NULL OR page >= ${narrowed}) AND picture IS NULL ORDER BY ord, sub LIMIT 1000`,
+      sql`SELECT ord, sub, place, cell FROM ${UNIT} WHERE reading = ${reading} AND (ord, sub) > (${after[0]}, ${after[1]}) AND (${narrowed} IS NULL OR page >= ${narrowed}) AND (${table} IS NULL OR json_extract(cell, '$.table') = ${table}) AND picture IS NULL ORDER BY ord, sub LIMIT 1000`,
     );
-    for (const row of rows) {
-      const at = placeFrom(row.place);
-      if (extentCovers(place, at) || extentCovers(at, place) || (at.kind === "pdf-page" && narrowed !== null))
-        return [Number(row.ord), Number(row.sub)];
-    }
+    for (const row of rows) if (isIn(row)) return [Number(row.ord), Number(row.sub)];
     const last = rows.at(-1);
     if (last === undefined) return null;
     after = [Number(last.ord), Number(last.sub)];
   }
+}
+
+/** The page a unit is read with: its own, or the page that shows the picture its words are of; `null` for neither. */
+function pageWith(row: Row): number | null {
+  if (row.page !== null) return Number(row.page);
+  const anchor = jsonOrNull<Extent>(row.anchor);
+  return anchor?.kind === "pdf-page" ? anchor.page : null;
 }
 
 export function readText(
@@ -629,11 +631,11 @@ export function readText(
   const rows = after === null ? [] : unitRows(state, reading.reading, after, inclusive, room.items + 1);
   // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
   const pages = new Set<number>();
-  const own = rows.filter((row) => {
-    if (ctx.class !== "assistant" || row.page === null) return true;
-    pages.add(Number(row.page));
-    return pages.size <= ASSISTANT_READS.pages;
+  const past = rows.findIndex((row) => {
+    const shown = ctx.class === "assistant" ? pageWith(row) : null;
+    return shown !== null && pages.add(shown).size > ASSISTANT_READS.pages;
   });
+  const own = past === -1 ? rows : rows.slice(0, past);
   const placeOf = (row: Row): string => position("text", reading.no, Number(row.ord), Number(row.sub));
   const page = pageOf(own, room, (row) => unitShown(state, reading, row), placeOf);
   const last = own.at(-1);

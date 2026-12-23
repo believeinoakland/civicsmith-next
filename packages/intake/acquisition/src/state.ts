@@ -95,13 +95,6 @@ export class AcquisitionState {
     await arm(this.given.scheduler);
   }
 
-  /** Has the alarm set by a function whose caller does not wait. Should it fail, the next firing still finds the work,
-   *  since every wake is asked of what is stored. */
-  // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-  armSoon(): void {
-    this.arm().catch(() => undefined);
-  }
-
   /** Why nothing of any document is read here, or `null` where it is. */
   nothingReads(): NothingReads | null {
     if (this.slots.index === null) return "text_index_absent";
@@ -121,6 +114,9 @@ export class AcquisitionState {
     return kept === undefined ? null : Number(kept);
   }
 }
+
+/** The name the place reached in the feed of what came into use, or went out of it, is kept under. */
+export const USES = "uses";
 
 /** Keeps a number under a name. */
 export function setMark(tx: Transaction, name: string, value: number): void {

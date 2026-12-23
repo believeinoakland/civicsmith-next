@@ -11,5 +11,7 @@ for (const cases of [
   "comparing",
   "leaving",
   "edges",
+  "faults",
+  "places",
 ])
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));

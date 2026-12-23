@@ -170,7 +170,8 @@ function engineOf(state: AcquisitionState, row: Row): CalibratedEngine {
       at: String(signal.at) as Instant,
       probeBy: String(signal.probe_by) as Instant,
     }));
-  const last = live(state, engine);
+  // A measurement of another version says nothing of this one, which is then an engine never measured.
+  const last = liveFor(state, engine, String(row.version));
   const cadence = last === null ? msOf(String(row.since)) : msOf(last.at) + PROBE_CADENCE_DAYS * DAY;
   const due = Math.min(cadence, ...signals.map(({ probeBy }) => msOf(probeBy)));
   return {
@@ -202,7 +203,7 @@ export function measureEngine(
     else
       runIn(
         tx,
-        sql`INSERT INTO ${ENGINE} (engine, version, probe, since) VALUES (${engine}, ${version}, ${probe}, ${state.instant()}) ON CONFLICT (engine) DO UPDATE SET version = excluded.version, probe = excluded.probe`,
+        sql`INSERT INTO ${ENGINE} (engine, version, probe, since) VALUES (${engine}, ${version}, ${probe}, ${state.instant()}) ON CONFLICT (engine) DO UPDATE SET since = CASE WHEN version = excluded.version THEN since ELSE excluded.since END, version = excluded.version, probe = excluded.probe`,
       );
   });
   return accept(engines(state, engine)[0] ?? null);

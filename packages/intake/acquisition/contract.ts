@@ -1342,7 +1342,7 @@ export const interpretPart: Op<
 
 /** Takes the handle, the context of the call that cited it, or of the citing package's own scheduled call that hands it
  *  over later, a document, the part cited and the finding that cites it, already committed with its edge to the
- *  document, and keeps that the part is to be interpreted, its dates included; or refuses.
+ *  document, keeps that the part is to be interpreted, its dates included, and has the alarm set for it; or refuses.
  *
  *  Whoever records a citation keeps it as owed in the commit that records it, calls this after that commit, and calls
  *  again until it is answered, so none is lost with a call that was. Once answered, the interpreting is owed here: it
@@ -1358,7 +1358,7 @@ export const interpretCited: (
   acquiring: Acquiring,
   ctx: CallContext,
   cited: { readonly document: Id<string>; readonly part: Extent; readonly finding: Id<string> },
-) => Outcome<true, DocumentUnknown | PlaceOutside, Partial<PlaceFinding>> = interpretCitedImpl;
+) => Promise<Outcome<true, DocumentUnknown | PlaceOutside, Partial<PlaceFinding>>> = interpretCitedImpl;
 
 /** A part proposed for interpreting without any machine model: its place, and the words of the question or project
  *  found there. It is a proposal, worked out as it is asked for and kept nowhere, and is interpreted only once a
@@ -2042,12 +2042,16 @@ export const stateReading: Op<
 
 /** The caller has no stated reading of that id. */
 export type StatedUnknown = "stated_unknown";
-/** Takes a stated reading of the caller's and a reason, and withdraws it; it stays readable, marked. Names already
- *  resolved from it stay with `substrate/entities`, where each can be disputed. Admitted to a member's session, at the
+/** A stated reading as it was withdrawn. What it holds, quoted from the document, is `null` while the document is out of
+ *  use. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export type StatedWithdrawn = Omit<StatedReading, "holds"> & { readonly holds: StatedReading["holds"] | null };
+/** Takes a stated reading of the caller's and a reason, and withdraws it, whether or not its document is in use; it stays
+ *  readable, marked. Names already resolved from it stay with `substrate/entities`, where each can be disputed. Admitted to a member's session, at the
  *  reasoned rung. */
 export const withdrawStated: Op<
   { readonly stated: string; readonly reason: string },
-  StatedReading,
+  StatedWithdrawn,
   ArgumentsMalformed | NotASession | StatedUnknown | WordsMalformed,
   "authored"
 > = withdrawStatedImpl;

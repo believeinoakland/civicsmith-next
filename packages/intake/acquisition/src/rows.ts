@@ -8,7 +8,7 @@ import type { ContentUnread, DocumentProfile, ReadingAsked, ReadingId, TextCompl
 import { factsFrom } from "./places.ts";
 import type { AcquisitionState } from "./state.ts";
 import { DOCUMENT, READING, WORK } from "./tables.ts";
-import { json, jsonOrNull, numberOrNull, textOrNull } from "./values.ts";
+import { json, jsonOrNull, textOrNull } from "./values.ts";
 
 export interface DocumentRow {
   readonly document: Id<string>;
@@ -139,5 +139,3 @@ export type WorkFor = "first" | "asked";
 
 export const workRow = (state: AcquisitionState, document: string, kind: WorkFor): Row | null =>
   state.row(sql`SELECT * FROM ${WORK} WHERE document = ${document} AND kind = ${kind}`);
-
-export const pagesRead = (row: Row): number | null => numberOrNull(row.pages);

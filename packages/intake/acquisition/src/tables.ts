@@ -33,10 +33,12 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
 export const DOCUMENT = table("document", { key: ["document"], exportClass: "exported" }, (t) => [
   sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, capture TEXT NOT NULL, bytes INTEGER NOT NULL, media_type TEXT, address TEXT, name TEXT, released TEXT NOT NULL, current TEXT, next_unit INTEGER NOT NULL DEFAULT 1)`,
   sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
+  sql`CREATE INDEX ${t}_by_address ON ${t} (address) WHERE address IS NOT NULL`,
 ]);
 
 /** Work on a document's text that is not finished: its first reading, or what a member asked for, one of each at most.
- *  `due` is when it is next taken up (`NULL` while the document is out of use), and while a run has it, when that run's
+ *  `since` is when it began to wait, or, of what a member asked for, when it last had its turn. `due` is when it is next
+ *  taken up (`NULL` while the document is out of use), and while a run has it, when that run's
  *  claim ends, which `claim` marks; `tries` how often the pending step failed; `gave_up` the workers waited for in
  *  vain. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim

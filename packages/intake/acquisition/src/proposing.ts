@@ -28,9 +28,10 @@ import type {
   ReadingTaken,
   ReadingUptake,
   StatedReading,
+  StatedWithdrawn,
 } from "../contract.ts";
 import { liveFor } from "./calibrating.ts";
-import { capAt, textAt } from "./cited.ts";
+import { capAt, quotesAt, wordsAt } from "./cited.ts";
 import type * as D from "./declare.ts";
 import { READING_WORK } from "./declare.ts";
 import { keepNames } from "./naming.ts";
@@ -75,30 +76,44 @@ const placed = (reading: ReadingRow, value: JsonValue): Outcome<Extent, PlaceRef
 // canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
 const gradeOf = ({ key }: NameStated): NameGrade => (key === null ? "C" : "B");
 
+/** Names as they were judged: what each earns, and whether a machine read any of the words it is quoted in. */
+interface NamesJudged {
+  readonly grades: readonly NameGrade[];
+  readonly machineRead: readonly boolean[];
+}
+
 /** Judges names proposed or stated against the document's words, letter for letter. */
 // canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
 function judgeNames(
   state: AcquisitionState,
   reading: ReadingRow,
   names: readonly NameStated[],
-): Judged<readonly NameGrade[], NamesRefused | PlaceRefused> {
+): Judged<NamesJudged, NamesRefused | PlaceRefused> {
   if (names.length === 0 || names.length > NAMES_MAX) return refuse("names_malformed");
   if (names.some((name) => "grade" in name)) return refuse("grade_offered");
+  const quotes: { readonly place: Extent; readonly quote: string }[] = [];
   for (const [n, { kind, key, label, quote, place }] of names.entries()) {
     const texts = [kind, quote, ...(key === null ? [] : [key]), ...(label === null ? [] : [label])];
     if ((key === null && label === null) || !texts.every((text) => said(text))) return refuse("names_malformed", { n });
     const at = placed(reading, place);
     if (!at.ok) return at;
-    if (!textAt(state, reading, at.value).includes(quote)) return refuse("quote_not_there", { n });
-    if (key !== null && !quote.includes(key)) return refuse("key_not_in_quote", { n });
+    quotes.push({ place: at.value, quote });
   }
-  return accept(names.map(gradeOf));
+  const found = quotesAt(state, reading, quotes);
+  const machineRead: boolean[] = [];
+  for (const [n, { key, quote }] of names.entries()) {
+    const there = found[n] ?? false;
+    if (there === false) return refuse("quote_not_there", { n });
+    if (key !== null && !quote.includes(key)) return refuse("key_not_in_quote", { n });
+    machineRead.push(there.machineRead);
+  }
+  return accept({ grades: names.map(gradeOf), machineRead });
 }
 
 /** The first cell of a table that overlaps another or stands outside it, or whose text is not the page's own. */
 function cellAmiss(
   table: Extract<ReadingContent, { of: "table" }>,
-  words: string,
+  words: ReadonlyMap<string, unknown>,
 ): readonly [number, ContentRefused] | null {
   const taken = new Set<string>();
   for (const [n, { row, column, rows, columns, text }] of table.cells.entries()) {
@@ -110,13 +125,12 @@ function cellAmiss(
         if (taken.has(`${r}:${c}`)) return [n, "table_malformed"];
         taken.add(`${r}:${c}`);
       }
-    if (text !== "" && !words.includes(text)) return [n, "quote_not_there"];
+    if (text !== "" && !words.has(text)) return [n, "quote_not_there"];
   }
   return null;
 }
 
-interface Content {
-  readonly grades: readonly NameGrade[];
+interface Content extends NamesJudged {
   readonly place: Extent | null;
 }
 
@@ -127,9 +141,10 @@ function judgeContent(
   proposal: ReadingProposal,
 ): Judged<Content, ContentRefused | PlaceRefused> {
   const { proposes, machine } = proposal;
+  const unnamed: NamesJudged = { grades: [], machineRead: [] };
   if (proposes.of === "names") {
-    const grades = judgeNames(state, reading, proposes.names);
-    return grades.ok ? accept({ grades: grades.value, place: null }) : grades;
+    const judged = judgeNames(state, reading, proposes.names);
+    return judged.ok ? accept({ ...judged.value, place: null }) : judged;
   }
   if (proposes.of === "parts") {
     const { parts, for: purpose } = proposes;
@@ -138,20 +153,22 @@ function judgeContent(
     for (const [n, { part, quote }] of parts.entries()) {
       const at = placed(reading, part);
       if (!at.ok) return at;
-      if (!said(quote) || !textAt(state, reading, at.value).includes(quote)) return refuse("quote_not_there", { n });
+      if (!said(quote) || wordsAt(state, reading, at.value, [quote])?.has(quote) !== true)
+        return refuse("quote_not_there", { n });
     }
-    return accept({ grades: [], place: null });
+    return accept({ ...unnamed, place: null });
   }
   const at = placed(reading, proposes.place);
   if (!at.ok) return at;
   if (proposes.of === "cleaned")
-    return said(proposes.text, CLEANED_MAX) ? accept({ grades: [], place: at.value }) : refuse("cleaned_malformed");
+    return said(proposes.text, CLEANED_MAX) ? accept({ ...unnamed, place: at.value }) : refuse("cleaned_malformed");
   // canon:ka4v3v — Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's
   if (machine !== null && liveFor(state, machine.function, machine.version) === null)
     return refuse("table_engine_unmeasured");
   if (proposes.cells.length === 0 || proposes.cells.length > TABLE_CELLS_MAX) return refuse("table_malformed");
-  const amiss = cellAmiss(proposes, textAt(state, reading, at.value));
-  return amiss === null ? accept({ grades: [], place: at.value }) : refuse(amiss[1], { n: amiss[0] });
+  const texts = proposes.cells.map(({ text }) => text).filter((text) => text !== "");
+  const amiss = cellAmiss(proposes, wordsAt(state, reading, at.value, texts) ?? new Map());
+  return amiss === null ? accept({ ...unnamed, place: at.value }) : refuse(amiss[1], { n: amiss[0] });
 }
 
 /** The cap of what a program made of a place: its step after the document's own chain, never above the document's. */
@@ -327,6 +344,7 @@ function keepStated(
   holds: HoldsKept,
   from: StatedReading["from"],
   justification: string | null,
+  machineRead: readonly boolean[],
 ): string {
   const stated = state.drawn("stated");
   runIn(
@@ -339,13 +357,14 @@ function keepStated(
       document,
       stated,
       true,
-      holds.names.map(({ kind, key, label, facts, place }) => ({
+      holds.names.map(({ kind, key, label, facts, place }, n) => ({
         kind,
         key,
         label,
         facts,
         places: [place as unknown as AsData<Extent>],
-        machineRead: false,
+        // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+        machineRead: machineRead[n] ?? false,
       })),
     );
   return stated;
@@ -413,7 +432,16 @@ export function acceptReading(
         };
   const stated = state.write(ctx.caller, (tx) =>
     decide(state, tx, ctx, proposal, how, null)
-      ? keepStated(state, tx, ctx.caller, document, holds, { proposal, uptake: how, machine }, null)
+      ? keepStated(
+          state,
+          tx,
+          ctx.caller,
+          document,
+          holds,
+          { proposal, uptake: how, machine },
+          null,
+          judged.value.machineRead,
+        )
       : null,
   );
   return stated === null
@@ -447,7 +475,7 @@ export function stateReading(
   if (!judged.ok) return judged;
   const holds: HoldsKept = { of: "names", names: names.map((name) => ({ ...name, stands: { on: "member" } })) };
   const stated = state.write(ctx.caller, (tx) =>
-    keepStated(state, tx, ctx.caller, opened.value.document, holds, null, justification),
+    keepStated(state, tx, ctx.caller, opened.value.document, holds, null, justification, judged.value.machineRead),
   );
   return accept(statedShown(state, ctx, stated));
 }
@@ -460,7 +488,7 @@ export function withdrawStated(
   state: AcquisitionState,
   ctx: CallContext,
   { stated, reason }: D.ArgsOf<typeof D.withdrawStated>,
-): Outcome<StatedReading, "stated_unknown" | "words_malformed"> {
+): Outcome<StatedWithdrawn, "stated_unknown" | "words_malformed"> {
   const row = ownStated(state, ctx, stated);
   if (row === null || !sees(state, ctx, String(row.document))) return refuse("stated_unknown");
   if (!said(reason)) return refuse("words_malformed");
@@ -471,7 +499,10 @@ export function withdrawStated(
     );
     keepNames(tx, String(row.document), stated, true, []);
   });
-  return accept(statedShown(state, ctx, stated));
+  // It is theirs to withdraw whatever became of the document, and one out of use says nothing of its words.
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  const shown = statedShown(state, ctx, stated);
+  return accept(inUse(state, ctx, String(row.document) as Id<string>) ? shown : { ...shown, holds: null });
 }
 
 export function statedReadings(
