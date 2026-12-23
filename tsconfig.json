@@ -312,6 +312,12 @@
     },
     {
       "path": "packages/edge/words/test"
+    },
+    {
+      "path": "packages/dist/bundler/test"
+    },
+    {
+      "path": "packages/dist/installer/test"
     }
   ]
 }
