@@ -2,9 +2,11 @@
 // type-check, and so does one that must compile and stops to.
 
 import type { Op } from "@civicsmith/kernel-ops";
+import type { registerReplyFollower } from "@civicsmith/slice-action";
 import type { registerMarkable, registerPlanReader } from "@civicsmith/slice-following";
 import type {
   askForOptions,
+  beforeReply,
   closePlan,
   decideOptions,
   judgeCheckpoint,
@@ -13,6 +15,7 @@ import type {
   MatterShown,
   MatterSupport,
   OptionAsked,
+  OptionDate,
   OptionOrigin,
   OptionProposed,
   optionProposals,
@@ -26,6 +29,7 @@ import type {
   planReader,
   proposeOption,
   remindMeOfOption,
+  replyFollower,
   startOption,
   takeUpItem,
   writeOption,
@@ -151,3 +155,13 @@ type Answers<O> = O extends Op<infer _Input, infer Answer, infer _Refusal, infer
 /** An earlier run is found again. */
 // canon:yk45f5 — The planning run lists every option it proposes, with no cut-off
 export const runs: "runs" extends keyof Answers<typeof optionProposals> ? true : false = true;
+
+declare const follower: ReturnType<typeof replyFollower>;
+/** What this package does as a reply is recorded is what `slice/action` calls, and the member is shown it first. */
+// canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
+export const followed: Parameters<typeof registerReplyFollower>[1] = follower;
+// canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+export const shownFirst: Does<typeof beforeReply> = "look";
+/** An option's date says which entry of the action's clock is the same date. */
+// canon:xenz0n — One date gives one reminder
+export const sameDate: OptionDate["onClock"] = null;

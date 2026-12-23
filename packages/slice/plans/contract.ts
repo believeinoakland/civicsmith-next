@@ -67,11 +67,13 @@ import type {
   WorkHold,
   WorkKind,
   WorkProposalId,
+  WorkRequestId,
 } from "@civicsmith/kernel-work";
 import type {
   ActionAsked,
   ActionId,
   Actions,
+  ActionUnknown,
   Addressee,
   AddresseeAsked,
   AddresseeRefused,
@@ -88,12 +90,14 @@ import type {
   ProposalUnknown,
   RegistrationRefused,
   RemovedUnderHoldSource,
+  ReplyFollower,
   SlotFilled,
   StatedRefused,
   TextMalformed,
   TooMany,
   Wording,
 } from "@civicsmith/slice-action";
+import type { ActEstimate } from "@civicsmith/slice-ai-accounts";
 import type { RiskTier } from "@civicsmith/slice-case-document";
 import type {
   DeterminationId,
@@ -221,11 +225,11 @@ export type PlansStart = {
 
 /** What plans registers with the scheduler. For each reply recorded, it reads again every open or paused plan of the
  *  same project and of the projects linked to it by a reply, and marks what changed (`PlanMark`); and it notes since
- *  when every promise a matter rests on has been met (`substrate/obligations`' `everyDutyMet`), for `planReader`. A reply on an action of no project reaches the
- *  plan that action came from, and those of no project that share a matter with it. It changes no option, scenario,
- *  judgment or start, asks no AI and no outside host, takes a bounded batch a firing, writes what it found before it
- *  moves its position, marks nothing twice on a second run, and wants no wake with nothing to read. What has waited
- *  longer than a whole cadence goes first. */
+ *  when every promise a matter rests on has been met (`substrate/obligations`' `everyDutyMet`), for `planReader`. A
+ *  reply on an action of no project reaches the plan that action came from, and those of no project that share a matter
+ *  with it. It changes no option, scenario, judgment or start, asks no AI and no outside host, takes a bounded batch a
+ *  firing, writes what it found before it moves its position, marks nothing twice on a second run, and wants no wake
+ *  with nothing to read. What has waited longer than a whole cadence goes first. */
 // canon:dswz3g — Each recorded response sets off a re-examination of every action with the same or a linked project as its focus
 // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
 // canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing
@@ -558,15 +562,18 @@ export type OptionStarted = "option_started";
 // canon:wksh9p — An option left unticked is undecided, and declining one is an act with a reason
 export type Disposition = "open" | "chosen" | "declined" | "done" | "blocked";
 /** A date an option hangs on, as it is read: its key in the option; what is due; its basis, and the day worked out from
- *  it; and the day the caller asked to be reminded, theirs alone, or `null`. */
+ *  it; the dated entry of the option's action, if the call may see one, that falls due the same day, which is then the
+ *  same date, or `null`; and the day the caller asked to be reminded, theirs alone, or `null`. */
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:qd7rb1 — Computed dates are derived, never stored, and no deadline is invented
+// canon:xenz0n — One date gives one reminder
 // canon:n6t54g — A reminder is a record of a member's request, never part of the action's document
 export type OptionDate = {
   readonly date: string;
   readonly says: Written;
   readonly basis: AsJson<ClockBasis>;
   readonly due: AsJson<DueDate>;
+  readonly onClock: ClockId | null;
   readonly reminder: string | null;
 };
 /** Where an option came from: a member; or a proposal of the assistant's, with its run, the versions of the
@@ -661,8 +668,9 @@ export declare const decideOptions: Op<
 >;
 /** Takes an option's date, and the day the caller asks to be reminded of it, or `null` for none, in place of any they
  *  had; it answers a reminder that came too. A reminder is the member's own request and comes as they asked, though
- *  the option was decided otherwise since or the plan was closed: they take it off here, whatever became of either. It
- *  needs no capability, and is told to nobody. On the ground of the caller's own settings. */
+ *  the option was decided otherwise since or the plan was closed: they take it off here, whatever became of either. One
+ *  asked for on the action's own clock, for the same date, stands in its place (`OptionDate.onClock`). It needs no
+ *  capability, and is told to nobody. On the ground of the caller's own settings. */
 // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
 // canon:n6t54g — A reminder is a record of a member's request, never part of the action's document
 export declare const remindMeOfOption: Op<
@@ -677,18 +685,17 @@ export type OptionNotChosen = "option_not_chosen";
 /** The option addresses nobody, so it starts no action: it is prepared, and marked done. */
 export type OptionNotOutward = "option_not_outward";
 /** The option serves a live matter, that the caller may see, that may be an infraction, nobody has begun to document
- *  it, and no reason is given for going first. It is asked, and never refused with one; an option that takes up the
- *  offer to document is not asked, nor what seeks evidence. Documenting is begun once an account of the matter is
- *  drafted (`slice/filings`' `textsOfAction`), or an option that takes up that offer for it is started or done. */
+ *  it, and no reason is given for going first. It asks and never blocks: any words the member gives are taken, and
+ *  nothing judges them. An option that takes up the offer to document is alone not asked; one that seeks evidence is.
+ *  Documenting is begun once an account of the matter is drafted (`slice/filings`' `textsOfAction`), or an option that
+ *  takes up that offer for it is started or done. */
 // canon:r366w0 — Documenting is first and the default, never a gate, and a member who takes another step first records why
-// canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
 export type DocumentingNotBegun = "documenting_not_begun";
 /** Why an option is not started, beside what `slice/action` refuses. */
 export type StartRefused = OptionUnknown | OptionNotChosen | OptionStarted | OptionNotOutward | DocumentingNotBegun;
 /** Takes a chosen option, and answers what starting it would state, put together from the option for the member to
  *  complete: whom it speaks to and what it rests on, as far as the call may see; and every code by which the plan would
- *  refuse it, `documenting_not_begun` as for a kind that seeks no evidence, since none is chosen yet. What the action
- *  itself would do and refuse is `slice/action`'s `beforeStarting`, given the same. */
+ *  refuse it. What the action itself would do and refuse is `slice/action`'s `beforeStarting`, given the same. */
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
 export declare const beforeStartingOption: Op<
   { readonly plan: string; readonly option: string },
@@ -1264,7 +1271,7 @@ export type SupportIsHunch = "support_is_hunch";
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export declare const PLAN_WORK: WorkKind<{ readonly plan: string }, OptionProposal>;
 /** Takes one plan, and asks for options: the request goes to the member, who may do it or hand it to the assistant by
- *  starting a run. None starts by itself, after a reply either. Rung: reversible. */
+ *  starting a run. Beside this act, recording a reply alone starts one (`replyFollower`). Rung: reversible. */
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export declare const askForOptions: Op<
@@ -1272,6 +1279,20 @@ export declare const askForOptions: Op<
   { readonly request: string },
   ActRefused | ForeignCode,
   "authored"
+>;
+/** Takes an action the caller could record a reply to, and answers what doing so would start: the plans for which a run
+ *  for options would be started, in turn, and what those runs are estimated to take on the account that would pay; or,
+ *  with no plan, why none would, as where that account's owner has not switched such runs on, `null` where no plan is
+ *  concerned. The screen on which a reply is recorded shows it first. */
+// canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+// canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
+// canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
+export declare const beforeReply: Op<
+  { readonly action: string },
+  | { readonly plans: readonly PlanId[]; readonly takes: AsJson<ActEstimate> }
+  | { readonly plans: readonly []; readonly none: ForeignCode | null },
+  ArgumentsMalformed | ActionUnknown,
+  "look"
 >;
 /** Takes an option proposed for an open plan and holds it apart, labeled the machine's where the assistant sent it,
  *  with its run. It is no option until a member adopts it, and nothing here drafts a letter. Admitted to a member's
@@ -1382,10 +1403,12 @@ export type PlanMemberLeftCode = "plan_days_of_one_who_left" | "milestones_of_on
  *  `changePlan` or `closePlan`. It is the team's own day, and says nothing of any public body.
  *
  *  A To-do for each reminder whose day has come, to the member who asked for it alone, though the option was decided
- *  otherwise since or the plan was closed. It leaves by `remindMeOfOption`.
+ *  otherwise since or the plan was closed. It leaves by `remindMeOfOption`. One date is one item: where the option's
+ *  action holds the same date (`OptionDate.onClock`) and the member has asked there to be reminded of it, or is shown
+ *  there that it passed, `slice/action`'s item stands for both and none is shown here.
  *
- *  A Status, once for each reply that marked an open plan, to all who see both. It offers `readPlan`'s page and
- *  `askForOptions`.
+ *  A Status, once for each reply that marked an open plan, to all who see both. It offers `readPlan`'s page and, where
+ *  no run for options was started as the reply was recorded, `askForOptions`.
  *
  *  A Status, once, to a project's owners when a member has left it, or the team, to whom such days, or reminders of
  *  the project's milestones, were routed; for a plan of no project, to the administrators, when the member has left
@@ -1395,6 +1418,7 @@ export type PlanMemberLeftCode = "plan_days_of_one_who_left" | "milestones_of_on
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
 // canon:2r91pg — A paused plan carries a reason and an optional date to look again, and what it set running continues
 // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
+// canon:xenz0n — One date gives one reminder
 // canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
 // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
 // canon:fvhdxe — When a member leaves a team or a project, the owners are told once which dated items routed to-dos to them
@@ -1408,6 +1432,47 @@ export declare const PLAN_ITEMS: readonly [
 ];
 
 // ---- slots of others ----
+
+/** What starts a run for options as a reply is recorded, which `slice/assistant` offers. Both are asked in the call of
+ *  the member who records it, with the project of the action replied to, or `null`: the account that pays is that
+ *  project's own, or the member's where it has none. They refuse by a code of the assistant's own, one of which says
+ *  that the account's owner has not switched such runs on, as none is until they do.
+ *
+ *  `takes` answers what the runs for some plans are estimated to take, in all. `start` opens the run of one request for
+ *  one plan, within the account's limits and the project's and team's AI settings, and waits for no agreement to the
+ *  estimate: the account's owner gave theirs by switching it on. What an account's owners see of such a run names no
+ *  plan and no project that they may not see. */
+// canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
+// canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
+// canon:m3nb22 — A count is a disclosure
+export type ReplyRuns = {
+  readonly takes: (
+    ctx: CallContext,
+    project: Id<string> | null,
+    plans: readonly PlanId[],
+  ) => Promise<Outcome<ActEstimate, ForeignCode>>;
+  readonly start: (
+    ctx: CallContext,
+    project: Id<string> | null,
+    plan: PlanId,
+    request: WorkRequestId,
+  ) => Promise<Outcome<RunId, ForeignCode>>;
+};
+/** Takes the handle and what starts such runs, and registers it; there is one. Until it is, recording a reply starts
+ *  none. */
+export declare const registerReplyRuns: (plans: Plans, runs: ReplyRuns) => Outcome<true, SlotFilled>;
+/** Takes the handle, and returns what `slice/action` calls within a member's act of recording a reply
+ *  (`registerReplyFollower`). Where the owner of the account that would pay has switched it on, it asks for options
+ *  (`PLAN_WORK`), and has a run started, for each open plan the reply reaches (`PlansConsumer`) for which the member
+ *  could themselves ask (`askForOptions`): the plan the action came from first, then the newest first, one run for each
+ *  plan. The run reads the reply itself, whether or not the plan is marked yet. What it proposes is held apart as any
+ *  proposal is, and changes nothing of the plan. Where a run is refused, the reply is recorded all the same, its request
+ *  stays with the member as one they asked, and no run is started for it later by itself. */
+// canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
+// canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:mqv3vn — What the team chose changes only by a member's act
+export declare const replyFollower: (plans: Plans) => ReplyFollower;
 
 /** Takes the handle, and returns the reader `slice/following` asks (`registerPlanReader`): whether a call may see a
  *  plan; its project, matters and closing; and since when every duty adopted from a reply to an action serving the

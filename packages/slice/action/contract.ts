@@ -883,12 +883,14 @@ export type DocumentMissing = "document_missing";
  *  that a step started is tied to the step. One by whoever the action is addressed to moves it from `awaiting` to
  *  `active`; an action that has ended stays so until a member moves it. It changes no option, and moves no finding:
  *  it is told to whoever re-examines (`responsesAfter`), and a member cites it, puts it on the docket or opens a
- *  question of it. Rung: reversible. */
+ *  question of it. Once it stands, and before this answers, `registerReplyFollower`'s follower is given it: by that
+ *  the member's own act may start runs for options. Rung: reversible. */
 // canon:j7jxx2 — A response is recorded wherever it is found
 // canon:zs5006 — The body's response is evidence, and the team's own act never is
 // canon:5x14zt — The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
 // canon:mqv3vn — What the team chose changes only by a member's act
 // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
+// canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 export declare const recordReceived: Op<
   ReceivedAsked,
   { readonly entry: EntryShown },
@@ -2109,6 +2111,16 @@ export declare const actionsExpungedUnderHold: (
 ) => ReturnType<RemovedUnderHoldSource>;
 
 // ---- slots a higher package fills ----
+
+/** What is done within a member's act of recording a reply, once the reply stands: it is given that act's own context
+ *  and the reply. The reply is recorded whatever comes of it: a follower that fails or throws undoes and refuses
+ *  nothing, and is not called again for that reply. */
+// canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
+export type ReplyFollower = (ctx: CallContext, reply: ResponseRecorded) => Promise<void>;
+/** Takes the handle and the follower, which is `slice/plans`', and registers it; there is one. Until it is, recording a
+ *  reply starts nothing. */
+// canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
+export declare const registerReplyFollower: (actions: Actions, follower: ReplyFollower) => Outcome<true, SlotFilled>;
 
 /** Answers a team's outward acts of another package for the record of actions of a project's case, as `outwardActs`
  *  gives this one's, or `null` where they can't be read. */

@@ -545,9 +545,11 @@ export type TextCite =
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
 export type StatedAs = "fact" | "opinion" | "question" | "own_doing";
-/** How a member resolves a sentence pointed out, but by rewriting it: it stands, and why, in their own words, such as
- *  that the act only asks or that a name is needed; or it does say that a norm was broken, and the action claims so. */
+/** How a member resolves a sentence pointed out, for whatever reason, but by rewriting it: it stands, and why, in their
+ *  own words, such as that the act only asks, that it is no policy position, that it asks nothing for the team, or that
+ *  a name is needed; or it does say that a norm was broken, and the action claims so. Nothing judges those words. */
 // canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+// canon:kd939c — Tools are advisory, transparent and optional
 export type ResolutionAsked = { readonly stands: Wording } | { readonly claimsBreach: true };
 /** What a member says of one sentence, named by its words exactly as the text has them: how it is stated, what it rests
  *  on, and how it is resolved, `null` where nothing was pointed out or nobody has yet. */

@@ -425,8 +425,8 @@ export type ResponseRefused = "response_refused";
 // canon:5j4vm2 — An action to a body that owes no reply never records silence as non-response
 export type NotUnanswered = "not_unanswered";
 /** Takes an escalation at `response_evaluation`, what the member finds, the reply they judge, `null` for `none`, and
- *  why, and records it after any before it. The latest is in force. Compliance in part neither stops the clock nor ends
- *  anything. Rung: reasoned. */
+ *  why, and records it after any before it. The latest is in force, until `response_evaluation` is entered again on a
+ *  new reply. Compliance in part neither stops the clock nor ends anything. Rung: reasoned. */
 // canon:jd70fs — At stage 4 a member evaluates each response, with a reason, and evaluations are never edited
 // canon:x4e94f — Partial compliance is documented and does not stop the clock
 export declare const evaluateResponse: Op<
@@ -450,7 +450,7 @@ export type MetBy =
   | { readonly evaluation: EscalationActId };
 /** What the condition of a move still lacks: a live determination; an action attached at this stage; a sending of one;
  *  a reply, or a recorded silence; a date the action runs under, a date the other side owes, or one that has passed; an
- *  evaluation since the stage was entered; or one that finds other than that the office complied. `no_reply_owed` says
+ *  evaluation in force; or one that finds other than that the office complied. `no_reply_owed` says
  *  that time alone never meets it, and `date_uncertain` that whether the date passed can't be told. */
 // canon:ksjztj — Each stage: how it is entered, its acts, and the trigger to the next
 // canon:5j4vm2 — An action to a body that owes no reply never records silence as non-response
@@ -475,8 +475,8 @@ export type StillLacks =
  *  - To `clock`: the action attached at `notification` was sent.
  *  - From `clock`: after that sending the office replied, its silence was recorded, or the earliest pending date it
  *    owes has passed for certain (`overdue`).
- *  - To `legal_tools` or `political_accountability`: the evaluation in force finds other than `complied`
- *    (`EscalationShown`).
+ *  - To `legal_tools` or `political_accountability`: the evaluation in force, made since `response_evaluation` was last
+ *    entered, finds other than `complied`.
  *  - To `sustained_attention`: something was sent, since `legal_tools` was last entered, under an action attached
  *    there.
  *  - From the last two: the office replied, on any attached action, later than the latest evaluation. */
