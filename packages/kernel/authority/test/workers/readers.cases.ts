@@ -10,6 +10,7 @@ import {
   activeMemberReader,
   activeProjectReader,
   agreeOwner,
+  coverReader,
   custodyReader,
   deactivateMember,
   deactivateProject,
@@ -31,6 +32,7 @@ import {
   reactivateMember,
   reactivateProject,
   removeParticipant,
+  roster,
   setCapabilities,
   setProjectSight,
   stepDown,
@@ -252,6 +254,18 @@ export const Cases = casesObject({
     await w.done("session:fay", reactivateMember, { member: actor("bea") });
     assert.equal(active(actor("bea")), true);
   },
+
+  // canon:0mywrp — Only administrators see cover and handle together
+  "the reader of covers answers what an administrator gave, a deactivated member's too, and nothing for no member":
+    async (state) => {
+      const { w } = await team(state);
+      const cover = coverReader(w.root);
+      const entry = (await w.look("session:fay", roster, {})).find(({ member }) => member === actor("bea"));
+      assert.equal(typeof entry?.cover, "string");
+      assert.deepEqual([cover(actor("bea")), cover(actor("nobody"))], [entry?.cover, null]);
+      await w.done("session:fay", deactivateMember, { member: actor("bea"), reason: null });
+      assert.equal(cover(actor("bea")), entry?.cover);
+    },
 
   // canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
   // canon:ghzhnq — An administrator holds every working capability, and nobody edits it
