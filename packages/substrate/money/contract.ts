@@ -36,7 +36,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { RecordHold } from "@civicsmith/kernel-record";
+import type { LimitAsked, RecordHold, RestingReader, StandsOutside } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -122,6 +122,11 @@ import {
   registerPositionReader as registerPositionReaderImpl,
 } from "./src/handle.ts";
 import { MONEY_READINGS as MONEY_READINGSImpl } from "./src/readings.ts";
+import {
+  factsConcerning as factsConcerningImpl,
+  factsOutside as factsOutsideImpl,
+  factsResting as factsRestingImpl,
+} from "./src/resting.ts";
 import { startMoney as startMoneyImpl } from "./src/start.ts";
 
 // ---- ids ----
@@ -807,6 +812,33 @@ export const factOf: (
   ctx: CallContext,
   id: unknown,
 ) => Outcome<MoneyFact, ArgumentsMalformed | FactUnknown> = factOfImpl;
+
+/** Takes the handle and a function that gives the scheduler's own context, and returns the reader by which is told what
+ *  here rests on documents that are about to be limited to some projects, by no edge of the record. A fact goes with the
+ *  document its source is in, so what counts is what is left behind: each trail or attribution a member put such a fact in or
+ *  left it out of; each standing fact from elsewhere that adjusts such a fact, or
+ *  concerns an event that goes with the documents; and what cites such a fact outside those projects. It answers `null`
+ *  where one of these rests on a fact from a table whose binding names no document. The context, which sees the whole
+ *  record, only asks what document each table was read from. The composition root gives the reader to `intake/capture`'s
+ *  `registerRestingReader`, and names this package among `CaptureStart.resting`. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:m6svhy — A money fact follows its source's visibility
+export const factsResting: (money: Money, whole: () => CallContext) => RestingReader = factsRestingImpl;
+
+/** Takes the handle, that function and what is asked, and returns how a fact stands with whoever sees none of the
+ *  projects named once the documents are limited to them: `apart` for one not held, `null` where the document of its
+ *  table is not told. For the packages above, whose own records name facts. Internal: it applies no sight. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const factsOutside: (
+  money: Money,
+  whole: () => CallContext,
+  asked: LimitAsked,
+) => (fact: Id<string>) => StandsOutside | null = factsOutsideImpl;
+
+/** Takes the handle and ids, and answers the standing facts that name any of them as what they concern, in id order.
+ *  Internal: it applies no sight. Read by `substrate/organisations`, whose lines a fact may concern. */
+export const factsConcerning: (money: Money, targets: readonly Id<string>[]) => readonly MoneyFactId[] =
+  factsConcerningImpl;
 
 /** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
  *  answers a page of the standing facts the call may see, in the order of their ids as text, whatever the call's class:
