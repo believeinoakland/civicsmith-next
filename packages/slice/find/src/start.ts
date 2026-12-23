@@ -32,7 +32,7 @@ import { browsed } from "./browse.ts";
 import { checked, remake } from "./checking.ts";
 import { consumers } from "./consuming.ts";
 import * as D from "./declare.ts";
-import { foundIn, withRows } from "./find-in.ts";
+import { foundWithRows } from "./find-in.ts";
 import { forgetFound } from "./forget.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -112,10 +112,7 @@ function provide(state: FindState): ProvisionCode | null {
   op(D.countMatches, (ctx, args) => counted(state, ctx, args));
   op(D.countValues, (ctx, args) => valuesCounted(state, ctx, args));
   op(D.browse, (ctx, args) => browsed(state, ctx, args));
-  op(D.findInThis, async (ctx, args) => {
-    const found = foundIn(state, ctx, args);
-    return found.ok ? accept(await withRows(state, ctx, found.value)) : found;
-  });
+  op(D.findInThis, (ctx, args) => foundWithRows(state, ctx, args));
   own(D.holdSelection, (ctx, args) => hold(state, ctx, args));
   own(D.readSelection, (ctx, args) => readOne(state, ctx, args));
   own(D.mySelections, (ctx) => mine(state, ctx));

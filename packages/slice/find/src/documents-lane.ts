@@ -19,7 +19,7 @@ const COLUMNS: Readonly<Record<string, { readonly by: Fragment; readonly of: (on
     entered: { by: fragment`d.entered`, of: ({ entered }) => entered },
     changed: { by: fragment`d.changed`, of: ({ changed }) => changed },
     // Every document is of one type, so that its id alone orders them.
-    type: { by: fragment`''`, of: () => "" },
+    type: { by: fragment`CASE WHEN d.told = 1 THEN '' END`, of: () => "" },
   };
 export const documentColumn = (name: string) => COLUMNS[name] ?? null;
 

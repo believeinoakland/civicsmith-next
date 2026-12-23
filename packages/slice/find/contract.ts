@@ -585,7 +585,8 @@ export type TeamHit = Hit & {
 };
 
 /** A piece of content found, of a document or of a member's observation, as `slice/content` shows it, and the words
- *  around the match where what a member typed was searched. */
+ *  around the match where what a member typed was searched. Where the piece says that its words are of more than its
+ *  place (`wordsWider`), whoever shows it says that some may stand outside. */
 // canon:w5j55g — Search at content grain
 export type ContentHit = Hit & {
   readonly piece: ContentShown;
@@ -739,8 +740,8 @@ export type LaneAnswer =
  *  what is given is what all of them find, `joined` is `all`, and this is `null`.
  *
  *  `within` is where it looked; `notSearched`, the packages whose records no search looks in, whatever lanes were
- *  asked; `unread`, whether something of the team's own that the call may see changed and is not in the answer, which
- *  happens only where much that it may see changed at once; `at`, when it was answered, as of which every "now" in it
+ *  asked; `unread`, whether something that the call may see, an item of the team's or what is held of a document, changed
+ *  and is not in the answer, which happens only where much that it may see changed at once; `at`, when it was answered, as of which every "now" in it
  *  holds; and `zone`, the zone days were read in, `null` where none is held, a condition on a day then being
  *  undetermined. */
 // canon:xy94zf — An answer is an envelope that states the limit applied and whether it was cut

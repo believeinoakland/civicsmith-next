@@ -148,7 +148,8 @@ function documentsListed(call: Call, scope: Scope, order: Ordered): Source {
     {
       changed: fragment`d.changed`,
       name: fragment`d.name_order`,
-      kind: fragment`'document'`,
+      // Written so that the engine does not read a constant as the number of a column.
+      kind: fragment`CASE WHEN d.told = 1 THEN 'document' END`,
       state: fragment`d.state`,
       id: fragment`d.document`,
       awaits: fragment`d.state = 'collected' AND d.set_aside = 0`,

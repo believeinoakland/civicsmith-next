@@ -2,6 +2,9 @@
 import { crc32 } from "@civicsmith/found-formats-container";
 import { bytesOf } from "./support.ts";
 
+/** What passes for a picture where nobody looks into it. */
+export const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+
 export type Rect = readonly [number, number, number, number];
 /** One page: its lines of text; the pictures it paints, each at its rectangle; and its links, each on its rectangle. */
 export interface MadePage {

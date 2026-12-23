@@ -30,6 +30,7 @@ import {
   newerDocuments,
   putUploadPart,
   rawFiles,
+  recordUncaptured,
   startCapture,
   UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-capture";
@@ -113,6 +114,7 @@ import {
   registerNewerDocumentsReader,
   registerPassageReader,
   registerProjectReader,
+  registerRestrictionJudge,
   registerTeamReader,
   registerUseReader,
   releaseRestriction,
@@ -123,6 +125,7 @@ import {
   bindSchedulerPackage,
   createScheduler,
   fire,
+  heal,
   SCHEDULER_PACKAGE,
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
@@ -437,6 +440,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
   // The registries the documents' package leans on: entities, ties and time, over the dimensions they declare.
   const aboveRecord = corpus(ABOVE, [NOTES, LOOSE_NOTES]);
+  value(registerRestrictionJudge(aboveRecord, "note" as ObjectTypeName, () => true));
   const jotRecord = value(bindRecordPackage(record, scopes.project, JOTTING, [JOTS]));
   const jurisdiction = () => ({ view, conflicts: [] });
   const sees = (ctx: CallContext, document: string) => heldAndVisible(aboveRecord, ctx, document as Id<string>).ok;
@@ -786,6 +790,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
   /** Runs what is due, firing after firing, until nothing is due any more or the clock would have to move. */
   async function settle(firings = 60): Promise<void> {
+    // As any request does: what a package wrote with no word to the scheduler is found owed.
+    clock.advance(6_000);
+    await heal(scheduler);
     for (let i = 0; i < firings; i += 1) {
       if (alarm === null || alarm > clock.now()) return;
       const report = await fire(scheduler);
@@ -848,7 +855,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     state,
     store,
     above,
-    aboveName: ABOVE.name,
     aboveStore,
     aboveRecord,
     clock,
@@ -880,6 +886,24 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       const document = await bring(who, bytes, given);
       await settle();
       return document;
+    },
+    /** Many documents, each a source cited and never captured, with the name given: they are cheap to make. */
+    manyNamed: async (n: number, name: (n: number) => string): Promise<readonly string[]> => {
+      const made: string[] = [];
+      for (let i = 0; i < n; i += 1)
+        made.push(
+          String(
+            (
+              await done("ann", recordUncaptured, {
+                source: { words: name(i) },
+                why: "it is kept on paper",
+                weighing: FACT,
+                purpose: NOTHING,
+              })
+            ).document,
+          ),
+        );
+      return made;
     },
     files,
     /** The bucket as every other package reaches it. */
@@ -1192,7 +1216,8 @@ function watched(bucket: R2Bucket) {
   return Object.assign(files, { bucket: seen });
 }
 
-/** Every row of every table of find's, as text, for what must be nowhere in it. */
+/** Every row of every table of find's, the engine's own beside its indexes among them, as text: for what must be
+ *  nowhere in it. */
 export const everyRow = (w: World): string =>
   JSON.stringify(
     w.state.storage.sql
@@ -1201,6 +1226,7 @@ export const everyRow = (w: World): string =>
       .map(({ name }) => String(name))
       .filter((name) => name.includes("slice_find"))
       .map((name) => [name, w.state.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()]),
+    (_, held: unknown) => (held instanceof ArrayBuffer ? new TextDecoder("latin1").decode(held) : held),
   );
 
 // ---- arguments ----

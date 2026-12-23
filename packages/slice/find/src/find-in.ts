@@ -39,7 +39,7 @@ import { PeopleNames } from "./people.ts";
 import { type Made, opened, sealed } from "./positions.ts";
 import { scopeOf } from "./scope.ts";
 import { documentsTold, mostFor } from "./search.ts";
-import { type ColumnHeld, Columns, columnKey, type Segment, segmentsOf } from "./segments.ts";
+import { type ColumnHeld, Columns, cellAt, columnKey, type Segment, segmentsOf } from "./segments.ts";
 import type { FindState } from "./state.ts";
 import { spansOf, tokensOf } from "./tokens.ts";
 import {
@@ -78,8 +78,8 @@ type Place = {
 const AFTER_UNITS = "after";
 const START: Place = { documents: 0, units: null, given: 0, found: [], unread: [] };
 
-/** A match before what is recorded of it is known. */
-type Match = Omit<FoundHere, "recorded" | "recordedMore">;
+/** A match before what is recorded of it is known, with the range of a sheet its rows were read in, `null` for none. */
+type Match = Omit<FoundHere, "recorded" | "recordedMore"> & { readonly range: string | null };
 
 // ---- one document ----
 
@@ -225,6 +225,7 @@ class Reading {
         machineRead: one.machineRead || unit.machineRead,
         read: one.read,
         row: null,
+        range: unit.kind === "sheet-rows" && unit.place.kind === "sheet-range" ? unit.place.range : null,
       };
     };
     return units.flatMap((unit) => {
@@ -262,6 +263,7 @@ class Reading {
         machineRead: one.machineRead,
         read: one.read,
         row: null,
+        range: null,
       };
     });
   }
@@ -418,11 +420,19 @@ const untold = (call: Call): readonly NoAnswer[] => [
 // canon:r36beb — "Find in this", and browse
 // canon:bxj6ma — Nothing is recorded by finding across a scope; a result becomes a fact only through its own act
 // canon:4305q6 — "Found by search" is neutral: nothing is recorded until a member records it
-export function foundIn(
+export function foundIn(state: FindState, ctx: CallContext, asked: Asked): Outcome<FoundInThis, FindRefused> {
+  const read = located(state, ctx, asked);
+  return read.ok ? accept(read.value.found) : read;
+}
+
+/** What is found, with the range of a sheet each match's rows were read in, by its key. */
+type Located = { readonly found: FoundInThis; readonly ranges: ReadonlyMap<string, string> };
+
+function located(
   state: FindState,
   ctx: CallContext,
   { ask, after, limit: given }: Asked,
-): Outcome<FoundInThis, FindRefused> {
+): Outcome<Located, FindRefused> {
   const kinds = KINDS.filter((kind) => ask.kinds.includes(kind));
   if (ask.kinds.length === 0 || !namesFit(ask.within)) return refuse("arguments_malformed");
   if (!ask.kinds.every(isKind)) return refuse("kind_unknown");
@@ -450,9 +460,11 @@ export function foundIn(
   const isEnd = page.next === null;
   const cameOut = (kind: FindKind): KindCameOut =>
     page.found.has(kind) ? "found" : isEnd && !page.unread.has(kind) ? "nothing" : "none_so_far";
-  return accept(
-    plain({
-      matches: page.matches.map((one) => ({
+  const ranges = new Map(page.matches.flatMap(({ key, range }) => (range === null ? [] : [[key as string, range]])));
+  return accept({
+    ranges,
+    found: plain({
+      matches: page.matches.map(({ range: _, ...one }) => ({
         ...one,
         ...(recorded.of.get(one.key) ?? { recorded: [], recordedMore: false }),
       })),
@@ -469,7 +481,7 @@ export function foundIn(
       within: told,
       at: call.at,
     }),
-  );
+  });
 }
 
 const isTerm = (term: string | null): boolean => term !== null && term.length <= TERM_MAX && tokensOf(term).length > 0;
@@ -542,36 +554,50 @@ function through(finder: Finder, documents: readonly Id<string>[], from: Place, 
 
 // ---- the row of a match in a sheet ----
 
-/** Gives each match in a sheet the cells of its row, where they can be read. */
+/** What `foundIn` answers, each match in a sheet given the cells of its row where they can be read: those of a part
+ *  somebody opened, cited or asked for. */
 // canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
-export async function withRows(state: FindState, ctx: CallContext, found: FoundInThis): Promise<FoundInThis> {
+// canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
+export async function foundWithRows(
+  state: FindState,
+  ctx: CallContext,
+  asked: Asked,
+): Promise<Outcome<FoundInThis, FindRefused>> {
+  const read = located(state, ctx, asked);
+  if (!read.ok) return read;
+  const { found, ranges } = read.value;
   const rows = new Map<string, readonly CellShown[] | null>();
   const matches: FoundHere[] = [];
   for (const one of found.matches) {
     const place = one.place as Extent;
-    if (place.kind !== "sheet-cell") {
+    const range = ranges.get(one.key);
+    const at = place.kind === "sheet-cell" ? cellAt(place.cell) : null;
+    if (range === undefined || at === null || place.kind !== "sheet-cell") {
       matches.push(one);
       continue;
     }
-    const row = Number(/\d+$/.exec(place.cell)?.[0] ?? 0);
-    const key = `${one.document}\n${place.sheet}\n${row}`;
-    if (!rows.has(key)) rows.set(key, await rowOf(state, ctx, one.document, place.sheet, row));
+    const of = rowIn(range, at.row);
+    const key = `${one.document}\n${place.sheet}\n${of}`;
+    if (!rows.has(key)) rows.set(key, await cellsOf(state, ctx, one.document, place.sheet, of));
     matches.push({ ...one, row: rows.get(key) ?? null });
   }
-  return plain({ ...found, matches });
+  return accept(plain({ ...found, matches }));
 }
 
-/** The last column a sheet can have. */
-const LAST_COLUMN = "XFD";
+/** One row of a range of a sheet, from its first column to its last. */
+function rowIn(range: string, row: number): string {
+  const [first = "", last = first] = range.split(":");
+  const letters = (cell: string): string => cell.replace(/[^A-Za-z]/g, "");
+  return `${letters(first)}${row}:${letters(last)}${row}`;
+}
 
-async function rowOf(
+async function cellsOf(
   state: FindState,
   ctx: CallContext,
   document: Id<string>,
   sheet: string,
-  row: number,
+  range: string,
 ): Promise<readonly CellShown[] | null> {
-  const range = `A${row}:${LAST_COLUMN}${row}`;
   const part = { kind: "sheet-range", sheet, range, ref: `${sheet}!${range}` };
   const read = await callOp(state.given.ops, ctx, cellsIn, { document, part, fromRow: null });
   return read.ok ? (read.value as { readonly cells: readonly CellShown[] }).cells : null;
