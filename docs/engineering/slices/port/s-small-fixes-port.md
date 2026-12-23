@@ -43,7 +43,7 @@ None is closed: that waits for the pull request's number.
 7. **A part filed on its own forgets every place its page had come through,** not only its own. *Tradeoff:* the same.
 
 ## Owed by others
-Nothing now. `intake/file-safety`'s citation of `sppjdb` was corrected here, on the merge with `main`; `slice/assistant`'s contract (`runMandate`) already covers an address that stands in a held document that isn't confidential.
+Nothing now. `intake/file-safety`'s citation of `sppjdb` was corrected on `main` by its own unit; `slice/assistant`'s contract (`runMandate`) already covers an address that stands in a held document that isn't confidential.
 
 ## Questions
 None.
