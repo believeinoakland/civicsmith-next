@@ -35,10 +35,9 @@ export function foreignCodeWord(owner: OpDescription["owner"], code: string): Wo
 }
 
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
-export function refusalWords({ code, owner = null }: Refused): RefusalWords {
-  const at = owner === null ? null : `refusal.${shortOf(owner)}.${code}`;
-  const own = at === null ? null : keyOf(`${at}.says`);
-  const base = own === null ? `refusal.${code}` : at;
+export function refusalWords({ code, op = null }: Refused): RefusalWords {
+  const own = op === null ? null : `refusal.${shortOf(op.owner)}.${code}`;
+  const base = own !== null && keyOf(`${own}.says`) !== null ? own : `refusal.${code}`;
   const nothingWritten = held("refusal.nothing-written");
   if (keyOf(`${base}.says`) === null)
     return {
@@ -46,7 +45,8 @@ export function refusalWords({ code, owner = null }: Refused): RefusalWords {
       next: { key: held("refusal.unworded.next") },
       nothingWritten,
     };
-  return { says: { key: held(`${base}.says`) }, next: { key: held(`${base}.next`) }, nothingWritten };
+  const remedy = op === null ? null : keyOf(`act.${op.name}.refused.${code}`);
+  return { says: { key: held(`${base}.says`) }, next: { key: remedy ?? held(`${base}.next`) }, nothingWritten };
 }
 
 export function actWords(op: Pick<OpDescription, "name">): ActWords | null {

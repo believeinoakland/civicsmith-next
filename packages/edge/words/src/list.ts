@@ -7,6 +7,7 @@ import { ITEMS } from "./words/items.ts";
 import { CLASSES, GRADES, MARKS, SCALES, WEIGHTS } from "./words/marks.ts";
 import { CHECKER, FEED, TEAM_COPY } from "./words/programs.ts";
 import { OWNERS_REFUSALS, REFUSALS } from "./words/refusals.ts";
+import { REMEDIES } from "./words/remedies.ts";
 import { REFUSED_WORDS, SCREEN_WORDS, type ScreenWord } from "./words/screens.ts";
 
 export type ListedWord = {
@@ -58,6 +59,8 @@ function* every(): Generator<ListedWord> {
       yield plain(`refusal.${owner}.${code}.says`, says);
       yield plain(`refusal.${owner}.${code}.next`, next);
     }
+  for (const [act, own] of Object.entries(REMEDIES))
+    for (const [code, next] of Object.entries(own)) yield plain(`act.${act}.refused.${code}`, next);
   for (const [key, en] of Object.entries(REFUSED_WORDS)) yield plain(key, en);
   // canon:a7gkpc — What an act does is protected where the act is signed, terminal, irreversible or outward, since it is the warning before the act
   for (const [acts, isWarned] of [

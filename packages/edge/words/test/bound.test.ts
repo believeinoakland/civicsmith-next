@@ -13,6 +13,7 @@ import { ACTS, WARNED_ACTS } from "../src/words/acts.ts";
 import { UNMET, VOCABULARIES } from "../src/words/codes/index.ts";
 import { ITEMS } from "../src/words/items.ts";
 import { REFUSALS } from "../src/words/refusals.ts";
+import { REMEDIES } from "../src/words/remedies.ts";
 import { codeTypes, packages } from "./contracts.ts";
 import { UNMET_TYPES } from "./unmet-types.ts";
 
@@ -51,7 +52,7 @@ test("every act has a name and a sentence of what it does, and no words are left
   );
   const names = new Set<string>(acts.map(({ name }) => name));
   assert.deepEqual(
-    Object.keys({ ...ACTS, ...WARNED_ACTS }).filter((name) => !names.has(name)),
+    Object.keys({ ...ACTS, ...WARNED_ACTS, ...REMEDIES }).filter((name) => !names.has(name)),
     [],
   );
 });

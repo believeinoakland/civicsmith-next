@@ -44,7 +44,7 @@ export type ScreenWordKey = keyof typeof SCREEN_WORDS;
 /** A word's key: dotted, naming where the word belongs. A mark's and a screen's are written as they are; any other is
  *  answered by a function below. The forms: `weight.<rung>.name` and `.means`; `mark.<mark>.name` and `.means`;
  *  `<vocabulary>.<code>`; `refusal.<code>.says` and `.next`, or `refusal.<package>.<code>.…` where a package means
- *  something else by the code; `act.<op's name>.label` and `.does`; `item.<kind>.name` and `item.<kind>.says.<code>`;
+ *  something else by the code; `act.<op's name>.label`, `.does` and, for its own recommendation, `.refused.<code>`; `item.<kind>.name` and `item.<kind>.says.<code>`;
  *  `checker.`, `team-copy.` and `feed.` before a program's own key; and `screen.<id>.<part>`.
  *
  *  A key stays when its English changes, and when a package is changed or renames a type; a word that comes to mean
@@ -121,9 +121,9 @@ export const foreignCodeWord: (owner: OpDescription["owner"], code: string) => W
 /** Every code that an op, admission, the door or the public door of a package with code can refuse with. */
 export type RefusalCode = keyof typeof REFUSALS;
 
-/** A refusal as a screen has it: its code; and the owner of the op that was refused, as `OpDescription` gives it, or
- *  `null` where no op was found. */
-export type Refused = { readonly code: string; readonly owner?: OpDescription["owner"] | null };
+/** A refusal as a screen has it: its code; and the op that was refused, as its description names it and its owner, or
+ *  `null` where none was found. */
+export type Refused = { readonly code: string; readonly op?: Pick<OpDescription, "name" | "owner"> | null };
 
 /** What a member reads of a refusal: the standard sentence for its condition; what to do next or instead; and, for an
  *  act, that nothing was changed. The items a refusal names are shown with it, by whoever may see them. */
@@ -131,8 +131,8 @@ export type Refused = { readonly code: string; readonly owner?: OpDescription["o
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export type RefusalWords = { readonly says: Said; readonly next: Said; readonly nothingWritten: WordKey };
 
-/** Takes a refusal and returns its words, the owner's own where it means something else by the code than others do. One
- *  with no words, as a package newer than this list may answer, is said to be that, by its code, never hidden. */
+/** Takes a refusal and returns its words: the sentence of its condition, or the owner's own where it means something else
+ *  by the code than others do; and the act's own recommendation where it has one, else the condition's. One with no words, as a package newer than this list may answer, is said to be that, by its code, never hidden. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export const refusalWords: (refused: Refused) => RefusalWords = refusalWordsImpl;
 

@@ -24,6 +24,7 @@ import type { Elsewhere, Vocabulary } from "../src/bind.ts";
 import { VOCABULARIES } from "../src/words/codes/index.ts";
 import { ITEMS } from "../src/words/items.ts";
 import { OWNERS_REFUSALS, REFUSALS } from "../src/words/refusals.ts";
+import { REMEDIES } from "../src/words/remedies.ts";
 
 const owner = (name: string): OpDescription["owner"] => `@civicsmith/${name}` as OpDescription["owner"];
 const english = (key: string): string => {
@@ -209,9 +210,25 @@ test("every refusal has its sentence and what to do next, and one a package mean
   }
   for (const [short, codes] of Object.entries(OWNERS_REFUSALS))
     for (const code of Object.keys(codes)) {
-      const { says } = refusalWords({ code, owner: owner(`slice-${short}`) });
+      const { says } = refusalWords({
+        code,
+        op: { name: "any" as OpDescription["name"], owner: owner(`slice-${short}`) },
+      });
       assert.equal(says.key, `refusal.${short}.${code}.says`);
       assert.notEqual(say(says), say(refusalWords({ code }).says), `${short} ${code} says nothing else`);
+    }
+});
+
+// canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
+test("an act with a recommendation of its own gives it, after the same sentence", () => {
+  for (const [name, codes] of Object.entries(REMEDIES))
+    for (const code of Object.keys(codes)) {
+      const { says, next } = refusalWords({
+        code,
+        op: { name: name as OpDescription["name"], owner: owner("no-such-package") },
+      });
+      assert.equal(says.key, `refusal.${code}.says`);
+      assert.equal(next.key, `act.${name}.refused.${code}`);
     }
 });
 
@@ -222,7 +239,10 @@ test("a refusal carries the word that nothing was changed", () => {
 
 test("a code the list has no words for is said by its code, never hidden", () => {
   for (const code of ["not_in_the_list", "constructor"]) {
-    const { says, next } = refusalWords({ code, owner: owner("slice-looks") });
+    const { says, next } = refusalWords({
+      code,
+      op: { name: "record_lead" as OpDescription["name"], owner: owner("slice-looks") },
+    });
     assert.equal(says.key, "refusal.unworded.says");
     assert.ok(say(says).includes(code));
     assert.notEqual(say(next), "");
