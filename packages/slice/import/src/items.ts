@@ -62,21 +62,23 @@ export const BRINGING_PAUSED: ItemKind<C.BringingPausedCode> = must(
   }),
   "the kind of item for a bringing in whose member left",
 );
-const ENTRY_KINDS: readonly EntryBody["kind"][] = [
-  "response",
-  "statement",
-  "reaction",
-  "receipt",
-  "new_edition",
-  "disclosure",
-  "outcome",
-  "withdrawal",
-  "deletion",
-  "standing_granted",
-  "standing_withdrawn",
-  "take_back",
-  "court_order",
-];
+/** Every kind of entry there is: one `slice/publication` adds does not compile until it is told of here. */
+const ENTRY_KINDS = Object.keys({
+  response: true,
+  statement: true,
+  reaction: true,
+  receipt: true,
+  new_edition: true,
+  disclosure: true,
+  outcome: true,
+  withdrawal: true,
+  deletion: true,
+  copy_deletion: true,
+  standing_granted: true,
+  standing_withdrawn: true,
+  take_back: true,
+  court_order: true,
+} satisfies Record<EntryBody["kind"], true>) as readonly EntryBody["kind"][];
 export const DOCKET_ENTRY: ItemKind<C.DocketEntryCode> = must(
   declareItemKind<C.DocketEntryCode>({
     ...base(3, "docket_entry"),

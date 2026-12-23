@@ -9,7 +9,18 @@ import { change, Kernel, text, whole } from "./kernel.ts";
 import { documentAt } from "./orders.ts";
 import { accept, must } from "./outcome.ts";
 import { keepNamings, keepWords } from "./publish.ts";
-import { ARCHIVING, DESTROYING, EDITIONS, ENTRIES, NAMINGS, PACKAGE_NAME, RESTS, SYSTEM, WORDS } from "./tables.ts";
+import {
+  ARCHIVING,
+  DESTROYING,
+  DESTROYING_COPIES,
+  EDITIONS,
+  ENTRIES,
+  NAMINGS,
+  PACKAGE_NAME,
+  RESTS,
+  SYSTEM,
+  WORDS,
+} from "./tables.ts";
 import { textOf } from "./texts.ts";
 import { wordsOfEntry } from "./words.ts";
 
@@ -64,7 +75,7 @@ export function publicationRebuild(publication: Publication): OwnerRebuild {
   const kernel = Kernel.of(publication);
   return Object.freeze({
     owner: PACKAGE_NAME,
-    tables: Object.freeze([NAMINGS, RESTS, WORDS, ARCHIVING, DESTROYING].map(({ name }) => name)),
+    tables: Object.freeze([NAMINGS, RESTS, WORDS, ARCHIVING, DESTROYING, DESTROYING_COPIES].map(({ name }) => name)),
     rebuild: (after: string | null): string | null => {
       const [of = "editions", at = "0"] = after?.split(" ") ?? [];
       if (of === "editions") {

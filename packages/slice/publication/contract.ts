@@ -85,6 +85,7 @@ import {
   appendDocketEntry as appendDocketEntryImpl,
   docketEntryAt as docketEntryAtImpl,
   docketOf as docketOfImpl,
+  foreseeEntry as foreseeEntryImpl,
   nextDocketEntry as nextDocketEntryImpl,
 } from "./src/docket.ts";
 import {
@@ -95,6 +96,8 @@ import {
 } from "./src/entry-format.ts";
 import {
   caseFileOf as caseFileOfImpl,
+  destroyedAt as destroyedAtImpl,
+  placesCarrying as placesCarryingImpl,
   publishedFileSize as publishedFileSizeImpl,
   readPublishedFile as readPublishedFileImpl,
   whereIs as whereIsImpl,
@@ -206,7 +209,8 @@ export type RegistrationRefused = "registration_refused";
  *  `deleted-editions` runs before it, under the same claim, so that no archive is written of what is being destroyed. It
  *  removes every text and file the edition carried that no edition still standing and no docket entry carries, its
  *  archives and any upload of one under way, and says that it has done so only once the last is gone. A store that
- *  fails is asked again at growing intervals, and nothing is passed over. */
+ *  fails is asked again at growing intervals, and nothing is passed over. It destroys likewise the copy an entry carried,
+ *  once an entry deletes that. */
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
@@ -671,7 +675,7 @@ export const publishEdition: (
   edition: ReadyEdition,
 ) => Outcome<PublishedReceipt, EditionRefusal, RefusalDetail> = publishEditionImpl;
 
-/** Takes the handle and arms the alarm for the case files still to be written, and for what an edition just deleted held,
+/** Takes the handle and arms the alarm for the case files still to be written, and for what an edition or a copy just deleted held,
  *  returning the instant it is set for. One never armed is still found at the next start of the instance, or at a request, which heals the alarm: the wake of an
  *  edition just published has already come. */
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
@@ -849,7 +853,8 @@ export type CourtOrder =
  *  `delete` and which reaches something the edition carries; where the order names the edition before it, or the whole of
  *  its text, what this one says again of that one is withheld and is no such ground, and where it names a field, a
  *  document or a finding's text, whatever says it again is; or the edition carries material that is unlawful to possess, which is the
- *  owner's judgment and needs no order. There is no other ground. */
+ *  owner's judgment and needs no order. The copy an entry carries is deleted on the same two: an order is a ground where
+ *  what it requires deleted is that entry or those bytes. There is no other ground. */
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 export type DeletionGround =
@@ -936,6 +941,18 @@ export type EntryBody =
   | {
       readonly kind: "deletion";
       readonly shelf: "listed";
+      readonly ground: DeletionGround;
+      readonly reason: string;
+    }
+  /** The captured copy that an earlier entry of this docket carries is deleted from the team's own copy, on this ground and
+   *  for this reason, for anyone to read. That entry itself stays whole: its text, its number, the stamps it put and the
+   *  hold of an order it names. */
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+  | {
+      readonly kind: "copy_deletion";
+      readonly shelf: "listed";
+      readonly entry: number;
       readonly ground: DeletionGround;
       readonly reason: string;
     }
@@ -1053,15 +1070,16 @@ export type EntryMisdated = "entry_misdated";
  *  place of each sentence an order withholds. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export type QuoteDiffers = "quote_differs";
-/** The edition the entry would delete is deleted already. */
+/** The edition the entry would delete is deleted already, or the copy it would. */
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 export type AlreadyDeleted = "already_deleted";
 /** Every edition the withdrawal names is already withdrawn. */
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
 export type AlreadyWithdrawn = "already_withdrawn";
-/** The case's docket has no such entry, or not one of the kind named: a grant, an order, or an entry to take back. */
+/** The case's docket has no such entry, or not one of the kind named: a grant, an order, an entry to take back, or one
+ *  that carries a copy. */
 export type EntryUnknown = "entry_unknown";
-/** The entry cannot be taken back: a withdrawal, a deletion, a court order, a grant of standing or its end, another taking back, or
+/** The entry cannot be taken back: a withdrawal, a deletion, of an edition or a copy, a court order, a grant of standing or its end, another taking back, or
  *  one already taken back. A grant is ended by `standing_withdrawn`, which leaves what was submitted under it standing. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
@@ -1070,7 +1088,8 @@ export type EntryUnknown = "entry_unknown";
 export type EntryFinal = "entry_final";
 /** The order names a part the case, the edition or the docket does not have, a file or a field of an edition the entry
  *  does not concern or that is deleted, or a part the earlier order does not hold; the detail gives its place among the
- *  order's parts. Or the order a deletion rests on is none that stands now, requires deletion and reaches the edition. */
+ *  order's parts. Or the order a deletion rests on is none that stands now, requires deletion and reaches the edition,
+ *  or the copy. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 export type OrderUnmatched = "order_unmatched";
@@ -1106,6 +1125,24 @@ export const clearEntry: (
   delivered: Delivered,
 ) => Outcome<ClearedEntry, EntryRefusal, RefusalDetail> = clearEntryImpl;
 
+/** What an entry would do if it were placed as things stand: the editions it would stamp of its own case, each it
+ *  concerns; and, for an order that withholds, every edition of whatever case it would withhold something from. */
+export type EntryForeseen = { readonly stamps: readonly EditionRef[]; readonly reaches: readonly EditionRef[] };
+
+/** Takes the handle, an entry nobody has signed yet and the member who would sign it, and returns what it would do, or
+ *  refuses with what `verifyDocketEntry` would refuse its form with, or `clearEntry` the entry, storing nothing. By it an
+ *  owner is told of both before they sign. It is internal: a refusal may name an order over what a reader is not shown. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export const foreseeEntry: (
+  publication: Publication,
+  entry: DocketEntry,
+  signer: Actor,
+) => Outcome<
+  EntryForeseen,
+  EntryMalformed | TeamDiffers | CaseUnknown | EntryRefusal,
+  Omit<RefusalDetail, "at"> & { readonly at?: string | null }
+> = foreseeEntryImpl;
+
 /** Takes the handle and an entry ready to commit, and places it on the case's public docket in one commit with every stamp
  *  it puts on an edition, or refuses and stores nothing. A withdrawal stamps the edition it names, or each through the
  *  one it names, and never one published later. An order stamps each edition its entry concerns and every other, of
@@ -1113,7 +1150,8 @@ export const clearEntry: (
  *  edition, and from the commit no read gives anything the edition said; what it held is destroyed after, by the
  *  consumer, so its caller then calls `armCaseFiles`. A file that another edition or entry carries stays there, and
  *  stays readable: `whereIs` says beforehand where else each is, and each such edition is deleted by an entry of its
- *  own. No signed edition changes otherwise. An entry already placed with this text is answered as it stands. It waits for nothing, and all that
+ *  own. The deletion of a copy an entry carries does the same for that one file, and stamps nothing. No signed edition
+ *  changes otherwise. An entry already placed with this text is answered as it stands. It waits for nothing, and all that
  *  `clearEntry` judged is judged again, the project's owners included. */
 // canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
@@ -1488,8 +1526,8 @@ export type FileUnknown = "file_unknown";
 /** A court order that stands withholds the file, or a part of what the file holds; the detail names the order. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type FileWithheld = "file_withheld";
-/** The file was published, and every edition that carried it has since been deleted for cause; the detail's `order` is the
- *  docket entry that deleted the first of them. */
+/** The file was published, and every edition that carried it, and every copy of it an entry carried, has since been deleted
+ *  for cause; the detail's `order` is the docket entry that deleted the first of them. */
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 export type FileDeleted = "file_deleted";
 /** The file is published and the store no longer has it. It is said, and is no finding about the case. */
@@ -1501,7 +1539,8 @@ export type FileLost = "file_lost";
  *  which it does not carry: only its fingerprint, origin and archived copy, or, of a standard whose text is not free
  *  to publish, its citation, its fingerprint and the passages relied on, or, of a register's file, the rows relied on; or
  *  that an edition since deleted carried it,
- *  without where in it, and which entry deleted that edition. */
+ *  without where in it, and which entry deleted that edition; or that an entry carried it as its captured copy, and which
+ *  entry deleted that. */
 // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
@@ -1510,7 +1549,24 @@ export type FilePlace =
   | { readonly at: EditionRef; readonly archive: number }
   | { readonly docket: OrderRef; readonly as: "entry" | "captured_copy" }
   | { readonly at: EditionRef; readonly fingerprintOnly: true }
-  | { readonly at: EditionRef; readonly deletedBy: EntryRef };
+  | { readonly at: EditionRef; readonly deletedBy: EntryRef }
+  | { readonly docket: OrderRef; readonly as: "captured_copy"; readonly deletedBy: EntryRef };
+
+/** Takes the handle and digests, and returns, for each in the order given, every place the published record carries it now,
+ *  whatever a court order withholds, none where it stands nowhere: what an edition or an entry's copy deleted since
+ *  carried is not among them, nor what is known by its fingerprint alone. Internal: it is for whoever is about to delete
+ *  something, to tell them where else its files stand, and is shown to no reader. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export const placesCarrying: (
+  publication: Publication,
+  files: readonly Sha256Hex[],
+) => readonly { readonly file: Sha256Hex; readonly at: readonly FilePlace[] }[] = placesCarryingImpl;
+
+/** Takes the handle and a docket entry that deleted an edition or a copy, and returns when the last of what it removes was
+ *  destroyed, or `null` while something is left, and for any other entry. What another edition or entry carries is not
+ *  what it removes. */
+// canon:18rb1g — The marker that says a piece of work is complete is written last
+export const destroyedAt: (publication: Publication, by: EntryRef) => Instant | null = destroyedAtImpl;
 
 /** Takes the handle and a digest, and returns every place the published record has it, or had it in an edition since
  *  deleted, so that anyone holding a file can tell whether the team published it. It says that these bytes were published and where, never that they are authentic. */
@@ -1604,8 +1660,8 @@ export const caseFileOf: (
 // ---- reading the docket ----
 
 /** A public entry: its number and day; its kind; its text's digest, the key it is signed by, when it was placed, and whether
- *  its signer's own session delivered it; the entry that took it back, or `null`; and its text, facts and signature, or
- *  the order that withholds them. */
+ *  its signer's own session delivered it; the entry that took it back, or `null`; the entry by which the copy it carried
+ *  was deleted for cause, or `null`; and its text, facts and signature, or the order that withholds them. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
@@ -1618,6 +1674,8 @@ export type PublishedEntry = {
   readonly publishedAt: Instant;
   readonly delivered: Delivered;
   readonly takenBack: { readonly by: number; readonly date: EntryDay } | null;
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  readonly copyDeleted: { readonly by: number; readonly date: EntryDay } | null;
   readonly says:
     | { readonly text: string; readonly entry: DocketEntry; readonly signature: string }
     | { readonly withheld: OrderRef };
