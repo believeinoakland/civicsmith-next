@@ -57,11 +57,15 @@ const read = async (w: World, id: string, ctx = w.ctx.ann): Promise<Occurrences>
 const derived = async (w: World, id: string, ctx = w.ctx.ann): Promise<readonly Occurrence[]> =>
   (await read(w, id, ctx)).occurrences;
 
+/** Lets the object commit what it has written. Each request and each wake is its own in production; run on without a
+ *  timer between them, a case is one storage operation, which the platform ends at 30 seconds on a slow machine. */
+const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 /** Does an act so many times over. Each is its own request in production; yielding to a timer lets the object commit what
  *  it has written, which would otherwise wait for the last and outlast the platform's bound on one storage operation. */
 async function times(count: number, act: (n: number) => Promise<unknown>): Promise<void> {
   for (let n = 0; n < count; n++) {
-    if (n % 20 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+    if (n % 20 === 0) await turn();
     await act(n);
   }
 }
@@ -197,9 +201,11 @@ export const Cases = casesObject({
         await times(260, () => event(w, "communication", day, [spread.clerk]));
       await times(502, () => event(w, "communication", "2026-01-10", [full.clerk]));
       const later = await event(w, "communication", "2026-02-20", [full.clerk]);
+      await turn();
       await fireOnce(w);
       /** What a member's read derives: its cut, and the events whose occurrence has no recorded change. */
       const answered = async (id: string) => {
+        await turn();
         const { occurrences, unread } = await read(w, id);
         const without = occurrences.filter((o) => o.transitions.length === 0).map((o) => o.trigger.ref);
         return { derived: occurrences.length, unread, without };
@@ -209,6 +215,7 @@ export const Cases = casesObject({
       assert.equal(cut.derived, 503, "a member's read pages through every event");
       assert.equal(cut.without.length, 2);
       assert.ok(!cut.without.includes(later.id), "the reading goes on after the day it was cut in");
+      await turn();
       // The cut is stated to a member whose read derives an occurrence it left without a recorded change.
       assert.deepEqual(cut.unread, [{ source: "transitions", why: "truncated", code: null }]);
       assert.deepEqual(
@@ -233,7 +240,9 @@ export const Cases = casesObject({
     const until = { value: "../2026-01-05", precision: "edtf", zone: "America/Halifax" };
     const open = await event(w, "communication", until as never, [clerk]);
     await times(501, (n) => event(w, "communication", n < 250 ? "2026-01-10" : "2026-01-11", [clerk]));
+    await turn();
     await fireOnce(w);
+    await turn();
     const { occurrences, unread } = await read(w, id);
     assert.deepEqual([occurrences.length, unread], [502, []]);
     assert.equal(occurrences.find((o) => o.trigger.ref === open.id)?.transitions.length, 1);

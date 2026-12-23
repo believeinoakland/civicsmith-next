@@ -2458,6 +2458,12 @@ importers:
       '@civicsmith/found-query':
         specifier: workspace:*
         version: link:../../found/query
+      '@civicsmith/found-recognisers':
+        specifier: workspace:*
+        version: link:../../found/recognisers
+      '@civicsmith/found-text-chain':
+        specifier: workspace:*
+        version: link:../../found/text-chain
       '@civicsmith/intake-acquisition':
         specifier: workspace:*
         version: link:../../intake/acquisition
@@ -2498,6 +2504,45 @@ importers:
         specifier: workspace:*
         version: link:../../substrate/entities
     devDependencies:
+      '@civicsmith/fleet-file-scanner':
+        specifier: workspace:*
+        version: link:../../fleet/file-scanner
+      '@civicsmith/fleet-ocr-worker':
+        specifier: workspace:*
+        version: link:../../fleet/ocr-worker
+      '@civicsmith/found-formats-container':
+        specifier: workspace:*
+        version: link:../../found/formats-container
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../../intake/fetch
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../kernel/notice
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../kernel/work
+      '@civicsmith/slice-looks':
+        specifier: workspace:*
+        version: link:../looks
+      '@civicsmith/substrate-ties':
+        specifier: workspace:*
+        version: link:../../substrate/ties
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
+      '@civicsmith/substrate-traverse':
+        specifier: workspace:*
+        version: link:../../substrate/traverse
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
       '@types/node':
         specifier: ^22
         version: 22.20.8
@@ -2741,6 +2786,12 @@ importers:
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
+      '@civicsmith/found-query':
+        specifier: workspace:*
+        version: link:../../found/query
+      '@civicsmith/found-text-chain':
+        specifier: workspace:*
+        version: link:../../found/text-chain
       '@civicsmith/intake-acquisition':
         specifier: workspace:*
         version: link:../../intake/acquisition
@@ -2771,9 +2822,6 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
-      '@civicsmith/kernel-provenance':
-        specifier: workspace:*
-        version: link:../../kernel/provenance
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
@@ -2817,6 +2865,48 @@ importers:
         specifier: workspace:*
         version: link:../../substrate/ties
     devDependencies:
+      '@civicsmith/fleet-file-scanner':
+        specifier: workspace:*
+        version: link:../../fleet/file-scanner
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
+      '@civicsmith/found-signatures':
+        specifier: workspace:*
+        version: link:../../found/signatures
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../../intake/fetch
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
+      '@civicsmith/slice-case-document':
+        specifier: workspace:*
+        version: link:../case-document
+      '@civicsmith/slice-looks':
+        specifier: workspace:*
+        version: link:../looks
+      '@civicsmith/substrate-contracts':
+        specifier: workspace:*
+        version: link:../../substrate/contracts
+      '@civicsmith/substrate-money':
+        specifier: workspace:*
+        version: link:../../substrate/money
+      '@civicsmith/substrate-policies':
+        specifier: workspace:*
+        version: link:../../substrate/policies
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
+      '@civicsmith/substrate-traverse':
+        specifier: workspace:*
+        version: link:../../substrate/traverse
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
       '@types/node':
         specifier: ^22
         version: 22.20.8
@@ -3590,6 +3680,60 @@ importers:
         specifier: workspace:*
         version: link:../following
     devDependencies:
+      '@civicsmith/fleet-file-scanner':
+        specifier: workspace:*
+        version: link:../../fleet/file-scanner
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
+      '@civicsmith/found-query':
+        specifier: workspace:*
+        version: link:../../found/query
+      '@civicsmith/intake-acquisition':
+        specifier: workspace:*
+        version: link:../../intake/acquisition
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../../intake/fetch
+      '@civicsmith/intake-file-safety':
+        specifier: workspace:*
+        version: link:../../intake/file-safety
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../kernel/record
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../kernel/work
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../content
+      '@civicsmith/slice-looks':
+        specifier: workspace:*
+        version: link:../looks
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
+      '@civicsmith/substrate-ties':
+        specifier: workspace:*
+        version: link:../../substrate/ties
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
+      '@civicsmith/substrate-traverse':
+        specifier: workspace:*
+        version: link:../../substrate/traverse
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
       '@types/node':
         specifier: ^22
         version: 22.20.8

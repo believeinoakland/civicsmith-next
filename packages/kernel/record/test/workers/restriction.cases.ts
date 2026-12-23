@@ -24,6 +24,7 @@ import {
   dependentsOf,
   type FeedPosition,
   type Finding,
+  flagOn,
   judge,
   onProject,
   type ProjectReader,
@@ -395,6 +396,26 @@ export const Cases = casesObject({
       ]);
     },
 
+  // canon:aj9ta0 — Every edge's target resolves
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "a writer who may not see what a bundle cites may still revise it with that citation carried, and adds none of their own":
+    async (s) => {
+      const { w, terms } = await started(s);
+      const [secret, other] = [landed(term(w, terms, [PROJECT_A])), landed(term(w, terms, [PROJECT_A]))];
+      const open = landed(term(w, terms, undefined, { references: [cites(secret.bundle)] }));
+      const carried = value(
+        revise(w, terms, open.bundle, open.version, w.ctx.bo, {
+          references: [cites(secret.bundle)],
+          title: "Reworded",
+        }),
+      ) as Promoted;
+      assert.equal(carried.landed, "promoted");
+      const added = revise(w, terms, open.bundle, carried.version, w.ctx.bo, {
+        references: [cites(secret.bundle), cites(other.bundle)],
+      });
+      assert.equal(outcomeOf(added), "checks_failed:edge_target_unresolved");
+    },
+
   // canon:5mzwff — A replayed creation carries the past's bytes verbatim
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   "a replay is refused alike to a caller who does not see every project, whether or not its id is held": async (s) => {
@@ -452,6 +473,9 @@ export const Cases = casesObject({
       assert.deepEqual(flags(w.ctx.scheduler), [citer.bundle], "flagged by bo's cascade too");
       assert.deepEqual(flags(w.ctx.bo), []);
       assert.deepEqual(flags(w.ctx.ann), [citer.bundle]);
+      assert.deepEqual(value(flagOn(terms.hold, w.ctx.ann, citer.bundle))?.event.source, shared.bundle);
+      assert.equal(value(flagOn(terms.hold, w.ctx.ann, shared.bundle)), null);
+      refusedWith(flagOn(terms.hold, w.ctx.bo, citer.bundle), "bundle_unknown");
 
       // In another scope: named as unreached only to a caller who may see it.
       const removed = value(

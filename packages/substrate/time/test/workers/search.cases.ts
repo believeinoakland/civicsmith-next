@@ -327,12 +327,12 @@ export const Cases = casesObject({
       const letters = (condition: object) =>
         new Map(by({ field: "grade", ...condition }, facts) as [string, boolean][]);
       assert.deepEqual(
-        [...letters({ is: "<=", value: "B" })].sort(),
+        [...letters({ is: ">=", value: "B" })].sort(),
         [[b.id, false] as const, [none.id, true] as const].sort(),
       );
-      assert.equal(letters({ is: "<=", value: "B" }).has(c.id), false);
+      assert.equal(letters({ is: ">=", value: "B" }).has(c.id), false);
       assert.deepEqual(
-        [letters({ is: ">", value: "B" }).get(c.id), letters({ is: "=", value: "B" }).get(b.id)],
+        [letters({ is: "<", value: "B" }).get(c.id), letters({ is: "=", value: "B" }).get(b.id)],
         [false, false],
       );
       assert.deepEqual(by({ field: "recorded", is: "=", value: "2026-12-21" }, facts), settled(b, c, none));

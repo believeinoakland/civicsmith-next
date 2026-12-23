@@ -196,6 +196,7 @@ import {
   acquisitionRebuild as acquisitionRebuildImpl,
 } from "./src/readings.ts";
 import {
+  contentRead as contentReadImpl,
   kindsTold as kindsToldImpl,
   textStatesOf as textStatesOfImpl,
   unitsNamed as unitsNamedImpl,
@@ -1180,6 +1181,25 @@ export const contentOf: Op<
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
   "look"
 > = contentOfImpl;
+
+/** Takes the handle, the call's context, a document, a position (or `null`) and a limit, and returns what `contentOf`
+ *  answers, or refuses as it does: for a package that reads on a member's behalf where no op is reached, as while they
+ *  are away. */
+// canon:wwq7da — Reading
+export const contentRead: (
+  acquiring: Acquiring,
+  ctx: CallContext,
+  asked: { readonly document: Id<string>; readonly after: string | null; readonly limit: number },
+) => Outcome<
+  AcquisitionPage<Named> & {
+    readonly type: string | null;
+    readonly facts: Readonly<Record<string, JsonValue>>;
+    readonly factsMachineRead: boolean;
+    readonly why: ContentUnread | null;
+    readonly ofPart: boolean;
+  },
+  DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed
+> = contentReadImpl;
 
 /** A document that names what was asked: the document, how much of it was read, `null` while it is being read for the
  *  first time; what it names, with whether a machine read that from a picture, and the first place; whether that name

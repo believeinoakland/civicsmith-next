@@ -12,7 +12,6 @@
 
 import type { Figure, FigureFault } from "@civicsmith/found-calc";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { UnitKind } from "@civicsmith/found-formats";
 import type { View } from "@civicsmith/found-jurisdictions";
 import type { Extent } from "@civicsmith/found-passages";
 import type { QueryArm, QueryField, QuerySort, QueryWarning } from "@civicsmith/found-query";
@@ -22,6 +21,7 @@ import type {
   ContentUnread,
   Named,
   NothingReads,
+  ReadKind,
   TextRepair,
   TextShown,
   UnitNumber,
@@ -49,14 +49,57 @@ import type {
   Clock,
   CorpusScope,
   ExpungeGround,
+  OwnerRebuild,
   PackageDeclaration,
   PackageName,
   PackageStore,
   Randomness,
+  Scope,
   Transaction,
 } from "@civicsmith/kernel-store";
 import type { ContentShown, Contents, HoldsContent, ObservationShown } from "@civicsmith/slice-content";
 import type { Entities, Entity, EntityId } from "@civicsmith/substrate-entities";
+import {
+  browse as browseImpl,
+  checkIndex as checkIndexImpl,
+  countMatches as countMatchesImpl,
+  countValues as countValuesImpl,
+  FIND_PACKAGE as FIND_PACKAGEImpl,
+  findInThis as findInThisImpl,
+  holdSelection as holdSelectionImpl,
+  mySelections as mySelectionsImpl,
+  readSelection as readSelectionImpl,
+  releaseSelection as releaseSelectionImpl,
+  remakeIndex as remakeIndexImpl,
+  search as searchImpl,
+  vocabulary as vocabularyImpl,
+} from "./src/declare.ts";
+import { forgetFound as forgetFoundImpl } from "./src/forget.ts";
+import { findRebuild as findRebuildImpl } from "./src/readings.ts";
+import { stillSeen as stillSeenImpl } from "./src/seeing.ts";
+import { selectionHeld as selectionHeldImpl, setMoved as setMovedImpl } from "./src/selections.ts";
+import { findStanding as findStandingImpl, searchStanding as searchStandingImpl } from "./src/standing-asks.ts";
+import {
+  registerFocus as registerFocusImpl,
+  registerMarks as registerMarksImpl,
+  registerTeamText as registerTeamTextImpl,
+  startFind as startFindImpl,
+} from "./src/start.ts";
+import {
+  ASSISTANT_HITS_MAX as ASSISTANT_HITS_MAXImpl,
+  DOCUMENTS_NAMED_MAX as DOCUMENTS_NAMED_MAXImpl,
+  EXCERPT_MAX as EXCERPT_MAXImpl,
+  FIND_DOCUMENTS_MAX as FIND_DOCUMENTS_MAXImpl,
+  HITS_MAX as HITS_MAXImpl,
+  NARROWED_MAX as NARROWED_MAXImpl,
+  QUERY_MAX as QUERY_MAXImpl,
+  SELECTION_ITEMS_MAX as SELECTION_ITEMS_MAXImpl,
+  SELECTION_TERM_SECONDS as SELECTION_TERM_SECONDSImpl,
+  SELECTIONS_MAX as SELECTIONS_MAXImpl,
+  TALLY_MAX as TALLY_MAXImpl,
+  TERM_MAX as TERM_MAXImpl,
+  VALUES_MAX as VALUES_MAXImpl,
+} from "./src/values.ts";
 
 // ---- binding ----
 
@@ -67,21 +110,23 @@ import type { Entities, Entity, EntityId } from "@civicsmith/substrate-entities"
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:sp4px8 — The text index is kept inside the protected store
 // canon:4nrjbb — Every piece of data is marked authoritative or derived
-export declare const FIND_PACKAGE: PackageDeclaration<CorpusScope>;
+export const FIND_PACKAGE: PackageDeclaration<CorpusScope> = FIND_PACKAGEImpl;
 
 /** Find's handle, given by the composition root to the packages that depend on it. */
 export type Finding = Branded<object, "Finding">;
 
 /** What find is given at startup: its store handle; its hold on the record and its projector, opened on every scope
- *  whose bundles hold text the team writes; the reader of every project's id, for that projection alone; the
- *  dimensions' registry; the handles of capture, provenance, acquisition, content and entities; its holds on ops and
- *  the scheduler; the team's jurisdiction, in whose zone a day is read; the view of the active profiles, whose
- *  language's words "find in this" reads by; the clock; and the randomness its selections' ids are drawn from. */
+ *  whose bundles hold text the team writes and on the corpus, and which scopes those are; the reader of every project's
+ *  id, for that projection alone; the dimensions' registry; the handles of capture, provenance, acquisition, content
+ *  and entities; its holds on ops and the scheduler; the team's jurisdiction, in whose zone a day is read; the view of
+ *  the active profiles, whose language's words "find in this" reads by; the clock; and the randomness its selections'
+ *  ids are drawn from. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FindStart = {
   readonly store: PackageStore;
   readonly record: RecordHold;
   readonly projector: Projector;
+  readonly scopes: readonly Scope[];
   readonly everyProject: EveryProjectReader;
   readonly dimensions: DimensionsReader;
   readonly capturing: Capturing;
@@ -130,8 +175,8 @@ export type FindConsumer =
  *
  *  A document's text is searched from the commit that lands it: each batch as it is read, only the current reading's,
  *  and none while the document is out of use. It is kept with whoever may see the document, set in the same
- *  transaction, and a document whose limits could not be read is found by nobody. Every other change of the record, that
- *  a document or an item was opened to the team among them, is in the next search's answer, as `search` says.
+ *  transaction, and a document whose limits could not be read is found by nobody. Every other change of the record,
+ *  that a document or an item was opened to the team among them, is in the next search's answer, as `search` says.
  *
  *  Every statement over the index is made in one place, which takes the call's context and puts its sight in the
  *  statement; there is no other way to the index, and one made without it throws. A context whose sight is of nothing
@@ -147,13 +192,13 @@ export type FindConsumer =
 // canon:7xc2hd — The public never reaches the working record
 // canon:w68hrt — Document text is visible to members only, and the public checking surface never reads it
 // canon:w62e6h — Sight is never stale: removing a participant takes effect on their next call
-export declare const startFind: (
+export const startFind: (
   start: FindStart,
 ) => Outcome<
   Finding,
   RegistrationRefused | LaneNameTaken | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
-  { readonly package?: string; readonly code?: string; readonly name?: string }
->;
+  { readonly package?: string; readonly packageCode?: string; readonly name?: string }
+> = startFindImpl;
 
 // ---- the lanes ----
 
@@ -190,14 +235,15 @@ export type LaneTold = {
 /** The fields a member may ask of a document, a closed list; those marked "both" may be asked of the team's own items
  *  too, and those marked "all" of the team's items and of a dimension's records. `name` (both): its name, or an item's
  *  title. `address`: the address it is of, by its words. `site`: the host of that address, whole. `authority`: the body
- *  that issued it, as named, undetermined where it was not determined. `type` (all): `document`, or the type of the item
- *  or the record; its words are every type a lane answers. `state` (both). `entered`: the day it came into the record.
- *  `changed` (both): the day of its last version. `grade`: the letter of its copy. `source`: how the publisher's copy
- *  stands, or `not_looked`. `newer`: whether the record holds a version the source served later: `held`, `none` or
- *  `untold`. `text_state`: how its text stands, as the tally counts it. `repair`: why its text could be read better
- *  than it was, by `intake/acquisition`'s words, several where there are several, or `none`. `format`: what its bytes
- *  are. `document_kind`: what kind of document it was recognized as, several where it is several. `set_aside`: `yes` or
- *  `no`. `about` (all): an entity it names or concerns, by id; of a record, one of those it concerns. */
+ *  that issued it, as named, undetermined where it was not determined. `type` (all): `document`, or the type of the
+ *  item or the record; its words are every type a lane answers. `state` (both). `entered`: the day it came into the
+ *  record. `changed` (both): the day of its last version. `grade`: the letter of its copy. `source`: how the
+ *  publisher's copy stands, or `not_looked`. `newer`: whether the record holds a version the source served later:
+ *  `held`, `none` or `untold`. `text_state`: how its text stands, as the tally counts it. `repair`: why its text could
+ *  be read better than it was, by `intake/acquisition`'s words, several where there are several, or `none`. `format`:
+ *  what its bytes are. `document_kind`: what kind of document it was recognized as, several where it is several.
+ *  `set_aside`: `yes` or `no`. `about` (all): an entity it names or concerns, by id; of a record, one of those it
+ *  concerns. */
 // canon:421g38 — A source's address and authority are searchable
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
 // canon:pr6j14 — "No newer version" is said only where the version history was read
@@ -264,14 +310,14 @@ export type VocabularyShown = {
 
 /** Answers the vocabulary. Admitted to a member's session and to the assistant. */
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
-export declare const vocabulary: Op<Record<never, never>, VocabularyShown, ArgumentsMalformed, "look">;
+export const vocabulary: Op<Record<never, never>, VocabularyShown, ArgumentsMalformed, "look"> = vocabularyImpl;
 
 // ---- where a search looks ----
 
 /** What a member narrows a search, a browse or a count to: what changed after an instant; what they themselves watch;
  *  what anyone flagged for a second look; or what awaits a member's review, which is a document still at `collected`
- *  and not set aside, or an item in a state its type says awaits one. A passage, a piece or a record is narrowed by
- *  its documents, and a subject by its own marks; no subject awaits a review, and none says when it changed, so by those
+ *  and not set aside, or an item in a state its type says awaits one. A passage, a piece or a record is narrowed by its
+ *  documents, and a subject by its own marks; no subject awaits a review, and none says when it changed, so by those
  *  two the subjects are not searched, and say so (`asks_elsewhere`).
  *
  *  In every op that takes one, and in a selection's search, `watched` is of the caller alone: to the assistant nothing
@@ -299,7 +345,7 @@ export type Within =
   | { readonly in: "selection"; readonly selection: string };
 
 /** The most documents `Within` names one by one. */
-export declare const DOCUMENTS_NAMED_MAX: 200;
+export const DOCUMENTS_NAMED_MAX: 200 = DOCUMENTS_NAMED_MAXImpl;
 
 /** Where an answer looked: for a focus, the project, and how many documents and other things its selection names that
  *  the call may see, both zero for one that names none, of which nothing is found; for the whole record, the project
@@ -347,10 +393,12 @@ export type WithinRefused = ProjectUnknown | FocusUnreadable | MarksUnreadable |
  *  it.
  *
  *  What stands side by side must all hold, and each part is asked so: of the thing itself, where the lane's things hold
- *  it; else of one document the thing rests on, which must meet all such parts together. So `sewer money.amount:>5000`
- *  finds the passages that say "sewer" in documents a money fact over 5,000 rests on. A part that neither the lane's
- *  things nor a document can hold is false there: beside an `OR` the rest is still asked, and what excludes it excludes
- *  nothing. A lane is not searched, and says so, only where the query can then hold of nothing in it.
+ *  it; else of one document the thing rests on, which must meet all such parts together. What is asked there of one
+ *  owner, a dimension or `content:`, is met by one record or piece of its on that document. So `sewer
+ *  money.amount:>5000` finds the passages that say "sewer" in documents a money fact over 5,000 rests on, and a second
+ *  condition on `money` is asked of that same fact. A part that neither the lane's things nor a document can hold is
+ *  false there: beside an `OR` the rest is still asked, and what excludes it excludes nothing. A lane is not searched,
+ *  and says so, only where the query can then hold of nothing in it.
  *
  *  Where nothing asked fails of a thing and something asked is undetermined of it, it is given, marked with what is
  *  (`Hit`), and counted apart: it is neither left out nor taken to match.
@@ -400,12 +448,12 @@ export type FindPosition = Branded<string, "FindPosition">;
 /** The most hits one lane answers at once. A larger limit is read as this one, and one that is no positive whole number
  *  as 1; the assistant is given `ASSISTANT_HITS_MAX`. Each answer states the limit it applied. */
 // canon:xy94zf — An answer is an envelope that states the limit applied and whether it was cut
-export declare const HITS_MAX: 200;
+export const HITS_MAX: 200 = HITS_MAXImpl;
 /** The most hits one lane answers the assistant at once. */
 // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
-export declare const ASSISTANT_HITS_MAX: 50;
+export const ASSISTANT_HITS_MAX: 50 = ASSISTANT_HITS_MAXImpl;
 /** The longest query, in characters. */
-export declare const QUERY_MAX: 2_000;
+export const QUERY_MAX: 2_000 = QUERY_MAXImpl;
 
 /** The query is longer than `QUERY_MAX`. */
 export type QueryTooLong = "query_too_long";
@@ -415,8 +463,9 @@ export type QueryTooLong = "query_too_long";
 // canon:a4vs5c — What the platform measured
 export type QueryTooLarge = "query_too_large";
 /** An `OR` or an exclusion that was typed takes in a condition on a dimension's own field, or one of `content:`, beside
- *  something else or another of them. Those are asked of their owners, each together with the rest. A wider reading is
- *  never refused so: it joins whole parts, and each is asked by itself (`SearchAsk`). */
+ *  something else or another of them, or an exclusion is of one alone. Those are asked of their owners, each together
+ *  with the rest. A wider reading is never refused so: it joins whole parts, and each is asked by itself
+ *  (`SearchAsk`). */
 export type JoinUnsupported = "join_unsupported";
 /** A lane named is none of the vocabulary's. */
 export type LaneUnknown = "lane_unknown";
@@ -443,10 +492,10 @@ export type Cut =
 export type Looked =
   { readonly looked: "whole" } | { readonly looked: "bounded"; readonly cuts: readonly [Cut, ...Cut[]] };
 
-/** The most documents carried over to a lane at once, from the narrower lane that was run first or from the focus or the
- *  selection looked in. */
+/** The most documents carried over to a lane at once, from the narrower lane that was run first or from the focus or
+ *  the selection looked in. */
 // canon:h231mb — One search answers in lanes, each in its own order, with no ranking or total across them
-export declare const NARROWED_MAX: 1_000;
+export const NARROWED_MAX: 1_000 = NARROWED_MAXImpl;
 
 /** Why a lane was not searched. `asks_elsewhere`: what is asked, or what it is narrowed to, can hold of nothing in it,
  *  since neither its things nor their documents hold such a thing. `nothing_asked`: nothing was typed that selects
@@ -461,9 +510,9 @@ export type NotSearched =
 /** The order a lane's hits are in, whatever was asked: by relevance, where words were asked of a lane of text
  *  (documents, passages, the team's), worked out over what the call may see and never given as a figure; by a field the
  *  query sorts by, in the lanes that hold it; else the lane's own: documents and the team's items the last changed
- *  first, passages and pieces by document and place, subjects by name, a dimension's as its owner has it. Every order
- *  ends in the thing's own id. Where a lane is asked part by part (`SearchAsk`), or some documents after others
- *  (`Looked`), the order holds within each. */
+ *  first, passages and pieces by document and place, subjects by name, a dimension's as its owner has it, and so within
+ *  each type where they are put by `type`. Every order ends in the thing's own id. Where a lane is asked part by part
+ *  (`SearchAsk`), or some documents after others (`Looked`), the order holds within each. */
 // canon:gtsnmp — The default order is relevance
 // canon:ne30sk — Relevance is published as an order, never as a score
 // canon:6ay3kf — Relevance is computed only over what the viewer can see
@@ -475,8 +524,8 @@ export type OrderTold =
 
 // ---- what a hit is ----
 
-/** What a hit is, by a key that stays the same for as long as the thing is held, so whoever asks the same again can tell
- *  what is new. A passage's is of its document and place, not of the reading or of the words asked. A match's in
+/** What a hit is, by a key that stays the same for as long as the thing is held, so whoever asks the same again can
+ *  tell what is new. A passage's is of its document and place, not of the reading or of the words asked. A match's in
  *  `findInThis` is also of its kind and of what was read there, the entity, the amount, the date or the words, and,
  *  where one place holds two alike, of which of them it is: no two matches of one answer share a key. Opaque. */
 // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run
@@ -500,7 +549,7 @@ export type Excerpt = {
   readonly cutAfter: boolean;
 };
 /** The longest excerpt, in characters. */
-export declare const EXCERPT_MAX: 300;
+export const EXCERPT_MAX: 300 = EXCERPT_MAXImpl;
 
 /** A document found: its id, whose facts the answer's `documents` gives. A document out of use is found by what
  *  the record holds of it, and says that it is. */
@@ -518,7 +567,7 @@ export type DocumentHit = Hit & { readonly document: InformationId };
 export type PassageHit = Hit & {
   readonly document: InformationId;
   readonly unit: UnitNumber;
-  readonly part: UnitKind;
+  readonly part: ReadKind;
   readonly says: "document" | "envelope";
   readonly hidden: boolean;
   readonly place: AsData<Extent>;
@@ -541,7 +590,8 @@ export type TeamHit = Hit & {
 };
 
 /** A piece of content found, of a document or of a member's observation, as `slice/content` shows it, and the words
- *  around the match where what a member typed was searched. */
+ *  around the match where what a member typed was searched. Where the piece says that its words are of more than its
+ *  place (`wordsWider`), whoever shows it says that some may stand outside. */
 // canon:w5j55g — Search at content grain
 export type ContentHit = Hit & {
   readonly piece: ContentShown;
@@ -650,7 +700,7 @@ export type TextTally = {
 };
 /** The most documents one tally counts, the last to enter first. */
 // canon:13fwm1 — The tally is bounded and publishes its bound
-export declare const TALLY_MAX: 1_000;
+export const TALLY_MAX: 1_000 = TALLY_MAXImpl;
 
 /** One of the four levels, in one answer: whether anything there was found, `none` only where a lane of it was looked
  *  in, and `not_looked` where none was; and whether every lane of it was looked in whole, without which `none` is of
@@ -688,17 +738,17 @@ export type LaneAnswer =
  *  asked for. `joined` is how what is given meets it, by all its parts or by any.
  *
  *  `allFoundNone` is `null` unless the wider reading was run because all of them found nothing: no lane searched gave
- *  anything by all of them, not even something undetermined. Then `joined` is `any`, and `cut` names the lanes that were
- *  not looked in whole by all of them, or could not be read: with none, nothing meets all of them; with any, that is
- *  said only of what was looked at, and the same ask with `join` `all` looks on. Nothing excluded comes back by the
+ *  anything by all of them, not even something undetermined. Then `joined` is `any`, and `cut` names the lanes that
+ *  were not looked in whole by all of them, or could not be read: with none, nothing meets all of them; with any, that
+ *  is said only of what was looked at, and the same ask with `join` `all` looks on. Nothing excluded comes back by the
  *  wider reading, and no lane outside those asked is looked in. Where no wider reading exists, or the ask forbids it,
  *  what is given is what all of them find, `joined` is `all`, and this is `null`.
  *
  *  `within` is where it looked; `notSearched`, the packages whose records no search looks in, whatever lanes were
- *  asked; `unread`, whether something of the team's own that the call may see changed and is not in the answer, which
- *  happens only where much that it may see changed at once; `at`, when it was answered, as of which every "now" in it
- *  holds; and `zone`, the zone days were read in, `null` where none is held, a condition on a day then being
- *  undetermined. */
+ *  asked; `unread`, whether something that the call may see, an item of the team's or what is held of a document,
+ *  changed and is not in the answer, which happens only where much that it may see changed at once; `at`, when it was
+ *  answered, as of which every "now" in it holds; and `zone`, the zone days were read in, `null` where none is held, a
+ *  condition on a day then being undetermined. */
 // canon:xy94zf — An answer is an envelope that states the limit applied and whether it was cut
 // canon:k8nvg1 — When all the words find nothing, the any-of-them reading is run and the answer says so
 // canon:ec0aqr — When a member widens to the whole record, the answer says that they did
@@ -758,12 +808,12 @@ export type SearchAnswer = AskRead & {
 // canon:9zxx7z — The levels may be searched in any order, and are not a hierarchy to exhaust from the top
 // canon:radqjz — A search that returns documents has not finished
 // canon:86wenk — An AI credential sees no more than the one it acts for
-export declare const search: Op<
+export const search: Op<
   { readonly ask: SearchAsk; readonly after: string | null; readonly limit: number },
   SearchAnswer,
   SearchRefused | PositionMalformed,
   "look"
->;
+> = searchImpl;
 
 /** How many of a lane's things match, as one look goes through them; apart from them, those undetermined in what was
  *  asked; and how far that look went, both being at least and not in all where something cut it. */
@@ -784,28 +834,28 @@ export type LaneCount =
 // canon:h231mb — One search answers in lanes, each in its own order, with no ranking or total across them
 // canon:m3nb22 — A count is a disclosure
 // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run
-export declare const countMatches: Op<
+export const countMatches: Op<
   { readonly ask: SearchAsk },
   AskRead & Pick<SearchAnswer, "levels" | "tally"> & { readonly lanes: readonly LaneCount[] },
   SearchRefused,
   "look"
->;
+> = countMatchesImpl;
 
-/** The field is none that lane's own things hold, or not one whose values can be listed: a text, a number or a date; or,
- *  of a dimension's, one that is not a closed list. */
+/** The field is none that lane's own things hold, or not one whose values can be listed: a text, a number or a date;
+ *  or, of a dimension's, one that is not a closed list. */
 export type FieldUncounted = "field_uncounted";
 
-/** Takes what is asked, a lane and a field its own things hold, and answers how many of the matches hold each value, the
- *  most first and then by value, at most `VALUES_MAX`: what a filter offers. The ask is read as `search` reads it, the
- *  wider reading and the lanes it is decided over included, and the answer says how. `counted` is that lane's count as
- *  `countMatches` gives it, or why it was not searched; the values are of the things that match, never of those
+/** Takes what is asked, a lane and a field its own things hold, and answers how many of the matches hold each value,
+ *  the most first and then by value, at most `VALUES_MAX`: what a filter offers. The ask is read as `search` reads it,
+ *  the wider reading and the lanes it is decided over included, and the answer says how. `counted` is that lane's count
+ *  as `countMatches` gives it, or why it was not searched; the values are of the things that match, never of those
  *  undetermined in what was asked, and `undetermined` is how many of the matches leave the field so. A value no match
- *  the call may see holds is not in the answer, rather than at zero, and `more` says that there are others. A thing with
- *  several values counts under each. Admitted to a member's session and to the assistant. */
+ *  the call may see holds is not in the answer, rather than at zero, and `more` says that there are others. A thing
+ *  with several values counts under each. Admitted to a member's session and to the assistant. */
 // canon:1wby8k — The five things a search surface does
 // canon:m3nb22 — A count is a disclosure
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
-export declare const countValues: Op<
+export const countValues: Op<
   { readonly ask: SearchAsk; readonly lane: string; readonly field: string },
   AskRead & {
     readonly counted: LaneCount;
@@ -815,9 +865,9 @@ export declare const countValues: Op<
   },
   SearchRefused | FieldUncounted,
   "look"
->;
+> = countValuesImpl;
 /** The most values `countValues` answers. */
-export declare const VALUES_MAX: 100;
+export const VALUES_MAX: 100 = VALUES_MAXImpl;
 
 // ---- browse ----
 
@@ -829,9 +879,10 @@ export type Marks = {
   readonly flagged: { readonly by: Actor; readonly at: Instant; readonly note: string } | null;
 };
 
-/** One thing held, as the browse lists it: what it is, `document`, `subject` or an item's type; its id; its name, `null`
- *  for none; its state, `null` for a subject, which has none; when it last changed, or a subject was registered, `null`
- *  where that is not told; whether it awaits a member's review; and its marks, `null` where they cannot be read. */
+/** One thing held, as the browse lists it: what it is, `document`, `subject` or an item's type; its id; its name,
+ *  `null` for none; its state, `null` for a subject, which has none; when it last changed, or a subject was registered,
+ *  `null` where that is not told; whether it awaits a member's review; and its marks, `null` where they cannot be
+ *  read. */
 // canon:r36beb — "Find in this", and browse
 export type Listed = {
   readonly kind: "document" | "subject" | ObjectTypeName;
@@ -857,7 +908,7 @@ export type ListedBy = "changed" | "name" | "kind" | "state";
 // canon:r36beb — "Find in this", and browse
 // canon:m3nb22 — A count is a disclosure
 // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
-export declare const browse: Op<
+export const browse: Op<
   {
     readonly kinds: readonly string[] | null;
     readonly within: Within;
@@ -879,7 +930,7 @@ export declare const browse: Op<
   },
   ArgumentsMalformed | WithinRefused | KindUnknown | PositionMalformed,
   "look"
->;
+> = browseImpl;
 /** A kind named is none that is listed, or none that is found. */
 export type KindUnknown = "kind_unknown";
 
@@ -887,8 +938,8 @@ export type KindUnknown = "kind_unknown";
 
 /** What can be found in a scope, a closed list, each by a matcher that gives the same answer each time and uses no AI.
  *  `people`: the registry's people and offices, by a name it holds. `money`: amounts. `dates`: calendar dates, and
- *  periods counted from something. `requirements`: sentences that say somebody shall or must do something. `events`: the
- *  items, motions and votes of an agenda or minutes. `term`: a name or phrase, as written. */
+ *  periods counted from something. `requirements`: sentences that say somebody shall or must do something. `events`:
+ *  the items, motions and votes of an agenda or minutes. `term`: a name or phrase, as written. */
 // canon:r36beb — "Find in this", and browse
 export type FindKind = "people" | "money" | "dates" | "requirements" | "events" | "term";
 
@@ -901,7 +952,7 @@ export type FindAsk = {
   readonly term: string | null;
 };
 /** The longest phrase, in characters. */
-export declare const TERM_MAX: 200;
+export const TERM_MAX: 200 = TERM_MAXImpl;
 /** The phrase is blank, longer than `TERM_MAX`, holds no letter or digit, or is missing where `term` is asked. */
 export type TermMalformed = "term_malformed";
 
@@ -919,10 +970,10 @@ export type RecordedTold = {
 /** What was read at a match, by its kind. `people`: the entity, the name of its that was met, and whether a reference
  *  the document's reading carries gave it or the words of its text did; a name two entities hold gives a match for
  *  each, and nothing is resolved. `money`: the figure as `found/calc` reads it, or why it is none. `date`: the calendar
- *  date, `null` where the words do not name a whole one. `period`: how long, counted from nothing here, the amount `null` where no
- *  one number is said, as in "30 to 60 days". `requirement`:
- *  the sentence is all of it, and no force is given to it. `event`: the item as the document's reader read it. `term`:
- *  nothing more. `column`: a column of a table that holds amounts or dates, by its header, as one match for the whole
+ *  date, `null` where the words do not name a whole one. `period`: how long, counted from nothing here, the amount
+ *  `null` where no one number is said, as in "30 to 60 days". `requirement`: the sentence is all of it, and no force is
+ *  given to it. `event`: the item as the document's reader read it. `term`: nothing more. `column`: a column of a table
+ *  that holds amounts or dates, by its header, at most `EXCERPT_MAX` characters of it, as one match for the whole
  *  column, whose rows are read by a calculation and not here. */
 // canon:r36beb — "Find in this", and browse
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -965,7 +1016,7 @@ export type FoundHere = {
   readonly document: InformationId;
   readonly place: AsData<Extent>;
   readonly words: string;
-  readonly part: UnitKind;
+  readonly part: ReadKind;
   readonly says: "document" | "envelope";
   readonly hidden: boolean;
   readonly machineRead: boolean;
@@ -984,8 +1035,8 @@ export type FoundHere = {
  *
  *  The rest are for `events` alone, and no two are one condition. `not_minutes`: it was recognized as something that is
  *  neither an agenda nor minutes. `kind_untold`: what kind of document it is could not be told. The others are
- *  `intake/acquisition`'s own words, for an agenda or minutes: no reader exists, its reader ran and failed, the words it
- *  reads by are lacking, or too much of the text is undetermined. */
+ *  `intake/acquisition`'s own words, for an agenda or minutes: no reader exists, its reader ran and failed, the words
+ *  it reads by are lacking, or too much of the text is undetermined. */
 // canon:r36beb — "Find in this", and browse
 // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -1009,12 +1060,16 @@ export type NotReadFor =
 // canon:5bp3ng — Absence at one level is not evidence of absence at the next
 export type KindCameOut = "found" | "nothing" | "none_so_far";
 
-/** What "find in this" answers: the matches, by document and place, one page; how each kind came out; the language whose
- *  words it read by, `null` where none are held, so that "nothing" is of that language; the documents looked in for this
- *  page that were not read whole, for which kinds and why; how many documents the scope holds, and how many this page
- *  and those before it looked in; the lanes whose records at these passages could not be read (`recordedUnread`), and
- *  the packages that say of no passage what is recorded there (`recordedUntold`), of both of which it is not known
- *  whether they hold any; and every document a match names. */
+/** What "find in this" answers: the matches, by document and place, one page; how each kind came out; the language
+ *  whose words it read by, `null` where none are held, so that "nothing" is of that language; the documents looked in
+ *  for this page that were not read whole, for which kinds and why; how many documents the scope holds, and how many
+ *  this page and those before it looked in; the lanes whose records at these passages could not be read
+ *  (`recordedUnread`), and the packages that say of no passage what is recorded there (`recordedUntold`), of both of
+ *  which it is not known whether they hold any; and every document a match names.
+ *
+ *  A document that comes into the scope between two pages is looked in, and one that leaves it is not counted. One read
+ *  again before all of it was gone through is gone through again from its start, so what it gave may be given twice, by
+ *  the same keys. */
 // canon:r36beb — "Find in this", and browse
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type FoundInThis = {
@@ -1046,14 +1101,14 @@ export type FindRefused = ArgumentsMalformed | WithinRefused | KindUnknown | Ter
 // canon:r36beb — "Find in this", and browse
 // canon:bxj6ma — Nothing is recorded by finding across a scope; a result becomes a fact only through its own act
 // canon:4305q6 — "Found by search" is neutral: nothing is recorded until a member records it
-export declare const findInThis: Op<
+export const findInThis: Op<
   { readonly ask: FindAsk; readonly after: string | null; readonly limit: number },
   FoundInThis,
   FindRefused,
   "look"
->;
+> = findInThisImpl;
 /** The most documents one call of `findInThis` looks in. */
-export declare const FIND_DOCUMENTS_MAX: 50;
+export const FIND_DOCUMENTS_MAX: 50 = FIND_DOCUMENTS_MAXImpl;
 
 // ---- for a standing question ----
 
@@ -1062,36 +1117,37 @@ export type NotForAMember = "not_for_a_member";
 
 /** Takes the handle, a context made for one member, who may be away, and what `search` takes, and returns what `search`
  *  would answer that member; or refuses. It is for the package that keeps standing questions, which asks again on the
- *  question's schedule: a hit whose key it told before is not new, and it keeps the keys it told. The context's sight is
- *  that member's as it stands now, never the scheduler's, which sees every project. It only reads. */
+ *  question's schedule: a hit whose key it told before is not new, and it keeps the keys it told. The context's sight
+ *  is that member's as it stands now, never the scheduler's, which sees every project. It only reads. */
 // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 // canon:w62e6h — Sight is never stale: removing a participant takes effect on their next call
-export declare const searchStanding: (
+export const searchStanding: (
   finding: Finding,
   ctx: CallContext,
   asked: { readonly ask: SearchAsk; readonly after: string | null; readonly limit: number },
-) => Outcome<SearchAnswer, SearchRefused | PositionMalformed | NotForAMember>;
+) => Outcome<SearchAnswer, SearchRefused | PositionMalformed | NotForAMember> = searchStandingImpl;
 
-/** What `searchStanding` is to `search`, for `findInThis`. */
+/** What `searchStanding` is to `search`, for `findInThis`, but that the `row` of every match is `null`: a sheet's cells
+ *  are read by an op, which a call made for a member who is away does not reach. */
 // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
-export declare const findStanding: (
+export const findStanding: (
   finding: Finding,
   ctx: CallContext,
   asked: { readonly ask: FindAsk; readonly after: string | null; readonly limit: number },
-) => Outcome<FoundInThis, FindRefused | NotForAMember>;
+) => Outcome<FoundInThis, FindRefused | NotForAMember> = findStandingImpl;
 
 // ---- selections ----
 
 /** How long a selection is held after it was made or last read, in seconds. Every answer about one says until when. */
 // canon:22rztf — A selection is a lease whose term is published when it is made
 // canon:f0tttn — Lease
-export declare const SELECTION_TERM_SECONDS: 300;
+export const SELECTION_TERM_SECONDS: 300 = SELECTION_TERM_SECONDSImpl;
 /** The most things one selection holds. */
-export declare const SELECTION_ITEMS_MAX: 10_000;
+export const SELECTION_ITEMS_MAX: 10_000 = SELECTION_ITEMS_MAXImpl;
 /** The most selections one member holds; one more lets the one read longest ago go. */
-export declare const SELECTIONS_MAX: 32;
+export const SELECTIONS_MAX: 32 = SELECTIONS_MAXImpl;
 
 /** A selection's id, opaque. It means something only to the member who holds it. */
 export type SelectionId = Branded<string, "SelectionId">;
@@ -1126,8 +1182,8 @@ export type HeldNow = { readonly held: Held; readonly since: "same" | "changed" 
 
 /** What a selection's search finds now and did not when it was made, by the reading it was made by. `counted`: how many
  *  things match, at least that many where a bound cut the look (`bounded`). `untold`: the search cannot be made again
- *  now, and why, as `search` would refuse it, or because its lane could not be read. `no_search`: the selection was made
- *  of things named. */
+ *  now, and why, as `search` would refuse it, or because its lane could not be read. `no_search`: the selection was
+ *  made of things named. */
 // canon:1eemvj — An action lands on the set the member saw; a selection is never updated automatically
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Came =
@@ -1182,23 +1238,23 @@ export type LaneNotSearched = "lane_not_searched";
 // canon:5qq0p7 — Selecting everything in a result is a different request from fetching a page of it
 // canon:22rztf — A selection is a lease whose term is published when it is made
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
-export declare const holdSelection: Op<
+export const holdSelection: Op<
   { readonly ask: SelectionAsk },
   SelectionShown & { readonly leftOut: number; readonly undetermined: number },
   SearchRefused | NotASession | SelectionEmpty | SelectionTooLarge | SearchCut | LaneNotSearched,
   "authored"
->;
+> = holdSelectionImpl;
 
-/** Takes a selection of the caller's, a position (or `null`) and a limit, and answers it with a page of its things, each
- *  judged anew by what the caller may see now, and the limit applied, at most `HITS_MAX`; and holds it for its whole
- *  term again. It never refuses for what changed, nor where its search cannot be made again. Since it writes the new
- *  term it is an act and no look. It carries no rung, on the ground of the caller's own settings. Admitted to a member's
- *  session. */
+/** Takes a selection of the caller's, a position (or `null`) and a limit, and answers it with a page of its things,
+ *  each judged anew by what the caller may see now, and the limit applied, at most `HITS_MAX`; and holds it for its
+ *  whole term again. It never refuses for what changed, nor where its search cannot be made again. Since it writes the
+ *  new term it is an act and no look. It carries no rung, on the ground of the caller's own settings. Admitted to a
+ *  member's session. */
 // canon:22rztf — A selection is a lease whose term is published when it is made
 // canon:wfdzn6 — A selection is held by the system, not by the client
 // canon:7k1ch7 — An expired selection and one that never existed answer identically
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
-export declare const readSelection: Op<
+export const readSelection: Op<
   { readonly selection: string; readonly after: string | null; readonly limit: number },
   {
     readonly selection: SelectionShown;
@@ -1208,26 +1264,26 @@ export declare const readSelection: Op<
   },
   ArgumentsMalformed | NotASession | SelectionUnknown | PositionMalformed,
   "authored"
->;
+> = readSelectionImpl;
 
 /** Answers the caller's own selections, the last made first, each without looking at what changed. It holds none of
  *  them longer. Admitted to a member's session. */
-export declare const mySelections: Op<
+export const mySelections: Op<
   Record<never, never>,
   readonly Omit<SelectionShown, "now" | "drift">[],
   ArgumentsMalformed | NotASession,
   "look"
->;
+> = mySelectionsImpl;
 
-/** Takes a selection of the caller's, or `null` for all of them, and lets go of it, answering how many were. Admitted to
- *  a member's session. It carries no rung, on the ground of the caller's own settings. */
+/** Takes a selection of the caller's, or `null` for all of them, and lets go of it, answering how many were. Admitted
+ *  to a member's session. It carries no rung, on the ground of the caller's own settings. */
 // canon:22rztf — A selection is a lease whose term is published when it is made
-export declare const releaseSelection: Op<
+export const releaseSelection: Op<
   { readonly selection: string | null },
   { readonly released: number },
   ArgumentsMalformed | NotASession | SelectionUnknown,
   "authored"
->;
+> = releaseSelectionImpl;
 
 /** Takes the handle, the call's context and a selection's id as given from outside, and returns every thing in it as
  *  the call may see it now, in the order it was picked, with what changed; or refuses. It is for the package whose act
@@ -1237,11 +1293,21 @@ export declare const releaseSelection: Op<
 // canon:1eemvj — An action lands on the set the member saw; a selection is never updated automatically
 // canon:58xw4m — Two shapes of selection: a held selection with an expiry and drift detection, and an enumerated set
 // canon:rzqj80 — Every use of another package names an item of its contract
-export declare const selectionHeld: (
+export const selectionHeld: (
   finding: Finding,
   ctx: CallContext,
   selection: string,
-) => Outcome<{ readonly things: readonly HeldNow[]; readonly drift: Drift }, SelectionUnknown>;
+) => Outcome<{ readonly things: readonly HeldNow[]; readonly drift: Drift }, SelectionUnknown> = selectionHeldImpl;
+
+/** Takes the handle, the call's context and things, and returns of each, in the order given, whether it is still held
+ *  and the call may see it now: a document, an item, a subject or a record by its id; a passage with its
+ *  document. What was removed, was closed to the call or never was answers `false` alike. It holds
+ *  nothing and writes nothing, and answers a context made for a member who is away. It is for a package that kept what
+ *  it told of, such as what a standing question found. */
+// canon:w62e6h — Sight is never stale: removing a participant takes effect on their next call
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const stillSeen: (finding: Finding, ctx: CallContext, things: readonly Held[]) => readonly boolean[] =
+  stillSeenImpl;
 
 /** Takes what changed under a selection, and returns whether the set is another than the member saw. `moved`: something
  *  in it changed or is gone, or its search now finds something else besides. `untold`: nothing is known to have, and
@@ -1250,7 +1316,7 @@ export declare const selectionHeld: (
  *  what could not be told. Pure. */
 // canon:1eemvj — An action lands on the set the member saw; a selection is never updated automatically
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const setMoved: (drift: Drift) => "moved" | "untold" | "same";
+export const setMoved: (drift: Drift) => "moved" | "untold" | "same" = setMovedImpl;
 
 // ---- the slots ----
 
@@ -1273,7 +1339,8 @@ export type FocusReaderRegistered = "focus_reader_registered";
 /** Takes the handle and the reader the package that keeps projects' selections offers (`slice/projects`), and registers
  *  it; there is one. Until it is, a search inside a focus refuses `focus_unreadable`. */
 // canon:ejktdf — Search, traversal and the assistant's looking start inside the project's selection, with the whole record one visible step away
-export declare const registerFocus: (finding: Finding, reader: FocusReader) => Outcome<true, FocusReaderRegistered>;
+export const registerFocus: (finding: Finding, reader: FocusReader) => Outcome<true, FocusReaderRegistered> =
+  registerFocusImpl;
 
 /** What the package that keeps watches and flags answers. `marked`: the ids of what the caller watches, or of what
  *  anyone flagged, a page at a time. `marksOf`: the marks of at most `HITS_MAX` ids, in the order asked. Each is `null`
@@ -1294,7 +1361,8 @@ export type MarksReaderRegistered = "marks_reader_registered";
 /** Takes the handle and the reader `slice/following` offers, and registers it; there is one. Until it is, what is
  *  watched or flagged cannot be asked for, and a listed thing's marks are `null`. */
 // canon:r36beb — "Find in this", and browse
-export declare const registerMarks: (finding: Finding, reader: MarksReader) => Outcome<true, MarksReaderRegistered>;
+export const registerMarks: (finding: Finding, reader: MarksReader) => Outcome<true, MarksReaderRegistered> =
+  registerMarksImpl;
 
 /** What an item holds in one of its type's own fields: texts, words of a list or ids; a number; or `undetermined`. A
  *  field the item holds nothing in is left out. */
@@ -1340,10 +1408,11 @@ export type TeamFieldMalformed = "team_field_malformed";
  *  below find, as those offer them, and each package above its own, all at startup; after the first search it is a
  *  defect and throws. A type nobody declared is found by no search, and `checkIndex` names it. */
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
-export declare const registerTeamText: (
+export const registerTeamText: (
   finding: Finding,
   text: TeamText,
-) => Outcome<true, TeamTextTaken | TeamTypeReserved | TeamFieldMalformed, { readonly field?: string }>;
+) => Outcome<true, TeamTextTaken | TeamTypeReserved | TeamFieldMalformed, { readonly field?: string }> =
+  registerTeamTextImpl;
 
 // ---- keeping the index true ----
 
@@ -1360,11 +1429,11 @@ export type IndexFault =
 
 /** Takes a position (or `null`) and a limit, compares the index with what the record and acquisition hold, a page at a
  *  time, and answers each fault, by the id it is about and with no word of it, with how many documents and items were
- *  checked, the position to go on from and the limit applied, which is of those checked and at most `HITS_MAX`. It mends
- *  nothing. Admitted to the operator alone. */
+ *  checked, the position to go on from and the limit applied, which is of those checked and at most `HITS_MAX`. It
+ *  mends nothing. Admitted to the operator alone. */
 // canon:88715r — The index is maintained in the same write that changes what it indexes
 // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
-export declare const checkIndex: Op<
+export const checkIndex: Op<
   { readonly after: string | null; readonly limit: number },
   {
     readonly faults: readonly { readonly id: Id<string>; readonly fault: IndexFault }[];
@@ -1374,14 +1443,26 @@ export declare const checkIndex: Op<
   },
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = checkIndexImpl;
 
 /** Has the whole index made again from what the record and acquisition hold, by the consumer, one document or item at a
  *  time, each staying found as it was until its own is made. Asked again while that goes on, it changes nothing. It
  *  carries no rung, on the ground of machinery. Admitted to the operator alone. */
 // canon:4nrjbb — Every piece of data is marked authoritative or derived
 // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
-export declare const remakeIndex: Op<Record<never, never>, { readonly remaking: true }, ArgumentsMalformed, "authored">;
+export const remakeIndex: Op<
+  Record<never, never>,
+  { readonly remaking: true },
+  ArgumentsMalformed,
+  "authored"
+> = remakeIndexImpl;
+
+/** Takes the handle, and returns what find does once a team's copy is put back: it makes the index again from what was
+ *  put back, a part at each call. It is asked after the packages the index is made from have done the same. A document
+ *  that is out of use then is indexed as it comes into use. The composition root registers it with the package that
+ *  puts copies back. */
+// canon:4nrjbb — Every piece of data is marked authoritative or derived
+export const findRebuild: (finding: Finding) => OwnerRebuild = findRebuildImpl;
 
 /** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
  *  ground and the member, and removes from the index what the record held of the document, its name, its address and
@@ -1396,10 +1477,10 @@ export declare const remakeIndex: Op<Record<never, never>, { readonly remaking: 
  *  selected the thing. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:4nrjbb — Every piece of data is marked authoritative or derived
-export declare const forgetFound: (
+export const forgetFound: (
   finding: Finding,
   tx: Transaction,
   document: Id<string>,
   ground: ExpungeGround,
   by: Actor,
-) => void;
+) => void = forgetFoundImpl;

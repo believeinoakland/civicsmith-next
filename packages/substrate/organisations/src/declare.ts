@@ -420,7 +420,7 @@ export const parseLinesOf = parser<Args<typeof C.linesOf>>({
   after: "text?",
   limit: "number",
 });
-export const linesOf: typeof C.linesOf = lookOp("lines_of", parseLinesOf);
+export const linesOf: typeof C.linesOf = lookOp("lines_of_entity", parseLinesOf);
 
 export const parseStructureAt = parser<Args<typeof C.structureAt>>({ entity: "text", at: "any", kinds: "texts?" });
 export const structureAt: typeof C.structureAt = lookOp("structure_at", parseStructureAt);

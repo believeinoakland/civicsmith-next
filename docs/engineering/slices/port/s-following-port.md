@@ -2,7 +2,7 @@
 
 23 December 2026, branch `claude/s-following`. Written to the contract as merged, over the real packages below it. How it is built is in the package's `CLAUDE.md`.
 
-**Done.** Every item of the contract is bound: follows of a body, a register, one identifier's answer, a dataset and a policy portal; readings in two steps, with rows compared; a body's meetings, votes and seats and a proceeding's register handed on; the policies' watches; a document's meetings; watches and plans; marks, flags and proposals; the seven kinds of item; the four consumers; expunging; a copy put back. A dataset of any size is compared, in any text, which `OWED.md` had as owed. In a running team nothing new is settled until `slice/find` gives its text index.
+**Done.** Every item of the contract is bound: follows of a body, a register, one identifier's answer, a dataset and a policy portal; readings in two steps, with rows compared; a body's meetings, votes and seats and a proceeding's register handed on; the policies' watches; a document's meetings; watches and plans; marks, flags and proposals; the seven kinds of item; the four consumers; expunging; a copy put back. A dataset of any size is compared, in any text, which `OWED.md` had as owed. With `slice/find` on `main`, acquisition has its text index, so what a reading brings is settled in a running team too.
 
 ## Contract changes
 
@@ -54,7 +54,7 @@ None is Bob's and none was raised. *Technical, decided:* `9vk4q9` reaches the wo
 
 ## Left for others
 
-In `OWED.md`: the composition root; `slice/registers` (`InterestSource`); `slice/bias` (its op `read_policy`); the Oakland profile's words for a vote; corrections of a line or a vote already written. The slots wait for `slice/plans` (`PlanReader`), standing questions (`StandingQuestions`), `slice/projects` (`FollowOrder`) and whoever offers a kind to be marked; `slice/find` reads `marksReader`.
+In `OWED.md`: the composition root; `slice/registers` (`InterestSource`); the Oakland profile's words for a vote; corrections of a line or a vote already written. The slots wait for `slice/plans` (`PlanReader`), `slice/projects` (`FollowOrder`) and whoever offers a kind to be marked; `slice/standing` and `slice/find` have theirs, joined by the root. `slice/bias` renamed its op `read_policy` on `main` meanwhile.
 
 ## Fixes
 
@@ -99,3 +99,20 @@ In `OWED.md`: the composition root; `slice/registers` (`InterestSource`); `slice
 **Tradeoffs.** A portal or dataset truly emptied is never told as gone, only as undetermined, since an outage looks the same. A member who asks while another run reads gets that reading as it stands, under that run's name.
 
 **Questions:** none is Bob's; none was raised.
+
+## What the composition root must give it
+
+- **At the start** (`FollowingStart`), beside the packages below it: `zone`, `randomness`, `joined` and `activeProject`.
+- **Its slots:** `standingWatches` of `slice/standing` to `registerStandingQuestions`; later `registerPlanReader`, `registerFollowOrder`, `registerInterestSource` and a `registerMarkable` for each kind that may be marked.
+- **What it offers, to its places:** `marksReader` to find's `registerMarks`; `followReader` to `substrate/time`; `followsResting` to capture's `registerRestingReader`, and following among capture's `forgetters`; `publisherRoutes` to `intake/fetch`; `watchedReader` and `standingBehind`, each joined with that of `slice/operations`; `dutyTold` to whoever puts a duty's dates before members.
+- **Its declarations:** `FOLLOW_BUNDLE`, `FOLLOWING_ITEMS`, `FOLLOW_WORK`, `FOLLOWING_READINGS`, and `followingRebuild` for a copy put back.
+
+## Landing
+
+Merged with `main` at pull request 296 (`slice/standing`), 23 December 2026. The one conflict was in `OWED.md`. The whole tree type-checks. Both sides had changed `intake/acquisition` alone, so its tests alone were run again: 110 pass. `ci` runs the rest. None of this package's op names is another's.
+
+Nothing left for others was both small and settled: the Oakland words each need a source read, `InterestSource` belongs to the contract of `slice/registers`, and a correction of a line or a vote is a new promise of two dimensions. **Questions for Bob:** none.
+
+## Text for harvest map §6
+
+> **Following, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-following-port.md`, which holds every other point with its tradeoff). (a) *A dataset of any size is compared, row by row, by numbers that stand for its rows.* *Tradeoff:* two different rows could share a number once in some billions. (b) *An answer that lists nothing, or whose rows lost their key, is told as undetermined, never as everything removed,* since an outage looks the same (`8ghvb1`). *Tradeoff:* a list truly emptied is not told as gone. (c) *What a body's list says as before is not asked for again for 30 days,* but for meetings of the last 30 days or to come. *Tradeoff:* a vote corrected without a change to its list is seen up to a month late. (d) *Votes are asked only for an item with a matter, an action, a result or a mover.* *Tradeoff:* any other item's votes go unread. (e) *Read by the session:* an agenda item is an event only where it passed or failed, or somebody moved it. (f) *A policy superseded by one its readers may not all see keeps its watch,* so that its end tells nobody (`m3nb22`). *Tradeoff:* one address is read on for a policy that is over. (g) *A change stays in the feed until it is set aside.* *Tradeoff:* a large team's feed will want a bound.

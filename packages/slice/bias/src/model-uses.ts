@@ -105,7 +105,7 @@ const USES: Readonly<Record<string, ModelUse>> = {
     purpose: "Reads how a measured statement's evidence stands, with the cases its measure counts.",
     args: record("Which statement.", { set, statement, after, limit: limit(200) }),
   },
-  read_policy: {
+  read_policy_sentences: {
     purpose:
       "Reads an outside policy sentence by sentence: what could become a statement, what is a rule of how much support is enough, and what is left over. It writes nothing.",
     args: record("The policy.", {

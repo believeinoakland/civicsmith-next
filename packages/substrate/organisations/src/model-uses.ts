@@ -35,7 +35,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     purpose: "Read one line between people and organizations, such as who holds an office, with its basis.",
     args: record("The line.", { line: text("The line's id.") }),
   },
-  lines_of: {
+  lines_of_entity: {
     purpose: "List the lines of an entity: its posts, parts, funders, relations and the like.",
     args: record("Whose lines.", {
       entity,

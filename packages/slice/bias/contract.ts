@@ -802,7 +802,7 @@ export type LensLevel = "team" | "project";
  *  holds a lens in full can compute it again. */
 // canon:t1rtdf — A lens has one fingerprint over its whole effective set
 // canon:sxfc7j — What the fingerprint covers, computed before any paging
-export type LensFingerprint = Branded<Sha256Hex, "LensFingerprint">;
+export type LensFingerprint = Branded<string, "LensFingerprint">;
 
 /** A statement in force: the statement as its pinned revision holds it, its set and its level. A nullification is in
  *  force as nothing: it is only listed among the overrides. */

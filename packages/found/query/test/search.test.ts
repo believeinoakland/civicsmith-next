@@ -52,7 +52,8 @@ test("a field holding nothing meets no condition, and one undetermined meets onl
   ]);
 });
 
-test("texts match by words, keys whole, a grade by its letter with A first, and a number by how it stands", () => {
+// canon:0ych53 — A search for a grade and above returns that grade and stronger ones
+test("texts match by words, keys whole, a grade by its strength with A the strongest, and a number by how it stands", () => {
   const texts: Holding = { holds: "text", texts: ["Notice of award"] };
   const grade: Holding = { holds: "grade", letter: "B" };
   judged([
@@ -61,9 +62,11 @@ test("texts match by words, keys whole, a grade by its letter with A first, and 
     ["keys", keysHeld("a", null, "b"), is("=", "b"), true],
     ["keys", keysHeld("a", undefined), is("=", "A"), false],
     ["grade", grade, is("=", "B"), true],
-    ["grade", grade, is("<=", "B"), true],
-    ["grade", grade, is("<", "B"), false],
-    ["grade", grade, is(">", "A"), true],
+    ["grade", grade, is(">=", "B"), true],
+    ["grade", grade, is(">=", "C"), true],
+    ["grade", grade, is(">", "B"), false],
+    ["grade", grade, is("<", "A"), true],
+    ["grade", grade, is("<=", "C"), false],
     ["grade", grade, is("=", "undetermined"), false],
     ["number", numberHeld(3), is(">=", 3), true],
     ["number", numberHeld(3), between(4, 9), false],
