@@ -372,7 +372,8 @@ export const TEAM_COPY = {
   "program.folder_unwritten": "The folder can't be written to.",
   "program.folder_other": "The folder holds the copy of another Civicsmith. Use an empty one.",
   "program.copy_unreadable": "The copy in this folder can't be read.",
-  "program.unconnected": "There is no connection to your team's Civicsmith.",
+  "program.unconnected":
+    "There is no connection to your team's Civicsmith. Check its address, which begins with https://, and that the hosting account's credential is in the variable CIVICSMITH_OPERATOR_TOKEN, or in a file that CIVICSMITH_OPERATOR_TOKEN_FILE names.",
   "program.begun": "The copy {what} has begun. It has to be finished by {ends}.",
   "program.goes_on": "The copy {what} goes on where it stopped.",
   "program.took": "Taken: {what} ({count})",

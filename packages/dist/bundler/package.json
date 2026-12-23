@@ -1,0 +1,42 @@
+{
+  "name": "@civicsmith/dist-bundler",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b test",
+    "test": "node --test --no-warnings \"test/**/*.test.ts\"",
+    "release": "node --no-warnings src/command.ts"
+  },
+  "dependencies": {
+    "@civicsmith/app-plane": "workspace:*",
+    "@civicsmith/edge-words": "workspace:*",
+    "@civicsmith/fleet-agent": "workspace:*",
+    "@civicsmith/fleet-ai-tester": "workspace:*",
+    "@civicsmith/fleet-archive-worker": "workspace:*",
+    "@civicsmith/fleet-browser": "workspace:*",
+    "@civicsmith/fleet-file-scanner": "workspace:*",
+    "@civicsmith/fleet-keyholder": "workspace:*",
+    "@civicsmith/fleet-ocr-worker": "workspace:*",
+    "@civicsmith/fleet-pdf-worker": "workspace:*",
+    "@civicsmith/fleet-provider-programs": "workspace:*",
+    "@civicsmith/fleet-sheet-worker": "workspace:*",
+    "@civicsmith/found-formats-container": "workspace:*",
+    "@civicsmith/found-runtime-limits": "workspace:*",
+    "@civicsmith/found-signatures": "workspace:*",
+    "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/slice-ai-accounts": "workspace:*",
+    "@civicsmith/slice-web-search": "workspace:*",
+    "@civicsmith/tool-case-checker": "workspace:*",
+    "@civicsmith/tool-team-copy": "workspace:*",
+    "esbuild": "0.28.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "miniflare": "5.20261216.0",
+    "typescript": "7.1.2"
+  }
+}
