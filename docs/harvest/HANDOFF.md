@@ -16,15 +16,15 @@ Since 23:00 UTC on 23 December, with the worktrees in `/home/user/wt/`:
 - one workflow with two units: `access` (the browser repairs, below, with items 451 and 452; branch `claude/access`), then `intake-left` (`claude/notices-2-intake`);
 - beside them the notices' batches 3a, 3b and 3c (`claude/notices-3a`, `-3b`, `-3c`), then batch 4 (`claude/notices-4`), which also takes whatever is left open on any tier. Batches 1 and 2 have merged. The arguments are `notices-all.json`.
 
-## Queued, in this order (Bob, items 421 and 457)
+## Queued, in this order (Bob, items 421, 457 and 458)
 
 Arguments are in `docs/engineering/slices/workflows/`; each unit says there whether it has a blind check.
 
 1. **The open notices of every tier, lowest first,** all settled before a new package is built: 650 stood on 23 December, of which 174 told only of code written behind a contract and are closed (440). That leaves 476: the kernel 12, the foundations with the fleet 44, the substrate 34, intake, the slices and the tools 261, the edges 125, of which 104 on `edge/words`. One that needs no change is closed with the reason. They run in six batches, those that ask nothing closed first (448): `notices-all.json`, above. Meanwhile a unit is held only by those on its own packages and on the items it uses of others (`canon notices --below`, 440).
 2. **The browser repairs** (running), before any screen, with the code that items 451 and 452 ask for: (a) security headers on the interface's pages (`app/plane`, `src/program.ts`); (b) the server itself holds the sign-out after 15 minutes away on a shared computer (`cagrsg`; `kernel/credentials`); (c) the credential is judged before a large body is read, with a small bound for strangers, and repeated ones are slowed without locking anyone out (`app/plane`, `src/door.ts`).
-3. `understanding`, then `projects`: `understanding-projects.json`.
-4. `case-preparation`, `case-signing`, `determinations`, `action`, `filings`, `escalation`, `plans`, `assistant`. `OWED.md` says what each must do.
-5. The screens in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md), beginning with `ui/signing`, `ui/entry` and `ui/interface`; Bob sees the first before the rest are made like them. Then the installer. Notices are cleared as they come, here as in 3 and 4.
+3. **The slices left, a wave at a time,** each file saying what waits for what: `wave1.json` (`understanding`, `projects`); `wave2.json` (`case-preparation`, `determinations`, `action`, and the signatures of a device, item 450); `wave3.json` (`case-signing`, `filings`, `escalation`); `wave4.json` (`plans`, then `assistant`). A unit is written against the contract of one beside it, and only the tests that need that one's code wait for its merge.
+4. **Beside wave 1, the first screens** (458): `screens1.json` (`ui/signing`, `ui/entry`, `ui/interface`, and what `ui/entry` lacks of the kernel). The coordinator shows Bob the first one as soon as it stands, as a page on claude.ai and pictures; the file says where the builder leaves them.
+5. The other screens in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md), once he has seen the first. Then the installer. Notices are cleared as they come, here as in 3 and 4.
 6. **The trial installation, and its walks** (454, 457), once everything is built and every notice settled: in the account of item 97, within the limits 454 lists. A complete walk; each flaw becomes a notice or two; they are settled; the journeys a mend could have changed are walked again; and so on until one complete walk finds nothing new. Then it is removed whole. It needs the direct deploy, which nobody has written, images never built yet, and `registry.cloudflare.com`, which only Bob can allow (`OWED.md`).
 7. **The full development release** on Cloudflare, after the clean walk (457).
 
@@ -49,7 +49,7 @@ Held: no secret scanning (422); no search engine's results page is fetched (382)
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 458 |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 459 |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md) and [`owed/`](../engineering/slices/port/owed/README.md) |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How to run units, with lessons | [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
