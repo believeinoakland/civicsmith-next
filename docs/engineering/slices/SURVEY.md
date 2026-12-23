@@ -56,6 +56,7 @@ So a package drawing on more than about 5,000 old lines is already at the limit,
 | `slice/ai-accounts` from `slice/assistant` | 5: about 13,500 old lines together | keep |
 | `tool/browser-capture` | added after the survey (harvest map §6 item 359); it runs in the member's own browser, so it may carry nothing of the store, and it holds both sides of what the tool and the team's page say to each other | keep |
 | `slice/standing` | 4: it is given what looks with any member's sight while they are away, as only it and `slice/case-signing` are, and keeps what each member asks alone; 5 beside `find`, which is at the limit already (`contracts/standing.md`) | keep |
+| `slice/web-search` | 5: added after the survey, for item 382. The assistant draws on more old lines than the limit without it, and `intake/fetch` is at its limit too; it also keeps an engine's name out of the assistant (`port/s-search-port.md`) | keep |
 | `slice/guides` | a team with no AI needs guides too, so they cannot live in the assistant | keep; the weakest that stands |
 | `determinations`, `action`, `filings`, `escalation`, `plans` | 5: 29,400 old lines; escalation with either neighbour passes the limit | keep |
 

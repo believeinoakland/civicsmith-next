@@ -39,6 +39,7 @@
     "@civicsmith/slice-standing": "workspace:*",
     "@civicsmith/slice-steps": "workspace:*",
     "@civicsmith/slice-understanding": "workspace:*",
+    "@civicsmith/slice-web-search": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*"
   },
   "devDependencies": {
