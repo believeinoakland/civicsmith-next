@@ -52,7 +52,7 @@ None is Bob's, and none was raised. On items 399 and 400: nothing here is taken 
 
 ## Left for others, for `OWED.md`
 
-- **`slice/understanding`:** `forgetUnderstood`, as above: `documentsGone`, with `capturing` at start.
+- **`slice/understanding`:** `forgetUnderstood`, as above. *Met on landing, in its contract* ("Landing").
 - **`slice/inquiry`:** a question opened here whose candidate went with an expunged document can only be set aside, since nobody but this package concludes it. A way to hand it back would let a member conclude it.
 - **`substrate/money`, `substrate/norms`, `slice/content`:** feeds of facts recorded and withdrawn, and of what stopped being held, would end the daily look. **`substrate/time`:** which of several dates is a document's own.
 - **`slice/assistant`:** `registerMeasured`; sends `MACHINE_INSTRUCTIONS` word for word, which are new texts and so never measured. **`found/ai-gate`:** items for both, by key.
@@ -87,3 +87,19 @@ None is Bob's, and none was raised. On items 399 and 400: nothing here is taken 
 **Questions for Bob:** none. **For `OWED.md`:** the screens say, before an expunging of what a hidden project's run found, that it opens the conflict to all.
 
 **Seen beside the findings, and left as the contract has it:** `restingReader` counts an act done in a private matter as a member's, so limiting a document may be refused for a conflict on which nobody else sees that anybody acted. It has no caller to ask the sight of, and the refusal keeps the private work whole.
+
+## Landing
+
+23 December 2026. `main` was merged in at pull request 303, with no conflict: only the lock file and pages of `docs/` could have met. One case here, on limiting a document, now gives the resting reader its third argument, every project, and asserts what it did. The whole tree type-checks. This package's tests were run again for that change: 84 pass, the 71 cases in workerd among them. `ci` runs the rest.
+
+**Changed in another package.** `slice/understanding`'s contract had the fault this one had: `forgetUnderstood` was to join capture's transaction in the corpus, which a package of the meaning scope can't. It is gone. `understanding-orphans` removes the same words from capture's `documentsGone` instead; nobody is answered any of them from the moment the document is gone; and where the document was confidential and a litigation hold stands by then, they wait for its release (`5qbxm3`). It already had `capturing` at its start. No package imports the item, and `slice/understanding` has no code or tests to run beyond its type-check. The rest of "Left for others" isn't small or has no code to go in, and is in `OWED.md`.
+
+**`slice/understanding` can't start yet.** Nothing of this package blocks it any longer. What does is the code of `slice/import` and `slice/docket`, whose handles it is given at its start: both are contracts alone. Each has the code of every package it imports in `main`, so they can be built side by side.
+
+**Notices:** all 14 were read again on landing, and none needs more work.
+
+**Questions for Bob:** none was raised. The two answers nearest to his are decided by the canon: that a member's first act on what a hidden project's run found opens it to all is `3b8zze`, and that asking names a private matter to the others is `pqp2ac`, which has the screen say so first.
+
+## Text for harvest map §6
+
+> **Where the record disagrees with itself, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-contradiction-port.md`, which holds every other point with its tradeoff). (a) *What an expunged document leaves here goes a moment after it, and nobody is answered any of it meanwhile.* *Tradeoff:* the words stay in the tables a while, and a confidential one's wait for any litigation hold placed in between (`5qbxm3`). (b) *What is done in a project hidden from somebody changes no answer they get:* the conflict stands for them as if nobody had acted (`m3nb22`). *Tradeoff:* two members may work on one conflict unknown to each other. (c) *A conflict a member raised or acted on keeps its document from being limited to some projects;* one a machine alone found doesn't (`72kdx3`). *Tradeoff:* the member settles it with the document still open. (d) *Whether a passage, a rule or an amount is still held is looked at once a day for the packages above;* a reader is told at once. *Tradeoff:* a finding's re-evaluation may come a day late. (e) *Read by the session, from `3b8zze`:* expunging words on what a hidden project's run found is an act on it, so it opens the conflict to all who see both sides. *Tradeoff:* a member may not mean to, so the screen says it first.

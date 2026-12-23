@@ -327,7 +327,7 @@ export const Cases = casesObject({
     const [report, other] = [await w.read("It paid 90,000 dollars.\n"), await w.read("It paid 80,000 dollars.\n")];
     const candidate = await w.flag(one.side, await w.passage(report));
     const rests = (documents: readonly string[], within: readonly string[]) =>
-      C.restingReader(w.contradictions)(documents.map(id), within.map(id));
+      C.restingReader(w.contradictions)(documents.map(id), within.map(id), [TIPS, DUES, MINE]);
     assert.deepEqual([rests([report], [TIPS]), rests([other], [TIPS]), rests([], [])], [[candidate], [], []]);
     const limiting = { projects: [TIPS], reason: "It was given in confidence." };
     assert.equal(
