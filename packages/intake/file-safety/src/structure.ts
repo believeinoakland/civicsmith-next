@@ -12,9 +12,11 @@ import { listArchive, listPacked, type PackedFormat, type RangeSource } from "@c
 import { openPdf, type ActiveItem as PdfPart, readActive } from "@civicsmith/found-formats-pdf";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { ActivePart } from "../contract.ts";
+import { mailReader } from "./mail.ts";
 import { actsInMarkup } from "./markup.ts";
 import type { Noted, StructureState } from "./notes.ts";
 import { latin1 } from "./platform.ts";
+import { type ActsReader, rtfReader } from "./rtf.ts";
 
 /** What the look came to: its state; what could act; whether the check flags it; and the kind not looked into, or what
  *  could not be read. */
@@ -54,6 +56,9 @@ const PACKED: Partial<Record<UnreadFormat, PackedFormat>> = {
   xz: "xz",
   zstd: "zstd",
 };
+
+/** The pictures nothing here reads, which hold pixels alone, as a JPEG and a PNG do. */
+const PICTURES: ReadonlySet<UnreadFormat> = new Set(["gif", "webp", "tiff", "heic", "avif", "bmp", "jp2", "ico"]);
 
 /** A source that remembers whether it failed, since a reader may take a failed read for a damaged file. */
 function watched(source: RangeSource): { readonly source: RangeSource; failed(): boolean } {
@@ -95,6 +100,9 @@ async function lookAt(source: RangeSource, mediaType: string | null): Promise<St
     const packed = PACKED[kind.unread];
     if (packed !== undefined) return packedArchive(source, packed);
     if (kind.unread === "legacy-office" && (await holdsEncryptedPackage(source))) return found("encrypted", "office");
+    if (PICTURES.has(kind.unread)) return found("checked");
+    if (kind.unread === "rtf") return inPieces(source, rtfReader());
+    if (kind.unread === "email") return inPieces(source, mailReader());
     return found("unchecked", kind.unread);
   }
   switch (kind.format) {
@@ -103,8 +111,9 @@ async function lookAt(source: RangeSource, mediaType: string | null): Promise<St
     case "zip":
       return zipArchive(source);
     case "html":
+      return markup(source, "page");
     case "xml":
-      return markup(source);
+      return markup(source, "checked");
     case "jpeg":
     case "png":
     case "text":
@@ -215,7 +224,7 @@ async function holdsEncryptedPackage(source: RangeSource): Promise<boolean> {
 
 // ---- markup ----
 
-async function markup(source: RangeSource): Promise<Structure> {
+async function markup(source: RangeSource, state: "page" | "checked"): Promise<Structure> {
   const active = new Set<ActivePart>();
   let [hasOutsideBase, fetches] = [false, false];
   await inWindows(source, 4096, (text) => {
@@ -228,7 +237,18 @@ async function markup(source: RangeSource): Promise<Structure> {
   });
   if (hasOutsideBase && fetches) active.add("outside_reference");
   // A page that shows a picture from its site is a page: what the deeper check flags is another program's object.
-  return found("checked", null, active, active.has("embedded_object"));
+  return found(state, null, active, active.has("embedded_object"));
+}
+
+// ---- rich text and mail ----
+
+async function inPieces(source: RangeSource, reader: ActsReader): Promise<Structure> {
+  await inWindows(source, 0, (text) => {
+    reader.take(text);
+    return false;
+  });
+  const { active, unread } = reader.end();
+  return unread === null ? found("checked", null, active, actsOutside(active)) : found("unread", unread, active);
 }
 
 const WINDOW = 1_048_576;

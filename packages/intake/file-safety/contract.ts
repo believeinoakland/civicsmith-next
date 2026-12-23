@@ -232,7 +232,8 @@ export type RegistrationRefused = "registration_refused";
  *  them. Each takes a claim, which expires by itself, before it asks a tool for anything, writes what completes a
  *  piece of work last, waits for no answer past a bound, so that one large file holds up no other work, and asks
  *  nothing twice while an answer is owed. Where more is due than a batch, a file never scanned goes before one scanned
- *  again, and among each what has waited longest goes first. One with nothing to do wants no wake.
+ *  again, and among each what has waited longest goes first: while many files arrive, the weekly scans may fall behind
+ *  without limit. One with nothing to do wants no wake.
  *
  *  A failure here fails no capture, and no capture waits for it. */
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
@@ -533,7 +534,8 @@ export type NoteResult =
 
 /** Something in a file that could act when it is opened, found and never run: macros; a script; an action on opening; a
  *  form's own actions; a program or another file it starts; a control; an object of another program; a file embedded in
- *  it; media that runs; or something it fetches from outside itself. */
+ *  it, or sent with it as a mail message carries its attachments; media that runs; or something it fetches from outside
+ *  itself. */
 export type ActivePart =
   | "macros"
   | "script"
@@ -581,8 +583,8 @@ export type VerdictNote = {
  *  another document of the same bytes, and only where every reader of that other may see the one it was made for: the
  *  one is open to the team, or is limited to at least every project the other is. It is judged as the two stand now,
  *  and anew when either is opened to the team or limited, or another arrives, so one that arrives after a finding is
- *  told of it at once. Each hold is then released, or ends, by itself. Where it is not so, nothing is carried and
- *  nothing tells: the other is judged by its own scans. What was carried stays with its hold when the document it came
+ *  told of it at the next firing or request, and may be in use until then. Each hold is then released, or ends, by
+ *  itself. Where it is not so, nothing is carried and nothing tells: the other is judged by its own scans. What was carried stays with its hold when the document it came
  *  from is limited afterward; `carriedFrom` then names that one only to a call that may see it, and to any other the
  *  note reads as the document's own.
  *
@@ -652,7 +654,8 @@ export type ThreatReason =
   | "structure_waiting"
   /** Its structure could not be read, or not all of it. */
   | "structure_unread"
-  /** It holds something that could act; the parts are given beside it. */
+  /** It holds something that could act; the parts are given beside it. It is no reason for a web page that the team's
+   *  Civicsmith fetched, which is judged by its source alone. */
   | "active_content"
   | "encrypted"
   | "scan_hold"
@@ -667,7 +670,8 @@ export type ThreatReason =
   // canon:jvswnb — An archive is low only if it opened fully, holds no symbolic link, and every file in it is low
   | "archive_file_high";
 
-/** How risky a file is to open. It is no capture grade, and says nothing of what the file is worth as evidence. */
+/** How risky a file is to open; and, for one that is high, everything found in it that could act, whether or not that is
+ *  among the reasons. It is no capture grade, and says nothing of what the file is worth as evidence. */
 // canon:h8jx35 — Threat grade
 // canon:ecs5mn — The threat grade is computed at the time of asking, never stored as a fact of the capture
 export type ThreatGrade =
@@ -1448,7 +1452,10 @@ export const securityTools: Op<
 > = securityToolsImpl;
 
 /** A tool's budget where none is chosen, and the least and most that may be: calls a calendar month. One that works on
- *  every file makes a call for each file each week, so its budget is to be chosen by how many the team holds. */
+ *  every file makes a call for each file each week, so its budget is to be chosen by how many the team holds. Only calls
+ *  about a file or an address are counted. A tool's tests, the lists it is asked for and the hourly figures it is sent
+ *  are not, so a budget set at the limit of a paid plan can overrun that plan: the screen that asks for the budget says
+ *  so. */
 export const MONTHLY_BUDGET: { readonly usual: 900; readonly least: 1; readonly most: 100_000 } = MONTHLY_BUDGETImpl;
 
 /** Why a tool was not added. A code that ends in a name says which setting, credential or part of the statement it is

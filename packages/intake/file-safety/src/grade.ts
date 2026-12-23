@@ -30,6 +30,7 @@ const REASONS: readonly ThreatReason[] = [
 
 const BY_STRUCTURE: Readonly<Record<StructureState, readonly ThreatReason[]>> = {
   checked: [],
+  page: [],
   archive: [],
   unread: ["structure_unread"],
   unchecked: ["format_unchecked"],
@@ -58,7 +59,9 @@ export async function gradeOf(
   if (structure === null) found.add("structure_waiting");
   else for (const reason of BY_STRUCTURE[structure]) found.add(reason);
   const active = looked === null ? [] : json<readonly ActivePart[]>(looked.active);
-  if (active.length > 0) found.add("active_content");
+  // A page the team's Civicsmith fetched is judged by its source alone.
+  const isBySource = structure === "page" && source !== "not_fetched";
+  if (active.length > 0 && !isBySource) found.add("active_content");
   if (structure === "archive" && row.own) {
     seen.set(row.document, Promise.resolve({ threat: "low" }));
     for (const reason of await archiveRisks(state, ctx, row, seen)) found.add(reason);
