@@ -27,7 +27,7 @@ No signature changed that has code above it. The packages that name this one (`s
 
 ## Notices taken
 
-Both open: `naayh27md` (`7z23py`: nothing of an answer or a verdict on one is kept here) and `nt80bgdzc` (`n8zqgv`: its new exception is of scans alone). Neither asks for code.
+Four, all closed by the pull request, none asking for code: `naayh27md` (`7z23py`: nothing of an answer or a verdict on one is kept here) and `nt80bgdzc` (`n8zqgv`: its new exception is of scans alone); `nce0wg8m7` and `nh4kmjbyb` (find's `FindKind` and `MatchKey`: their comments were only wrapped anew).
 
 ## Decided here, each with its tradeoff
 
@@ -52,11 +52,29 @@ None for Bob, and none technical left open. For the screen: an empty search is a
 
 ## Left for others
 
-- **The composition root:** `awayCredentials`; `slice/inquiry`'s `questionCheck`; `positionReader`; `slice/bias`' order of work; this package among capture's `forgetters`; `STANDING_ITEMS`; `standingWatches` to `registerStandingQuestions`; `standingReading` to `registerStandingReader`, before the scheduler starts. Started after find.
-- **`slice/assistant`:** its reader, with its code.
-- **`slice/action`:** the check of holds must answer when asked of a project's id as a bundle, which is how a question over a project asks (its contract already does).
-- **The edge:** words for the three kinds of item, their eight codes, and the codes of a look that was not made.
-- **`OWED.md`:** its row "`slice/standing`: its code" is met.
+**`slice/assistant` must give,** in its code, `standingReading(assistant)`: a `StandingReader` of four parts.
+
+- `allow`: within the member's own act, opens the run that will read for the question until its last day, or answers the one there is with the new day.
+- `read`: has that run read the news; given again for the same news, it reads once. Never after the last day.
+- `ended`: tells how each reading ended, never what was answered. `reading_ended` for one reading that failed; any other code only where it no longer reads for the question, since the member is then told so.
+- `end`: closes the run, and answers the same given again or where there is none. This package asks hourly until it is accepted.
+
+Until then every question runs without a reader and says `reader_absent`.
+
+**The composition root must give,** after `slice/find` has started:
+
+- to `startStanding`: `awayCredentials`, which only this package and `slice/publication` get; `slice/inquiry`'s `questionCheck`; the `positionReader` of `kernel/authority`'s contract; `slice/bias`' order of work; the active member, the jurisdiction, the clock and randomness, as elsewhere;
+- this package among capture's `forgetters`, and `STANDING_ITEMS` in the catalog of items;
+- `standingWatches` to `slice/following`'s `registerStandingQuestions`;
+- `standingReading` to `registerStandingReader`, before the scheduler starts.
+
+It reads `packageCode` when a start is refused. There is no rebuild and no resting reader to register.
+
+**Others:**
+
+- **`slice/action`,** in its code: the check of holds must answer when asked of a project's id as a bundle, which is how a question over a project asks. Its contract already does.
+- **`edge/words` and the screens:** words for the three kinds of item, their eight codes, the codes of a look that was not made, and `reader_failed`.
+- **`slice/content`:** a registration that tells of an observation expunged ("Fixes", V11).
 
 ## Fixes
 
@@ -92,3 +110,13 @@ None for Bob, and none technical left open. For the screen: an empty search is a
 **The edge** also needs words for `reader_failed`.
 
 **Possible questions for Bob:** none.
+
+## Landing
+
+Merged with `main` at pull request 293 (`slice/inquiry`), 23 December 2026: no conflict, no package that both sides changed, and the whole tree type-checks. So no test was run again here; `ci` runs them.
+
+Nothing left for others was both small and settled. A registration that tells of an observation expunged is a new promise of `slice/content`'s contract, with its own refusals and its place in the expunging's transaction; until there is one, what stays here is an id shown to nobody.
+
+## Text for harvest map §6
+
+> **A member's standing questions, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-standing-port.md`, which holds every other point with its tradeoff). (a) *A look with a part that could not be read counts as not made:* nothing of it is told, its member is told why, and it is tried again the next day. *Tradeoff:* what the other parts found waits, for as long as that part stays broken. (b) *Read by the session:* a look is "whole" only if every document in reach was read whole. *Tradeoff:* a record with one unreadable scan never has a whole look of passages. (c) *A question that had to leave a match out never tells of anything new again,* since what was left out can't be told from what is new; its member is told, and asks another. (d) *A look that the last day overtakes is dropped.* *Tradeoff:* what it had found that evening is not told. (e) *News handed to the assistant is told once, by what came of it.* *Tradeoff:* where the handing broke off, the member's list may come 15 minutes late. (f) *Where the assistant fails for any reason but one reading's end, the member is told it no longer reads,* though the next news is still handed to it. *Tradeoff:* a passing limit looks lasting until the next reading. (g) *Each write is logged as the package's, not the member's,* since the question is private to its member.
