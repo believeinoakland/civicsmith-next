@@ -85,7 +85,7 @@
 
 **Registers and exports**
 - Street addresses and telephone numbers in a register are dropped as it arrives, and a member can't overrule that. One inside free text stays.
-- No person's phone number is copied out of a document into Civicsmith's own records. A home address isn't either, unless a member says that a matter turns on it, such as whether an official lives in the district *(your ruling)*. The captured document itself stays as it came.
+- No person's phone number is copied out of a document into Civicsmith's own records. Of a home address only the town, the ZIP code and the neighborhood are kept, not the house number or street *(your ruling)*. The neighborhood is worked out inside Civicsmith; where that can't be done it is "undetermined". A captured document itself stays as it came.
 - Lists of donors aren't held back: a document that donors' rows were taken from goes whole into a case that relies on it, and a team's full export leaves out no file because it names donors *(your ruling)*. A row from federal campaign reports carries a notice that the law bars selling it, or using it to solicit or for commerce.
 - Records about who a source is are never included in a team's export.
 
