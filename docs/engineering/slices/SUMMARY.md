@@ -1,6 +1,6 @@
 # What members will see and do: a summary for Bob
 
-23 December 2026, brought up to date with harvest map §6 items 348 to 401, and 417. This covers the next tier: capture, reading, search, investigations, cases, the assistant and action. The technical contracts are the session's to approve; this page is yours.
+23 December 2026, brought up to date with harvest map §6 items 348 to 401, 417 and 418. This covers the next tier: capture, reading, search, investigations, cases, the assistant and action. The technical contracts are the session's to approve; this page is yours.
 
 **What you need to do:** say if anything here is wrong, or approve it. What you ruled yourself is marked *(your ruling)*. The rest follows your earlier rulings, or is a detail a session settled; the details you're likeliest to object to are listed near the end.
 
@@ -54,8 +54,7 @@
 
 ## Details sessions settled, so you can object
 
-**The four I'd look at first**
-- **A case's draft keeps no history of its words.** Words written over are gone, even under a litigation hold. The other choice is to keep every version, which could then be demanded in a lawsuit. This is the point Arch #5 told you about.
+**The three I'd look at first**
 - **A member may publish an account the assistant drafted without changing a word.** The case says so.
 - **When a project deletes a published case for cause, another team that imported it keeps its copy,** marked. A court order against the publisher isn't addressed to them. If the material is unlawful to hold, that team must remove it itself.
 - **One member's judgment that two of the team's claims conflict makes a duty for others to settle.** Anyone who sees both sides can settle it in one act, on the record.
@@ -75,6 +74,7 @@
 **Cases and the public**
 - **Being asked how to be named.** A member whose observation a case would use chooses to be credited as the team, the project, their cover, or their handle, and a case can't be signed until they do *(your ruling)*. A later edition keeps their choice for that same observation, and asks again. If the project is hidden from them, being asked tells them that some project has a case coming, never which. The author of a calculation is told the same way that their method note will be published.
 - If an author has left without choosing, their observation can't be used. Every edition asks again, so a corrected edition may have to drop what a departed member wrote. The owner sees only that no answer came, not why.
+- **A case's draft keeps no history in ordinary use:** words written over are gone. Once a litigation hold covers the case, the draft as it stands is kept, and so is each saved version after it, until the hold is released *(your ruling)*. Those versions can be demanded in the lawsuit.
 - **Home addresses in a published document.** Where a document in a case has a person's home address printed in it, the house number and street are covered, and the case says that something is covered and why. A member may leave the address visible and give a reason, such as whether an official lives in the district. A member checks each covered copy, since finding addresses automatically misses some. The team keeps the whole original *(your ruling)*.
 - A case that has been checked and is waiting to be signed must be checked again if anything it covered changes. One letter the team sends to the subject is enough.
 - In a case from a member's own private matter, the owner must state that nothing in it is about a private person. Civicsmith can't check the words itself.
