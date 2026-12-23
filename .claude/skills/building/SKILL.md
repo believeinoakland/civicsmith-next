@@ -27,10 +27,10 @@ description: Building or changing one Civicsmith package: writing code to its co
 ## Notices
 - `canon notices <package>` lists what the package must update, each with its before and after and the sites that cite it. Read those sites; take all the notices in one change.
 - A changed contract item raises notices for its users when merged. Do not edit their packages.
-- No unit's code merges while a package it changes, or one below that, has an open notice that asks something of the code and is older than the unit. `canon notices --below <package>,<package>` names those that stand in the way, and exits 1 if there is one. Run it before turning on auto-merge.
+- No unit's code merges while a package it changes, or one below that, has an open notice that asks something of the code, whenever it was raised (harvest map §6 items 200, 202, 281). `canon notices --below <package>,<package>` names those that stand in the way, and exits 1 if there is one. Run it before turning on auto-merge.
 
 ## Tests
-Run a test only when code it covers has changed since it last ran and its result is not already known (Bob, 22 December 2026: "DO NOT run tests unnecessarily. Ever."). Run the changed package's tests once the change is finished. `ci` runs what else is affected before the merge, so don't run it here, and never rerun work already merged.
+Run a test only when code it covers has changed since it last ran and its result is not already known (Bob, 22 December 2026: "DO NOT run tests unnecessarily. Ever."). Once the change is finished, run the changed package by `pnpm check <folder>`, which goes through the cache every machine and `ci` share (`tools/build-cache/README.md`). The package's own `test` script is `node ../../../tools/build-cache/src/suite.ts`, and its `turbo.json` declares what its tests read or start outside the package: the command's totals say when either is missing. `ci` runs what else is affected before the merge, so don't run it here, and never rerun work already merged.
 
 ## Done
 A change is done when it builds, its affected tests pass, and what it touched follows the standard. Open a pull request, and merge it once `ci` passes, as the root CLAUDE.md allows.

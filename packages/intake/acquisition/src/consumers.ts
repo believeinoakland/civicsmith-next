@@ -55,6 +55,7 @@ function takeUses(state: AcquisitionState, ctx: CallContext): boolean {
         continue;
       }
       if (one.address !== null) addresses.push(one.address);
+      if (known === null && state.isRegister(document)) continue;
       if (known === null) {
         const since = changes.findLast((change) => change.document === document)?.at ?? state.instant();
         runIn(

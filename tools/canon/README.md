@@ -66,9 +66,9 @@ Without `limit`, `GET /api/notices` answers the command as before. The live data
 node tools/canon/cli/canon.mjs notices --below slice/steps,slice/inquiry   # exits 1 if a notice stands in the way
 ```
 
-Every package is stable before what rests on it merges (harvest map §6 items 200, 202, 281, 354). The command takes the packages a unit changes, follows their `package.json` down (what only their tests use is left out), and names each open notice on any of them that asks something of the code and was raised before the unit's first commit. The unit takes those on its own packages; the others are settled first, the lowest package first.
+Every package is stable before what rests on it merges (harvest map §6 items 200, 202, 281, 354). The command takes the packages a unit changes, follows their `package.json` down (what only their tests use is left out), and names each open notice on any of them that asks something of the code, whenever it was raised. The unit takes those on its own packages; the others are settled first, the lowest package first.
 
-- **A notice raised after the unit began** is listed and doesn't stand in its way: later work would otherwise hold a finished unit for ever. It stands in the way of the next unit. The unit's beginning is its branch's first commit that `main` lacks, so merging `main` in doesn't move it.
+- **A notice raised while the unit was written** holds it like any other: the gate governs when a unit merges, not when its writing starts (item 281).
 - **One that asks nothing of the code** is a requirement notice whose entry changed only in its title, its reason or its place. A change to a contract's doc comment counts, since the promise stands there.
 - **Who asks:** whoever lands the unit, before turning on auto-merge (`docs/engineering/substrate/workflows/units.js`), and not `ci`. In `ci` it would also refuse the pull requests that settle the notices, and any urgent mend, while one is open far below them.
 
@@ -95,13 +95,14 @@ node tools/canon/cli/canon.mjs uses kernel/record readBundle                    
 ```
 node tools/canon/cli/canon.mjs tiers                      # whether a package depends on a higher tier; exits 1 if one does
 node tools/canon/cli/canon.mjs coverage kernel/notice     # what a package owes that its code or its tests don't cite
+node tools/canon/cli/canon.mjs coverage --unclaimed       # what asks something of code and no package implements
 ```
 
 Nothing runs `tiers` or `coverage` by itself (Bob, item 419). Coverage takes the entries a package `implements` and all below them. An entry asks something of code by its kind (requirement, rule, design, experience, screen, wizard) and its standing (not open): a convention defines a word, and a journey or use case is met through its screens and rules. A citation of a group counts for what is under it; the list in `CLAUDE.md` counts for nothing, since the canon wrote it. An entry cited nowhere is a place to look, not a defect: another package that implements it may be the one that builds it.
 
 ## The key lists
 
-`canon package-keys <folder>` writes the list in a package's `CLAUDE.md`. `ci` runs `canon package-keys --check --since <base>`, which compares the lists of the changed packages with the canon and says which command mends one that is out of date. A fold made while a pull request is open can make its list out of date: run the command again.
+`canon package-keys <folder>` writes the list in a package's `CLAUDE.md`. `ci` runs `canon package-keys --check --since <base>`, which compares the lists of the changed packages with the canon and says which command mends one that is out of date; a changed package without a `CLAUDE.md` is refused too. A fold that retitles or links an entry of a package can make the list of an open pull request that changes the same package out of date: run the command again. While the canon can't be reached the command exits 3, and `ci` warns and goes on.
 
 ## Citations and uses (notices, part 2)
 

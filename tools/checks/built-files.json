@@ -19,12 +19,12 @@
   {
     "name": "marks-table",
     "built": ["packages/found/calc/src/marks-table.ts"],
-    "from": ["packages/found/calc/scripts/marks-table.mjs"],
+    "from": ["packages/found/calc/scripts/marks-table.mjs", ".node-version"],
     "rebuild": {
       "in": "packages/found/calc",
       "run": ["node", "scripts/marks-table.mjs"]
     },
-    "digest": "e44d7cc472117b6d16c24bc7caca05d831427318c4e71cf1838b157097cbbed6"
+    "digest": "9f5c0b51e5b7df6052cc04c1f5ce23ef480cad88021eb5732cada7de6cae502e"
   },
   {
     "name": "reporters-data",

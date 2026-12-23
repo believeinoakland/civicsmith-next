@@ -4,7 +4,7 @@ import { compiler, packageDir, packageNames, parse, tokens } from "./extract.mjs
 
 const flat = (s) => s.replace(/\s+/g, " ").trim();
 const words = (doc) => flat(doc.replace(/^\/\*\*|\*\/$/g, "").replace(/^\s*\*/gm, ""));
-const firstSentence = (doc) => { const w = words(doc); return /^.*?[.:](?=\s+["'`(]?[A-Z]|$)/.exec(w)?.[0] ?? w; };
+const firstSentence = (doc) => { const w = words(doc); return /^.*?(?<!\b(?:e\.g|i\.e|cf|vs|v))[.!?](?=\s+["'`(]?[A-Z]|$)/.exec(w)?.[0] ?? w; };
 
 const SECTION = /^\/\/ -{2,}\s*(.*?)\s*-{2,}$/;
 const NOT_PROSE = /^\/\/\s*(canon:[0-9a-hjkmnp-tv-z]{6}\b|biome-ignore\b)/;

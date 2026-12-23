@@ -4,14 +4,24 @@ import { extract, packageDir } from "./extract.mjs";
 
 // ---------- the packages of the checkout and what each depends on ----------
 
-// Each package folder with the folders of the packages its package.json names: `uses` to run, `tests` for its tests alone.
+// Each package folder with the folders of the packages its package.json names: `uses` to run, `tests` for its tests
+// alone, and `lost`, the names of this workspace that no package.json here has. A tool under tools/ has no tier.
 export function dependencies(source) {
-  const manifests = new Map();
+  const manifests = new Map(), tools = new Set();
   for (const f of source.list("packages")) if (/^packages\/[^/]+\/[^/]+\/package\.json$/.test(f)) manifests.set(packageDir(f), JSON.parse(source.read(f)));
+  for (const f of source.list("tools")) if (/^tools\/[^/]+\/package\.json$/.test(f)) tools.add(JSON.parse(source.read(f)).name);
   const folder = new Map([...manifests].map(([dir, m]) => [m.name, dir]));
-  const dirs = (names) => Object.keys(names ?? {}).flatMap((n) => folder.get(n) ?? []);
-  return new Map([...manifests].map(([dir, m]) => [dir, { uses: dirs({ ...m.dependencies, ...m.peerDependencies }), tests: dirs(m.devDependencies) }]));
+  const dirs = (names) => Object.keys(names).flatMap((n) => folder.get(n) ?? []);
+  const ours = ([name, version]) => name.startsWith("@civicsmith/") || /^(workspace|link|file):/.test(version);
+  return new Map([...manifests].map(([dir, m]) => {
+    const uses = { ...m.dependencies, ...m.peerDependencies, ...m.optionalDependencies }, tests = m.devDependencies ?? {};
+    const lost = Object.entries({ ...tests, ...uses }).filter((e) => ours(e) && !folder.has(e[0]) && !tools.has(e[0])).map(([n]) => n);
+    return [dir, { uses: dirs(uses), tests: dirs(tests), lost }];
+  }));
 }
+
+// The dependencies that can't be followed, as lines: a check that passed them over would say that all is well.
+export const lostOf = (deps, dirs = deps.keys()) => [...dirs].flatMap((d) => (deps.get(d)?.lost ?? []).map((n) => `${d} depends on ${n}`));
 
 // The packages below the given ones, directly or not, and the given ones themselves, as folders.
 export function atOrBelow(deps, dirs) {
@@ -87,25 +97,29 @@ export function coverage(entries, tree, citations) {
 // The citations of one package of the checkout, by its folder.
 export const citationsOf = (source, dir) => extract(source, () => dir, [dir]).citations;
 
+// The entries that ask something of code and that no package is responsible for: none implements the entry, nor a group
+// above it. `implemented` holds the keys any package implements.
+export function unclaimed(implemented, tree) {
+  const claimed = new Set(owed(implemented, tree).map((e) => e.key));
+  return tree.filter((e) => asksOfCode(e) && !claimed.has(e.key));
+}
+
 // ---------- canon notices --below ----------
 
 // Whether a notice asks something of the code. One whose entry changed only in its title, its reason or its place asks
-// nothing; every other does, a contract's doc comment included, since that is where the contract's promise stands.
+// nothing (rewordings go in batches beside other work, harvest map §6 item 354); every other does, a contract's doc
+// comment included, since that is where the contract's promise stands.
 export function noticeAsks(n) {
   if (n.kind !== "requirement" || !n.diff?.before || !n.diff.after) return true;
   const differs = (fields) => fields.some((f) => String(n.diff.before[f] ?? "") !== String(n.diff.after[f] ?? ""));
   return differs(["body", "standing", "kind", "status"]) || !differs(["title", "why", "parent", "pos"]);
 }
 
-// The notices that stand in the way of a unit that began at `began`, and those that came after it began, which don't:
-// work begun later would otherwise hold a finished unit for ever. They stand in the way of the next one.
-export function standing(notices, began) {
-  const asking = notices.filter(noticeAsks), start = Date.parse(began);
-  return {
-    inTheWay: asking.filter((n) => Date.parse(n.at) <= start),
-    later: asking.filter((n) => Date.parse(n.at) > start),
-    askNothing: notices.length - asking.length,
-  };
+// The open notices that stand in a unit's way, whenever each was raised: merging waits until none is open at or below
+// the unit, and one raised while the unit was written is taken before it merges (harvest map §6 items 200, 202, 281).
+export function standing(notices) {
+  const inTheWay = notices.filter(noticeAsks);
+  return { inTheWay, askNothing: notices.length - inTheWay.length };
 }
 
 // ---------- the key list of a package's CLAUDE.md ----------

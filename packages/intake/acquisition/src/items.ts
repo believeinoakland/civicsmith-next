@@ -4,7 +4,6 @@ import type { StatedWhy } from "@civicsmith/found-reading";
 import { arrivalsOf } from "@civicsmith/intake-capture";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import {
-  type AnyOp,
   declareItemKind,
   type Item,
   type ItemKind,
@@ -109,7 +108,6 @@ const titled = (state: AcquisitionState, document: string): ItemSubject => {
   const name = named(state, document as Id<string>).name;
   return { ...documentRef(document), title: name === null || name.trim() === "" ? null : name };
 };
-const op = (given: unknown): AnyOp => given as AnyOp;
 const position = foreign("position_malformed");
 
 type Read = (ctx: CallContext, after: string | null, limit: number) => Promise<Outcome<ItemPage, ForeignCode>>;
@@ -151,7 +149,7 @@ function endedItem(state: AcquisitionState, ctx: CallContext, row: Row): Item | 
     detail: { code: String(row.why) as ReadingItemCode, values },
     basis: { rests: [documentRef(document)], derivation: null },
     door: null,
-    options: [{ op: op(textOf), on: documentRef(document) }],
+    options: [{ op: textOf, on: documentRef(document) }],
     raised: { at: String(row.at) as Instant },
     deadline: null,
     addressed: [{ to: "member", member: ctx.caller }],
@@ -186,7 +184,7 @@ function worseItem(state: AcquisitionState, ctx: CallContext, row: Row): Item | 
       },
     },
     door: null,
-    options: [{ op: op(readAgain), on: null }],
+    options: [{ op: readAgain, on: null }],
     raised: { at: String(row.recorded) as Instant },
     deadline: null,
     addressed: "nobody_yet",

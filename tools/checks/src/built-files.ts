@@ -22,6 +22,9 @@ export type Built = { readonly name: string; readonly built: readonly string[] }
 /** The list, relative to the root of the checkout. */
 export const LIST = "tools/checks/built-files.json";
 
+/** The file that says which version of Node the repository runs. */
+const NODE = ".node-version";
+
 const git = (root: string, ...args: string[]): string[] =>
   execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 })
     .split("\0")
@@ -42,16 +45,35 @@ export function digestOf(root: string, paths: readonly string[]): string {
 
 const command = (name: string): string => `node tools/checks/src/built-files.ts rebuild ${name}`;
 
-/** The committed files that say or show that they are built: a compiled module, a trained model, or a source file whose
- *  first lines say what generated it. A test's fixtures are not among them. */
+/** A comment's line, or a string of a JSON file, that says a program wrote the file. It begins with those words, so that
+ *  prose about something generated isn't taken for it. */
+const SAYS =
+  /^[\s/*#<!{-]*(?:"[^"]*":\s*)?"?(?:@generated\b|(?:this file (?:is|was) )?(?:auto-?|automatically )?generated (?:by|from|with|using)\b)/i;
+
+/** The lines above a file's first statement, whose comments a header stands in; for a JSON file, which has none, its
+ *  first few. */
+function headOf(path: string, text: string): string[] {
+  if (path.endsWith(".json")) return text.split("\n", 5);
+  const [head = ""] = /^(?:\s+|#!.*|\/\/.*|\/\*[\s\S]*?\*\/)*/.exec(text) ?? [];
+  return head.split("\n");
+}
+
+/** The committed files that say or show that they are built: a compiled module, a trained model, or a source, style or
+ *  data file whose header says what generated it. A test's fixtures are not among them. */
 export const lookBuilt = (root: string): string[] =>
   git(root, "ls-files", "-z", "--", "packages", "tools").filter((path) => {
     if (path.includes("/test/")) return false;
     if (/\.(wasm|traineddata)$/.test(path)) return true;
-    if (!/\.[cm]?[jt]sx?$/.test(path)) return false;
-    const head = readFileSync(join(root, path), "utf8").split("\n", 3);
-    return head.some((line) => /^\/[/*]+ (auto-?)?generated (by|from) /i.test(line));
+    if (!/\.(?:[cm]?[jt]sx?|json|css)$/.test(path)) return false;
+    return headOf(path, readFileSync(join(root, path), "utf8")).some((line) => SAYS.test(line));
   });
+
+/** Whether the file at `path` may be named as the proof of `built`: a test of the package they are all in. That it does
+ *  prove them is for whoever lists it to see. */
+function mayProve(path: string, built: readonly string[]): boolean {
+  const [, folder] = /^(packages\/[^/]+\/[^/]+\/)test\/.*\.test\.ts$/.exec(path) ?? [];
+  return folder !== undefined && built.every((file) => file.startsWith(folder));
+}
 
 /** What is wrong with the built files of the checkout at `root`, each with what to do about it. */
 // canon:zfq92v — A committed built artifact must be exactly what its source builds; a stale artifact fails and does not ship
@@ -62,6 +84,10 @@ export function wrong(root: string, list: readonly Built[]): string[] {
     const from = "from" in each ? each.from : [each.provedBy];
     const gone = [...each.built, ...from].filter((path) => !existsSync(join(root, path)));
     if (gone.length > 0) found.push(`${each.name}: ${gone.join(", ")} is not there. Correct its entry in ${LIST}.`);
+    else if ("provedBy" in each && !mayProve(each.provedBy, each.built))
+      found.push(
+        `${each.name}: ${each.provedBy} can't prove it. In ${LIST}, name the test (test/*.test.ts) of its own package that does.`,
+      );
     else if ("from" in each && digestOf(root, [...each.built, ...each.from]) !== each.digest)
       found.push(
         `${each.name}: it or its source changed since it was last built. Run \`${command(each.name)}\` and commit what it writes.`,
@@ -81,6 +107,10 @@ export function rebuild(root: string, name: string, format: (paths: readonly str
   const list: Built[] = JSON.parse(readFileSync(join(root, LIST), "utf8"));
   const each = list.find((one) => one.name === name);
   if (each === undefined || !("from" in each)) throw new Error(`${LIST} has nothing to rebuild by the name ${name}`);
+  // What Node itself holds, such as its tables of languages, is a source like any other: `.node-version` stands for it.
+  const node = each.from.includes(NODE) ? readFileSync(join(root, NODE), "utf8").trim() : process.versions.node;
+  if (node !== process.versions.node)
+    throw new Error(`${name} is built from what Node ${node} holds, and this is Node ${process.versions.node}`);
   const [program, ...args] = each.rebuild.run;
   execFileSync(program, args, { cwd: join(root, each.rebuild.in), stdio: "inherit" });
   format(each.built.filter((path) => !/\.(wasm|traineddata)$/.test(path)));
@@ -95,7 +125,7 @@ export function rebuild(root: string, name: string, format: (paths: readonly str
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = fileURLToPath(new URL("../../..", import.meta.url));
+  const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
   const [act, name] = process.argv.slice(2);
   if (act === "rebuild") {
     rebuild(root, name ?? "", (paths) =>

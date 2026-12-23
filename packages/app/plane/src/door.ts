@@ -47,7 +47,7 @@ const PATIENCE = 8_000;
 const PIECE = 4 * 1024 * 1024;
 
 const nameOf = (op: Parameters<typeof describeOp>[0]): string => describeOp(op).name;
-const [SIGN_IN, SIGN_OUT] = [nameOf(signIn as never), nameOf(signOut as never)];
+const [SIGN_IN, SIGN_OUT] = [nameOf(signIn), nameOf(signOut)];
 
 /** The calls of the package that puts a copy back, the only ones answered meanwhile. */
 const PUTTING_BACK: ReadonlySet<unknown> = new Set(
@@ -66,7 +66,7 @@ const PUTTING_BACK: ReadonlySet<unknown> = new Set(
     letFirstIn,
     letInNotices,
     restorationLog,
-  ].map((op) => nameOf(op as never)),
+  ].map((op) => nameOf(op)),
 );
 
 // ---- answers ----

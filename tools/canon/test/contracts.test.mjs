@@ -84,6 +84,11 @@ test("an outline gives the head, and each exported item by name, kind and first 
   ]);
 });
 
+test("a first sentence doesn't end at a colon or an abbreviation", () => {
+  const files = { "packages/a/b/contract.ts": "/** A sign-in, as data: The page it is on. More. */\nexport type A = string;\n/** Takes at most 50, e.g. \"A\". No more. */\nexport type B = string;\n" };
+  assert.deepEqual(outline(held(files), "packages/a/b").items.map((i) => i.says), ["A sign-in, as data: The page it is on.", 'Takes at most 50, e.g. "A".']);
+});
+
 test("an op is told from a constant", () => {
   const files = { "packages/a/b/contract.ts": "/** Ends it. */\nexport const end: Op<{}, null> = endImpl;\nexport declare const LIMIT: number;\n" };
   assert.deepEqual(outline(held(files), "packages/a/b").items.map((i) => i.kind), ["op", "const"]);

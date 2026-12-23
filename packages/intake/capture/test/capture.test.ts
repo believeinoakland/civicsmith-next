@@ -6,6 +6,7 @@ const SUITES = [
   "requests",
   "pages",
   "uploads",
+  "registers",
   "archives",
   "acts",
   "links",

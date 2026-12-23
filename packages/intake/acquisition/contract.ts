@@ -204,6 +204,7 @@ import {
 import {
   registerPurposeWords as registerPurposeWordsImpl,
   registerReadingListener as registerReadingListenerImpl,
+  registerRegisterFiles as registerRegisterFilesImpl,
   registerTextIndex as registerTextIndexImpl,
   registerTranscriber as registerTranscriberImpl,
   registerWorkOrder as registerWorkOrderImpl,
@@ -534,6 +535,9 @@ export type TextState =
       readonly overLimit: boolean;
     }
   | { readonly text: "not_read"; readonly why: AsData<StatedWhy> }
+  /** Its rows are held as a public register's, and are read there (`registerRegisterFiles`). */
+  // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
+  | { readonly text: "register_rows" }
   | { readonly text: "no_capture" };
 
 /** Who asked for a reading, when, and the reason they gave, which whoever sees the document may read. */
@@ -601,9 +605,9 @@ export type KindTold = {
   readonly entries: "read" | "in_part" | "not_yet" | ContentUnread | null;
 };
 /** Nothing is told of what a document is: it is out of use; no part of it has been read yet, nor its reading refused;
- *  or it is a source cited and not captured. */
+ *  its rows are held as a public register's (`registerRegisterFiles`); or it is a source cited and not captured. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export type KindUntold = "held" | "waiting" | "no_capture";
+export type KindUntold = "held" | "waiting" | "register_rows" | "no_capture";
 
 /** Takes the handle, the call's context and at most `ACQUISITION_PAGE_MAX` documents, and returns what each is, or why
  *  nothing is told of it, in the order asked, or `null` for one the call may not see or that is not held; more than
@@ -2329,6 +2333,20 @@ export const unitsHeld: (
   after: UnitsPosition | null,
   limit: number,
 ) => Outcome<UnitsHeld, DocumentUnknown | DocumentNotInUse | NoText | ReadingReplaced> = unitsHeldImpl;
+
+/** Answers whether a document is a kept file of a public register, whose rows the package that brings registers in
+ *  keeps. */
+export type RegisterFiles = (document: Id<string>) => boolean;
+/** Register files are already registered. */
+export type RegisterFilesRegistered = "register_files_registered";
+/** Takes the handle and the reader the package that brings public registers in offers, and registers it; there is one.
+ *  A document it holds is never read into the text of the record, and its state says so (`register_rows`). Until it is
+ *  registered a kept file is read as any delimited file is. */
+// canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
+export const registerRegisterFiles: (
+  acquiring: Acquiring,
+  holds: RegisterFiles,
+) => Outcome<true, RegisterFilesRegistered> = registerRegisterFilesImpl;
 
 /** What reading a document serves now: a project's open gap, an aspiration in force, or neither. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves

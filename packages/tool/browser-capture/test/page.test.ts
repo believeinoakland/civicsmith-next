@@ -74,10 +74,23 @@ async function piecesOf(tab: Tab, bytes: number): Promise<Buffer> {
     pieces.push(Buffer.from((await tab.inWorld(pieceOfPage, [MARK, index])) ?? "", "base64"));
   return Buffer.concat(pieces);
 }
-/** The copy of a page: its text, the text of its body, and how many of each kind were left out. */
-async function copyOf(html: string, more: Readonly<Record<string, Site>> = {}) {
+/** Waits in the page until its first picture is drawn: a page has loaded before its lazy pictures have come. */
+const firstPictureDrawn = (): Promise<void> =>
+  new Promise((resolve) => {
+    const picture = document.querySelector("img");
+    if (picture === null || picture.naturalWidth > 0) resolve();
+    else picture.addEventListener("load", () => resolve());
+  });
+/** The copy of a page: its text, the text of its body, and how many of each kind were left out. `drawn` is awaited in
+ *  the page before it is looked at. */
+async function copyOf(
+  html: string,
+  more: Readonly<Record<string, Site>> = {},
+  drawn: () => Promise<void> = async () => undefined,
+) {
   serve(html, more);
   const tab = await at(PAGE);
+  await tab.inWorld(drawn, []);
   await tab.inWorld(lookAtPage, [MARK, STATED_LIMITS]);
   const got = await tab.inWorld(takePage, order());
   assert.ok(got.ok, JSON.stringify(got));
@@ -459,6 +472,8 @@ test("no host is asked for a picture that the browser had not asked for", async 
   const { body, left } = await copyOf(
     `<body>words <p style="background:image-set('/one.png' 1x, '/two.png' 2x)">words</p>
      <img loading="lazy" src="/near.png" width="30" height="30">${far}<img loading="lazy" src="https://${AWAY}/far.png" width="30" height="30">`,
+    { "/near.png": (_request, response) => void setTimeout(() => answer(response, "image/png", PNG), 300) },
+    firstPictureDrawn,
   );
   const asked = (name: string): number => browser.asked.filter((one) => one.endsWith(name)).length;
   assert.deepEqual([asked("/far.png"), asked("/two.png")], [0, 0]);

@@ -79,6 +79,7 @@ export function stateOf(state: AcquisitionState, ctx: CallContext, document: Id<
   // canon:0qey3p — A document awaiting its safety check reads "held for its safety check", never "not yet extracted"
   if (use.use === "held") return { text: "held", why: use.why, since: use.since, limit: use.limit, next: use.next };
   const row = documentRow(state, document);
+  if (row === null && state.isRegister(document)) return { text: "register_rows" };
   const reading = readingRow(state, row?.current ?? null);
   const first = workRow(state, document, "first");
   const asked = workRow(state, document, "asked");
@@ -246,7 +247,9 @@ export function kindsTold(
     const use = usedNow(state, ctx, document);
     if (use === null) return "no_capture";
     if (use.use === "held") return "held";
-    const reading = readingRow(state, documentRow(state, document)?.current ?? null);
+    const row = documentRow(state, document);
+    if (row === null && state.isRegister(document)) return "register_rows";
+    const reading = readingRow(state, row?.current ?? null);
     if (reading === null || reading.profile === null) return "waiting";
     const { format, kind } = reading.profile;
     return {

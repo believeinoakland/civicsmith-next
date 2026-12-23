@@ -112,7 +112,7 @@ function newsItem(state: StandingState, { row, q, ended, seen }: NewsSeen, group
   const { things, more } = seen;
   const news: ItemRef = { kind: "standing_news", id: String(row.news) };
   return itemOf(q, group, {
-    of: (told.read ? STANDING_READ : STANDING_FOUND) as ItemKind<string>,
+    of: told.read ? STANDING_READ : STANDING_FOUND,
     key: news.id,
     code: told.read ? (more ? "read_part_of_it" : "read_what_turned_up") : more ? "turned_up_at_least" : "turned_up",
     // Of what is not named it is known only that there is something.
@@ -168,7 +168,7 @@ async function needsAfter(
       found.push({
         place: `${placed({ ms: q.asked, id: q.id })}.${n}`,
         item: itemOf(q, group, {
-          of: STANDING_NEEDS as ItemKind<string>,
+          of: STANDING_NEEDS,
           key: `${q.id}:${code}${since}`,
           code,
           values,
@@ -230,9 +230,9 @@ type Pages = (
 ) => Promise<Outcome<ItemPage, ForeignCode>>;
 
 export const producersOf = (state: StandingState): readonly ItemProducerSpec[] => {
-  const producer = (name: string, raises: readonly unknown[], pages: Pages): ItemProducerSpec => ({
+  const producer = (name: string, raises: readonly ItemKind<string>[], pages: Pages): ItemProducerSpec => ({
     name,
-    raises: raises as readonly ItemKind<string>[],
+    raises,
     read: async (ctx, after, limit) =>
       isMembers(ctx) ? pages(state, ctx, after, limit) : accept({ items: [], next: null }),
   });

@@ -11,6 +11,7 @@ type Met = Codes<
   | Provenance.DirectedByFollow
   | Provenance.DirectedByRun
   | Provenance.DirectedByImport
+  | Provenance.DirectedByRegister
   | Provenance.CopyAsSent
   | Provenance.CopyAsShown
   | Provenance.CopyLeftOut
@@ -36,6 +37,8 @@ type Met = Codes<
   | At<Provenance.Redacted, "made">
   | At<Provenance.InPerson, "route">
   | At<Provenance.ImportedEdition, "route">
+  | At<Provenance.PartOfRegister, "route">
+  | At<Provenance.PartOfRegister, "fileOf">
   | Provenance.ContainerTooDeep
   | At<Provenance.DetermineAuthorityArgs, "outcome.status">
 >;
@@ -51,6 +54,7 @@ export const provenance = vocabulary<Met, typeof UNMET>()({
   follow: "It comes from something your team follows.",
   run: "The assistant asked for it during a task.",
   import: "It came with another team's published case.",
+  register: "A member brought in a public register.",
   none: "Nobody asked for it.",
   as_sent: "The file as its source sent it",
   as_shown: "The page as the browser showed it",
@@ -84,6 +88,10 @@ export const provenance = vocabulary<Met, typeof UNMET>()({
   by_member: "Made by a member",
   in_person: "Handed over or picked up in person",
   imported: "From another team's published case",
+  register_part: "Rows kept from a public register's file",
+  file: "The whole file",
+  file_in_archive: "One file inside an archive",
+  answer: "Its site's answer to a question",
   container_too_deep: "It lies inside too many archives.",
   determined: "Determined",
   undetermined: "Undetermined",

@@ -1,7 +1,7 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "defaultBranch": "main" },
-  "files": { "includes": ["packages/**", "tools/checks/**", "tools/workers-test/**"] },
+  "files": { "includes": ["packages/**", "tools/build-cache/**", "tools/checks/**", "tools/workers-test/**"] },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
   "linter": {
     "rules": {
@@ -18,9 +18,16 @@
     }
   },
   "overrides": [
-    { "includes": ["**/src/**", "!**/packages/kernel/**"], "plugins": ["./tools/lint/handles.grit"] },
     {
-      "includes": ["**/test/**", "**/tools/**"],
+      "includes": ["**/src/**", "**/contract.ts"],
+      "plugins": ["./tools/lint/expected-errors.grit"]
+    },
+    {
+      "includes": ["**/src/**", "**/contract.ts", "!**/packages/kernel/**"],
+      "plugins": ["./tools/lint/handles.grit"]
+    },
+    {
+      "includes": ["**/test/**", "tools/**"],
       "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } }
     }
   ]
