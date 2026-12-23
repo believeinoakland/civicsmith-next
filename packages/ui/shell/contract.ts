@@ -1,0 +1,772 @@
+// The contract of `ui/shell`: what every screen of Civicsmith is made with and drawn by. A screen package declares its
+// screens here in one form (what each reads, what it draws, where it stands) and builds them of the parts below; the
+// shell does everything they share: the frame, the addresses, who is signed in, asking the program, the four beats of
+// an act, refusals, and the explanations of marks. It runs in the member's browser and keeps nothing of the record.
+//
+// A view is data until the shell draws it. It is made only by the functions here, and none of them takes a sentence as
+// plain text, so a screen cannot write one of its own: it says a word of `edge/words` by its key, or shows what people
+// wrote as theirs.
+
+import type { Said, WordKey } from "@civicsmith/edge-words";
+import type { MemberFacts } from "@civicsmith/kernel-authority";
+import type { Branded, GradeLetter, JsonValue } from "@civicsmith/kernel-grammar";
+import type { ItemClass } from "@civicsmith/kernel-notice";
+import type { ActNeeds, Answer, Nature, Op, OpDescription } from "@civicsmith/kernel-ops";
+import type { IconName } from "@civicsmith/ui-assets";
+import { screenAddress as screenAddressImpl } from "./src/address.ts";
+import { act as actImpl, field as fieldImpl, table as tableImpl } from "./src/kit/forms.ts";
+import {
+  activity as activityImpl,
+  machineWork as machineWorkImpl,
+  nextSteps as nextStepsImpl,
+  people as peopleImpl,
+  reading as readingImpl,
+  storyInBrief as storyInBriefImpl,
+  strip as stripImpl,
+} from "./src/kit/glance.ts";
+import {
+  facts as factsImpl,
+  fold as foldImpl,
+  heading as headingImpl,
+  layout as layoutImpl,
+  list as listImpl,
+  paragraph as paragraphImpl,
+  part as partImpl,
+  row as rowImpl,
+  section as sectionImpl,
+  thing as thingImpl,
+  withIcon as withIconImpl,
+} from "./src/kit/layout.ts";
+import {
+  changed as changedImpl,
+  due as dueImpl,
+  gap as gapImpl,
+  grade as gradeImpl,
+  hint as hintImpl,
+  hunch as hunchImpl,
+  itemClass as itemClassImpl,
+  ladder as ladderImpl,
+  madeBy as madeByImpl,
+  origin as originImpl,
+  recreated as recreatedImpl,
+  strength as strengthImpl,
+  tension as tensionImpl,
+  undetermined as undeterminedImpl,
+} from "./src/kit/marks.ts";
+import {
+  empty as emptyImpl,
+  loading as loadingImpl,
+  refusal as refusalImpl,
+  state as stateImpl,
+  wait as waitImpl,
+} from "./src/kit/states.ts";
+import {
+  called as calledImpl,
+  day as dayImpl,
+  figure as figureImpl,
+  forWidth as forWidthImpl,
+  identifier as identifierImpl,
+  moment as momentImpl,
+  said as saidImpl,
+  together as togetherImpl,
+  written as writtenImpl,
+} from "./src/kit/words.ts";
+import { actsIn as actsInImpl, keysIn as keysInImpl } from "./src/look-into.ts";
+import { pageHtml as pageHtmlImpl } from "./src/page.ts";
+import {
+  dataAt as dataAtImpl,
+  fileAddress as fileAddressImpl,
+  items as itemsImpl,
+  look as lookImpl,
+  misnamed as misnamedImpl,
+  needs as needsImpl,
+  opRef as opRefImpl,
+  refreshed as refreshedImpl,
+  taken as takenImpl,
+} from "./src/reach.ts";
+import { defineScreen as defineScreenImpl } from "./src/screen.ts";
+import { startInterface as startInterfaceImpl } from "./src/start.ts";
+
+// ---- a view, and what it says ----
+
+/** Something drawn: made only by the functions of this contract, and drawn only by the shell. */
+export type View = Branded<object, "View">;
+/** What stands inside a view: one, several in order, or nothing. */
+export type ViewPart = View | readonly ViewPart[] | null;
+
+/** A word of Civicsmith's own, by its key, with its values where it takes any. */
+// canon:tb0cph — Every sentence a screen draws is read by key from the word list, and a screen's count of unkeyed sentences may only fall
+export type Phrase = WordKey | Said;
+
+/** Says a word, in the member's language, and in English where that has none. */
+// canon:xydv97 — Each member chooses their language; a missing translation falls back to English word by word, never blank
+export const said: (word: Phrase) => View = saidImpl;
+/** Shows words people wrote (a question, a note, a passage quoted), in the serif that says so. */
+// canon:sbqqjh — A serif for words people wrote, a sans for Civicsmith's words, a monospaced face only for identifiers a machine checks
+export const written: (text: string) => View = writtenImpl;
+/** Shows a name as the record has it (a member's handle, an office, a place, a file), in the face around it. */
+// canon:zyv5at — Other members are named by their handle, as the record shows them
+export const called: (text: string) => View = calledImpl;
+/** Shows an identifier a machine checks: a fingerprint, a short name, a receipt number, an address. */
+export const identifier: (text: string) => View = identifierImpl;
+/** Shows a number, as the member's language writes it. */
+export const figure: (value: number) => View = figureImpl;
+/** Shows a local day, `YYYY-MM-DD`, written out. */
+export const day: (value: string) => View = dayImpl;
+/** Shows an instant, by its day and time in the team's zone; in UTC, and said so, while the team has stated none. */
+export const moment: (at: string) => View = momentImpl;
+/** Joins several into one. */
+export const together: (...given: readonly ViewPart[]) => View = togetherImpl;
+/** Takes what is drawn on a wide screen and on a phone, and draws the one that fits. */
+export const forWidth: (wide: View, phone: View) => View = forWidthImpl;
+
+// ---- layout ----
+
+/** An arrangement of the design: `acts`, buttons beside each other; `areas`, a dashboard's blocks; `cards` and one
+ *  `card`; `columns`, two side by side; `doors`, ways to start; `note`, a quiet line; `passage`, words quoted from a
+ *  document; `sheet`, a surface rows lie on; `tiles`; and `welcome`. */
+export type LayoutName =
+  "acts" | "areas" | "cards" | "card" | "columns" | "doors" | "note" | "passage" | "sheet" | "tiles" | "welcome";
+/** Arranges what is given. An arrangement the design lacks is added here, never drawn by a screen. */
+// canon:zhzqjs — One look for every screen and the published case
+export const layout: (name: LayoutName, ...given: readonly ViewPart[]) => View = layoutImpl;
+
+/** A paragraph. */
+export const paragraph: (...given: readonly ViewPart[]) => View = paragraphImpl;
+/** A list, numbered or not. */
+export const list: (items: readonly ViewPart[], options?: { readonly numbered?: boolean }) => View = listImpl;
+/** Names with their values, a line for each. */
+export const facts: (rows: readonly (readonly [Phrase, ViewPart])[]) => View = factsImpl;
+
+/** The one heading of a screen. Takes what the screen is for, and its name; or the particular thing it is about, with
+ *  what its card says, and then the heading explains the thing first. */
+// canon:7nyfjr — A heading that names a thing explains that thing first; one element carries one explanation
+export const heading: (
+  purpose: Phrase,
+  named: Phrase | { readonly thing: View; readonly card: readonly ViewPart[] },
+) => View = headingImpl;
+
+/** A section under a heading. `means` explains a heading that names a method or an idea. */
+// canon:95p2xs — What explains itself on a working screen, and what does not
+export const section: (title: Phrase, body: ViewPart, options?: { readonly means?: Phrase }) => View = sectionImpl;
+
+/** A row's parts, in the three columns every list has: its mark, its words, and its date or act; and what stands beneath
+ *  them. `key` tells it from its neighbors, so that an open row stays open when the list changes. */
+// canon:q9hq7y — On a desktop or laptop, the work sits in the middle and the dock on the right
+export type RowParts = {
+  readonly key?: string;
+  readonly mark?: ViewPart;
+  readonly words: ViewPart;
+  readonly end?: ViewPart;
+  readonly beneath?: ViewPart;
+};
+/** A row of a list. */
+export const row: (given: RowParts) => View = rowImpl;
+
+/** Whether a part of a long task has to be done first, is done, or may be left. */
+export type PartState = "needed" | "done" | "optional";
+/** A numbered part of a long task, which opens and closes: its number, its title, what it is for in one line, its state
+ *  and what it holds. */
+// canon:ex0thw — Long tasks are drawn in numbered parts that open and close
+export const part: (
+  number: number,
+  title: Phrase,
+  why: Phrase,
+  state: PartState,
+  body: ViewPart,
+  options?: { readonly open?: boolean },
+) => View = partImpl;
+
+/** What folds to one line. `name` tells it from the screen's others. With `firstVisit`, it stands open the first time
+ *  this device draws it, unless the member has explanations on a longer pause, and closed after that until opened. */
+// canon:0ggwx5 — An explanation that frames a screen folds to one line
+export const fold: (name: string, title: Phrase, body: ViewPart, options?: { readonly firstVisit?: boolean }) => View =
+  foldImpl;
+
+/** Something the record holds, named in a view: its kind, as an op's `target` or an item's subject has it; its id; its
+ *  name; and what its card says of it, one part to a line. */
+export type ThingShown = {
+  readonly kind: string;
+  readonly id: string;
+  readonly name: View;
+  readonly card: readonly ViewPart[];
+};
+/** Names something the record holds: a link to the screen that opens its kind, where one does, with its card. */
+// canon:d6accz — Names of people, offices and documents carry a dotted underline and open a card
+export const thing: (given: ThingShown) => View = thingImpl;
+
+/** Stands an icon beside its word. */
+// canon:p3tjv1 — One icon set, drawn for Civicsmith, each icon with one meaning and always beside its word
+export const withIcon: (name: IconName, ...given: readonly ViewPart[]) => View = withIconImpl;
+
+// ---- marks ----
+
+/** A grade: its scale, its letter, what it was graded so for, and whether space is so short that the icon alone carries
+ *  the scale. */
+export type GradeShown = {
+  readonly scale: "capture" | "connection" | "testimony" | "subject";
+  readonly letter: GradeLetter;
+  readonly because?: ViewPart;
+  readonly short?: boolean;
+};
+/** A grade's badge. */
+// canon:r6728c — Every evidence scale shares one A to D scale: A easiest for someone else to check, D a person's word alone
+// canon:9yta5c — The four evidence scales: the question each answers, its letters, and what it never means
+export const grade: (given: GradeShown) => View = gradeImpl;
+
+/** A strength: its grades, each a badge or a gap; the one plain phrase against the project's bar; and its weakest part,
+ *  with what would raise it. */
+export type StrengthShown = {
+  readonly grades: readonly View[];
+  readonly phrase: ViewPart;
+  readonly weakest: ViewPart;
+};
+/** A strength, its axes side by side and never merged. */
+// canon:w0jrwn — Strength is shown on three axes side by side, never merged into one score
+// canon:yw3pf5 — A question's strength reads as its two grades side by side and one plain phrase against the project's bar
+export const strength: (given: StrengthShown) => View = strengthImpl;
+
+/** What the record cannot tell, or will not. A refusal, the fifth of the family, is `refusal`. */
+// canon:zp3cqz — All five are written as named terms
+export type GapName = "undetermined" | "withheld" | "unrated" | "nobody";
+/** "Undetermined", with its reason. The reason is never empty: one that is throws. */
+// canon:j3jp1x — "Undetermined" is one component, rendered identically everywhere it appears
+// canon:k5yf9r — "Undetermined" never appears without its reason, a mandatory "because…" line
+export const undetermined: (because: ViewPart) => View = undeterminedImpl;
+/** One of its three neighbors. It takes no detail, so that what is withheld is never described. */
+// canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
+export const gap: (name: Exclude<GapName, "undetermined">) => View = gapImpl;
+
+/** Who made something that is not the team's own: the assistant or an automatic check; another team, named with its
+ *  edition; that nobody has judged it, that the team accepted or flagged it, or that a search found it. `facts` is what
+ *  stands behind that: who, which edition, who accepted it and why. */
+// canon:yqe3tz — The origin family: the team's own work carries no mark, and everything else says who made it
+export type Origin =
+  | { readonly by: "elsewhere"; readonly team: View; readonly facts?: ViewPart }
+  | { readonly by: "machine" | "unevaluated" | "accepted" | "flagged" | "search"; readonly facts?: ViewPart };
+/** The tag of who made something. */
+export const origin: (given: Origin) => View = originImpl;
+/** Draws what somebody else made with the edge down its side and its tag. */
+// canon:4y3mhy — Machine work has a dotted edge and another team's work a double rule, and the words always say it too
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export const madeBy: (given: Origin, ...body: readonly ViewPart[]) => View = madeByImpl;
+/** A tray of machine work: whose request it was made at and how, then what it made. */
+export const machineWork: (by: ViewPart, ...body: readonly ViewPart[]) => View = machineWorkImpl;
+
+/** How far an imported finding was recreated from its case file. */
+export type Recreation = "unchecked" | "recreated" | "in_part" | "not_recreated";
+/** Its mark. */
+// canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+export const recreated: (state: Recreation) => View = recreatedImpl;
+
+/** The mark of what the machine noticed, with how it was found and out of how many. */
+// canon:je0ar1 — Hint
+export const hint: (how: ViewPart) => View = hintImpl;
+/** The mark of a member's suspicion, and whose it is. */
+export const hunch: (whose: ViewPart) => View = hunchImpl;
+/** The mark of something that conflicts with something else in the record, and with what. */
+// canon:2v9g0g — "In tension": a claim that conflicts with another in the team's record, opened to see both sides
+export const tension: (sides: ViewPart) => View = tensionImpl;
+/** The mark of what changed since it was cited, and how. */
+// canon:jz05sp — Change weighs as much as state
+export const changed: (what: Phrase, detail?: ViewPart) => View = changedImpl;
+/** The mark of an item's class. */
+// canon:wbfmzv — The queue's kinds are told apart by icon and word, not color, and only a date's mark turns rust as it nears
+export const itemClass: (name: ItemClass) => View = itemClassImpl;
+/** A due date, with where it comes from. Whether it is near or overdue is the caller's to have read, not worked out. */
+export const due: (
+  when: { readonly day: string } | { readonly at: string },
+  state: "ahead" | "near" | "overdue" | "met",
+  basis?: ViewPart,
+) => View = dueImpl;
+
+/** A ladder of progress: a project's stage, a case's readiness, or how far a source is known. */
+export type LadderName = "stage" | "readiness" | "identity";
+/** A step of one: its name; whether it was reached, lies ahead, cannot be judged yet, or is a closing that finished
+ *  nothing; and how it was reached. */
+export type LadderStep = {
+  readonly word: Phrase;
+  readonly state: "reached" | "ahead" | "unjudged" | "closed";
+  readonly how?: ViewPart;
+};
+/** The ladder, every step named. */
+// canon:9v552n — Each ladder has its own color family and texture, and every step is named, reached or not
+// canon:1j31gn — An abandoned project never reads as a finished one
+export const ladder: (name: LadderName, steps: readonly LadderStep[]) => View = ladderImpl;
+
+// ---- at a glance ----
+
+/** A number read at a glance: what it counts, the number, its change in words, and eight weeks of it with the word they
+ *  say. */
+export type ReadingShown = {
+  readonly label: Phrase;
+  readonly value: number;
+  readonly change?: ViewPart;
+  readonly weeks?: { readonly counts: readonly number[]; readonly word: Phrase };
+};
+/** One such number. */
+// canon:rv0aqz — What reads at a glance on a dashboard
+export const reading: (given: ReadingShown) => View = readingImpl;
+/** A dashboard's first tier: at most four, those at zero left out. More than four throws. */
+// canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
+// canon:97p86s — The home never shows a reading at zero or a block with nothing in it
+export const strip: (readings: readonly ReadingShown[]) => View = stripImpl;
+/** Weeks of activity as bars, with the word they say. */
+// canon:0rsab6 — Every chart and badge has a text equivalent a screen reader can speak
+export const activity: (weeks: readonly number[], word: Phrase) => View = activityImpl;
+/** Members, by the first letters of their handles. */
+export const people: (handles: readonly string[]) => View = peopleImpl;
+/** A step of a path: its words, its act, and whether it is the one to take now. */
+export type NextStep = { readonly words: ViewPart; readonly act?: ViewPart; readonly now?: boolean };
+/** The next steps, numbered, each the act itself. */
+export const nextSteps: (steps: readonly NextStep[]) => View = nextStepsImpl;
+/** An event of a story: its day, whether they or the team did it, and what it was. */
+export type BriefEvent = { readonly day: string; readonly did: "they" | "we"; readonly words: ViewPart };
+/** A timeline in brief: what they did above the line, what the team did below it. */
+export const storyInBrief: (events: readonly BriefEvent[]) => View = storyInBriefImpl;
+
+// ---- asking the program ----
+
+type Wire<T> = T extends string
+  ? Record<never, never> extends Record<T, 1>
+    ? string
+    : T
+  : T extends number | boolean | null | undefined
+    ? T
+    : T extends readonly (infer One)[]
+      ? readonly Wire<One>[]
+      : T extends object
+        ? { readonly [K in keyof T]: Wire<T[K]> }
+        : T;
+/** An op's arguments as a screen gives them: an id or any other text is plain text, since it comes from an address or a
+ *  field, and the op's own parser judges it. */
+export type Arguments<A> = Wire<A>;
+
+/** Every nature an op may have. */
+export type WireNature = Nature;
+
+declare const refTypes: unique symbol;
+/** An op as a screen names it: its name, and its types, taken from the owner's contract. The handle itself is not held,
+ *  since with it the package's whole program would travel to the browser. */
+// canon:rzqj80 — Every use of another package names an item of its contract
+export type OpRef<A, T extends JsonValue, C extends string, N extends Nature> = Branded<
+  {
+    readonly name: string;
+    readonly [refTypes]: { readonly args: A; readonly answer: T; readonly codes: C; readonly nature: N };
+  },
+  "OpRef"
+>;
+/** The reference of an op, from the type of its handle. */
+export type RefOf<O> =
+  O extends Op<infer A, infer T extends JsonValue, infer C extends string, infer N extends Nature>
+    ? OpRef<A, T, C, N>
+    : never;
+
+/** Takes an op's name and returns its reference: `opRef<typeof search>("search")`, `search` imported as a type. That the
+ *  name is the op's own cannot be checked as it compiles; each screen package checks it by `misnamed`. */
+export const opRef: <O>(name: string) => RefOf<O> = opRefImpl;
+
+/** Takes references and the ops they are of, under the same names, and returns those whose name is not their op's own.
+ *  For a screen package's test, which imports the ops themselves. */
+export const misnamed: (
+  refs: Readonly<Record<string, OpRef<never, JsonValue, string, Nature> | { readonly name: string }>>,
+  ops: Readonly<Record<string, { readonly description: Pick<OpDescription, "name"> }>>,
+) => readonly string[] = misnamedImpl;
+
+/** Something to be read from the program, whose answer is a `T`. */
+export type Ask<T> = Branded<{ readonly take: (answer: never) => T }, "Ask">;
+
+/** Asks an op. An authored op is never asked so: it is an act (`act`), and one given here throws as it is asked. */
+// canon:4j877t — Every capability is an op, and the interface and the assistant are two clients of the same ops
+export const look: <A, T extends JsonValue, C extends string, N extends Exclude<Nature, "authored">>(
+  op: OpRef<A, T, C, N>,
+  args: Arguments<A>,
+) => Ask<T> = lookImpl;
+/** Asks what the acts on an object need, for the caller, as it stands. `act` asks this by itself. */
+// canon:d4my3b — What an act needs is published as the refusals its own checks find on the object as it stands
+export const needs: (target: { readonly kind: string; readonly id: string }) => Ask<readonly ActNeeds[]> = needsImpl;
+/** Asks what is put before the caller: every producer's first items, or one's after a position. The answer is
+ *  `kernel/notice`'s own. */
+export const items: (asked: {
+  readonly producer?: string;
+  readonly after?: string | null;
+  readonly limit: number;
+}) => Ask<JsonValue> = itemsImpl;
+/** Asks a public page as data, by its address (`publicPath` of `slice/public-read`). `T` is that page's type. */
+export const dataAt: <T extends JsonValue>(address: string) => Ask<T> = dataAtImpl;
+/** Takes an ask and a function, and asks the same, its answer given through the function. */
+export const taken: <T, U>(ask: Ask<T>, through: (answer: T) => U) => Ask<U> = takenImpl;
+/** Takes an ask and has it asked again every 45 seconds while the screen is before the member, so that what others do
+ *  shows; never while the member is typing. */
+// canon:y353p0 — Alive means live: what changes shows promptly, unless the update would disrupt the member
+export const refreshed: <T>(ask: Ask<T>) => Ask<T> = refreshedImpl;
+/** Takes a kind of file the program gives and what is asked of it, and returns the address a picture or a link has. */
+export const fileAddress: (kind: string, asked: JsonValue) => string = fileAddressImpl;
+
+/** A code the program's own door answers, beside the ops': the request was not of its form or too large; another site's
+ *  page sent it; nothing answers there; the page is drawn by nobody; a copy is being put back; it could not start; or
+ *  something failed. */
+export type ProgramCode =
+  | "request_malformed"
+  | "request_too_large"
+  | "origin_refused"
+  | "path_unknown"
+  | "page_undrawn"
+  | "being_put_back"
+  | "not_started"
+  | "failed";
+
+/** A refusal as it came: its code, the items it names, and why, as `kernel/ops` gives them. */
+export type RefusalCame = {
+  readonly code: string;
+  readonly items?: readonly string[];
+  readonly heldFor?: string;
+  readonly browser?: string;
+  readonly askAgain?: string;
+};
+
+/** What a screen has of something it asked: nothing yet; its value; a refusal, with the op that refused; or that the
+ *  program did not answer, when it is asked again by itself. While something is asked again its last value stands. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export type Reading<T> =
+  | { readonly is: "waiting" }
+  | { readonly is: "read"; readonly value: T }
+  | {
+      readonly is: "refused";
+      readonly refusal: RefusalCame;
+      readonly op: Pick<OpDescription, "name" | "owner"> | null;
+    }
+  | { readonly is: "unreached" };
+
+/** Draws something asked, in one of the four ordinary states: still loading; could not be read, and why; nothing here,
+ *  where `none` says so of the value; or what `draw` makes of it. */
+// canon:2g6e7b — The ordinary states share one vocabulary on every screen
+export const state: <T>(
+  reading: Reading<T>,
+  draw: (value: T) => ViewPart,
+  options?: { readonly none?: (value: T) => boolean; readonly empty?: View },
+) => View = stateImpl;
+/** "Still loading". */
+export const loading: View = loadingImpl;
+/** "Nothing here", or a word of the screen's own that says so, and a next step where the member has just made this. */
+// canon:rf46rp — An empty screen offers a next step only on something the member has just created
+export const empty: (word?: Phrase, next?: ViewPart) => View = emptyImpl;
+
+/** A refusal to show: as it came; the op that refused, or `null`; how to name an item, for whoever may see it; what else
+ *  the screen says of it; and whether an act was refused, so that it says that nothing was changed. */
+export type RefusalShown = {
+  readonly refusal: RefusalCame;
+  readonly op?: Pick<OpDescription, "name" | "owner"> | null;
+  readonly names?: (item: string) => ViewPart;
+  readonly also?: ViewPart;
+  readonly act?: boolean;
+};
+/** Shows a refusal in the standard sentence for its condition, the items it names, and what to do next. An act's own are
+ *  shown beside it by the shell. */
+// canon:bva8mf — A refusal is shown in the system's own words, naming the offending items, and nothing is written
+// canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
+// canon:wekg40 — A surface may render a refusal it received from the system, and never computes one
+export const refusal: (given: RefusalShown) => View = refusalImpl;
+
+/** A wait: for what, from whom, and by when, `null` where no date is set. */
+export type WaitShown = { readonly what: ViewPart; readonly from: ViewPart; readonly by: ViewPart };
+/** Says it, in one line. */
+// canon:922p09 — Every wait names what is awaited, from whom, and the expected or legal date, or that none is set
+export const wait: (given: WaitShown) => View = waitImpl;
+
+// ---- fields ----
+
+/** One of several to choose from: its value, its words, and in one line what choosing it does. */
+export type Choice = { readonly value: string; readonly words: View; readonly means?: Phrase };
+
+/** What a field takes: a line; several lines; a password; a local day; a number; a file, or a photo, which a phone takes
+ *  there and then; one of several; or any of several. */
+export type FieldKind =
+  | "line"
+  | "lines"
+  | "password"
+  | "day"
+  | "number"
+  | { readonly file: string }
+  | "photo"
+  | { readonly one: readonly Choice[] }
+  | { readonly any: readonly Choice[] };
+
+/** A field: its name on this screen, by which an act takes what is in it; its label, and the help printed under it; what
+ *  it takes, and the most characters it may hold; whether what is typed is words people will read as the member's.
+ *
+ *  `starts` is what stands in it to begin with, there to be seen and changed; nothing to choose from is ever chosen
+ *  beforehand. `draft` says whose words `starts` are, where they are the assistant's or a template's: the field is then
+ *  marked as a draft and counts as empty until the member keeps the words or changes them. */
+// canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+// canon:g0dss1 — In descriptive own-words fields a labeled draft may be offered, and is the member's only when kept or edited
+export type FieldOptions = {
+  readonly name: string;
+  readonly label: Phrase;
+  readonly help?: Phrase;
+  readonly takes: FieldKind;
+  readonly most?: number;
+  readonly ownWords?: boolean;
+  readonly starts?: string;
+  readonly draft?: ViewPart;
+  readonly autocomplete?: string;
+};
+/** A field. What is in it is kept through redraws and a lock, and goes when the member leaves the screen. */
+export const field: (options: FieldOptions) => View = fieldImpl;
+
+/** What the member has given on a screen: what is typed in a field, blank where nothing is; what is chosen, `null` where
+ *  nothing is, or ticked; the file; the rows picked in a table; and the reason and the password the shell asked for. */
+export type Given = {
+  readonly typed: (field: string) => string;
+  readonly chosen: (field: string) => string | null;
+  readonly ticked: (field: string) => readonly string[];
+  readonly file: (field: string) => File | null;
+  readonly picked: (table: string) => readonly string[];
+  readonly reason: string;
+  readonly password: string;
+};
+
+// ---- acts ----
+
+/** Something the member has yet to give, said beside the act in place of sending it. */
+export type Missing = { readonly missing: Phrase };
+
+/** How a screen offers an act.
+ *
+ *  - `on`, the id of the object it acts on, where its op has a target.
+ *  - `args`, its arguments from what the member has given, or what is missing.
+ *  - `bytes`, a file sent with them, and where among them it goes.
+ *  - `reason`: a reasoned act asks for one, unless the screen says that a field of its own holds it (`own`) or that the
+ *    op takes none (`none`); any other act asks where the screen says that its op takes one (`asked`). A reason asked and
+ *    never taken by `args` is a defect, and throws: no member writes one that is dropped.
+ *  - `password`: the act takes the member's password again.
+ *  - `phone`: `larger` for an act that signs, publishes or sends; one that can never be undone is held so by itself.
+ *  - `label` and `icon`, where the act's own name does not fit here; `tone`, `primary` for the screen's one main act.
+ *  - `names`, how to name an item in a refusal, for those the screen shows.
+ *  - `then`, what the screen does once it is answered. What the screen reads is read again in any case.
+ *  - `signs`, for the act that begins a session: the shell starts again as whoever signed in. */
+export type ActOptions<A, T extends JsonValue, _C extends string, N extends Nature> = {
+  readonly on?: string;
+  readonly args: (given: Given) => Arguments<A> | Missing;
+  readonly bytes?: (given: Given) => { readonly at: readonly string[]; readonly file: Blob } | null;
+  readonly reason?: "own" | "asked" | "none";
+  readonly password?: true;
+  readonly phone?: "larger";
+  readonly label?: Phrase;
+  readonly icon?: IconName;
+  readonly tone?: "primary" | "quiet";
+  readonly names?: (item: string) => ViewPart;
+  readonly then?: (answer: Answer<T, N>) => void;
+  readonly signs?: "own_device" | "shared_device";
+};
+
+/** An act, drawn as a button that says what the act does, then its weight.
+ *
+ *  **It is drawn only where the caller may take it.** Until the program has said who is asking and what they are
+ *  offered, nothing is. An op the caller's class is not offered, or one that their part in the team or the project
+ *  doesn't allow, is not drawn at all. Where the object as it stands would refuse it, the refusal stands in its place.
+ *
+ *  **Its four beats.** Pressing chooses it. An act a member can undo runs. A reasoned one opens a field for the reason,
+ *  which nothing fills. One that ends something, is signed, can never be undone or has an effect outside the record opens
+ *  a dialog that says what it does and what follows, whatever its rung; so does one a password confirms. Where the op has
+ *  a dry run, what it would refuse is shown there before it is sent. Then the button says that it is working, and a
+ *  second press does nothing; and the receipt says what was done, by whom and when, or the refusal stands beside it.
+ *
+ *  Of an act on a set, the button says how it applies, and every item refused is named with why. On a phone, an act that
+ *  signs, publishes, sends or can never be undone says where to finish it. */
+// canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
+// canon:t6q5xx — Friction is as low as it can be, and rises with the rung
+// canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
+// canon:3y9hax — Every button answers a press in four states: pressed, working, answered, refused
+export const act: <A, T extends JsonValue, C extends string, N extends Nature>(
+  op: OpRef<A, T, C, N>,
+  options: ActOptions<A, T, C, N>,
+) => View = actImpl;
+
+// ---- tables ----
+
+/** A column: its heading, what it shows, its cell in a row, and what the rows are sorted by where they can be. A column
+ *  of figures is set to the right. */
+export type Column<Row> = {
+  readonly heading: Phrase;
+  readonly means?: Phrase;
+  readonly cell: (row: Row) => ViewPart;
+  readonly sortedBy?: (row: Row) => string | number;
+  readonly figures?: boolean;
+};
+
+/** What is held when rows are picked: the acts on them all, until when the set is held, and what changed since. */
+export type HoldParts = {
+  readonly acts: (picked: readonly string[]) => ViewPart;
+  readonly until?: ViewPart;
+  readonly changed?: ViewPart;
+};
+
+/** A table. Its first column names the row. `panel` is what opens beneath a row: where it came from, what is
+ *  undetermined about it, and every act on it, which stand nowhere else. `undetermined` says which rows have something
+ *  undetermined, for the filter that keeps those alone. */
+export type TableOptions<Row> = {
+  readonly name: string;
+  readonly rows: readonly Row[];
+  readonly key: (row: Row) => string;
+  readonly columns: readonly [Column<Row>, ...Column<Row>[]];
+  readonly panel?: (row: Row) => ViewPart;
+  readonly undetermined?: (row: Row) => boolean;
+  readonly hold?: HoldParts;
+  readonly empty?: View;
+};
+/** A table whose rows are acted on where they are. On a phone each row is a card, every value labeled. A row picked that
+ *  is no longer among the rows is no longer picked. */
+// canon:be8w1b — A table's rows are acted on where they are
+// canon:05dwjr — A row's name opens a panel beneath it: where it came from, what is undetermined, and every act on that row
+// canon:q1egev — The hold strip: how many, until when, and what changed since they were picked
+export const table: <Row>(options: TableOptions<Row>) => View = tableImpl;
+
+// ---- a screen ----
+
+/** The rail's places, in its order. */
+export type Place = "home" | "queue" | "find" | "add" | "projects" | "people" | "settings";
+
+/** A screen's frame: `working`, with the masthead, the rail and the dock; `setup`; `public`, for someone with no
+ *  account; or `published`, the clean sheet of a case. */
+// canon:0wgzgq — The frames differ at a glance by ground, masthead and band
+// canon:qpkqkt — Published pages and the pages for people without an account use their own frames
+export type FrameName = "working" | "setup" | "public" | "published";
+
+/** What the band of a working screen says: that this is not public, and who sees it; that a draft is shared for review,
+ *  who outside can read it and until when; or that the case is another team's, read-only. The words are the screen's. */
+export type Band = { readonly is: "working" | "review" | "imported"; readonly words: ViewPart };
+
+/** What a screen's address names: the thing it is about, and a second, such as the project it was opened from. */
+export type Address = { readonly subject: string | null; readonly within: string | null };
+
+/** A screen as it is being drawn: its address; the member, `null` where nobody is signed in; what it asked, by name; and
+ *  its memory, which lasts while the member is on it. `remember` changes some of that memory and draws again. `offers`
+ *  says whether the caller is offered an op, for words that turn on it. `go` opens an address; `print` prints. */
+export type ScreenView<R, M> = {
+  readonly address: Address;
+  readonly me: MemberFacts | null;
+  readonly readings: { readonly [K in keyof R]: Reading<R[K]> };
+  readonly memory: M;
+  readonly remember: (some: Partial<M>) => void;
+  readonly offers: (op: { readonly name: string }) => boolean;
+  readonly go: (address: string) => void;
+  readonly print: () => void;
+};
+
+/** One step of the path to a screen: its words, and the address it leads back to. */
+export type PathStep = { readonly words: View; readonly to: string };
+
+/** What a screen is.
+ *
+ *  - `id`, its name in addresses and word keys. `at`, its address's parts, `:subject` and `:within` standing for what it
+ *    is about: `["app", "question", ":subject", ":within"]`. The last may be left out of an address.
+ *  - `frame`; `title`, its name, for the path and the browser's tab.
+ *  - `place`, whose entry of the rail it belongs to; `opensPlace`, whether that entry leads to it.
+ *  - `opens`, the kinds of thing it opens, so that a name of one (`thing`) leads to it.
+ *  - `path`, the steps between the place and the screen.
+ *  - `band`, what a working screen's band says; the team's own sentence where it is left out.
+ *  - `asks`, what it reads, by name; `memory`, what it remembers to begin with.
+ *  - `draw`, the screen: `heading` once, and all it shows. It only draws: it is called as often as anything changes. */
+// canon:fgyexd — Every screen opens with its path in the same place
+export type Screen<R, M> = {
+  readonly id: string;
+  readonly at: readonly string[];
+  readonly frame: FrameName;
+  readonly title: Phrase;
+  readonly place?: Place;
+  readonly opensPlace?: true;
+  readonly opens?: readonly string[];
+  readonly path?: (view: ScreenView<R, M>) => readonly PathStep[];
+  readonly band?: (view: ScreenView<R, M>) => Band;
+  readonly memory: M;
+  readonly asks: (address: Address, memory: M, me: MemberFacts | null) => { readonly [K in keyof R]: Ask<R[K]> };
+  readonly draw: (view: ScreenView<R, M>) => View;
+};
+
+/** A screen, whatever it reads and remembers. */
+export type AnyScreen = Branded<{ readonly id: string }, "AnyScreen">;
+/** Takes a screen and returns it as the shell holds it. */
+export const defineScreen: <R, M>(screen: Screen<R, M>) => AnyScreen = defineScreenImpl;
+
+/** Takes a screen's address parts and what it is about, and returns the address. */
+export const screenAddress: (at: readonly string[], about?: Partial<Address>) => string = screenAddressImpl;
+
+/** What the dock holds beside the work: the assistant's panel, or a wizard's guide. `asks` and `draw` are a screen's. */
+// canon:5em39g — The assistant is docked beside the screen it serves, and some of the work always stays visible
+export type Panel = { readonly screen: AnyScreen; readonly serves: Ask<boolean> };
+
+/** What a wizard's guide is told and may do: which screen is drawn, and each act pressed, never a value; it may open the
+ *  dock, and ring the button of an act on the screen, once, or again when the member asks. */
+// canon:00kyqw — The wizard's guide rings the real control, and a labeled draft has a dashed edge
+// canon:skfwwy — A wizard never says or submits anything for a member; the member alone presses an act's button
+export type GuideDesk = {
+  readonly onScreen: (told: (screen: string) => void) => void;
+  readonly onAct: (told: (op: string, answered: boolean) => void) => void;
+  readonly show: (shown: boolean) => void;
+  readonly ring: (op: string | null, again?: boolean) => void;
+};
+/** A wizard's guide: its panel, and what it does with its desk. */
+export type Guide = { readonly screen: AnyScreen; readonly begin: (desk: GuideDesk) => void };
+
+// ---- the whole ----
+
+/** What the frame says of the team: its name, `null` where it has none; and the address of its logo, `null` without one.
+ *  The name stands in words beside a logo, never in its place. */
+// canon:nasjdn — A team may add its own logo; it is optional, and the team's name is always in words too
+// canon:4za2hj — The team's display name leads where people read, its short name where an address or a signature is shown
+export type TeamShown = { readonly name: string | null; readonly logo: string | null };
+
+/** What the interface is put together from: every screen; the assistant's panel, asked whether an account serves the
+ *  member, and the wizard's guide, each `null` where there is none; and what the frame shows on every screen: the
+ *  team; its zone, `null` where it has stated none; how many items are open for the member, or `null` where
+ *  nothing counts them; whether this is a test Civicsmith, or `null` where nothing says; and a language's words, or
+ *  `null` where no language but English is held. */
+export type InterfaceParts = {
+  readonly screens: readonly AnyScreen[];
+  readonly assistant: Panel | null;
+  readonly guide: Guide | null;
+  readonly team: Ask<TeamShown>;
+  readonly zone: Ask<string | null>;
+  readonly openItems: Ask<number> | null;
+  readonly test: Ask<boolean> | null;
+  readonly language: ((language: string) => Promise<Readonly<Record<string, string>> | null>) | null;
+};
+
+/** The browser the interface runs in: its window, and its clock, in milliseconds. */
+export type Browser = { readonly window: Window & typeof globalThis; readonly now: () => number };
+/** The interface, running: it opens an address, and ends, taking down all it set. */
+export type Interface = { readonly go: (address: string) => void; readonly end: () => void };
+
+/** Takes the browser and the parts, and starts the interface in the page `pageHtml` wrote. Two screens with one id or
+ *  one address, two that lead one place, or two that open one kind of thing, are a defect, and throw.
+ *
+ *  **Who is signed in** is asked of the program and never of the member. With nobody signed in, an address of the
+ *  working frame leads to the page at `/`, and back to itself once somebody is.
+ *
+ *  **Away from the device.** On a member's own, after 30 minutes with nothing done the screen is taken away and the
+ *  session ended; the password brings it back as it was, with what was typed; after 12 hours more it is gone. On a
+ *  shared one the session ends after 15 minutes. What any of the browser's tabs does counts for all of them.
+ *
+ *  **What is kept on the device,** and nothing of the record: the rail's and the dock's width and side, light or dark,
+ *  the language, how soon explanations open, sounds, and when something was last done. */
+// canon:weh7q9 — Every working screen has the same anatomy: masthead, band, rail, the work and the dock
+// canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
+// canon:cagrsg — Your team's page
+export const startInterface: (browser: Browser, parts: InterfaceParts) => Promise<Interface> = startInterfaceImpl;
+
+/** Takes the address of the interface's program, and returns the page it runs in, for whoever serves the interface's
+ *  files at every address of the working, setup and public frames. It holds no script or style of its own, so that the
+ *  page may be served forbidding both. */
+// canon:0c8e49 — Everything the interface needs ships inside the team's own installation: no outside fonts, analytics or trackers
+export const pageHtml: (script: string) => string = pageHtmlImpl;
+
+// ---- for tests ----
+
+/** Takes a view and returns the key of every word in it, explanations included, in order. For a screen's tests, which
+ *  check a word's key and never its English. */
+// canon:jfr22y — A test checks a word's key, never its English
+export const keysIn: (view: View) => readonly WordKey[] = keysInImpl;
+/** Takes a view and returns the name of the op of every act in it, those in a table's panels included, in order. */
+export const actsIn: (view: View) => readonly string[] = actsInImpl;

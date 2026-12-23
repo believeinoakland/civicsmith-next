@@ -2150,3 +2150,67 @@ div > .cs-part:last-child {
     margin-bottom: 6px;
   }
 }
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+.cs-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.cs-page > .cs-frame {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+@media (min-width: 761px) {
+  .cs-shell.with-dock.dock-left {
+    grid-template-columns: var(--rail) var(--dock) minmax(0, 1fr);
+  }
+  .cs-shell.dock-left > .cs-dock {
+    grid-column: 2;
+    border-left: 0;
+    border-right: var(--hair-strong);
+  }
+  .cs-shell.dock-left > .cs-main {
+    grid-column: 3;
+  }
+}
+.cs-dock {
+  position: relative;
+}
+.cs-dock > .cs-grip {
+  left: -4px;
+  right: auto;
+}
+.cs-shell.dock-left > .cs-dock > .cs-grip {
+  left: auto;
+  right: -4px;
+}
+@media print {
+  .cs-page,
+  .cs-page > .cs-frame,
+  .cs-frame .mk-pubmain {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+}
+
+.cs main:focus-visible,
+.cs .cs-dialog[tabindex="-1"]:focus-visible {
+  outline: 0;
+}
+.cs a.mk-mastsearch {
+  text-decoration: none;
+}
+@media (max-width: 760px) {
+  :root:root .cs-mast button.mk-avatar {
+    flex: none;
+    justify-content: center;
+    width: 44px;
+  }
+}
