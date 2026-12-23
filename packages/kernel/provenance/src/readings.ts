@@ -12,6 +12,7 @@ import {
   RECEIPTS,
   REGISTER,
   REMOVAL_COUNT,
+  REMOVALS_TOLD,
 } from "./tables.ts";
 
 const names = (said: Partial<RowNames>): RowNames => ({
@@ -74,6 +75,7 @@ export const PROVENANCE_READINGS: OwnerReadings = Object.freeze({
     [RAISED.name]: SAYS_NOTHING,
     [RECEIPT_COUNT.name]: SAYS_NOTHING,
     [REMOVAL_COUNT.name]: SAYS_NOTHING,
+    [REMOVALS_TOLD.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

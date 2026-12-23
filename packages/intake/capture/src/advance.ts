@@ -45,12 +45,14 @@ import { arrivalsAt, keyOf, versionsOf } from "./address.ts";
 import { arrive, askFor, type Filing, fileArrival } from "./filing.ts";
 import { forRequest, keep, nameFiles, type Piece, readHeld, TERM_MS, unname } from "./keep.ts";
 import { isShell, LARGEST, PAGE_READ_MAX, pageText, shownBy } from "./kinds.ts";
+import { noteChanged } from "./numbers.ts";
 import { must } from "./outcome.ts";
 import {
   giveUpParts,
   isLoadOf,
   isPlanned,
   type Loaded,
+  notePage,
   type PartsWork,
   remake,
   startParts,
@@ -58,7 +60,7 @@ import {
 } from "./parts.ts";
 import { actOf, endRequest, judged, keepThrough, noteThrough, orderFor, requestRow } from "./requests.ts";
 import { documentRow, limitedTo } from "./sight.ts";
-import { browserAgain, type CaptureState, idOf, noteChanged, runIn } from "./state.ts";
+import { browserAgain, type CaptureState, idOf, runIn } from "./state.ts";
 import { ARRIVAL, DOCUMENT, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
 import { type Over, overCode, type Partly, type Taken, takeIn } from "./take.ts";
 import { json, jsonOrNull, textOrNull, written } from "./values.ts";
@@ -683,6 +685,8 @@ async function filed(step: Step, given: Found): Promise<Next> {
     const { document, held, at } = files;
     if (signedIn) keepThrough(state, tx, document, row);
     const parts = taken.page === null ? null : partsLeft(tx, document, found, member, at);
+    // How many there are is known once the page is read for them.
+    if (parts !== null) notePage(tx, document, { coming: 1 });
     const before = earlier.filter((version) => version.document !== document);
     look(step, tx, {
       state: "present",

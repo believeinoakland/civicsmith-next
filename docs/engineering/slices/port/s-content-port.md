@@ -102,7 +102,7 @@ None for Bob, and none on the canon. Technical: number 2 follows the words of `p
 
 ## Landing
 
-23 December 2026. Merged with `main` at pull request 286, which had changed `slice/looks` and documents alone since the branch was cut. The tree type-checks (102 tasks). No test was run again: no package was changed on both sides, and what the landing changed is comments.
+23 December 2026. Merged with `main` at pull request 287, which had changed `slice/looks`, `slice/restore`, `intake/capture`, `fetch` and `file-safety`, `kernel/provenance` and documents since the branch was cut. The tree type-checks (102 tasks). No test was run again: no package was changed on both sides, and what the landing changed is comments.
 
 **Made here for other packages.** `slice/registers`' contract says of `RowPlaces` what content relies on: a size is `null` until it is known, and an answer of rows holds at least one. `found/formats`' two tests cite `vkfdk1` and `dnts7c`. The rest of what is listed above stands in `OWED.md`: none of it is small and settled, or its package has no code yet.
 

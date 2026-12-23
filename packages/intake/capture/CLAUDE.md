@@ -1,6 +1,6 @@
 # `intake/capture`
 
-The contract is `contract.ts`; it is this package's only export. Why each choice was made is in `docs/engineering/slices/contracts/capture.md`; how it was built, in `docs/engineering/slices/port/capture-port.md`. Where to begin in `src/`: `filing.ts` is the one place a file becomes a document; `advance.ts` works a request step by step; `keep.ts` holds the files; `expunge.ts` and `cut.ts` take things away; `limited.ts` keeps what is limited to projects, and is the one place that says that something may rest on a document elsewhere; `origins.ts` says what a document was cut or made from, and what was made of it; `consumers.ts` says what hangs on the alarm.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made is in `docs/engineering/slices/contracts/capture.md`; how it was built, in `docs/engineering/slices/port/capture-port.md`. Where to begin in `src/`: `filing.ts` is the one place a file becomes a document; `advance.ts` works a request step by step; `keep.ts` holds the files; `expunge.ts` and `cut.ts` take things away; `rebuild.ts` is what is done once a team's copy is put back, and `replan.ts` makes a page's plan again there; `numbers.ts` numbers the rows of each table that is read by number; `limited.ts` keeps what is limited to projects, and is the one place that says that something may rest on a document elsewhere; `origins.ts` says what a document was cut or made from, and what was made of it; `consumers.ts` says what hangs on the alarm.
 
 ## Keys this package implements
 
@@ -38,7 +38,7 @@ Seven rules a change must keep. What a capture was made for is kept apart from t
 
 A file put in parts is read back and held to its digest before anything names it as held: neither worker that reads its pages can be relied on for that. The address of a paid result, once cut back, is whole nowhere but where another captured that address as a public page: a new place that keeps an address is reached by `cutPaidAddress`, and no version, newer document, link, conditional ask, comparison or watch takes a cut address for one document's.
 
-Export classes: what captures were made for, requests, uploads in progress and suggestions, never; the rest is exported, and what is derived (digests, companions, links read from a page) travels as its rule.
+Export classes: what captures were made for, requests, uploads in progress and suggestions, never; the rest is exported, and what is derived (digests, companions, links read from a page, its plan) travels as its rule, and is made again by `captureRebuild` and the consumer after it. For administrators only: what was removed, `still_held` with `still_holder` (bytes removed elsewhere, but for what was confidential, and the archives and pages that hold them) and `last_number`.
 
 ## Dependencies
 

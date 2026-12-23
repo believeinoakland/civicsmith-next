@@ -20,6 +20,15 @@
       "path": "../../../../found/jurisdictions"
     },
     {
+      "path": "../../../../intake/capture"
+    },
+    {
+      "path": "../../../../intake/fetch"
+    },
+    {
+      "path": "../../../../intake/file-safety"
+    },
+    {
       "path": "../../../../kernel/authority"
     },
     {

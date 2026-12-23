@@ -20,7 +20,7 @@ test("what others can check a capture by leaves, hosts' paces only marked for ad
   );
   assert.deepEqual(
     where((table) => table.exportClass === "administrators_only"),
-    ["allowance", "host"],
+    ["allowance", "host", "last_number"],
   );
   assert.deepEqual(
     Object.keys(contract.FETCH_READINGS.tables).sort(),
@@ -32,7 +32,7 @@ test("what others can check a capture by leaves, hosts' paces only marked for ad
 test("a purge leaves hosts' paces, whose browser is whose, the setting for archive saves and the team's keys", () => {
   assert.deepEqual(
     where((table) => table.purge === "exempt"),
-    ["allowance", "forgetting", "host", "login", "owner", "saving", "team_key"],
+    ["allowance", "forgetting", "host", "last_number", "login", "owner", "saving", "team_key"],
   );
 });
 

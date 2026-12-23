@@ -1,9 +1,33 @@
 // Every merged package that keeps tables, bound over one store as the composition root would, each that rebuilds some of
 // its own started, with a row or more of each written by its own acts where a call here can make one; and export and
-// restore over them all. `intake/capture` and the other packages of intake are not among them.
+// restore over them all. Of intake, capture is started and holds a page somebody gave; fetch is started, and no address
+// answers it; file safety's tables are bound alone, so every file here is in use without a scan. Sources and
+// acquisition are not among them.
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type ProfileId } from "@civicsmith/found-jurisdictions";
+import {
+  beginUpload,
+  CAPTURE_ITEMS,
+  CAPTURE_PACKAGE,
+  CAPTURE_READINGS,
+  type Capturing,
+  captureRebuild,
+  finishUpload,
+  INFORMATION,
+  newerDocuments,
+  putUploadPart,
+  registerFileUse,
+  startCapture,
+} from "@civicsmith/intake-capture";
+import {
+  FETCH_PACKAGE,
+  FETCH_READINGS,
+  registerMandateReader,
+  registerUnattendedGate,
+  startFetch,
+} from "@civicsmith/intake-fetch";
+import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
 import {
   AUTHORITY_PACKAGE,
   AUTHORITY_READINGS,
@@ -16,6 +40,7 @@ import {
   everyProjectReader,
   installClaim,
   inviteMember,
+  memberContributesReader,
   type ProjectId,
   positionReader,
   projectReader,
@@ -63,6 +88,7 @@ import {
   PROVENANCE_PACKAGE,
   PROVENANCE_READINGS,
   recordReceipt,
+  registerActReader,
   registerBytes,
   startProvenance,
 } from "@civicsmith/kernel-provenance";
@@ -80,6 +106,8 @@ import {
   RECORD_READINGS,
   type RecordHold,
   recordRebuild,
+  registerEdgeKind,
+  registerNewerDocumentsReader,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
@@ -200,6 +228,7 @@ const actor = (name: string): Actor => value(parseActor(name));
 const KEPT: readonly (readonly [PackageDeclaration, OwnerReadings])[] = [
   [INSTANCE_PACKAGE, INSTANCE_READINGS],
   [AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS],
+  [FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS],
   [ANALYSIS_PACKAGE, ANALYSIS_READINGS],
   [CONTRACTS_PACKAGE, CONTRACTS_READINGS],
   [JUDGMENTS_PACKAGE, JUDGMENTS_READINGS],
@@ -261,6 +290,7 @@ export type Whole = Omit<World, "ctx" | "probe"> & {
     readonly publication: PackageStore;
   };
   readonly provenance: ReturnType<typeof provenanceOf>;
+  readonly capturing: Capturing;
 };
 const provenanceOf = (...given: Parameters<typeof startProvenance>) => value(startProvenance(...given));
 
@@ -424,6 +454,62 @@ export async function whole(
     published: value(openFiles(env.FILES, name, "published")),
     imported: value(openFiles(env.FILES, name, "imported")),
   };
+  const active = activeMemberReader(root);
+  const fetching = value(
+    startFetch({
+      ...bound(FETCH_PACKAGE),
+      scheduler: value(bindSchedulerPackage(scheduler, FETCH_PACKAGE)),
+      provenance,
+      contribute,
+      activeMember: active,
+      memberContributes: memberContributesReader(root),
+      ownHosts: () => [],
+      locale: () => null,
+      ownNetwork: async () => ({ unanswered: "unreachable" }),
+      browser: {} as never,
+      signingKey: undefined,
+      settings: { appetitePerMinute: 60 },
+      clock,
+      randomness,
+    }),
+  );
+  for (const kind of ["sweep", "follow", "run"] as const) {
+    value(registerMandateReader(fetching, kind, () => null));
+    value(registerActReader(provenance, kind, () => true));
+  }
+  value(registerUnattendedGate(fetching, () => true));
+  const items = createItemCatalog();
+  const capturing = value(
+    startCapture({
+      ...bound(CAPTURE_PACKAGE),
+      files: files.captured,
+      derived: value(openFiles(env.FILES, name, "derived", CAPTURE_PACKAGE.name)),
+      record: recordOf(CAPTURE_PACKAGE, [INFORMATION as never]),
+      scheduler: value(bindSchedulerPackage(scheduler, CAPTURE_PACKAGE)),
+      items: value(bindItemPackage(items, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
+      provenance,
+      fetching,
+      looks,
+      linksTo: value(
+        registerEdgeKind(recordOf(TIES_PACKAGE) as never, "links_to", "the source of one links to the other"),
+      ),
+      contribute,
+      activeMember: active,
+      joined: () => true,
+      owners: (project) => ownersOf(project),
+      everyProject: everyProjectReader(root),
+      systemOf: () => null,
+      systemKnown: () => true,
+      demandKnown: () => false,
+      redactor: null,
+      forgetters: [],
+      resting: [],
+      clock,
+      randomness,
+    }),
+  );
+  value(registerFileUse(capturing, () => ({ use: "released" })));
+  value(registerNewerDocumentsReader(record, newerDocuments(capturing)));
   const published = bound(PUBLICATION_PACKAGE);
   const publication = value(
     startPublication({
@@ -456,7 +542,7 @@ export async function whole(
       ...bound(PUBLIC_READ_PACKAGE),
       scheduler: value(bindSchedulerPackage(scheduler, PUBLIC_READ_PACKAGE)),
       clock,
-      items: value(bindItemPackage(createItemCatalog(), PUBLIC_READ_PACKAGE.name, PUBLIC_READ_ITEMS)),
+      items: value(bindItemPackage(items, PUBLIC_READ_PACKAGE.name, PUBLIC_READ_ITEMS)),
       publication,
       network,
       team: () => TEAM,
@@ -471,6 +557,7 @@ export async function whole(
     publicReadRebuild(door),
     NETWORK_REBUILD,
     publicationRebuild(publication),
+    captureRebuild(capturing),
     looksRebuild(looks),
     guidesRebuild(guides),
     biasRebuild(bias),
@@ -508,6 +595,8 @@ export async function whole(
     CREDENTIALS_READINGS,
     RECORD_READINGS,
     PROVENANCE_READINGS,
+    FETCH_READINGS,
+    CAPTURE_READINGS,
     ENTITIES_READINGS,
     TIME_READINGS,
     BIAS_READINGS,
@@ -539,6 +628,7 @@ export async function whole(
         BIAS_PACKAGE,
         GUIDES_PACKAGE,
         LOOKS_PACKAGE,
+        CAPTURE_PACKAGE,
         EXPORT_PACKAGE,
         RESTORE_PACKAGE,
       ].map((declared) => declared.name),
@@ -565,6 +655,7 @@ export async function whole(
     installed: () => void value(installClaim(root, ONE_TIME)),
     stores: { docs, notes, publication: published.store },
     provenance,
+    capturing,
   };
 }
 
@@ -741,8 +832,25 @@ function edition(w: Whole, project: string, document: string, capture: Sha256Hex
   });
 }
 
+/** A page somebody handed over, brought in through capture's own ops; answers its document. */
+async function given(w: Whole, ctx: CallContext): Promise<string> {
+  const text =
+    '<!doctype html><title>Minutes</title><p>The board met.</p><a href="https://port.example.gov/">the port</a>';
+  const bytes = new TextEncoder().encode(text);
+  const { upload } = await made(w, ctx, beginUpload, {
+    ...{ sha256: sha256(bytes), bytes: bytes.length, name: "minutes.html", mediaType: "text/html" },
+    ...{ arrival: { came: "given", from: "a clerk at the counter", where: null }, evidence: "document", letter: "B" },
+    weighing: { classification: "fact", criticality: "supporting" },
+    ...{ purpose: { question: null, project: null }, limitedTo: null },
+  });
+  await made(w, ctx, putUploadPart, { upload, index: 0, bytes });
+  return (await made(w, ctx, finishUpload, { upload })).document;
+}
+
 /** The team, and a row or more of every package that rebuilds tables of its own; answers the project and the lead. */
-export async function filled(w: Whole): Promise<{ readonly project: ProjectId; readonly lead: string }> {
+export async function filled(
+  w: Whole,
+): Promise<{ readonly project: ProjectId; readonly lead: string; readonly page: string }> {
   w.installed();
   await made(w, await w.stranger(), claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD });
   const fay = await w.signedIn("fay");
@@ -804,11 +912,12 @@ export async function filled(w: Whole): Promise<{ readonly project: ProjectId; r
   await made(w, fay, shareLead, { lead, project, reason: "It is ours." });
   await made(w, fay, recordLeadLook, { lead, at: null, state: "looked_absent", result: null, words: "Asked." });
 
+  const page = await given(w, fay);
   edition(w, project, first.bundle, sha256("the lease of pier one"));
   // Publishing is not called here, so what an edition's text gives is read by the package from the text.
   const [publication] = w.rebuilds.filter(({ owner }) => owner === PUBLICATION_PACKAGE.name);
   for (let after = publication?.rebuild(null) ?? null; after !== null; after = publication?.rebuild(after) ?? null);
   w.clock.advance(WEEK);
   await w.fired();
-  return { project, lead };
+  return { project, lead, page };
 }

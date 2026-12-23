@@ -28,6 +28,10 @@ test("what captures were for, requests, uploads and suggestions never leave, and
     ["companion", "digest", "link", "page_plan"],
   );
   assert.deepEqual(
+    where(({ exportClass }) => exportClass === "administrators_only"),
+    ["gone", "last_number", "still_held", "still_holder"],
+  );
+  assert.deepEqual(
     Object.keys(contract.CAPTURE_READINGS.tables).sort(),
     where(({ exportClass, derivedFrom }) => exportClass !== "never" && derivedFrom.length === 0),
   );
@@ -40,10 +44,10 @@ test("an exported row of a held file names it, by its digest and size, as a capt
   assert.equal(read?.({ capture: null }, "corpus"), null);
 });
 
-test("a purge spares only the account of which files are held, by which those it orphans are found, and what waits in the inbox", () => {
+test("a purge spares only the account of which files are held, by which those it orphans are found, what waits in the inbox, and the last numbers given", () => {
   assert.deepEqual(
     where(({ purge }) => purge === "exempt"),
-    ["file", "sweep", "waiting_file"],
+    ["file", "last_number", "sweep", "waiting_file"],
   );
 });
 

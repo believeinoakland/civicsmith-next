@@ -74,7 +74,8 @@ export const PROVENANCE_PACKAGE: PackageDeclaration<CorpusScope> = PROVENANCE_PA
  *  the captured files its capture's bytes are held in. Its other tables name nothing a check follows: a receipt says
  *  that a giver, what a member wrote of a record made or obtained in person, or a directing act is withheld; the first
  *  two never leave, and the acts leave for administrators only, as do the last numbers given to a receipt and to a
- *  removal, so that a copy put back gives none of them again. The composition root registers it with the package that
+ *  removal, so that a copy put back gives none of them again, and what is told of bytes removed from another home on
+ *  any ground but the confidential (`removedElsewhere`). The composition root registers it with the package that
  *  exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
@@ -952,7 +953,9 @@ export type RemovedElsewhere = {
  *  to projects of which the context sees one, and none of the latter to a call from which some project's material is
  *  kept away; on the other three grounds, each. Bytes homed after a removal are not told of it. A document that holds
  *  the bytes otherwise, as an archive holds its files, is not a home of them, and nothing is said of it here. Which of
- *  those who see the document may act on it, and so are told, is the caller's to say. */
+ *  those who see the document may act on it, and so are told, is the caller's to say. A team's copy put back tells of
+ *  each removal made before on the other three grounds, and of none on the confidential one: no copy carries it, since
+ *  the copy would tell of the confidence. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
@@ -964,7 +967,9 @@ export const removedElsewhere: (
 
 /** Takes provenance's handle and the number of a removal, and returns the documents that were homes of its bytes then
  *  and are still; none once each was purged or expunged, when nothing of the removal is kept here any more, so that
- *  what a caller keeps beside it can go too. Internal: it applies no sight. */
+ *  what a caller keeps beside it can go too. In a team's copy put back it answers the same of each removal made before,
+ *  but for one made as confidential, of which no copy carries anything (`removedElsewhere`): of that it answers none,
+ *  so what a caller keeps beside such a number is not to travel either. Internal: it applies no sight. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const removalHolders: (provenance: Provenance, removal: RemovalNumber) => readonly Id<string>[] =
   removalHoldersImpl;

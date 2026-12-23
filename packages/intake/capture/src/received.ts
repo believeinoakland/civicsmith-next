@@ -29,6 +29,7 @@ import { createDocument } from "./bundle.ts";
 import { arrive, askFor, type Filing, fileArrival, weigh } from "./filing.ts";
 import { noteOf } from "./grade.ts";
 import { loosen, spare, unname } from "./keep.ts";
+import { nextNumber } from "./numbers.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { filedOutcome } from "./outcomes.ts";
 import { ownSession, seesPurpose } from "./sight.ts";
@@ -275,7 +276,7 @@ export function recordUncaptured(
     const at = state.instant();
     runIn(
       tx,
-      sql`INSERT INTO ${DOCUMENT} (document, uncaptured, name, name_from_address, address, address_key, entered, brought_by, captured_by, limited) VALUES (${made}, ${why}, ${words}, 0, ${address}, ${address === null ? null : keyOf(address)}, ${at}, ${ctx.caller}, ${ctx.caller}, 0)`,
+      sql`INSERT INTO ${DOCUMENT} (seq, document, uncaptured, name, name_from_address, address, address_key, entered, brought_by, captured_by, limited) VALUES (${nextNumber(tx, DOCUMENT)}, ${made}, ${why}, ${words}, 0, ${address}, ${address === null ? null : keyOf(address)}, ${at}, ${ctx.caller}, ${ctx.caller}, 0)`,
     );
     arrive(
       tx,

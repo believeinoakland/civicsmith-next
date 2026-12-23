@@ -31,13 +31,15 @@ import type {
 import { keyOf } from "./address.ts";
 import type { Work } from "./advance.ts";
 import { forRequest, loosen, unname } from "./keep.ts";
+import { noteChanged } from "./numbers.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { giveUpParts } from "./parts.ts";
+import { servedPage } from "./replan.ts";
 import { endRequest } from "./requests.ts";
 import { mustBePresent, sees } from "./sight.ts";
-import { CaptureState, noteChanged, runIn } from "./state.ts";
+import { CaptureState, runIn } from "./state.ts";
 import { ARRIVAL, BESIDE, COMPANION, DOCUMENT, HELD_FILE, LINK, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
-import { flagOf, jsonOrNull, written } from "./values.ts";
+import { flagOf, jsonOrNull, textOrNull, written } from "./values.ts";
 
 export function registerPaidReader(capturing: Capturing, reader: PaidReader): Outcome<true, PaidReaderRegistered> {
   const { slots } = CaptureState.of(capturing);
@@ -97,7 +99,10 @@ export function cutPaidAddress(
   if (kept === address) return accept({ address, wholeElsewhere: false });
 
   const { reached, whole } = reachOf(state, own, ctx, address, Number(arrival.address_cut) === 1);
-  const cutting: Cutting = { state, own, ctx, hold, address, kept };
+  const documents = new Set(reached.map((row) => String(row.document)));
+  // Read before the arrivals that say it are cut.
+  const bases = new Map([...documents].map((held) => [held, servedPage(own, held)?.base ?? null]));
+  const cutting: Cutting = { state, own, ctx, hold, address, kept, bases };
   must(
     cutReceiptAddress(state.given.provenance, own, ctx, {
       arrivals: reached.map((row) => ({ document: String(row.document) as Id<string>, at: String(row.at) as Instant })),
@@ -107,7 +112,7 @@ export function cutPaidAddress(
     "the cut of a receipt's address",
   );
   for (const row of reached) cutArrival(cutting, row);
-  for (const held of new Set(reached.map((row) => String(row.document)))) cutDocument(cutting, held);
+  for (const held of documents) cutDocument(cutting, held);
   cutRequests(cutting, whole);
   if (!whole) {
     const [from, to] = [readPublicAddress(address), readPublicAddress(kept)];
@@ -124,6 +129,8 @@ type Cutting = {
   readonly hold: HoldAnswer;
   readonly address: string;
   readonly kept: string;
+  /** The address each document's page was read against, `null` for one the system never fetched. */
+  readonly bases: ReadonlyMap<string, string | null>;
 };
 
 /** The arrivals of an address that a mark reaches, and whether one it does not keeps the address whole: one that is
@@ -228,22 +235,23 @@ function cutDocument(cutting: Cutting, document: string): void {
 }
 
 /** Cuts what a page's plan, its parts and its links say of the page's own address. The page as it looked is made
- *  again from what is left. The words of the page itself stay. */
-function cutPage({ own, address, kept }: Cutting, document: string): void {
+ *  again from what is left. The words of the page itself stay. In a copy put back the parts may be held before the plan
+ *  is made again from them. */
+function cutPage({ own, address, kept, bases }: Cutting, document: string): void {
   const [plan] = runIn(own, sql`SELECT * FROM ${PAGE_PLAN} WHERE document = ${document}`);
+  const base = textOrNull(plan?.base) ?? bases.get(document) ?? address;
+  const spelled = [...new Set([address, base, keyOf(address), keyOf(base)])].sort((a, b) => b.length - a.length);
   if (plan !== undefined) {
-    const base = String(plan.base);
-    const spelled = [...new Set([address, base, keyOf(address), keyOf(base)])].sort((a, b) => b.length - a.length);
     let text = String(plan.plan);
     for (const one of spelled)
       text = text.split(JSON.stringify(one).slice(1, -1)).join(JSON.stringify(kept).slice(1, -1));
     runIn(own, sql`UPDATE ${PAGE_PLAN} SET base = ${kept}, plan = ${text} WHERE document = ${document}`);
-    for (const each of spelled)
-      runIn(
-        own,
-        sql`UPDATE ${PART} SET address = ${kept}, address_key = ${keyOf(kept)} WHERE document = ${document} AND address = ${each}`,
-      );
   }
+  for (const each of spelled)
+    runIn(
+      own,
+      sql`UPDATE ${PART} SET address = ${kept}, address_key = ${keyOf(kept)} WHERE document = ${document} AND address = ${each}`,
+    );
   for (const made of runIn(own, sql`DELETE FROM ${COMPANION} WHERE document = ${document} RETURNING digest`))
     loosen(own, String(made.digest), "derived");
   runIn(own, sql`DELETE FROM ${LINK} WHERE document = ${document}`);

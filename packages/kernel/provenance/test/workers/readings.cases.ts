@@ -99,7 +99,7 @@ export const Cases = casesObject({
       const guarded = exportTables(exporter, "corpus")
         .filter((one) => one.owner === PROVENANCE_READINGS.owner && one.exportClass === "administrators_only")
         .map((one) => String(one.table));
-      assert.deepEqual(guarded, ["directions", "receipt_count", "removal_count"]);
+      assert.deepEqual(guarded, ["directions", "receipt_count", "removals_told", "removal_count"]);
       assert.deepEqual(
         rowsOf(exporter, "directions").map((row) => [row.kind, row.act]),
         [["sweep", "SWP-2026-0001"]],

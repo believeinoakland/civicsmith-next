@@ -33,6 +33,7 @@ import type {
 import { viewOf } from "./bundle.ts";
 import { strongest } from "./grade.ts";
 import { forRequest, loosen, unname } from "./keep.ts";
+import { nextNumber } from "./numbers.ts";
 import { isPublished } from "./origins.ts";
 import { accept, refuse } from "./outcome.ts";
 import { documentRow, holderOf, limitedTo, seenId } from "./sight.ts";
@@ -48,6 +49,8 @@ import {
   PART,
   REMAINS,
   REQUEST,
+  STILL_HELD,
+  STILL_HOLDER,
   WAITING_FILE,
 } from "./tables.ts";
 import { json, jsonOrNull, textOrNull, written } from "./values.ts";
@@ -131,6 +134,9 @@ export function expungeIn(
     loosen(tx, String(file.capture));
   for (const file of runIn(tx, sql`SELECT digest FROM ${COMPANION} WHERE document = ${document}`))
     loosen(tx, String(file.digest), "derived");
+  // Its tombstone would tell that what is removed now held bytes removed before, so its rows go without one.
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  runIn(tx, sql`DELETE FROM ${STILL_HOLDER} WHERE document = ${document}`);
   for (const table of OF_DOCUMENT) {
     const [held] = runIn(tx, sql`SELECT 1 AS held FROM ${table} WHERE document = ${document} LIMIT 1`);
     if (held === undefined) continue;
@@ -147,15 +153,24 @@ export function expungeIn(
   const waits =
     capture !== null && runIn(tx, sql`SELECT capture FROM ${WAITING_FILE} WHERE capture = ${capture}`).length > 0;
   const stood = hold.stands === true ? "in_place" : hold.stands === null ? "unknown" : "none";
-  const [gone] = runIn(
+  const position = nextNumber(tx, GONE);
+  runIn(
     tx,
-    sql`INSERT INTO ${GONE} (document, ground, by_member, at, hold, reason) VALUES (${document}, ${written(ground)}, ${ctx.caller}, ${state.instant()}, ${stood}, ${reason}) RETURNING position`,
+    sql`INSERT INTO ${GONE} (position, document, ground, by_member, at, hold, reason) VALUES (${position}, ${document}, ${written(ground)}, ${ctx.caller}, ${state.instant()}, ${stood}, ${reason})`,
   );
   if (holders.length > 0 || waits || removals.length > 0)
     runIn(
       tx,
-      sql`INSERT INTO ${REMAINS} (position, limited_to, waits, holders, removals) VALUES (${Number(gone?.position)}, ${limits === null ? null : written(limits)}, ${waits ? capture : null}, ${written(holders)}, ${written(removals)})`,
+      sql`INSERT INTO ${REMAINS} (position, limited_to, waits, holders, removals) VALUES (${position}, ${limits === null ? null : written(limits)}, ${waits ? capture : null}, ${written(holders)}, ${written(removals)})`,
     );
+  if (ground.ground !== "confidential" && (holders.length > 0 || removals.length > 0)) {
+    const [told] = runIn(
+      tx,
+      sql`INSERT INTO ${STILL_HELD} (ground, day, removals) VALUES (${ground.ground}, ${state.instant().slice(0, 10)}, ${written(removals)}) RETURNING still`,
+    );
+    for (const holder of holders)
+      runIn(tx, sql`INSERT INTO ${STILL_HOLDER} (still, document) VALUES (${Number(told?.still)}, ${holder})`);
+  }
   return accept({ cutFrom, stillHeld: holders });
 }
 
@@ -255,6 +270,20 @@ export type Remaining = {
   readonly holders: readonly string[];
 };
 
+/** What is told of each removal on any ground but the confidential, the first first, with the archives and pages that
+ *  held the bytes then and are held still, as JSON. */
+export const stillHeld = (state: CaptureState, limit: number): readonly Row[] =>
+  state.rows(
+    sql`SELECT s.still, s.ground, s.day, s.removals, (SELECT json_group_array(h.document) FROM ${STILL_HOLDER} h WHERE h.still = s.still) AS holders FROM ${STILL_HELD} s ORDER BY s.still LIMIT ${limit}`,
+  );
+
+/** The documents that hold the bytes of a removed one still, of those kept beside its removal. */
+export function holdersLeft(state: CaptureState, { removals, holders }: Row): readonly string[] {
+  const homes = json<RemovalNumber[]>(removals).flatMap((number) => removalHolders(state.given.provenance, number));
+  const others = json<string[]>(holders).filter((holder) => documentRow(state, holder) !== null);
+  return [...new Set([...others, ...homes.map(String)])];
+}
+
 export function remainingOf(state: CaptureState, position: number): Remaining | null {
   const row = state.row(sql`SELECT * FROM ${REMAINS} WHERE position = ${position}`);
   if (row === null) return null;
@@ -263,9 +292,7 @@ export function remainingOf(state: CaptureState, position: number): Remaining | 
     waiting !== null && state.row(sql`SELECT capture FROM ${WAITING_FILE} WHERE capture = ${waiting}`) !== null
       ? waiting
       : null;
-  const homes = json<RemovalNumber[]>(row.removals).flatMap((number) => removalHolders(state.given.provenance, number));
-  const others = json<string[]>(row.holders).filter((holder) => documentRow(state, holder) !== null);
-  const holders = [...new Set([...others, ...homes.map(String)])];
+  const holders = holdersLeft(state, row);
   if (waits === null && holders.length === 0) return null;
   return { limitedTo: jsonOrNull<Id<string>[]>(row.limited_to), waits, holders };
 }
