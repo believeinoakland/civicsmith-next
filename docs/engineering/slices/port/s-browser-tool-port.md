@@ -49,7 +49,7 @@
 | `ui/shell`, `ui/screens` | the `/give` page: `takesAddress` from `judgeOwnBrowserAddress`; filing from `CopyReceived.address` and `.stated`; words for `address_not_judged` and `you_stopped` |
 | Trials | Firefox, Safari and Edge, before anything is given out |
 
-`OWED.md`'s row for this package (line 124) and its citation (line 174) are done.
+`OWED.md`'s row for this package and its citation are done, and taken out.
 
 **Questions.** None for Bob. None on the canon.
 
@@ -96,3 +96,27 @@
 **Owed by others, added:** `app/browser-tool` words `cost.source_may_be_asked_again` so that it also says that the page's pictures further down may be asked for, of the hosts they are on.
 
 **Possible questions for Bob.** None.
+
+## On landing
+
+23 December 2026. `main` was merged in without conflict and the whole tree type-checks. `main` had changed neither this package nor `intake/fetch` or `intake/capture`, so no test was run again here; `ci` runs them.
+
+**Tried in a real browser:** Chromium alone (Chrome for Testing 159), with the package's own test entry, not the finished tool, which isn't built. Installed by its own manifest and pressed by its toolbar button, it read a page and a PDF and handed both to a team's page served by the test. **Never tried:** Firefox, Safari, Edge, any phone, and a real team's page.
+
+**What `app/browser-tool` still needs.** The package doesn't exist yet. It holds:
+- `pressed.js`, the one script the manifest names (`PRESSED_FILE`), which binds `ToolHost` to the browser and `intake/fetch`'s `readPublicAddress`, and gives `inPage` one document (`documentIds` in Chrome);
+- the tool's own page, with every word the contract names, `cost.connection_unprotected` and the wider `cost.source_may_be_asked_again` among them;
+- `_locales/en` with `tool_name` and `tool_description`, and the icons;
+- a build for each browser, bundled without `keepNames`, since functions handed to a page must stand alone;
+- Firefox's add-on id, which can never change and waits for the publisher's name (item 377);
+- the trials in Firefox, Safari and Edge, before anyone is given it.
+
+A member can't use the tool until that and the `/give` page (`ui/shell`, `ui/screens`) are built. The saved file serves until then.
+
+**Notices.** `n7t6c7r2p` and `np0s38ctb` were read: both are met by the code as it stands, and close with this pull request.
+
+**Questions for Bob:** none. **For the coordinator:** none.
+
+## Text for harvest map §6
+
+> **The browser tool, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../../engineering/slices/port/s-browser-tool-port.md`, which holds every other point with its tradeoff). Tried in Chromium alone; it can't be used until `app/browser-tool` and the `/give` page are built. (a) *What counts as shown is judged by the page's layout, and what can't be judged is counted as unread.* *Tradeoff:* a few rare forms of clipping are taken as shown. (b) *Whatever says it is a field is emptied,* drafts included. *Tradeoff:* an editor that draws its text as plain words can't be told from the page, so such a draft would be taken. That "fields" (`r3y9ev`) covers drafts is the session's reading. (c) *A picture's description is taken only where the browser shows it.* *Tradeoff:* the copy says less to a screen reader. (d) *Fonts are not taken; slow or unloaded pictures are left out, and counted.* *Tradeoff:* a copy may look different from the page. (e) *A page locked behind a notice is taken only as far as it shows.* *Tradeoff:* the member closes the notice first. (f) *The copy can run nothing and ask nobody for anything.* (g) *An `http` page may be given, and the member is told first that the connection was unprotected.* (h) *Firefox's id is left to the publisher,* since it can never change.
