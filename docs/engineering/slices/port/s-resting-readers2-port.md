@@ -121,7 +121,7 @@ Merged with `main` at pull request 319, 23 December 2026. The one conflict was i
 
 The change this report lists for `substrate/time`, an event's day compared without its zone, stays listed: a team that puts right a wrong zone may need its events' days to follow, so it is not settled by what was done for lines.
 
-**Notices.** The 41 listed above were read again with their diffs and need no work; they close with this pull request. That a case's drafts are kept under a hold (`6v3f9w`, `nshh1kgmt`) is `slice/case-drafts`' to build: the record keeps no draft.
+**Notices.** The 45 listed above were read again with their diffs and need no work; they close with this pull request. That a case's drafts are kept under a hold (`6v3f9w`, `nshh1kgmt`) is `slice/case-drafts`' to build: the record keeps no draft.
 
 ## Text for harvest map §6
 
