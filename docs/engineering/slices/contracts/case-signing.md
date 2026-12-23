@@ -100,7 +100,7 @@ None found. To tell him in a line: the contract has publishing at a set time, th
 
 - **T1. `rab5ae`, "while it stands".** *Read:* 12. *Recommend:* add "one that stands when the time comes stops it for good".
 - **T2. `tk2hrm` and the time of signing** (23). *Recommend:* add that the page tells the signing by its day there, and to `wbh9js` a link.
-- **T3. `y120j7`** speaks of a re-fetch at signing, which no entry asks for; `readyEvidence` asks again for what is missing, before. *Recommend:* retire it, with the `ratification` authority of `slice/looks`.
+- **T3. `y120j7`** speaks of a re-fetch at signing, of the parts of a page that an earlier copy stood in for. `readyEvidence` asks again only for timestamps and archived copies. This page first recommended retiring the entry; the check was found still to be called for (23 December 2026), and is owed: `../port/OWED.md`, "Slices".
 - **T4. `6b2qe8`** doesn't name a set time, nor what would tell of a source. *Recommend:* add both, and link `28se92` and `rab5ae`'s neighbors by `wmxcpj`, which it has.
 - **T5. `cg6zej`, "Ask an owner to sign"** has no entry of its own. *Recommend:* a rule beside `pgs9qk`: a member who has joined may ask the owners to sign a draft.
 - **T6. `syxd9g`** lets a participant or the founder deliver a case. *Read:* a limit, which 11 keeps within. *Recommend:* leave it.
