@@ -289,8 +289,8 @@ export const Cases = casesObject({
     const norms = pkg("substrate-norms");
     refusedWith(await limit(w, "ann", [document]), "rests_elsewhere", { items: [] });
     let answer: () => readonly string[] | null = () => null;
-    const reader: RestingReader = (documents, within) => {
-      told.push([documents, within]);
+    const reader: RestingReader = (documents, within, projects) => {
+      told.push([documents, within, projects]);
       return answer() as ReturnType<RestingReader>;
     };
     const told: unknown[] = [];
@@ -298,7 +298,7 @@ export const Cases = casesObject({
     value(registerRestingReader(w.capturing, norms, reader));
     refusedWith(registerRestingReader(w.capturing, norms, reader), "resting_reader_registered");
     refusedWith(await limit(w, "ann", [document]), "rests_elsewhere", { items: [] });
-    assert.deepEqual(told, [[[document], [TIPS]]]);
+    assert.deepEqual(told, [[[document], [TIPS], [TIPS, DUES]]]);
     answer = () => {
       throw new Error("its tables cannot be read");
     };

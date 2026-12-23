@@ -102,6 +102,7 @@ import type {
   ProjectReader,
   ProjectsUnreadable,
   RecordHold,
+  RestingReader as RestsOnDocuments,
   RestrictionMalformed,
   RestrictionNotProject,
   RestrictionUnseen,
@@ -1565,16 +1566,15 @@ export const limitToProjects: Op<
   "authored"
 > = limitToProjectsImpl;
 
-/** Takes documents and the projects they are to be limited to, and answers the ids of what of one package's own rests on
- *  any of them and is seen by somebody who sees none of those projects: a norm whose text one of them states, a published
- *  case that carries one; or `null` when that can't be told. An edge of the record needs no saying here. It is asked in
- *  the transaction that limits them, and awaits nothing; a throw reads as `null`. It judges no sight: capture names to
- *  the member only what they see. */
+/** Takes documents, the projects they are to be limited to and every project there is, and answers the ids of what of one
+ *  package's own rests on any of them and is seen by somebody who sees none of those projects: a norm whose text one of
+ *  them states, a published case that carries one; and, where the package keeps facts drawn from documents, of what cites
+ *  a fact that goes with one (`kernel/record`'s `restingOutside`, for which every project is given); or `null` when that
+ *  can't be told. An edge of the record to the document itself needs no saying here. It is asked in the transaction that
+ *  limits them, before they are limited, and awaits nothing; a throw reads as `null`. It judges no sight: capture names
+ *  to the member only what they see. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export type RestingReader = (
-  documents: readonly Id<string>[],
-  within: readonly Id<string>[],
-) => readonly Id<string>[] | null;
+export type RestingReader = RestsOnDocuments;
 /** The package's reader of what rests on a document is already registered. */
 export type RestingReaderRegistered = "resting_reader_registered";
 /** The package is not one of `CaptureStart.resting`. */

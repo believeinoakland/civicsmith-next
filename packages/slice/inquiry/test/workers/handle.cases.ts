@@ -307,7 +307,7 @@ export const Cases = casesObject({
       [true, false],
     );
     const resting = C.restingReader(w.inquiries);
-    assert.deepEqual([resting([id(document)], [TIPS]), resting([id("INFO-none")], [TIPS])], [[question], []]);
+    assert.deepEqual([resting([id(document)], [TIPS], []), resting([id("INFO-none")], [TIPS], [])], [[question], []]);
     // Limiting a document is refused by capture while a question outside its projects is about it.
     const about = await w.read(text("Told in confidence."));
     await w.open("What was I told?", { about: [{ document: about }] });

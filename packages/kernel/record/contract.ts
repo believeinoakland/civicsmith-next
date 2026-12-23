@@ -103,7 +103,10 @@ import {
   releaseRestriction as releaseRestrictionImpl,
 } from "./src/release.ts";
 import {
+  documentOutside as documentOutsideImpl,
+  outsideTogether as outsideTogetherImpl,
   registerRestrictionJudge as registerRestrictionJudgeImpl,
+  restingOutside as restingOutsideImpl,
   restrictBundles as restrictBundlesImpl,
 } from "./src/restrict.ts";
 import { changeState as changeStateImpl } from "./src/state.ts";
@@ -1835,6 +1838,62 @@ export const restrictBundles: (
   | RestrictionCited,
   { readonly citedBy?: readonly Id<string>[] }
 > = restrictBundlesImpl;
+
+// ---- what is kept beside the record, and rests on what is to be restricted ----
+
+/** What a package that keeps facts drawn from documents is asked before some of them are restricted: the documents, the
+ *  projects they are to be restricted to, and every project of the team, whose scopes may hold what cites a fact. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export type LimitAsked = {
+  readonly documents: readonly Id<string>[];
+  readonly within: readonly Id<string>[];
+  readonly projects: readonly Id<string>[];
+};
+
+/** Answers the ids of what of a package's own, or what cites it, rests on any of the documents by no edge to them and is
+ *  seen by somebody who sees none of the projects named; or `null` when that can't be told. It judges no sight, awaits
+ *  nothing, and is asked before the restriction is written. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export type RestingReader = (
+  documents: LimitAsked["documents"],
+  within: LimitAsked["within"],
+  projects: LimitAsked["projects"],
+) => readonly Id<string>[] | null;
+
+/** How something stands with whoever sees none of the projects named, once the documents are restricted to them:
+ *  `apart`, it rests on none of the documents and they see it still; `loses`, they see it still, and part of what it
+ *  rests on is gone for them; `goes`, it rests on one and they see it no longer; `hidden`, it rests on none and they
+ *  see it already not. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export type StandsOutside = "apart" | "loses" | "goes" | "hidden";
+
+/** Takes a package's hold and what is asked, and returns how any bundle stands by its own sight: `goes` for one of the
+ *  documents, `hidden` for one restricted already to none but the projects named, and `apart` for any other, one not
+ *  held included. Internal: it applies no sight. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const documentOutside: (hold: RecordHold, asked: LimitAsked) => (bundle: Id<string>) => StandsOutside =
+  documentOutsideImpl;
+
+/** Takes how each thing something is seen by stands, all of them needed to see it, and answers how it then stands
+ *  itself. Something seen by none of them stands `apart`. Pure. */
+export const outsideTogether: (on: readonly StandsOutside[]) => StandsOutside = outsideTogetherImpl;
+
+/** Something a package keeps, by its id, with how each thing it rests on stands: what it is seen by, and what else it
+ *  names that goes or loses. */
+export type KeptOnDocuments = { readonly id: Id<string>; readonly on: readonly StandsOutside[] };
+
+/** Takes a package's hold, what is asked and what the package keeps, and answers what rests on the documents from
+ *  outside the projects named: each kept thing that rests on one of them and on something besides that stands `apart` or
+ *  `loses`; and, of one that rests on nothing besides, so that it goes with them as its document does, each bundle that
+ *  cites it by an edge that is not severed and is seen by somebody who sees none of those projects. What is `hidden`
+ *  already counts for nothing. Edges are read in each team-wide scope and in that of each project asked, as
+ *  `restrictBundles` reads them, and in the caller's open transaction where there is one. Internal: it applies no sight. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const restingOutside: (
+  hold: RecordHold,
+  asked: LimitAsked,
+  kept: readonly KeptOnDocuments[],
+) => readonly Id<string>[] = restingOutsideImpl;
 
 // ---- releasing a restriction ----
 
