@@ -58,8 +58,7 @@ None for Bob, and none on the canon. Technical: number 2 follows the words of `p
 - **`slice/case-preparation`:** `await carry`; the two new ways to travel; `Carried.same` is the case's `nothingToClean`.
 - **`intake/capture`:** a listing of an archive's files for no caller would make decision 1 needless.
 - **`kernel/ops`:** an op's refusal carries the bound of a place and why a document is held, but not the bytes' fault of `placeMalformed`.
-- **`found/formats`** (not this unit's): two tests cite `4bc8f8`, which the canon no longer has.
-- **OWED.md:** its rows on `slice/content` can go, but for `slice/find`'s index.
+- **`found/formats`:** two tests cited `4bc8f8`, which the canon does not have. Mended at the landing.
 
 ## Fixes
 
@@ -100,3 +99,25 @@ None for Bob, and none on the canon. Technical: number 2 follows the words of `p
 **Owed by others.** `slice/find`, `slice/inquiry` and the screens: say so where `wordsWider` is true. `intake/acquisition`: `passageText`'s contract promises the lines a reading places inside a rectangle, and its code always gives the whole page; once it places them, `wordsWider` falls away by itself. A Worker that makes copies may need more than the usual 30 seconds of processor time for a 48-megapixel photo stored on its side, which is decoded once for each 37 MB of it: the composition root's to set, once measured on a real one.
 
 **Possible questions for Bob.** None.
+
+## Landing
+
+23 December 2026. Merged with `main` at pull request 286, which had changed `slice/looks` and documents alone since the branch was cut. The tree type-checks (102 tasks). No test was run again: no package was changed on both sides, and what the landing changed is comments.
+
+**Made here for other packages.** `slice/registers`' contract says of `RowPlaces` what content relies on: a size is `null` until it is known, and an answer of rows holds at least one. `found/formats`' two tests cite `vkfdk1` and `dnts7c`. The rest of what is listed above stands in `OWED.md`: none of it is small and settled, or its package has no code yet.
+
+**The 15 notices** were read again, and none needs work.
+
+**Questions for Bob:** none raised. Decision 2, the nearest to one, follows `p454x5` as it is worded.
+
+**What can start now.** All three, side by side; each package below them has its code.
+
+| Package | What still blocks it |
+|---|---|
+| `slice/inquiry` | Nothing. The table "What still blocks the code" in `../contracts/inquiry.md` is met whole, and so is the notice beside a register's row (`useLimit`). `cite` answers a promise, so what cites a passage is judged before a transaction, as `readyLegs` already has it. It must say where `wordsWider` is true. |
+| `slice/find` | Nothing. What `../contracts/find.md` lists as blocking is on `main`: documents and their facts in batches, units without sight, `TextRepair`, the context of a member who is away, and the matchers and words for requirements. No document is read in a running team until it registers its index. |
+| `slice/operations` | Nothing, and it never waited on this package: `kindsTold`, `compareCaptures`, `readForUse` and `fallbackFigures` are on `main`. In a running team a look at new bytes stays `waiting` until `slice/find` is there, since nothing is read before; its cases need a stand-in for the text index. No sweep runs until `slice/projects` is built. |
+
+## Text for harvest map §6
+
+> **What the record can cite, as built** (23 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/port/s-content-port.md`, which holds every other point with its tradeoff). (a) *A document that holds rows of which no list may be exported is never carried whole in a case,* only its cited rows. *Read by the session:* `p454x5` names no exception. *Tradeoff:* a captured filing from such a register cannot be shown whole. (b) *A region of a page may be cited and attested though no reading tells which words stand in it;* the piece says that its words may be wider (`takdxa`, `hg809e`). *Tradeoff:* a leg can rest on a line outside the region, which whoever shows the leg must say. (c) *Identical words in a newer copy must stand apart* to count as the same passage: a whole cell, or no cut word. *Tradeoff:* a passage cut in the middle of a word is graded C. (d) *An account that began as a machine's draft stays marked so,* edited or not. *Tradeoff:* one rewritten whole is still marked. (e) *An area that runs past a photo's edge covers what lies inside; one wholly outside is refused.* *Tradeoff:* a slip at the edge is not told. (f) *A copy that fails is tried again after 2 and 15 minutes, then daily.* *Tradeoff:* it can be a day late.

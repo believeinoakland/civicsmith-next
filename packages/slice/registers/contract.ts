@@ -1775,11 +1775,12 @@ export declare const interestSource: (registers: Registers) => InterestSource;
 export declare const standingBehind: (registers: Registers) => PauseReader;
 
 /** What content asks of a document that is a register's kept file, in place of a reading of it: whether it is one; how
- *  many rows and columns it has, the headings' row counted; the cells of a stretch of rows, at most 1,000 and
- *  `ROWS_ANSWER_MAX` bytes, as the file has them, from the first asked on, so that fewer than asked means only that the
- *  rest is to be asked for; and the limit on the use of what stands in a document, `null` for none, for a kept file and
- *  for a document rows were taken from. Whatever shows any of such a document shows the limit's words with it. Its text
- *  is no machine's, so its chain is that of a delimited file read by its own bytes. */
+ *  many rows and columns it has, the headings' row counted, `null` until that is known; the cells of a stretch of
+ *  rows, at most 1,000 and `ROWS_ANSWER_MAX` bytes, as the file has them, from the first asked on and always at least
+ *  one, so that fewer than asked means only that the rest is to be asked for; and the limit on the use of what stands
+ *  in a document, `null` for none, for a kept file and for a document rows were taken from. Whatever shows any of such
+ *  a document shows the limit's words with it. Its text is no machine's, so its chain is that of a delimited file read
+ *  by its own bytes. */
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
 // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
 export type RowPlaces = {

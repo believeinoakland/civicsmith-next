@@ -146,7 +146,7 @@ test("the words, headings, tables, notes and headers of each are read at their o
     const cells = r.units.flatMap((u) => (u.cell === null ? [] : [u.cell.cell]));
     assert.deepEqual(cells, ["A1", "B1", "A2", "B2"]);
     assert.equal(r.units.find((u) => u.kind === "footnote")?.anchor?.ref, "¶2", kind);
-    // canon:4bc8f8 — A Word document is given with its tracked changes accepted, and its fields as they were last shown
+    // canon:vkfdk1 — What the envelope adds
     assert.deepEqual(codes(r.unread), ["hidden-words-kept ¶2"], kind);
     const beside = await structureOf(bytes);
     placed(r, beside);
@@ -212,7 +212,7 @@ test("Word for Windows' fields show what they last showed, and its link is told"
   }
 });
 
-// canon:4bc8f8 — A Word document is given with its tracked changes accepted, and its fields as they were last shown
+// canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
 test("Word 2's tracked changes are accepted, and what was deleted is given as that", async () => {
   const body = [
     {
