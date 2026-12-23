@@ -1,6 +1,6 @@
 # The one required check (harvest map §6 items 192-193). It always runs and always reports, so a pull
 # request that changes only documents passes in seconds. A suite runs only when its inputs changed
-# (items 128 and 438): Turborepo decides that for the packages, with the cache of passes in tools/build-cache.
+# (items 128 and 447): Turborepo decides that for the packages, with the cache of passes in tools/build-cache.
 name: ci
 on:
   pull_request:
@@ -86,7 +86,7 @@ jobs:
             fi
           fi
       # The packages: only the tests whose inputs the pull request changed, which are the package's own files and the
-      # contracts beneath it, not the code behind them; the type checks of what it changed and of all that rests on it;
+      # items it uses of the contracts beneath it, not the code behind them; the type checks of what it changed and of all that rests on it;
       # and of these only what hasn't passed before, here or on a worker's machine (canon 6arkxn; tools/build-cache).
       # Each pass is kept as it is made, and a failure stops only what rests on it. The walk of the whole program and the
       # run of every test on all the code as it stands are never made here: they are asked for (pnpm walk, pnpm test:all).

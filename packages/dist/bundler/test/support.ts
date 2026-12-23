@@ -7,15 +7,17 @@ import { dirname, join } from "node:path";
 import { after } from "node:test";
 import {
   type Assembled,
-  assembleRelease,
   completeRelease,
   type Files,
-  imagesToPublish,
   type PublishedImage,
   type ReadFile,
   type ReleaseGiven,
   type Signed,
 } from "../contract.ts";
+import { assembleRelease } from "../src/assemble.ts";
+import { imagesToPublish } from "../src/images.ts";
+import { MEMBER_NAMES } from "../src/names.ts";
+import { statedFor } from "../src/programs.ts";
 
 /** A folder of a test's own, with the files given, which goes when the tests end. */
 export async function folderOf(files: Readonly<Record<string, string | Uint8Array>>): Promise<string> {
@@ -30,9 +32,88 @@ export async function folderOf(files: Readonly<Record<string, string | Uint8Arra
 
 const VERSION = "1.2.3";
 
+/** What a program made up for these tests exports: every class and entrypoint that a release binds. */
+function classesOf(program: string): string {
+  const all = Object.entries(statedFor(null)).flatMap(([owner, { bindings }]) =>
+    bindings.flatMap((one) => {
+      if (one.is === "object" && owner === program) return [[one.class, "DurableObject"]];
+      if (one.is !== "program" || one.program !== program || one.entrypoint === null) return [];
+      return [[one.entrypoint, "WorkerEntrypoint"]];
+    }),
+  );
+  const classes = [...new Map(all as [string, string][])].map(([name, of]) => `export class ${name} extends ${of} {}`);
+  return `import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
+    ${classes.join("\n")}
+    export default { fetch: () => new Response("${program}") };\n`;
+}
+
+const lock = (node: string) =>
+  JSON.stringify({
+    packages: { "": { dependencies: { it: "1.0.0" } }, "node_modules/it": { engines: { node } } },
+  });
+
+/** Makes up the packages a release is made of, in a folder of their own: programs, and the files of their images. */
+export async function madeUp(): Promise<string> {
+  const members = MEMBER_NAMES.filter((name) => name !== "keyholder").map((name): [string, string] => {
+    const module = { "ocr-worker": "./eng.traineddata", "sheet-worker": "./sheet-engine.wasm" }[name as string];
+    const uses = module === undefined ? "" : `import data from "${module}";\nglobalThis.data = data;\n`;
+    return [`fleet/${name}/${statedFor(null)[name].entry}`, `${uses}${classesOf(name)}`];
+  });
+  const image = (named: string) => `FROM scratch\n${named}`;
+  const keyholder = {
+    "keyholder.js": `${classesOf("keyholder")}// a remark — kept\n`,
+    "images/container/Dockerfile": image(""),
+    "images/container/locks/codex/package-lock.json": lock(">=20"),
+    "images/container/locks/kimi-code/package-lock.json": lock(">=24"),
+    "images/container/locks/deepseek-harness/package-lock.json": lock(">=24"),
+    "images/container/locks/vibe/requirements.txt": "it==1.0.0\n",
+  };
+  const files = {
+    ...Object.fromEntries(members),
+    "fleet/ocr-worker/src/eng.traineddata": "data",
+    "fleet/sheet-worker/src/sheet-engine.wasm": new Uint8Array([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]),
+    "fleet/ai-tester/container/Dockerfile": image("ARG BUILD\nCOPY fleet/ai-tester/src/ src/\n"),
+    "fleet/archive-worker/container/Dockerfile": image("ARG BUILD\nCOPY fleet/archive-worker/src/ src/\n"),
+    "fleet/file-scanner/container/Dockerfile.renderer": image(""),
+    "fleet/file-scanner/container/Dockerfile.scanner": image(""),
+    "fleet/browser/container/Dockerfile": image(""),
+    "fleet/keyholder/build/release.mts": `
+      import { createHash } from "node:crypto"; import { mkdirSync, writeFileSync } from "node:fs";
+      import { dirname, join } from "node:path";
+      const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+      const files = ${JSON.stringify(keyholder)};
+      const write = (place, text) => {
+        const at = join(process.argv[2], place);
+        mkdirSync(dirname(at), { recursive: true });
+        writeFileSync(at, text);
+      };
+      for (const [place, text] of Object.entries(files)) write(place, text);
+      const list = JSON.stringify(Object.fromEntries(Object.entries(files).map(([place, text]) => [place, sha256(text)])));
+      write("release.json", list);
+      console.log(sha256(list));`,
+    "dist/bundler/src/entries/check-case.ts": `import { told } from "made-up";\nconsole.log("check", told);\n`,
+    "dist/bundler/src/entries/team-copy.ts": `import { told } from "made-up";\nconsole.log("copy", told);\n`,
+    "dist/bundler/node_modules/made-up/index.js": `export const told = "alone";\n`,
+    "dist/bundler/node_modules/@civicsmith/app-plane/index.js": `
+      import { DurableObject } from "cloudflare:workers";
+      export const mainProgram = ({ build }) => ({
+        Store: class extends DurableObject {},
+        worker: { fetch: () => Response.json({ build }) },
+      });`,
+  };
+  const folder = await folderOf(
+    Object.fromEntries(Object.entries(files).map(([place, content]) => [`packages/${place}`, content])),
+  );
+  return join(folder, "packages");
+}
+/** The packages every release of these tests is made of. */
+export const packages = await madeUp();
+/** Makes a release of them. */
+export const assemble = (from: ReleaseGiven) => assembleRelease(from, packages);
+
 /** The records of images that were published for this version, as the registry would have named them. */
 const published = async (): Promise<readonly PublishedImage[]> =>
-  (await imagesToPublish(VERSION)).map(({ name, builtFrom }) => ({
+  (await imagesToPublish(VERSION, packages)).map(({ name, builtFrom }) => ({
     name,
     builtFrom,
     digest: `sha256:${createHash("sha256").update(name).digest("hex")}`,
@@ -66,7 +147,7 @@ let made: Promise<Assembled> | null = null;
 /** The one release that a file of tests makes and reads. */
 export const assembled = (): Promise<Assembled> => {
   made ??= given()
-    .then(assembleRelease)
+    .then(assemble)
     .then((release) => (release.ok ? release.value : assert.fail(JSON.stringify(release))));
   return made;
 };

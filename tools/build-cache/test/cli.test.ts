@@ -6,7 +6,7 @@ import { cpSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkout, manifest, TURBO, write } from "./support.ts";
+import { checkout, manifest, ownCode, TURBO, write } from "./support.ts";
 
 const SOURCE = fileURLToPath(new URL("../src", import.meta.url));
 
@@ -26,7 +26,7 @@ function repository(t: TestContext, tests: Readonly<Record<string, string>>, fil
     ),
     ...files,
   });
-  cpSync(SOURCE, join(root, "tools/build-cache/src"), { recursive: true });
+  ownCode(root);
   write(root, ".node-version", process.version.slice(1));
   commit(root);
   write(root, "node_modules/.bin/turbo", `#!/bin/sh\nexec "${TURBO}" --skip-infer "$@"\n`);
@@ -104,19 +104,6 @@ test("no pass made while the code changed is kept, though the same file is saved
 });
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
-test("no pass is kept where a contract changed while the contracts were being read", async (t) => {
-  // Reading top's contract is what changes low's, after low's has been read.
-  const contract = `import { writeFileSync } from "node:fs";
-    writeFileSync(new URL("../low/contract.ts", import.meta.url), "export const low = 2;");
-    export const top = 1;`;
-  const root = repository(t, {}, { "packages/x/top/contract.ts": contract });
-  const { code, said } = await run(root, "run", "test");
-  assert.equal(code, 0, said);
-  assert.match(said, /3 passes not kept/);
-  assert.deepEqual(passes(root), []);
-});
-
-// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 test("a test found to read what it doesn't declare runs, though it had passed before that could be seen", async (t) => {
   const read = `import { existsSync } from "node:fs";
     process.exitCode = existsSync(new URL("../../../../docs/x.json", import.meta.url)) ? 1 : 0;`;
@@ -148,7 +135,8 @@ test("a package without a test file is named, not only counted as passed", async
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 test("a change since a commit affects what rests on it, and one to the whole repository's settings everything", async (t) => {
-  const root = repository(t, {});
+  const uses = 'import { mid } from "@civicsmith/mid";\nexport const a = mid;\n';
+  const root = repository(t, {}, { "packages/x/top/src/a.ts": uses });
   const affected = async (base = "HEAD") => {
     const { said } = await run(root, "since", base, "--dry=json");
     const { tasks } = JSON.parse(said.slice(said.indexOf("{"))) as { tasks: { taskId: string }[] };
@@ -163,7 +151,7 @@ test("a change since a commit affects what rests on it, and one to the whole rep
   assert.deepEqual(await affected(), ["mid#test", "top#test"]);
   commit(root);
   write(root, "packages/x/mid/src/a.ts", "export const a = 1;");
-  assert.deepEqual(await affected(), ["mid#test"], "the code beneath, and no contract");
+  assert.deepEqual(await affected(), ["mid#test"], "the code beneath, and no item of a contract");
   for (const [path, text] of [
     ["tsconfig.json", '{"files":[],"compilerOptions":{},"references":[]}'],
     [".npmrc", "node-linker=hoisted"],

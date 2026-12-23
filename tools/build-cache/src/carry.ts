@@ -1,10 +1,10 @@
-// Passes kept under an earlier form of a hash, which counted the code beneath a package, carried over to the hashes that
-// the same code has now. A commit of that form has no beneath.ts.
+// Passes kept under an earlier form of a hash, which counted the whole of every contract beneath a package, carried over
+// to the hashes that the same code has now. A commit of that form has values.ts.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, matchesGlob } from "node:path";
+import { basename, join, matchesGlob } from "node:path";
 import { pathToFileURL } from "node:url";
 import { beneathOf } from "./beneath.ts";
 import { Lockfile } from "./lockfile.ts";
@@ -12,7 +12,7 @@ import { readIn, settingsOf } from "./machine.ts";
 import { digest, FROM_ROOT, type Package, packagesOf, testTasks } from "./packages.ts";
 import type { Store } from "./stores.ts";
 
-const SELF = "tools/build-cache/src/beneath.ts";
+const OLD = "tools/build-cache/src/values.ts";
 /** How many passes are asked for at once. */
 const AT_ONCE = 16;
 
@@ -34,15 +34,15 @@ export async function inCommit<T>(root: string, commit: string, act: (folder: st
 
 /** Whether a commit is from before the present form of a hash. */
 export const isOfOldForm = (root: string, commit: string): boolean =>
-  spawnSync("git", ["cat-file", "-e", `${commit}:${SELF}`], { cwd: root, stdio: "ignore" }).status !== 0;
+  spawnSync("git", ["cat-file", "-e", `${commit}:${OLD}`], { cwd: root, stdio: "ignore" }).status === 0;
 
 /** The commits that passes may be taken from: `base`, and the last ones of this branch from before the present form. */
 export function commitsBefore(root: string, base: string): string[] {
   if (!isOfOldForm(root, base)) return [];
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root }).toString().trim().split("\n");
-  const adding = git("log", "--diff-filter=A", "--format=%H", "HEAD", "--", SELF).filter((each) => each !== "");
+  const ending = git("log", "--diff-filter=D", "--format=%H", "HEAD", "--", OLD).filter((each) => each !== "");
   // Until the form itself is committed, the branch's last commit is one.
-  const last = isOfOldForm(root, "HEAD") ? ["HEAD"] : adding.flatMap((each) => git("rev-parse", `${each}^@`));
+  const last = isOfOldForm(root, "HEAD") ? ["HEAD"] : ending.flatMap((each) => git("rev-parse", `${each}^@`));
   const found = [base, ...last].map((each) => git("rev-parse", `${each}^{commit}`)[0] ?? "");
   return [...new Set(found)].filter((each) => each !== "" && isOfOldForm(root, each));
 }
@@ -50,7 +50,6 @@ export function commitsBefore(root: string, base: string): string[] {
 /** What the tests of each package rest on under the present form, but for the shared tools, by its name and task. */
 function restsOf(root: string): Map<string, string> {
   const beneath = beneathOf(root);
-  const lock = readFileSync(join(root, "pnpm-lock.yaml"), "utf8").split("\npackages:\n")[1] ?? "";
   const lockfile = new Lockfile(root);
   const settings = [settingsOf(readIn(root)), ...["tsconfig.base.json", ".node-version"].map(readIn(root))];
   const all = execFileSync("git", ["ls-files", "-z"], { cwd: root, maxBuffer: 1 << 28 })
@@ -59,11 +58,7 @@ function restsOf(root: string): Map<string, string> {
   const fileOf = (file: string): string => {
     const path = join(root, file);
     if (!existsSync(path)) return "";
-    // How a part names what is beneath it is of the form, and no part of what is there.
-    const text = file.endsWith("/turbo.json")
-      ? readFileSync(path, "utf8").replace(/"dependsOn":\s*\["(?:\^code|beneath)"\],?\s*/g, "")
-      : readFileSync(path);
-    return `${file} ${statSync(path).mode & 0o111 ? "x" : ""} ${digest(text)}`;
+    return `${file} ${statSync(path).mode & 0o111 ? "x" : ""} ${digest(readFileSync(path))}`;
   };
   const restOf = (each: Package, task: string): string => {
     const own = each.files.filter(
@@ -74,7 +69,13 @@ function restsOf(root: string): Map<string, string> {
     );
     const below = (beneath.get(each.folder) ?? "").split("\n").filter((line) => !/^\w+ tools\//.test(line));
     return digest(
-      [lock, ...settings, lockfile.givenTo(each.folder), ...[...own, ...outside].map(fileOf), ...below].join("\n"),
+      [
+        ...settings,
+        lockfile.givenTo("."),
+        lockfile.givenTo(each.folder),
+        ...[...own, ...outside].map(fileOf),
+        ...below,
+      ].join("\n"),
     );
   };
   return new Map(
@@ -84,8 +85,17 @@ function restsOf(root: string): Map<string, string> {
   );
 }
 
-/** Each test's hash in the commit laid out at `folder`, by that commit's own rules. */
-async function hashesIn(turbo: string, folder: string): Promise<Map<string, string>> {
+/** Each test's hash in the commit laid out at `folder`, by that commit's own rules. These load contracts, with the
+ *  modules installed three folders above their own code: so that code is laid beside this checkout's. */
+async function hashesIn(root: string, turbo: string, folder: string): Promise<Map<string, string>> {
+  const code = join(root, ".turbo", basename(folder));
+  try {
+    cpSync(join(folder, "tools/build-cache/src"), join(code, "src"), { recursive: true });
+    const then = (await import(pathToFileURL(join(code, "src/beneath.ts")).href)) as typeof import("./beneath.ts");
+    then.writeBeneath(folder, then.beneathOf(folder));
+  } finally {
+    rmSync(code, { recursive: true, force: true });
+  }
   const machine = (await import(pathToFileURL(join(folder, "tools/build-cache/src/machine.ts")).href)) as {
     environment: typeof import("./machine.ts").environment;
   };
@@ -120,7 +130,7 @@ export const sourcesIn = (
       const rest = now.get(`${name}#${task}`);
       return rest !== undefined && rest === then.get(`${name}#${task}`);
     });
-    const hashes = same.length === 0 ? new Map<string, string>() : await hashesIn(turbo, folder);
+    const hashes = same.length === 0 ? new Map<string, string>() : await hashesIn(root, turbo, folder);
     return new Map(
       same.flatMap((each) => {
         const task = `${each.package}#${each.task}`;
@@ -134,7 +144,7 @@ export const sourcesIn = (
  *  such notes that whoever unpacks it passes over. */
 export function noted(pass: Uint8Array, { task, hash, commit }: Source): Uint8Array<ArrayBuffer> {
   const note = new TextEncoder().encode(
-    `Carried over: ${task} passed under the hash ${hash} at the commit ${commit}. Its package and the contracts beneath it are the same here (harvest map §6 item 438); the shared tools may differ.`,
+    `Carried over: ${task} passed under the hash ${hash} at the commit ${commit}. Its package and the items it uses of contracts are the same here (harvest map §6 item 447); the shared tools may differ.`,
   );
   const whole = new Uint8Array(pass.byteLength + 8 + note.byteLength);
   whole.set(pass);

@@ -46,8 +46,8 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
                            users of contract items it changed
   notices [package] [--take]   a package's open notices with their diffs (--take: take them all);
                            without a package, the packages that have open notices, lowest tier first
-  notices --below <package>[,<package>...]   before a unit's code merges: the open notices that stand in its way,
-                           on the packages it changes and on every package below them; exits 1 if there is one
+  notices --below <package>[,<package>...]   before a unit's code merges: the open notices that stand in its way, on
+                           the packages it changes and on the items they use of others; exits 1 if there is one
   notice <package> <subject> <file> --kind flaw|contract [--packages <package>,...]
                            raise a flaw in a package's contract, or a contract change for the packages that use it
   notices-done <id>[,<id>...] --by <pr>   close notices, naming the pull request that did the work
@@ -433,17 +433,25 @@ async function main() {
     }
     case "notices": {
       if ("below" in args) {
-        const { dependencies, atOrBelow, lostOf, standing } = await checks();
-        const pkgs = await api("GET", "/api/packages"), deps = dependencies(await checkout());
+        const { dependencies, isOnItem, lostOf, standing } = await checks(), { usesOf } = await contracts(), { packageDir } = await extraction();
+        const pkgs = await api("GET", "/api/packages"), source = await checkout(), deps = dependencies(source);
         const changed = (args.below ?? "").split(",").filter(Boolean).map((p) => folderOf(packageArg(p, pkgs), pkgs));
         if (!changed.length) throw new Error("name the packages the unit changes: --below <package>[,<package>...]");
         const missing = changed.filter((d) => !deps.has(d));
         if (missing.length) throw new Error(`not in this checkout: ${missing.join(", ")}`);
-        const below = atOrBelow(deps, changed);
-        const lost = [...lostOf(deps, below), ...below.filter((d) => !packageOf(`${d}/`, pkgs)).map((d) => `${d} has no package entry`)];
-        if (lost.length) throw new Error(`what is below can't be told: ${lost.join("; ")}`);
-        const reach = new Map(below.map((d) => [packageOf(`${d}/`, pkgs), d])), open = [];
-        for (const { package: k } of await api("GET", "/api/notices")) if (reach.has(k)) open.push(...await api("GET", `/api/notices?package=${enc(k)}`));
+        const used = new Map(changed.map((d) => [d, null])), reader = new Map();
+        for (const d of changed) for (const [file, { names }] of usesOf(source, d, reader)) {
+          const of = packageDir(file);
+          if (file === `${of}/contract.ts` && used.get(of) !== null) used.set(of, new Set([...(used.get(of) ?? []), ...names]));
+        }
+        const lost = [...lostOf(deps, changed), ...[...used.keys()].filter((d) => !packageOf(`${d}/`, pkgs)).map((d) => `${d} has no package entry`)];
+        if (lost.length) throw new Error(`what it uses can't be told: ${lost.join("; ")}`);
+        const reach = new Map([...used.keys()].map((d) => [packageOf(`${d}/`, pkgs), d])), open = [];
+        for (const { package: k } of await api("GET", "/api/notices")) {
+          if (!reach.has(k)) continue;
+          const d = reach.get(k), its = await api("GET", `/api/notices?package=${enc(k)}`);
+          open.push(...(used.get(d) ? its.filter((n) => isOnItem(n, `${d}/contract.ts`, used.get(d))) : its));
+        }
         const found = { packages: reach.size, ...standing(open) };
         if (found.inTheWay.length) process.exitCode = 1;
         const where = (list) => [...reach].flatMap(([k, d]) => {
@@ -453,7 +461,7 @@ async function main() {
         return print(found, (d) => [
           d.inTheWay.length ? `${d.inTheWay.length} open notices stand in the way of a merge:` : "no open notice stands in the way of a merge",
           ...where(d.inTheWay),
-          ...(d.inTheWay.length ? ["Read each with `canon notices <package>`. Take those on a package the unit changes in the unit itself. Have the", "others settled, the lowest package first, and close each with `canon notices-done <id> --by <pr>`; then ask again."] : []),
+          ...(d.inTheWay.length ? ["Read each with `canon notices <package>`. Take those on a package the unit changes in the unit itself. Have the", "others settled first, and close each with `canon notices-done <id> --by <pr>`; then ask again."] : []),
           ...(d.askNothing ? [`${d.askNothing} ask nothing of the code: only a title, a reason or a place changed`] : []),
         ].join("\n"));
       }

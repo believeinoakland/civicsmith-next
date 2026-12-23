@@ -1,6 +1,6 @@
 # Build cache
 
-One record of the checks that have passed, shared by `ci` and every worker's machine, so that a test that has passed is not run again while nothing it rests on has changed (canon `6arkxn`; harvest map §6 items 121, 123, 128, 416 and 438). Turborepo keeps it, in the R2 bucket `civicsmith-build-cache` of the Cloudflare account harvest map §6 item 97 names.
+One record of the checks that have passed, shared by `ci` and every worker's machine, so that a test that has passed is not run again while nothing it rests on has changed (canon `6arkxn`; harvest map §6 items 121, 123, 128, 416, 438 and 447). Turborepo keeps it, in the R2 bucket `civicsmith-build-cache` of the Cloudflare account harvest map §6 item 97 names.
 
 ## Using it
 
@@ -19,31 +19,31 @@ It prints the failures and the totals, and names the file that holds the rest. E
 
 A task's hash holds all of it. `test/passes.test.ts`, `test/beneath.test.ts` and `test/machine.test.ts` prove each kind.
 
-| What                                                                                                                                                                                                  | How it is counted                                                                                                                       |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| The package: every file Git doesn't ignore, but `CLAUDE.md`, `README.md` and `biome.json`                                                                                                             | `inputs` in the root `turbo.json`                                                                                                       |
-| The contracts beneath it, and what they say (below)                                                                                                                                                   | the task `beneath`, which runs nothing: it counts the file `.turbo/beneath`, which `src/beneath.ts` writes in each package before a run |
-| The shared tools it uses, such as `tools/workers-test`, whole but for their own tests: they have no contract; and their part of the lockfile, with all that rests on at any depth (`src/lockfile.ts`) | the same file                                                                                                                           |
-| Its part of the lockfile, patches included; the root's own dependencies (TypeScript, Turborepo)                                                                                                       | Turborepo                                                                                                                               |
-| `tsconfig.base.json` and the script that runs tests                                                                                                                                                   | `globalDependencies`                                                                                                                    |
-| Node's exact version, the platform, the root `tsconfig.json` but for its list of packages, pnpm's own settings, and the language, time zone and `CI` every test is told                               | `CHECK_TOOLCHAIN` (`src/machine.ts`)                                                                                                    |
-| The programs of the machine (`ssh-keygen`, `openssl`, `soffice`, Chromium and others) and whether it runs as root                                                                                     | `CHECK_HOST`, for the packages whose `turbo.json` names it                                                                              |
-| A file outside the package                                                                                                                                                                            | named in the `inputs` of `test` in the package's `turbo.json`, with `$TURBO_ROOT$/`                                                     |
+| What                                                                                                                                                                    | How it is counted                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| The package: every file Git doesn't ignore, but `CLAUDE.md`, `README.md` and `biome.json`                                                                               | `inputs` in the root `turbo.json`                                                                                                       |
+| The items it uses of the contracts beneath it, with what they refer to (below)                                                                                          | the task `beneath`, which runs nothing: it counts the file `.turbo/beneath`, which `src/beneath.ts` writes in each package before a run |
+| What the lockfile gives the shared tools it uses, such as the runtime of `tools/workers-test`, with all that rests on at any depth (`src/lockfile.ts`)                  | the same file                                                                                                                           |
+| Its part of the lockfile, patches included; the root's own dependencies (TypeScript, Turborepo)                                                                         | Turborepo                                                                                                                               |
+| `tsconfig.base.json` and the script that runs tests                                                                                                                     | `globalDependencies`                                                                                                                    |
+| Node's exact version, the platform, the root `tsconfig.json` but for its list of packages, pnpm's own settings, and the language, time zone and `CI` every test is told | `CHECK_TOOLCHAIN` (`src/machine.ts`)                                                                                                    |
+| The programs of the machine (`ssh-keygen`, `openssl`, `soffice`, Chromium and others) and whether it runs as root                                                       | `CHECK_HOST`, for the packages whose `turbo.json` names it                                                                              |
+| A file outside the package                                                                                                                                              | named in the `inputs` of `test` in the package's `turbo.json`, with `$TURBO_ROOT$/`                                                     |
 
 A type check rests on more: the package and all the code beneath it, since the compiler reads that.
 
-## The contracts beneath a package
+## The items a package uses
 
-The code behind a contract doesn't count (harvest map §6 item 438): where a contract is as it was and its package's own tests pass, whoever uses it is proven too. What counts is, for every package that `package.json` names, and for those whose contracts these take something from, at any depth:
+Neither the code behind a contract counts nor the items of it that a package doesn't use (harvest map §6 item 447, which narrows item 438): where an item is as it was and its package's own tests pass, whoever uses it is proven too. What counts is, for every item that a file of the package takes of another's contract:
 
-- **The whole `contract.ts`,** comments too, since a promise is written there.
-- **The files of its own code that it takes types from,** and those these take types from in turn, whichever way they are imported; the contracts of other packages these take types from; and what the lockfile gives the package, where any of them takes something of another's module.
-- **The values it gives,** as they come out, whatever code works them out. `src/values.ts` loads the contract and writes them down; a function in one is written as no more than that and the properties it holds.
-- **The data its functions answer with:** each constant that its code exports under one of the contract's own types, stated before its value (`: Profile`) or after it (`satisfies Profile`), and that holds no function. A jurisdiction's profile is one. So a change to Oakland's profile runs the tests of every package that rests on the contract of `found/jurisdictions`, though no line of that contract changed; on 23 December 2026 such a change broke a test of `slice/following`. The table of Oakland's addresses isn't one, since no contract gives it: it is behind a function, as code is.
+- **The item as its reader gets it from `canon item`:** its comment and its declaration, without what binds it to code, and the rules of the contract's head and the prose of its section that it rests on.
+- **What it refers to,** in the same contract, in another, or in a file of its package that a type is taken from, at any depth.
 
-A package whose tests name a file of a package beneath by its path counts all of that package's code; so does one that rests on a contract that can't be loaded. These are found anew at each run, so there is no list to keep.
+`usesOf` in `tools/canon/cli/contracts.mjs` finds them, and `canon notices --below` asks the same, so that both mean the same by what a package uses. Where it can't tell which items are used, the whole contract counts: one handed on whole (`import * as ops`, then `ops` and not `ops.serve`), one taken by `import()` without names, one named by its path. Everything is found anew at each run, so there is no list to keep.
 
-**What this leaves open:** a package that relies on what no contract states, such as the order of an answer or what one address of Oakland's lies in, passes until every test is run or the program is walked. An op's own arguments and answer are seen as far as its declaration states them outside its private fields. A constant that isn't exported isn't seen, nor one under a type that another file made from the contract's: export it under the contract's own type, or state it in the contract.
+The package is the smallest unit. A part of a slow package's tests rests on what the whole package uses, and not on what its own test file does, which mostly reaches the items through the package's code.
+
+**What this leaves open:** a change of behavior that no used item's type or comment states, such as the order of an answer, a value or a jurisdiction's data that its type doesn't tell, or a shared tool's own code, is met when the package itself next changes, when every test is run, or when the program is walked.
 
 ## Everything, and the walk
 
@@ -51,7 +51,7 @@ A package whose tests name a file of a package beneath by its path counts all of
 
 ## Passes from before this form
 
-Until item 438 a hash counted the code beneath. `src/carry.ts` finds what the same test's hash was at an earlier commit and, where the package, the contracts beneath it, the lockfile and the settings of the whole repository are the same here, keeps that commit's pass under the hash of now. A note at the end of the entry says which hash and which commit it was taken from (`tail -c 400` shows it); the totals count them. A shared tool may have changed in between: that doesn't stop it. It happens by itself while a branch's base is from before; `node tools/build-cache/src/cli.ts carry [commit ...]` does it for the commits named and runs nothing. After 22 January 2027 no such pass is left, and the file can go.
+Until item 447 a hash counted every contract beneath whole. `src/carry.ts` finds what the same test's hash was at an earlier commit and, where the package, the items it uses, the lockfile's part and the settings of the whole repository are the same here, keeps that commit's pass under the hash of now. A note at the end of the entry says which hash and which commit it was taken from (`tail -c 400` shows it); the totals count them. It happens by itself while a branch's base is from before; `node tools/build-cache/src/cli.ts carry [commit ...]` does it for the commits named and runs nothing. After 22 January 2027 no such pass is left, and the file can go.
 
 ## What a package must declare
 

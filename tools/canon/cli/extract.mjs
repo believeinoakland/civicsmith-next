@@ -11,11 +11,13 @@ const require = createRequire(import.meta.url);
 let ts;
 export function compiler() {
   if (ts) return ts;
-  try { ts = require("typescript"); } catch { ts = null; }
-  if (!ts || typeof ts.createSourceFile !== "function") {
-    throw new Error("the extraction needs TypeScript 5.9 in tools/canon: run `npm ci` in tools/canon");
+  // `npm ci` here gives one; `pnpm install` gives the build cache's, which reads contracts by this parser too.
+  for (const at of ["typescript", "../../build-cache/node_modules/typescript-parser"]) {
+    try { ts = require(at); } catch { ts = null; }
+    if (typeof ts?.createSourceFile === "function") return ts;
   }
-  return ts;
+  ts = null;
+  throw new Error("the extraction needs TypeScript 5.9: run `pnpm install` at the root, or `npm ci` in tools/canon");
 }
 
 // The one citation form (canon n51h7f): `// canon:key — Title`, alone on its line.
@@ -205,14 +207,26 @@ export function importsIn(text, path) {
 }
 
 // The items a contract.ts exports, each with its text: its doc comment and its declaration, whitespace
-// collapsed. Line comments (citations among them) are not part of an item, so a retitled citation is not a change.
+// collapsed. Line comments (citations among them) are not part of an item, so a retitled citation is not a change;
+// nor is what binds a typed constant to the package's own code, so writing that code is none either.
 export function contractItems(text, path = "contract.ts") {
   const t = compiler();
   const sf = parse(text, path);
   const items = new Map();
   const docOf = (n) => (t.getLeadingCommentRanges(text, n.pos) || []).filter((c) => text.startsWith("/**", c.pos)).map((c) => text.slice(c.pos, c.end)).join(" ");
   const norm = (s) => s.replace(/\s+/g, " ").trim();
-  const put = (name, n) => items.set(name, norm(`${items.has(name) ? `${items.get(name)} ` : ""}${docOf(n)} ${n.getText(sf)}`));
+  const own = new Set();
+  for (const s of sf.statements) {
+    const b = t.isImportDeclaration(s) && s.moduleSpecifier.text.startsWith(".") && s.importClause?.namedBindings;
+    if (b) for (const e of t.isNamespaceImport(b) ? [b] : b.elements) own.add(e.name.text);
+  }
+  const declared = (n) => {
+    const d = t.isVariableStatement(n) && n.declarationList.declarations.length === 1 ? n.declarationList.declarations[0] : null;
+    const from = d?.initializer && (t.isPropertyAccessExpression(d.initializer) ? d.initializer.expression : d.initializer);
+    const said = d?.type && from && t.isIdentifier(from) && own.has(from.text) ? `${text.slice(n.getStart(sf), d.type.end)};` : n.getText(sf);
+    return said.replace(/^export declare /, "export ");
+  };
+  const put = (name, n) => items.set(name, norm(`${items.has(name) ? `${items.get(name)} ` : ""}${docOf(n)} ${declared(n)}`));
   const locals = new Map();
   for (const s of sf.statements) {
     const exported = !!(t.canHaveModifiers(s) && t.getModifiers(s)?.some((m) => m.kind === t.SyntaxKind.ExportKeyword));

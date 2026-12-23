@@ -23,7 +23,7 @@ test("a test that reads another package's file is found unless the file is count
       },
       false,
     ],
-    ["the code of a package below", { [TEST]: URL_OF('"../../low/contract.ts"') }, false],
+    ["the contract of a package below", { [TEST]: URL_OF('"../../low/contract.ts"') }, false],
     ["the folder of all packages", { [TEST]: URL_OF('"../../../"') }, true],
     [
       "the same, declared by what is read there",

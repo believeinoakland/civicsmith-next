@@ -6,7 +6,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { KeyholderRefused } from "../contract.ts";
-import { packageFolder } from "./images.ts";
 import { sha256Of } from "./read.ts";
 
 const run = promisify(execFile);
@@ -18,7 +17,7 @@ const IMAGES = "images/";
 
 /** The keyholder's script, and what its images are made from, each file held to the digest its build gave. */
 // canon:3z91de — `fleet/provider-programs`: AI providers' own programs, run for the members who sign in to them
-export async function builtKeyholder(from: string = packageFolder("fleet-keyholder")) {
+export async function builtKeyholder(from: string) {
   const folder = await mkdtemp(join(tmpdir(), "keyholder-"));
   try {
     const built = await run(process.execPath, ["--no-warnings", "build/release.mts", folder], {

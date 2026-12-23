@@ -9,7 +9,7 @@ Use with the `building` skill. This adds only what porting needs. The packages y
 ## Where it goes
 The harvest map §4 row gives the module's target package, its mode and its wave. The port runs by dependency level, from the bottom: level 0 depends on nothing in its own tier, each next level only on those below it. All packages of one level may be ported at once. A module whose package's contract is not written waits for it.
 
-A level starts only when no notice is open on a package below it and their tests pass. A module that needs a change in a lower level (a missing or flawed contract item) raises a notice on that package and waits for it; the rest of the level goes on.
+A module's code merges only when no notice is open on its package or on an item it uses of another (harvest map §6 item 440). A module that needs a change in a lower level (a missing or flawed contract item) raises a notice on that package and waits for it; the rest of the level goes on.
 
 ## Reading the old code
 - Read the old module and its tests. Porting is the one place where reading earlier code is the method.
@@ -30,7 +30,7 @@ A level starts only when no notice is open on a package below it and their tests
 - **REBUILD:** build fresh from the canon. Run the old tests as an oracle where they apply.
 
 ## The old tests
-- Triage each one: keep it if it proves behaviour seen through the contract; drop it if it tests internals that do not port or old process.
+- Triage each one: keep it if it proves behaviour seen through the contract; drop it if it tests internals that do not port or old process, or proves what another test or the compiler already proves (canon `2nzkzj`).
 - They passed on the old code when they merged there: run one on it only if the ported test fails here and the cause is unclear.
 - Never weaken an assertion to make a port pass.
 

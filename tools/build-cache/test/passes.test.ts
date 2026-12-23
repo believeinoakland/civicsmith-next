@@ -40,12 +40,17 @@ const EVERY = ["low#test", "mid#test", "top#test"];
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 test("a test runs again when something it rests on changes, and only then", async (t) => {
-  const files = { "packages/x/low/src/a.ts": "export const a = 1;" };
+  const files = {
+    "packages/x/low/src/a.ts": "export const a = 1;",
+    "packages/x/mid/src/a.ts": 'import { low } from "@civicsmith/low";\nexport const a = low;\n',
+  };
+  const contract = (text: string) => (root: string) => write(root, "packages/x/low/contract.ts", text);
   const cases: [string, (root: string) => void, string[]][] = [
     ["its own code", change("packages/x/top/contract.ts"), ["top#test"]],
     ["its own tests", change("packages/x/top/test/top.test.ts"), ["top#test"]],
     ["a fixture not yet committed", (root) => write(root, "packages/x/top/test/new.bin", "x"), ["top#test"]],
-    ["the contract beneath it, by a comment", change("packages/x/low/contract.ts"), ["low#test", "mid#test"]],
+    ["an item it uses, by a comment", contract("/** Low. */\nexport const low = 1;\n"), ["low#test", "mid#test"]],
+    ["an item it doesn't use", contract("export const low = 1;\nexport const other = 1;\n"), ["low#test"]],
     ["the code beneath it", (root) => write(root, "packages/x/low/src/a.ts", "export const a = 2;"), ["low#test"]],
     ["another file beneath it", (root) => write(root, "packages/x/low/container/Dockerfile", "x"), ["low#test"]],
     ["the tests of a package below it", change("packages/x/low/test/low.test.ts"), ["low#test"]],

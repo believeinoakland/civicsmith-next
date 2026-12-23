@@ -3,7 +3,7 @@
 20 December 2026. This builds what Bob has ruled:
 - notices kept in the canon database and shown in the viewer (item 140);
 - one builder per package, all of the package's open notices in one change, a lower tier's notices before those they cause above it, a flaw raised as a notice, a notice carrying its own diff (item 199);
-- every tier stable before the next, so notices exist before the port (item 200);
+- every tier stable before the next, so notices exist before the port (item 200); since 23 December a unit is held only by the notices on its own packages and on the items it uses of others (item 440);
 - notices for entries a merge newly cites, with no halt of the merge (items 184, 191).
 
 `INDEXING-RESEARCH.md` §5 gives the triggers.

@@ -130,6 +130,17 @@ export const added = 2;
   assert.match(contractDiff(before, after).find((c) => c.item === "sign").before, /Signs an edition\. \*\//);
 });
 
+test("an item whose code alone was written has not changed, and one whose comment or type did has", () => {
+  const declared = contractItems("/** Signs it. */\nexport declare const sign: (e: string) => string;\n");
+  const bound = (doc, type) => contractDiff(declared, contractItems(`import { sign as signImpl } from "./src/sign.ts";
+/** ${doc} */
+export const sign: ${type} = signImpl;
+`)).map((c) => c.change);
+  assert.deepEqual(bound("Signs it.", "(e: string) => string"), []);
+  assert.deepEqual(bound("Signs it, once.", "(e: string) => string"), ["changed"]);
+  assert.deepEqual(bound("Signs it.", "(e: number) => string"), ["changed"]);
+});
+
 // ---------- fixtures: a small repository of packages ----------
 
 const PKGS = [

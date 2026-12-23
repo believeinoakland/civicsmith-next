@@ -1,4 +1,5 @@
-// What counts of the packages beneath one: their contracts and what these say, and nothing of the code behind them.
+// What counts of the packages beneath one: the items it uses of their contracts, with what these refer to, and nothing
+// else of those contracts nor of the code behind them.
 
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -7,31 +8,28 @@ import { beneathOf, writeBeneath } from "../src/beneath.ts";
 import { checkout, manifest, write } from "./support.ts";
 
 const LOW = "packages/x/low";
-const FILES = {
-  [`${LOW}/contract.ts`]: [
+const CONTRACT = `${LOW}/contract.ts`;
+const USE = "packages/x/mid/src/use.ts";
+const FILES: Record<string, string> = {
+  [CONTRACT]: [
+    "// Rule: names. A name is whole.",
+    "",
     'import { profileOf as profileOfImpl } from "./src/held.ts";',
-    'import { LIMITS as LIMITSImpl } from "./src/limits.ts";',
     'import type { Form } from "./src/form.ts";',
-    'import type { Other } from "elsewhere";',
-    "export type Profile = { readonly name: string };",
-    "export type Shape = Form | Other;",
-    "/** A profile by its name. */",
+    "/** Who somebody is. */",
+    "export type Profile = { readonly name: Form };",
+    "/** A profile by its name (rule: names). */",
     "export const profileOf: (name: string) => Profile | null = profileOfImpl;",
-    "export const LIMITS: { readonly most: number; readonly check: () => number } = LIMITSImpl;",
+    "/** Something else. */",
+    "export type Other = 1;",
     "",
   ].join("\n"),
-  [`${LOW}/src/held.ts`]: [
-    'import type { Profile } from "../contract.ts";',
-    'import { oakland } from "./oakland.ts";',
-    "export function profileOf(name: string): Profile | null {",
-    "  return name === oakland.name ? oakland : null;",
-    "}",
-    "",
-  ].join("\n"),
-  [`${LOW}/src/oakland.ts`]:
-    'import type { Profile } from "../contract.ts";\nexport const oakland: Profile = { name: "Oakland" };\n',
-  [`${LOW}/src/limits.ts`]: "const half = 5;\nexport const LIMITS = { most: half * 2, check: () => 1 };\n",
-  [`${LOW}/src/form.ts`]: "export type Form = string;\n",
+  [`${LOW}/src/held.ts`]: "export function profileOf(name: string): null {\n  return name === name ? null : null;\n}\n",
+  [`${LOW}/src/form.ts`]: "export type Form = string;\nexport const unused = 1;\n",
+  [USE]: 'import { profileOf } from "@civicsmith/low";\nexport const use = profileOf;\n',
+  "packages/x/mid/contract.ts":
+    'import type { Profile } from "@civicsmith/low";\nexport type Held = Profile;\nexport type Own = 1;\n',
+  "packages/x/top/src/use.ts": 'import type { Held } from "@civicsmith/mid";\nexport type Use = Held;\n',
 };
 /** The packages of a checkout with those files whose list an act changes. */
 function changedBy(t: TestContext, files: Record<string, string>, act: (root: string) => void): string[] {
@@ -45,172 +43,36 @@ const swap =
   (path: string, from: string, to: string, files: Record<string, string> = FILES) =>
   (root: string) =>
     write(root, path, (files[path] ?? "").replace(from, to));
-const passingOn = { "packages/x/mid/contract.ts": 'export type { Profile } from "@civicsmith/low";\n' };
-const kit = JSON.stringify({ name: "@civicsmith/kit" });
 const withKit = {
-  "tools/kit/package.json": kit,
+  "tools/kit/package.json": JSON.stringify({ name: "@civicsmith/kit" }),
   "tools/kit/index.ts": "export const a = 1;\n",
   "packages/x/top/package.json": manifest("top", ["mid", "kit"], "node -e 0"),
 };
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
-test("a contract beneath counts with what it says, and the code behind it doesn't", async (t) => {
-  const contract = `${LOW}/contract.ts`;
+test("an item that a package uses counts with what it refers to, and the rest of its contract doesn't", async (t) => {
+  const other = swap(CONTRACT, "Other = 1", "Other = 2");
   const cases: [string, Record<string, string>, (root: string) => void, string[]][] = [
-    ["code alone", {}, swap(`${LOW}/src/held.ts`, "=== oakland.name", "== oakland.name"), []],
-    ["a function that a value holds", {}, swap(`${LOW}/src/limits.ts`, "=> 1", "=> 2"), []],
-    ["another way to the same value", {}, swap(`${LOW}/src/limits.ts`, "half * 2", "half + 5"), []],
-    ["a new file of code", {}, (root) => write(root, `${LOW}/src/new.ts`, "export const b = 1;\n"), []],
-    ["its tests", {}, (root) => write(root, `${LOW}/test/low.test.ts`, "// other\n"), []],
-    ["the contract", {}, swap(contract, "readonly name", "readonly named"), ["mid"]],
-    ["a comment in the contract", {}, swap(contract, "by its name", "by its whole name"), ["mid"]],
-    ["a value it gives, worked out by code", {}, swap(`${LOW}/src/limits.ts`, "half = 5", "half = 6"), ["mid"]],
-    ["the data its functions answer with", {}, swap(`${LOW}/src/oakland.ts`, '"Oakland"', '"Oakland, CA"'), ["mid"]],
-    ["a type it takes from its own code", {}, swap(`${LOW}/src/form.ts`, "string", "number"), ["mid"]],
-    [
-      "at depth two, where the contract between takes something of it",
-      passingOn,
-      swap(contract, "by its", "by a"),
-      ["mid", "top"],
-    ],
-    ["at depth two, code alone", passingOn, swap(`${LOW}/src/held.ts`, "===", "=="), []],
-    [
-      "a shared tool, all of whose code counts",
-      withKit,
-      (root) => write(root, "tools/kit/index.ts", "// other\n"),
-      ["top"],
-    ],
-    [
-      "code that the tests read by its path",
-      { "packages/x/mid/test/mid.test.ts": 'new URL("../../low/src/held.ts", import.meta.url);\n' },
-      swap(`${LOW}/src/held.ts`, "===", "=="),
-      ["mid"],
-    ],
-    [
-      "code behind a contract that can't be loaded",
-      {
-        [`${LOW}/src/limits.ts`]: 'throw new Error("not here");\nexport const LIMITS = { most: 1, check: () => 1 };\n',
-      },
-      swap(`${LOW}/src/held.ts`, "===", "=="),
-      ["mid"],
-    ],
+    ["the code behind it", {}, swap(`${LOW}/src/held.ts`, "===", "=="), []],
+    ["another item", {}, other, []],
+    ["its type", {}, swap(CONTRACT, "(name: string)", "(named: string)"), ["mid"]],
+    ["its comment", {}, swap(CONTRACT, "by its name", "by its whole name"), ["mid"]],
+    ["the rule it depends on", {}, swap(CONTRACT, "is whole", "is short"), ["mid"]],
+    ["what it refers to, at depth two by another contract", {}, swap(CONTRACT, "somebody", "someone"), ["mid", "top"]],
+    ["a type of its package's own file", {}, swap(`${LOW}/src/form.ts`, "string", "number"), ["mid", "top"]],
+    ["the rest of that file", {}, swap(`${LOW}/src/form.ts`, "= 1", "= 2"), []],
+    ["an item nobody uses, at depth two", {}, swap("packages/x/mid/contract.ts", "Own = 1", "Own = 2"), []],
+    ["the code of a shared tool", withKit, (root) => write(root, "tools/kit/index.ts", "// other\n"), []],
   ];
-  const held = (path: string, text: string, more: Record<string, string> = {}) => ({ [path]: text, ...more });
-  const CONTRACT = "export type Profile = { readonly name: string };\n";
-  // Each way of taking a type or stating one, with the text whose change is to be seen.
-  const ways: [string, Record<string, string>, string, string, string[]][] = [
-    [
-      "types taken as a whole module",
-      held(contract, 'import type * as F from "./src/form.ts";\nexport type Shape = F.Form;\n'),
-      `${LOW}/src/form.ts`,
-      "string",
-      ["mid"],
-    ],
-    [
-      "a type taken of a module imported whole",
-      held(contract, 'import * as F from "./src/form.ts";\nexport type Shape = F.Form;\n'),
-      `${LOW}/src/form.ts`,
-      "string",
-      ["mid"],
-    ],
-    [
-      "a value taken of a module imported whole, its type stated",
-      held(contract, 'import * as F from "./src/form.ts";\n/** F.form */\nexport const form: () => 1 = F.form;\n', {
-        [`${LOW}/src/form.ts`]: "export const form = (): 1 => 1; // string\n",
-      }),
-      `${LOW}/src/form.ts`,
-      "string",
-      [],
-    ],
-    [
-      "a function of a module imported whole, its type not stated",
-      held(contract, 'import * as F from "./src/form.ts";\nexport const form = F.form;\n', {
-        [`${LOW}/src/form.ts`]: "export const form = (): 1 => 1; // string\n",
-      }),
-      `${LOW}/src/form.ts`,
-      "string",
-      ["mid"],
-    ],
-    [
-      "a module passed on whole",
-      held(contract, 'export * from "./src/form.ts";\n'),
-      `${LOW}/src/form.ts`,
-      "string",
-      ["mid"],
-    ],
-    [
-      "a type named within a type",
-      held(contract, 'export type Shape = import("./src/form.ts").Form;\n'),
-      `${LOW}/src/form.ts`,
-      "string",
-      ["mid"],
-    ],
-    [
-      "a type that its own file takes of another",
-      held(`${LOW}/src/form.ts`, 'import type { Deep } from "./deep.ts";\nexport type Form = Deep;\n', {
-        [`${LOW}/src/deep.ts`]: "export type Deep = string;\n",
-      }),
-      `${LOW}/src/deep.ts`,
-      "string",
-      ["mid"],
-    ],
-    [
-      "a type of a package below that a contract takes by its own file",
-      {
-        [contract]: `${CONTRACT}// string\n`,
-        "packages/x/mid/contract.ts": 'export type { Held } from "./src/held.ts";\n',
-        "packages/x/mid/src/held.ts":
-          'import type { Profile } from "@civicsmith/low";\nexport type Held = Profile | null;\n',
-      },
-      contract,
-      "// string",
-      ["mid", "top"],
-    ],
-    [
-      "data said to satisfy a type",
-      held(
-        `${LOW}/src/oakland.ts`,
-        'import type { Profile } from "../contract.ts";\nexport const oakland = {\n  name: "string",\n} as const satisfies Profile;\n',
-      ),
-      `${LOW}/src/oakland.ts`,
-      "string",
-      ["mid"],
-    ],
-    [
-      "data under a type of the contract taken whole",
-      held(
-        `${LOW}/src/oakland.ts`,
-        'import type * as C from "../contract.ts";\nexport const oakland: C.Profile = { name: "string" };\n',
-      ),
-      `${LOW}/src/oakland.ts`,
-      "string",
-      ["mid"],
-    ],
-    [
-      "data exported after it is made",
-      held(
-        `${LOW}/src/oakland.ts`,
-        'import type { Profile } from "../contract.ts";\nconst made: Profile = { name: "string" };\nexport { made as oakland };\n',
-      ),
-      `${LOW}/src/oakland.ts`,
-      "string",
-      ["mid"],
-    ],
-  ];
-  for (const [what, files, path, from, changed] of ways)
-    cases.push([what, files, swap(path, from, "number", { ...FILES, ...files }), changed]);
-  for (const [what, before, after] of [
-    ["what a function holds", "Object.assign(() => 1, { most: 1 })", "Object.assign(() => 1, { most: 2 })"],
-    ["what is held under a symbol", '{ [Symbol.for("x")]: 1 }', '{ [Symbol.for("x")]: 2 }'],
-    ["a zero and its negative", "0", "-0"],
-  ] as const) {
-    const files = {
-      [contract]:
-        'import { LIMITS as LIMITSImpl } from "./src/limits.ts";\nexport const LIMITS: unknown = LIMITSImpl;\n',
-      [`${LOW}/src/limits.ts`]: `export const LIMITS = ${before};\n`,
-    };
-    cases.push([what, files, swap(`${LOW}/src/limits.ts`, before, after, files), ["mid"]]);
-  }
+  // Where it can't be told which items are used, all of them are.
+  for (const [what, use] of [
+    ["a contract taken whole", 'import * as low from "@civicsmith/low";\nexport const use = [low];\n'],
+    ["one taken whole, and one item named", 'import * as low from "@civicsmith/low";\nexport const use = low.Other;\n'],
+    ["one taken as the program runs", 'export const use = await import("@civicsmith/low");\n'],
+    ["one passed on whole", 'export * from "@civicsmith/low";\n'],
+    ["one read by its path", 'new URL("../../low/contract.ts", import.meta.url);\n'],
+  ] as const)
+    cases.push([what, { [USE]: use }, other, ["mid"]]);
   for (const [what, files, act, changed] of cases)
     await t.test(what, (t) => assert.deepEqual(changedBy(t, files, act), changed));
 });

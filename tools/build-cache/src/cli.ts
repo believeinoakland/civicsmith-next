@@ -46,15 +46,15 @@ const hasCommit = (commit: string): boolean =>
 
 /** Turborepo's arguments for `since`: the tasks whose own files differ from the commit, the type checks above them, and
  *  the packages for whose tests something beneath differs (beneath.ts), which Turborepo can't tell; or everything where
- *  the commit isn't here or the settings of the whole repository differ, which it can't tell either. */
+ *  the commit isn't here or the settings of the whole repository differ, which it can't tell either, or where the
+ *  commit is of an old form, so that every pass is carried over. */
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 async function sinceArguments(
   [base = "", ...flags]: readonly string[],
   beneath: ReadonlyMap<string, string>,
 ): Promise<string[]> {
-  if (!hasCommit(base) || settingsChanged(ROOT, base)) return [...CHECKS, ...flags];
-  // From an old form to this one the root's turbo.json changed, by which Turborepo takes everything.
-  const before = isOfOldForm(ROOT, base) ? beneath : await inCommit(ROOT, base, (folder) => beneathOf(folder));
+  if (!hasCommit(base) || settingsChanged(ROOT, base) || isOfOldForm(ROOT, base)) return [...CHECKS, ...flags];
+  const before = await inCommit(ROOT, base, (folder) => beneathOf(folder));
   const above = [...beneath].flatMap(([folder, list]) => (before.get(folder) === list ? [] : [nameIn(folder)]));
   return [...CHECKS, ...[`...[${base}]`, ...above].map((filter) => `--filter=${filter}`), ...flags];
 }
