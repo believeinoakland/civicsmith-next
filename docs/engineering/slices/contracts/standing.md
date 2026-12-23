@@ -1,6 +1,6 @@
 # Contract of `slice/standing`
 
-Written 22 December 2026 (harvest map §6 items 243, 313, 353 (b), 372; `RULES.md`, `SURVEY.md`; `find.md`, `following.md`, `assistant.md`). Contract only, type-checked; no code. "Old" is the read-only repository, `bio-plane/src/answers/standing.mjs`; K numbers are in its `build/rulings.md`.
+Written 22 December 2026 (harvest map §6 items 243, 313, 353 (b), 372; `RULES.md`, `SURVEY.md`; `find.md`, `following.md`, `assistant.md`). Its code is of 23 December 2026 (`../port/s-standing-port.md`). "Old" is the read-only repository, `bio-plane/src/answers/standing.mjs`; K numbers are in its `build/rulings.md`.
 
 **In short.** A member asks Civicsmith to keep asking a question until a day they choose. Its search is made again on a schedule, as that member would make it then. They are told once when something new turns up. Where they allowed it, the assistant then reads what is new.
 
@@ -64,7 +64,7 @@ None. The refusals the canon doesn't state are those above: a selection (11), 50
 
 | Package | Change | Blocks |
 |---|---|---|
-| `slice/find` | **A read of which things a call may still see:** things as `Held`, and for each whether the call sees it, writing nothing. Today only `holdSelection` judges them, which makes a selection | `standingNews`, the counts of every item |
+| `slice/find` | **A read of which things a call may still see:** things as `Held`, and for each whether the call sees it, writing nothing. Today only `holdSelection` judges them, which makes a selection | Met: `stillSeen` |
 | `slice/assistant` | `standingReading`, which its contract now has | the reading |
 | `slice/following` | Nothing: `standingWatches` fills `registerStandingQuestions` as it is | no |
 | Composition root | Gives `awayCredentials` to this package and to `slice/case-signing` alone; gives this one `slice/inquiry`'s `questionCheck` and authority's `positionReader`; names it among `CaptureStart.forgetters`; binds `STANDING_ITEMS`; registers `standingWatches` and the reader | running it |

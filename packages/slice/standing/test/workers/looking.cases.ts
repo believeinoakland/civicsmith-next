@@ -1,10 +1,9 @@
 // The looks: when each is made, what is new in one, how far it went, and what goes first.
 import assert from "node:assert/strict";
-import { vocabulary } from "@civicsmith/slice-find";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { changeStanding, STANDING_LIMITS, stopStanding } from "../../contract.ts";
 import { asks, findIn, idsIn, newsOf, now, searchFor } from "./asks.ts";
-import { at, DAY, DUES, everyRow, HOUR, id, MINUTE, SECOND, START, TIPS, tollId, world } from "./support.ts";
+import { at, DAY, DUES, everyRow, HOUR, MINUTE, SECOND, START, TIPS, tollId, world } from "./support.ts";
 
 /** The team's day begins at four in the morning by the clock of the world. */
 const MIDNIGHT = Date.UTC(2026, 11, 23, 4);
@@ -157,9 +156,7 @@ export const Cases = casesObject({
       for (let n = from; n < to; n++) w.tolls.records.push(toll(n));
     };
     add(0, 3_000);
-    const ask = searchFor("marina", { lanes: ["substrate-tolls"] });
-    const lane = await laneOfTolls(w);
-    const asked = await asks(w, { ask: { search: { ...ask.search, lanes: [lane] } } });
+    const asked = await asks(w, { ask: searchFor("marina", { lanes: ["tolls"] }) });
     assert.equal(asked.look, null, "it has not come to its end");
     await w.settle();
     assert.deepEqual((await now(w, asked)).look?.looked, true);
@@ -179,10 +176,37 @@ export const Cases = casesObject({
     assert.deepEqual(item?.summary, { code: "turned_up_at_least", values: { things: 501 } });
   },
 
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a look that loses its place, or in which a document is expunged, begins again and leaves nothing out": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.read("The marina opens.\n");
+    for (let n = 0; n < 3_000; n++) w.tolls.records.push({ record: tollId(n), text: "marina" });
+    const lost = await asks(w, { ask: searchFor("marina", { lanes: ["passages", "tolls"] }) });
+    assert.equal(lost.look, null);
+    await w.expunge(document);
+    assert.ok(!everyRow(w).includes(document));
+    await w.fire();
+    assert.equal((await now(w, lost)).look, null);
+    const going = w.state.storage.sql
+      .exec("SELECT name FROM sqlite_master WHERE name LIKE '%slice_standing%going'")
+      .toArray()[0]?.name;
+    // As a position is that was made before a copy was put back.
+    w.state.storage.sql.exec(`UPDATE "${String(going)}" SET position = 'made elsewhere'`);
+    await w.settle();
+    const { look } = await now(w, lost);
+    assert.ok(look?.looked === true && look.whole);
+    await w.pass(DAY);
+    assert.deepEqual(await newsOf(w), [], "all of it was found by the first look");
+  },
+
   "a question knows ten thousand things, says when it does, and then tells of no other": async (state, env) => {
     const w = await world(state, env);
     for (let n = 0; n < STANDING_LIMITS.known - 1; n++) w.tolls.records.push({ record: tollId(n), text: "marina" });
-    const lanes = [await laneOfTolls(w)];
+    const lanes = ["tolls"];
     const asked = await asks(w, { ask: searchFor("marina", { lanes }) });
     await w.settle();
     const near = await now(w, asked);
@@ -199,7 +223,6 @@ export const Cases = casesObject({
     assert.equal((await newsOf(w)).length, 1);
   },
 
-  // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
   "a question waits while its member is not active, wakes nothing, and goes on once they are back": async (
     state,
     env,
@@ -226,7 +249,7 @@ export const Cases = casesObject({
       ]);
       const w = await world(state, env, { serves: (over) => serving.get(over) ?? null });
       for (let n = 0; n < 2_400; n++) w.tolls.records.push({ record: tollId(n), text: "marina" });
-      const ask = searchFor("marina", { lanes: [await laneOfTolls(w)] });
+      const ask = searchFor("marina", { lanes: ["tolls"] });
       const over = (project: typeof TIPS) => ({ kind: "project", item: project }) as const;
       const late = await asks(w, { ask });
       await w.settle();
@@ -309,10 +332,3 @@ export const Cases = casesObject({
     for (const one of [find, only, search]) assert.equal((await now(w, one)).look?.looked, true);
   },
 });
-
-/** The name of the lane of the case's own records. */
-async function laneOfTolls(w: Awaited<ReturnType<typeof world>>): Promise<string> {
-  const { lanes } = await w.done("ann", vocabulary, {});
-  const own = lanes.map(({ lane }) => String(lane)).find((lane) => lane.includes("toll"));
-  return id(own ?? assert.fail("the case's records have no lane"));
-}
