@@ -2,8 +2,8 @@
 // is not a member sends waits until a member acts on it, the doorbell's knocks among it.
 // These are the most dangerous facts a team holds. So every op here admits a member's own session alone, but for the
 // three a person with no account reaches; no op admits the assistant or the operator's token, since what an AI or a
-// tool reads has left the inbox, and of what other packages call only `restsOf`, which tells of no source, answers for
-// one; no read tells a detail of a source beside other things, but only by itself, to the members named for it, each
+// tool reads has left the inbox, and of what other packages call only `restsOf` and `isShownGenuine`, which tell of no
+// source, answer for one; no read tells a detail of a source beside other things, but only by itself, to the members named for it, each
 // time written down, unless consent or the public record opens it; and what is refused never says why where that would
 // tell of a source. It lives in the corpus, in tables no other package reads, none of which is ever exported.
 
