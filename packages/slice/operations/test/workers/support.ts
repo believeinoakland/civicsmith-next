@@ -524,7 +524,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       signingKey: undefined,
       settings: { appetitePerMinute: options.appetite ?? 60 },
       clock,
-      randomness,
+      randomness: {
+        fill: (bytes: Uint8Array) => {
+          randomness.fill(bytes);
+          // Four bytes are a chance drawn, the first the greatest part of it: the gap after a request is then never so
+          // short that a run of redirects spends the host's allowance.
+          if (bytes.length === 4) bytes[0] = 128;
+        },
+      },
     }),
   );
   for (const kind of ["follow", "run"] as const) {

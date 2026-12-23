@@ -23,6 +23,8 @@ The contracts of `slice/following`, `slice/projects`, `slice/registers` and `sli
 
 *Old tests:* `monitoring` (20 files, 179 tests) and `link-sweep` (8 files, 52), triaged by title; none copied, since they call the old file, relays and tables. Dropped: the gathering file and its writer, declared ops, relays, epochs, wording, the docket, Drive shells. Behaviour proved anew here: the removal window and what clears it; a move; which frequency governs and the quiet steps; an ended address; fallbacks in order; terms, the worst among them; scope, one hop, the budget with its pages counted; anomaly and silence; ratifying as owner and as member; interrupted and overlapping runs. The term matcher and the bounds were lifted from old code and rewritten in TypeScript.
 
+*Found by `ci`:* one case failed by chance, since fetch draws the gap after each request at random and eleven redirects with short gaps can spend a host's allowance. The cases now fix that draw, as fetch's own do.
+
 *Not tested:* a list recognized as one in workerd (its daily look is tested on the row alone); a listing page over the size bound in bytes (one with too many links is) or held out of use; `not_a_session`, which no op can meet, since the door refuses first; more than about 30 acts at work (450 idle ones are); real sites.
 
 ## Notices taken
