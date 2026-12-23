@@ -2510,6 +2510,9 @@ importers:
       '@civicsmith/fleet-ocr-worker':
         specifier: workspace:*
         version: link:../../fleet/ocr-worker
+      '@civicsmith/found-formats-container':
+        specifier: workspace:*
+        version: link:../../found/formats-container
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../intake/fetch
@@ -2525,9 +2528,6 @@ importers:
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks
-      '@civicsmith/substrate-money':
-        specifier: workspace:*
-        version: link:../../substrate/money
       '@civicsmith/substrate-ties':
         specifier: workspace:*
         version: link:../../substrate/ties

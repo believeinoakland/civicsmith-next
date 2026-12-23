@@ -35,12 +35,12 @@
   "devDependencies": {
     "@civicsmith/fleet-file-scanner": "workspace:*",
     "@civicsmith/fleet-ocr-worker": "workspace:*",
+    "@civicsmith/found-formats-container": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-notice": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
-    "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-ties": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",
