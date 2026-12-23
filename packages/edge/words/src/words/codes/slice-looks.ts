@@ -56,6 +56,7 @@ export const looks = vocabulary<Met, typeof UNMET>()({
   request: "A member's request",
   step: "A step",
   objective: "Something a project aims at",
+  register: "The bringing in of a public register",
   link: "A link",
   capture: "A captured document",
   extraction: "What was read out of a document",

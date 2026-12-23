@@ -314,7 +314,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const clock = keepTime(START);
   const jurisdictionNow = viewOf();
   const { view } = jurisdictionNow;
-  const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
+  const randomness = {
+    fill: (bytes: Uint8Array): void => {
+      crypto.getRandomValues(bytes);
+      // Four bytes are a chance drawn, the first the greatest part of it: the gap after a request is then never so
+      // short that a case's requests spend the host's allowance.
+      if (bytes.length === 4) bytes[0] = 128;
+    },
+  };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
   const bound = <P extends PackageDeclaration>(declaration: P) => value(bindPackage(store, declaration));

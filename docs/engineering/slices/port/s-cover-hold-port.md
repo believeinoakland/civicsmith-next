@@ -103,7 +103,7 @@ Every open one on the packages changed, but for the 77 of `edge/words`, which I 
 
 ## On landing
 
-23 December 2026. `main` was merged in at pull requests 313, 319, 322 and 314, with one conflict in each of the first three, in `OWED.md`: both sides' rows are kept, but for those met here. The whole tree type-checks.
+23 December 2026. `main` was merged in at pull requests 313, 319, 322, 314 and 318, the conflicts all in `OWED.md` and in the list of `app/plane`'s empty slots: both sides' rows are kept, but for those met here. The whole tree type-checks.
 
 **Changed here, in other packages**
 - `slice/import`: `carriedAt` answers the copy's place for a `covered_copy`, and its test case states `sealed` and `leftVisible`.
