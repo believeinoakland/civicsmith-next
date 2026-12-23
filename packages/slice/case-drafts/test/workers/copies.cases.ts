@@ -420,10 +420,10 @@ export const Cases = casesObject({
     w.composing.evidence = { materials: [{ document: "INFO-1" }] };
     await w.done("bo", C.drawCopy, { project: TIPS, draft: states });
     const resting = C.draftsResting(w.caseDrafts);
-    const outside = resting(["INFO-1" as never], [MINE])?.map(String) ?? [];
+    const outside = resting(["INFO-1" as never], [MINE], [MINE, TIPS])?.map(String) ?? [];
     assert.deepEqual([...outside].sort(), [cites, names, states].map(String).sort());
-    assert.deepEqual(resting(["INFO-1" as never], [TIPS]), []);
-    assert.deepEqual(resting(["INFO-2" as never], []), []);
+    assert.deepEqual(resting(["INFO-1" as never], [TIPS], [MINE, TIPS]), []);
+    assert.deepEqual(resting(["INFO-2" as never], [], [MINE, TIPS]), []);
     assert.equal(outside.includes(none), false);
   },
 

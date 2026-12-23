@@ -33,6 +33,7 @@ import type {
   RecordHold,
   ReleaseNotOwner,
   ReleaseUnrestricted,
+  RestingReader,
 } from "@civicsmith/kernel-record";
 import type {
   Actor,
@@ -117,6 +118,7 @@ import {
   writeOverride as writeOverrideImpl,
   writeRelation as writeRelationImpl,
 } from "./src/relations.ts";
+import { normsResting as normsRestingImpl } from "./src/resting.ts";
 import {
   registerCommitmentsReader as registerCommitmentsReaderImpl,
   startNorms as startNormsImpl,
@@ -1120,8 +1122,9 @@ export const writeOverride: (
 // ---- releasing a restricted norm ----
 
 /** Takes a layer's hold, the call's context, a restricted norm of one of the layer's kinds and a reason, and releases
- *  it to the team through `kernel/record`'s `releaseRestriction`, as the act of an owner of one of its projects; never
- *  undone. Refuses with the record's code when the record refuses. */
+ *  it to the team through `kernel/record`'s `releaseRestriction`, as the act of an owner of one of its projects. It
+ *  stays released unless what it was drawn from is limited afterward (`normsResting`). Refuses with the record's code
+ *  when the record refuses. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const releaseNorm: (
   hold: LayerHold,
@@ -1469,6 +1472,15 @@ export const inForceAt: Op<
   ArgumentsMalformed | NormUnknown | PortionUnknown | DateMalformed,
   "look"
 > = inForceAtImpl;
+
+/** Takes the handle, and returns the reader by which is told what here rests on documents that are about to be limited to
+ *  some projects, by no edge of the record: each norm seen outside those projects whose text, bounds, detail, or any
+ *  standing fact recorded of it names a passage of one of them, or an event that goes with them. A norm is known by its
+ *  citation, so it never goes with a document. What was withdrawn, and what a machine only proposed, rests on nothing.
+ *  The composition root gives the reader to `intake/capture`'s `registerRestingReader`, and names this package among
+ *  `CaptureStart.resting`. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const normsResting: (norms: Norms) => RestingReader = normsRestingImpl;
 
 /** Takes the handle, and returns the read registered in time's slot `registerInForceResolver` (`startNorms` registers
  *  it): `inForce` over the whole norm, answering in force as "in", not in force as "out" and undetermined as

@@ -7,6 +7,7 @@ import {
   type BiasSet,
   biasSetHistory,
   biasSets,
+  biasSetText,
   CITATIONS_MAX,
   checkBiasSet,
   createBiasSet,
@@ -520,6 +521,50 @@ export const Cases = casesObject({
       (await read(w, set)).content.statements.map((one) => one.id),
       [nth(1), nth(4)],
     );
+  },
+
+  // canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  "a search is told of the words that stand, what a machine drafted among them, and of nothing beside them": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const about = await entity(w, "City Clerk");
+    const text = biasSetText(w.bias);
+    const told = (set: string) => text.read(value(readBundle(w.record, w.ctx.ann, set as never)));
+    const drafted = { text: { draft: newDraftId(w.start.randomness), edited: false }, justification: null };
+    const source = {
+      name: "The Tribune's policy",
+      address: "https://tribune.example/p",
+      retrieved: null,
+      sha256: null,
+    };
+    const words = content(
+      [statement({ subject: about, drafted, text: "Read them twice.", justification: "They err." })],
+      {
+        title: "Our lens",
+        opening: "Who we are.",
+        doesNotEnforce: null,
+        source,
+      },
+    );
+    const { set } = await make(w, words);
+    const part = (name: string, said: string, machineWritten = false) => ({ part: name, text: said, machineWritten });
+    assert.deepEqual(told(set), {
+      title: "Our lens",
+      parts: [
+        part("title", "Our lens"),
+        part("opening", "Who we are."),
+        part("statement", "Read them twice.", true),
+        part("justification", "They err."),
+        part("source", "The Tribune's policy"),
+      ],
+      about: [about],
+      values: {},
+    });
+    assert.equal(text.type, value(readBundle(w.record, w.ctx.ann, set as never)).type);
+    await expungeWords(w, set);
+    assert.equal(told(set), null);
   },
 
   // canon:711200 — A published case says, from the record, which of its parts the assistant drafted

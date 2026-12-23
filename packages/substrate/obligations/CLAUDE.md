@@ -22,6 +22,8 @@ What an act newly cites is asked of the record (`src/citations.ts`): a document 
 
 A project is named as an obligation's focus, in a declaration, a revision or a proposal, only by a caller who has joined it, by the position reader given at startup and never by sight.
 
+**Limiting a document afterward:** `dutiesResting` tells `intake/capture` what rests, by no edge, on what is to be limited. A table added that names a document, a fact, an event or an occurrence is judged in `src/resting.ts`.
+
 Export classes: every table is exported. `OBLIGATIONS_READINGS` (`src/readings.ts`) states what the rows name: each obligation's versions, as its history, and the one it stands at. A table added is stated there.
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.

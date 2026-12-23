@@ -357,7 +357,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     },
   };
   const fetching = value(startFetch(start));
-  for (const kind of ["request", "sweep", "follow", "run"] as const satisfies readonly DirectingActKind[])
+  for (const kind of ["request", "sweep", "follow", "run", "import"] as const satisfies readonly DirectingActKind[])
     value(registerMandateReader(fetching, kind, (_ctx, act) => here.acts.get(`${kind} ${act}`) ?? null));
   value(registerUnattendedGate(fetching, () => here.gate));
 

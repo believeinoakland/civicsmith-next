@@ -125,6 +125,13 @@ const arrival = either(
     means: oneOf("page", "saved_file", "browser_tool"),
     signedInAs: whose,
   }),
+  fields({
+    came: oneOf("own_browser"),
+    ticket: text,
+    means: oneOf("page", "saved_file", "browser_tool"),
+    signedInAs: whose,
+    copy: orNull(fields({ copy: text, takenAt: text, left: list(fields({ what: text, count: whole })) })),
+  }),
   fields({ came: oneOf("in_person"), madeAt: text, deviceOrSetting: text, custody: text, attestation: text }),
 );
 

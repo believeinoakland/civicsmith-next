@@ -38,6 +38,7 @@ import type {
 import * as acting from "./acting.ts";
 import { consumersOf } from "./consuming.ts";
 import * as D from "./declare.ts";
+import { expungeFollowWords } from "./expunge.ts";
 import { follows, giveReading, readFollowNow } from "./following.ts";
 import { forgetterOf } from "./forget.ts";
 import { followHistory } from "./history.ts";
@@ -211,6 +212,10 @@ function provide(state: FollowingState): ProvisionCode | null {
   );
   op(D.follows, [], null, (ctx, args) => follows(state, ctx, args));
   op(D.followHistory, [], null, (ctx, args) => followHistory(state, ctx, args));
+
+  // ---- words that may not be held ----
+
+  op(D.expungeFollowWords, [session, contributes], null, (ctx, args) => expungeFollowWords(state, ctx, args));
 
   // ---- readings ----
 

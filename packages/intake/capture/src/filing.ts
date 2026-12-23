@@ -264,7 +264,7 @@ function sighted(
   const signed = filing.signedIn === null ? null : bit(filing.signedIn);
   const [known] = runIn(
     tx,
-    sql`SELECT turn FROM ${ARRIVAL} WHERE document = ${document} AND receipt = 1 AND rests = ${rests} AND route = ${filing.route} AND letter IS ${letter} AND signed_in IS ${signed} AND by_member IS ${filing.member} AND address_key IS ${filing.address === null ? null : keyOf(filing.address)} LIMIT 1`,
+    sql`SELECT turn FROM ${ARRIVAL} WHERE document = ${document} AND receipt = 1 AND rests = ${rests} AND route = ${filing.route} AND letter IS ${letter} AND signed_in IS ${signed} AND unprotected = ${bit(filing.unprotected)} AND by_member IS ${filing.member} AND address_key IS ${filing.address === null ? null : keyOf(filing.address)} LIMIT 1`,
   );
   let at = state.instant();
   const isNew = known === undefined || !isPlaceKept(tx, document, filing);

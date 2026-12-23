@@ -1,11 +1,12 @@
 // The reads over many cases: lists and their positions, findings, what is named and rested on, links and the feed.
 import assert from "node:assert/strict";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { openFiles, parseStoreName } from "@civicsmith/kernel-store";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  casesResting,
   editionAsSigned,
   editionsNaming,
   editionsOf,
@@ -33,6 +34,7 @@ import {
   caseOf,
   contentLeg,
   DREDGING_Q,
+  deletion,
   document,
   file,
   finding,
@@ -54,6 +56,7 @@ import {
   QUOTED,
   questionLeg,
   refused,
+  response,
   revised,
   target,
   value,
@@ -321,6 +324,32 @@ export const Cases = casesObject({
     });
     assert.deepEqual(as("INQ-2026-0009-never-named"), []);
   },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a published case rests on a document its text names or an entry of its docket carries, until its edition is deleted":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [one, two] = [newCase(w), newCase(w)];
+      await publish(w, caseOf(one));
+      await publish(w, caseOf(two));
+      const letter = "INFO-2026-letter" as Id<string>;
+      const bytes = new Map<string, Sha256Hex>();
+      const resting = (...documents: readonly string[]) =>
+        casesResting(w.publication, (asked) => asked.map((its) => bytes.get(its) ?? null))(
+          documents as readonly Id<string>[],
+          [PROJECT],
+          [PROJECT],
+        );
+      assert.deepEqual(resting(MINUTES_ID), [one, two].toSorted());
+      assert.deepEqual(resting(letter), []);
+      await place(w, one, response("We disagree."));
+      bytes.set(letter, file("We disagree."));
+      assert.deepEqual(resting(letter), [one], "whose captured copy it is");
+      bytes.set(letter, MINUTES);
+      assert.deepEqual(resting(letter), [one, two].toSorted(), "another document of the same bytes");
+      await place(w, two, deletion());
+      assert.deepEqual(resting(MINUTES_ID, letter), [one]);
+    },
 
   // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
   "the documents published findings rest on are those of each case's newest edition, through the whole chain, unless withdrawn":

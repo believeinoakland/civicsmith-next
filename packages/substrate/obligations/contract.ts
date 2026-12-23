@@ -25,7 +25,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { RecordHold } from "@civicsmith/kernel-record";
+import type { RecordHold, RestingReader } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -113,6 +113,7 @@ import {
   stateKnownOn as stateKnownOnImpl,
 } from "./src/handle.ts";
 import { OBLIGATIONS_READINGS as OBLIGATIONS_READINGSImpl } from "./src/readings.ts";
+import { dutiesResting as dutiesRestingImpl } from "./src/resting.ts";
 import { startObligations as startObligationsImpl } from "./src/start.ts";
 
 // ---- ids ----
@@ -1433,3 +1434,18 @@ export const OBLIGATIONS_WORK_KINDS: readonly [
   WorkKind<JsonValue, ObligationsProposal>,
   WorkKind<JsonValue, ObligationsProposal>,
 ] = OBLIGATIONS_WORK_KINDSImpl;
+
+/** Takes the handle and a function that gives the scheduler's own context, and returns the reader by which is told what
+ *  here rests on documents that are about to be limited to some projects, by no edge of the record. An obligation is seen
+ *  only with every norm, clause, passage, money fact and document each of its versions names, so one that names those
+ *  documents alone goes with them, and rests on them only where something outside those projects cites it. Any other
+ *  standing obligation counts that names one of them, or a money fact that goes with them, or whose member matched an
+ *  occurrence of it to an event or a payment that goes, or linked such an event to a power. So does what cites, outside
+ *  those projects, an obligation with a recorded occurrence that such an event set off, since a citation doesn't say
+ *  which occurrence it is of. It answers `null` where a standing obligation rests on a money fact from a table whose
+ *  binding names no document. The context, which sees the whole record, only asks where a clause and a table are from.
+ *  The composition root gives the reader to `intake/capture`'s `registerRestingReader`, and names this package among
+ *  `CaptureStart.resting`. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const dutiesResting: (obligations: Obligations, whole: () => CallContext) => RestingReader = dutiesRestingImpl;
