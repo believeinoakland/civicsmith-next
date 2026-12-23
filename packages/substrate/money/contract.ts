@@ -552,8 +552,10 @@ export type ArgumentsMalformed = "arguments_malformed";
  *  derivation uses a word no result says; the detail names it. */
 export type TextMalformed = "text_malformed";
 /** A party's words hold what reads as a telephone number or a street address (`found/jurisdictions`' `contactFinder`),
- *  which is not taken into the record whoever's it is, since the source seldom says. The party is named without it, and
- *  the source keeps it. */
+ *  and may be a person's: it is not taken into the record, the party is named without it, and the source keeps it.
+ *  Words that name an organization by its address are taken, as are those of a party whose entity, fund or account is
+ *  held and is neither a person nor a source. A street is told only by the words of the active profiles' language:
+ *  where they name none, no street is looked for. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 export type ContactInText = "phone_in_text" | "street_address_in_text";
 /** The figure is not one `found/calc` reads, or carries no currency; the detail carries its fault. */

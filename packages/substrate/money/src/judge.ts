@@ -153,6 +153,7 @@ function readParty(state: MoneyState, ctx: CallContext, value: unknown): Judging
   if (!keysAre(value, ["stated"], ["entity", "fund", "account", "asWritten", "identifier"]))
     return refuse("arguments_malformed");
   const ids: Record<"entity" | "fund" | "account", EntityId | null> = { entity: null, fund: null, account: null };
+  let isOrganization = false;
   for (const field of ["entity", "fund", "account"] as const) {
     const given = value[field] ?? null;
     if (given === null) continue;
@@ -161,6 +162,7 @@ function readParty(state: MoneyState, ctx: CallContext, value: unknown): Judging
     if (held === null || !held.ok) return refuse("entity_unknown", id === null ? {} : { items: [id as Id<string>] });
     if (field === "fund" && held.value.kind !== "fund") return refuse("entity_unknown", { items: [held.value.id] });
     ids[field] = held.value.id;
+    if (held.value.kind !== "person" && held.value.kind !== "source") isOrganization = true;
   }
   const writtenGiven = value.asWritten ?? null;
   const asWritten = writtenGiven === null ? null : memberText(writtenGiven, NAME_MAX);
@@ -174,9 +176,10 @@ function readParty(state: MoneyState, ctx: CallContext, value: unknown): Judging
     if (space === null || held === null) return refuse("text_malformed");
     identifier = { space, value: held };
   }
-  // A party written as its identifier alone is that number, however like a telephone number it reads.
+  // A party written as its identifier alone is that number, however like a telephone number it reads; and an
+  // organization's number and address are nobody's own.
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
-  if (asWritten !== null && asWritten !== identifier?.value) {
+  if (asWritten !== null && asWritten !== identifier?.value && !isOrganization) {
     const [contact] = contactFinder(state.jurisdiction().view).in(asWritten);
     if (contact !== undefined) return refuse(`${contact.is}_in_text` as const);
   }

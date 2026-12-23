@@ -278,6 +278,10 @@ export type ArgumentsMalformed = "arguments_malformed";
 export type KindUnknown = "kind_unknown";
 /** A label, an alias, a reason, a justification or a stated basis is blank, or longer than its limit. */
 export type TextMalformed = "text_malformed";
+/** A person's label or alias holds what `found/jurisdictions`' `contactFinder` reads as a telephone number or a street
+ *  address, which is not taken into the record. A street is told only by the words of the active profiles' language. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+export type ContactInText = "phone_in_text" | "street_address_in_text";
 /** No entity has that id. */
 export type EntityUnknown = "entity_unknown";
 /** The entity already holds that alias. */
@@ -291,7 +295,7 @@ export type AliasAbsent = "alias_absent";
 export const createEntity: Op<
   { readonly kind: string; readonly label: string; readonly aliases: readonly string[] },
   { readonly entity: EntityId },
-  ArgumentsMalformed | KindUnknown | TextMalformed,
+  ArgumentsMalformed | KindUnknown | TextMalformed | ContactInText,
   "authored"
 > = createEntityImpl;
 
@@ -301,7 +305,7 @@ export const createEntity: Op<
 export const addAlias: Op<
   { readonly entity: string; readonly alias: string },
   { readonly entity: EntityId; readonly alias: string },
-  ArgumentsMalformed | EntityUnknown | TextMalformed | AliasHeld,
+  ArgumentsMalformed | EntityUnknown | TextMalformed | ContactInText | AliasHeld,
   "authored"
 > = addAliasImpl;
 

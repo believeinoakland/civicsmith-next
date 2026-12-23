@@ -84,6 +84,22 @@ export const Cases = casesObject({
       assert.deepEqual(value(await act(w, entitiesByAlias, { alias: "ok" })), [], "nothing was written");
     },
 
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+  "a person's name or alias with a telephone number or a street address in it is refused; an organization's is not":
+    async (s) => {
+      const w = await world(s);
+      const make = (kind: string, label: string, aliases: readonly string[] = []) =>
+        act(w, createEntity, { kind, label, aliases });
+      refusedWith(await make("person", "Pat Lee, 12 Quay Street"), "street_address_in_text");
+      refusedWith(await make("person", "Pat Lee", ["Pat 510-555-0100"]), "phone_in_text");
+      assert.deepEqual(value(await act(w, entitiesByAlias, { alias: "Pat Lee" })), [], "nothing was written");
+      const pat = await entity(w, "person", "Pat Lee");
+      const held = await entity(w, "institution", "Quay House, 12 Quay Street");
+      refusedWith(await act(w, addAlias, { entity: pat, alias: "Pat of 12 Quay Street" }), "street_address_in_text");
+      refusedWith(await act(w, addAlias, { entity: pat, alias: "Pat (510) 555-0100" }), "phone_in_text");
+      value(await act(w, addAlias, { entity: held, alias: "Quay House (510) 555-0100" }));
+    },
+
   "the assistant may read the registry but never write it": async (s) => {
     const w = await world(s);
     refusedWith(

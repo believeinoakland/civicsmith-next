@@ -394,6 +394,15 @@ export const Cases = casesObject({
         ["J SMITH 510-555-0100", "phone_in_text"],
       ] as const)
         refusedWith(await paid({ asWritten }), code);
+      // An organization's address is no person's: in its name, or where the member says which organization it is.
+      const [held, pat] = [await entity(w, "institution", "Harbor Supply"), await entity(w, "person", "Pat Lee")];
+      for (const payee of [
+        { asWritten: "1221 Oak Street LLC" },
+        { asWritten: "1990 Oak Street Partners LP" },
+        { asWritten: "Harbor Supply, 9 Oak Street, 510-555-0100", entity: held },
+      ])
+        assert.ok((await paid(payee)).ok, payee.asWritten);
+      refusedWith(await paid({ asWritten: "P. Lee, 9 Oak Street", entity: pat }), "street_address_in_text");
       const number = "5105550100";
       assert.ok((await paid({ asWritten: number, identifier: { space: "vendor", value: number } })).ok);
     },

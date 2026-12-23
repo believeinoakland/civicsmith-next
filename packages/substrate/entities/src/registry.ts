@@ -1,5 +1,6 @@
 // The registry: entities with their aliases and scheme identifiers, read back as the contract's `Entity`, and the acts
 // that register an entity and give or withdraw an alias.
+import { contactFinder } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type Instant, type JsonValue, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, append, sql, type Transaction, transact } from "@civicsmith/kernel-store";
@@ -7,6 +8,7 @@ import type {
   AliasAbsent,
   AliasHeld,
   ArgumentsMalformed,
+  ContactInText,
   DocumentId,
   Entity,
   EntityId,
@@ -122,6 +124,15 @@ function addAliasRow(state: EntitiesState, tx: Transaction, ctx: CallContext, en
   );
 }
 
+/** Why a person's name is refused for a telephone number or a street address in it, or `null` where it holds neither. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+function contactIn(state: EntitiesState, kind: string, names: readonly string[]): ContactInText | null {
+  if (kind !== "person") return null;
+  const finder = contactFinder(state.jurisdiction().view);
+  const [found] = names.flatMap((name) => finder.in(name));
+  return found === undefined ? null : `${found.is}_in_text`;
+}
+
 /** Registers an entity: its kind, its label, and its label and first aliases as its aliases, one per fold, the label
  *  first, so the entity is never without a name a document could be matched by. */
 // canon:dsh6w2 — An entity has an identity, references that resolve to it, and a grade on each resolution
@@ -130,7 +141,7 @@ export async function createEntityRun(
   state: EntitiesState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly entity: EntityId }, ArgumentsMalformed | KindUnknown | TextMalformed> {
+): Answer<{ readonly entity: EntityId }, ArgumentsMalformed | KindUnknown | TextMalformed | ContactInText> {
   const args = parseCreateEntity(given);
   if (!args.ok) return args;
   const { kind, label, aliases } = args.value;
@@ -142,6 +153,8 @@ export async function createEntityRun(
     if (kept === null) return refuse("text_malformed");
     names.push(kept);
   }
+  const contact = contactIn(state, kind, names);
+  if (contact !== null) return refuse(contact);
   const [labelText = ""] = names;
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
     const id = must(allocateId(tx, ENTITY_ID, state.year(), null), "an entity's id");
@@ -174,7 +187,7 @@ export async function addAliasRun(
   given: unknown,
 ): Answer<
   { readonly entity: EntityId; readonly alias: string },
-  ArgumentsMalformed | EntityUnknown | TextMalformed | AliasHeld
+  ArgumentsMalformed | EntityUnknown | TextMalformed | ContactInText | AliasHeld
 > {
   const args = parseAlias(given);
   if (!args.ok) return args;
@@ -183,6 +196,9 @@ export async function addAliasRun(
     if (entity === null) return refuse("entity_unknown");
     const alias = memberText(args.value.alias, NAME_MAX, true);
     if (alias === null) return refuse("text_malformed");
+    const [held] = runIn(tx, sql`SELECT kind FROM ${ENTITY} WHERE id = ${entity}`);
+    const contact = contactIn(state, text(held?.kind), [alias]);
+    if (contact !== null) return refuse(contact);
     if (standingAlias(tx, entity, fold(alias)) !== null) return refuse("alias_held");
     addAliasRow(state, tx, ctx, entity, alias);
     return accept({ entity, alias });

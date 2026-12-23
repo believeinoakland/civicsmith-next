@@ -326,7 +326,13 @@ export const Cases = casesObject({
         ["birth", "1970-05-01"],
       ] as const)
         value(await fact(kind, said));
-      value(await line("Clerk of the Harbor"));
+      for (const title of [
+        "Clerk of the Harbor",
+        "Judge, Department 5 Superior Court",
+        "Presiding Justice, Division 3 Appellate Court",
+        "Commissioner, District 4 Park Place",
+      ])
+        value(await line(title));
     },
 
   // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
