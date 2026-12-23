@@ -143,9 +143,11 @@ async function press(address: string): Promise<Tab> {
   const tab = (targetInfos as readonly Target[]).find(({ url }) => url === address);
   await browser.send("Extensions.triggerAction", { id, targetId: tab?.targetId });
   const page = await browser.appears((url) => url.includes("/tool.html"));
-  await page.run(
-    "new Promise((resolve) => document.readyState === 'complete' ? resolve() : addEventListener('load', resolve))",
-  );
+  // The browser names a page's address before it has left the empty one, which is complete and has no script.
+  for (const until = Date.now() + 30_000; (await page.run("'looked' in globalThis")) !== true; ) {
+    if (Date.now() > until) throw new Error("the tool's page never ran its script");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
   await page.run("looked");
   return page;
 }

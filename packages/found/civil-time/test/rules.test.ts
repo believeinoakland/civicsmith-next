@@ -68,9 +68,9 @@ test("a day count excludes the first day and includes the last, forward and back
 test("with no closure list named, a count reads the entries for every office and those naming the office; with one, that list alone", () => {
   const v = first();
   const one = custom({ units: "days", amount: 1, count: "business" });
-  // 2026-11-11 is on the State Controller's list, not on the City offices'.
-  assert.equal(val(run(v, one, day("2026-11-10", LA), { office: "City Council" })), "2026-11-11");
-  assert.equal(val(run(v, one, day("2026-11-10", LA), { office: "State Controller" })), "2026-11-12");
+  // Friday 2026-06-19 is on the City offices' list, not on the State Controller's.
+  assert.equal(val(run(v, one, day("2026-06-18", LA), { office: "City Council" })), "2026-06-22");
+  assert.equal(val(run(v, one, day("2026-06-18", LA), { office: "State Controller" })), "2026-06-19");
   assert.equal(val(run(v, one, day("2026-09-24", LA), { office: { venue: "records_petition" } })), "2026-09-28");
   const none = run(v, one, day("2026-11-10", LA), { office: "Civil Grand Jury" });
   assert.equal(none.undetermined, true);
@@ -180,8 +180,8 @@ test("business hours count only the hours of days not closed, forward and backwa
   assert.equal(val(ev(t, "harbour_notice", minute("2026-03-18T06:00", HFX))), "2026-03-16T14:00");
   assert.equal(
     val(ev(first(), "omc_special_meeting_notice", minute("2026-09-09T18:00", LA))),
-    "2026-09-04T18:00",
-    "Labor Day skipped",
+    "2026-09-04T00:00",
+    "Admission Day and Labor Day skipped",
   );
 });
 
