@@ -11,29 +11,11 @@ import {
   ACQUISITION_ITEMS,
   ACQUISITION_PACKAGE,
   type AcquisitionStart,
-  READING_WORK,
   readAgain,
   rereadCost,
   startAcquisition,
-  textReader,
 } from "@civicsmith/intake-acquisition";
-import {
-  archiveEntries,
-  beginUpload,
-  CAPTURE_ITEMS,
-  CAPTURE_PACKAGE,
-  captureAddress,
-  expungeDocument,
-  type FileStated,
-  finishUpload,
-  INFORMATION,
-  newerDocuments,
-  putUploadPart,
-  rawFiles,
-  recordUncaptured,
-  startCapture,
-  UPLOAD_PART_BYTES,
-} from "@civicsmith/intake-capture";
+import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
   FILE_SAFETY_ITEMS,
@@ -42,6 +24,20 @@ import {
   TOOL_KEY,
   useReader,
 } from "@civicsmith/intake-file-safety";
+import {
+  archiveEntries,
+  beginUpload,
+  captureAddress,
+  type FileStated,
+  finishUpload,
+  putUploadPart,
+  recordUncaptured,
+  UPLOAD_PART_BYTES,
+} from "@civicsmith/intake-gathering";
+import { READING_WORK } from "@civicsmith/intake-interpretation";
+import { newerDocuments } from "@civicsmith/intake-review";
+import { textReader } from "@civicsmith/intake-text";
+import { CAPTURE_ITEMS, expungeDocument } from "@civicsmith/intake-withholding";
 import {
   bindSecretsPackage,
   CREDENTIALS_PACKAGE,
@@ -98,6 +94,7 @@ import {
   type Sight,
   serve,
 } from "@civicsmith/kernel-ops";
+import { readPassage, registerNewerDocumentsReader, registerPassageReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, registerActReader, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
@@ -110,9 +107,6 @@ import {
   promote,
   RECORD_PACKAGE,
   readBundle,
-  readPassage,
-  registerNewerDocumentsReader,
-  registerPassageReader,
   registerProjectReader,
   registerRestrictionJudge,
   registerTeamReader,

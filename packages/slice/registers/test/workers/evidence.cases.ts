@@ -2,7 +2,7 @@
 // good; and what is told of it all to the packages that rest on rows.
 import assert from "node:assert/strict";
 import { textOf } from "@civicsmith/intake-acquisition";
-import { limitToProjects } from "@civicsmith/intake-capture";
+import { limitToProjects } from "@civicsmith/intake-withholding";
 import { readContent } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {

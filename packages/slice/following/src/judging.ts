@@ -1,8 +1,9 @@
 // What a look found, judged against the version served just before it. Nothing in a new document is read until its file
 // is released. What is worked out here is written by `settling.ts`.
 import { boundOf } from "@civicsmith/found-runtime-limits";
-import { compareCaptures } from "@civicsmith/intake-acquisition";
-import { heldDocuments, transportOf } from "@civicsmith/intake-capture";
+import { transportOf } from "@civicsmith/intake-capture";
+import { compareCaptures } from "@civicsmith/intake-interpretation";
+import { heldDocuments } from "@civicsmith/intake-review";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";

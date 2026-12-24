@@ -13,16 +13,11 @@ import type { FormatKey } from "@civicsmith/found-formats";
 import type { ChangeKind, Significance } from "@civicsmith/found-recognisers";
 import type { Acquiring } from "@civicsmith/intake-acquisition";
 import type {
-  BrowserStopped,
   Capturing,
   DocumentUnknown,
   FilesUnavailable,
-  FormatNotTaken,
   InformationId,
-  RestingReader as LimitReader,
   OverLimit,
-  PageAs,
-  WatchedReader,
   Weighing,
 } from "@civicsmith/intake-capture";
 import type {
@@ -39,6 +34,9 @@ import type {
   Through,
 } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
+import type { BrowserStopped, FormatNotTaken, PageAs } from "@civicsmith/intake-gathering";
+import type { WatchedReader } from "@civicsmith/intake-review";
+import type { RestingReader as LimitReader } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
   ArgumentsMalformed,

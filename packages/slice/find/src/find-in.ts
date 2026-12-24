@@ -3,16 +3,8 @@
 import { parseFigure } from "@civicsmith/found-calc";
 import { type Extent, extentCovers, extentsBeside } from "@civicsmith/found-passages";
 import { type Matchers, matchersOf } from "@civicsmith/found-recognisers";
-import {
-  type CellShown,
-  cellsIn,
-  contentRead,
-  type Named,
-  type UnitShown,
-  type UnitsPosition,
-  unitsHeld,
-  unitsNamed,
-} from "@civicsmith/intake-acquisition";
+import { type CellShown, cellsIn, contentRead, type Named } from "@civicsmith/intake-interpretation";
+import { type UnitShown, type UnitsPosition, unitsHeld, unitsNamed } from "@civicsmith/intake-text";
 import { FIND_IDS_MAX, recordedAtIn } from "@civicsmith/kernel-dimension";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call as callOp } from "@civicsmith/kernel-ops";

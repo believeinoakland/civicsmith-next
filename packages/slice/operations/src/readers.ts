@@ -1,12 +1,10 @@
 // What operations answers the packages below and above it: what an act may fetch and who may see it; the feed of what
 // looks found; who stands behind what; what rests on a document; and what was watched without a break.
-import type {
-  InformationId,
-  RestingReader as LimitReader,
-  NamedRequestReaders,
-  WatchedReader,
-} from "@civicsmith/intake-capture";
+import type { InformationId } from "@civicsmith/intake-capture";
 import type { Mandate, PublicAddress } from "@civicsmith/intake-fetch";
+import type { NamedRequestReaders } from "@civicsmith/intake-gathering";
+import type { WatchedReader } from "@civicsmith/intake-review";
+import type { RestingReader as LimitReader } from "@civicsmith/intake-withholding";
 import type { PauseKind, PauseReader } from "@civicsmith/kernel-authority";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";

@@ -1,9 +1,11 @@
 // What following hangs on the alarm: the turns of what is followed and of the policies' watches, which fetch; and the
 // settling and handing on of what they found, and the day's upkeep, which do not. Each asks its own rows when it is next
 // wanted, and wants no wake for what is not read, so that none can hold the alarm open.
-import { type AcquisitionFeedPosition, readingsAfter } from "@civicsmith/intake-acquisition";
-import { type CaptureFeedPosition, filesArrived, requestsEnded } from "@civicsmith/intake-capture";
+
+import { type CaptureFeedPosition, filesArrived } from "@civicsmith/intake-capture";
 import { type SafetyFeedPosition, useChangesAfter } from "@civicsmith/intake-file-safety";
+import { requestsEnded } from "@civicsmith/intake-gathering";
+import { type AcquisitionFeedPosition, readingsAfter } from "@civicsmith/intake-text";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, type Phase, parsePhase } from "@civicsmith/kernel-scheduler";

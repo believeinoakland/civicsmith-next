@@ -4,7 +4,7 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { PositionMalformed } from "@civicsmith/slice-operations";
+import type { PositionMalformed } from "@civicsmith/slice-standing-acts";
 import type { FollowRunning, ProjectUnknown } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { projectsSeen, seesFollowed, seesHeldProject } from "./sight.ts";

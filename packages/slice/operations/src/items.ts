@@ -1,8 +1,9 @@
 // What operations puts before members, each worked out at each read from the acts and their looks: a source that moved,
 // an act that paused or was stopped with a document, a source nobody watches, a look that is owed, a source out of
 // reach, an archive fallback that is due, and what a sweep's runs may need a look for.
-import { compareCaptures } from "@civicsmith/intake-acquisition";
+
 import { documentFacts } from "@civicsmith/intake-capture";
+import { compareCaptures } from "@civicsmith/intake-interpretation";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type Addressed,

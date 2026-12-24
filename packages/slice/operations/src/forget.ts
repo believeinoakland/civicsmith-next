@@ -1,7 +1,9 @@
 // What operations does as a document is expunged, in that very transaction: where the whole team could see it, its
 // address is closed and every act that would fetch it is stopped; where it was limited, only the acts judged against it
 // are. What stays names it no longer.
-import { type DocumentForgetter, documentFacts } from "@civicsmith/intake-capture";
+
+import { documentFacts } from "@civicsmith/intake-capture";
+import { type DocumentForgetter } from "@civicsmith/intake-withholding";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Found } from "../contract.ts";
 import { stop } from "./acting.ts";

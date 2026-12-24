@@ -8,6 +8,9 @@
   "include": ["*.ts"],
   "references": [
     {
+      "path": "../.."
+    },
+    {
       "path": "../../../../fleet/file-scanner"
     },
     {
@@ -18,6 +21,12 @@
     },
     {
       "path": "../../../../intake/fetch"
+    },
+    {
+      "path": "../../../../intake/gathering"
+    },
+    {
+      "path": "../../../../kernel/passages"
     },
     {
       "path": "../../../../kernel/provenance"
@@ -35,6 +44,9 @@
       "path": "../../../../substrate/money"
     },
     {
+      "path": "../../../../substrate/norm-binding"
+    },
+    {
       "path": "../../../../substrate/policies"
     },
     {
@@ -44,10 +56,10 @@
       "path": "../../../../substrate/traverse"
     },
     {
-      "path": "../.."
+      "path": "../../../../../tools/workers-test/test/workers"
     },
     {
-      "path": "../../../../../tools/workers-test/test/workers"
+      "path": "../../../case-facts"
     }
   ]
 }

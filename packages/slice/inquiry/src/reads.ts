@@ -1,5 +1,5 @@
 // A question as its page and a list read it, its history, and what rests on a thing.
-import { asideActsOf } from "@civicsmith/intake-capture";
+import { asideActsOf } from "@civicsmith/intake-review";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";

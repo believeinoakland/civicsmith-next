@@ -1,6 +1,6 @@
 // The lanes a call looks in: what each is asked, how its things are given, and a page or a count of each.
 import type { Term } from "@civicsmith/found-query";
-import { unitsNamed } from "@civicsmith/intake-acquisition";
+import { unitsNamed } from "@civicsmith/intake-text";
 import type { FindItem } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { ContentFound } from "@civicsmith/slice-content";

@@ -1,8 +1,11 @@
 // What following puts before members, each worked out at each read from what is followed and its looks: a follow or a
 // policy that changed, a marked thing that changed, a follow that paused, a watch whose plan ended, a copy that is due,
 // and what is not being read.
-import { compareCaptures } from "@civicsmith/intake-acquisition";
-import { captureAddress, documentFacts, heldDocuments, newerDocuments } from "@civicsmith/intake-capture";
+
+import { documentFacts } from "@civicsmith/intake-capture";
+import { captureAddress } from "@civicsmith/intake-gathering";
+import { compareCaptures } from "@civicsmith/intake-interpretation";
+import { heldDocuments, newerDocuments } from "@civicsmith/intake-review";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type Addressed,

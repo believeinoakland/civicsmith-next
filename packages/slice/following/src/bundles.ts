@@ -21,7 +21,7 @@ import {
   type VersionKey,
 } from "@civicsmith/kernel-record";
 import type { Transaction } from "@civicsmith/kernel-store";
-import type { TakenUp } from "@civicsmith/slice-operations";
+import type { TakenUp } from "@civicsmith/slice-standing-acts";
 import type { FollowSettings, FollowSubject, FOLLOW_TEAM_TEXT as TeamText } from "../contract.ts";
 import { FOLLOW_BUNDLE, FOLLOW_HEADING } from "./ids.ts";
 import { PACKAGE_NAME } from "./names.ts";

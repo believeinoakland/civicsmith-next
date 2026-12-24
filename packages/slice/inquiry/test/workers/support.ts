@@ -1,15 +1,15 @@
 // What the cases share: ops called by a caller named, as another package would; documents brought in, scanned and read;
 // questions asked and legs cited on them; and time let pass, with what falls due run on the way.
 import assert from "node:assert/strict";
+import { CAPTURE_PACKAGE } from "@civicsmith/intake-capture";
 import {
   beginUpload,
-  CAPTURE_PACKAGE,
   captureAddress,
   type FileStated,
   finishUpload,
   putUploadPart,
   UPLOAD_PART_BYTES,
-} from "@civicsmith/intake-capture";
+} from "@civicsmith/intake-gathering";
 import { type Id, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
 import { type Answer, type CallContext, call, type Nature, type Op, serve } from "@civicsmith/kernel-ops";

@@ -1,7 +1,7 @@
 // "Find in this": what is found by kind, where, how it is read, and what is said of what was not.
 import assert from "node:assert/strict";
 import { combine } from "@civicsmith/found-jurisdictions";
-import { openPart } from "@civicsmith/intake-acquisition";
+import { openPart } from "@civicsmith/intake-interpretation";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { createEntity, resolve } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";

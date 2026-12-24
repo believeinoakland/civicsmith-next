@@ -3,7 +3,7 @@
 import { languageWords, type View } from "@civicsmith/found-jurisdictions";
 import type { Extent } from "@civicsmith/found-passages";
 import type { Matchers } from "@civicsmith/found-recognisers";
-import type { UnitShown } from "@civicsmith/intake-acquisition";
+import type { UnitShown } from "@civicsmith/intake-text";
 import { EXCERPT_MAX, headOf } from "./values.ts";
 
 /** One text to match in, with the place a match in it is cited by; and the table and cell it is, `null` for none. */

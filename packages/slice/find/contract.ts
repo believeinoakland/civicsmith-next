@@ -15,19 +15,12 @@ import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { View } from "@civicsmith/found-jurisdictions";
 import type { Extent } from "@civicsmith/found-passages";
 import type { QueryArm, QueryField, QuerySort, QueryWarning } from "@civicsmith/found-query";
-import type {
-  Acquiring,
-  CellShown,
-  ContentUnread,
-  Named,
-  NothingReads,
-  ReadKind,
-  TextRepair,
-  TextShown,
-  UnitNumber,
-} from "@civicsmith/intake-acquisition";
-import type { Capturing, HeldDocument, InformationId } from "@civicsmith/intake-capture";
+import type { Acquiring, NothingReads, TextRepair, TextShown } from "@civicsmith/intake-acquisition";
+import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { AsData, HeldWhy } from "@civicsmith/intake-file-safety";
+import type { CellShown, ContentUnread, Named } from "@civicsmith/intake-interpretation";
+import type { HeldDocument } from "@civicsmith/intake-review";
+import type { ReadKind, UnitNumber } from "@civicsmith/intake-text";
 import type { ArgumentsMalformed, EveryProjectReader, NotASession } from "@civicsmith/kernel-authority";
 import type { DimensionsReader, FindItem, SearchLevel } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, JsonValue, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";

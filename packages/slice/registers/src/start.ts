@@ -1,6 +1,7 @@
 // Starting registers: what it registers with the packages below, every op provided, and its handle made.
-import { registerDocumentForgetter } from "@civicsmith/intake-capture";
+
 import { registerMandateReader } from "@civicsmith/intake-fetch";
+import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import {
@@ -19,7 +20,7 @@ import { registerFileReferences, registerFocusReader, registerReleaseJudge } fro
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { fileKeeperOf } from "@civicsmith/kernel-store";
 import { registerAuthority } from "@civicsmith/slice-looks";
-import type { SlotFilled } from "@civicsmith/slice-operations";
+import type { SlotFilled } from "@civicsmith/slice-standing-acts";
 import type { InterestTurns, ProjectFactsReader, Registers, RegistersStart, RegistrationRefused } from "../contract.ts";
 import * as alerting from "./alerting.ts";
 import * as assisting from "./assisting.ts";

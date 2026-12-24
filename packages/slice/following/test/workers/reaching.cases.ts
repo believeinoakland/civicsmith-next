@@ -1,7 +1,7 @@
 // What a source that cannot be reached, or that our own pacing or a browser keeps from us, is told as; and what is
 // asked elsewhere meanwhile.
 import assert from "node:assert/strict";
-import { heldDocument } from "@civicsmith/intake-capture";
+import { heldDocument } from "@civicsmith/intake-review";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   compareVersions,

@@ -1,13 +1,10 @@
 // Inquiry's work on the scheduler's alarm. Each consumer keeps where it stands, does a batch before it marks it done,
 // so that one stopped at any instant does the same again to the same end, and wants no wake with nothing to do.
-import { type AcquisitionFeedPosition, interpretCited, readingsAfter } from "@civicsmith/intake-acquisition";
-import {
-  type CaptureFeedPosition,
-  documentFacts,
-  documentsAt,
-  factsChanged,
-  newerDocuments,
-} from "@civicsmith/intake-capture";
+
+import { type CaptureFeedPosition, documentFacts, documentsAt, factsChanged } from "@civicsmith/intake-capture";
+import { interpretCited } from "@civicsmith/intake-interpretation";
+import { newerDocuments } from "@civicsmith/intake-review";
+import { type AcquisitionFeedPosition, readingsAfter } from "@civicsmith/intake-text";
 import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
