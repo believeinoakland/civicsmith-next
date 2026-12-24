@@ -11,7 +11,7 @@ import {
   type RestingReader,
   restingOutside,
   type StandsOutside,
-} from "@civicsmith/kernel-record";
+} from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { Analysis, Column, Input, InputRef, Threshold } from "../contract.ts";

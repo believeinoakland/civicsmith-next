@@ -2,7 +2,8 @@
 // designation, with the adoption it rests on and the lag; undetermined, naming the adoptions, when none or two decide
 // or a start cannot be read.
 import assert from "node:assert/strict";
-import { type Norm, recordAdoption, withdrawFact } from "@civicsmith/substrate-norms";
+import { recordAdoption } from "@civicsmith/substrate-norm-binding";
+import { type Norm, withdrawFact } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { editionAt, editionInForce } from "../../contract.ts";
 import {

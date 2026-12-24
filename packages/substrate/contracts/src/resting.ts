@@ -2,7 +2,7 @@
 // so its record stays seen where its text goes, and what was read of it there is part of what a reader of it loses.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { documentOutside, type RestingReader, restingOutside } from "@civicsmith/kernel-record";
+import { documentOutside, type RestingReader, restingOutside } from "@civicsmith/kernel-passages";
 import { sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { Contracts } from "../contract.ts";

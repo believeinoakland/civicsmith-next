@@ -6,7 +6,8 @@
 import type { InstrumentKey, InstrumentKeyUndetermined } from "@civicsmith/found-passages";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { heldAndVisible, readBundle, readPassage, type VersionKey } from "@civicsmith/kernel-record";
+import { readPassage } from "@civicsmith/kernel-passages";
+import { heldAndVisible, readBundle, type VersionKey } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";

@@ -12,8 +12,9 @@ import {
   sql,
   transact,
 } from "@civicsmith/kernel-store";
+import { factsDue } from "@civicsmith/substrate-calendar";
 import type { Page } from "@civicsmith/substrate-entities";
-import { factsDue, setStatus } from "@civicsmith/substrate-time";
+import { setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   liveDeadlines,

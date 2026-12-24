@@ -1,6 +1,6 @@
 // What the assistant proposes, held apart and labeled until a member adopts it as their own.
 import assert from "node:assert/strict";
-import { acceptNormsProposal, proposeToNorms, readProposal } from "@civicsmith/substrate-norms";
+import { acceptNormsProposal, proposeToNorms, readProposal } from "@civicsmith/substrate-norm-binding";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptObligationsProposal,

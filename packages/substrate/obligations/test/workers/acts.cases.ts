@@ -1,7 +1,7 @@
 // The acts on obligations: a member declares one, adopting it naming the clause; revises and withdraws it; and reads the
 // generic obligation a profile's deadline gives.
 import assert from "node:assert/strict";
-import { declareBenchmark, recordImposition } from "@civicsmith/substrate-norms";
+import { declareBenchmark, recordImposition } from "@civicsmith/substrate-norm-binding";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptObligationsProposal,

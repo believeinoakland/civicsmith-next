@@ -34,7 +34,8 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { OutsideReader, RecordHold, RestingReader } from "@civicsmith/kernel-record";
+import type { OutsideReader, RestingReader } from "@civicsmith/kernel-passages";
+import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -67,7 +68,8 @@ import type {
   PositionMalformed,
 } from "@civicsmith/substrate-entities";
 import type { BindingResolver, ContributeReader, Money, MoneyFactId, RowWritten } from "@civicsmith/substrate-money";
-import type { BindingUndetermined, NormId, Norms } from "@civicsmith/substrate-norms";
+import type { BindingUndetermined } from "@civicsmith/substrate-norm-binding";
+import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type {
   ObligationId,
   Obligations,

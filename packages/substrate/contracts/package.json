@@ -17,6 +17,7 @@
     "@civicsmith/kernel-dimension": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-passages": "workspace:*",
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*"

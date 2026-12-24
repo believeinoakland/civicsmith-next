@@ -4,11 +4,12 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
+import type { LiveDeadlineSource } from "@civicsmith/substrate-calendar";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import type { Commitment, CommitmentsReader, NormId } from "@civicsmith/substrate-norms";
+import type { Commitment, CommitmentsReader } from "@civicsmith/substrate-norm-binding";
+import type { NormId } from "@civicsmith/substrate-norms";
 import type { Binding, BindingReader } from "@civicsmith/substrate-organisations";
-import type { LiveDeadlineSource } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type {
   HypothesisTest,

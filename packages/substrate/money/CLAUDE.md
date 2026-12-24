@@ -30,4 +30,4 @@ What each op that admits the assistant tells a model, its purpose and its argume
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/dimension`, `kernel/scheduler`, `kernel/work`, `found/calc`, `found/civil-time`, `found/passages`, `found/query`, `substrate/entities`, `substrate/time`, `substrate/traverse`, `substrate/contracts`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages`, `kernel/dimension`, `kernel/scheduler`, `kernel/work`, `found/calc`, `found/civil-time`, `found/passages`, `found/query`, `substrate/entities`, `substrate/time`, `substrate/calendar`, `substrate/traverse`, `substrate/contracts`. No third-party dependency.

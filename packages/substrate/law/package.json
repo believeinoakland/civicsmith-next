@@ -20,10 +20,12 @@
   },
   "devDependencies": {
     "@civicsmith/found-jurisdictions": "workspace:*",
+    "@civicsmith/kernel-passages": "workspace:*",
     "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
+    "@civicsmith/substrate-norm-binding": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

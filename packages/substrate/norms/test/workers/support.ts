@@ -39,6 +39,7 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
+import { type PassageReader, registerNewerDocumentsReader, registerPassageReader } from "@civicsmith/kernel-passages";
 import {
   PROVENANCE_PACKAGE,
   type Provenance,
@@ -51,14 +52,11 @@ import {
   createRecord,
   declareBundleType,
   heldAndVisible,
-  type PassageReader,
   type Promoted,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
   readBundle,
-  registerNewerDocumentsReader,
-  registerPassageReader,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,

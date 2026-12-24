@@ -40,6 +40,7 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
+import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
 import {
   PROVENANCE_PACKAGE,
   type Provenance,
@@ -52,13 +53,11 @@ import {
   createRecord,
   declareBundleType,
   heldAndVisible,
-  type PassageReader,
   type Promoted,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
   readBundle,
-  registerPassageReader,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
@@ -93,6 +92,7 @@ import {
   type EntityId,
   startEntities,
 } from "@civicsmith/substrate-entities";
+import { NORMS_WORK_KIND } from "@civicsmith/substrate-norm-binding";
 import {
   declareNorm,
   holdPortion,
@@ -101,7 +101,6 @@ import {
   type LayerRegistration,
   NORM_BUNDLE,
   NORMS_PACKAGE,
-  NORMS_WORK_KIND,
   type Norm,
   type Norms,
   type NormsStart,
