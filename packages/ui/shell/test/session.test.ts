@@ -20,6 +20,7 @@ import {
   type,
   word,
 } from "./desk.ts";
+import { handedAddress } from "../contract.ts";
 import { no, yes } from "./program.ts";
 
 const front = "document.querySelector('main')?.dataset.screen === 'front'";
@@ -192,5 +193,32 @@ test("a browser that refuses storage opens an address, signs in and signs out al
   await tab.until(q(".mk-menu"));
   await tab.run("[...document.querySelectorAll('.mk-menu > button')].at(-1).click()");
   await tab.until(front);
+  await done(tab);
+});
+
+// canon:f726xp — A used or leaked invitation link reveals nothing
+test("the secret of a link reaches its screen alone, and is gone from the browser's address", async () => {
+  const secret = "one/time secret";
+  assert.equal(handedAddress("invitation", secret), "/join#one%2Ftime%20secret");
+  session.stands = false;
+  const tab = await opened(`/handed#${encodeURIComponent(secret)}`);
+  await tab.until(shows(`secret: ${secret}`));
+  assert.equal(await tab.run("location.href"), `${here.address}/handed`);
+  await tab.run("window.interfaceHere.go('/')");
+  await tab.until(front);
+  await tab.run("history.back()");
+  await tab.until(shows("no secret"));
+  await done(tab);
+});
+
+test("Enter presses the act of a form, whose session begins at the address it names, whatever its last step came to", async () => {
+  session.stands = false;
+  const tab = await opened("/handed");
+  here.answers.set("roster", () => no("failed"));
+  await tab.run(type("#field-word", "a long password"));
+  await tab.run(`${q("#field-word")}.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))`);
+  await tab.until("document.querySelector('main').dataset.screen === 'thing'");
+  assert.equal(sent("roster").length, 1);
+  assert.equal(await tab.run("localStorage.getItem('civicsmith:kind')"), '"own"');
   await done(tab);
 });
