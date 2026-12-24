@@ -100,6 +100,9 @@ export async function madeUp(): Promise<string> {
         Store: class extends DurableObject {},
         worker: { fetch: () => Response.json({ build }) },
       });`,
+    "dist/bundler/node_modules/@civicsmith/ui-interface/index.js": `
+      export const startCivicsmith = async ({ window, now }) => window.told(typeof now(), (await import("./later.js")).later);`,
+    "dist/bundler/node_modules/@civicsmith/ui-interface/later.js": `export const later = "later";`,
   };
   const folder = await folderOf(
     Object.fromEntries(Object.entries(files).map(([place, content]) => [`packages/${place}`, content])),
@@ -129,10 +132,6 @@ export async function given(other: Partial<ReleaseGiven> = {}): Promise<ReleaseG
       date: "2026-12-23",
       security: false,
       notes: { members: "What members see.", administrators: "What administrators see.", must_do: "" },
-    },
-    interface: {
-      folder: await folderOf({ "index.html": "<!doctype html><title>Civicsmith</title>", "assets/a.css": "" }),
-      unknown: "first_page",
     },
     list: null,
     service: { address: "https://list.example.org", resultsKey: "A".repeat(43) },

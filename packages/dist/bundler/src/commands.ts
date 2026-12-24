@@ -25,8 +25,8 @@ export const USAGE = `usage:
   verify <folder>                        hold every file of a completed release to its signatures
 
 <given.json> is a release's \`ReleaseGiven\`, but for its source, which Git tells. Each image it names is read back from
-the registry. --trial makes a release from a source the main line does not have, or with an interface or images that
-nothing confirms, which no signature completes.
+the registry. --trial makes a release from a source the main line does not have, or with images that nothing confirms,
+which no signature completes.
 `;
 
 type Refusal = { readonly ok: false; readonly code: string };
@@ -47,7 +47,7 @@ async function assemble(file: string, isTrial: boolean, { sourceOf, readImages, 
   const field = malformedIn(stated, IMAGE_NAMES);
   if (field !== null) return { ok: false, code: "given_malformed", field } as const;
   if (isTrial) return assembleRelease(stated, packages);
-  const source = await sourceOf(join(packages, "dist/bundler"), stated.interface.folder);
+  const source = await sourceOf(join(packages, "dist/bundler"));
   if (!source.ok) return source;
   const images = await readImages(stated.images);
   return images.ok ? assembleRelease({ ...stated, source: source.value }, packages) : images;

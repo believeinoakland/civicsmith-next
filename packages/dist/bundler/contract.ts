@@ -168,11 +168,11 @@ export type GatewaySettings = {
 
 /** The files that are served beside the main program: the release's files under `interface/` of it, each at its own
  *  address below. The program is asked first, for every address, and asks for the file itself through `binding`.
- *  `unknown` is what is answered at an address that holds no file: the first page, or that there is none. */
+ *  At an address that holds no file (`unknown`) the first page is answered, which draws what the address names. */
 export type InterfaceSettings = {
   readonly binding: "ASSETS";
   readonly programFirst: true;
-  readonly unknown: "first_page" | "absent";
+  readonly unknown: "first_page";
 };
 
 /** All that a program is installed with: what an installer sets, and nothing it may choose by itself. It is one of the
@@ -330,8 +330,8 @@ export type PublishedImage = { readonly name: string; readonly digest: string; r
 
 /** What a release is made from, beside the source.
  *
- *  `interface` is the folder of the built interface, whose first page is `index.html`. `list` is the signed list of AIs
- *  the release ships with, and `null` ships none, so that no listed AI is offered until a copy has fetched one.
+ *  `list` is the signed list of AIs the release ships with, and `null` ships none, so that no listed AI is offered until
+ *  a copy has fetched one.
  *  `service` is where Civicsmith's service of that list answers, `https://` and a host, with the public half of the key
  *  that test results are sealed to; with `null` no copy fetches a list or sends a result. `publishedAt` is the
  *  `https` address the release's folder is published at, with no slash at its end. `source` is what `sourceOf`
@@ -339,7 +339,6 @@ export type PublishedImage = { readonly name: string; readonly digest: string; r
 // canon:cye777 — There is one release key; a development build reaches a test copy by a direct deploy, never by a signature
 export type ReleaseGiven = {
   readonly notes: ReleaseNotesGiven;
-  readonly interface: { readonly folder: string; readonly unknown: InterfaceSettings["unknown"] };
   readonly list: SignedList | null;
   readonly service: { readonly address: string; readonly resultsKey: string } | null;
   readonly publishedAt: string;
@@ -356,12 +355,6 @@ export type Assembled = { readonly files: Files; readonly toSign: Readonly<Recor
 export type GivenMalformed = "given_malformed";
 /** The list of AIs is not signed by a key this release accepts one by. */
 export type ListRefused = "list_refused";
-/** The interface's folder cannot be read, or has no `index.html`. */
-export type InterfaceAbsent = "interface_absent";
-/** A file of the interface has a name that a release cannot state; is a link, and so no file; stands under `api/` or
- *  `public/`, where the program answers by itself, or under `release/`, where the release puts files of its own; is a
- *  hidden file or a source map, which would be public in every copy; or is over the 25 MiB the platform serves. */
-export type InterfaceFileUnfit = "interface_file_unfit";
 /** An image has not been published; or the registry has no image for the platform containers run on under its digest. */
 export type ImageUnpublished = "image_unpublished";
 /** What an image is built from has changed since it was published; or the image in the registry says that it was built
@@ -374,20 +367,20 @@ export type BindingUnmet = "binding_unmet";
 /** The keyholder's own build refused it, since its code could reach into a container's files; or did not answer. */
 export type KeyholderRefused = "keyholder_refused";
 
-/** Why a release could not be made. */
+/** Why a release could not be made. Where a script was not built, `program` names it: a program of the release, one of the
+ *  two that a person runs, or `interface`. */
 export type AssemblyRefused =
   | Refused<GivenMalformed, { readonly field: string }>
   | Refused<ListRefused>
-  | Refused<InterfaceAbsent>
-  | Refused<InterfaceFileUnfit, FileNamed>
   | Refused<ImageUnpublished | ImageStale, { readonly image: string }>
   | Refused<BindingUnmet, { readonly program: ProgramName; readonly binding: string }>
   | Refused<KeyholderRefused, { readonly said: string }>
   | (WorkerRefused & { readonly program: string });
 
-/** Makes a release from this checkout: every script bundled, the keyholder by its own package's build and no other way,
- *  the checker of a case and the program that keeps a team's copy put among the interface's files, and every file named
- *  in one statement. It signs nothing and reads no key. The same source and the same things given make the same files,
+/** Makes a release from this checkout: every script bundled, the keyholder by its own package's build and no other way;
+ *  the interface, which is its program, the files of the look at their own addresses, and the one page every address of
+ *  its screens is answered with; the checker of a case and the program that keeps a team's copy put among its files; and
+ *  every file named in one statement. It signs nothing and reads no key. The same source and the same things given make the same files,
  *  byte for byte, in whatever folder the checkout stands. It writes nothing but a folder of its own in the machine's place for
  *  passing files, which it removes. */
 // canon:q4ey8r — A release names its version, the main program's hash and size, and one entry per fleet member copied from the member's own manifest
@@ -404,21 +397,16 @@ export type Source = { readonly commit: string };
 export type TreeChanged = "tree_changed";
 /** The main line, as this checkout last fetched it, does not have the commit. */
 export type NotOnMainLine = "not_on_main_line";
-/** The interface's folder holds a file that the commit does not, so nothing shows that the commit makes it. */
-export type InterfaceUnconfirmed = "interface_unconfirmed";
 /** Git or pnpm did not answer, so nothing is known. */
 export type SourceUnread = "source_unread";
 
-/** Takes a folder of a checkout and that of the interface, and answers the commit the checkout stands at once it is shown
- *  that nothing in it is changed or added, that `origin/main` has the commit, that what is installed is what the lock
- *  names, and that the commit has every file of the interface. A package this repository patches is held to the lock
+/** Takes a folder of a checkout, and answers the commit the checkout stands at once it is shown that nothing in it is
+ *  changed or added, that `origin/main` has the commit, and that what is installed is what the lock names. A package this repository patches is held to the lock
  *  alone, since pnpm can't tell its patch from another change. It fetches nothing. */
 // canon:zpfv0m — A deploy verified is not a build serving: each step is read back, not believed
 // canon:6p2xrn — A release is cut only from a fully passing main line
-export const sourceOf: (
-  folder: string,
-  interfaceFolder: string,
-) => Promise<Outcome<Source, TreeChanged | NotOnMainLine | InterfaceUnconfirmed | SourceUnread>> = sourceOfImpl;
+export const sourceOf: (folder: string) => Promise<Outcome<Source, TreeChanged | NotOnMainLine | SourceUnread>> =
+  sourceOfImpl;
 
 /** The release was made from a source that nothing showed the main line to have. */
 export type SourceUnconfirmed = "source_unconfirmed";

@@ -13,7 +13,7 @@ import type { Branded, GradeLetter, JsonValue } from "@civicsmith/kernel-grammar
 import type { ItemClass } from "@civicsmith/kernel-notice";
 import type { ActNeeds, Answer, Nature, Op, OpDescription } from "@civicsmith/kernel-ops";
 import type { IconName } from "@civicsmith/ui-assets";
-import { screenAddress as screenAddressImpl } from "./src/address.ts";
+import { refuseClashes as refuseClashesImpl, screenAddress as screenAddressImpl } from "./src/address.ts";
 import { act as actImpl, field as fieldImpl, table as tableImpl } from "./src/kit/forms.ts";
 import {
   activity as activityImpl,
@@ -830,7 +830,7 @@ export const startInterface: (browser: Browser, parts: InterfaceParts) => Promis
 
 /** Takes the address of the interface's program, and returns the page it runs in, for whoever serves the interface's
  *  files at every address of the working, setup and public frames. It holds no script or style of its own, so that the
- *  page may be served forbidding both. */
+ *  page may be served forbidding both, and no policy: whoever serves it says what a browser holds it to. */
 // canon:0c8e49 — Everything the interface needs ships inside the team's own installation: no outside fonts, analytics or trackers
 export const pageHtml: (script: string) => string = pageHtmlImpl;
 
@@ -842,3 +842,6 @@ export const pageHtml: (script: string) => string = pageHtmlImpl;
 export const keysIn: (view: View) => readonly WordKey[] = keysInImpl;
 /** Takes a view and returns the name of the op of every act in it, those in a table's panels included, in order. */
 export const actsIn: (view: View) => readonly string[] = actsInImpl;
+/** Takes every screen of an interface, and throws where two stand in each other's way, as `startInterface` would as it
+ *  starts. For the test of whoever joins the screens of several packages, which needs no browser for it. */
+export const refuseClashes: (screens: readonly AnyScreen[]) => void = refuseClashesImpl;

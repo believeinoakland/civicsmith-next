@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { mainConfiguration } from "@civicsmith/app-plane";
+import { ASSETS, assetFile } from "@civicsmith/ui-assets";
+import { pageHtml } from "@civicsmith/ui-shell";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import {
   filesIn,
@@ -64,6 +67,25 @@ test("every member is told the version it is, and the interface's files state th
     if (name !== "main")
       assert.deepEqual(bound(settings, "VERSION"), { name: "VERSION", needed: true, is: "value", value: "version" });
   assert.equal(textOf((await assembled()).files.get("main/interface/release/build.txt")), "1.2.3");
+});
+
+// canon:0c8e49 — Everything the interface needs ships inside the team's own installation: no outside fonts, analytics or trackers
+test("the interface is its page, the program that the page starts, and every file of the look at its own address", async () => {
+  const { files } = await assembled();
+  const served = [...files].flatMap(([place, bytes]) =>
+    place.startsWith("main/interface/") ? [[place.slice("main/interface/".length), bytes] as const] : [],
+  );
+  assert.equal(textOf(files.get("main/interface/index.html")), pageHtml("/program/start.js"));
+  for (const { name, address } of ASSETS)
+    assert.ok(files.get(`main/interface${address}`)?.length === (await readFile(assetFile(name))).length, address);
+  // What the interface asks for only once it is needed is a file beside the first, which the first finds.
+  const program = served.filter(([place]) => place.startsWith("program/"));
+  assert.equal(program.length, 2);
+  const folder = await folderOf({ ...Object.fromEntries(program), "package.json": `{"type":"module"}` });
+  const told: unknown[] = [];
+  Object.assign(globalThis, { window: { told: (...all: readonly unknown[]) => told.push(...all) } });
+  await import(pathToFileURL(join(folder, "program/start.js")).href);
+  assert.deepEqual(told, ["number", "later"]);
 });
 
 // canon:1z454g — The installer installs the fleet

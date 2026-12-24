@@ -106,3 +106,7 @@ export function mapOf(given: readonly AnyScreen[]): ScreenMap {
     opening: (kind) => kinds.get(kind) ?? null,
   };
 }
+
+export const refuseClashes = (screens: readonly AnyScreen[]): void => {
+  mapOf(screens);
+};
