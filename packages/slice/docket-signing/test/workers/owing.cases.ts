@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
+import { concludeCandidate, takeUpCandidate } from "@civicsmith/slice-contradiction";
+import { readQuestion } from "@civicsmith/slice-inquiry";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { at, DUES, project, SECOND, TIPS } from "@civicsmith/world";
+import { at, DUES, MINUTE, project, SECOND, TIPS } from "@civicsmith/world";
 import { placed, published } from "@civicsmith/world/editions";
+import { bring, limit } from "@civicsmith/world/intake-capture";
+import { passage } from "@civicsmith/world/slice-content";
 import { conflict } from "@civicsmith/world/slice-contradiction";
-import { concluded, draws } from "@civicsmith/world/slice-inquiry";
+import { accepted, concluded, draws } from "@civicsmith/world/slice-inquiry";
 import {
   docketOwes,
   type LateDisclosure,
@@ -12,7 +16,7 @@ import {
   registerLateDisclosures,
 } from "../../contract.ts";
 import { undisclosed } from "../../src/owed.ts";
-import { aCase, files, prepares, response } from "./signing.ts";
+import { aCase, files, places, prepares, response } from "./signing.ts";
 import { signingOf, world } from "./world.ts";
 
 const newer = (of: string): ListingAsked => ({ place: "new_edition", case: of, newer: 2 });
@@ -69,6 +73,52 @@ export const Cases = casesObject({
     assert.deepEqual((await w.done("cy", docketOwes, all)).items, []);
     assert.equal(await w.refused("cy", docketOwes, { ...all, case: one.case }), "not_an_owner");
   },
+
+  // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
+  "a lead held irreconcilable is owed from then, to an owner who may not see its other side too, and one entry answers it":
+    async (s, env) => {
+      const w = world(s, env, OWNED);
+      const one = await aCase(w);
+      const other = await bring(w, "The Board rejected the lease.\n");
+      await limit(w, other.document, [DUES]);
+      const sides = [one.paper, other].map(async ({ document }) => ({ passage: await passage(w, document, 0) }));
+      const [ours, theirs] = await Promise.all(sides);
+      await w.pass(MINUTE);
+      const candidate = await conflict(w, ours as never, theirs as never);
+      const owed = async () => (await w.done("bo", docketOwes, all)).items;
+      await w.settle();
+      assert.deepEqual(await owed(), []);
+
+      const { question } = await w.done("ann", takeUpCandidate, {
+        candidate,
+        around: "a",
+        words: "Which is so?",
+        drafted: null,
+        project: null,
+        about: [],
+        acknowledged: [],
+        limited: true,
+      });
+      await w.settle();
+      await accepted(w, question, "Both are well supported");
+      const { seen } = await w.done("ann", readQuestion, { question });
+      await w.pass(MINUTE);
+      const since = w.clock.now();
+      await w.done("ann", concludeCandidate, {
+        question,
+        seen,
+        version: "first",
+        falsifier: { none: true },
+        drafted: null,
+        turnedOut: { kind: "irreconcilable" },
+      });
+      await w.settle();
+      const [due, ...more] = await owed();
+      assert.ok(due?.owes === "contradiction" && more.length === 0);
+      assert.deepEqual([due.candidate, due.standing, Date.parse(due.since) >= since], [null, "unseen", true]);
+      await places(w, disclosure(one.case, { finding: one.about.question, candidate: null }), "bo");
+      assert.deepEqual(await owed(), []);
+    },
 
   // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
   // canon:8ghvb1 — Undetermined is a first-class answer

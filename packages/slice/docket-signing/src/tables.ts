@@ -45,7 +45,8 @@ export const UNDER_WAY = table(
  *  states of that and `carried` the digest of the file it carries; `printed` is what the owner says that the document of
  *  their own disclosure or order prints of a home. `answers`, `refers` and `cause` are JSON: what of `docketOwes` it
  *  answers; the numbers it names, and of an order what that requires, which is still known here once an order withholds
- *  the entry; the digests a deletion gives as unlawful, which only members are told. It holds no member's words. */
+ *  the entry, and of an edition's deletion the questions that were its findings; the digests a deletion gives as
+ *  unlawful, which only members are told. It holds no member's words. */
 export const PLACED = table("placed", ["placing"], (t) => [
   sql`CREATE TABLE ${t} (placing TEXT PRIMARY KEY, case_id TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, document TEXT, named TEXT, carried TEXT, printed TEXT, asked_sha256 TEXT NOT NULL, sha256 TEXT NOT NULL, signer TEXT NOT NULL, signed_at TEXT NOT NULL, at TEXT NOT NULL, drafted TEXT, answers TEXT, refers TEXT, cause TEXT)`,
   sql`CREATE UNIQUE INDEX ${t}_by_entry ON ${t} (case_id, entry)`,
@@ -103,8 +104,8 @@ export const CITED_TOLD = table("cited_told", ["case_id", "edition", "passage", 
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, passage TEXT NOT NULL, newer TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (case_id, edition, passage, newer))`,
 ]);
 /** What may still hold something removed: an edition or an entry (`about` is `published`), or a document of the record
- *  (`document`); one row for each removal. `id` is drawn at random, and `removal` is sealed, so that neither says what
- *  was removed. */
+ *  (`document`); one row for each removal. `id` is drawn at random, and `removal` is sealed under it, so that neither says
+ *  what was removed, and a copy put back knows a removal it hears of again. */
 export const STILL = table("still", ["id"], (t) => [
   sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, about TEXT NOT NULL, case_id TEXT, edition INTEGER, entry INTEGER, document TEXT, removal TEXT NOT NULL, ground TEXT NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL)`,
 ]);

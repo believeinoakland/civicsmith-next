@@ -53,8 +53,8 @@ export function placesHolding(state: State, files: readonly Sha256Hex[]): readon
     }),
   );
 }
-/** Which removal it was, sealed. It is asked before a transaction is opened, since the secret may have to be drawn. */
-export const removalOf = (state: State, what: string): string => sha256(`${state.secret()}\nremoval\n${what}`);
+/** Which removal a row of `STILL` is of, sealed under that row's own id, which travels with it. */
+const sealed = (id: string, removal: string): string => sha256(`${id}\nremoval\n${removal}`);
 /** Keeps what may still hold something that was removed, in the transaction that keeps the removal: once for each
  *  removal, however often it is heard of. A later one is kept though it concerns the same place on the same ground, since
  *  whoever chose to keep that place chose it for something else. */
@@ -71,11 +71,12 @@ export function stillIn(
   ) => {
     const { case_id = null, edition = null, entry = null, document = null } = one;
     const kept = state.rows(
-      sql`SELECT 1 FROM ${STILL} WHERE removal = ${removal} AND case_id IS ${case_id} AND edition IS ${edition} AND entry IS ${entry} AND document IS ${document}`,
+      sql`SELECT id, removal FROM ${STILL} WHERE case_id IS ${case_id} AND edition IS ${edition} AND entry IS ${entry} AND document IS ${document}`,
     );
-    if (kept.length > 0) return;
-    const at = state.instant();
-    addTo(tx, STILL, { id: state.drawn(), about, case_id, edition, entry, document, removal, ground, day, at });
+    if (kept.some((row) => row.removal === sealed(String(row.id), removal))) return;
+    const [id, at] = [state.drawn(), state.instant()];
+    const its = { id, removal: sealed(id, removal) };
+    addTo(tx, STILL, { ...its, about, case_id, edition, entry, document, ground, day, at });
   };
   for (const { case: case_id, ...of } of still.places) keepOne("published", { case_id, ...of });
   for (const document of still.documents) keepOne("document", { document });
@@ -139,14 +140,13 @@ function goneAfter(state: State, limit: number) {
 function hearRemovals(state: State): boolean {
   const gone = goneAfter(state, BATCH);
   for (const { position, document, ground: on, at, stillHeld } of gone) {
-    const removal = removalOf(state, document);
     state.transact(null, (tx) => {
       const { ground } = on;
       if (ground !== "confidential") {
         const places = [document, ...(stillHeld ?? [])].flatMap((one) =>
           [...carrying(state, one)].map(({ file: _, ...place }): Place => place),
         );
-        stillIn(state, tx, { places, documents: [] }, { removal, ground, day: dayOf(state, at) });
+        stillIn(state, tx, { places, documents: [] }, { removal: document, ground, day: dayOf(state, at) });
       }
       keep(tx, TOLD, position);
       return accept(true);

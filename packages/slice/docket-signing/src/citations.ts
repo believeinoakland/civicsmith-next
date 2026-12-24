@@ -3,7 +3,7 @@
 import { contentAddress, type Extent } from "@civicsmith/found-passages";
 import {
   type CaptureFeedPosition,
-  documentFacts,
+  documentsGone,
   factsChanged,
   filesArrived,
   type HeldDocument,
@@ -11,7 +11,8 @@ import {
   type InformationId,
   newerDocuments,
 } from "@civicsmith/intake-capture";
-import { type Id, type Instant, instantAt, sha256 } from "@civicsmith/kernel-grammar";
+import { type SafetyFeedPosition, useChangesAfter } from "@civicsmith/intake-file-safety";
+import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
@@ -223,8 +224,8 @@ function pairsOfEdition(state: State, ctx: CallContext, ref: EditionRef): readon
   );
 }
 
-/** The newer copies being looked for, and how far: after which page of the documents published findings rest on, and
- *  after which pair of the page that follows. It is kept, so that a run stopped goes on from there. */
+/** The documents being looked for, cited or newer, and how far: after which page of the documents published findings
+ *  rest on, and after which pair of the page that follows. It is kept, so that a run stopped goes on from there. */
 type Sweep = { readonly seen: readonly string[]; readonly at: string | null; readonly done: string };
 
 const FILES = "cited files";
@@ -232,13 +233,11 @@ const FACTS = "cited facts";
 const MOVES = "cited moves";
 const CURSOR = "cited cursor";
 const SWEEP = "cited sweep";
-const UNREAD = "cited unread ";
+const GONE = "cited gone";
+const USE = "cited use";
 const HEARD = 200;
 const RESTING = 50;
 const COMPARED = 50;
-const DAY = 86_400_000;
-/** How long after a newer copy came its reading is waited for, before the owners are told that it can't be told. */
-const WAITED = 7 * DAY;
 
 const sweepOf = (state: State): Sweep | null => JSON.parse(state.kept(SWEEP) ?? "null");
 const arrived = (state: State, limit: number) => {
@@ -261,34 +260,47 @@ const moved = (state: State) => {
   const { items, next } = movesAfter(state.given.publication, after, 1);
   return next === null || next === after ? null : { move: items[0], next };
 };
-/** The newer copies to be looked at again, the first due first. */
-const unread = (state: State) =>
-  state.rows(sql`SELECT name, value FROM ${KEPT} WHERE name LIKE ${`${UNREAD}%`} ORDER BY value, name LIMIT ${HEARD}`);
+/** Those expunged: a passage of one can't be compared any more. */
+const gone = (state: State, limit: number) => {
+  const after = state.kept(GONE);
+  const position = after === null ? null : (Number(after) as CaptureFeedPosition);
+  const { gone: some, next } = documentsGone(state.given.capturing, position, limit);
+  const documents = some.map(({ document }) => document);
+  return { name: GONE, documents, next, isMore: next !== null && String(next) !== after };
+};
+/** Those taken out of use, which can't be compared until they are back. */
+const withdrawn = (state: State, limit: number) => {
+  const after = state.kept(USE);
+  const position = after === null ? null : (Number(after) as SafetyFeedPosition);
+  const { changes, next } = useChangesAfter(state.given.safety, position, limit);
+  const documents = changes.flatMap(({ own, use, document }) => (own && use === "withdrawn" ? [document] : []));
+  return { name: USE, documents, next, isMore: next !== null && String(next) !== after };
+};
+/** What the feeds have after what was read of them. */
+const heard = (state: State, limit: number) =>
+  [arrived, changed, gone, withdrawn].map((feed) => feed(state, limit)).filter(({ isMore }) => isMore);
 
-/** Begins to look for what came or was served again since, and for what is to be looked at again by now; `false` where
- *  there is nothing of these. */
+/** Begins to look for what came, was served again, was expunged or went out of use since; `false` where there is
+ *  nothing of these. */
 function begins(state: State): boolean {
-  const feeds = [arrived(state, HEARD), changed(state, HEARD)].filter(({ isMore }) => isMore);
-  const now = state.given.clock.now();
-  const again = unread(state).filter(({ value }) => Date.parse(String(value)) <= now);
-  if (feeds.length === 0 && again.length === 0) return false;
+  const feeds = heard(state, HEARD);
+  if (feeds.length === 0) return false;
   const seen = new Set<string>(feeds.flatMap(({ documents }) => documents));
-  for (const { name } of again) seen.add(String(name).slice(UNREAD.length));
   state.transact(null, (tx) => {
     for (const { name, next } of feeds) keep(tx, name, String(next));
-    for (const { name } of again) runIn(tx, sql`DELETE FROM ${KEPT} WHERE name = ${String(name)}`);
     if (seen.size > 0) keep(tx, SWEEP, JSON.stringify({ seen: [...seen], at: null, done: "" } satisfies Sweep));
     return accept(true);
   });
   return true;
 }
-/** A page of the documents that published findings rest on, each with what is newer than it of the copies looked for. It
- *  is asked of each document cited, since a copy may be newer than one at an address that is not its own. */
+/** A page of the documents that published findings rest on, each with what is newer than it of the copies looked for,
+ *  or with every newer copy where it is looked for itself. It is asked of each document cited, since a copy may be
+ *  newer than one at an address that is not its own. */
 function pairsOfPage(state: State, ctx: CallContext, { seen, at }: Sweep) {
   const page = restingDocuments(state.given.publication, at as PublishedPosition | null, RESTING);
   const sought = new Set(seen);
   const pairs = page.items.flatMap(({ document, findings }) => {
-    const newer = newerThan(state, document).filter((one) => sought.has(one ?? document));
+    const newer = newerThan(state, document).filter((one) => sought.has(document) || (one !== null && sought.has(one)));
     if (newer.length === 0) return [];
     const refs = new Map(findings.map(({ at: ref }) => [`${ref.case} ${ref.edition}`, ref]));
     return [...refs.values()]
@@ -304,24 +316,17 @@ const isTold = (state: State, { ref, cited, newer }: Pair): boolean =>
   state.rows(
     sql`SELECT 1 FROM ${CITED_TOLD} WHERE case_id = ${ref.case} AND passage = ${cited.address} AND newer = ${newer}`,
   ).length > 0;
-const isUnread = (survives: Stands): boolean =>
-  survives.grade === "undetermined" &&
-  ["there_held", "there_unread", "there_being_read", "not_in_use"].includes(survives.why);
 
 /** Compares a pair, and keeps that it was told of where it is to be: once for a case, whichever edition quotes it. One
- *  that can't be compared yet is looked at again in a day. `beside` is written with it. */
+ *  that can't be compared yet, as where the newer copy is still to be read, is told of as that: how it stands is worked
+ *  out at each reading, so its item says more once it can. `beside` is written with it. */
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
 async function compare(state: State, ctx: CallContext, pair: Pair, beside: (tx: Transaction) => void): Promise<void> {
   const { ref, cited, newer } = pair;
   const survives = await standsIn(state, ctx, cited, newer === "" ? null : (newer as InformationId));
-  const now = state.given.clock.now();
-  const entered =
-    newer === "" ? null : (documentFacts(state.given.capturing, [newer as InformationId])[0]?.entered ?? null);
-  const waits = survives !== null && isUnread(survives) && entered !== null && now - Date.parse(entered) < WAITED;
   state.transact(null, (tx) => {
-    if (waits) keep(tx, `${UNREAD}${newer}`, instantAt(now + DAY, "millisecond"));
-    else if (survives !== null && isAffected(survives))
+    if (survives !== null && isAffected(survives))
       if (isNewestStanding(state, ref) && !isTold(state, pair))
         addTo(tx, CITED_TOLD, {
           case_id: ref.case,
@@ -336,14 +341,12 @@ async function compare(state: State, ctx: CallContext, pair: Pair, beside: (tx: 
 }
 
 export const citedConsumer = (state: State): ConsumerSpec => {
-  const waits = () =>
-    state.kept(SWEEP) !== null || moved(state) !== null || arrived(state, 1).isMore || changed(state, 1).isMore;
-  const again = () => (unread(state)[0]?.value as Instant | undefined) ?? null;
+  const waits = () => state.kept(SWEEP) !== null || moved(state) !== null || heard(state, 1).length > 0;
   return {
     name: "docket-cited",
     phase: PHASE,
-    wake: (now) => (waits() ? now : again()),
-    due: () => (waits() ? "every_firing" : again()),
+    wake: (now) => (waits() ? now : null),
+    due: () => (waits() ? "every_firing" : null),
     holdsItself: false,
     async run(ctx) {
       let left = COMPARED;

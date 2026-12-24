@@ -9,6 +9,7 @@ import { placed, published } from "@civicsmith/world/editions";
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { archived } from "@civicsmith/world/intake-fetch";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { entity } from "@civicsmith/world/substrate-entities";
 import {
   type DeletionAsked,
   type EntryAsked,
@@ -122,8 +123,35 @@ export const Cases = casesObject({
       assert.ok(copy?.as === "photo_copy" && copy.covered && sealed && carried);
       assert.ok(!text.includes(sha256(PHOTO)));
       assert.deepEqual([told.copy?.cleaned, told.copy?.supplied, told.pointsToOriginal], ["photo_copy", false, false]);
-      const linked = await prepares(w, disclosure(one.case, { ...its, origin: "https://example.org/photo" }));
-      assert.equal(linked.told.pointsToOriginal, true);
+      for (const [origin, points] of [
+        ["https://example.org/photo", true],
+        ["Seen at example.org/photo.", true],
+        ["By mail from jo.ann.smith@example.org", false],
+      ] as const) {
+        const { told: linked } = await prepares(w, disclosure(one.case, { ...its, origin }));
+        assert.equal(linked.pointsToOriginal, points);
+      }
+    },
+
+  // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
+  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  "an owner is told of a person named in where they say a document came from, and that a file with nothing to clean goes itself":
+    async (s, env) => {
+      const w = world(s, env);
+      const one = await aCase(w);
+      const person = await entity(w, "person", "Joan Marsh");
+      const { document, bytes } = await takes(w, "A second lease.\n", "lease.txt");
+      await w.pass(MINUTE);
+      const its = { document, origin: "Given by Joan Marsh", printed: { is: "none" } } as const;
+      const { text, told } = await prepares(w, disclosure(one.case, its));
+      assert.deepEqual([capturedIn(text).sealed, capturedIn(text).sha256], [false, sha256(bytes)]);
+      assert.deepEqual([told.copy?.cleaned, told.copy?.supplied], [null, true]);
+      const order = await prepares(w, orderOn(one.case, document, { origin: "Served by Joan Marsh" }));
+      for (const { persons } of [told, order.told])
+        assert.deepEqual(
+          persons.map((it) => it.person as string),
+          [person],
+        );
     },
 
   // canon:0dzqr5 — A court order addressed to the team is complied with, never silently

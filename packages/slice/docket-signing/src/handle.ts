@@ -5,10 +5,10 @@ import { DOCKET_PAGE_MAX } from "@civicsmith/slice-docket";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import type { TimelineItem } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { type CaseHeld, caseOf, casesOf, dayOf, entriesOf, entryAt, shownFacts, zoneOf } from "./record.ts";
+import { type CaseHeld, caseOf, casesOf, dayOf, entriesOf, entryAt, questionsOf, zoneOf } from "./record.ts";
 import { State } from "./state.ts";
 import { UNDER_HOLD } from "./tables.ts";
-import { accept, isObject, limitOf } from "./values.ts";
+import { accept, limitOf } from "./values.ts";
 
 export const signingExpungedUnderHold: typeof C.signingExpungedUnderHold = (handle, after, limit) => {
   const rows = State.of(handle).rows(
@@ -27,16 +27,6 @@ export const signingExpungedUnderHold: typeof C.signingExpungedUnderHold = (hand
   >;
 };
 
-/** The questions that a case's editions show as its findings, whichever edition still tells one. */
-function* questionsShown(state: State, of: CaseHeld): Generator<string> {
-  for (const { edition } of of.editions) {
-    const facts = shownFacts(state, { case: of.case, edition });
-    if (!isObject(facts) || !Array.isArray(facts.findings) || !Array.isArray(facts.chain)) continue;
-    const keys = facts.findings.filter(isObject).map(({ key }) => key);
-    for (const one of facts.chain.filter(isObject))
-      if (typeof one.key === "string" && keys.includes(one.key) && typeof one.inquiry === "string") yield one.inquiry;
-  }
-}
 /** What happened of a case in public, each with its day: an edition or an entry by its number, and nothing of what an
  *  order withholds or of what a deleted edition said. */
 function* happenedOf(state: State, of: CaseHeld): Generator<readonly [id: string, kind: string, day: string]> {
@@ -78,7 +68,8 @@ export const publishedLane: typeof C.publishedLane = (handle) => (ctx, ask) => {
   const items: TimelineItem[] = [];
   for (const { case: id } of casesOf(state)) {
     const of = caseOf(state, id);
-    const concerns = of === null ? [] : [...new Set([...questionsShown(state, of)].flatMap(about))];
+    const concerns =
+      of === null ? [] : [...new Set(of.editions.flatMap((one) => questionsOf(state, of.case, one)).flatMap(about))];
     if (of === null || concerns.length === 0) continue;
     for (const [named, kind, value] of happenedOf(state, of)) {
       if ((ask.from !== null && value < ask.from) || (ask.to !== null && value > ask.to)) continue;

@@ -3,12 +3,15 @@ import { localDay } from "@civicsmith/found-civil-time";
 import { governingZone } from "@civicsmith/found-jurisdictions";
 import { type Id, type Instant, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
+import type { CaseDocument, ChainFinding } from "@civicsmith/slice-case-document";
 import {
   docketEntryAt,
   docketOf,
   type EditionRef,
   type EntryCapture,
+  type EntryCopy,
   type EntryDay,
+  editionAsSigned,
   editionsOf,
   type PublishedCase,
   type PublishedEntry,
@@ -64,6 +67,19 @@ export function shownFacts(state: State, ref: EditionRef): unknown {
   if (document.shown === "whole") return document.document;
   return document.shown === "in_part" ? document.facts : null;
 }
+/** The findings of an edition, as its chain has them. */
+export const findingsOf = ({ findings, chain }: CaseDocument): readonly ChainFinding[] =>
+  findings.flatMap(({ key }) => chain.find((one) => one.key === key) ?? []);
+/** The questions an edition published as its findings, whatever an order withholds of it, by which it is judged what the
+ *  case is about. Those of a deleted one, of which no text is held, are kept with its deletion. */
+export function questionsOf(state: State, of: Id<"CASE">, { edition, standing }: Edition): readonly string[] {
+  if (standing.deletedBy !== null) {
+    const { findings } = referred(state, standing.deletedBy.case, standing.deletedBy.entry);
+    return Array.isArray(findings) ? findings.map(String) : [];
+  }
+  const signed = editionAsSigned(state.given.publication, { case: of, edition });
+  return findingsOf(must(signed, "an edition that is held").document).map(({ inquiry }) => inquiry);
+}
 export const isWithholding = (value: unknown): boolean =>
   isObject(value) && ["part", "at", "effect", "by"].every((key) => Object.hasOwn(value, key));
 /** Every text of what is shown, and none of what is withheld. */
@@ -104,6 +120,10 @@ export function* entriesOf(state: State, of: Id<"CASE">): Generator<PublishedEnt
 /** The digest of the file an entry carries, `null` where it carries none. */
 export const fileCarried = (captured: EntryCapture | null): Sha256Hex | null =>
   captured?.carried === true ? (captured.copy?.copy ?? captured.sha256) : null;
+/** Whether the copy an entry carries is another file than the captured one. A cleaned copy of a file with nothing to clean
+ *  is that file. */
+export const isMade = (copy: EntryCopy | null): copy is EntryCopy =>
+  copy !== null && !(copy.as === "cleaned_copy" && copy.nothingToClean);
 /** What this package keeps of what an entry names (`PLACED`), whatever an order withholds of the entry since. */
 export function referred(state: State, of: Id<"CASE">, entry: number): Readonly<Record<string, unknown>> {
   const [row] = state.rows(sql`SELECT refers FROM ${PLACED} WHERE case_id = ${of} AND entry = ${entry}`);

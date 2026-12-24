@@ -87,7 +87,7 @@ export function orderSays(
     ...rest,
     edition: asked.editions,
     body: { kind: "court_order", shelf: "listed", captured, order, says },
-    wrote: [says],
+    wrote: [says, ...(asked.origin === null ? [] : [captured.origin])],
     filing: filing.value,
     drafted: asked.drafted,
     refers: { order },

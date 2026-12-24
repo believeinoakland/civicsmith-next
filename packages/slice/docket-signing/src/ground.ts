@@ -5,7 +5,7 @@ import { type CaseFileEntry, readCaseFilePath } from "@civicsmith/slice-case-doc
 import { caseFileOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import type { Said } from "./prepare.ts";
-import { type CaseHeld, editionOfEntry, entryAt, fileCarried } from "./record.ts";
+import { type CaseHeld, editionOfEntry, entryAt, fileCarried, questionsOf } from "./record.ts";
 import { maybe, type State } from "./state.ts";
 import { PLACED } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -59,6 +59,10 @@ export function targetOf(
   return accept({ edition, files: [{ entry: null, path: "", sha256 }], madeOfThem: [], document });
 }
 
+/** The questions that an edition to be deleted published as its findings, which nothing tells by the case afterwards. */
+const questionsNow = (state: State, of: CaseHeld, edition: number): readonly string[] =>
+  of.editions.filter((one) => one.edition === edition).flatMap((one) => questionsOf(state, of.case, one));
+
 /** Whether the order named stands and requires this is the published record's to judge, as it foresees the entry. */
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 export function deletionSays(state: State, of: CaseHeld, { what, ground, reason: written }: C.DeletionAsked): Said {
@@ -82,7 +86,10 @@ export function deletionSays(state: State, of: CaseHeld, { what, ground, reason:
     edition,
     body: "edition" in what ? { kind: "deletion", ...said } : { kind: "copy_deletion", entry: what.copyOf, ...said },
     wrote: [reason],
-    refers: { ground: order, ...("copyOf" in what ? { copyOf: what.copyOf } : {}) },
+    refers: {
+      ground: order,
+      ...("copyOf" in what ? { copyOf: what.copyOf } : { findings: questionsNow(state, of, edition) }),
+    },
     cause,
   });
 }

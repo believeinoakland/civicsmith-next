@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-capture";
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { sql } from "@civicsmith/kernel-store";
 import { markPhoto } from "@civicsmith/slice-content";
 import { publishedEdition, readPublishedFile } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -25,7 +26,8 @@ import {
   prepareEntry,
   signingExpungedUnderHold,
 } from "../../contract.ts";
-import { keep, type State } from "../../src/state.ts";
+import { runIn, type State } from "../../src/state.ts";
+import { KEPT } from "../../src/tables.ts";
 import { PHOTO, takes } from "./photo.ts";
 import { aCase, files, inPublic, itemsOf, places, response, sent, signs, stateOf } from "./signing.ts";
 import { signingOf, world } from "./world.ts";
@@ -314,8 +316,8 @@ export const Cases = casesObject({
     await expunges(one);
     const [first, ...more] = await open(w, "ann");
     assert.ok(first !== undefined && more.length === 0);
-    // The consumer reads its feed from the start again.
-    state.transact(null, (tx) => ({ ok: true, value: keep(tx, "documents gone", 0) }));
+    // As in a copy put back, in which nothing of this table is: the consumer reads its feeds from the start again.
+    state.transact(null, (tx) => ({ ok: true, value: runIn(tx, sql`DELETE FROM ${KEPT}`) }));
     await expunges(two);
     const both = await open(w, "ann");
     const told = [other.case, { edition: 1 }, "unlawful_still_published"];

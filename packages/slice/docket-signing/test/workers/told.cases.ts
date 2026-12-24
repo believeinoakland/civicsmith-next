@@ -1,21 +1,27 @@
 import assert from "node:assert/strict";
-import { CAPTURE_PACKAGE, cutPaidAddress } from "@civicsmith/intake-capture";
+import { CAPTURE_PACKAGE, cutPaidAddress, expungeDocument } from "@civicsmith/intake-capture";
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { askHold, sql, transact } from "@civicsmith/kernel-store";
 import { cite } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DAY, DUES, project, SECOND, TIPS, value } from "@civicsmith/world";
+import { DAY, DUES, project, TIPS, value } from "@civicsmith/world";
 import { carried, type Paper, placed, published } from "@civicsmith/world/editions";
 import { arrivedAt, bring, capture, capturingOf } from "@civicsmith/world/intake-capture";
 import { threatsOf } from "@civicsmith/world/intake-file-safety";
 import { contentsOf, paragraph } from "@civicsmith/world/slice-content";
 import { concluded } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
-import { citationsMoved, DOCKET_SIGNING_PACKAGE, publishedLane } from "../../contract.ts";
+import {
+  beforeDeletion,
+  citationsMoved,
+  DOCKET_SIGNING_PACKAGE,
+  deleteForCause,
+  publishedLane,
+} from "../../contract.ts";
 import { runIn } from "../../src/state.ts";
 import { UNDER_WAY } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
-import { itemsOf, stateOf } from "./signing.ts";
+import { itemsOf, sent, signs, stateOf } from "./signing.ts";
 import { signingOf, world } from "./world.ts";
 
 const PAGE = "https://port.example.org/minutes";
@@ -46,8 +52,6 @@ export const Cases = casesObject({
     await capture(w, PAGE, "Notice.\n\nThe lease was approved.\n");
     assert.deepEqual([await told("ann"), (await w.done("ann", citationsMoved, all(one.case))).items], [[], []]);
     const gone = await capture(w, PAGE, "This page was removed by its publisher on Friday.\n");
-    // One not read yet as it is first compared is looked at again in a day.
-    await w.pass(DAY);
     const [item, ...others] = await told("ann");
     assert.deepEqual([others, item?.summary.code], [[], "not_found"]);
     const { items, untold } = await w.done("bo", citationsMoved, all(one.case));
@@ -145,6 +149,48 @@ export const Cases = casesObject({
       assert.deepEqual([untold, of], [[], "copies_you_may_see"]);
     },
 
+  // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
+  "a cited page is told of at once where its newer copy is held, where it goes out of use, and where it is expunged, which its item then doesn't name":
+    async (s, env) => {
+      const w = world(s, env, OWNED);
+      const text = (of: string) => `The lease of ${of} was approved.\n`;
+      const papers: Paper[] = [];
+      for (const of of ["may", "june", "july"]) {
+        const paper = await capture(w, `${PAGE}/${of}`, text(of));
+        const { chain } = value(await cite(contentsOf(w), await w.as("ann"), paper.document, paragraph(0)));
+        papers.push({ ...paper, chain });
+      }
+      const [may, june, july] = papers as [Paper, Paper, Paper];
+      const { question } = await concluded(w, "Was it put to a vote?", "It was not", may.document as never);
+      const moved = await capture(w, `${PAGE}/june`, `Notice.\n\n${text("june")}`);
+      const one = await published(w, { project: TIPS, question, papers });
+      await w.settle();
+      const told = async () =>
+        (await itemsOf(w, "bo", "docket-4")).map(({ summary, basis: { rests } }) => [
+          summary.values.why,
+          rests.flatMap(({ kind, id }) => (kind === "document" ? [id] : [])),
+        ]);
+      assert.deepEqual(await told(), []);
+
+      const held = "This page was removed by its publisher on Friday.\n";
+      threatsOf(w).set(sha256(held), ["Eicar-Signature"]);
+      const newer = await capture(w, `${PAGE}/may`, held);
+      const ofMay = ["there_held", [may.document, newer.document]];
+      assert.deepEqual(await told(), [ofMay]);
+
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeDocument, { document: july.document, ground, reason: "It may not be held." });
+      await w.settle();
+      const ofJuly = ["not_held", []];
+      assert.deepEqual(await told(), [ofMay, ofJuly]);
+      assert.equal((await w.done("bo", citationsMoved, all(one.case))).items.length, 2);
+
+      // The scanner, at its weekly look, finds something in a cited file whose newer copy was compared long since.
+      threatsOf(w).set(sha256(june.bytes as Uint8Array), ["Eicar-Signature"]);
+      await w.pass(8 * DAY);
+      assert.deepEqual(await told(), [ofMay, ofJuly, ["not_in_use", [june.document, moved.document]]]);
+    },
+
   // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
   "a placing that stopped is told to the owners, and to who signed": async (s, env) => {
     const w = world(s, env, OWNED);
@@ -201,18 +247,27 @@ export const Cases = casesObject({
       ["entry-3", "entry_court_order"],
     ];
     assert.deepEqual(await told(), [["edition-1", "edition_published"], ...rest]);
-    // What a deleted edition was about is told by another that stands, and by none where there is none.
-    const ground = { is: "unlawful_to_hold" };
-    const deletion = { kind: "deletion", shelf: "listed", ground, reason: "It held what may not be held." };
-    await published(w, asked, { of: one.case });
-    await placed(w, one, deletion as never, "ann", { unlawful: [sha256(paper.bytes)] });
-    assert.deepEqual((await told()).slice(0, 3), [
+    // What the case is about is known still once its one edition is withheld whole, and once it is deleted.
+    const whole = { effect: "seal", parts: [{ part: "edition" }] };
+    await placed(w, one, { ...entered, captured: { ...captured, carried: false }, order: whole } as never, "ann", {
+      brings: paper.document,
+    });
+    assert.deepEqual(await told(), [["edition-1", "edition_published"], ...rest, ["entry-4", "entry_court_order"]]);
+    const deletion = {
+      place: "deletion",
+      case: one.case,
+      what: { edition: 1 },
+      ground: { unlawful: [sha256(paper.bytes)] },
+      reason: "It held what may not be held.",
+    } as const;
+    const { seen } = await w.done("ann", beforeDeletion, deletion);
+    await w.done("ann", deleteForCause, { ...sent(await signs(w, deletion)), seen });
+    assert.deepEqual(await told(), [
       ["edition-1", "edition_published"],
       ["edition-1", "edition_deleted"],
-      ["edition-2", "edition_published"],
+      ...rest,
+      ["entry-4", "entry_court_order"],
+      ["entry-5", "entry_deletion"],
     ]);
-    await w.pass(SECOND);
-    await placed(w, { ...one, edition: 2 }, deletion as never, "ann", { unlawful: [sha256(paper.bytes)] });
-    assert.deepEqual(await told(), []);
   },
 });

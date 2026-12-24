@@ -43,6 +43,7 @@ import {
   entryAt,
   fileCarried,
   isEnded,
+  isMade,
   isWithholding,
   shownFacts,
 } from "./record.ts";
@@ -63,7 +64,7 @@ export type Prepared = {
   readonly sha256: Sha256Hex;
   readonly statement: string;
   readonly told: Omit<C.EntryTold, "persons" | "truncated" | "copiesApart">;
-  /** The words the owner wrote themselves. */
+  /** The words the owner wrote themselves, where they say a document came from too. */
   readonly wrote: readonly string[];
   readonly project: Id<string>;
   /** The filing it answers, as it stands now. */
@@ -235,7 +236,7 @@ function saysOf(state: State, ctx: CallContext, of: CaseHeld, asked: Listed, its
       ...rest,
       edition,
       body: { kind: "disclosure", shelf: "listed", says, captured },
-      wrote: [says],
+      wrote: [says, ...(typeof asked.document?.origin === "string" && captured !== null ? [captured.origin] : [])],
       drafted,
       ...(answers === null ? {} : { answers: { edition, ...answers } }),
     });
@@ -275,6 +276,11 @@ function saysOf(state: State, ctx: CallContext, of: CaseHeld, asked: Listed, its
 
 // ---- what an owner is told of it ----
 
+/** What reads as an address on the web, whether or not it says `https://`, and no mailbox. A name of a file reads as one
+ *  too, and is told: the owner judges. */
+const WEB_ADDRESS =
+  /\b[a-z][a-z0-9+.-]*:\/\/|(?<![\p{L}\p{N}_@.-])(?:[\p{L}\p{N}-]+\.)+\p{L}[\p{L}\p{N}-]+(?![\p{L}\p{N}_@-]|\.\S*@)/iu;
+
 /** The copy an entry carries, and whether where its document came from, as the entry gives it, may show the original
  *  though another file goes, or an order's none at all. A reaction links to its original always. */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
@@ -290,12 +296,13 @@ function copyTold(
   const { carried, sealed, copy, origin, archived } = captured;
   const redacted = heldDocuments(state.given.capturing, ctx, [brings])[0]?.redacted ?? null;
   const isOther = !carried || sealed || redacted !== null;
-  const pointsToOriginal = isOther && (archived !== null || /\bhttps?:\/\/|\bwww\./i.test(origin));
+  const pointsToOriginal = isOther && (archived !== null || WEB_ADDRESS.test(origin));
   const file = published?.file ?? null;
   if (!carried || file === null) return { copy: null, pointsToOriginal };
-  const isAsBrought = copy === null && (file.supplied || redacted?.made === "by_member");
+  const cleaned = isMade(copy) ? copy.as : null;
+  const isAsBrought = cleaned === null && (file.supplied || redacted?.made === "by_member");
   return {
-    copy: { signedIn: file.signedIn, supplied: isAsBrought, cleaned: copy?.as ?? null, printed },
+    copy: { signedIn: file.signedIn, supplied: isAsBrought, cleaned, printed },
     pointsToOriginal,
   };
 }

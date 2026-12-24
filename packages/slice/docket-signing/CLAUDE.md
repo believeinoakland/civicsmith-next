@@ -44,8 +44,10 @@ Rules a change must keep.
 - `placing.ts` has the one way an entry becomes public (`finish`), in the call that signed it and in the consumer alike. It weighs anew in each run, asks `mayPublish` before each part and in the turn of the commit, and compares what may go with what was signed. `underway.ts` holds a placing's row, and the only way one is stopped (`stopIn`), which tells `slice/docket`.
 - `slice/content`'s `originalSeal` and `State.secret` open a transaction of their own, so whatever may ask for one is asked before this package opens its own.
 - What the owner of a deletion was told is judged again around its commit (`aroundDeletion`); what is known only until then is kept in `KEPT` until its row is written.
+- `STILL` seals each removal under its row's own id, not under the secret in `KEPT`, which no copy put back has: there every feed is read from its start, and nothing may be told twice.
+- `docket-cited` hears of what came, was served again, was expunged or went out of use. A pair that can't be compared yet is told of at once as undetermined; its item is worked out at each reading and leaves where the passage proves unaffected.
 - Where a document stands in public is asked of `slice/publication` (`whereStands`), never found by a fingerprint here.
-- `PLACED` keeps what an entry names, since an order may withhold the entry itself from the public docket afterwards. Whatever the public docket still says is read there (`record.ts`).
+- `PLACED` keeps what an entry names, since an order may withhold the entry itself from the public docket afterwards. With an edition's deletion it keeps which questions were its findings, by which `publishedLane` knows what the case is about: `slice/publication` tells them only by the question. Whatever the public docket still says is read there (`record.ts`).
 - `copiesApart` is worked out in `order.ts`, for telling an owner alone: `slice/publication` doesn't say which documents an order it foresees names.
 
 ## Dependencies

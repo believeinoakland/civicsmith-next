@@ -5,6 +5,7 @@ import { sql } from "@civicsmith/kernel-store";
 import type { CaseDocument, ChainFinding } from "@civicsmith/slice-case-document";
 import {
   type CandidateId,
+  type ContradictionChanged,
   type ContradictionPosition,
   conflictsToDisclose,
   contradictionsChangedAfter,
@@ -19,7 +20,16 @@ import {
 } from "@civicsmith/slice-docket";
 import { editionAsSigned, type PublishedCase } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { type CaseHeld, caseOf, casesOf, type Edition, editionsOwed, entryAt, newestStanding } from "./record.ts";
+import {
+  type CaseHeld,
+  caseOf,
+  casesOf,
+  type Edition,
+  editionsOwed,
+  entryAt,
+  findingsOf,
+  newestStanding,
+} from "./record.ts";
 import { addTo, isSession, keep, orderAfter, owns, positionAt, type Run, State } from "./state.ts";
 import { CONFLICT, PLACED } from "./tables.ts";
 import { accept, digestOf, limitOf, must, plain, refuse } from "./values.ts";
@@ -69,15 +79,19 @@ export function conflictsWait(state: State): boolean {
   const { next } = changesAfter(state, after, 1);
   return next !== null && String(next) !== after;
 }
+/** Whether a change may be of a conflict that has to be disclosed. A lead obliges nobody until a member holds it
+ *  irreconcilable, of which the feed says only that it is resolved; `conflictsToDisclose` says of each whether it is owed. */
+// canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
+const mayOblige = ({ weight, state }: ContradictionChanged): boolean => weight === "duty" || state === "resolved";
 /** Reads on in contradiction's feed, of which `CONFLICT` keeps when each conflict was first heard of, and answers whether
- *  there was anything. A lead obliges nobody. */
+ *  there was anything. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 export function hearConflicts(state: State): boolean {
   const { changes, next } = changesAfter(state, state.kept(FEED), BATCH);
   state.transact(null, (tx) => {
     const heard = heldAt(state);
-    for (const { candidate, weight, at } of changes)
-      if (weight === "duty" && heard(candidate) === null) addTo(tx, CONFLICT, { candidate, at });
+    for (const { candidate, at } of changes.filter(mayOblige))
+      if (heard(candidate) === null) addTo(tx, CONFLICT, { candidate, at });
     if (next !== null) keep(tx, FEED, next);
     return accept(true);
   });
@@ -91,8 +105,7 @@ function hearing(state: State): Heard {
     const found = new Map<string, Instant>();
     for (let after = state.kept(FEED); ; ) {
       const { changes, next } = changesAfter(state, after, BATCH);
-      for (const { candidate, weight, at } of changes)
-        if (weight === "duty" && !found.has(candidate)) found.set(candidate, at);
+      for (const { candidate, at } of changes.filter(mayOblige)) if (!found.has(candidate)) found.set(candidate, at);
       if (next === null || String(next) === after) return found;
       after = String(next);
     }
@@ -177,8 +190,6 @@ function judged(state: State, of: CaseHeld): Judged | null {
   const ref = { case: of.case, edition: edition.edition };
   return { edition, document: must(editionAsSigned(state.given.publication, ref), "a standing edition").document };
 }
-const findingsOf = ({ document }: Judged): readonly ChainFinding[] =>
-  document.findings.flatMap(({ key }) => document.chain.find((one) => one.key === key) ?? []);
 
 /** Every conflict a signing today would have to disclose of a finding, as the call may be told of it, and whether all of
  *  them could be read. */
@@ -223,7 +234,7 @@ export async function answerable(
     return isOwed ? accept({ otherLimited: false }) : refuse("nothing_owed");
   }
   const { candidate } = answers;
-  const finding = findingsOf(now).find(({ inquiry }) => inquiry === answers.finding);
+  const finding = findingsOf(now.document).find(({ inquiry }) => inquiry === answers.finding);
   if (finding === undefined) return refuse("nothing_owed");
   const { found, whole } = await conflictsOf(state, ctx, held.project, finding);
   const names = (one: ToDisclose) => (one.standing === "unseen" ? null : one.candidate) === candidate;
@@ -272,7 +283,7 @@ async function* dueOf(
   const heard = hearing(state);
   const untoldHere = new Set<Untold>();
   const passed: ChainFinding[] = [];
-  for (const [i, finding] of findingsOf(now).entries()) {
+  for (const [i, finding] of findingsOf(now.document).entries()) {
     const first = 2 * RANK + i * OF_FINDING;
     if (first + OF_FINDING <= from) {
       passed.push(finding);

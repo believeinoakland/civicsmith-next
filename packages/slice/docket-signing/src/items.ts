@@ -31,7 +31,7 @@ import {
 import { type Due, duePaged } from "./owed.ts";
 import { isSettled } from "./prepare.ts";
 import { type CaseHeld, caseOf, shownFacts } from "./record.ts";
-import { isSession, orderAfter, owns, positionAt, type State } from "./state.ts";
+import { isSession, orderAfter, owns, positionAt, type State, sees } from "./state.ts";
 import { type StillOpen, stillOpen } from "./still.ts";
 import { PLACED, UNDER_WAY } from "./tables.ts";
 import { accept, digestOf, isObject, must, refuse } from "./values.ts";
@@ -351,8 +351,11 @@ const citations = numbered("cited", async function* (state, ctx, from) {
         detail: { code: one.newer === null ? "newer_copies_unknown" : "newer_copy", values },
         basis: {
           rests: [
-            { kind: "document", id: one.document },
-            ...(one.newer === null ? [] : [{ kind: "document", id: one.newer }]),
+            { kind: "case", id: one.case },
+            // The document cited may be held no more, or not be this owner's to see.
+            ...[one.document, one.newer].flatMap((id) =>
+              id !== null && sees(state, ctx, id) ? [{ kind: "document", id }] : [],
+            ),
           ],
           derivation:
             why !== null && (NOT_COMPARED as readonly string[]).includes(why)

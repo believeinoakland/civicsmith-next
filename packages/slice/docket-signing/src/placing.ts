@@ -41,7 +41,7 @@ import { aroundDeletion } from "./deleting.ts";
 import { PLACING_ID } from "./ids.ts";
 import { WHOLE_MAX } from "./order.ts";
 import { dayIn, isAtOnce, isOfCounsel, prepare, refusedAs } from "./prepare.ts";
-import { caseOf } from "./record.ts";
+import { caseOf, isMade } from "./record.ts";
 import { addTo, isSession, keep, maybe, ownerRefused, owns, PHASE, type Run, runIn, type State } from "./state.ts";
 import { PLACED, SESSION, UNDER_WAY, VISIBLE_REASON } from "./tables.ts";
 import {
@@ -164,8 +164,6 @@ async function carried(
   if (owed === undefined) return null;
   const { publication, safety, contents } = state.given;
   const copy = captureOf(one)?.copy ?? null;
-  // A cleaned copy of a file with nothing to clean is that file.
-  const isMade = copy !== null && !(copy.as === "cleaned_copy" && copy.nothingToClean);
   const keepUpload = (upload: FileUpload | null) => {
     const its = upload === null ? null : JSON.stringify(upload);
     state.transact(null, (tx) =>
@@ -178,7 +176,7 @@ async function carried(
     if (part === PARTS_A_TURN) return later("files_unavailable", hasMoved);
     const range = { offset: upload?.size ?? 0, length: WHOLE_MAX };
     const document = one.document as Id<string>;
-    const read = isMade
+    const read = isMade(copy)
       ? await readCopy(contents, ctx, document, owed.sha256, range)
       : await readForUse(safety, ctx, document, owed.sha256, range);
     if (!read.ok) {
