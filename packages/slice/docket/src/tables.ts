@@ -128,7 +128,8 @@ export const UNDER_WAY = table(
 /** Who signed each public entry. `sha256` is its text's digest, `named` the fingerprint it states of its document and
  *  `carried` its copy's digest; `printed` is what the owner's own disclosure or order says that its document prints of a
  *  home; `answers`, `refers` and `cause`
- *  are JSON: what of `docketOwes` it answers; the ids and numbers it names; the digests a deletion gives as unlawful,
+ *  are JSON: what of `docketOwes` it answers; the ids and numbers it names, of an order the
+ *  documents that each of its parts does (`forms.ts`); the digests a deletion gives as unlawful,
  *  which only members are told. It holds no words. */
 export const PLACED = table("placed", ["placing"], (t) => [
   sql`CREATE TABLE ${t} (placing TEXT PRIMARY KEY, case_id TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, document TEXT, named TEXT, carried TEXT, printed TEXT, asked_sha256 TEXT NOT NULL, sha256 TEXT NOT NULL, signer TEXT NOT NULL, signed_at TEXT NOT NULL, at TEXT NOT NULL, drafted TEXT, answers TEXT, refers TEXT, cause TEXT)`,

@@ -268,6 +268,12 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", fileToDocket, files(statement, homeless)), "copy_not_fitting");
     assert.equal(await w.refused("bo", fileToDocket, files(response(of), keyless)), "copy_not_fitting");
     await w.done("bo", restateFiling, await restates(page.document, statement, keyless));
+    // It may have been said before the edition was published, as no response to it can have come.
+    const earlier = { received: "2026-12-19" };
+    const speech = await bring(w, "The Board said so in public.");
+    await w.done("bo", fileToDocket, files({ ...statement, ...earlier }, speech.document));
+    const early = files(response(of, earlier), speech.document);
+    assert.equal(await w.refused("bo", fileToDocket, early), "day_malformed");
   },
 
   "what was said while a project alone saw a filing isn't opened by its redacted copy, and only the first document's purge takes the filing":

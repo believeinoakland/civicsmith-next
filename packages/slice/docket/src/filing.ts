@@ -1,6 +1,6 @@
 // A filing: how it is read, who sees it, how it stands, what the docket owes of it and what keeps it from being placed;
-// what a member may state of one; and the one place where an act on it is written. Nothing else reads or writes these
-// tables but `expunge`.
+// what a member may state of one; and the one place where an act on it is written. Nothing else writes these
+// tables but `removing.ts`, which takes words out of them.
 import { isCalendarDate } from "@civicsmith/found-civil-time";
 import {
   documentFacts,
@@ -11,7 +11,14 @@ import {
 } from "@civicsmith/intake-capture";
 import { attestationsOf } from "@civicsmith/intake-fetch";
 import { useOf } from "@civicsmith/intake-file-safety";
-import { type InboxId, type Removed, restsOf, withdrawalsWaiting, withdrawnOf } from "@civicsmith/intake-sources";
+import {
+  arrivalOfItem,
+  type InboxId,
+  type Removed,
+  restsOf,
+  withdrawalsWaiting,
+  withdrawnOf,
+} from "@civicsmith/intake-sources";
 import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, SessionId } from "@civicsmith/kernel-ops";
 import { bundleHistory, purgedBundle } from "@civicsmith/kernel-record";
@@ -36,7 +43,6 @@ import {
   copyToCarry,
   dayOf,
   entryAt,
-  type Given,
   givenArrivals,
   givenFrom,
   leavesUncovered,
@@ -540,7 +546,9 @@ export function statedJudged(
       const isTheirs = before?.case === states.case && before.filing !== own?.filing && isFrom(before, states);
       if (!isTheirs || before.ended?.did !== "received") return refuse("nothing_replaced");
     }
-    if (!isDay(states.received, dayOf(state, edition.publishedAt))) return refuse("day_malformed");
+    // What was said in public may have been said before the edition was; a response to it can't have been.
+    const first = states.kind === "response" ? dayOf(state, edition.publishedAt) : "";
+    if (!isDay(states.received, first)) return refuse("day_malformed");
   } else if ("received" in states) {
     if (!isDay(states.received)) return refuse("day_malformed");
   } else if ("on" in states && !isDay(states.on)) return refuse("day_malformed");
@@ -585,9 +593,9 @@ function worded(state: State, states: States, hasDocument: boolean): States | nu
   return isWhole ? (made as unknown as States) : null;
 }
 
-/** The arrival by which a response that a member brings in came, where nothing says which: of those in which a person gave
- *  its document, one that no other filing on that edition came by, that was brought in on the day the response came or
- *  since, and by this member, before any other; and of these the first. */
+/** The arrival by which a response that a member files from its document came, where nothing says which: of those in which
+ *  a person gave the document, through the inbox too, one that no other filing on that edition came by, that was brought
+ *  in on the day the response came or since, and by this member, before any other; and of these the first. */
 export function cameWith(
   state: State,
   ctx: CallContext,
@@ -597,23 +605,22 @@ export function cameWith(
   const taken = new Set(
     filingsOn(state, states.case, document)
       .filter(({ kept, ended }) => kept.edition === states.edition && ended?.did !== "taken_back")
-      .flatMap(({ came }) => (came === null ? [] : [digestOf(came)])),
+      .map(({ item, came }) => (item === null ? came : arrivalOfItem(state.given.sources, item)))
+      .flatMap((came) => (came === null ? [] : [digestOf(came)])),
   );
   const { received = null } = states;
   const isBefore = [
-    (one: Given) => taken.has(digestOf(one.came)),
-    (one: Given) => received !== null && dayOf(state, one.came.at) < received,
-    // What came through the inbox is filed as its item, as a rule.
-    (one: Given) => one.isPulled,
-    (one: Given) => one.came.by !== ctx.caller,
+    (one: Came) => taken.has(digestOf(one)),
+    (one: Came) => received !== null && dayOf(state, one.at) < received,
+    (one: Came) => one.by !== ctx.caller,
   ];
-  const all = [...givenArrivals(state, document)].sort((a, b) => (a.came.at < b.came.at ? -1 : 1));
+  const all = [...givenArrivals(state, document)].sort((a, b) => (a.at < b.at ? -1 : 1));
   let left = all;
   for (const isWorse of isBefore) {
     const better = left.filter((one) => !isWorse(one));
     if (better.length > 0) left = better;
   }
-  return left[0]?.came ?? null;
+  return left[0] ?? null;
 }
 /** What is asked of a statement, or of a suggestion, which has no day. */
 type SentStates = Pick<States, "kind" | "edition"> & { readonly case: string; readonly received?: EntryDay };

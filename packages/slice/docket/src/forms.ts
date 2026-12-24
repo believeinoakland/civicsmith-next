@@ -15,10 +15,10 @@ import {
   type PublishedPosition,
 } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { entryAt, referred } from "./record.ts";
+import { referred } from "./record.ts";
 import type { State } from "./state.ts";
 import { PLACED } from "./tables.ts";
-import { must } from "./values.ts";
+import { digestOf, must } from "./values.ts";
 
 type Document = Id<string>;
 type Named = Parameters<typeof editionsNaming>[1];
@@ -44,20 +44,16 @@ export const fingerprintsNamed = (state: State, material: string): readonly stri
     .map(({ named }) => String(named)),
 ];
 
-type Form = { readonly material: Sha256Hex } & (
-  | { readonly edition: EditionRef; readonly naming: Naming }
-  | { readonly entry: EntryRef }
-);
+type Form = { readonly material: Sha256Hex } & ({ readonly edition: EditionRef } | { readonly entry: EntryRef });
 /** Every edition and entry that states a document, with the fingerprint it states. */
 function* formsOf(state: State, document: Document): Generator<Form> {
   const seen = new Set<string>();
-  for (const naming of namings(state, { id: document })) {
-    const { at } = naming;
+  for (const { at } of namings(state, { id: document })) {
     const key = `${at.case} ${at.edition}`;
     if (seen.has(key)) continue;
     seen.add(key);
     for (const { document: its, sha256 } of materialsOf(state, at))
-      if (its === document) yield { material: sha256, edition: at, naming };
+      if (its === document) yield { material: sha256, edition: at };
   }
   for (const row of state.rows(
     sql`SELECT case_id, entry, named FROM ${PLACED} WHERE document = ${document} AND named IS NOT NULL ORDER BY write_order`,
@@ -137,19 +133,30 @@ export function otherForms(
 const partsOf = (state: State, { case: of, entry }: EntryRef): readonly OrderedPart[] =>
   (referred(state, of, entry).order as CourtOrder | undefined)?.parts ?? [];
 
-/** Whether an order that stands withholds a document under any fingerprint it stands under. */
+/** The documents that each part of an order names, in the order of the parts: for the row of the order, which keeps them,
+ *  since an edition deleted under it names them no more. */
+export const documentsNamed = (state: State, of: Id<"CASE">, order: CourtOrder): readonly (readonly Document[])[] =>
+  order.effect === "unseal" ? [] : order.parts.map((part) => [...namedBy(state, of, [part]).documents]);
+
+/** Whether an order that stands names a document, under whichever fingerprint, by whichever part, and whatever became
+ *  since of the edition that carried it. An edition named whole, a field or an entry's words name none. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:h8z6wy — A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
 export function isUnderOrder(state: State, document: Document): boolean {
-  for (const form of formsOf(state, document)) {
-    let parts: readonly OrderedPart[] = [];
-    if ("edition" in form) parts = form.naming.standing.withheld.map(({ part }) => part);
-    else {
-      const says = entryAt(state, form.entry.case, form.entry.entry)?.says;
-      if (says !== undefined && "withheld" in says) parts = partsOf(state, says.withheld);
-    }
-    if (
-      parts.some((part) => part.part === "material" && fingerprintsNamed(state, part.material).includes(form.material))
-    )
-      return true;
-  }
-  return false;
+  const rows = state.rows(
+    sql`SELECT case_id, entry, refers FROM ${PLACED} WHERE place = 'court_order' AND instr(refers, ${document}) > 0`,
+  );
+  return rows.some(({ case_id: of, entry, refers }) => {
+    const { order, names } = JSON.parse(String(refers)) as {
+      readonly order: CourtOrder;
+      readonly names: ReturnType<typeof documentsNamed>;
+    };
+    const ends = state
+      .rows(sql`SELECT refers FROM ${PLACED} WHERE place = 'court_order' AND case_id = ${String(of)}`)
+      .map((row) => JSON.parse(String(row.refers)).order as CourtOrder)
+      .filter((one) => one.effect === "unseal" && one.order === Number(entry));
+    const isEnded = (part: OrderedPart) =>
+      ends.some(({ parts }) => parts === null || parts.some((one) => digestOf(one) === digestOf(part)));
+    return (order.parts ?? []).some((part, i) => names[i]?.includes(document) && !isEnded(part));
+  });
 }

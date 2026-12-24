@@ -1,10 +1,11 @@
 // What may be told of who gave a document: to an audience, by consent or what is public already; to the package that
 // publishes, on everything held; and to those who grade or judge independence, naming nobody.
 import type { DocumentUnknown } from "@civicsmith/intake-capture";
-import type { Id, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { wholeRestriction } from "@civicsmith/kernel-record";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import type * as Contract from "../contract.ts";
 import type {
   ArrivalNamed,
   Attribution,
@@ -294,6 +295,16 @@ function giverOf(
     sql`SELECT * FROM ${ITEM} WHERE document = ${of} AND arrived = ${at} AND filed_by IS ${by} ORDER BY seq LIMIT 1`,
   );
   return item === null ? found(statedOf(state, of, at, by), msOf(given)) : byItem(item);
+}
+
+export function arrivalOfItem(sources: Sources, item: Id<string>): ReturnType<typeof Contract.arrivalOfItem> {
+  const row = itemRow(SourcesState.of(sources), item);
+  if (row === null || row.document === null || row.arrived === null) return null;
+  return {
+    of: String(row.document) as Id<string>,
+    at: String(row.arrived) as Instant,
+    by: textOrNull(row.filed_by) as Actor | null,
+  };
 }
 
 // canon:f5684r — A consent covers one entry for one audience

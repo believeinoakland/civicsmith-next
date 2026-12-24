@@ -29,7 +29,7 @@ import {
 import type * as C from "../contract.ts";
 import { deletionBody } from "./deleting.ts";
 import { archivedAt, barsOf, documentBars, filingSeen, isSettled, ownDocument, type Seen, standsOf } from "./filing.ts";
-import { isUnderOrder, otherForms } from "./forms.ts";
+import { documentsNamed, isUnderOrder, otherForms } from "./forms.ts";
 import { answerable } from "./owed.ts";
 import {
   type CaseHeld,
@@ -562,7 +562,11 @@ function made(
     asOf: answered.asOf,
     drafted: says.value.drafted ?? null,
     answers: says.value.answers ?? null,
-    refers: { edition, ...says.value.refers },
+    refers: {
+      edition,
+      ...says.value.refers,
+      ...(body.kind === "court_order" ? { names: documentsNamed(state, of.case, body.order) } : {}),
+    },
     cause: says.value.cause ?? null,
   });
 }

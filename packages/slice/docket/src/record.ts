@@ -76,17 +76,15 @@ export function givenFrom(state: State, at: Instant, received: EntryDay | null):
 
 /** One arrival, as `intake/sources` is asked of it: the document it is an arrival of, when, and who brought it. */
 export type Came = { readonly of: Id<string>; readonly at: Instant; readonly by: Actor | null };
-/** One in which a person gave it: to a member, or through the inbox. */
-export type Given = { readonly came: Came; readonly isPulled: boolean };
-/** Each arrival in which a person gave a document, or what it was made from. */
-export function givenArrivals(state: State, document: Id<string>): readonly Given[] {
+/** Each arrival in which a person gave a document, or what it was made from, to a member or through the inbox. */
+export function givenArrivals(state: State, document: Id<string>): readonly Came[] {
   const followed = new Set<string>();
-  const follow = (of: Id<string>): readonly Given[] => {
+  const follow = (of: Id<string>): readonly Came[] => {
     if (followed.has(of)) return [];
     followed.add(of);
     return arrivalsOf(state.given.capturing, of).flatMap(({ at, by, came, from }) => {
       if (from !== null) return follow(from);
-      return came === "given" || came === "pulled" ? [{ came: { of, at, by }, isPulled: came === "pulled" }] : [];
+      return came === "given" || came === "pulled" ? [{ of, at, by }] : [];
     });
   };
   return follow(document);

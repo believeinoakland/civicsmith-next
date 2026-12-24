@@ -25,8 +25,9 @@
 - `slice/publication` * -> none: the other items' comments say what became of these two.
 - `slice/publication` `casesResting` -> none: an entry with a sealed fingerprint is told of by `slice/docket`'s `restingReader`, which the root registers beside it.
 - `slice/docket` `FilingStated` -> `slice/action`: what it gives `fileFor` for an outcome or an order states `printed`, `null` where nobody has looked in the document or there is none.
-- `intake/sources` `withdrawnOf`, `Withdrawn`, `ArrivalNamed` -> none: new; `slice/docket` alone uses them, and is in step.
+- `intake/sources` `withdrawnOf`, `Withdrawn`, `ArrivalNamed`, `arrivalOfItem` -> none: new; `slice/docket` alone uses them, and is in step.
 - `slice/docket` `PlacingBar`, `DeclinedFor`, `DocketOwesCode`, `Owed`, `DOCKET_ITEMS` -> none: a response its sender withdrew has a bar, a reason and a code of its own; `edge/words` has their words.
 - `slice/docket` `fileToDocket`, `FiledAlready` -> none: filing never answered `files_unavailable`, so it is refused with it no more; a document whose place a redacted copy took is filed already.
+- `slice/docket` `prepareEntry`, `FilingBarred`, `ListingAsked`, `FilingAct`, `expungeFromDocket` -> none: they say in full what an order names, how a filed order is entered, who is told of a member's act, and what stays of an expunged filing; `slice/action` and `app/plane` use none of it.
 - `slice/publication` `MaterialUnderOrder` -> none: a court order that goes without its copy is not refused with it.
 - `slice/docket` * -> none: `edge/words` has the words, and `app/plane` gives `randomness` with the store it hands every package; `slice/understanding` and `slice/case-preparation` use nothing that changed.

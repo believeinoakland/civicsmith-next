@@ -1,7 +1,7 @@
 // A response whose sender withdrew it, which is known by the arrival it came by and by nothing else.
 import assert from "node:assert/strict";
 import { arrivalsOf, expungeDocument } from "@civicsmith/intake-capture";
-import { recordGiver, recordWithdrawal } from "@civicsmith/intake-sources";
+import { inboxItem, knock, pullItem, recordGiver, recordWithdrawal } from "@civicsmith/intake-sources";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, MINUTE, STRANGER, type World } from "@civicsmith/world";
 import { bring, capture, capturingOf } from "@civicsmith/world/intake-capture";
@@ -115,5 +115,46 @@ export const Cases = casesObject({
       await givenBy(w, first.document, 2, "ann", { source });
       assert.deepEqual([await barsOf(w, late.filing), await barsOf(w, since.filing)], [WITHDRAWN, []]);
       assert.deepEqual(await taken(), [WITHDRAWN, [], []]);
+    },
+
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+  "what came by the doorbell is withdrawn by whoever knocked, and by nobody whose own sending is filed by its item or came later":
+    async (s, env) => {
+      const w = world(s, env);
+      const one = await aCase(w);
+      /** Somebody knocks, a member pulls it, and answers who knocked and the document. */
+      const knocks = async (text: string) => {
+        const material = { text };
+        const { receipt } = await w.done(STRANGER, knock, { material, note: null, contact: null, secret: null });
+        const stated = { ...STATED, purpose: { question: null, project: null }, limitedTo: null };
+        const pulled = { item: receipt, stated, reason: "It answers the case." };
+        const { filed } = await w.done("dee", pullItem, pulled as never);
+        const { source } = await w.done("dee", inboxItem, { item: receipt });
+        w.clock.advance(MINUTE);
+        return {
+          source: source ?? assert.fail("somebody knocked"),
+          document: (filed as { document: string }).document,
+        };
+      };
+      const letter = { edition: 1, as: "other", name: "A neighbor", handed: { text: "We disagree." }, contact: null };
+      const { receipt } = await w.done(STRANGER, sendToDocket, { case: one.case, ...letter } as never);
+      const rests = { item: receipt, stated: STATED } as const;
+      await w.done("dee", fileToDocket, { states: response(one.case, NEIGHBOR) as never, rests });
+      w.clock.advance(MINUTE);
+      const theirs = await knocks("We disagree.");
+      const subjects = await files(w, response(one.case), theirs.document);
+      await w.settle();
+      await withdraws(w, await givenBy(w, theirs.document, 0));
+      assert.deepEqual(await barsOf(w, subjects), []);
+      await withdraws(w, theirs.source);
+      assert.deepEqual(await barsOf(w, subjects), WITHDRAWN);
+
+      const first = await knocks("We still disagree.");
+      await bring(w, "We still disagree.", {}, "ann");
+      const filing = await files(w, response(one.case), first.document);
+      await w.settle();
+      await withdraws(w, first.source);
+      assert.deepEqual(await barsOf(w, filing), WITHDRAWN);
     },
 });

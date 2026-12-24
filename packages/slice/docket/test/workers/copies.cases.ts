@@ -3,11 +3,14 @@ import assert from "node:assert/strict";
 import { limitToProjects } from "@civicsmith/intake-capture";
 import { recordGiver } from "@civicsmith/intake-sources";
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { caseFilePath } from "@civicsmith/slice-case-document";
 import { markPhoto } from "@civicsmith/slice-content";
 import { type EntryCapture, readPublishedFile } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINUTE, TIPS, type World } from "@civicsmith/world";
+import { published } from "@civicsmith/world/editions";
 import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
+import { concluded } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import {
   beforeDeletion,
@@ -259,7 +262,72 @@ export const Cases = casesObject({
       assert.deepEqual(await forms(sha256(one.paper.bytes)), []);
       assert.equal((await signs(w, { place: "filing", filing: waiting })).prepared.told.otherForms.length, 0);
       await w.done("ann", enterCourtOrder, sent(await signs(w, order(stated))));
-      assert.equal(await w.refused("ann", prepareEntry, { place: "filing", filing: waiting }), "material_under_order");
+      const listing = { place: "filing", filing: waiting } as const;
+      assert.equal(await w.refused("ann", prepareEntry, listing), "material_under_order");
+
+      // Named by the entry that brought it as well, it is held until both orders are ended.
+      const base = order(stated);
+      const byEntry = { ...base, order: { effect: "seal", parts: [{ part: "entry", entry: 1 }] } } as const;
+      await w.done("ann", enterCourtOrder, sent(await signs(w, byEntry)));
+      const ends = async (entry: number) => {
+        const ended = { ...base, order: { effect: "unseal", order: entry, parts: null } } as const;
+        await w.done("ann", enterCourtOrder, sent(await signs(w, ended)));
+      };
+      await ends(3);
+      assert.equal(await w.refused("ann", prepareEntry, listing), "material_under_order");
+      await ends(4);
+      assert.equal((await places(w, listing)).state, "placed");
+    },
+
+  // canon:h8z6wy — A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  "a document an order names by its file isn't listed elsewhere as its copy, nor once the edition that carried it is deleted":
+    async (s, env) => {
+      const w = world(s, env);
+      const photo = await takes(w, PHOTO, "photo.png");
+      const { document } = photo;
+      const { question } = await concluded(w, "Was it put to a vote?", "It was not", document as never);
+      const one = await published(w, { project: TIPS, question, papers: [{ ...photo, quoted: "a boat" }] });
+      const two = await aCase(w);
+      await w.done("bo", markPhoto, { document, areas: [{ box: [0, 0, 8, 8], shows: "person", reason: null }] });
+      await w.pass(MINUTE);
+      const path = caseFilePath({ is: "original", material: sha256(PHOTO) });
+      const paper = await bring(w, "It is ordered.\n");
+      const order: OrderAsked = {
+        place: "court_order",
+        case: one.case,
+        editions: 1,
+        document: paper.document,
+        origin: "The county court",
+        carries: false,
+        printed: null,
+        order: { effect: "delete", parts: [{ part: "file", edition: 1, path }] },
+        says: "A court ordered a paper deleted.",
+        drafted: null,
+        filing: null,
+      };
+      const listing = {
+        place: "disclosure",
+        case: two.case,
+        edition: 1,
+        says: "It was left out.",
+        drafted: null,
+        document: { document, origin: "The counter", printed: { is: "covered" } },
+        answers: null,
+      } as const;
+      assert.ok(capturedIn((await signs(w, listing)).text).sealed);
+      await w.done("ann", enterCourtOrder, sent(await signs(w, order)));
+      assert.equal(await w.refused("ann", prepareEntry, listing), "material_under_order");
+      const deletes = {
+        place: "deletion",
+        case: one.case,
+        what: { edition: 1 },
+        ground: { courtOrder: { case: one.case, entry: 1 } },
+        reason: "The court required it.",
+      } as const;
+      const { seen } = await w.done("ann", beforeDeletion, deletes);
+      await w.done("ann", deleteForCause, { ...sent(await signs(w, deletes)), seen });
+      assert.equal(await w.refused("ann", prepareEntry, listing), "material_under_order");
     },
 
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases

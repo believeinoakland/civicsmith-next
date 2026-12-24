@@ -79,6 +79,7 @@ import {
   receiveItem as receiveItemImpl,
 } from "./src/arriving.ts";
 import {
+  arrivalOfItem as arrivalOfItemImpl,
   attributionOf as attributionOfImpl,
   restsOf as restsOfImpl,
   sameGiver as sameGiverImpl,
@@ -1583,6 +1584,16 @@ export type Withdrawn = "none" | "stands" | "ended";
 export type ArrivalNamed =
   | { readonly item: Id<string> }
   | { readonly of: Id<string>; readonly at: Instant; readonly by: Actor | null; readonly given: Instant };
+/** Takes the handle and an inbox item, and returns the arrival by which its file came into the record, as
+ *  `intake/capture`'s `arrivalsOf` gives it and `ArrivalNamed` names it, so that whoever keeps what came by an arrival can
+ *  tell which one was the item's; or `null` where the item isn't held or its file was never made a document. Internal: it
+ *  applies no sight, and tells of no source. */
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+export const arrivalOfItem: (
+  sources: Sources,
+  item: Id<string>,
+) => Omit<Extract<ArrivalNamed, { readonly of: Id<string> }>, "given"> | null = arrivalOfItemImpl;
+
 /** Takes the handle, a call's context, a document, the arrival it is asked of and an audience, and returns whether
  *  whoever gave that arrival has withdrawn it since, as their withdrawals are recorded and its giver is stated now; or
  *  refuses a document the call may not see, nor could as it last was. It is told of that arrival alone: neither who else

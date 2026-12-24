@@ -646,8 +646,8 @@ export type Filed = { readonly filing: FilingId; readonly stands: FilingStands }
  *
  *  An item is first filed as a document, as received, its giver the sender by the name they gave, and then marked as
  *  recorded in the inbox. Where the instance is stopped between these, the same call again goes on, and brings no
- *  second document. Of a response filed from a document that came in more than once, given by a person each time, it is
- *  kept which arrival it is, by which its sender's withdrawal is known: the first on the day it came or since that no
+ *  second document. Of a response filed from a document that came in more than once, given by a person each time, through
+ *  the inbox or to a member, it is kept which arrival it is, by which its sender's withdrawal is known: the first on the day it came or since that no
  *  other filing on the edition is of, one this member brought before another's. Of two brought in on one day, the one
  *  brought first is thus filed first. An item already filed is answered as it was; one whose filing was taken back is filed again from
  *  its document. What is stated is of the case and the edition the item was sent about. One whose sender claims
@@ -847,7 +847,8 @@ export const filings: Op<
 > = filingsImpl;
 
 /** One act on a filing: what, by whom, when, and why, where the act takes a reason, `null` once that was expunged or
- *  where the call isn't told it (`restateFiling`). A member's name is told to members alone. */
+ *  where the call isn't told it (`restateFiling`). No entry of the public docket says who: that is told
+ *  here, to whoever may read the filing. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 export type FilingAct = {
   readonly did:
@@ -1201,7 +1202,8 @@ export const docketOwes: Op<
 // ---- an entry prepared ----
 
 /** An entry of the public docket that lists something, as an owner asks for it:
- *  - `filing`: a filing, whole, on the public shelf its kind goes to: what was said elsewhere by anyone but the subject
+ *  - `filing`: a filing, but a court order's, which an owner enters by `enterCourtOrder`, naming the filing; whole, on the
+ *    public shelf its kind goes to: what was said elsewhere by anyone but the subject
  *    or a holder is among the reactions, and all else is what the team stands behind as accurately listed. The owner
  *    chooses whether it is listed; one whose kind is wrong is taken back and filed again as what it is;
  *  - `receipt`: a filing that names a private person, or whose `HomeDetails` are not to be shown, listed as received: its day,
@@ -1328,7 +1330,8 @@ export type EntryAsked = ListingAsked | WithdrawalAsked | OrderAsked | DeletionA
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type CounselMatter = "counsel_matter";
-/** The filing cannot be placed whole as things stand; `readFiling` says why. */
+/** The filing cannot be placed whole as things stand; `readFiling` says why. A court order that a member filed never
+ *  can, whatever its `bars` say: what it requires is stated as it is entered (`enterCourtOrder`). */
 // canon:yz1ber — There are no confidential docket entries
 export type FilingBarred = "filing_barred";
 /** What the entry rests on, a document of its own, cannot be published whole: it is out of use, limited to projects,
@@ -1481,7 +1484,9 @@ export type EntryPrepared = {
 };
 /** Takes what an owner asks, and answers the entry as it would be published today, or on the day of the docket's last
  *  entry where that is later, as it can be once the team's zone has changed; or refuses. What brings a document that an
- *  order withholds under any fingerprint is refused as `MaterialUnderOrder`, but for an order that goes without its copy. It writes nothing, save that a document whose
+ *  order withholds under any fingerprint is refused as `MaterialUnderOrder`, but for an order that goes without its copy: one it names by its `material`, by a file
+ *  of it or of its copy, or by the entry that brought it, on whichever docket, until that hold is ended, and though the
+ *  edition that carried it was deleted since. It writes nothing, save that a document whose
  *  fingerprint is to be sealed is given its secret the first time (`slice/content`'s `originalSeal`). The
  *  same asked again on the same day gives the same text while nothing is placed between. Admitted to an owner of the
  *  case's project, in their own session. */
@@ -1876,7 +1881,9 @@ export type NothingThere = "nothing_there";
 export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground, by whom
  *  and when. Of a filing it takes every word, those the caller isn't told too. A filing keeps its id, its case, its
- *  edition, its kind and how it stood; one not yet settled can then only be stated anew, taken back or, where it was not
+ *  edition, its kind and how it stood; and of what it stated only whether it was from the subject, a holder or another,
+ *  never the name, the day it came, by which a withdrawal of its sender's is still known, where it was to go, and whether
+ *  it contested the edition. One not yet settled can then only be stated anew, taken back or, where it was not
  *  kept to the record alone, declined as `expunged`, and one the docket owes is owed until then, so that no response of
  *  the subject's ends without an owner's act. One being placed stops (`FilingBarred`), and so does
  *  an entry of an owner's own whose reason goes before it is public (`DocumentBarred`). It reaches the team's

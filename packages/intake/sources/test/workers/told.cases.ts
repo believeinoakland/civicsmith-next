@@ -5,6 +5,7 @@ import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type ArrivalNamed,
+  arrivalOfItem,
   attributionOf,
   attributionsChanged,
   type EntryId,
@@ -573,6 +574,13 @@ export const Cases = casesObject({
         ["stands", "none", "none"],
       ],
     );
+    // Each item is told apart by its arrival; one that waits has none.
+    const itsOwn = arrivalsOf(w.capturing, id(memo)).slice(0, 2);
+    assert.deepEqual(
+      [knocked, again].map(({ receipt }) => arrivalOfItem(w.sources, id(receipt))),
+      itsOwn.map(({ at: then, by }) => ({ of: memo, at: then, by })),
+    );
+    assert.equal(arrivalOfItem(w.sources, id((await w.knocked("a third memo", {})).receipt)), null);
     // Brought in later than it was given: its giver withdrew between the two.
     const [, , third] = came;
     const { at: then, by } = third ?? assert.fail("it came three times");
