@@ -1728,7 +1728,7 @@ export const checkResults: Op<
 
 /** What the assistant proposes in this dimension, labeled as its own until a member keeps it: a person, with the
  *  passage that names them; a line, with its basis; or a possible identity match, explained field by field. Only at a
- *  member's request; it never explores a person on its own. */
+ *  member's request, and within their question, a person as any other party. */
 // canon:m3dd1t — The assistant, where enabled, proposes people, roles and lines, labeled, only at a member's request
 export type OrganisationsProposal =
   | { readonly person: { readonly label: string; readonly passage: HeldPassage } }

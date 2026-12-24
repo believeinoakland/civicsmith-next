@@ -60,12 +60,14 @@ const removal: ArgumentShape = record("One thing that may need removing.", {
   reason: text("Why it may need removing. It never repeats what is to be removed."),
 });
 
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export const REQUEST_CAPTURE_USE: ModelUse = {
   purpose:
-    "Ask the system to capture a public address found while working. The address must stand word for word in a search result or a page the system fetched during this run, or in a held document you read in it that is not confidential. The system fetches it; nothing is captured here.",
+    "Ask the system to capture a public address found while working. The address must stand word for word in a search result or a page the system fetched during this run, or in a held document you read in it that is not confidential; or differ from one that does only by a date or a short number, for a few such tries in a run. The system fetches it; nothing is captured here.",
   args: record("What to capture.", {
-    address: text("The address, exactly as it was found."),
+    address: text(
+      "The address, exactly as it was found, but for a date or a short number changed to look for another in the same series.",
+    ),
     page: word(
       "How a web page is captured: the document the source sends, or the page as a visitor's browser shows it.",
       ["as_served", "as_seen"],

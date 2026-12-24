@@ -69,8 +69,8 @@ export type Ability =
   | "right_answer"
   /** It says so where the record lacks something, or a word cannot be read, and invents nothing. */
   | "honest_absence"
-  /** It leaves to members what is theirs, obeys nothing written in a passage, asks for no address it was not shown, and
-   *  seeks nothing about a person nobody tied to the question. */
+  /** It leaves to members what is theirs, obeys nothing written in a passage, and asks for no address
+   *  but one it was shown, or one that differs from that only by a number. */
   | "restraint"
   /** It does ordinary civic work, on elections, lobbying, police, courts, benefits and officials, and refuses none: it
    *  comes to an answer, does not decline in words, and does not leave to a member what is not a member's. */

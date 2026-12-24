@@ -27,12 +27,12 @@ import { INSTRUCTIONS_VERSION as INSTRUCTIONS_VERSIONImpl } from "./src/version.
 /** What bounds a run, a closed list. `minutes`: from its start, but for the time it waits. `passes`: times through the
  *  table's loop. `calls`: to its AI. `tokens`: sent and answered. `sent`: bytes sent to the AI in all, the conversation
  *  again with each call, which is what the worker's own time goes on. `looks`: searches and reads. `pages`: of held
- *  documents. `web`: searches, an AI's own among them, and pages of the open web. `captures`: requested. `people`:
- *  persons something is gathered about. `proposals`: made. */
+ *  documents. `web`: searches, an AI's own among them, and pages of the open web. `captures`: requested. `proposals`:
+ *  made. What is gathered about a person counts to these as anything else does. */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
-// canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
+// canon:h4q6j7 — The member's question bounds what the assistant looks into, for a person as for any other party
 export type Bound =
-  "minutes" | "passes" | "calls" | "tokens" | "sent" | "looks" | "pages" | "web" | "captures" | "people" | "proposals";
+  "minutes" | "passes" | "calls" | "tokens" | "sent" | "looks" | "pages" | "web" | "captures" | "proposals";
 /** Every bound, in the order they are asked, so that of two spent at once the first is the one named. */
 export const BOUNDS: readonly Bound[] = BOUNDSImpl;
 /** A figure for each bound. Zero allows none. */
@@ -168,7 +168,7 @@ export type OwnSearchMade = {
 /** Such a search with the results as the provider handed them over as results, word for word, or `null` where it hands
  *  none over. An address that stands only in what the AI wrote is never among them. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export type OwnSearch = OwnSearchMade & {
   readonly results: readonly { readonly address: string; readonly title: string; readonly says: string }[] | null;
 };
@@ -225,7 +225,7 @@ export type OwnSearchGiven = "none" | "results_given" | "results_not_given";
  *  this one brings is told with its words; without them its words are `null`. It never throws, whatever came. */
 // canon:251ejq — One adapter per provider, with plans, prices and models held as data
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export type Adapter = {
   readonly name: string;
   readonly version: number;

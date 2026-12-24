@@ -77,7 +77,7 @@ import type {
   RunId,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
-import type { ActReader } from "@civicsmith/kernel-provenance";
+import type { ActReader, AddressVaried } from "@civicsmith/kernel-provenance";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -140,7 +140,7 @@ import type {
   SearchUnreached,
   WebResult,
   WebSearch,
-  WordsNotKeywords,
+  WordsTooLong,
 } from "@civicsmith/slice-web-search";
 import type { Entities } from "@civicsmith/substrate-entities";
 
@@ -431,13 +431,16 @@ export declare const ASKED_PARTS: {
 };
 
 /** The most characters of one text asked or typed, of a conversation given back, and of the words held of one search an
- *  AI made by itself; and the most runs one member may have open at once, those that wait included and those that read
- *  for a standing question not. */
+ *  AI made by itself; the most runs one member may have open at once, those that wait included and those that read for a
+ *  standing question not; and the most addresses one run, or one reading for a standing question, may try that it made
+ *  from one it was shown (`runMandate`), each counted once, whether to read it, to capture it or both. */
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export declare const ASSISTANT_LIMITS: {
   readonly words: 20_000;
   readonly before: 200_000;
   readonly search: 2_000;
   readonly open: 10;
+  readonly varied: 5;
 };
 
 /** Everything a run is asked to be: over what; what is asked for; how much it may do, `null` for what is usual in the
@@ -679,12 +682,15 @@ export type RunShown = {
 
 /** What a run's own member is shown of it beside: what it is asked for, `null` once that is deleted; where it stands,
  *  in full; each bound, allowed and consumed, which for a run that reads for a standing question are its last
- *  reading's; what it cost so far, by who paid; each move to another account, and why; and when what it was asked and
+ *  reading's; what it cost so far, by who paid; each move to another account, and why; each address it tried that it
+ *  had made from one it was shown, to read it or to capture it, with that one and what it changed, which stays with
+ *  the run until it is expunged, since a page only read has no receipt to say so; and when what it was asked and
  *  answered is deleted if no device takes it first: `null` while it goes on, once it is deleted, and while a litigation
  *  hold covers the project it is over. */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export type RunOwn = {
   readonly asked: AskedFor | null;
   readonly state: RunState;
@@ -701,6 +707,7 @@ export type RunOwn = {
     readonly to: AiAccountId;
     readonly why: NonNullable<Chosen["movedFrom"]>["why"];
   }[];
+  readonly tried: readonly { readonly at: Instant; readonly address: string; readonly varied: AddressVaried }[];
   readonly forgottenAt: Instant | null;
 };
 
@@ -1063,10 +1070,6 @@ export declare const draftMade: (
 
 /** The page was not reached. */
 export type WebUnreached = "web_unreached";
-/** What is asked for is about a registered person whom no member has tied to the run's question, or to one its project
- *  draws on: it names them by id or by a name the registry holds. */
-// canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
-export type PersonNotTied = "person_not_tied";
 /** What made a search of the open web: an engine of `slice/web-search`'s; or a run's AI by a search of its own, with the
  *  engine it used, by the code its adapter has for it (`fleet/agent`'s `Adapter.engines`), `null` where the provider
  *  does not say or names one the adapter does not know: the member is then told the AI alone. */
@@ -1117,24 +1120,28 @@ export type WebSearched = {
   readonly others: readonly EngineId[];
 };
 
-/** The address is not one the run was shown, so it may be one an AI composed. */
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+/** The address is not one the run was shown, whoever showed it, nor differs from one only by a date or a short number
+ *  (`intake/fetch`'s `addressVaried`), so it may be one an AI composed. The assistant suggests it to the member, who decides. */
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export type AddressComposed = "address_composed";
-/** The address was shown by the run's member alone. A run directs a fetch only of what may be captured at its request
+/** The address was made from one the run was shown, and the run has tried as many such as it may
+ *  (`ASSISTANT_LIMITS.varied`). */
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+export type VariedSpent = "varied_spent";
+/** The address was shown by the run's member alone, or was made from one that only they had shown. A run directs a fetch only of what may be captured at its request
  *  (`runMandate`), and the one that fetches is not told that this would only be read. */
 export type AddressUndirected = "address_undirected";
 /** The address was shown only by a confidential document of the record: material limited to projects, or from a source
  *  whose identity is withheld or not yet stated. Visiting it could tell its owner who has the document, so it is
- *  neither read nor captured at the assistant's request: the assistant names it, and a member decides. Which of the two
- *  it is, the code does not say. */
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+ *  neither read nor captured at the assistant's request: the assistant names it, and a member decides. So is any address
+ *  made from one that only such a document shows. Which of the two it is, the code does not say. */
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export type AddressInConfidence = "address_in_confidence";
 
-/** Takes the words of a search, a few keywords that the AI wrote, and answers what a search of the open web gives for
- *  them, and by which engine, each address as the service gave it. They are never a question as the member put it: what
- *  this op says of itself tells an AI so, and it gives `slice/web-search`'s `searchWords` the question that the run was
- *  asked and all that its member wrote in the conversation, so that words of the member's own are refused with
- *  `words_not_keywords`. They may come from anything the run read, confidential material included, and the screen says
+/** Takes the words of a search, and answers what a search of the open web gives for them, and by which engine, each
+ *  address as the service gave it. They are whatever the AI thinks most likely to find the thing, a question, an exact
+ *  phrase or the member's own words among them, and are refused only where they are longer than `slice/web-search`'s
+ *  `searchWords` takes. They may come from anything the run read, confidential material included, and the screen says
  *  so: no search is held back for that or put to the member first, an AI's own included. The words go to that service,
  *  and nothing else does; the search is the act of the run's member. The engine is the one that serves that member, or
  *  the team's for a run of no one member's (`searchFor`).
@@ -1149,13 +1156,7 @@ export type AddressInConfidence = "address_in_confidence";
 export declare const searchWeb: Op<
   { readonly words: string },
   { readonly engine: EngineId; readonly results: readonly WebResult[] },
-  | ArgumentsMalformed
-  | PersonNotTied
-  | WordsNotKeywords
-  | SearchNoCredit
-  | EngineUnready
-  | SearchRefused
-  | SearchUnreached,
+  ArgumentsMalformed | WordsTooLong | SearchNoCredit | EngineUnready | SearchRefused | SearchUnreached,
   "look"
 >;
 
@@ -1165,16 +1166,24 @@ export declare const searchWeb: Op<
  *  confidential document; or what its member wrote. It is looked for while the run holds what it was shown. One does
  *  not count as shown that the run had itself sent before, in the argument of any op or the words of an AI's own
  *  search; nor one that stands only in what an AI wrote, in this run or another, a search's summary or a proposal read
- *  back among it: any of those could carry the record's contents out. The page is no capture, and nothing of it enters
+ *  back among it: any of those could carry the record's contents out. Or it is made from one so shown, but for those its
+ *  member alone wrote, by changing only a date or a short number: `ASSISTANT_LIMITS.varied` of these may be tried in a
+ *  run. The page is no capture, and nothing of it enters
  *  the record. A refusal of fetch's has its own code, and carries on when to ask again and what is wrong with the
  *  team's browser, where fetch says them (`askAgain`, `browser`). Admitted as `searchWeb`. */
 // canon:sepgak — The assistant may read any public site to plan research, and nothing it reads that way enters the record
 // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export declare const readWebPage: Op<
   { readonly address: string },
   { readonly title: string | null; readonly words: string; readonly addresses: readonly string[] },
-  ArgumentsMalformed | AddressComposed | AddressUndirected | AddressInConfidence | WebUnreached | ForeignCode,
+  | ArgumentsMalformed
+  | AddressComposed
+  | VariedSpent
+  | AddressUndirected
+  | AddressInConfidence
+  | WebUnreached
+  | ForeignCode,
   "look"
 >;
 
@@ -1378,17 +1387,13 @@ export declare const ASSISTANT_ITEMS: readonly [
  *  `askOnce` made is counted alike.
  *
  *  A tool is used at the door, with the run's bearer, and what it answered is kept with the run, since the check is
- *  made against that and nothing else. One aimed at a registered person whom no member tied to the run's question, or
- *  to one its project draws on, is refused `person_not_tied`, the words of any search included. That a name the
- *  registry does not hold is a person's no code can tell; there the rule its AI is told holds, and the test that it
- *  keeps to it.
+ *  made against that and nothing else. What is looked for about a person is bounded as anything else is, by the run's
+ *  question and its bounds.
  *
  *  An AI that has a search of its own, by the adapter it is asked through, uses that and is offered no other, in a part
  *  that has the use `web`; its leave says how many it may make, by what is left of the bound. What it searched is told
  *  with its call: each is counted, and written to the log, and its results are held as any search's are, or dropped
- *  unread where the run or this stretch is over; none is taken from a call told of later. The system sees the words
- *  only then, so one aimed at a person whom no member tied to the question cannot be refused beforehand: the log says
- *  that it was made, nothing it brought is kept, and the step is begun anew without it. An AI whose own search was
+ *  unread where the run or this stretch is over; none is taken from a call told of later. An AI whose own search was
  *  refused is given no more of them in that run; one whose search only failed may make another. Either is offered the
  *  system's from the next step after its member chose an engine (`slice/web-search`'s `chooseSearch`), the same one as
  *  before included, and not before: until then, and in a run of no one member's, the run goes on without. An AI whose
@@ -1396,8 +1401,8 @@ export declare const ASSISTANT_ITEMS: readonly [
  *  (`fleet/agent`'s `Adapter.search`), and uses the system's from the start.
  *
  *  A request to capture is judged here before it reaches the door, by the same rule as a page to be read
- *  (`readWebPage`), so that the AI and the member are told why: composed, the member's own, or in a confidential
- *  document. What let it pass is known while the run holds what it was shown, and the request ends with its run. Where
+ *  (`readWebPage`), so that the AI and the member are told why: composed, one try too many, the member's own, or in a
+ *  confidential document. What let it pass is known while the run holds what it was shown, and the request ends with its run. Where
  *  it is to be signed in, the AI names the place alone, and this puts in the opening that `openRunLogin` holds. No
  *  opening is ever shown to an AI or taken from one, and with none the run waits for its member (`RunWait`'s `login`).
  *
@@ -1409,12 +1414,12 @@ export declare const ASSISTANT_ITEMS: readonly [
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
-// canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
-// canon:qgp0q3 — The assistant never explores a person on its own
+// canon:h4q6j7 — The member's question bounds what the assistant looks into, for a person as for any other party
+// canon:qgp0q3 — The assistant looks into a person's professional and financial involvement in the matter as it would any other party's
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export declare const assistantDesk: (assistant: Assistant) => Desk;
 
@@ -1477,10 +1482,12 @@ export declare const runInstructions: (assistant: Assistant) => (run: RunId) => 
 /** Takes the handle, and returns what a run directs, for `intake/fetch`: its member; an address that stands word for
  *  word in the results a search handed over, in a page the system fetched during the run, or in what the run read of a
  *  held document that isn't confidential (`AddressInConfidence`), and no other, looked for while the run holds them,
- *  and so none once it has ended; whatever `readWebPage` was asked, since a mandate is not told whether a fetch is to
+ *  and so none once it has ended; the address so shown that another was made from (`Mandate.variedFrom`), where that
+ *  differs from it only by a date or a short number and is one of the first `ASSISTANT_LIMITS.varied` that the run
+ *  tried, so that a capture's receipt says from which it was made and what was changed; whatever `readWebPage` was asked, since a mandate is not told whether a fetch is to
  *  read or to capture; nothing that only finishes a member's act; and a place its member directed it to use, while
  *  their session is live. */
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export declare const runMandate: (assistant: Assistant) => MandateReader;
 /** Takes the handle, and returns the places runs proposed to look, for the frontier's channel `proposal`, at the

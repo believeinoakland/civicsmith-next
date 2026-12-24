@@ -64,7 +64,7 @@ const told = (state: CaptureState, ctx: CallContext, request: string): CaptureRe
   requestTold(state, ctx, requestRow(state, request) as Row);
 
 /** Captures an address there and then, as the member's own act. */
-// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+// canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
 export async function captureNow(
   state: CaptureState,
   ctx: CallContext,
@@ -153,7 +153,7 @@ const makeJudged = (state: CaptureState, ctx: CallContext, asked: Asked): Outcom
 
 /** Records a run's request, or finds the one it made of the address already; with a login its member told it to use,
  *  the source is asked in this very call. */
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export async function askForRun(
