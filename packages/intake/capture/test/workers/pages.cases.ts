@@ -32,7 +32,18 @@ import { dropEdgesTo, dropEdgesUnseen, tellLinking } from "../../src/links.ts";
 import { insert, remove, update } from "../../src/rows.ts";
 import { arrivalRows } from "../../src/sight.ts";
 import type { State } from "../../src/state.ts";
-import { ARRIVAL, BESIDE, FILE_GIVEN, FOLDER, LAST_NUMBER, LINK, PART, REQUEST, SWEEP } from "../../src/tables.ts";
+import {
+  ARRIVAL,
+  BESIDE,
+  FILE_GIVEN,
+  FOLDER,
+  LAST_NUMBER,
+  LINK,
+  PART,
+  REQUEST,
+  type RequestTable,
+  SWEEP,
+} from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
 import { filed, served, stated } from "./filed.ts";
 import { capturingOf, heldForOf, stateOf, world } from "./world.ts";
@@ -393,7 +404,7 @@ export const Cases = casesObject({
     const request = "CREQ-2026-aaaaaaaaaaaaaaaa" as CaptureRequestId;
     const beside = `${SITE}/reports/one.pdf`;
     write(state, (tx) =>
-      insert(tx, REQUEST, {
+      insert(tx, REQUEST as RequestTable, {
         n: 900,
         request,
         address: beside,

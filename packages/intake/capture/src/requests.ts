@@ -7,7 +7,7 @@ import {
   type OrderCode,
   type SignIn,
 } from "@civicsmith/intake-fetch";
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
 import type { ActReader, DirectingAct } from "@civicsmith/kernel-provenance";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -16,9 +16,10 @@ import { type AddressRead, addressOf } from "./address.ts";
 import { workRequest } from "./advance.ts";
 import { leftOf } from "./held.ts";
 import { CAPTURE_REQUEST_ID, requestId } from "./ids.ts";
+import { brings, endTold, isForAlarm, placeOf, signedIn } from "./life.ts";
 import { outstanding } from "./parts.ts";
-import { insert, remove, rowOf, update } from "./rows.ts";
-import { brings, endRequest, isForAlarm, letLoadsGo, letServedGo, signedIn } from "./settle.ts";
+import { rowOf } from "./rows.ts";
+import { begun, happened } from "./settle.ts";
 import {
   hasLeft,
   mayContribute,
@@ -31,7 +32,7 @@ import {
 } from "./sight.ts";
 import { runMember } from "./slots.ts";
 import { armAll, nextNumber, page, type Run, type Standing, State } from "./state.ts";
-import { type NewRequest, REQUEST, type RequestRow } from "./tables.ts";
+import { REQUEST, type RequestRow } from "./tables.ts";
 import { accept, limitOf, must, refuse } from "./values.ts";
 
 export { registerNamedRequests, registerRunReader } from "./slots.ts";
@@ -40,16 +41,21 @@ const DAY = 24 * 60 * 60_000;
 /** How long a call that is signed in goes on asking the source, which nothing asks once it has ended. */
 export const SIGNED_IN_MS = 5 * 60_000;
 
+/** What is asked of a new request, and whether the call that asks is signed in. How it stands follows from that. */
+type AskedOf = Omit<Parameters<typeof begun>[2], "n" | "request" | "address" | "address_norm"> & {
+  readonly signs: boolean;
+};
 /** Writes a new request and answers its row. The caller has judged who asks and what, the address by `addressOf`; the id
  *  and the number are given here. */
 export function newRequest(
   tx: Transaction,
   state: State,
   { raw, norm }: AddressRead,
-  given: Omit<NewRequest, "n" | "request" | "address" | "address_norm">,
+  { signs, ...given }: AskedOf,
 ): RequestRow {
   const request = must(allocateId(tx, CAPTURE_REQUEST_ID, state.year(), null), "a request's id");
-  insert(tx, REQUEST, { ...given, n: nextNumber(tx, "request"), request, address: raw, address_norm: norm });
+  const named = { n: nextNumber(tx, "request"), request, address: raw, address_norm: norm };
+  begun(tx, state, { ...given, ...named }, signs);
   return rowNow(state, request);
 }
 function rowNow(state: State, request: string): RequestRow {
@@ -242,11 +248,6 @@ export const requestsToPause: typeof C.requestsToPause = (capturing, ctx, member
   return page(state, `to pause ${member}`, after, limit, read, see, numberOf);
 };
 
-/** What a request's end was. One whose document came in ended so, whatever became of the rest of it. */
-const endTold = (row: RequestRow): RequestRow["state"] => {
-  if (row.document !== null) return "captured";
-  return ENDED.has(row.state) ? row.state : (row.end_was ?? row.state);
-};
 // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
 export const requestsEnded: typeof C.requestsEnded = (capturing, after, limit) => {
@@ -282,58 +283,18 @@ const judged = (
 /** An address a member names in this call. A request is no act that directs it before the call has written it. */
 const NAMED_HERE = { directed: "none" } as const;
 
-/** Lets go of what a request keeps while it is worked: what the source sent, and what a rendering loaded. */
-function letWorkGo(tx: Transaction, state: State, row: RequestRow): void {
-  letServedGo(tx, state, row);
-  letLoadsGo(tx, state, row.request);
-}
-/** How a request stands that begins anew, as nothing it was brought is in yet. */
-const ANEW = {
-  step: "fetch",
-  served: null,
-  visit: null,
-  sign_place: null,
-  public_only: null,
-  browser: null,
-  tries: null,
-} as const satisfies Partial<RequestRow>;
-/** What a request that goes on is, however it stood: worked by nobody, its last end no news to its member any more, and
- *  that end still told to whoever reads the feed of ends. */
-const goingOn = (row: RequestRow): Partial<RequestRow> => ({
-  refusal: null,
-  ended_at: null,
-  ended_unattended: false,
-  end_was: row.end_n === null ? null : endTold(row),
-  claim_mark: null,
-  claim_until: null,
-});
-/** It is due at once, or when the wait it was in ends. */
-const dueAt = (state: State, row: RequestRow): Instant => {
-  const now = state.instant();
-  return row.until_at !== null && row.until_at > now ? row.until_at : now;
-};
 /** Has a request whose row stands at `needs_login` worked signed in, in this call. One the platform ends on the way so
- *  stands as what it is, and is never gone on with publicly. */
+ *  stands as what it is, and is never gone on with publicly. Answers the order's refusal, where nobody was asked. */
 const workSignedIn = (state: State, ctx: CallContext, request: C.CaptureRequestId, signIn: SignIn) =>
   workRequest(state, ctx, request, { signIn, until: state.now() + SIGNED_IN_MS });
-/** Whether nothing of what a request asks for has come, so that an order refused is all there is to tell. */
-const nothingCame = (row: RequestRow): boolean => row.document === null && row.served === null;
 /** Puts a request back as it stood before a call went on with it signed in, whose login was refused before anybody was
- *  asked. What it had fetched was let go, so it asks for that again. One that needed a login already stands so still, now
- *  with why this one was refused. */
-function putBack(state: State, ctx: CallContext, before: RequestRow): void {
-  if (before.state === "needs_login") return;
+ *  asked: but one that needed a login already now says why this one was refused. */
+function putBack(state: State, ctx: CallContext, before: RequestRow, word: OrderCode): void {
   state.transact(ctx, (tx) => {
     const now = requestRow(state, before.request);
-    if (now?.state !== "needs_login" || now.claim_mark !== null) return accept(true);
-    const { refusal, ended_at, ended_unattended, end_was, public_only, sign_place, browser, tries, expires } = before;
-    // A call that was at it lost its claim to this one, and leaves the rest to the alarm.
-    const stands =
-      before.state === "working"
-        ? ({ state: "waiting", until_at: state.instant() } as const)
-        : { state: before.state, until_at: before.until_at };
-    const was = { refusal, ended_at, ended_unattended, end_was, public_only, sign_place, browser, tries, expires };
-    update(tx, REQUEST, { n: before.n }, { ...was, ...stands, step: "fetch" });
+    const at = now === null ? null : placeOf(now);
+    if (now !== null && (at === "login" || at === "login_parts"))
+      happened({ tx, state, ctx }, now, "login_refused", { before, word });
     return accept(true);
   });
 }
@@ -368,11 +329,7 @@ export const askForCaptureRun: Run<typeof C.askForCapture> = async (state, ctx, 
         project: args.purpose.project,
         weighing: args.weighing,
         archive_save: args.archiveSave,
-        state: "waiting",
-        step: "fetch",
-        until_at: state.instant(),
-        ended_unattended: false,
-        cut: false,
+        signs: false,
       }),
     ),
   );
@@ -410,12 +367,10 @@ export const requestCaptureRun: Run<typeof C.requestCapture> = async (state, ctx
   const directedBy = { directed: "act", kind: "run", act: run.id as string as Id<string> } as const;
   const order = judged(state, ctx, address, directedBy, signIn);
   if (!order.ok) return order;
-  const stands = { state: signIn === null ? "waiting" : "needs_login", expires: state.later(DAY) } as const;
+  const expires = state.later(DAY);
   const request = state.transact(ctx, (tx) => {
     if (before !== null) {
-      const anew = before.state === "needs_login" ? {} : ANEW;
-      if (anew === ANEW) letWorkGo(tx, state, before);
-      update(tx, REQUEST, { n: before.n }, { ...goingOn(before), ...anew, ...stands, until_at: null });
+      happened({ tx, state, ctx }, before, "login_given", { expires });
       return accept(before.request);
     }
     const { kind } = run.context;
@@ -428,22 +383,23 @@ export const requestCaptureRun: Run<typeof C.requestCapture> = async (state, ctx
       question: run.context.kind === "question" ? run.context.item : null,
       project: kind === "project" ? run.context.item : null,
       archive_save: "team_setting",
-      step: "fetch",
-      until_at: signIn === null ? state.instant() : null,
-      ended_unattended: false,
-      cut: false,
-      ...stands,
+      expires,
+      signs: signIn !== null,
     });
     return accept(made.request);
   }).value;
-  const over = signIn === null ? null : await workSignedIn(state, ctx, request, signIn);
-  const now = requestRow(state, request);
-  const refused = over !== null && now !== null && nothingCame(now);
-  // The order was refused before anybody was asked: there is no request the run could be told of later.
-  if (refused && before === null) state.transact(ctx, (tx) => accept(remove(tx, REQUEST, { n: now.n })));
-  if (refused && before !== null) putBack(state, ctx, before);
+  const refused = signIn === null ? null : await workSignedIn(state, ctx, request, signIn);
+  if (refused !== null && before !== null) putBack(state, ctx, before, refused);
+  // There is then no request that the run could be told of later.
+  if (refused !== null && before === null)
+    state.transact(ctx, (tx) => {
+      const made = requestRow(state, request);
+      if (made !== null) happened({ tx, state, ctx }, made, "never_asked", {});
+      return accept(true);
+    });
   await armAll(state);
-  if (refused) return refuse(over);
+  if (refused !== null) return refuse(refused);
+  const now = requestRow(state, request);
   // Its document was removed while the call worked.
   if (now === null || isGone(now)) return refuse("act_not_in_force");
   return accept(answered(state, ctx, request));
@@ -480,23 +436,18 @@ export const retryRun: Run<typeof C.retryCaptureRequest> = async (state, ctx, { 
   const order = judged(state, ctx, row.address, NAMED_HERE, signIn);
   if (!order.ok) return order;
   state.transact(ctx, (tx) => {
-    const anew = row.state === "needs_login" ? {} : ANEW;
-    if (anew === ANEW) letWorkGo(tx, state, row);
-    const stands =
-      signIn === null
-        ? ({ state: "waiting", until_at: state.instant(), there: false } as const)
-        : ({ state: "needs_login", until_at: null } as const);
-    update(tx, REQUEST, { n: row.n }, { ...goingOn(row), ...anew, ...stands });
+    const within = { tx, state, ctx };
+    if (signIn === null) happened(within, row, "tried_again", {});
+    else happened(within, row, "login_given", { expires: row.expires });
     return accept(true);
   });
   const over = signIn === null ? null : await workSignedIn(state, ctx, row.request, signIn);
-  const now = requestRow(state, row.request);
-  const refusedAll = over !== null && now !== null && !isGone(now) && nothingCame(now);
-  if (refusedAll) putBack(state, ctx, row);
+  if (over !== null) putBack(state, ctx, row, over);
   await armAll(state);
+  if (over !== null) return refuse(over);
+  const now = requestRow(state, row.request);
   // Its document was removed while the call worked, and it with that.
   if (now === null || isGone(now)) return refuse("request_unknown");
-  if (refusedAll) return refuse(over);
   return accept(answered(state, ctx, row.request));
 };
 
@@ -512,7 +463,7 @@ export const withdrawRun: Run<typeof C.withdrawCaptureRequest> = async (state, c
   const { row } = mine;
   state.transact(ctx, (tx) => {
     // Of one whose document is in, what is left is given up, and the page says what it lacks.
-    endRequest(tx, state, row.n, { state: "withdrawn" }, false);
+    happened({ tx, state, ctx }, row, "withdrawn", {});
     return accept(true);
   });
   await armAll(state);
@@ -535,20 +486,7 @@ export const takeOverRun: Run<typeof C.takeOverCaptureRequest> = async (state, c
   const order = judged(state, ctx, row.address, NAMED_HERE, null);
   if (!order.ok) return order;
   state.transact(ctx, (tx) => {
-    // What was fetched as the member who left is theirs, and so is where they signed in: nothing of it goes on.
-    const anew = row.document === null ? ANEW : { visit: null, sign_place: null };
-    if (anew === ANEW) letWorkGo(tx, state, row);
-    // A page that came signed in gets the rest of it so, now by the new member's login.
-    const signs = row.document !== null && signedIn(row);
-    const stands = signs ? "needs_login" : row.state === "working" ? "waiting" : row.state;
-    const until_at = stands === "needs_login" ? null : dueAt(state, row);
-    const { tries } = row;
-    update(
-      tx,
-      REQUEST,
-      { n: row.n },
-      { ...goingOn(row), ...anew, tries, there: false, member: ctx.caller, state: stands, until_at },
-    );
+    happened({ tx, state, ctx }, row, "taken_over", { member: ctx.caller });
     return accept(true);
   });
   await armAll(state);

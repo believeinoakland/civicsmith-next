@@ -33,6 +33,7 @@ import { servedAs } from "./derive.ts";
 import { keepGradesFrom } from "./grade.ts";
 import { giveUp, intended, isHeld, type Kept, letGo, putWhole, readBytes } from "./keep.ts";
 import { LARGEST_FILE } from "./kinds.ts";
+import { type Given, isLast, spent } from "./life.ts";
 import { markupOf } from "./pages.ts";
 import {
   endPlan,
@@ -53,11 +54,12 @@ import {
   writeParts,
   writePlan,
 } from "./plan.ts";
-import { rowOf, update } from "./rows.ts";
+import { rowOf } from "./rows.ts";
+import { happened } from "./settle.ts";
 import { cameBy, docRow, limitsOf } from "./sight.ts";
 import { runMember } from "./slots.ts";
 import type { State } from "./state.ts";
-import { type ArrivalRow, DOCUMENT, type NewPart, PART, type PartRow, REQUEST, type RequestRow } from "./tables.ts";
+import { type ArrivalRow, DOCUMENT, type NewPart, PART, type PartRow, type RequestRow } from "./tables.ts";
 import { accept } from "./values.ts";
 
 /** What a working of a page's parts came to. `done`: this request brings in no more of them. `later`: more are to come, at the next working, or from the instant a
@@ -69,7 +71,13 @@ export type PartsWorked =
   | { readonly parts: "later"; readonly until: Instant | null; readonly browser: C.GoingOn["browser"] }
   | { readonly parts: "needs_login" }
   | { readonly parts: "refused"; readonly code: OrderCode };
-type How = { readonly order: Order; readonly until: number; readonly still: () => RequestRow | null };
+type How = {
+  readonly order: Order;
+  readonly until: number;
+  readonly still: () => RequestRow | null;
+  /** Told once a source answered, or a part was settled: the order was then not refused before anybody was asked. */
+  readonly answered: () => void;
+};
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -78,8 +86,8 @@ const MOST_ASKED = 25;
 /** The most taken up in one working in any way. */
 const MOST_TAKEN = 100;
 const ANSWER_MS = 20_000;
-/** How often the same may go wrong at one piece of work before that ends. */
-const MOST_TRIES = 3;
+/** How often a page's visit is opened anew for one part. */
+const VISITS_MOST = 3;
 
 const DONE = { parts: "done" } as const;
 const later = (until: Instant | null, browser: C.GoingOn["browser"] = null): PartsWorked => ({
@@ -87,12 +95,6 @@ const later = (until: Instant | null, browser: C.GoingOn["browser"] = null): Par
   until,
   browser,
 });
-
-/** Tries of the part that is next, or of the page's own visit. None of the names is in another section's. */
-type Tried = "part_begun" | "part_stopped" | "part_page" | "part_store";
-const triedOf = (row: RequestRow, what: Tried): number => row.tries?.[what] ?? 0;
-const without = (row: RequestRow, ...gone: readonly Tried[]): RequestRow["tries"] =>
-  Object.fromEntries(Object.entries(row.tries ?? {}).filter(([name]) => !(gone as readonly string[]).includes(name)));
 
 const ORDERS: Readonly<Record<OrderCode, true>> = {
   fetch_not_callers: true,
@@ -118,7 +120,7 @@ const ofTheOrder = (code: string): code is OrderCode => Object.hasOwn(ORDERS, co
  *  request's row as it stands, or `null` once the claim is another's or the request is over: it is asked in each
  *  transaction before anything is written, and `null` writes nothing and answers `done`, which the caller then
  *  ignores. The visit is `row.visit`; a new one is written there by whoever opens it, in the same way. A host or a
- *  browser that holds a part back settles nothing. Tries are kept in `row.tries` under names that begin `part`. */
+ *  browser that holds a part back settles nothing. What each came to for the request is told to its table (`life.ts`). */
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
 // canon:mqs8ht — A failed supporting file is recorded as failed
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -189,8 +191,10 @@ class Work {
     });
     return mine;
   }
-  private set(to: (row: RequestRow) => Partial<RequestRow>): boolean {
-    return this.land((tx, row) => update(tx, REQUEST, { n: row.n }, to(row)));
+  /** Has an event happen to the request; `false` where nothing is written any more. */
+  private happens<E extends keyof Given>(event: E, given: Given[E]): boolean {
+    const { state, ctx } = this.on;
+    return this.land((tx, row) => void happened({ tx, state, ctx }, row, event, given));
   }
 
   async run(): Promise<PartsWorked> {
@@ -282,11 +286,12 @@ class Work {
     return landed ? "settled" : DONE;
   }
   private settled(tx: Transaction, row: RequestRow, step: FetchStep): void {
-    const { state, document, plan } = this.on;
+    const { state, ctx, document, plan, how } = this.on;
+    how.answered();
     // A stylesheet names parts of its own, and takes from what is left of the page's bounds.
     if (step.reference.kind === "stylesheet") writeParts(tx, state, document, this.named());
     writePlan(tx, document, plan, true);
-    update(tx, REQUEST, { n: row.n }, { tries: without(row, "part_begun", "part_stopped", "part_page", "part_store") });
+    happened({ tx, state, ctx }, row, "part_settled", {});
   }
 
   // ---- what needs no source ----
@@ -320,7 +325,10 @@ class Work {
     if (step.reference.kind === "stylesheet" && size !== null && size <= captureLimits.partBytes) {
       const read = await readBytes(this.on.state, capture, 0, size);
       // Its file may be lost for good, for all that the store says: then the source is asked.
-      if (!read.ok) return (read.code === "files_unavailable" ? this.again("part_store", 10 * MINUTE) : null) ?? "anew";
+      if (!read.ok)
+        return (
+          (read.code === "files_unavailable" ? this.again("part_store", "part_store", 10 * MINUTE) : null) ?? "anew"
+        );
       bytes = read.value;
     }
     return this.keep(step, { outcome: { outcome: "reused", known, ...(bytes === null ? {} : { bytes }) }, part });
@@ -360,14 +368,10 @@ class Work {
 
   private async ask(step: FetchStep): Promise<Taken> {
     const { state, ctx, how, plan } = this.on;
-    // It is counted before it is asked: where the asking ends this very call, nothing else ever says so.
-    let begun = 0;
-    const counted = this.set((row) => {
-      begun = triedOf(row, "part_begun") + 1;
-      return { tries: { ...row.tries, part_begun: begun } };
-    });
-    if (!counted) return DONE;
-    if (begun > MOST_TRIES) return this.lose(step, "fetch_failed");
+    const row = this.standing();
+    if (row === null) return DONE;
+    if (spent(row, "part_begun")) return this.lose(step, "fetch_failed");
+    if (!this.happens("part_begins", {})) return DONE;
     this.visits = 0;
     const bounds = { mostBytes: captureLimits.partBytes, answerWithinMs: ANSWER_MS };
     for (;;) {
@@ -378,7 +382,10 @@ class Work {
         continue;
       }
       const served = await fetchPart(state.given.fetching, ctx, how.order, visit, plan, bounds);
-      if (served.ok) return this.serve(step, served.value);
+      if (served.ok) {
+        how.answered();
+        return this.serve(step, served.value);
+      }
       const { code } = served;
       if (code === "visit_over") {
         const over = await this.reopen(visit);
@@ -395,7 +402,7 @@ class Work {
   /** An answer came, if none about the part: what counts calls that died starts again. */
   private answered(worked: Taken): Taken {
     if (worked === "settled" || worked === "anew" || worked.parts === "done") return worked;
-    return this.set((row) => ({ tries: without(row, "part_begun") })) ? worked : DONE;
+    return this.happens("part_answered", {}) ? worked : DONE;
   }
 
   private async serve(
@@ -461,7 +468,7 @@ class Work {
     switch (refused.code) {
       // It stopped at this very part, which is asked for so three times in all.
       case "browser_down":
-        return this.again("part_stopped", 10 * MINUTE, "browser_down") ?? this.lose(step, refused.code);
+        return this.again("part_stopped", "part_stopped", 10 * MINUTE, "browser_down") ?? this.lose(step, refused.code);
       case "source_refused":
         return this.lose(step, null, refused.status);
       case "sign_in_asked":
@@ -474,17 +481,16 @@ class Work {
         return this.lose(step, refused.code);
     }
   }
-  /** Counts what went wrong, and puts the rest off; `null` the third time. */
-  private again(what: Tried, milliseconds: number, browser: C.GoingOn["browser"] = null): Taken | null {
-    const { state } = this.on;
-    let times = 0;
-    const mine = this.set((row) => {
-      times = triedOf(row, what) + 1;
-      return { tries: { ...without(row, "part_begun"), [what]: times } };
-    });
-    if (!mine) return DONE;
-    if (times >= MOST_TRIES) return null;
-    return later(state.later(milliseconds), browser);
+  /** Counts what went wrong, and puts the rest off; `null` the last time. */
+  private again(
+    event: "part_stopped" | "part_store" | "page_failed",
+    count: "part_stopped" | "part_store" | "part_page",
+    milliseconds: number,
+    browser: C.GoingOn["browser"] = null,
+  ): Taken | null {
+    const row = this.standing();
+    if (row === null || !this.happens(event, {})) return DONE;
+    return isLast(row, count) ? null : later(this.on.state.later(milliseconds), browser);
   }
 
   // ---- the visit ----
@@ -493,9 +499,9 @@ class Work {
   private async reopen(visit: Visit): Promise<Taken | null> {
     const { state, ctx, how } = this.on;
     this.visits += 1;
-    if (this.visits > MOST_TRIES) throw new TypeError("capture: a page's visit is over as soon as it is opened");
+    if (this.visits > VISITS_MOST) throw new TypeError("capture: a page's visit is over as soon as it is opened");
     const opened = await openVisit(state.given.fetching, ctx, how.order, visit);
-    if (opened.ok) return this.set(() => ({ visit: opened.value })) ? null : DONE;
+    if (opened.ok) return this.happens("page_reopened", { visit: opened.value }) ? null : DONE;
     if (opened.code === "visit_over") return this.visitAnew();
     return this.pageRefused(opened);
   }
@@ -516,6 +522,7 @@ class Work {
     if (asked.value.answer !== "served") return DONE;
     const { through, visit, body } = asked.value;
     await body.stop();
+    how.answered();
     const was = page?.transport?.through ?? null;
     const same =
       was === null || through.route !== "archive" || was.route !== "archive"
@@ -523,13 +530,15 @@ class Work {
         : through.archive === was.archive && through.archivedAt === was.archivedAt;
     if (!same) return DONE;
     // The page came, so what went wrong as it was asked for before is not added to.
-    return this.set((row) => ({ visit, tries: without(row, "part_page") })) ? null : DONE;
+    return this.happens("page_came", { visit }) ? null : DONE;
   }
   private pageRefused(refused: FetchRefusal): Taken {
     const waits = this.waits(refused);
     if (waits !== null) return waits;
     if (refused.code === "source_failed" || refused.code === "browser_down")
-      return this.again("part_page", HOUR, refused.code === "browser_down" ? refused.code : null) ?? DONE;
+      return (
+        this.again("page_failed", "part_page", HOUR, refused.code === "browser_down" ? refused.code : null) ?? DONE
+      );
     return DONE;
   }
 }

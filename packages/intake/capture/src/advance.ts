@@ -8,47 +8,21 @@ import type * as C from "../contract.ts";
 import { normOf } from "./address.ts";
 import { told } from "./filing.ts";
 import { RUN_CLAIM } from "./keep.ts";
-import { heldThere, notCaptured, recordLook } from "./outcomes.ts";
-import { remove, rowOf, update } from "./rows.ts";
-import {
-  brings,
-  endRequest,
-  finishParts,
-  type Job,
-  leave,
-  letLoadsGo,
-  letServedGo,
-  rest,
-  signedIn,
-  still,
-  tried,
-  triesOf,
-  unattended,
-} from "./settle.ts";
+import { brings, placeOf, signedIn } from "./life.ts";
+import { notCaptured } from "./outcomes.ts";
+import { rowOf } from "./rows.ts";
+import { happened, happens, type Job, still } from "./settle.ts";
 import { isActive, requestRow, seenDoc } from "./sight.ts";
 import type { SignInGiven, State } from "./state.ts";
 import { STEPS } from "./steps.ts";
 import { REQUEST, type RequestRow } from "./tables.ts";
 import { accept } from "./values.ts";
 
-export { endRequest, type RequestEnd } from "./settle.ts";
-
-/* What a row says of its request, which every reader here goes by:
- * - `until_at` is the instant from which the alarm works it; none, and there is nothing left for the alarm to do.
- * - `state` "working" beside a claim (`claim_mark`, live until `claim_until`): a call is at it. "working" beside none:
- *   what a run fetched signed in waits for the alarm to file it. A document that is in keeps `state` "captured", or
- *   "needs_login" for its parts, whoever is at it, and `step` "parts".
- * - A waiting or captured request whose `refusal` is "member_gone" is another package's act's that is paused: it is
- *   looked at again each hour. A member's own is told paused by whether the member is active, and by that alone.
- * - `sign_place` is set while what is left must be asked signed in, and is gone once the request has ended. */
-
 const MINUTE = 60_000;
 /** Past what any call can last: the alarm's may read a long file. */
 const CLAIMS_FOR = RUN_CLAIM;
 /** The most steps one call takes, so that nothing goes round for ever: the longest way is a third of it. */
 const STEPS_MOST = 20;
-/** How often in a row a call may be cut off at a request, which leaves no word, before it is given up. */
-const DEATHS = 3;
 
 // ---- the claim ----
 
@@ -65,8 +39,8 @@ function unfit(row: RequestRow, signIn: SignInGiven): boolean {
   return made.signedInAs === null || site !== signIn.place.site || whose !== signIn.place.whose;
 }
 /** Takes the claim of a request, or answers `null` where there is nothing here for this call to do: another call is at
- *  it, it is over, it waits for a login, or its member has left. One that calls were cut off at time after time is
- *  ended instead. */
+ *  it, it is over, it waits for a login, or its member has left; or where, as a call before was cut off at it, it goes
+ *  no further than that. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 // canon:amzw46 — A claim carries its time and expires by itself
 function take(state: State, ctx: CallContext, request: string, signIn: SignInGiven): string | null {
@@ -76,59 +50,45 @@ function take(state: State, ctx: CallContext, request: string, signIn: SignInGiv
     const row = requestRow(state, request);
     if (row === null || isClaimed(state, row) || !goesOn(row, signIn !== null)) return accept(true);
     if (row.asked_by === "member" && (row.member === null || isActive(state, row.member) !== true)) return accept(true);
-    // It is counted before the work, since whoever is cut off says nothing.
-    const deaths = triesOf(row, "died") + (row.claim_mark === null ? 0 : 1);
-    if (deaths >= DEATHS) {
-      giveUpOn(tx, state, ctx, row);
-      return accept(true);
-    }
     const signs = signIn !== null && row.public_only !== true;
-    const anew = row.document === null && unfit(row, signs ? signIn : null);
-    if (anew) {
-      letServedGo(tx, state, row);
-      letLoadsGo(tx, state, row.request);
+    const claim = {
+      claim_mark: mark,
+      claim_until: state.later(CLAIMS_FOR),
+      sign_place: signs ? signIn.place : row.sign_place,
+      signs,
+    };
+    const within = { tx, state, ctx };
+    // One that was cut off said nothing, so it is counted as the next call takes it.
+    const { line } =
+      row.claim_mark === null
+        ? happened(within, row, "taken", claim)
+        : happened(within, row, "cut_off", { ...claim, answer: notCaptured("capture_stopped") });
+    taken = line.to === "work";
+    if (taken && row.document === null && unfit(row, signs ? signIn : null)) {
+      const now = requestRow(state, request);
+      if (now !== null) happened(within, now, "bytes_lost", {});
     }
-    update(
-      tx,
-      REQUEST,
-      { n: row.n },
-      {
-        ...(anew ? { step: "fetch", served: null, visit: null } : {}),
-        ...(row.document === null ? { state: "working" } : {}),
-        ...(signs ? { sign_place: signIn.place } : {}),
-        claim_mark: mark,
-        claim_until: state.later(CLAIMS_FOR),
-        tries: tried(row, "died", deaths),
-      },
-    );
-    taken = true;
     return accept(true);
   });
   return taken ? mark : null;
 }
 const isClaimed = (state: State, { claim_mark, claim_until }: RequestRow): boolean =>
   claim_mark !== null && claim_until !== null && Date.parse(claim_until) > state.now();
-/** Whether anything of the request is left that such a call may go on with. */
+/** Whether anything of the request is left that such a call may go on with. One whose call was cut off is taken from
+ *  it, if only to rest as one that waits for its login. */
 function goesOn(row: RequestRow, signs: boolean): boolean {
-  // One whose call was cut off is taken from it, only to rest again as one that waits for its login.
-  if (row.state === "needs_login") return signs || row.claim_mark !== null;
-  if (row.document !== null) return brings(row);
-  return row.state === "waiting" || row.state === "working";
-}
-/** Ends a request that calls were cut off at each time: what it asks for may be what ends them. The source may have
- *  answered each time, so nothing is said of it. */
-// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
-function giveUpOn(tx: Transaction, state: State, ctx: CallContext, row: RequestRow): void {
-  if (row.document !== null) return finishParts(tx, state, row, "fetch_failed");
-  const refusal = notCaptured("capture_stopped");
-  recordLook(state, tx, ctx, row, { found: null, refusal, before: heldThere(state, row, signedIn(row)) });
-  endRequest(tx, state, row.n, { state: "refused", refusal }, unattended(ctx, row));
+  const at = placeOf(row);
+  if (at === "login" || at === "login_parts") return signs;
+  return at === "due" || at === "work" || at === "to_file" || brings(row);
 }
 
 // ---- one request ----
 
 /** What a call's work on a request came to beside the row: what is told of what it filed, and why the order was refused. */
-type Worked = Pick<Job, "told" | "refused">;
+type Worked = Pick<Job, "told" | "refused"> & {
+  /** Whether that refusal is all there is to tell: nobody was asked, and nothing came of the call. */
+  readonly nobodyAsked: boolean;
+};
 
 /** Works a request as far as it goes, under its claim; or does nothing where that isn't to be had. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -139,53 +99,43 @@ export async function workOn(
   how: { readonly signIn: SignInGiven; readonly until: number; readonly patient: boolean },
 ): Promise<Worked> {
   const mark = take(state, ctx, request, how.signIn);
-  if (mark === null) return { told: null, refused: null };
-  const job: Job = { state, ctx, request, mark, ...how, filed: null, told: null, refused: null };
+  if (mark === null) return { told: null, refused: null, nobodyAsked: false };
+  const job: Job = { state, ctx, request, mark, ...how, filed: null, told: null, refused: null, answered: false };
   try {
     for (let step = 1; ; step += 1) {
       const row = still(job);
       if (row === null) break;
       // The alarm asks nothing signed in: that waits for the login, and only what a run fetched so is filed by it.
       const asks = row.step === "fetch" || row.step === "render" || row.step === "parts";
-      if (asks && signedIn(row) && how.signIn === null) {
-        leave(job);
-        break;
-      }
-      if (step > STEPS_MOST || (step > 1 && state.now() >= how.until && !how.patient)) {
-        leave(job);
+      const isOver = step > STEPS_MOST || (step > 1 && state.now() >= how.until && !how.patient);
+      if (isOver || (asks && signedIn(row) && how.signIn === null)) {
+        happens(job, "leaves", {});
         break;
       }
       if ((await STEPS[row.step](job, row)) === "rest") break;
     }
   } catch (error) {
-    stumbled(job);
+    // It is put off as one whose call was cut off, so that it holds no other back.
+    happens(job, "threw", { answer: notCaptured("capture_stopped") });
     throw error;
   }
-  return { told: toldNow(job), refused: job.refused };
+  return { told: toldNow(job), refused: job.refused, nobodyAsked: job.refused !== null && !job.answered };
 }
 /** What is told of what the call filed: as it is now, or, where it is gone from the call's sight, as it was. */
 const toldNow = ({ state, ctx, filed, told: landed }: Job): Job["told"] =>
   filed !== null && seenDoc(state, ctx, filed.document) !== null ? told(state, ctx, filed) : landed;
-/** Puts off a request whose work threw, as one whose call was cut off, so that it holds no other back. */
-function stumbled(job: Job): void {
-  const row = still(job);
-  if (row === null) return;
-  const deaths = triesOf(row, "died") + 1;
-  rest(job, job.state.later(5 * MINUTE * deaths), { counts: "died" });
-}
-
 /** Works a request as far as it goes until `until`, in milliseconds by the clock: under its claim, and not at all while
- *  another call has that. A sign-in is used in this call and is in no row. What it came to is read from the row. One
- *  that is refused is reset by whoever goes on with it: `state` "waiting", `until_at` now, in a transaction of theirs
- *  right before this call. Answers the order's refusal where the call is signed in and the place can't be used now, else
- *  `null`. */
+ *  another call has that. A sign-in is used in this call and is in no row. What it came to is read from the row. Answers
+ *  the order's refusal where that is all there is to tell: nobody was asked, and nothing came. Else `null`. */
 export const workRequest = async (
   state: State,
   ctx: CallContext,
   request: C.CaptureRequestId,
   { signIn, until }: { readonly signIn: SignInGiven; readonly until: number },
-): Promise<OrderCode | null> =>
-  (await workOn(state, ctx, request, { signIn, until, patient: signIn !== null })).refused;
+): Promise<OrderCode | null> => {
+  const { refused, nobodyAsked } = await workOn(state, ctx, request, { signIn, until, patient: signIn !== null });
+  return nobodyAsked ? refused : null;
+};
 
 // ---- the alarm ----
 
@@ -208,7 +158,6 @@ const dueRows = (state: State): readonly (Due & { readonly member: Actor | null;
       by: String(asked_by),
     }));
 const HOUR = 60 * MINUTE;
-const OPEN = ["waiting", "working", "needs_login"] as const;
 /** When the next request wants the alarm: a wait's end, a claim's, a run's expiry. Those that ended, need a login or
  *  are paused want none; one whose member can't be told of is looked at in an hour. */
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
@@ -288,13 +237,13 @@ function nextDue(state: State, seen: ReadonlySet<string>): C.CaptureRequestId | 
 function expire(state: State, ctx: CallContext): boolean {
   const now = state.instant();
   const rows = state.rows(
-    sql`SELECT n FROM ${REQUEST} WHERE expires <= ${now}
+    sql`SELECT * FROM ${REQUEST} WHERE expires <= ${now}
         AND (state = 'needs_login' OR (document IS NULL AND state IN ('waiting', 'working'))) AND (claim_mark IS NULL OR claim_until <= ${now})
         ORDER BY expires, n LIMIT 200`,
   );
   if (rows.length === 0) return false;
   state.transact(ctx, (tx) => {
-    for (const { n } of rows) endRequest(tx, state, Number(n), { state: "expired" }, true);
+    for (const row of rows) happened({ tx, state, ctx }, rowOf(REQUEST, row), "expired", {});
     return accept(true);
   });
   return true;
@@ -318,20 +267,10 @@ export function cutRequests(
   const rows = allOf(state, sql`SELECT * FROM ${REQUEST} WHERE address_norm = ${norm} ORDER BY n`);
   const kept = normOf(keep) ?? keep;
   for (const row of rows.filter(whose)) {
-    if (row.document !== null) {
-      if (brings(row)) finishParts(tx, state, row, "address_cut_back");
-      else letLoadsGo(tx, state, row.request);
-    } else if ((OPEN as readonly string[]).includes(row.state))
-      endRequest(tx, state, row.n, { state: "withdrawn" }, false);
     // Where a refused redirect led, or where a login's page is, may hold the words that are cut.
     const refusal =
       row.refusal === null || typeof row.refusal === "string" ? row.refusal : { ...row.refusal, target: null };
-    update(
-      tx,
-      REQUEST,
-      { n: row.n },
-      { address: keep, address_norm: kept, cut: true, ...(row.state === "refused" ? { refusal } : {}) },
-    );
+    happened({ tx, state, ctx: null }, row, "address_cut", { address: keep, address_norm: kept, refusal });
   }
 }
 /** Removes the requests of a document that is being expunged, leaving in the feed of ends that each ended, how, and who
@@ -339,26 +278,9 @@ export function cutRequests(
  *  what it still has asks anew. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export function dropRequestsOf(tx: Transaction, state: State, document: C.InformationId): void {
-  for (const row of allOf(state, sql`SELECT * FROM ${REQUEST} WHERE document = ${document}`)) {
-    finishParts(tx, state, row, "fetch_failed");
-    letLoadsGo(tx, state, row.request);
-    if (row.end_n === null) remove(tx, REQUEST, { n: row.n });
-    else update(tx, REQUEST, { n: row.n }, NOTHING_KEPT);
-  }
+  const within = { tx, state, ctx: null };
+  for (const row of allOf(state, sql`SELECT * FROM ${REQUEST} WHERE document = ${document}`))
+    happened(within, row, "document_gone", {});
   const unchanged = sql`SELECT * FROM ${REQUEST} WHERE json_extract(served, '$.document') = ${document}`;
-  for (const { n } of allOf(state, unchanged)) update(tx, REQUEST, { n }, { step: "fetch", served: null });
+  for (const row of allOf(state, unchanged)) happened(within, row, "unchanged_gone", {});
 }
-const NOTHING_KEPT = {
-  address: "",
-  address_norm: "",
-  document: null,
-  arrived: null,
-  question: null,
-  project: null,
-  run_project: null,
-  weighing: null,
-  formats: null,
-  look: null,
-  expires: null,
-  cut: true,
-} as const satisfies Partial<RequestRow>;

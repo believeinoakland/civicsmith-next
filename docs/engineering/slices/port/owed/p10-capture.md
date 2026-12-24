@@ -16,6 +16,8 @@
 
 ## Owes
 
+- `intake/capture`: a request that is withdrawn, expires or loses its right to ask after its source had answered, as a page that waits for the browser does, leaves no look that the address was tried, unless the source had failed it before. `c486z7` would show the attempt; `NotCaptured` has no word for such an end.
+- `intake/capture`: while the team's files can't be reached, a page whose parts are coming is tried every ten minutes without an end, and a part whose bytes can't be kept is asked of its source again each time.
 - `intake/capture`: the third route of `c3bj1m`, a web archive that held the target at the date, is given of no link: nothing here keeps which copy an archive had standing at an instant, and the canon doesn't say how near the date one must be.
 - `intake/capture`: an archive whose unpacking ends `stuck` lists the files still waiting without a reason.
 - `intake/capture`: in a team's copy put back the secret that marks are sealed under is drawn anew, so the same bytes brought again with the same statement have one receipt more than they need. Nothing is lost by it.

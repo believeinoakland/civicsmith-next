@@ -28,6 +28,7 @@ import type { FileKind, Packed } from "./kinds.ts";
 import {
   digests,
   flags,
+  type Guarded,
   instants,
   json,
   type NewRow,
@@ -308,11 +309,14 @@ const request = {
   visit: orNone(words<Visit>()),
   served: orNone(json<ServedKept>()),
 };
-export const REQUEST = table("request", request, {
+const requests = table("request", request, {
   ...never,
   ...onDocument,
   by: [["state", "until_at"], ["address_norm"], ["document"], ["end_n"], ["act_kind", "act"], ["run"], ["member"]],
 });
+/** Its rows are written by `settle.ts` alone, as the table in `life.ts` says. */
+export const REQUEST = requests as RequestTable & Guarded;
+export type RequestTable = typeof requests;
 export type RequestRow = RowOf<typeof request>;
 export type NewRequest = NewRow<typeof request>;
 

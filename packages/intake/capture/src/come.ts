@@ -8,29 +8,16 @@ import { addressOf, nameFrom } from "./address.ts";
 import { asksSave } from "./grade.ts";
 import { addToSpool, dropSpool, endSpool, giveUp, openSpoolIn, putWhole, UPLOAD_PART_BYTES } from "./keep.ts";
 import { kindFrom, LARGEST_FILE, limitFor } from "./kinds.ts";
+import { isLast, triesOf } from "./life.ts";
 import { orderOf } from "./order.ts";
 import { BY_HAND, notCaptured, triedOf } from "./outcomes.ts";
 import { fetchRefused, HOUR, storeDown } from "./refusals.ts";
-import { rowOf, update } from "./rows.ts";
-import {
-  change,
-  endWith,
-  go,
-  type Job,
-  leave,
-  letLoadsGo,
-  letServedGo,
-  rest,
-  still,
-  stopsAt,
-  type Turn,
-  tried,
-  triesOf,
-} from "./settle.ts";
+import { rowOf } from "./rows.ts";
+import { happens, type Job, still, type Turn } from "./settle.ts";
 import { docRow, limitsOf, standsAt } from "./sight.ts";
 import { fetchedPublicly } from "./standing.ts";
 import type { State } from "./state.ts";
-import { ARRIVAL, type ArrivalRow, REQUEST, type RequestRow, type ServedKept, SPOOL } from "./tables.ts";
+import { ARRIVAL, type ArrivalRow, type RequestRow, type ServedKept, SPOOL } from "./tables.ts";
 
 /** What was served, its bytes kept or still coming. */
 export type Came = Extract<ServedKept, { readonly answer: "served" }>;
@@ -42,16 +29,6 @@ const MINUTE = 60_000;
 const ANSWERS_WITHIN = { patient: MINUTE, not: 10_000 } as const;
 /** How long one call reads a body before it leaves the rest for another: well within the term of its claim. */
 const READS_FOR = 10 * MINUTE;
-
-/** Nothing of what the request had fetched is used further, and the address is asked anew. */
-export const startAnew = (job: Job, to: (row: RequestRow) => Partial<RequestRow> = () => ({})): Turn =>
-  change(job, (tx, row) => {
-    letServedGo(tx, job.state, row);
-    letLoadsGo(tx, job.state, row.request);
-    update(tx, REQUEST, { n: row.n }, { step: "fetch", served: null, visit: null, ...to(row) });
-  })
-    ? "on"
-    : "rest";
 
 // ---- asking the address ----
 
@@ -90,7 +67,7 @@ function takenUp(state: State, served: ServedKept | null): { readonly offset: nu
 export const askAddress: Step = async (job, row) => {
   const { state, ctx } = job;
   const from = takenUp(state, row.served);
-  if (row.served !== null && from === null) return startAnew(job);
+  if (row.served !== null && from === null) return happens(job, "bytes_lost", {});
   const known = from === null ? validatorsOf(state, row) : null;
   // A save is owed over a receipt, which takes the bytes: a source that says they are unchanged gives none.
   // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
@@ -107,12 +84,12 @@ export const askAddress: Step = async (job, row) => {
     const now = still(job);
     return now === null ? "rest" : fetchRefused(job, now, got);
   }
+  job.answered = true;
   if (got.value.answer === "served") return keepBody(job, got.value, from?.offset ?? 0);
   const { observed, made } = got.value;
   if (before === null) throw new TypeError("capture: a source answered what it wasn't asked");
   const { document } = before.held;
-  const served = { answer: "unchanged", observed, made, document } as const;
-  return go(job, (now) => ({ step: "file", served, tries: tried(now, stopsAt(now), 0) }));
+  return happens(job, "source_unchanged", { served: { answer: "unchanged", observed, made, document } });
 };
 
 /** Reads a body to its end into the store. A long one is kept piece by piece, each named by the row before the next is
@@ -128,19 +105,16 @@ async function keepBody(job: Job, got: Served, asked: number): Promise<Turn> {
     if (before === null) return "rest";
     const old = before.served?.answer === "served" ? before.served : null;
     const goesOn = body.begins > 0 && body.begins === asked && old !== null && through.route === old.through.route;
-    if (body.begins > 0 && !goesOn) return startAnew(job);
+    if (body.begins > 0 && !goesOn) return happens(job, "bytes_lost", {});
     // Any of it that came unprotected makes the whole so, whichever way the rest came.
     // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
     const unprotected = observed.unprotected || (goesOn && old.observed.unprotected);
     const facts: Came = goesOn
       ? { ...old, observed: { ...old.observed, unprotected } }
       : { answer, through, observed, made, validators, digest: null, bytes: 0, spool: null };
-    const began = change(job, (tx, row) => {
-      if (!goesOn) letServedGo(tx, state, row);
-      const to = goesOn ? { served: facts } : { served: null, tries: readAnew(row) };
-      update(tx, REQUEST, { n: row.n }, { ...to, visit: got.visit });
-    });
-    if (!began) return "rest";
+    const { visit } = got;
+    const began = goesOn ? happens(job, "body_kept", { served: facts, visit }) : happens(job, "body_begins", { visit });
+    if (began === "rest") return "rest";
     const kept = await readInto(job, facts, body, goesOn ? asked : 0, until);
     ended = kept.ended;
     return kept.turn;
@@ -164,22 +138,22 @@ async function readInto(
   let pieces = begins / UPLOAD_PART_BYTES;
   let spool = facts.spool;
   let most: C.SizedKind | null = null;
-  const name = nameOf(still(job));
+  const first = still(job);
+  const name = nameOf(first);
+  const visit = first?.visit ?? null;
   /** Keeps what is in the buffer as the spool's next piece. */
   const add = async (): Promise<Turn | null> => {
     if (spool === null) {
       const word = state.word();
-      const named = change(job, (tx, row) => {
-        openSpoolIn(tx, state, word, row.request, SPOOLED_FOR);
-        update(tx, REQUEST, { n: row.n }, { served: { ...facts, spool: word } });
-      });
-      if (!named) return "rest";
+      const named = happens(job, "body_kept", { served: { ...facts, spool: word }, visit }, ({ tx }, row) =>
+        openSpoolIn(tx, state, word, row.request, SPOOLED_FOR),
+      );
+      if (named === "rest") return "rest";
       spool = word;
     }
     const added = await addToSpool(state, spool, pieces, buffer.slice(0, filled));
-    const row = still(job);
-    if (row === null) return "rest";
-    if (!added.ok) return added.code === "files_unavailable" ? storeDown(job, row) : startAnew(job);
+    if (still(job) === null) return "rest";
+    if (!added.ok) return added.code === "files_unavailable" ? storeDown(job) : happens(job, "bytes_lost", {});
     pieces += 1;
     filled = 0;
     return null;
@@ -218,45 +192,28 @@ async function readInto(
     if (turn !== null) return { turn, ended: true };
   }
   const kept = spool === null ? await putWhole(state, all) : await endSpool(state, spool);
-  const row = still(job);
   if (!kept.ok) {
-    if (row === null) return { turn: "rest", ended: true };
     // What is whole can't be taken up where it broke off: it is asked for again.
-    const anew = startAnew(job);
-    const now = still(job);
-    return { turn: kept.code === "files_unavailable" && now !== null ? storeDown(job, now) : anew, ended: true };
+    const anew = happens(job, "bytes_lost", {});
+    return { turn: anew === "on" && kept.code === "files_unavailable" ? storeDown(job) : anew, ended: true };
   }
   const { digest, bytes } = kept.value;
-  const named = change(job, (tx, now) => {
-    const over = spool;
-    if (over !== null) dropSpool(tx, state, over);
-    const served = { ...facts, digest, bytes, spool: null };
-    update(tx, REQUEST, { n: now.n }, { step: "keep", served, tries: tried(now, stopsAt(now), 0) });
+  const turn = happens(job, "body_whole", { served: { ...facts, digest, bytes, spool: null } }, ({ tx }) => {
+    if (spool !== null) dropSpool(tx, state, spool);
   });
-  if (!named) giveUp(state, kept.value);
-  return { turn: named ? "on" : "rest", ended: true };
+  if (turn === "rest") giveUp(state, kept.value);
+  return { turn, ended: true };
 }
 /** Leaves a body that is still coming to the next call, which takes it up where it broke off. One that can't be taken up,
  *  or that so many calls didn't see the end of, would come for ever: it broke off, as a connection does that fails. */
 function leftOff(job: Job, facts: Came): Turn {
   const row = still(job);
   if (row === null) return "rest";
-  if (!job.patient) return leave(job);
-  const times = triesOf(row, "read") + 1;
-  if (takenUp(job.state, row.served) !== null && times < READS_MOST)
-    return rest(job, job.state.instant(), { counts: "read" });
+  if (!job.patient) return happens(job, "leaves", {});
+  if (takenUp(job.state, row.served) !== null && !isLast(row, "read")) return happens(job, "read_on", {});
   const refused = { ...CONNECTION_FAILED, tried: triedOf(facts, CONNECTION_FAILED.code), next: BY_HAND };
   return fetchRefused(job, row, refused);
 }
-/** How many calls in all read one body: two hours of it. */
-const READS_MOST = 12;
-/** How often a request's body may be begun anew and be given all of those calls again. */
-const ANEW_MOST = 3;
-/** The tries of a request whose next body begins: the calls that read the one before say nothing of it, whatever let
- *  that one go. But a source that sends another each time it is asked for the rest would be read for ever, so after a
- *  few the calls add up. */
-const readAnew = (row: RequestRow): RequestRow["tries"] =>
-  triesOf(row, "read") === 0 || triesOf(row, "anew") >= ANEW_MOST ? row.tries : { ...tried(row, "anew"), read: 0 };
 /** How long the pieces of a body that broke off are kept: past the longest wait before it is asked for again. */
 const SPOOLED_FOR = 48 * HOUR;
 /** The nearest that fetch's own words come to a body that broke off: the connection it came over failed. */
@@ -281,11 +238,10 @@ const statedOver = (stated: number | null, came: number): number | null =>
 /** Ends the request for a file over its kind's limit. No step helps: whoever brings the file meets the same limit. */
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
 export const tooLarge = (job: Job, served: Came, kind: C.SizedKind, size: number | null): Turn =>
-  endWith(
-    job,
-    notCaptured(`over_limit_${kind}`, {
+  happens(job, "nothing_to_take", {
+    answer: notCaptured(`over_limit_${kind}`, {
       statedBytes: size,
       limitBytes: limitFor(kind),
       tried: triedOf(served, "body_too_large"),
     }),
-  );
+  });
