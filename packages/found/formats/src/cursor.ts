@@ -13,7 +13,7 @@ export type CursorState =
 
 // The form of the state. It changes with any change to what a reader keeps or to how a document is cut into units, so
 // a cursor stored under an earlier form is refused, never read as this one.
-const FORM = "4";
+const FORM = "5";
 const MAX_CHARS = 2000;
 
 const checksum = (mark: string, json: string): string =>

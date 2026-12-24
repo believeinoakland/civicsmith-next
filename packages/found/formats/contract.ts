@@ -709,7 +709,7 @@ export type UnreadCode =
   | "deleted-words-untold"
   /** A tag longer than `limit.xml.tag`, read as no markup; or, in a web page, one longer than `limit.reading.page_tag`,
    * read by its first characters to that limit, so that a role, class or id after them did not tell whether it is
-   * furniture. `count` is how many. */
+   * furniture, and a link whose address does not end within them is not listed. `count` is how many. */
   | "tag-over-limit"
   /** Markup that never closes, or a part cut short; what stands before it was read, less the one cell, string, note or
    * shape it is cut in, which is not whole. In a delimited file, a quote that never closes: it was read as text that opens
@@ -976,11 +976,24 @@ export type LinkUnresolved =
 /** A link a document makes, never followed: its partition, its target, and the place it is made from (`null` for a fact
  * of the whole document). An `anchor` names a place inside the document, as the file writes it and as an extent where
  * the reader can give one; `intra` an embedded file by its hash; `deferred` a web address, resolved against the store
- * when read; `refused` an address that is not carried; and one that cannot be resolved says why. */
+ * when read; `refused` an address that is not carried; and one that cannot be resolved says why.
+ *
+ * Of a web page, each `a` and `area` with an address (`href`) is one link, two of the same address too, so that each is
+ * tied to its place, in the page's order. `from` is the paragraph its first words that show stand in, a table's row being one paragraph; or,
+ * where it has no such words, as around a picture, the paragraph its tag stands in. It is `null` where that shows
+ * nothing, and for a link in what is set aside as furniture, whose text is in no unit: a paragraph of nothing but links is,
+ * outside a list and a table, as an agenda may have for an item's files. `after` is then the last paragraph before it that
+ * shows something, which says where it stands and not that it belongs to that one; it is absent where there is none, for a
+ * link that has its `from`, and in every other format. The address is as the page gives
+ * it, its character references decoded and the white space around it gone: a relative one is not resolved, against the
+ * page's own address or its `<base>`, which a caller does. An `anchor` is told by its writing alone, being empty or
+ * beginning with `#`; `name` is what follows that, and `to` is always `null`, which does not say that the page lacks
+ * the place. */
 // canon:2c79mb — Every link is put in one of four partitions
 // canon:kgrsqt — "We will not carry this address" is recorded apart from "the record holds nothing at this address"
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
-export type DocumentLink = { readonly from: Extent | null } & (
+// canon:07z5wt — Site furniture is a classification on a link, never a deletion
+export type DocumentLink = { readonly from: Extent | null; readonly after?: Extent } & (
   | { readonly partition: "anchor"; readonly name: string; readonly to: Extent | null }
   | { readonly partition: "intra"; readonly sha256: Sha256Hex; readonly part: string; readonly name: string }
   | { readonly partition: "deferred" | "refused"; readonly url: string }
@@ -1034,7 +1047,9 @@ export type ActivePart =
  * What a document holds beside its text. `facts` is what a citation's place is judged against, each fact the reader did
  * not establish `null` and never zero; `images` every image the container holds, by its hash, or `null` with why;
  * `named` a workbook's defined names, tables and database ranges that are one rectangle of one sheet. A web page's
- * links, images and active content are `found/html-capture`'s, so its lists here are `null`; a text's are empty.
+ * `links` are listed in the page's order, each with the paragraph it stands in; what became of each address in a
+ * capture, its images and its active content are `found/html-capture`'s, so its lists of images, tables and active
+ * content are `null` here; a text's lists are empty.
  * `unread` is what of the document was not read, its charts and diagrams included; a list's numbers, hidden words
  * among others that show, and that hidden words cannot be told, are of the text alone and are stated with the units.
  */

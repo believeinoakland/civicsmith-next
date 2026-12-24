@@ -227,7 +227,7 @@ test("a page's head gives its markup and encoding, and its structure counts para
   assert.ok(structure.ok);
   assert.deepEqual([structure.facts.container, structure.facts.paragraphs], ["web-page", 1]);
   const { links, images, tables, active } = structure;
-  assert.deepEqual([links, images, tables, active], [null, null, null, null]);
+  assert.deepEqual([links, images, tables, active], [[], null, null, null]);
   assert.deepEqual(await C.openDocument(enc('<meta charset="shift_jis"><p>x</p>'), "html"), {
     ok: false,
     code: "encoding-unsupported",
@@ -624,4 +624,117 @@ test("a picture whose bytes stand in the page is said to be unread, once and at 
     );
     assert.deepEqual(cut.pieces[0]?.unread, want.slice(0, 2));
   }
+});
+
+// ---- links ----
+
+/** A link by its partition, its address or place, the number of its paragraph, and of the one it is after. */
+const linked = (link: C.DocumentLink): readonly [string, string | null, number | null, number?] => {
+  const to = "url" in link ? link.url : "name" in link ? link.name : link.target;
+  const { from, after } = link;
+  const at = from?.kind === "doc-para" ? from.para : null;
+  return after?.kind === "doc-para" ? [link.partition, to, at, after.para] : [link.partition, to, at];
+};
+async function linksOf(markup: string) {
+  const structure = await (await open(markup, "html")).structure();
+  assert.ok(structure.ok && structure.links !== null);
+  return structure.links.map(linked);
+}
+
+// canon:ggpyge — Every format entry answers the same questions
+// canon:07z5wt — Site furniture is a classification on a link, never a deletion
+test("each link of a page is at the paragraph its words stand in, and one in no paragraph is after the last before it", async () => {
+  const icon = '<img src="pdf.png" alt="PDF">';
+  const page = `<nav><a href="/">Home</a></nav><main><h1>Agenda</h1>
+    <ul><li>1. Budget <a href="budget.pdf">report</a>, <A HREF='budget.pdf'>again</A></li>
+    <li><a href="two.pdf">${icon}</a> 2. Zoning</li></ul>
+    <p><a href="alone.pdf">${icon}</a></p>
+    <table><tr><td>3</td><td><p>Parks</p><p>See <a href=three.pdf>map</a></p></td></tr></table>
+    <p>&#8203;</p><p><a href="set-aside.pdf">Staff report</a></p>
+    <a href="card"><h3>A card</h3><p>Its words</p></a>
+    <p>Before <a href=later>${icon}</p><p>Later</a> on</p>
+    <p>Never <a href=one>closed <a href=two>${icon}</p><p><a name=here>A named</a> place</p>
+    <p>A map <map><area href="ward1"></map></p></main>`;
+  assert.deepEqual(await linksOf(page), [
+    ["deferred", "/", null],
+    ["deferred", "budget.pdf", 1],
+    ["deferred", "budget.pdf", 1],
+    ["deferred", "two.pdf", 2],
+    ["deferred", "alone.pdf", null, 2],
+    ["deferred", "three.pdf", 3],
+    ["deferred", "set-aside.pdf", null, 3],
+    ["deferred", "card", 5],
+    ["deferred", "later", 8],
+    ["deferred", "one", 9],
+    ["deferred", "two", 9],
+    ["deferred", "ward1", 11],
+  ]);
+});
+
+// canon:2c79mb — Every link is put in one of four partitions
+// canon:kgrsqt — "We will not carry this address" is recorded apart from "the record holds nothing at this address"
+test("a link's address is as its page gives it, read from no other attribute, and put in its partition", async () => {
+  const long = "x".repeat(readBounds.reading.page_tag.standard);
+  const cases: [string, [string, string] | null][] = [
+    ['href="https://a.gov/?a=1&amp;b=2&copy=3"', ["deferred", "https://a.gov/?a=1&b=2&copy=3"]],
+    ['href=" /a b.pdf\n"', ["deferred", "/a b.pdf"]],
+    ["href=/a/b/", ["deferred", "/a/b/"]],
+    ["title=' href=\"no\"' data-href=no href = yes href=late", ["deferred", "yes"]],
+    ['href="#item-2"', ["anchor", "item-2"]],
+    ["href", ["anchor", ""]],
+    ['href="mailto:clerk@a.gov"', ["refused", "mailto:clerk@a.gov"]],
+    ['href="java&#115cript&colon;go()"', ["refused", "javascript:go()"]],
+    [`title="${long}" href="x"`, null],
+    [`href="${long}"`, null],
+    [`href="x" title="${long}"`, ["deferred", "x"]],
+  ];
+  for (const [attributes, want] of cases) {
+    const page = `<p>See <a ${attributes}>words</a></p>`;
+    assert.deepEqual(await linksOf(page), want === null ? [] : [[...want, 0]], attributes.slice(0, 60));
+    if (want === null) assert.deepEqual(await unreadOf(page), [["tag-over-limit", 1]]);
+  }
+});
+
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+test("a page of more links than are held at once gives each once, at its paragraph, whatever a stretch ends in", async () => {
+  // What is held at once is 125,000 links: the first stretch ends inside the long paragraph, and so does the second.
+  const [ITEMS, WITHIN] = [100_000, 160_000];
+  const link = (n: number): string => `<a href=${n}>x</a> `;
+  const picture = '<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAABk">';
+  const each = (from: number, count: number, one: (n: number) => string): string =>
+    Array.from({ length: count }, (_, k) => one(from + k)).join("");
+  const page =
+    `<p>Pictured ${picture}</p>${each(0, ITEMS, (n) => `<li>${link(n)}`)}<p>Many ${each(ITEMS, WITHIN, link)}${picture}</p>` +
+    `<p>Last ${link(ITEMS + WITHIN)}</p>`;
+  let doc = await open(page, "html");
+  let next = 0;
+  let pieces = 0;
+  const unread: C.Unread[] = [];
+  for (let cursor: C.StructureCursor | null = null; ; ) {
+    const piece: C.StructurePiece | C.DocumentRefusal = await doc.structurePiece(cursor);
+    assert.ok(piece.ok);
+    for (const one of piece.lists.links) {
+      const para = next < ITEMS ? next + 1 : next < ITEMS + WITHIN ? ITEMS + 1 : ITEMS + 2;
+      const [, to, at] = linked(one);
+      if (to !== `${next}` || at !== para) assert.fail(`${to} at ${at}, not ${next} at ${para}`);
+      next++;
+    }
+    unread.push(...piece.lists.unread);
+    // Now and then the page is opened again, which gives the same.
+    if (++pieces % 20 === 0) doc = await open(page, "html");
+    if (piece.end !== null) {
+      assert.equal(piece.end.facts.paragraphs, ITEMS + 3);
+      assert.deepEqual(piece.end.unestablished, ["tables", "images", "active"]);
+      break;
+    }
+    cursor = piece.next;
+  }
+  assert.equal(next, ITEMS + WITHIN + 1);
+  assert.deepEqual(
+    unread.map((u) => [u.code, u.at?.kind === "doc-para" ? u.at.para : null]),
+    [
+      ["picture-unread", 0],
+      ["picture-unread", ITEMS + 1],
+    ],
+  );
 });
