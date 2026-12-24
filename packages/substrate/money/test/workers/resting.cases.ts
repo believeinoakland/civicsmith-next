@@ -7,14 +7,20 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   actInSet,
   createSet,
+  defineDetector,
   factsConcerning,
   factsOutside,
   factsResting,
   type MoneySetId,
+  setFundType,
+  stateCheckParameter,
   withdrawFact,
 } from "../../contract.ts";
 import {
+  copies,
+  detector,
   document,
+  entity,
   event,
   fact,
   hex,
@@ -137,6 +143,42 @@ export const Cases = casesObject({
     await trail(w, await fromTable(w, "a", null));
     assert.equal(resting(w, document(w)), null);
   },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "what rests on a document is told however many facts a team's tables hold": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const goes = await fact(w, doc);
+    const set = await trail(w, goes);
+    // Their ids, listed, are more than one statement may be given.
+    copies(s, await fromTable(w, "a", null), "MNY-", 100_000);
+    assert.deepEqual(resting(w, doc), [set]);
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a fund's type, a check's parameter and a detector's version that govern by a passage of the document rest on it, until another act replaces them":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const fund = await entity(w, "fund", "Harbor fund");
+      const contract = await entity(w, "contract", "Paving contract");
+      const check = "change_orders_against_award";
+      const word = { memberWord: "The charter's limit." };
+      const typed = (basis: unknown) => wrote(w, setFundType, { fund, type: "governmental", basis });
+      const share = (cites: unknown, of: string | null) =>
+        wrote(w, stateCheckParameter, { check, name: "share", value: "10%", cites, contract: of });
+      const cites = { passage: onPage(doc) };
+      await typed(onPage(doc));
+      await share(cites, null);
+      await share(cites, contract);
+      const { detector: id } = await wrote(w, defineDetector, detector(cites));
+      assert.deepEqual(resting(w, doc), [fund, contract, check, id].sort());
+      await typed(null);
+      await share(word, null);
+      await share(word, contract);
+      await wrote(w, defineDetector, { ...detector(word), detector: id });
+      assert.deepEqual(resting(w, doc), []);
+    },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   "how a fact stands is told by its source and by what it names": async (s) => {

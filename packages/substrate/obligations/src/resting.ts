@@ -18,11 +18,11 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import { factsOutside } from "@civicsmith/substrate-money";
 import { eventsOutside } from "@civicsmith/substrate-time";
-import type { ObligationFields, Obligations, OccurrenceTrigger } from "../contract.ts";
+import type { ObligationFields, Obligations, ObligationsProposal, OccurrenceTrigger } from "../contract.ts";
 import { passagesCited } from "./fields.ts";
-import { json, text } from "./shapes.ts";
+import { json, text, textOrNull } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
-import { MATCH, OBLIGATION, TRANSITION, USE_LINK, VERSION } from "./tables.ts";
+import { MATCH, OBLIGATION, PROPOSAL, TRANSITION, USE_LINK, VERSION } from "./tables.ts";
 
 /** Something still seen outside the projects, part of which goes with the documents. */
 const LEFT_BEHIND: readonly StandsOutside[] = ["apart", "goes"];
@@ -90,6 +90,14 @@ class Outside {
     ];
   }
 
+  /** The document that the proposal an obligation was adopted from was read from: why it was proposed goes with it
+   *  (`whySeen` in `held.ts`). */
+  proposedFrom(proposal: string | null): readonly StandsOutside[] {
+    return this.#state
+      .rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${proposal}`)
+      .map((row) => this.#document(json<ObligationsProposal>(row.proposal).from.document as Id<string>));
+  }
+
   /** Whether an event that goes set off an occurrence recorded of the obligation. */
   setOff(obligation: string): boolean {
     return this.#state
@@ -125,18 +133,18 @@ export function dutiesResting(obligations: Obligations, whole: () => CallContext
     const outside = new Outside(state, whole, asked);
     const kept: KeptOnDocuments[] = [];
     const doubtful: KeptOnDocuments[] = [];
-    for (const row of state.rows(sql`SELECT id, withdrawn_at FROM ${OBLIGATION}`) as readonly Row[]) {
+    for (const row of state.rows(sql`SELECT id, withdrawn_at, proposal FROM ${OBLIGATION}`) as readonly Row[]) {
       const id = text(row.id) as Id<string>;
       const seenBy = outside.seenBy(id);
       if (seenBy.includes("hidden")) continue;
       const standing = row.withdrawn_at === null;
       const goes = seenBy.includes("goes");
       if (standing) {
-        // The acts on one that goes, go with it.
-        const acts = goes ? [] : outside.acts(id);
-        if (seenBy.includes(null) || acts.includes(null)) return null;
+        // The acts on one that goes, and why it was proposed, go with it.
+        const beside = goes ? [] : [...outside.acts(id), ...outside.proposedFrom(textOrNull(row.proposal))];
+        if (seenBy.includes(null) || beside.includes(null)) return null;
         if (goes) kept.push({ id, on: seenBy.filter(isTold) });
-        else if (acts.includes("goes")) kept.push({ id, on: LEFT_BEHIND });
+        else if (beside.includes("goes")) kept.push({ id, on: LEFT_BEHIND });
       } else if (goes) kept.push({ id, on: ["goes"] });
       else if (seenBy.includes(null)) doubtful.push({ id, on: ["goes"] });
       // What cites it doesn't say which occurrence it is of, so it may be of one that goes.

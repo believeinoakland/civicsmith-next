@@ -819,7 +819,9 @@ export const factOf: (
  *  here rests on documents that are about to be limited to some projects, by no edge of the record. A fact goes with the
  *  document its source is in, so what counts is what is left behind: each trail or attribution a member put such a fact in or
  *  left it out of; each standing fact from elsewhere that adjusts such a fact, or
- *  concerns an event that goes with the documents; and what cites such a fact outside those projects. It answers `null`
+ *  concerns an event that goes with the documents; what cites such a fact outside those projects; and what governs for
+ *  the whole team by a passage of the documents: a fund's type, told by the fund; a check's parameter, by its contract,
+ *  or by the check where it is for every contract; and a detector's current version, by the detector. It answers `null`
  *  where one of these rests on a fact from a table whose binding names no document. The context, which sees the whole
  *  record, only asks what document each table was read from. The composition root gives the reader to `intake/capture`'s
  *  `registerRestingReader`, and names this package among `CaptureStart.resting`. */

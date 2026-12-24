@@ -5,6 +5,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { type EventId, holdEvent, recordDatedFacts } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  acceptObligationsProposal,
   dutiesOutside,
   dutiesResting,
   linkUse,
@@ -12,9 +13,11 @@ import {
   type ObligationId,
   type Occurrences,
   occurrencesOf,
+  proposeToObligations,
   withdrawObligation,
 } from "../../contract.ts";
 import {
+  act,
   at,
   captured,
   contractClause,
@@ -28,6 +31,7 @@ import {
   PROJECT_A,
   page,
   payment,
+  value,
   type World,
   world,
   wrote,
@@ -148,6 +152,20 @@ export const Cases = casesObject({
       assert.deepEqual(resting(w, doc), [...all].sort());
       for (const obligation of all) await wrote(w, withdrawObligation, { obligation, reason: "Not adopted." });
       assert.deepEqual(resting(w, doc), []);
+    },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a standing obligation adopted from a proposal read from the document is left behind, whatever its fields name":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const why = "The memo says the clerk shall.";
+      const proposal = { fields: fields(await entity(w), await norm(w)), clause: "§ 4", from: page(doc), why };
+      const held = value(await act(w, proposeToObligations, { request: null, proposal }, w.ctx.assistant)).proposal;
+      assert.deepEqual(resting(w, doc), []);
+      const taken = { uptake: "as_proposed" };
+      const { obligation } = await wrote(w, acceptObligationsProposal, { proposal: held, taken });
+      assert.deepEqual(resting(w, doc), [obligation]);
     },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

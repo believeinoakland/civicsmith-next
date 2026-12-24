@@ -1442,7 +1442,8 @@ export const OBLIGATIONS_WORK_KINDS: readonly [
  *  only with every norm, clause, passage, money fact and document each of its versions names, so one that names those
  *  documents alone goes with them, and rests on them only where something outside those projects cites it. Any other
  *  standing obligation counts that names one of them, or a money fact that goes with them, or whose member matched an
- *  occurrence of it to an event or a payment that goes, or linked such an event to a power. So does what cites, outside
+ *  occurrence of it to an event or a payment that goes, or linked such an event to a power, or that was adopted from a
+ *  proposal read from one of the documents, since why it was proposed goes with that one. So does what cites, outside
  *  those projects, an obligation with a recorded occurrence that such an event set off, since a citation doesn't say
  *  which occurrence it is of. It answers `null` where a standing obligation rests on a money fact from a table whose
  *  binding names no document. The context, which sees the whole record, only asks where a clause and a table are from.

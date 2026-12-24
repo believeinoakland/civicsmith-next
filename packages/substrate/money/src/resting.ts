@@ -17,7 +17,7 @@ import type { Money, MoneyFactId } from "../contract.ts";
 import { concernsOf, factRow, tablePassage } from "./facts.ts";
 import { text } from "./shapes.ts";
 import { MoneyState } from "./state.ts";
-import { CONCERN, FACT, SET_ACT, WITHDRAWAL } from "./tables.ts";
+import { CHECK_PARAMETER, CONCERN, DETECTOR_VERSION, FACT, FUND_TYPE, SET_ACT, WITHDRAWAL } from "./tables.ts";
 
 /** Something still seen outside the projects, part of which goes with the documents. */
 const LEFT_BEHIND: readonly StandsOutside[] = ["apart", "goes"];
@@ -84,6 +84,31 @@ export function factsOutside(
   };
 }
 
+/** How many kept things the record is asked of at once: it binds their ids to one statement, which holds fewer than a
+ *  ledger may have. */
+const ASKED_AT_ONCE = 20_000;
+
+/** What rests on the documents of all that is kept: each kept thing is judged by itself, so the parts add up. */
+function restingAll(state: MoneyState, asked: LimitAsked, kept: readonly KeptOnDocuments[]): readonly Id<string>[] {
+  const told: Id<string>[] = [];
+  for (let from = 0; from < kept.length; from += ASKED_AT_ONCE)
+    for (const id of restingOutside(state.record, asked, kept.slice(from, from + ASKED_AT_ONCE))) told.push(id);
+  return told;
+}
+
+/** What governs for the whole team by a passage of the documents listed, as JSON: a fund's type, told by the fund; a
+ *  check's parameter, by the contract it is stated for, or by the check where it is for every contract; and a detector's
+ *  current version. One that a later act replaced governs nothing, and is read by nobody. */
+// canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
+// canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
+// canon:7078en — A detector is data-defined and carries its denominator and its cited derivation
+const statedBy = (state: MoneyState, limited: string): readonly string[] =>
+  state
+    .rows(
+      sql`SELECT fund AS id FROM ${FUND_TYPE} WHERE seq IN (SELECT max(seq) FROM ${FUND_TYPE} GROUP BY fund) AND json_extract(basis, '$.passage.document') IN (SELECT value FROM json_each(${limited})) UNION SELECT CASE contract WHEN '' THEN check_name ELSE contract END FROM ${CHECK_PARAMETER} WHERE seq IN (SELECT max(seq) FROM ${CHECK_PARAMETER} GROUP BY check_name, name, contract) AND json_extract(cites, '$.passage.document') IN (SELECT value FROM json_each(${limited})) UNION SELECT v.detector FROM ${DETECTOR_VERSION} v, json_each(v.parameters) p WHERE v.version = (SELECT max(x.version) FROM ${DETECTOR_VERSION} x WHERE x.detector = v.detector) AND json_extract(p.value, '$.cites.passage.document') IN (SELECT value FROM json_each(${limited}))`,
+    )
+    .map((row) => text(row.id));
+
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:m6svhy — A money fact follows its source's visibility
 export function factsResting(money: Money, whole: () => CallContext): RestingReader {
@@ -92,46 +117,49 @@ export function factsResting(money: Money, whole: () => CallContext): RestingRea
     state.serve();
     const asked = { documents, within, projects };
     const outside = new Outside(state, whole, asked);
-    const gone: string[] = [];
-    const untold: string[] = [];
-    // A document's own facts, and those of each table by the binding it was read through.
+    const limited = listed(documents);
+    const kept: KeptOnDocuments[] = [];
+    const doubtful: KeptOnDocuments[] = [];
+    // A document's own facts, and those of each table by the binding it was read through. A ledger's facts may be more
+    // than one statement can be given, so no list of them all is bound.
     for (const group of state.rows(
-      sql`SELECT DISTINCT sight_document, sight_table, sight_binding FROM ${FACT} WHERE sight_document IS NULL OR sight_document IN (SELECT value FROM json_each(${listed(documents)}))`,
+      sql`SELECT DISTINCT sight_document, sight_table, sight_binding FROM ${FACT} WHERE sight_document IS NULL OR sight_document IN (SELECT value FROM json_each(${limited}))`,
     )) {
       const stands = outside.source(group);
       if (stands !== "goes" && stands !== null) continue;
-      const into = stands === null ? untold : gone;
+      const into = stands === null ? doubtful : kept;
       for (const row of state.rows(
         sql`SELECT id FROM ${FACT} WHERE sight_document IS ${group.sight_document ?? null} AND sight_table IS ${group.sight_table ?? null} AND sight_binding IS ${group.sight_binding ?? null}`,
       ))
-        into.push(text(row.id));
+        into.push({ id: text(row.id) as Id<string>, on: ["goes"] });
+    }
+    const left = new Set<string>();
+    for (const act of state.rows(
+      sql`SELECT DISTINCT s.money_set, f.sight_document, f.sight_table, f.sight_binding FROM ${SET_ACT} s JOIN ${FACT} f ON f.id = s.fact WHERE f.sight_document IS NULL OR f.sight_document IN (SELECT value FROM json_each(${limited}))`,
+    )) {
+      const stands = outside.source(act);
+      if (stands === null) return null;
+      if (stands === "goes") left.add(text(act.money_set));
     }
     const events = state
       .rows(sql`SELECT DISTINCT target FROM ${CONCERN} WHERE target LIKE 'EVT-%'`)
       .map((row) => text(row.target) as Id<string>)
       .filter((event) => outside.event(event) === "goes");
-    const [going, unsure] = [listed(gone), listed(untold)];
-    const kept: KeptOnDocuments[] = gone.map((id) => ({ id: id as Id<string>, on: ["goes"] }));
-    for (const act of state.rows(
-      sql`SELECT money_set, max(fact IN (SELECT value FROM json_each(${unsure}))) AS unsure FROM ${SET_ACT} WHERE fact IN (SELECT value FROM json_each(${going})) OR fact IN (SELECT value FROM json_each(${unsure})) GROUP BY money_set`,
-    )) {
-      if (Number(act.unsure) === 1) return null;
-      kept.push({ id: text(act.money_set) as Id<string>, on: LEFT_BEHIND });
-    }
     for (const row of state.rows(
-      sql`SELECT * FROM ${FACT} WHERE id NOT IN (SELECT fact FROM ${WITHDRAWAL}) AND (adjusts IN (SELECT value FROM json_each(${going})) OR adjusts IN (SELECT value FROM json_each(${unsure})) OR id IN (SELECT fact FROM ${CONCERN} WHERE target IN (SELECT value FROM json_each(${listed(events)}))))`,
+      sql`SELECT f.id, f.adjusts, f.sight_document, f.sight_table, f.sight_binding FROM ${FACT} f LEFT JOIN ${FACT} a ON a.id = f.adjusts WHERE f.id NOT IN (SELECT fact FROM ${WITHDRAWAL}) AND ((a.id IS NOT NULL AND (a.sight_document IS NULL OR a.sight_document IN (SELECT value FROM json_each(${limited})))) OR f.id IN (SELECT fact FROM ${CONCERN} WHERE target IN (SELECT value FROM json_each(${listed(events)}))))`,
     )) {
       const source = outside.source(row);
       if (source === "goes" || source === "hidden") continue;
       const named = outside.named(row);
       if (named === "apart") continue;
       if (source === null || named === null) return null;
-      kept.push({ id: text(row.id) as Id<string>, on: LEFT_BEHIND });
+      left.add(text(row.id));
     }
+    for (const id of statedBy(state, limited)) left.add(id);
+    for (const id of left) kept.push({ id: id as Id<string>, on: LEFT_BEHIND });
     // What cites a fact that may go with the documents may rest on them.
-    const doubtful = untold.map((id) => ({ id: id as Id<string>, on: ["goes"] as const }));
-    if (restingOutside(state.record, asked, doubtful).length > 0) return null;
-    return restingOutside(state.record, asked, kept);
+    if (restingAll(state, asked, doubtful).length > 0) return null;
+    return restingAll(state, asked, kept);
   };
 }
 
