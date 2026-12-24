@@ -1,8 +1,9 @@
 // Expunging what a guide says, a review of one, the reason for an act on one, or a proposal. The rows that say who
 // wrote, reviewed, acted or proposed, and when, stay.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, WouldRefuse } from "@civicsmith/kernel-ops";
 import {
+  type Actor,
   askHold,
   type ExpungeGround,
   expunge,
@@ -14,9 +15,11 @@ import {
   type Row,
   sql,
   type TableDeclaration,
+  type Transaction,
   type WholeStore,
 } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
+import type * as C from "../contract.ts";
 import type {
   CapabilityMissing,
   DemandKindUnlisted,
@@ -32,12 +35,23 @@ import type {
 } from "../contract.ts";
 import { move, record } from "./acts.ts";
 import { find } from "./held.ts";
+import { PAGE_MAX } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposals.ts";
 import { json, shows } from "./shapes.ts";
 import { all, first, mayContribute, type Refusals } from "./standing.ts";
-import { type GuidesState, runIn } from "./state.ts";
-import { ACT, ACT_REASON, ASIDE_REASON, GUIDE_TEXT, PROPOSAL_TEXT, REVIEW, REVIEW_WORDS, STANDING } from "./tables.ts";
+import { add, GuidesState, runIn } from "./state.ts";
+import {
+  ACT,
+  ACT_REASON,
+  ASIDE_REASON,
+  GUIDE_TEXT,
+  PROPOSAL_TEXT,
+  REVIEW,
+  REVIEW_WORDS,
+  STANDING,
+  UNDER_HOLD,
+} from "./tables.ts";
 
 type Args = { readonly item: GuideWordsItem; readonly ground: ExpungeGround };
 
@@ -122,11 +136,16 @@ function* refusals(state: GuidesState, ctx: CallContext, { item, ground }: Args,
     yield hold.stands === null ? "hold_unknown" : "hold_in_place";
 }
 
-/** What the litigation hold is asked of: the project a proposal's run was over, and the whole store for what belongs to
- *  none. */
-function covering(state: GuidesState, ctx: CallContext, item: GuideWordsItem): WholeStore | OneBundle {
+/** The project a proposal's run was over, or `null` for what belongs to none. */
+const projectOf = (state: GuidesState, ctx: CallContext, item: GuideWordsItem): string | null => {
   const project = "proposal" in item ? (proposalRow(state, ctx, item.proposal)?.project ?? null) : null;
-  return project === null ? { form: "whole" } : { form: "bundle", bundle: String(project) as OneBundle["bundle"] };
+  return project === null ? null : String(project);
+};
+
+/** What the litigation hold is asked of: that project, and the whole store for what belongs to none. */
+function covering(state: GuidesState, ctx: CallContext, item: GuideWordsItem): WholeStore | OneBundle {
+  const project = projectOf(state, ctx, item);
+  return project === null ? { form: "whole" } : { form: "bundle", bundle: project as OneBundle["bundle"] };
 }
 
 /** What an expunging would be refused for now. */
@@ -154,6 +173,25 @@ function remaining(state: GuidesState, ctx: CallContext, item: GuideWordsItem): 
   return other !== null && heldIn(state, other).length > 0 ? other : null;
 }
 
+/** Keeps that an act went on under a hold, once whatever it removed, for the feed below. */
+function noteHold(
+  state: GuidesState,
+  tx: Transaction,
+  ctx: CallContext,
+  { item, ground }: Args,
+  stands: true | null,
+): void {
+  const [last] = runIn(tx, sql`SELECT max(position) AS position FROM ${UNDER_HOLD}`);
+  add(tx, UNDER_HOLD, {
+    position: Math.max(Number(last?.position ?? 0) + 1, state.given.clock.now()),
+    project: projectOf(state, ctx, item),
+    ground: ground.ground,
+    by: ctx.caller,
+    at: state.now(),
+    hold: stands === null ? "unknown" : "in_place",
+  });
+}
+
 /** Removes the words through the store, all or none, leaving a tombstone for each row. A guide whose text goes is
  *  retired in the same commit, and what its kind was called goes with it. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -167,6 +205,7 @@ export const expungeGuideWordsRun = (
     state.act<WordsExpunged, Code>(ctx.caller, (tx) => {
       const refused = first(refusals(state, ctx, args, hold));
       if (refused !== null) return refuse(refused);
+      if (hold.stands !== false) noteHold(state, tx, ctx, args, hold.stands);
       for (const { table, key } of heldIn(state, args.item)) {
         const done = expunge(tx, table, key, args.ground, ctx.caller, hold);
         if (!done.ok) throw new TypeError(`guides: an expunging judged allowed was refused (${done.code})`);
@@ -181,3 +220,21 @@ export const expungeGuideWordsRun = (
       return accept({ expunged: true as const, remains: remaining(state, ctx, args.item) });
     }),
   );
+
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const guideWordsExpungedUnderHold: typeof C.guideWordsExpungedUnderHold = (guides, after, limit) => {
+  if (!Number.isInteger(limit) || limit < 1) throw new RangeError("guides: a page holds one entry at least");
+  const expunged = GuidesState.of(guides)
+    .rows(
+      sql`SELECT * FROM ${UNDER_HOLD} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${Math.min(limit, PAGE_MAX)}`,
+    )
+    .map((row) => ({
+      position: Number(row.position) as C.GuideWordsExpungedPosition,
+      project: row.project === null ? null : (String(row.project) as Id<string>),
+      ground: String(row.ground) as ExpungeGround["ground"],
+      by: String(row.by) as Actor,
+      at: String(row.at) as Instant,
+      hold: String(row.hold) as "in_place" | "unknown",
+    }));
+  return { expunged, next: expunged.at(-1)?.position ?? after };
+};

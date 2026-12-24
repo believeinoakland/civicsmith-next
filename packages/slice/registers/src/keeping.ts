@@ -78,7 +78,7 @@ const codesCut = (words: string): string => words.replace(CODE, "$1");
 /** What is made of one row: its cells as they are kept, and which held a contact. */
 export type Cleaned = { readonly cells: readonly string[]; readonly emptied: readonly number[] };
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 export class Cleaner {
   readonly #finder: ContactFinder;

@@ -33,32 +33,38 @@ export type Segment = {
   readonly leftOut: readonly string[];
   readonly described: RegisterThen;
   readonly source: SourceFile;
+  /** Whether a column or something of a cell was left out of that file as it arrived. */
+  readonly isLessened: boolean;
   readonly lines: string;
   readonly areas: AreaBases;
   readonly at: string;
   readonly fromDocument: string | null;
 };
 
-export const segmentOf = (row: Row): Segment => ({
-  seg: Number(row.seg),
-  token: String(row.token),
-  document: String(row.document) as Id<"INFO">,
-  capture: String(row.capture),
-  register: String(row.register),
-  part: String(row.part),
-  reading: Number(row.reading),
-  isReady: row.state === "ready",
-  rows: Number(row.rows),
-  columns: json<KeptColumn[]>(row.columns),
-  keyed: json<number[]>(row.keyed),
-  leftOut: json<string[]>(row.left_out),
-  described: json<RegisterThen>(row.described),
-  source: json<SourceFile>(row.source),
-  lines: String(row.lines),
-  areas: json<AreaBases>(row.areas),
-  at: String(row.at),
-  fromDocument: textOrNull(row.from_document),
-});
+export const segmentOf = (row: Row): Segment => {
+  const { isLessened, ...source } = json<SourceFile & { readonly isLessened: boolean }>(row.source);
+  return {
+    seg: Number(row.seg),
+    token: String(row.token),
+    document: String(row.document) as Id<"INFO">,
+    capture: String(row.capture),
+    register: String(row.register),
+    part: String(row.part),
+    reading: Number(row.reading),
+    isReady: row.state === "ready",
+    rows: Number(row.rows),
+    columns: json<KeptColumn[]>(row.columns),
+    keyed: json<number[]>(row.keyed),
+    leftOut: json<string[]>(row.left_out),
+    described: json<RegisterThen>(row.described),
+    source,
+    isLessened,
+    lines: String(row.lines),
+    areas: json<AreaBases>(row.areas),
+    at: String(row.at),
+    fromDocument: textOrNull(row.from_document),
+  };
+};
 
 export function segmentAt(state: RegistersState, seg: number): Segment | null {
   const row = state.row(sql`SELECT * FROM ${SEGMENT} WHERE seg = ${seg}`);

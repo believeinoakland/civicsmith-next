@@ -444,7 +444,7 @@ export type ColumnRole =
   | { readonly holds: "amount"; readonly currency: string };
 
 /** Why a column is never kept: it holds a telephone number, whoever's it is; or nobody has said what it holds. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type ColumnLeftOut = "phone" | "not_said";
 
 /** A column of a register: its heading, as the source writes it; and what it holds, or why it is left out. */
@@ -585,7 +585,7 @@ export type RegisterForm =
  *  was looked at, `null` for none; its size; each column's heading, and whether that or its first rows read as
  *  a street address or a telephone number, `null` for neither; and the limit the profiles give such a file, `null` for none. No cell is
  *  answered or kept. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type RegisterFound = {
   readonly inside: string | null;
   readonly form: RegisterForm;
@@ -595,7 +595,7 @@ export type RegisterFound = {
   readonly useLimit: UseLimit | null;
   /** Whether street addresses can be looked for in its cells (`contactFinder`): not where the active profiles name no
    *  language, and the screen then says that an import would keep them. */
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
   readonly readsStreets: boolean;
 };
 
@@ -670,13 +670,13 @@ export type StatementMalformed = "statement_malformed";
 /** A column said to be kept reads, by its heading, as a telephone number, or as a street address while it is said to
  *  hold something else; the detail names it. The first is left out of every import, and the second is kept only as a
  *  column that holds an `address`. Cells are judged one by one as they arrive, whatever their column. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type ColumnIsContact = "column_is_contact";
 /** What stands in a kept file in place of each telephone number, wherever in a cell it stood. It is judged of each cell
  *  as it arrives, before anything is stored, in every column but those of numbers, amounts and days, by
  *  `found/jurisdictions`' `contactFinder`; the reading counts the cells by column. Whose a number is, the source seldom
  *  says, so an office's is left out as a person's is. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export const PHONE_LEFT_OUT: "[telephone number left out]" = PHONE_LEFT_OUTImpl;
 /** What stands in a kept file in place of each street address, found and counted as a telephone number is, and of every
  *  cell of a column that holds an `address`. In place of a cell that was an address and nothing else there follows, with
@@ -686,7 +686,7 @@ export const PHONE_LEFT_OUT: "[telephone number left out]" = PHONE_LEFT_OUTImpl;
  *  arrives, by `localityReader` over the active profiles, with the town, the state and the postal code of the row's own columns
  *  where the cell gives none; the address is sent nowhere and stored nowhere. An address that only a person would know
  *  for one, such as "100 Broadway" in a column of other words, is not found, which the screen says. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 export const ADDRESS_LEFT_OUT: "[street address left out]" = ADDRESS_LEFT_OUTImpl;
@@ -1072,7 +1072,7 @@ export type ReadingCut =
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:nnapet — The store is accretive
@@ -1445,8 +1445,9 @@ export const citeRow: Op<
 > = citeRowImpl;
 
 /** A cited row as it travels in a case: that it is an extract; the register as it was described when the row was read;
- *  the headings and cells cited, `written` as `Cell` has it; the file it was read from, with its
- *  fingerprint, date and the row's line; the fingerprint of the kept file it is cited in, which does not travel; the
+ *  the headings and cells cited, `written` as `Cell` has it; the file it was read from, with its date and the row's
+ *  line, and with its fingerprint and size, each `null` of a source's answer to a query from which a column or something
+ *  of any cell, cited or not, was left out as it arrived, since what was left out could be found from them by trying; the fingerprint of the kept file it is cited in, which does not travel; the
  *  headings left out as it arrived; how the row stands in the register now, and whether a later version of it is held
  *  than the one cited; the names that may be a person's, so that whoever prepares the case weighs each; and the limit
  *  on its use, which is printed with it. A checker holds the cells to what the case quotes, and says that the file
@@ -1457,7 +1458,10 @@ export type RowExtract = {
   readonly is: "register_extract";
   readonly register: RegisterThen;
   readonly cells: readonly { readonly heading: string; readonly written: string | null }[];
-  readonly source: Omit<SourceFile, "document">;
+  readonly source: Omit<SourceFile, "document" | "bytes" | "sha256"> & {
+    readonly bytes: number | null;
+    readonly sha256: Sha256Hex | null;
+  };
   readonly line: number;
   readonly kept: Sha256Hex;
   readonly leftOut: readonly string[];

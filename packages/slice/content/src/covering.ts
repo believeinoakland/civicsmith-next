@@ -53,7 +53,7 @@ const isWrittenAsNumber = (words: string): boolean =>
 
 /** What looks for both in a text. Of a table's row only an address is told across its cells, as its house number and its
  *  street stand in two, since any two figures beside each other would make a number. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 const lookingBy =
   (finder: ContactFinder) =>
   (text: string, of: LookedAt = "passage"): readonly Found[] =>
@@ -382,7 +382,7 @@ export const coveredText: typeof C.coveredText = (contents, ctx, document, copy)
 /** More characters than an address or a number takes, however it is spaced. */
 const LONGEST = 200;
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export const tellsCovered: typeof C.tellsCovered = (contents, stated, texts) => {
   const state = ContentState.of(contents);
   const letters = stated.flatMap(({ document, copy }) => {
