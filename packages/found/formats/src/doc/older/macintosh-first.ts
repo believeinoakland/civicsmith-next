@@ -86,7 +86,7 @@ export async function openFirst(v: DataView, streams: Streams): Promise<Older> {
     properties: null,
     unread: [],
     // canon:8ghvb1 — Undetermined is a first-class answer
-    untold: [unread("hidden-words-untold", { part: MAIN_STREAM })],
+    untold: [unread("hidden-words-untold", false, { part: MAIN_STREAM })],
   };
 }
 
@@ -178,7 +178,7 @@ function sectionsOf(table: DataView | null, streams: Streams, body: Body): reado
   for (let at = 0; table !== null && at < table.byteLength; at += 10) {
     const end = table.getUint32(at);
     if (end < last) {
-      streams.broken(MAIN_STREAM);
+      streams.broken(MAIN_STREAM, false);
       break;
     }
     last = end;

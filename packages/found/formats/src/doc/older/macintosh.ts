@@ -87,14 +87,14 @@ async function openLater(v: DataView, streams: Streams, version: 3 | 4 | 5): Pro
   const of = small ? OF_3 : OF_LATER;
   const flags = small ? 0 : v.getUint16(FLAGS);
   if ((flags & LOCKED) !== 0) return stop(locked);
-  const lost = (): void => streams.broken(MAIN_STREAM);
+  const lost = (textLost = true): void => streams.broken(MAIN_STREAM, textLost);
   const where = (n: number): { readonly offset: number; readonly length: number } => {
     const at = of.tables + TABLE * n + (n >= FIRST_OF_5 ? BEFORE_5 : 0);
     return { offset: v.getUint32(at), length: v.getUint16(at + 4) };
   };
-  const table = async (n: number): Promise<Uint8Array | null> => {
+  const table = async (n: number, textLost = true): Promise<Uint8Array | null> => {
     const { offset, length } = where(n);
-    return length === 0 || (n >= FIRST_OF_5 && version !== 5) ? null : streams.held(main, offset, length);
+    return length === 0 || (n >= FIRST_OF_5 && version !== 5) ? null : streams.held(main, offset, length, textLost);
   };
 
   const [body, footnotes, headers] = [0, 4, 8].map((at) => v.getUint32(of.lengths + at)) as [number, number, number];
@@ -118,12 +118,12 @@ async function openLater(v: DataView, streams: Streams, version: 3 | 4 | 5): Pro
   const made = styles === null ? null : styleSheet(styles, small ? 3 : 7, lost);
   if (sheet.length > 0 && made === null) lost();
 
-  const sections = await table(TABLES.sections);
+  const sections = await table(TABLES.sections, false);
   const ends = sections === null ? [0, body] : cpsOf(sections, 6);
-  const settings = small ? v.getUint8(0xbd) : ((await table(TABLES.settings))?.[17] ?? 0);
+  const settings = small ? v.getUint8(0xbd) : ((await table(TABLES.settings, false))?.[17] ?? 0);
   const headerCps = headers === 0 ? null : await table(TABLES.headers);
   const texts = headerCps === null ? [] : textsOf(headerCps, headers, lost);
-  const [noteMarks, noteTexts] = [await table(TABLES.noteMarks), await table(TABLES.noteTexts)];
+  const [noteMarks, noteTexts] = [await table(TABLES.noteMarks, false), await table(TABLES.noteTexts)];
   const fonts = fontsOf(namesOfFonts(await table(TABLES.fontNames), lost));
   // Comments are objects among others, whose records tell which they are and are not opened. The other list has names,
   // which one description takes for comments' and whose place in the list is that of the names of a glossary's texts.
@@ -158,7 +158,7 @@ async function openLater(v: DataView, streams: Streams, version: 3 | 4 | 5): Pro
     },
     headers: headers === 0 ? [] : await kindsOf(streams, sections, settings, texts.length - 2, small),
     picture: async () => "unread",
-    properties: propertiesOf(await table(TABLES.summary), lost),
+    properties: propertiesOf(await table(TABLES.summary, false), () => lost(false)),
     unread: [],
     untold: [],
   };
@@ -173,10 +173,10 @@ function cpsOf(b: Uint8Array, size: number): number[] {
 
 /** The places of a story's texts, the last of which is of the mark that ends the story. Words the table leaves after its
  * texts are one more, and stated. */
-function textsOf(b: Uint8Array, length: number, lost: () => void): readonly number[] {
+function textsOf(b: Uint8Array, length: number, lost: (textLost: boolean) => void): readonly number[] {
   const cps = cpsOf(b, 0);
   if ((cps.at(-2) ?? length) >= length - 1) return cps;
-  lost();
+  lost(false);
   return [...cps.slice(0, -1), length, length];
 }
 
@@ -304,7 +304,7 @@ async function kindsOf(
     if (at === 0xffffffff) continue;
     const length = (await streams.exactly(at, 1))?.[0];
     const changes = length === undefined ? null : await streams.exactly(at + 1, length);
-    if (changes === null) streams.broken(MAIN_STREAM);
+    if (changes === null) streams.broken(MAIN_STREAM, false);
     else
       for (const [of, value] of changesIn(changes, () => {}, small)) if (of === code) kinds[n] = (value[0] ?? 0) & 0x3f;
   }

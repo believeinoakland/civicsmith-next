@@ -22,7 +22,7 @@ import type { OfficeFile } from "../reader.ts";
 import { IMAGE_TYPES } from "../registry.ts";
 import { sourceUnreadable } from "../source.ts";
 import type { StructureStretch } from "../structure.ts";
-import { addTo, isVisible, refused, unread } from "../units.ts";
+import { addTo, isVisible, ofNoText, refused, unread } from "../units.ts";
 import { readAuthors, readComments } from "./comments.ts";
 import { type Deck, kindOf, onlySlide, type SidePart, type Slide, shapePlace } from "./deck.ts";
 import type { Inherited } from "./inherited.ts";
@@ -79,7 +79,7 @@ class Beside {
       else if (gathered.refusal === null) return read;
       else {
         this.unrelated.add(part);
-        this.unread.push(unread("links-unread", { part: statedIn, detail: "over-limit" }));
+        this.unread.push(unread("links-unread", false, { part: statedIn, detail: "over-limit" }));
       }
       for (const { target } of this.many.get(part) ?? []) this.keep(target);
     }
@@ -233,7 +233,7 @@ class Beside {
     const lost: Unread[] = [];
     const who = await readAuthors(this.file, this.deck.authors, this.asked, lost);
     if (!who.ok) return who;
-    if (states) addTo(this.unread, lost);
+    if (states) addTo(this.unread, ofNoText(lost));
     for (const [i, item] of this.envelope.entries()) {
       if (item.item !== "comment" || item.author === null) continue;
       const author = who.authors.get(item.author);
@@ -246,7 +246,7 @@ class Beside {
       let count = 0;
       for (const [id, n] of by) if (!who.authors.has(id)) count += n;
       const at = side.slides[0]?.place ?? null;
-      if (count > 0) this.unread.push(unread("part-malformed", { part: side.part, at, count }));
+      if (count > 0) this.unread.push(unread("part-malformed", false, { part: side.part, at, count }));
     }
     return null;
   }

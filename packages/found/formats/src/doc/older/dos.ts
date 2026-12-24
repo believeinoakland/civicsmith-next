@@ -248,14 +248,14 @@ async function open(head: Uint8Array, streams: Streams): Promise<Older | null> {
   const unreadParts: Unread[] = [];
   // The form of the table of bookmarks is described nowhere.
   if (word(BOOKMARKS) !== 0 && word(BOOKMARKS) !== word(SECTIONS))
-    unreadParts.push(unread("part-not-opened", { part: MAIN_STREAM }));
+    unreadParts.push(unread("part-not-opened", false, { part: MAIN_STREAM }));
   // A page no DOS has is damage, and says no more than none does.
   const known = isNarrow(word(CODE_PAGE));
   if (!known) streams.broken(MAIN_STREAM);
   const stated = known ? word(CODE_PAGE) : 0;
   const codePage = stated === 0 ? ASSUMED_PAGE : stated;
   const summary = await summaryOf(streams, word(SUMMARY), word(PAGES_END), codePage);
-  if (summary === "unread") unreadParts.push(unread("properties-unread", { part: MAIN_STREAM }));
+  if (summary === "unread") unreadParts.push(unread("properties-unread", false, { part: MAIN_STREAM }));
 
   return {
     template: false,
@@ -296,7 +296,7 @@ async function open(head: Uint8Array, streams: Streams): Promise<Older | null> {
     unread: unreadParts,
     // What the styles of its paragraphs and runs say, the default's too, is in another file, and may hide any words.
     // canon:8ghvb1 — Undetermined is a first-class answer
-    untold: [unread("hidden-words-untold", { part: MAIN_STREAM })],
+    untold: [unread("hidden-words-untold", false, { part: MAIN_STREAM })],
   };
 }
 
@@ -390,7 +390,7 @@ function sectionsOf(table: DataView | null, streams: Streams, body: Body): reado
   for (let at = 0; table !== null && at < table.byteLength; at += SECTION) {
     const end = table.getUint32(at, true);
     if (end < last) {
-      streams.broken(MAIN_STREAM);
+      streams.broken(MAIN_STREAM, false);
       break;
     }
     last = end;

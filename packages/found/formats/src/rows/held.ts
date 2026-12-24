@@ -232,8 +232,8 @@ export const refusesPart = (refusal: DocumentRefusal): boolean => refusal.code =
 /** A part's refusal as something not read. */
 export const lostPart = (refusal: DocumentRefusal, part: string): Unread =>
   "part" in refusal
-    ? unread(refusal.code, { part: refusal.part, detail: refusal.detail })
-    : unread("part-unreadable", { part, detail: "over-limit" });
+    ? unread(refusal.code, true, { part: refusal.part, detail: refusal.detail })
+    : unread("part-unreadable", true, { part, detail: "over-limit" });
 
 // ---- a sheet's text by windows ----
 

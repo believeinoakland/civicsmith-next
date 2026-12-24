@@ -14,7 +14,8 @@ const sha = (data: string): string => createHash("sha256").update(enc(data)).dig
 const members = (data: Readonly<Record<string, string>>) =>
   Object.entries(data).map(([name, d]) => ({ name, data: d }));
 const noted = (part: string, code: C.UnreadCode, detail: C.Unread["detail"]): C.Unread =>
-  unread(code, { part, detail });
+  // Of the styles' part, which holds the headers' words, some may be lost; of the manifest and the properties, none.
+  unread(code, { textLost: part === "styles.xml", part, detail });
 const listener = (event: string): string =>
   `<script:event-listener script:language="ooo:script" script:event-name="${event}" xlink:href="vnd.sun.star.script:Standard.M.Main?language=Basic"/>`;
 

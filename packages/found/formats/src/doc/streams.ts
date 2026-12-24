@@ -35,6 +35,16 @@ export function placesOf(b: Uint8Array | null, size: number): Places {
   };
 }
 
+/** The tables that words are found, told apart or decoded by: the pieces, the characters' and the paragraphs' properties,
+ * the character sets of the fonts, and the drawings with the words in them. By every other the words are placed, dated,
+ * styled or named: a story whose own table is damaged is read all the same, as one text. */
+const WORDS_REST_ON: ReadonlySet<TableName> = new Set(["pieces", "runPages", "paragraphPages", "fonts", "drawings"]);
+/** Whether words may be lost by a table. Before Word 97 a style may name the font whose character set decodes them. */
+const losesWords = ({ old }: Fib, name: TableName): boolean => WORDS_REST_ON.has(name) || (old && name === "styles");
+
+/** What tells one statement from another. */
+const keyOf = ({ code, part, detail, textLost }: Unread): string => `${code} ${part} ${detail} ${textLost}`;
+
 export class Streams {
   readonly ole: Ole;
   readonly main: OleEntry;
@@ -80,23 +90,25 @@ export class Streams {
     return this.part(stream, 0, stream.size);
   }
 
-  /** A table of the document by its name, null as a whole stream is. */
+  /** A table of the document by its name, null as a whole stream is. What of it is not read is stated, with whether words
+   * may be lost by it. */
   async table(fib: Fib, name: TableName): Promise<Uint8Array | null> {
     if (this.older !== null) return this.older.tables[name as OlderTable] ?? null;
     const { offset, length } = fib.at(name);
     if (length === 0) return null;
     const stream = fib.tables === MAIN_STREAM ? this.main : this.ole.find(fib.tables);
     if (stream === null || stream.kind !== "stream") {
-      this.state(unread("part-unreadable", { part: fib.tables, detail: "part-absent" }));
+      this.state(unread("part-unreadable", losesWords(fib, name), { part: fib.tables, detail: "part-absent" }));
       return null;
     }
-    return this.held(stream, offset, length);
+    return this.held(stream, offset, length, losesWords(fib, name));
   }
 
-  /** The bytes of a table by where it is; null for one that runs past its stream or is as `whole` says, which is stated. */
-  async held(stream: OleEntry, offset: number, length: number): Promise<Uint8Array | null> {
-    if (offset + length <= stream.size) return this.part(stream, offset, length);
-    this.broken(pathOf(stream));
+  /** The bytes of a table by where it is; null for one that runs past its stream or is as `whole` says, which is stated.
+   * `textLost` is whether words may be lost by it. */
+  async held(stream: OleEntry, offset: number, length: number, textLost = true): Promise<Uint8Array | null> {
+    if (offset + length <= stream.size) return this.part(stream, offset, length, textLost);
+    this.broken(pathOf(stream), textLost);
     return null;
   }
 
@@ -106,12 +118,14 @@ export class Streams {
     const { offset, length } = fib.at(name);
     const stream = this.ole.find(fib.tables);
     if (length === 0 || stream === null || offset > stream.size) return null;
-    return this.part(stream, offset, Math.min(stream.size - offset, readBounds.office.structural_part_bytes.standard));
+    const { standard } = readBounds.office.structural_part_bytes;
+    return this.part(stream, offset, Math.min(stream.size - offset, standard), losesWords(fib, name));
   }
 
-  /** States that a part's tables are not what they should be. */
-  broken(part: string): void {
-    this.state(unread("part-malformed", { part }));
+  /** States that a part's tables are not what they should be, and whether words may be lost by it: they are, unless who
+   * reads the table knows that it holds none and that no word is found or decoded by it. */
+  broken(part: string, textLost = true): void {
+    this.state(unread("part-malformed", textLost, { part }));
   }
 
   /** Does what reads a part to be kept, and gives with it what was stated meanwhile, told before or not. */
@@ -128,7 +142,7 @@ export class Streams {
 
   state(one: Unread): void {
     this.noted?.push(one);
-    const key = `${one.code} ${one.part} ${one.detail}`;
+    const key = keyOf(one);
     if (this.told.has(key)) return;
     this.told.add(key);
     this.unread.push(one);
@@ -136,18 +150,18 @@ export class Streams {
 
   /** Lets statements be made again, by the next reading of what they are of. */
   forget(stated: readonly Unread[]): void {
-    for (const { code, part, detail } of stated) this.told.delete(`${code} ${part} ${detail}`);
+    for (const one of stated) this.told.delete(keyOf(one));
   }
 
-  private async part(stream: OleEntry, offset: number, length: number): Promise<Uint8Array | null> {
+  private async part(stream: OleEntry, offset: number, length: number, textLost = true): Promise<Uint8Array | null> {
     const part = pathOf(stream);
     if (length > readBounds.office.structural_part_bytes.standard) {
-      this.state(unread("part-unreadable", { part, detail: "over-limit" }));
+      this.state(unread("part-unreadable", textLost, { part, detail: "over-limit" }));
       return null;
     }
     const read = await this.range(stream, offset, length);
     if (read instanceof Uint8Array) return read;
-    this.state(unread(read.code, { part, detail: read.detail }));
+    this.state(unread(read.code, textLost, { part, detail: read.detail }));
     return null;
   }
 }

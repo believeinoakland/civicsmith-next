@@ -224,6 +224,7 @@ export const openDocx: OfficeReader = async (file) => {
     }
     return stating(
       "part-unreadable",
+      true,
       [...all].map(([target, at]) => ({ part: target, at, detail: "part-absent" })),
     );
   };
@@ -257,7 +258,7 @@ export const openDocx: OfficeReader = async (file) => {
     if (!read) return { read: null, reached };
     const story = reader.story();
     if (story.root === root) return { read: { ok: true, story, places }, reached };
-    into.push(unread("part-malformed", { part }));
+    into.push(unread("part-malformed", true, { part }));
     return { read: null, reached };
   };
 
@@ -468,6 +469,7 @@ export const openDocx: OfficeReader = async (file) => {
     into.push(
       ...stating(
         "picture-unread",
+        true,
         pictures.map((at) => ({ part, at })),
       ),
     );
@@ -494,12 +496,14 @@ export const openDocx: OfficeReader = async (file) => {
       ...symbolsUnread(file.mainPart, story.symbols),
       ...stating(
         "picture-unread",
+        true,
         story.pictured.first.map((at) => ({ part: file.mainPart, at: at.para < 0 ? null : bodyPlace(at) })),
         story.pictured.count,
       ),
       ...absent(file.mainPart, story, bodyPlace),
       ...stating(
         "part-not-opened",
+        true,
         parts.carried().unopened.map((part) => ({ part, at: shown.get(part) ?? null })),
       ),
     ];

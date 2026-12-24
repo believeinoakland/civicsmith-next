@@ -49,6 +49,7 @@ async function structureOf(deck: DeckSpec | Uint8Array): Promise<C.DocumentStruc
 }
 const unread = (code: C.UnreadCode, more: Partial<C.Unread> = {}): C.Unread => ({
   code,
+  textLost: true,
   part: null,
   at: null,
   detail: null,
@@ -261,7 +262,7 @@ test("a slot of the order whose slide cannot be found still counts, is stated, a
     unread("part-malformed", { part: main, at: slide(2) }),
     unread("part-unreadable", { part: "ppt/slides/lost.xml", at: slide(3), detail: "part-absent" }),
     unread("part-malformed", { part: main, at: slide(4) }),
-    unread("part-malformed", { part: main, at: slide(5) }),
+    unread("part-malformed", { textLost: false, part: main, at: slide(5) }),
     unread("part-malformed", { part: main, at: slide(7) }),
   ]);
   // What the deck's whole order leaves out, the deck does not show.
@@ -302,13 +303,17 @@ test("where the deck's order cannot be read, its slides are read with no number,
     [
       "no relationships",
       { mainRels: null },
-      unread("slide-order-unread", { part: "ppt/_rels/presentation.xml.rels", detail: "part-absent" }),
+      unread("slide-order-unread", { textLost: false, part: "ppt/_rels/presentation.xml.rels", detail: "part-absent" }),
     ],
-    ["a damaged main part", { presentation: presentation("&#0;") }, unread("slide-order-unread", { part: main })],
+    [
+      "a damaged main part",
+      { presentation: presentation("&#0;") },
+      unread("slide-order-unread", { textLost: false, part: main }),
+    ],
     [
       "a list never closed",
       { presentation: '<p:presentation xmlns:p="p" xmlns:r="r"><p:sldIdLst><p:sldId id="1" r:id="s1"/>' },
-      unread("slide-order-unread", { part: main }),
+      unread("slide-order-unread", { textLost: false, part: main }),
     ],
     [
       "an entry over the tag limit",
@@ -317,14 +322,18 @@ test("where the deck's order cannot be read, its slides are read with no number,
           `<p:sldId id="1" r:id="s1" x="${"x".repeat(readBounds.xml.tag.standard)}"/><p:sldId id="2" r:id="s2"/>`,
         ),
       },
-      unread("slide-order-unread", { part: main }),
+      unread("slide-order-unread", { textLost: false, part: main }),
     ],
     [
       "an entry that is no markup",
       { presentation: presentation('< p:sldId id="1" r:id="s1"/><p:sldId id="2" r:id="s2"/>') },
-      unread("slide-order-unread", { part: main }),
+      unread("slide-order-unread", { textLost: false, part: main }),
     ],
-    ["no list", { presentation: '<p:presentation xmlns:p="p"/>' }, unread("slide-order-unread", { part: main })],
+    [
+      "no list",
+      { presentation: '<p:presentation xmlns:p="p"/>' },
+      unread("slide-order-unread", { textLost: false, part: main }),
+    ],
   ];
   for (const [what, spec, why] of cases) {
     const piece = await whole({ slides, ...spec });
@@ -344,9 +353,9 @@ test("where the deck's order cannot be read, its slides are read with no number,
     assert.deepEqual(
       piece.unread.slice(0, -1),
       what === "an entry over the tag limit"
-        ? [unread("tag-over-limit", { part: main, count: 1 })]
+        ? [unread("tag-over-limit", { textLost: false, part: main, count: 1 })]
         : what === "a list never closed"
-          ? [unread("markup-unterminated", { part: main })]
+          ? [unread("markup-unterminated", { textLost: false, part: main })]
           : [],
       what,
     );
@@ -486,7 +495,7 @@ test("comments are read in both forms PowerPoint writes, a reply after what it a
   const { envelope, unread: lacks } = await structureOf(deck);
   // The second author is in no list, so who that is cannot be told.
   assert.deepEqual(lacks, [
-    unread("part-malformed", { part: "ppt/comments/modernComment_1.xml", at: slide(2), count: 1 }),
+    unread("part-malformed", { textLost: false, part: "ppt/comments/modernComment_1.xml", at: slide(2), count: 1 }),
   ]);
   const place = (p: string, n: number, ref: string, at: number): unknown => ({
     kind: "envelope",
@@ -813,8 +822,8 @@ test("a number in a form that is not read and a symbol font's characters are sta
   });
   assert.equal(units[1]?.text, "\uf0fe yes");
   assert.deepEqual(stated, [
-    unread("list-numbers-unread", { part: "ppt/slides/a.xml", at: slide(1), count: 2 }),
-    unread("symbols-unread", { part: "ppt/slides/b.xml", at: slide(2), count: 1 }),
+    unread("list-numbers-unread", { textLost: false, part: "ppt/slides/a.xml", at: slide(1), count: 2 }),
+    unread("symbols-unread", { textLost: false, part: "ppt/slides/b.xml", at: slide(2), count: 1 }),
   ]);
 });
 

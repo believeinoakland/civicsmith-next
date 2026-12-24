@@ -1,7 +1,7 @@
 // What content types share: entities with stable keys, their diff, the two kinds of connection, and the measured
 // apparatus for telling a document's kind from a reference to that kind.
 
-import type { Diff, Entity, Facts, Referential, SourceRef, Temporal, TemporalWhy } from "../../contract.ts";
+import type { Diff, Entity, Facts, Referential, SourceRef, Stretch, Temporal, TemporalWhy } from "../../contract.ts";
 
 /** A text collapsed to one line of single-spaced words, for matching a phrase a producer may wrap anywhere. */
 export function flatten(text: string): string {
@@ -28,18 +28,24 @@ export function entity(
   label: string | null,
   facts: Facts,
   source?: SourceRef | null,
+  stretch?: Stretch,
 ): Entity {
   const e: { -readonly [K in keyof Entity]: Entity[K] } = { key: String(key), kind, label, facts };
   if (source) e.source = source;
+  if (stretch) e.stretch = stretch;
   return e;
 }
 
 /** A reference read again is another occurrence of the one entity: `occurrences` holds every place it was read, the
  *  first included, once a second exists. */
-export function readAgain(e: Entity, source: SourceRef | null): void {
-  const w = e as unknown as { occurrences?: (SourceRef | null)[]; source?: SourceRef };
+export function readAgain(e: Entity, source: SourceRef | null, stretch?: Stretch): void {
+  const w = e as unknown as { occurrences?: (SourceRef | null)[]; source?: SourceRef; stretchesAgain?: Stretch[] };
   if (!Array.isArray(w.occurrences)) w.occurrences = [w.source ?? null];
   w.occurrences.push(source ?? null);
+  if (stretch) {
+    w.stretchesAgain ??= [];
+    w.stretchesAgain.push(stretch);
+  }
 }
 
 const show = (v: unknown): string => (v !== null && typeof v === "object" ? JSON.stringify(v) : String(v));

@@ -554,9 +554,9 @@ async function walkContent(
   if (cut !== null) take(cut);
   if (taken.refusal !== null) return taken.refusal;
   notes.push(...scan.unread);
-  if (misplaced > 0) notes.push(unread("part-malformed", { part, count: misplaced }));
-  if (changes > 0) notes.push(unread("part-not-opened", { part, count: changes }));
-  notes.push(...stating("picture-unread", pictures.first, pictures.count));
+  if (misplaced > 0) notes.push(unread("part-malformed", true, { part, count: misplaced }));
+  if (changes > 0) notes.push(unread("part-not-opened", true, { part, count: changes }));
+  notes.push(...stating("picture-unread", true, pictures.first, pictures.count));
   return { items: progress.items, notesBefore, sheets, beside, links, named, acts, objects, unread: notes };
 }
 
@@ -632,7 +632,7 @@ async function readHeaders(
   const read = await scanSide(file, STYLES_PART, reader, notes, taken);
   if (typeof read !== "boolean") return read;
   if (!read) return { elements: [] };
-  if (pictures > 0) notes.push(unread("picture-unread", { part: STYLES_PART, count: pictures }));
+  if (pictures > 0) notes.push(unread("picture-unread", true, { part: STYLES_PART, count: pictures }));
   return { elements };
 }
 

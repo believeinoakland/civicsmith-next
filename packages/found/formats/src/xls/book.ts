@@ -66,9 +66,10 @@ export type Book = {
   readonly cut: boolean;
   /** How the texts of BIFF5 are decoded, null for BIFF8's. */
   readonly encoding: TextEncodingRead | null;
-  /** How many names, of its sheets, of those it defines and of what its links lead to, hold a character that could not
-   * be read. */
+  /** How many names, of those it defines and of what its links lead to, hold a character that could not be read; and how
+   * many of its sheets' names. */
   readonly rough: number;
+  readonly roughSheets: number;
   /** Whether a style shows a number as a date; null where the file does not hold the style, or not its format. */
   dateStyle(style: number): boolean | null;
   /** How the text of a cell of this style is read, and one in a font by its number: in BIFF5 a font may say that what
@@ -217,7 +218,8 @@ async function readOlder(place: Place, version: OlderVersion, kind: number): Pro
   const places = new Map(order.map((n, i) => [n.toLowerCase(), i]));
   // One it holds and does not list is still held, and stands after those it lists.
   for (const { name } of found) if (!places.has(name.toLowerCase())) order.push(name);
-  let rough = globals.rough + order.filter((name) => name.includes("\uFFFD")).length;
+  let rough = globals.rough;
+  const roughSheets = order.filter((name) => name.includes("\uFFFD")).length;
   const sheets: XlsSheet[] = [];
   const elsewhere: string[] = [];
   for (const name of order) {
@@ -254,7 +256,7 @@ async function readOlder(place: Place, version: OlderVersion, kind: number): Pro
   const ofSheets = sheets.flatMap(
     ({ own }, i) => own?.names.map((n): Lbl => ({ ...n, sheet: i + 1, by: own.links })) ?? [],
   );
-  return { ...above, sheets, names: [...above.names, ...ofSheets], elsewhere, rough };
+  return { ...above, sheets, names: [...above.names, ...ofSheets], elsewhere, rough, roughSheets };
 }
 
 /** Reads what a sheet of Excel 2, 3 or 4 keeps for itself. */
@@ -319,6 +321,7 @@ async function readShared(
   let broken = false;
   const listed: Listed[] = [];
   let rough = 0;
+  let roughSheets = 0;
   const styles: (number | null)[] = [];
   // The font of each style, and the character set of each font.
   const fontOf: number[] = [];
@@ -386,7 +389,7 @@ async function readShared(
             broken = true;
             return false;
           }
-          if (name.text === null) rough++;
+          if (name.text === null) roughSheets++;
           listed.push({
             name: roughly(name),
             state: STATES[(data[4] ?? 0) & 3] ?? "visible",
@@ -480,6 +483,7 @@ async function readShared(
     cut: walked.cut || stringsCut,
     // What the links of a sheet of an older form hold is told with what stands beside its cells.
     rough: older !== null && walked.head.kind !== WORKBOOK ? rough : rough + linked().outside.rough,
+    roughSheets,
     dateStyle(style) {
       let date = known.get(style);
       if (date === undefined) {

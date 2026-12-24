@@ -51,22 +51,26 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
   const objects = objectsOf(ole);
 
   const opening: Unread[] = [];
-  if (ole.partial) opening.push(unread("part-malformed", { part: "directory" }));
-  if (book.cut) opening.push(unread("markup-unterminated", { part: book.part }));
-  if (book.rough > 0) opening.push(unread("part-partly-decoded", { part: book.part, count: book.rough }));
+  if (ole.partial) opening.push(unread("part-malformed", true, { part: "directory" }));
+  if (book.cut) opening.push(unread("markup-unterminated", true, { part: book.part }));
+  // A sheet's name is shown; those it defines, and links to, are in no cell.
+  if (book.roughSheets > 0)
+    opening.push(unread("part-partly-decoded", true, { part: book.part, count: book.roughSheets }));
+  if (book.rough > 0) opening.push(unread("part-partly-decoded", false, { part: book.part, count: book.rough }));
   // canon:8ghvb1 — Undetermined is a first-class answer
   for (const part of [...objects.map((o) => pathOf(o.storage)), ...copiesOf(ole)])
-    opening.push(unread("part-not-opened", { part }));
+    opening.push(unread("part-not-opened", true, { part }));
   addTo(
     opening,
     stating(
       "part-not-opened",
+      true,
       absent.map((part) => ({ part })),
     ),
   );
   const { copied, lost: linksLost } = book.links.outside;
-  if (copied > 0) opening.push(unread("part-not-opened", { part: book.part, count: copied }));
-  if (linksLost > 0) opening.push(unread("part-malformed", { part: book.part, count: linksLost }));
+  if (copied > 0) opening.push(unread("part-not-opened", true, { part: book.part, count: copied }));
+  if (linksLost > 0) opening.push(unread("part-malformed", false, { part: book.part, count: linksLost }));
 
   // A sheet is counted once and walked for each window of its text.
   const surveys = new Map<XlsSheet, Survey>();
@@ -127,9 +131,9 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
       if (last !== null) take(last);
       if (taken.refusal !== null) return taken.refusal;
       const notes: Unread[] = [];
-      if (surveyed.cut) notes.push(unread("markup-unterminated", { part }));
+      if (surveyed.cut) notes.push(unread("markup-unterminated", true, { part }));
       const lost = surveyed.lost + walked.again;
-      if (lost > 0) notes.push(unread("part-malformed", { part, count: lost }));
+      if (lost > 0) notes.push(unread("part-malformed", true, { part, count: lost }));
       return { unread: notes, lost: false };
     });
 
@@ -216,7 +220,7 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
     envelope: beside.notes.map((note, n) => noteOfEnvelope(note, name, part, notesBefore + n)),
     unread: [
       ...unreadBeside(beside, name, part),
-      ...(beside.unnamed > 0 ? [unread("part-not-opened", { part, count: beside.unnamed })] : []),
+      ...(beside.unnamed > 0 ? [unread("part-not-opened", false, { part, count: beside.unnamed })] : []),
     ],
   });
   const names = new SheetNames(sheets.map((s) => s.name));
@@ -423,27 +427,31 @@ const cellOf = (sheet: string, at: At | null): Extent | null =>
 /** What of a sheet's shapes, notes and links was not read. */
 function unreadBeside(beside: Beside, name: string, part: string): Unread[] {
   const notes: Unread[] = [];
-  const { copied, lost } = beside.outside;
-  const rough = beside.rough + beside.outside.rough;
+  const { copied, lost, rough } = beside.outside;
   const unopened = beside.unopened + copied;
-  if (unopened > 0) notes.push(unread("part-not-opened", { part, count: unopened }));
-  if (rough > 0) notes.push(unread("part-partly-decoded", { part, count: rough }));
+  if (unopened > 0) notes.push(unread("part-not-opened", true, { part, count: unopened }));
+  if (beside.rough > 0) notes.push(unread("part-partly-decoded", true, { part, count: beside.rough }));
+  // What a link leads to is in no cell's words.
+  if (rough > 0) notes.push(unread("part-partly-decoded", false, { part, count: rough }));
   const over = beside.charts.filter(({ text }) => text === null);
   notes.push(
     ...stating(
       "part-unreadable",
+      true,
       over.map(({ at }) => ({ part, at: cellOf(name, at), detail: "over-limit" })),
     ),
   );
   notes.push(
     ...stating(
       "picture-unread",
+      true,
       beside.pictures.first.map((at) => ({ part, at: cellOf(name, at) })),
       beside.pictures.count,
     ),
   );
-  if (beside.aroundPictured > 0) notes.push(unread("picture-unread", { part, count: beside.aroundPictured }));
-  const broken = beside.broken + beside.linksLost + lost;
-  if (broken > 0) notes.push(unread("part-malformed", { part, count: broken }));
+  if (beside.aroundPictured > 0) notes.push(unread("picture-unread", true, { part, count: beside.aroundPictured }));
+  if (beside.broken > 0) notes.push(unread("part-malformed", true, { part, count: beside.broken }));
+  const links = beside.linksLost + lost;
+  if (links > 0) notes.push(unread("part-malformed", false, { part, count: links }));
   return notes;
 }

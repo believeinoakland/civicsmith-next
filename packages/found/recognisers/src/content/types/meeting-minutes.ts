@@ -21,7 +21,7 @@ import {
   wordsLacking,
 } from "../vocab.ts";
 import { counted, countLines, flatFirst, lineTable, scanFlatMany } from "../windows.ts";
-import { fileKey, labelOf } from "./meeting-agenda.ts";
+import { fileKey, labelOf, rankOf } from "./meeting-agenda.ts";
 
 // The jurisdiction's minutes words: the masthead (line-anchored, with any qualifier the clerk appends, so that "There
 // Are No Minutes To Be Approved", an agenda's line, does not match), the outcome language (matched over the flattened
@@ -58,7 +58,7 @@ const firstExec = (pats: readonly RegExp[], s: string): RegExpExecArray | null =
 
 export const meetingMinutes: ContentType = counted({
   key: "meeting_minutes",
-  version: 1,
+  version: 2,
   watching: "membership",
   // Four independent families: self-naming as furniture (a rate), outcome language, the retrospective frame, and an
   // attendance roster. None of the signals minutes share with an agenda of the same meeting appears among them.
@@ -187,6 +187,8 @@ export const meetingMinutes: ContentType = counted({
     let pendingSubject: string | null = null;
     let pendingFrom: string | null = null;
     let pendingItem: string | null = null;
+    // The last item number of each rank since the last matter. A bare one before a longer one is a page's.
+    const numbered = new Map<number, string>();
     let expect: string | null = null;
     const subjectLabel = usePatterns(v, W, "subject_label");
     const fromLabel = usePatterns(v, W, "from_label");
@@ -198,6 +200,11 @@ export const meetingMinutes: ContentType = counted({
       if (!line) continue;
       // The item number opens the block in the minutes, so it is carried forward rather than scanned back for.
       if (ITEM_LINE.test(line) && fileKey(filePats, line) === null) {
+        // What was read under the item before is not this one's, where that one's number was not read.
+        const rank = rankOf(line);
+        if ((numbered.get(rank) ?? line) !== line) pendingSubject = pendingFrom = expect = null;
+        if (rank > 1) numbered.delete(1);
+        numbered.set(rank, line);
         pendingItem = line;
         continue;
       }
@@ -213,17 +220,21 @@ export const meetingMinutes: ContentType = counted({
         } else expect = which;
         continue;
       }
-      if (expect) {
+      const key = fileKey(filePats, line);
+      // A matter's number is never the value of a label that has none.
+      if (expect && key === null) {
         if (expect === "subject") pendingSubject = line;
         else pendingFrom = line;
         expect = null;
         continue;
       }
-      const key = fileKey(filePats, line);
       if (key === null) continue;
+      numbered.clear();
       const known = seen.get(key);
       if (known) {
         readAgain(known, locate(L.start(i)));
+        // What was read for it is let go with it, or the next matter would take it.
+        pendingSubject = pendingFrom = pendingItem = expect = null;
         continue;
       }
       const item = pendingItem;
@@ -289,9 +300,7 @@ export const meetingMinutes: ContentType = counted({
       const e = entity(key, "legislation", label === null ? null : label.slice(0, 160), facts, locate(L.start(i)));
       entities.push(e);
       seen.set(key, e);
-      pendingSubject = null;
-      pendingFrom = null;
-      pendingItem = null;
+      pendingSubject = pendingFrom = pendingItem = expect = null;
     }
     return {
       entities,

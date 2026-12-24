@@ -17,9 +17,11 @@ import { pageTitle } from "./title.ts";
 // canon:8ghvb1 — Undetermined is a first-class answer
 const unreadIn = ({ decoded, unended, overlong, judged }: Plan): readonly Unread[] => [
   ...partlyDecoded(decoded),
-  ...(unended ? [unread("markup-unterminated")] : []),
-  ...(overlong > 0 ? [unread("tag-over-limit", { count: overlong })] : []),
-  ...(judged ? [] : [unread("furniture-kept")]),
+  // What follows a tag that never ends is read as text; what follows a comment or a script that never ends is not.
+  ...(unended === null ? [] : [unread("markup-unterminated", unended === "passed-over")]),
+  // An element whose last attributes are not read is kept, whatever they would have made of it.
+  ...(overlong > 0 ? [unread("tag-over-limit", false, { count: overlong })] : []),
+  ...(judged ? [] : [unread("furniture-kept", false)]),
 ];
 
 const structure = (

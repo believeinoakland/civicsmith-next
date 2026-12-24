@@ -102,6 +102,6 @@ export async function numberingOf(streams: Streams, fib: Fib): Promise<Numbering
     }
   }
   if (!from.short && !used.short) return numbering;
-  streams.broken(fib.tables);
+  streams.broken(fib.tables, false);
   return null;
 }

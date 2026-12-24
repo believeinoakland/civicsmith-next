@@ -18,7 +18,7 @@ import { type Gathered, hasPart, partNames, scanPart, scanSidePart } from "../of
 import type { OfficeFile } from "../reader.ts";
 import { IMAGE_TYPES } from "../registry.ts";
 import { sourceUnreadable } from "../source.ts";
-import { unread } from "../units.ts";
+import { ofNoText, unread } from "../units.ts";
 import { Tree, type TreeReader } from "./tree.ts";
 import { Acts, leadsOut, memberOf } from "./walk.ts";
 
@@ -30,7 +30,7 @@ export const STYLES_PART = "styles.xml";
 function ended(tree: Tree, part: string, scanned: readonly Unread[]): readonly Unread[] {
   tree.end();
   return tree.unclosed && !scanned.some((u) => u.code === "markup-unterminated")
-    ? [...scanned, unread("markup-unterminated", { part })]
+    ? [...scanned, unread("markup-unterminated", true, { part })]
     : scanned;
 }
 
@@ -74,12 +74,12 @@ const structuralOver = (file: OfficeFile, part: string): boolean =>
 export type Manifest = { readonly files: ReadonlyMap<string, boolean>; readonly unread: readonly Unread[] };
 
 /** Reads the manifest. One that cannot be read is stated as links that may be missing, since only it says what a file
- * is embedded as. */
+ * is embedded as. The text of what is embedded is found by its own part all the same. */
 // canon:66ax1y — What an OpenDocument reader does not open, stated
 export async function readManifest(file: OfficeFile, gathered: Gathered): Promise<Manifest | DocumentRefusal> {
   const lost = (detail: Unread["detail"]): Manifest => ({
     files: new Map(),
-    unread: [unread("links-unread", { part: odfManifestPart, detail })],
+    unread: [unread("links-unread", false, { part: odfManifestPart, detail })],
   });
   if (structuralOver(file, odfManifestPart)) return lost("over-limit");
   const files = new Map<string, boolean>();
@@ -111,7 +111,7 @@ export async function readManifest(file: OfficeFile, gathered: Gathered): Promis
     into,
   );
   if (typeof read !== "boolean") return read;
-  return read && found ? { files, unread: into } : lost(into[0]?.detail ?? null);
+  return read && found ? { files, unread: ofNoText(into) } : lost(into[0]?.detail ?? null);
 }
 
 /** The refusal of a part the manifest lists as encrypted, or null: its bytes are never read as text. */
@@ -150,8 +150,8 @@ export async function readMeta(
 ): Promise<Meta | DocumentRefusal> {
   const lost = (detail: Unread["detail"], code: Unread["code"] = "part-unreadable"): Meta => ({
     properties: null,
-    unread: [unread("properties-unread", { part: META_PART, detail })],
-    acts: hasPart(file, META_PART) ? unread(code, { part: META_PART, detail }) : null,
+    unread: [unread("properties-unread", false, { part: META_PART, detail })],
+    acts: hasPart(file, META_PART) ? unread(code, false, { part: META_PART, detail }) : null,
   });
   if (!hasPart(file, META_PART)) return lost("part-absent");
   if (structuralOver(file, META_PART)) return lost("over-limit");
@@ -193,7 +193,7 @@ export async function readMeta(
   );
   if (typeof read !== "boolean") return read;
   if (!read) return lost(into[0]?.detail ?? null, into[0]?.code);
-  return found ? { properties: stated, unread: into, acts } : lost(null, "part-malformed");
+  return found ? { properties: stated, unread: ofNoText(into), acts } : lost(null, "part-malformed");
 }
 
 // ---- what is embedded ----

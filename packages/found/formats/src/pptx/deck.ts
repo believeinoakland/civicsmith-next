@@ -19,7 +19,7 @@ import {
 } from "../office/parts.ts";
 import { oneBranch, type PartReader } from "../office/scan.ts";
 import type { OfficeFile } from "../reader.ts";
-import { slidePlace, unread } from "../units.ts";
+import { ofNoText, slidePlace, unread } from "../units.ts";
 
 /** A slide: its part, its number in the deck (`null` for one the deck's order does not reach), its place, and whether
  * the deck does not show it: its list says so, or was read whole and leaves the slide out. The slide's own part may say
@@ -147,12 +147,18 @@ async function readOrder(
   const found: Unread[] = [];
   const scan = await scanSidePart(file, file.mainPart, reader, found, gathered);
   if (typeof scan !== "boolean") return scan;
-  if (!scan) return { ok: true, slots: null, unread: found.map((u) => ({ ...u, code: "slide-order-unread" })) };
+  if (!scan)
+    return { ok: true, slots: null, unread: ofNoText(found).map((u) => ({ ...u, code: "slide-order-unread" })) };
   // A tag read as no markup may have been an entry, or what tells the list from a section's.
   const lost = words || found.some((u) => u.code === "tag-over-limit");
   const cut = found.some((u) => u.code === "markup-unterminated");
-  if (!lost && (list.is === "read" || (list.is === "none" && !cut))) return { ok: true, slots, unread: found };
-  return { ok: true, slots: null, unread: [...found, unread("slide-order-unread", { part: file.mainPart })] };
+  if (!lost && (list.is === "read" || (list.is === "none" && !cut)))
+    return { ok: true, slots, unread: ofNoText(found) };
+  return {
+    ok: true,
+    slots: null,
+    unread: [...ofNoText(found), unread("slide-order-unread", false, { part: file.mainPart })],
+  };
 }
 
 const SLIDES = /^ppt\/slides\/[^/]+\.xml$/i;
@@ -215,7 +221,7 @@ export async function readDeck(file: OfficeFile): Promise<({ readonly ok: true }
     const part = relsPartFor(file.mainPart);
     const why = relationships.unread.find((u) => sameName(u.part) === sameName(part))?.code;
     const detail = why ?? (find(part) === null ? "part-absent" : null);
-    stated.push(unread("slide-order-unread", { part, detail }));
+    stated.push(unread("slide-order-unread", false, { part, detail }));
     slots = null;
   }
   const byId = new Map(mainRelationships.map((r) => [r.id, r]));
@@ -232,15 +238,17 @@ export async function readDeck(file: OfficeFile): Promise<({ readonly ok: true }
     const at = slidePlace(number);
     stated.push(
       r === undefined || r.external || part !== null
-        ? unread("part-malformed", { part: file.mainPart, at })
-        : unread("part-unreadable", { part: resolveTarget(file.mainPart, r.target), at, detail: "part-absent" }),
+        ? // A slide the deck lists twice was given the first time.
+          unread("part-malformed", part === null, { part: file.mainPart, at })
+        : unread("part-unreadable", true, { part: resolveTarget(file.mainPart, r.target), at, detail: "part-absent" }),
     );
   });
   const unlisted = rest(["slide"], SLIDES);
   // canon:vkfdk1 — What the envelope adds
   const orderRead = slots !== null && slots.length > 0;
   for (const part of unlisted) slides.push(slideOf(part, null, orderRead));
-  if (slots?.length === 0 && unlisted.length > 0) stated.push(unread("slide-order-unread", { part: file.mainPart }));
+  if (slots?.length === 0 && unlisted.length > 0)
+    stated.push(unread("slide-order-unread", false, { part: file.mainPart }));
 
   /** The parts of one kind that slides name, in the deck's order, then those that none names. */
   const sideParts = (kind: string, folder: RegExp): SidePart[] => {
@@ -251,7 +259,7 @@ export async function readDeck(file: OfficeFile): Promise<({ readonly ok: true }
         const part = targetOf(slide.part, r);
         if (part === null)
           stated.push(
-            unread("part-unreadable", {
+            unread("part-unreadable", true, {
               part: resolveTarget(slide.part, r.target),
               at: slide.place,
               detail: "part-absent",
@@ -290,7 +298,7 @@ export async function readDeck(file: OfficeFile): Promise<({ readonly ok: true }
   for (const part of graphics) taken.add(part);
   // canon:8ghvb1 — Undetermined is a first-class answer
   for (const part of rest(UNOPENED_KINDS, UNOPENED))
-    stated.push(unread("part-not-opened", { part, at: owners.get(part)?.slide.place ?? null }));
+    stated.push(unread("part-not-opened", true, { part, at: owners.get(part)?.slide.place ?? null }));
 
   // Notes, comments and slides that are not there are stated as their own relationships are followed, above.
   const placeOf = new Map<string, Extent>(slides.map((s) => [s.part, s.place]));
@@ -306,7 +314,9 @@ export async function readDeck(file: OfficeFile): Promise<({ readonly ok: true }
       const part = resolveTarget(from, r.target);
       if (absent.has(part)) continue;
       absent.add(part);
-      stated.push(unread("part-unreadable", { part, at: placeOf.get(from) ?? null, detail: "part-absent" }));
+      stated.push(
+        unread("part-unreadable", !isAuthors, { part, at: placeOf.get(from) ?? null, detail: "part-absent" }),
+      );
     }
 
   return {

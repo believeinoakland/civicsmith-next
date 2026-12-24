@@ -358,7 +358,9 @@ test("characters no byte could be read for are counted, and a text with many say
     [`${"é".repeat(40)}\uFFFD\uFFFD words`, "and \uFFFD spelled"],
   );
   assert.equal(totals.encoding?.replaced, 2);
-  assert.deepEqual(last.unread, [{ code: "part-partly-decoded", part: null, at: null, detail: null, count: 2 }]);
+  assert.deepEqual(last.unread, [
+    { code: "part-partly-decoded", textLost: true, part: null, at: null, detail: null, count: 2 },
+  ]);
   const few = await read(cat("é words ".repeat(200), [0xff]), "text");
   assert.deepEqual([few.totals.encoding?.replaced, few.last.unread], [1, []]);
 });
@@ -375,7 +377,9 @@ test("a byte left over at the end of UTF-16 is a character replaced, in a file o
   const cut = await open(cat(utf16("A\n", false), [0x42]), "text");
   const structure = await cut.structure();
   assert.ok(structure.ok);
-  assert.deepEqual(structure.unread, [{ code: "part-partly-decoded", part: null, at: null, detail: null, count: 1 }]);
+  assert.deepEqual(structure.unread, [
+    { code: "part-partly-decoded", textLost: true, part: null, at: null, detail: null, count: 1 },
+  ]);
   // Half a character before it is another.
   const both = await read(cat(utf16("A\n", false), [0x3d, 0xd8, 0x42]), "text");
   assert.equal(both.units.at(-1)?.text, "\uFFFD\uFFFD");

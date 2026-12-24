@@ -307,7 +307,8 @@ class Body {
       for (const at of literal)
         if (at >= next.at && at < end) {
           const place = rowsPlace(SHEET, `A${row}:${columnLetters(fields.length)}${row}`);
-          notes.push(unread("markup-unterminated", { at: place }));
+          // The quote is read as text, and so is what follows it.
+          notes.push(unread("markup-unterminated", false, { at: place }));
         }
       const block = blocks.add(row, cells, notes);
       if (block !== null) {
