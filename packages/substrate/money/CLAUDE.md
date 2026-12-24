@@ -22,6 +22,8 @@ Every act that takes a passage asks the record for it (`src/citations.ts`, over 
 
 To a search money answers its standing facts, of type `MONEY_FACT_TYPE`, by `MONEY_FIND_FIELDS`, looking at `MONEY_LOOK_MAX` the caller sees at a time, and names those recorded at a passage; never a set, a check or a detector's result. What a search asks is judged by `found/query`'s one judge, through `kernel/dimension`'s `searchOver`; `src/find.ts` gives it the records.
 
+**Limiting a document afterward** (`src/resting.ts`): `factsResting` tells `intake/capture` what of money's rests on it outside the projects it is to be limited to, and `factsOutside` how one fact would stand: it goes with its source, and stands `loses` where the fact it adjusts, or an event it concerns, goes. A table's document is asked of the binding resolver once a look. Where the binding names none, `null` is answered only where something turns on it: two rows of one table under one binding stand alike.
+
 Export classes: every table is exported, save `detector_result`, whose unmeasured results no member is shown, to administrators only. `MONEY_READINGS` (`src/readings.ts`) states what the rows name: each detector's versions, as its history. A table added is stated there. `factsListed` lists every standing fact by id, for an export's rendering.
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.

@@ -877,7 +877,8 @@ export async function hiddenFact(w: World, date: string): Promise<DatedFactId> {
 }
 
 /** Records a paid payment of $1,000.00 from the payer to the payee, read from a fresh document (restricted where
- *  asked), concerning what is given, in March 2026's accounting period or the one given; answers its id. */
+ *  asked) or the source given, concerning what is given, in March 2026's accounting period or the one given; answers
+ *  its id. */
 export async function payment(
   w: World,
   payer: string,
@@ -886,6 +887,7 @@ export async function payment(
   concerns: readonly string[] = [],
   restricted = false,
   period: unknown = { period: day("2026-03-01"), fiscal: null },
+  source: unknown = { passage: page(captured(w, restricted)) },
 ): Promise<MoneyFactId> {
   const side = (entity: string) => ({
     stated: true,
@@ -910,7 +912,7 @@ export async function payment(
       balanceClass: null,
       buys: null,
       concerns,
-      source: { passage: page(captured(w, restricted)) },
+      source,
       method: "typed",
       inquiry: null,
     })
@@ -918,13 +920,13 @@ export async function payment(
 }
 
 /** A contract entity with its record, its terms held from a fresh document (under the citation given, by default one
- *  whose number is published; restricted to Ann's project where asked) and one clause at 4.2; answers the contract and
- *  the clause's reference. */
+ *  whose number is published; restricted to Ann's project where asked) and one clause at 4.2; answers the contract,
+ *  the clause's reference and the document they are read from. */
 export async function contractClause(
   w: World,
   citation = "Port Ellery Contract No. 2025-031",
   restricted = false,
-): Promise<{ readonly contract: EntityId; readonly clause: ClauseRef }> {
+): Promise<{ readonly contract: EntityId; readonly clause: ClauseRef; readonly document: string }> {
   const made = await entity(w, "contract", "Harbour waste franchise");
   await wrote(w, recordContract, { contract: made, kind: "franchise", reason: "It is so." });
   const doc = captured(w, restricted);
@@ -942,7 +944,7 @@ export async function contractClause(
     passage: page(doc, 3),
     requires: [],
   });
-  return { contract: made, clause };
+  return { contract: made, clause, document: doc };
 }
 
 /** An obligation's fields: a duty of the office to the obligee under the norm, triggered on 2 February 2026, due by

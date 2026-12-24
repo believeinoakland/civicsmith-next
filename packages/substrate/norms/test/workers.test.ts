@@ -15,3 +15,4 @@ workersSuite(new URL("./workers/named.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/named-relations.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/cited.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/find.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/resting.cases.ts", import.meta.url));

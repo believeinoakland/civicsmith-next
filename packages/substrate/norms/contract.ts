@@ -1122,9 +1122,9 @@ export const writeOverride: (
 // ---- releasing a restricted norm ----
 
 /** Takes a layer's hold, the call's context, a restricted norm of one of the layer's kinds and a reason, and releases
- *  it to the team through `kernel/record`'s `releaseRestriction`, as the act of an owner of one of its projects. It
- *  stays released unless what it was drawn from is limited afterward (`normsResting`). Refuses with the record's code
- *  when the record refuses. */
+ *  it to the team through `kernel/record`'s `releaseRestriction`, as the act of an owner of one of its projects, never
+ *  undone: what it was drawn from can't be limited afterward while others see the norm (`normsResting`). Refuses with
+ *  the record's code when the record refuses. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const releaseNorm: (
   hold: LayerHold,

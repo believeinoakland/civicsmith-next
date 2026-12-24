@@ -101,6 +101,32 @@ export const Cases = casesObject({
     refusedWith(await accept(misfit), "vocabulary_unknown", "accepting refuses as recordLine does");
   },
 
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  "a proposed person whose name holds a telephone number or a street address is refused, and the proposal stays open":
+    async (s) => {
+      const w = await world(s);
+      for (const [label, code] of [
+        ["Jo Park (510) 555-0100", "phone_in_text"],
+        ["Jo Park, 12 Quay Street", "street_address_in_text"],
+      ] as const) {
+        const proposal = value(
+          await act(
+            w,
+            proposeToOrganisations,
+            { request: null, proposal: { person: { label, passage: onPage(document(w)) } } },
+            w.ctx.assistant,
+          ),
+        ).proposal;
+        refusedWith(
+          await act(w, acceptOrganisationsProposal, { proposal, taken: { uptake: "as_proposed" } }),
+          code,
+          label,
+        );
+        const open = value(await act(w, openOrganisationsProposals, { request: null, after: null, limit: 10 }));
+        assert.ok(open.items.some((one) => one.id === proposal));
+      }
+    },
+
   // canon:3c03sk — Proposal
   "proposals of one request, or of none, are each held under their own id, and taking one up leaves the others": async (
     s,

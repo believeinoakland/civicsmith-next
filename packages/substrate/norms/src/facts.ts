@@ -21,7 +21,7 @@ import {
   parseWithdrawFact,
 } from "./declare.ts";
 import { bodyOf, eventSeen, normRestriction, restrictionCovers } from "./declare-norm.ts";
-import { answered, forceDetailSeen, holdNames, namedPassages } from "./named.ts";
+import { answered, forceDetailSeen, holdNames, namedEvents, namedPassages, namesOf } from "./named.ts";
 import {
   factIndex,
   heldText,
@@ -693,11 +693,10 @@ const WITHDRAWABLE: Readonly<Record<string, Parameters<typeof append>[1]>> = {
 
 const TABLE_OF: Readonly<Record<string, Parameters<typeof append>[1]>> = { ...WITHDRAWABLE, portion: PORTION };
 
+type Named = { readonly norms: string[]; readonly passages: CitedPassage[]; readonly events?: string[] };
+
 /** The norms, the passages and the events a fact's row names. */
-function namedBy(
-  kind: string,
-  row: Row,
-): { readonly norms: string[]; readonly passages: CitedPassage[]; readonly events?: string[] } {
+function namedBy(kind: string, row: Row): Named {
   const p = (value: unknown) => json<CitedPassage>(value);
   const event = (value: unknown): string[] => {
     const read = value === null ? null : json<{ event?: string }>(value);
@@ -729,6 +728,24 @@ function namedBy(
     default:
       return { norms: [text(row.norm)], passages: [] };
   }
+}
+
+/** Every standing fact's norm, with the norms, the passages and the events its row and its detail name. Internal: it
+ *  applies no sight. */
+export function* standingFacts(state: NormsState): Iterable<{ readonly norm: string } & Required<Named>> {
+  for (const [kind, table] of Object.entries(TABLE_OF))
+    for (const row of state.rows(
+      sql`SELECT f.norm AS about, r.* FROM ${table} r JOIN ${FACT} f ON f.id = r.id WHERE r.id NOT IN (SELECT fact FROM ${WITHDRAWAL})`,
+    )) {
+      const named = namedBy(kind, row);
+      const inDetail = namesOf(state, text(row.id));
+      yield {
+        norm: text(row.about),
+        norms: named.norms,
+        passages: [...named.passages, ...namedPassages(inDetail)],
+        events: [...(named.events ?? []), ...namedEvents(inDetail)],
+      };
+    }
 }
 
 /** The fact's row and kind, where the core holds it and the call may see every norm it names, the document each of its
