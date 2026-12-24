@@ -8,7 +8,7 @@ import type { PartName } from "@civicsmith/found-formats-container";
 import type { Extent } from "@civicsmith/found-passages";
 import type { DocumentRefusal, Unread } from "../../contract.ts";
 import { readGraphic } from "../office/graphics.ts";
-import { bytesInFile, textOver } from "../office/parts.ts";
+import { bytesInFile, linksUnread, textOver } from "../office/parts.ts";
 import { readProperties, titleOf } from "../office/properties.ts";
 import type { OfficeFile, OfficeOpened, OfficeReader, Section, SectionRead } from "../reader.ts";
 import { type Element, NOTHING, numbersUnread, saying, unread } from "../units.ts";
@@ -244,7 +244,8 @@ export const openPptx: OfficeReader = async (file): Promise<OfficeOpened | Docum
       ),
       ...deck.graphics.map((part) => read.graphic(part, deck.owners.get(part))),
     ],
-    unread: deck.unread,
+    // Text may be missing with relationships that could not be read, so they are stated with the units too.
+    unread: [...deck.unread, ...linksUnread(deck.relationships), ...(stated.unread === null ? [] : [stated.unread])],
     structure: (stretch) => readStructure(file, deck, stated, inherited, stretch),
   };
 };

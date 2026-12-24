@@ -96,19 +96,22 @@ export const Cases = casesObject({
 
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "a reader's own word tells whether text may be missing, and what else it states is told too": async (state, env) => {
+  "a reader's own word tells whether text may be missing, and only that is listed as unread": async (state, env) => {
     const w = await world(state, env);
     const told = async (document: string) => {
       const stands = await w.stands(document);
       const { items } = await w.done("ann", unreadOf, { document, ...page });
-      return [stands.text === "read" && stands.complete, items.map((one) => one.of === "part" && one.code)];
+      return [
+        stands.text === "read" && stands.complete,
+        items.map((one) => one.of === "part" && [one.code, one.count]),
+      ];
     };
     const hiding = 'Shown </w:t></w:r><w:r><w:rPr><w:vanish/></w:rPr><w:t xml:space="preserve">and hidden';
-    assert.deepEqual(await told(await w.read(docx([hiding]))), ["whole", ["hidden-words-kept"]]);
+    assert.deepEqual(await told(await w.read(docx([hiding]))), ["whole", []]);
     // The file says that it has three pages, and holds one.
     const short = new TextDecoder("latin1").decode(pdf([{ text: ["The only page"] }])).replace("/Count 1", "/Count 3");
     const bytes = Uint8Array.from(short, (one) => one.charCodeAt(0));
-    assert.deepEqual(await told(await w.read(bytes)), ["partial", ["part-unreadable"]]);
+    assert.deepEqual(await told(await w.read(bytes)), ["partial", [["part-unreadable", 2]]]);
   },
 
   "a web page's links are capture's to list, and are said to be not looked for here": async (state, env) => {

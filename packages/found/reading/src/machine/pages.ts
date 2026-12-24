@@ -239,11 +239,16 @@ export const openPdfFile = (reading: Reading, row: FormatRow, detection: StoredF
 });
 
 /** What a range says of the document: the first, all that is told of it; and each, by its notes, what text may be missing
- *  that no page tells of. One of the document whole is noted again with each range, and counted once. */
+ *  that no page tells of. One of the document whole is noted again with each range, and counted once; and where pages
+ *  are missing, that the file is damaged is no loss beside them. */
 function counted(before: Reading, range: PdfRangeReading): Reading {
   const { pages, notes, metadata, pageBoxes, producer } = range;
+  const isMissing = notes.some(({ code }) => code === "pages-missing");
   const losses = new Map(
-    notes.filter(({ code, textLost }) => textLost && !before.noted.includes(code)).map((note) => [note.code, note]),
+    notes
+      .filter(({ code, textLost }) => textLost && !before.noted.includes(code))
+      .filter(({ code }) => !(isMissing && code === "structure-reconstructed"))
+      .map((note) => [note.code, note]),
   );
   // Pages the file declares and nobody found are left out of its count, and never silently.
   const missing = [...losses.values()].reduce((n, note) => n + (note.code === "pages-missing" ? note.missing : 1), 0);

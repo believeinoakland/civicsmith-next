@@ -954,13 +954,15 @@ test("a link is given at each shape it is made at, in its partition, and one tha
 
 test("relationships that cannot be read are stated as links that may be missing, and no link of theirs is called absent", async () => {
   const relsPart = "ppt/slides/_rels/a.xml.rels";
-  const s = await structureOf({
+  const deck = {
     slides: [{ file: "a.xml", shapes: shape("web", "rWeb") }],
     extra: [{ name: relsPart, data: "<nope/>" }],
-  });
+  };
+  const s = await structureOf(deck);
   assert.deepEqual(s.links, []);
   assert.deepEqual(s.unread, [unread("links-unread", { part: relsPart, detail: "rels-unparseable" })]);
   assert.deepEqual(s.active, [{ kind: "unread", part: relsPart, code: "rels-unparseable" }]);
+  assert.deepEqual((await whole(deck)).unread, s.unread, "notes and charts may be missing with them");
 });
 
 // ---- the rest of the structure ----

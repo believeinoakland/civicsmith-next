@@ -294,8 +294,8 @@ function pageUnread(state: AcquisitionState, reading: string, record: PageRecord
   return unreadPictures > 0 || part.picturesUndetermined || part.partlyLegible || part.undecoded ? part : null;
 }
 
-/** Everything of a reading that was not read, with its place among the rest; and what else its readers state of it, no
- *  text being lost, such as that nobody can tell which of its words are hidden. */
+/** Everything of a reading that was not read, with its place among the rest. What a reader states by which no text is
+ *  lost is not among it. */
 function* unreadIn(
   state: AcquisitionState,
   { reading, left, why }: ReadingRow,
@@ -313,7 +313,7 @@ function* unreadIn(
     sql`SELECT n, items FROM ${BESIDE} WHERE reading = ${reading} AND what = 'unread' ORDER BY n`,
   ))
     for (const [n, one] of json<readonly Unread[]>(row.items).entries())
-      if (!(allRead && one.code === "picture-unread"))
+      if (one.textLost && !(allRead && one.code === "picture-unread"))
         yield {
           item: { of: "part", code: one.code, part: one.part, at: one.at, detail: one.detail, count: one.count },
           at: [1, Number(row.n), n],

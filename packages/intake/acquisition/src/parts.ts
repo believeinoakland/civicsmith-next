@@ -584,6 +584,9 @@ async function drawFiles(
   place: Extent,
   before: Drawn,
 ): Promise<Done> {
+  // A file is tied to its item by where the two links stand on a page, which only a PDF's say.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  if (reading.facts?.container !== "pdf") return notDone("no_reader");
   // One of the two held out of use belongs to nothing until it is released, and is asked for again then.
   const memberships = filesOf(state, state.given.view(), reading, place, (one) => inUse(state, ctx, one)).map(
     ({ item, file, place: at }) => ({ item, file, basis: { document, extent: at } }),

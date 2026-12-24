@@ -501,24 +501,25 @@ const statedUnread = (tx: Transaction, reading: string, what: string): readonly 
     ({ items }) => json<readonly Unread[]>(items),
   );
 
+const OVER: ReadonlySet<Note["code"]> = new Set(["over-bound", "stream-over-bound"]);
+
 /** The notes of a PDF's reader by which text may be missing, as what any reader states: a part unread, nobody knows
- *  where. */
+ *  where, with `over-limit` where a limit was the cause. Pages it declares and nobody found are one, with their count,
+ *  and that the file is damaged is no other beside them. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-const lossesIn = (notes: readonly Note[]): readonly Unread[] =>
-  notes.flatMap(({ code, textLost }) =>
-    textLost
-      ? [
-          {
-            code: "part-unreadable",
-            textLost,
-            part: null,
-            at: null,
-            detail: code === "over-bound" || code === "stream-over-bound" ? "over-inline-bound" : null,
-            count: null,
-          },
-        ]
-      : [],
-  );
+function lossesIn(notes: readonly Note[]): readonly Unread[] {
+  const isMissing = notes.some(({ code }) => code === "pages-missing");
+  return notes
+    .filter(({ code, textLost }) => textLost && !(isMissing && code === "structure-reconstructed"))
+    .map((note) => ({
+      code: "part-unreadable",
+      textLost: true,
+      part: null,
+      at: null,
+      detail: OVER.has(note.code) ? "over-limit" : null,
+      count: note.code === "pages-missing" ? note.missing : null,
+    }));
+}
 
 /** Keeps such losses, each once however many notes and ranges of pages tell of it. */
 function noteLosses(tx: Transaction, document: string, reading: string, notes: readonly Note[]): void {

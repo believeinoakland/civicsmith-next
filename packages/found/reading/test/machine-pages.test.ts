@@ -563,7 +563,13 @@ test("a recognizer is told it has all of the document only where every page was 
 });
 
 test("pages the file declares and that cannot be found keep the reading from being whole", async () => {
-  const made = pdf(pagesOf(2), { notes: [{ code: "pages-missing", textLost: true, missing: 3, declared: 5 }] });
+  const made = pdf(pagesOf(2), {
+    notes: [
+      // As its reader notes the two, always together.
+      { code: "structure-reconstructed", textLost: true },
+      { code: "pages-missing", textLost: true, missing: 3, declared: 5 },
+    ],
+  });
   const { finished } = await drive(told(), made);
   assert.deepEqual(finished.counters, { written: 2, skipped: 3, owed: 0, failed: 0 });
   assert.equal(finished.completeness, "partial");
