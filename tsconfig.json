@@ -206,6 +206,12 @@
       "path": "packages/slice/ai-accounts/test"
     },
     {
+      "path": "packages/slice/ai-catalog"
+    },
+    {
+      "path": "packages/slice/ai-use"
+    },
+    {
       "path": "packages/dist/ai-list/test"
     },
     {
@@ -302,7 +308,16 @@
       "path": "packages/slice/registers/test"
     },
     {
+      "path": "packages/slice/register-imports"
+    },
+    {
       "path": "packages/slice/inquiry/test"
+    },
+    {
+      "path": "packages/slice/question-reading"
+    },
+    {
+      "path": "packages/slice/citing"
     },
     {
       "path": "packages/slice/case-drafts/test"

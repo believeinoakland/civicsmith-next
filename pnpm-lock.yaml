@@ -769,6 +769,12 @@ importers:
       '@civicsmith/kernel-scheduler':
         specifier: workspace:*
         version: link:../../kernel/scheduler
+      '@civicsmith/slice-ai-catalog':
+        specifier: workspace:*
+        version: link:../../slice/ai-catalog
+      '@civicsmith/slice-ai-use':
+        specifier: workspace:*
+        version: link:../../slice/ai-use
       '@civicsmith/slice-assistant':
         specifier: workspace:*
         version: link:../../slice/assistant
@@ -784,6 +790,9 @@ importers:
       '@civicsmith/slice-case-signing':
         specifier: workspace:*
         version: link:../../slice/case-signing
+      '@civicsmith/slice-citing':
+        specifier: workspace:*
+        version: link:../../slice/citing
       '@civicsmith/slice-contradiction-acts':
         specifier: workspace:*
         version: link:../../slice/contradiction-acts
@@ -799,6 +808,12 @@ importers:
       '@civicsmith/slice-projects':
         specifier: workspace:*
         version: link:../../slice/projects
+      '@civicsmith/slice-question-reading':
+        specifier: workspace:*
+        version: link:../../slice/question-reading
+      '@civicsmith/slice-register-imports':
+        specifier: workspace:*
+        version: link:../../slice/register-imports
       '@civicsmith/slice-registers':
         specifier: workspace:*
         version: link:../../slice/registers
@@ -2299,6 +2314,26 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/slice/ai-catalog:
+    dependencies:
+      '@civicsmith/slice-ai-accounts':
+        specifier: workspace:*
+        version: link:../ai-accounts
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/ai-use:
+    dependencies:
+      '@civicsmith/slice-ai-accounts':
+        specifier: workspace:*
+        version: link:../ai-accounts
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/slice/assistant:
     dependencies:
       '@civicsmith/fleet-agent':
@@ -2838,6 +2873,16 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/citing:
+    dependencies:
+      '@civicsmith/slice-inquiry':
+        specifier: workspace:*
+        version: link:../inquiry
+    devDependencies:
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -4574,6 +4619,26 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/question-reading:
+    dependencies:
+      '@civicsmith/slice-inquiry':
+        specifier: workspace:*
+        version: link:../inquiry
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/register-imports:
+    dependencies:
+      '@civicsmith/slice-registers':
+        specifier: workspace:*
+        version: link:../registers
+    devDependencies:
       typescript:
         specifier: 7.1.2
         version: 7.1.2
