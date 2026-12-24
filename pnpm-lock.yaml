@@ -6173,9 +6173,6 @@ importers:
       '@civicsmith/kernel-instance':
         specifier: workspace:*
         version: link:../../kernel/instance
-      '@civicsmith/slice-content':
-        specifier: workspace:*
-        version: link:../../slice/content
       '@civicsmith/slice-find':
         specifier: workspace:*
         version: link:../../slice/find
@@ -6212,9 +6209,6 @@ importers:
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time
-      '@civicsmith/ui-assets':
-        specifier: workspace:*
-        version: link:../assets
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell

@@ -23,9 +23,6 @@
       "path": "../../kernel/instance"
     },
     {
-      "path": "../../slice/content"
-    },
-    {
       "path": "../../slice/find"
     },
     {
@@ -60,9 +57,6 @@
     },
     {
       "path": "../../substrate/time"
-    },
-    {
-      "path": "../assets"
     },
     {
       "path": "../shell"

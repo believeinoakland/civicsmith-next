@@ -15,7 +15,6 @@
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-instance": "workspace:*",
-    "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-following": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
@@ -28,7 +27,6 @@
     "@civicsmith/substrate-organisations": "workspace:*",
     "@civicsmith/substrate-ties": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
-    "@civicsmith/ui-assets": "workspace:*",
     "@civicsmith/ui-shell": "workspace:*"
   },
   "devDependencies": {
