@@ -121,7 +121,7 @@ function goingOf(
       const isSeen =
         row !== null && (action !== null || eyes.within(bundle as Id<string> | null) || isOnSeenProject(eyes, bundle));
       if (!isSeen) absent.push(id);
-      else under(bundle, action?.id ?? null, action?.project ?? bundle).acts.add(id);
+      else under(bundle, action?.id ?? null, action === null ? bundle : action.project).acts.add(id);
     }
   }
   if (absent.length > 0) return refuseOf("nothing_there", absent);

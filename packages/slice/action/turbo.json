@@ -1,0 +1,33 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": ["$TURBO_EXTENDS$", "!test/**/{corresponding,dates,holding}.{test,cases}.ts"]
+    },
+    "test:corresponding": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{acting,action,dates,declared,expunging,holding,proposing,shapes}.{test,cases}.ts"
+      ]
+    },
+    "test:dates": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{acting,action,corresponding,declared,expunging,holding,proposing,shapes}.{test,cases}.ts"
+      ]
+    },
+    "test:holding": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{acting,action,corresponding,dates,declared,expunging,proposing,shapes}.{test,cases}.ts"
+      ]
+    }
+  }
+}

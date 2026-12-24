@@ -13,7 +13,12 @@ const paged = { after, limit };
 const is = (kind: string) => word("Which kind.", [kind]);
 const wording = record("Words.", {
   words: text("The words."),
-  drafted: json("The mark of the draft they began as, or null."),
+  drafted: orNull(
+    record("The mark of the draft they began as.", {
+      draft: text("The draft's id."),
+      edited: flag("Whether a member edited it."),
+    }),
+  ),
 });
 const some = (what: string) => orNull(text(`${what}, or null.`));
 const owedBy = word("Whose the date is.", ["them", "us", "undetermined"]);
@@ -60,15 +65,36 @@ const states = record("What the action would state.", {
   rests: list(
     "What it rests on or advances.",
     record("One thing.", {
-      on: json("One of {determination}, {success}, {question} or {document}, with its id."),
+      on: either("What.", [
+        record("A determination.", { determination: text("Its id.") }),
+        record("A success record.", { success: text("Its id.") }),
+        record("A question.", { question: text("Its id.") }),
+        record("A document.", { document: text("Its id.") }),
+      ]),
       as: word("How.", ["rests_on", "advances"]),
     }),
     { least: 0, most: 50 },
   ),
   claimsBreach: flag("Whether its text says that a norm was broken."),
-  override: json("The ground for claiming a breach with no determination, with the member's reason, or null."),
+  override: orNull(
+    record("The ground for claiming a breach with no determination, with the member's reason.", {
+      ground: either("One of the two grounds.", [
+        record("A legal deadline that falls before a determination could be made.", {
+          ground: is("legal_deadline"),
+          cites: wording,
+          day: text("The day, as YYYY-MM-DD."),
+        }),
+        record("An act about to happen that can't be undone.", {
+          ground: is("irreversible_act"),
+          what: wording,
+          when: wording,
+        }),
+      ]),
+      reason: wording,
+    }),
+  ),
   replyOwed: orNull(flag("Whether a reply is owed, or null where nobody has said.")),
-  follows: json("The action it follows, as {action, entry}, or null."),
+  follows: orNull(record("The action it follows.", { action, entry: some("The reply it follows") })),
   forStep: some("The step it is started for"),
 });
 const why = text("Why, in your words, at most 2,000 characters.");
@@ -137,7 +163,12 @@ const USES: Readonly<Record<string, ModelUse>> = {
       "Says what starting an action would be refused for, the dates it would run under and what it would disclose.",
     args: record("What it would state.", {
       states,
-      countedFrom: json("Where the law's time counts from, as {at} or {event}, or null."),
+      countedFrom: orNull(
+        either("Where the law's time counts from.", [
+          record("A moment.", { at: text("As YYYY-MM-DDTHH:MM:SSZ.") }),
+          record("An event.", { event: text("Its id.") }),
+        ]),
+      ),
     }),
   },
   correspondence: {
