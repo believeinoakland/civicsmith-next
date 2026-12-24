@@ -71,6 +71,18 @@ const GROUP = 0;
 // and a dialog that is how long its words are, then its name, its macro and they.
 const BOXES: ReadonlySet<number> = new Set([6, 7, 14, 15]);
 const HIDDEN = 0x0100;
+/** Tells the hidden objects of the older form from the others: an object is hidden by its own flag, or with a hidden group
+ * before it, which names the first object after its own. */
+class Hiding {
+  private ungrouped: number | null = null;
+  hides(data: Uint8Array): boolean {
+    const own = (u16(data, 8) & HIDDEN) !== 0;
+    if (u16(data, 6) === this.ungrouped) this.ungrouped = null;
+    const hidden = own || this.ungrouped !== null;
+    if (u16(data, 4) === GROUP && own && data.length >= 40) this.ungrouped ??= u16(data, 38);
+    return hidden;
+  }
+}
 /** The controls that hold words: where the name of each stands; how many things follow it, each after its own length:
  * its macro, the cell it sets, the cells it lists; and what else stands before its words. */
 const CONTROLS: ReadonlyMap<number, readonly [name: number, sized: number, passed: number]> = new Map([
@@ -217,6 +229,20 @@ export async function linksOf(book: Book, sheet: XlsSheet, taken: Taken): Promis
 
 type PictureOf = ((extension: string) => PictureTaker) | null;
 
+/** What the drawing in a chart hides, in either form. */
+class Within {
+  readonly hiding = new Hiding();
+  gone = false;
+  /** The last record that is not one going on. */
+  before = 0;
+  readonly drawing = new Drawing({
+    said() {},
+    hides: (hidden) => {
+      this.gone = hidden;
+    },
+  });
+}
+
 /** Walks what stands beside a sheet's cells, each thing kept counted in `taken`. `picture` takes each picture the
  * sheet's records hold themselves, as the older of the two forms keeps one. */
 async function walkBeside(
@@ -244,6 +270,7 @@ async function walkBeside(
   const together = new Gathered();
   const endChart = (chart: Chart, on: Drawn): void => {
     if (texts.older !== null) unopened++;
+    if (chart === drawn.chart && !drawn.within.drawing.whole) broken++;
     broken += chart.broken;
     rough += chart.rough;
     const text = chart.words(together);
@@ -255,7 +282,9 @@ async function walkBeside(
   // another's, so what one gathers is let go before the next begins, and a file of many holds one.
   const plot = sheet.kind === "chart" ? new Chart(texts) : null;
   const nowhere: Drawn = { at: null, hidden: false };
-  const drawn: { number: number; chart: Chart | null; on: Drawn } = { number: -1, chart: null, on: nowhere };
+  const drawn: { number: number; chart: Chart | null; on: Drawn; within: Within } = {
+    ...{ number: -1, chart: null, on: nowhere, within: new Within() },
+  };
   const chartOf = (number: number): Chart => {
     if (drawn.chart !== null && drawn.number === number) return drawn.chart;
     if (drawn.chart !== null) endChart(drawn.chart, drawn.on);
@@ -263,6 +292,7 @@ async function walkBeside(
     // A chart's records follow those of the object that draws it.
     drawn.on = object?.type === CHART ? { at: object.at, hidden: object.hidden } : nowhere;
     drawn.chart = new Chart(texts);
+    drawn.within = new Within();
     return drawn.chart;
   };
   const pictures: { count: number; readonly first: (At | null)[] } = { count: 0, first: [] };
@@ -288,9 +318,8 @@ async function walkBeside(
   // The last record that is not one going on: what goes on after another than a drawing's is none of the drawing.
   let before = 0;
   let object: ({ readonly type: number; readonly id: number } & Drawn) | null = null;
-  // The older form: the first object after a hidden group, whose own are hidden with it; and whether a picture's object
-  // was met whose bytes may come next.
-  let ungrouped: number | null = null;
+  // The older form: which objects are hidden, and whether a picture's was met whose bytes may come next.
+  const hiding = new Hiding();
   let awaited = false;
   const pictured = (at: At | null): void => {
     if (!reach.rest || pictures.count++ >= STATED) return;
@@ -314,8 +343,7 @@ async function walkBeside(
     if (text === null) rough++;
     return roughly({ text, raw });
   };
-  const box = (text: string): void => {
-    const { at, hidden } = object ?? nowhere;
+  const box = (text: string, { at, hidden }: Drawn = object ?? nowhere): void => {
     if (!visible(text) || !asks("text-box", at)) return;
     taken.keep(text);
     shapes.push({ kind: "text-box", text: lines(text).trimEnd(), at, hidden });
@@ -395,15 +423,12 @@ async function walkBeside(
             said = null;
             return undefined;
           }
-          const own = (u16(data, 8) & HIDDEN) !== 0;
-          if (id === ungrouped) ungrouped = null;
           // The record holds its own anchor: the column and the row its corner stands in, and how far.
           const at = data.length < 16 ? null : onGrid(u16(data, 14), u16(data, 10));
-          object = { type, id, at, hidden: own || ungrouped !== null };
-          if (type === GROUP && own && data.length >= 40) ungrouped ??= u16(data, 38);
+          object = { type, id, at, hidden: hiding.hides(data) };
           if (type === PICTURE) {
             const name = u16(data, 30) > 0 ? texts.short(data, PICTURE_NAME) : null;
-            if (own && name?.text === BACKGROUND) aroundPictured++;
+            if ((u16(data, 8) & HIDDEN) !== 0 && name?.text === BACKGROUND) aroundPictured++;
             else pictured(at);
           }
           return wordsOf5(r).then((text) => void box(text));
@@ -458,18 +483,27 @@ async function walkBeside(
     breathe,
     (_, n) => {
       if (taken.refusal !== null) return undefined;
+      const chart = chartOf(n);
+      const { within } = drawn;
+      // The words of a hidden box are none a reader of the chart sees: they are a box's of their own.
+      // canon:vkfdk1 — What the envelope adds
+      const says = (text: string, hidden: boolean): void =>
+        hidden ? box(text, { at: drawn.on.at, hidden }) : chart.says(lines(text));
+      if (records.id !== ID.continue) within.before = records.id;
+      if (biff8 && (records.id === ID.drawing || (records.id === ID.continue && DRAWN.has(within.before))))
+        return within.drawing.push(records.data).then(() => undefined);
       if (records.id === ID.txO)
         return wordsOf(records).then((text) => {
           if (text === null) broken++;
-          else chartOf(n).says(lines(text));
+          else says(text, within.gone);
           return undefined;
         });
-      const chart = chartOf(n);
       if (records.id === ID.imData) return imageAt(records, drawn.on.at);
       if (records.id === ID.obj && !biff8) {
         awaited = u16(records.data, 4) === PICTURE;
         if (awaited) pictured(drawn.on.at);
-        return wordsOf5(records).then((text) => void chart.says(lines(text)));
+        const hidden = within.hiding.hides(records.data);
+        return wordsOf5(records).then((text) => void says(text, hidden));
       }
       chart.record(records);
       return undefined;

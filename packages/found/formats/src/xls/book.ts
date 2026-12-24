@@ -111,7 +111,7 @@ const VERSION_8 = 0x0600;
 const VERSION_5 = 0x0500;
 
 /** Reads the workbook's own part of the stream named `part`. */
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 export async function readBook(
   part: string,
   stream: Stream,

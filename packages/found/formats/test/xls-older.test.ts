@@ -264,7 +264,12 @@ test("each sheet of an Excel 4 workbook is read by its own styles, dates, code p
   // One the workbook lists and does not hold stands in a file of its own.
   assert.deepEqual(externalLinks, [{ part: "Workbook", type: null, target: "Elsewhere" }]);
   assert.deepEqual(macros.parts, ["Workbook/Go"]);
+  assert.deepEqual(read.unread, [unreadOf("part-not-opened", { part: "Workbook/Elsewhere" })]);
   assert.deepEqual(await rowsOf(bytes, "Second"), [["1904-01-02"]]);
+  // Where all of them do, nothing of it is damaged.
+  assert.deepEqual(await C.openDocument(workbook4([], { listed: ["A.XLS", "B.XLS"] }), "xls"), {
+    ...{ ok: false, code: "part-unreadable", part: "Workbook/A.XLS", detail: "part-absent" },
+  });
 });
 
 test("a workbook whose list lies is walked once, and one that names a sheet twice is refused", async () => {
@@ -343,6 +348,9 @@ test("a file cut anywhere, or whose lengths lie, is read to where it stands or r
       const structure = await d.structure();
       assert.ok(units.ok || units.code === "part-malformed", JSON.stringify(units));
       assert.ok(structure.ok, JSON.stringify(structure));
+    } else if (d.code === "part-unreadable") {
+      // A workbook whose damage leaves it no sheet but the name of one.
+      assert.equal(d.detail, "part-absent");
     } else assert.ok(["empty", "format-differs", "part-malformed"].includes(d.code), JSON.stringify(d));
     await C.readWorkbook(bytes);
   };

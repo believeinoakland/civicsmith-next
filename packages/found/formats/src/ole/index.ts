@@ -213,7 +213,7 @@ type Known = { -readonly [K in keyof OleEntry]: OleEntry[K] } & {
 };
 
 /** Opens a compound file. */
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 export async function openOle(source: Source): Promise<Ole | OleRefusal> {
   const file = fileOf(source);
   if (file === null) return sourceUnreadable;

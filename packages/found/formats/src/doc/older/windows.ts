@@ -39,6 +39,9 @@ type Version = {
   /** Where its settings have the times it was made and last saved, and how often it was saved, where that is known. */
   readonly created: number;
   readonly saves: number | null;
+  /** Where the last that is read of its head ends, and the bytes of the mark that ends a paragraph. */
+  readonly end: number;
+  readonly ending: number;
 };
 const ONE: Version = {
   mark: 0x9b,
@@ -48,6 +51,8 @@ const ONE: Version = {
   pieces: 0x112,
   created: 34,
   saves: 46,
+  end: 0x118,
+  ending: 2,
 };
 const TWO: Version = {
   mark: 0xdb,
@@ -57,6 +62,8 @@ const TWO: Version = {
   pieces: 0x11e,
   created: 20,
   saves: null,
+  end: 0x146,
+  ending: 1,
 };
 /** The number of Word 6, below which every number is of a Word before it. */
 const LATER = 101;
@@ -128,9 +135,13 @@ async function open(head: Uint8Array, streams: Streams): Promise<Older | null> {
   const pieces =
     (flags & PIECED) !== 0
       ? piecesOf(await table(version.pieces), version, length)
-      : wholeText(u32(head, HEAD.textFrom), u32(head, HEAD.textTo), length);
-  if (length === 0 || !pieces.some((piece) => piece.length > 0 && piece.at < streams.main.size))
+      : wholeText(u32(head, HEAD.textFrom), u32(head, HEAD.textTo));
+  const shown = pieces.filter((piece) => piece.length > 0);
+  // Text said to stand in the head is none.
+  if (length === 0 || !shown.some(({ at }) => at < streams.main.size) || shown.some(({ at }) => at < version.end))
     return stop(malformed(MAIN_STREAM));
+  // A mark that ends the text may be counted in none of its parts; other words of no part are stated.
+  if (shown.reduce((n, piece) => n + piece.length, 0) > length + version.ending) streams.broken(MAIN_STREAM);
   const end = pieces.reduce((last, piece) => Math.max(last, piece.at + piece.length), 0);
 
   const { codePage, encoding } = pageOf(head, version);
@@ -187,9 +198,7 @@ async function open(head: Uint8Array, streams: Streams): Promise<Older | null> {
 type Pieces = Older["pieces"];
 
 /** The text of a file saved whole; what stands past where the head says it ends is none of it. */
-const wholeText = (from: number, to: number, length: number): Pieces => [
-  { length: Math.min(length, Math.max(0, to - from)), at: from, changes: null },
-];
+const wholeText = (from: number, to: number): Pieces => [{ length: Math.max(0, to - from), at: from, changes: null }];
 
 /** The pieces of a file saved in haste: lists of changes, then the pieces' table behind its length, which has two bytes
  * where Word 6's has four. No description says that Word 1 writes them so too: its own are read only where the table
@@ -357,6 +366,7 @@ const NAMES: ReadonlyMap<number, OldChange[0]> = new Map([
   [53, "deleted"],
   [54, "inserted"],
   [58, "plain"],
+  [62, "struck"],
   [67, "hidden"],
   [68, "font"],
   [152, "row"],
@@ -369,14 +379,15 @@ function changed(b: Uint8Array, version: Version): OldChange[] {
   const all: OldChange[] = [];
   for (const { code, value } of changesIn(b, version)) {
     const name = NAMES.get(code);
-    if (name !== undefined) all.push([name, value]);
+    // Word 2 has a change for a deletion, and what it strikes out is none.
+    if (name !== undefined && !(name === "struck" && version === TWO)) all.push([name, value]);
   }
   return all;
 }
 
 /** A run's properties: a record of fixed fields, cut after the last that is not zero. Bits that turn about what the
  * style says are Word 6's value for that. A bit in Word 1 says that words are struck out; whether that was a deletion
- * no description tells, so they are read as the text they are. */
+ * no description tells. */
 function ofRun(b: Uint8Array, version: Version): OldChange[] {
   const all: OldChange[] = [];
   const [first, second, given] = [b[0] ?? 0, b[1] ?? 0, b[2] ?? 0];
@@ -384,6 +395,7 @@ function ofRun(b: Uint8Array, version: Version): OldChange[] {
   if ((second & 0x01) !== 0) all.push(["inserted", 1]);
   const special = (second & 0x02) !== 0;
   if (version === ONE) {
+    if ((first & 0x04) !== 0) all.push(["struck", 1]);
     if ((second & 0x08) !== 0) all.push(["font", u16(b, 2)]);
     // The highest byte of a picture's place is not of it.
     if (special) all.push(["pictureAt", u32(b, 8) & 0xffffff]);

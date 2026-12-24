@@ -10,7 +10,7 @@ import { Kept } from "../docx/kept.ts";
 import { type Action, actionOfField, linkOfField } from "../docx/story.ts";
 import { type Kept as KeptParagraph, Paragraphs } from "../office/paragraphs.ts";
 import type { Gathered } from "../office/parts.ts";
-import { type HiddenWords, isVisible, symbolsIn } from "../units.ts";
+import { type HiddenWords, isVisible, Parted, symbolsIn } from "../units.ts";
 import { NO_CHARACTER } from "./charset.ts";
 import type { Range } from "./fib.ts";
 import { MAIN_STREAM } from "./names.ts";
@@ -78,6 +78,8 @@ export type Story = {
   readonly unended: readonly number[];
   /** How many characters are a symbol font's own, which stand for no text; one written among the words stays there. */
   readonly symbols: number;
+  /** The paragraphs with words struck out. */
+  readonly struck: Parted;
   readonly held: { readonly objects: number; readonly chars: number };
 };
 
@@ -91,12 +93,13 @@ type OpenChange = Omit<Change, "text"> & {
   told: Told | null;
 };
 type Told = { -readonly [K in keyof Change]: Change[K] };
+type Shown = Pick<Run, "hidden" | "style" | "struck">;
 /** Words that stand in a field's code, by the paragraph and the tracked change they are in and by what their run says of
  * hiding them. */
 type Passed = {
   readonly paragraph: number;
   readonly change: OpenChange | null;
-  readonly run: Pick<Run, "hidden" | "style">;
+  readonly run: Shown;
   readonly words: Kept;
 };
 type OpenField = {
@@ -173,6 +176,9 @@ export class StoryReader {
   private readonly coding: OpenField[] = [];
   private readonly unended: number[] = [];
   private symbols = 0;
+  private readonly struck = new Parted();
+  /** The last paragraph counted there. */
+  private strikes = -1;
   private readonly pictures = new Map<number, number>();
   private readonly objects = new Map<number, number>();
   private readonly pictured: { at: number; drawings: number[] | null }[] = [];
@@ -247,6 +253,7 @@ export class StoryReader {
       unseen: this.unseen,
       unended: this.unended,
       symbols: this.symbols,
+      struck: this.struck,
       held: this.held,
       unread,
     };
@@ -368,14 +375,15 @@ export class StoryReader {
         last?.paragraph === paragraph &&
         last.change === change &&
         last.run.hidden === run.hidden &&
-        last.run.style === run.style
+        last.run.style === run.style &&
+        last.run.struck === run.struck
       )
         last.words.add(words);
       else {
         // A code is most often of one run, and is let go with its field.
         if (passed.length > 0) this.gathered.object();
-        const { hidden, style } = run;
-        const begun: Passed = { paragraph, change, run: { hidden, style }, words: new Kept() };
+        const { hidden, style, struck } = run;
+        const begun: Passed = { paragraph, change, run: { hidden, style, struck }, words: new Kept() };
         begun.words.add(words);
         passed.push(begun);
       }
@@ -395,7 +403,14 @@ export class StoryReader {
     }
     this.words.add(words);
     this.symbols += symbolsIn(words);
-    if (isVisible(words)) this.shown.set(`${run.hidden} ${run.style}`, run);
+    if (!isVisible(words)) return;
+    this.shown.set(`${run.hidden} ${run.style}`, run);
+    if (run.struck) this.strike(paragraph);
+  }
+
+  private strike(paragraph: number): void {
+    if (paragraph !== this.strikes) this.struck.add(paragraph);
+    this.strikes = paragraph;
   }
 
   /** Ends or begins a tracked change as the run does. Runs that follow one another and are of one person at one time are
@@ -546,7 +561,7 @@ export class StoryReader {
     const [open] = this.coding;
     if (open === undefined) return;
     this.unended.push(open.at);
-    const added = new Map<number, { readonly words: Kept; readonly shown: Pick<Run, "hidden" | "style">[] }>();
+    const added = new Map<number, { readonly words: Kept; readonly shown: Shown[] }>();
     const changed = new Map<OpenChange, Kept>();
     for (const { paragraph, change, run, words } of this.coding.flatMap((f) => f.passed)) {
       const said = words.text();
@@ -573,7 +588,9 @@ export class StoryReader {
       added.set(at, more);
       more.words.add(said);
       this.symbols += symbolsIn(said);
-      if (isVisible(said)) more.shown.push(run);
+      if (!isVisible(said)) continue;
+      more.shown.push(run);
+      if (run.struck) this.strike(at);
     }
     for (const [at, { words, shown }] of added) {
       const known = this.paragraphs.at(at);

@@ -79,7 +79,8 @@ export async function readWhole(
     }
     cursor = read.next;
   } while (cursor !== null);
-  // Of what stands beside the text only this is kept, so that a document may hold any number of links or changes.
+  // Of what stands beside the text only this is kept.
+  // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
   const images: Picture[] = [];
   const envelope = new Map<CanonicalExtent, string>();
   let established = true;

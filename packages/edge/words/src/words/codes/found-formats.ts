@@ -131,6 +131,7 @@ export const formats = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()
     "symbols-unread": "Some symbols could not be read as letters.",
     "hidden-words-kept": "Words the document hides are included.",
     "hidden-words-untold": "Whether the document hides any words could not be told.",
+    "deleted-words-untold": "Whether words struck out in the document were deleted could not be told.",
     "tag-over-limit": "A piece of the page's code was too long to read.",
     "markup-unterminated": "The page's code breaks off.",
     "furniture-kept": "Menus and other surroundings of the page are included.",

@@ -10,6 +10,8 @@ export const SPRM = {
   object: 0x080a,
   plain: 0x2a33,
   hidden: 0x083c,
+  /** Words struck out: asked of the Words whose files don't tell a tracked deletion from them. */
+  struck: 0x0837,
   special: 0x0855,
   embedded: 0x0856,
   characterStyle: 0x4a30,
@@ -103,6 +105,7 @@ const OLD = {
   object: 75,
   characterStyle: 80,
   plain: 83,
+  struck: 87,
   hidden: 92,
   font: 93,
   eastFont: 112,

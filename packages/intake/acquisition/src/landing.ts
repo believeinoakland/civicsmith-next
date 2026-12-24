@@ -558,6 +558,7 @@ export function leftUnread(tx: Transaction, reading: string, rest: boolean): Lef
 export const NO_TEXT_LOST = new Set<Unread["code"]>([
   "hidden-words-kept",
   "hidden-words-untold",
+  "deleted-words-untold",
   "furniture-kept",
   "links-unread",
   "properties-unread",

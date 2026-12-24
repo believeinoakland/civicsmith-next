@@ -55,7 +55,7 @@ const note = (row: number, column: number, id: number, author: string): Uint8Arr
 const NOTE = 0x19;
 const BOX = 6;
 
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 // canon:trjac3 — A workbook's sheet and a deck's speaker notes each have an indexed unit
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
 test("a workbook gives each sheet's rows, then its notes, text boxes, headers and footers, each at its own place", async () => {
@@ -715,6 +715,37 @@ test("a chart in an Excel 5 sheet stands where its object does, with the boxes a
   );
   assert.deepEqual(read.unread, [unreadOf("picture-unread", { part: "Book/S", at: cellAt("S", "C4") })]);
   assert.equal((await structureOf(bytes, "xls")).images?.length, 1);
+});
+
+// canon:vkfdk1 — What the envelope adds
+test("a hidden box in a chart is a text box said to be hidden, and none of the chart's words", async () => {
+  const boxes5 = [
+    ...[X.obj5(6, 1, [0, 0], X.boxed5("Shown")), X.obj5(6, 2, [0, 0], X.boxed5("Unseen"), { hidden: true })],
+  ];
+  const [first, own = new Uint8Array(0)] = shape(1, BOX, 0, 0);
+  const hides = art(0x13, 0xf00b, 6, u16(0x03bf), u32(0x20002));
+  const gone = [rec(0x00ec, art(0xf, 0xf004, hides.length), hides), own, ...worded("Unseen")];
+  for (const bytes of [
+    five([X.obj5(5, 1, [3, 2], new Uint8Array(28)), X.bof(0x20, 0x0500), ...boxes5, X.EOF]),
+    X.xls({
+      sheets: [
+        {
+          name: "S",
+          records: [...shape(1, 5, 3, 2), X.bof(0x20), ...[first ?? own, own, ...worded("Shown"), ...gone], X.EOF],
+        },
+      ],
+    }),
+  ]) {
+    const { units, unread } = await whole(bytes, "xls");
+    assert.deepEqual(
+      units.map((u) => [u.kind, u.text, u.anchor?.ref, u.hidden]),
+      [
+        ["text-box", "Unseen", "S!C4", true],
+        ["graphic-text", "Shown", "S!C4", false],
+      ],
+    );
+    assert.deepEqual(unread, []);
+  }
 });
 
 test("an Excel 5 sheet's pictures are listed in whatever form, and the one behind its cells is at none of them", async () => {

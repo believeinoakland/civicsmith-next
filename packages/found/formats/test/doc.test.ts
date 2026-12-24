@@ -35,7 +35,7 @@ async function structureOf(bytes: Uint8Array): Promise<C.DocumentStructure> {
 }
 const body = (...stories: D.ParaSpec[]): D.DocFile => D.doc({ stories: { body: stories } });
 
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
 test("a file another program wrote is read whole: its body in order, then each kind of text beside it", async () => {
@@ -1357,7 +1357,7 @@ const old6 = (language: number, encode?: (s: string) => number[]): NonNullable<D
   ...(encode === undefined ? {} : { encode }),
 });
 
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 test("a file Word 6 or 95 wrote is read as later ones are", async () => {
   const table = [24, 1];
   const stamp = (code: number, author: number, time: number): number[] => [
@@ -1579,7 +1579,7 @@ test("a run in a font of another character set is read in that one, whoever name
   assert.deepEqual(await unreadOf(bytes), ["symbols-unread WordDocument 2"]);
 });
 
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 // canon:8ghvb1 — Undetermined is a first-class answer
 test("Word 95's text of two bytes a character is read in its code page, and stated where none is known", async () => {
   // A character of two bytes has its first in the higher half; the others stand alone in the lower.

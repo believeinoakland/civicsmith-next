@@ -334,7 +334,8 @@ export type Macros = {
  * relationship's type; an ODS link is a linked sheet's source (`table-source`) or a hyperlink (`a`) whose target is
  * not inside the document. An XLS link is each other file or program its formulas lead to (`SupBook`, stated by the
  * workbook's own part or, before Excel 97, by a sheet's) and each hyperlink out of it (`HLink`), by the names of the
- * records that hold them. A reference to another file written inside a formula is in that formula, not here. */
+ * records that hold them; and, of no kind, each sheet an Excel 4 workbook lists and keeps in a file of its own. A
+ * reference to another file written inside a formula is in that formula, not here. */
 export type ExternalLink = { readonly part: string; readonly type: string | null; readonly target: string };
 
 /** A workbook as captured: its format and variant (`xlsm` and the like; `null` for none), its sheets, formula cells,
@@ -682,8 +683,9 @@ export type UnreadCode =
   /** A part's text was decoded with more than 1 character in 200 replaced; `count` is how many. */
   | "part-partly-decoded"
   /** A part that may hold text and that this package does not open: an embedded file or another program's object, or one
-   * said to be a chart or a diagram and that is none; the figures of a chart of Excel before 5; and the comments of a
-   * document of Word 4 or 5 for the Macintosh. */
+   * said to be a chart or a diagram and that is none; the figures of a chart of Excel before 5; a sheet that
+   * a workbook of Excel 4 lists and keeps in a file of its own; and the comments of a document of Word 4 or 5 for the
+   * Macintosh. */
   | "part-not-opened"
   /** Numbers that paragraphs in lists are shown with and that are not given: where the list is not defined, counts in a
    * form that is not read, or goes on from one the file does not hold; a Word document's in a note, a header, a comment
@@ -696,10 +698,15 @@ export type UnreadCode =
   /** A word-processing document's paragraph, note or box, at `at`, with words formatted as hidden among others that show:
    * all of them are in its text, and no reader of the document sees the hidden ones. */
   | "hidden-words-kept"
-  /** Whether any words are formatted as hidden cannot be told: a document of the first Word for the Macintosh. All the
-   * words read are in its text, none is said to be hidden, and any may be. Stated once, of the whole document. */
+  /** Whether any words are formatted as hidden cannot be told: a document of the first Word for the Macintosh, or of Word
+   * for DOS, whose styles are in another file. All the words read are in its text, and any not said to be hidden may be.
+   * Stated once, of the whole document. */
   // canon:8ghvb1 — Undetermined is a first-class answer
   | "hidden-words-untold"
+  /** A paragraph, note or box, at `at`, with words struck out that may be deleted with changes tracked, or only shown so,
+   * which cannot be told: in a document of Word for Windows 1 or Word for DOS. They are in its text. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  | "deleted-words-untold"
   /** A tag longer than `limit.xml.tag`, read as no markup; or, in a web page, one longer than `limit.reading.page_tag`,
    * read by its first characters to that limit, so that a role, class or id after them did not tell whether it is
    * furniture. `count` is how many. */
@@ -904,8 +911,10 @@ export interface OpenedDocument {
  *   `WordDocument`. Of those, a DOS or a first Macintosh file gives its headers and footers as `header 1` and `footer 1`,
  *   and keeps the names of its styles in another file, so that only its numbered headings are told as headings; what
  *   Word for DOS or for the Macintosh prints for a page's number, a date or a time is in no file; a code of a DOS file
- *   that is not known to be a mark or a sign is given as U+FFFD; whether the first Macintosh Word hid a word is not
- *   told, and that is stated; and a Macintosh's pictures are stated and not listed.
+ *   that is not known to be a mark or a sign is given as U+FFFD; whether the first Macintosh Word or a style of Word for
+ *   DOS hid a word, and whether words struck out in Word for DOS or for Windows 1 are deleted, is not told, and that is
+ *   stated; how Word for DOS, or for the Macintosh before 4, marks a file saved with a password is not known, so such a
+ *   file is not refused, and its text is read as if it were not encrypted; and a Macintosh's pictures are stated and not listed.
  * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit, then
  *   its text boxes, the words of its hidden shapes and what is said of its pictures, before the next slide; then the
  *   speaker notes, the comments made on them, the master text and the words of its charts and diagrams, each a unit of
@@ -918,8 +927,9 @@ export interface OpenedDocument {
  *   headers and footers, less what a program puts in as it prints, and the words of charts and diagrams. A delimited
  *   file is one sheet named `csv`. An `xls` is Excel's from 2 to 2003. One of Excel 2, 3 or 4 is no compound file,
  *   and is named as if it were one of the single stream `Workbook`; where it is one sheet alone, the file gives the sheet no
- *   name and it is `Sheet1`. An `xls` that is encrypted under the password every spreadsheet program tries by itself is
- *   read, as they open it; under any other it is refused.
+ *   name and it is `Sheet1`. A sheet that a workbook of Excel 4 keeps in a file of its own is stated, and where all are, the
+ *   workbook is refused as a part that is absent. An `xls` that is encrypted under the password every spreadsheet
+ *   program tries by itself is read, as they open it; under any other it is refused.
  * - `html`: the visible text of the page's `main`, else its `article`, else the page, with its furniture set aside.
  *   A script, a style, a template and a comment are no text; an unresolved template token is no passage.
  *   A page of more tags and texts than `limit.reading.page_tokens` is read whole, its furniture with it, and says so. Text that the

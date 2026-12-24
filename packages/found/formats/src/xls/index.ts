@@ -38,13 +38,14 @@ import { outsideOf, type SheetLink } from "./hyperlink.ts";
 import { Pictures } from "./pictures.ts";
 
 /** Opens an XLS. */
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpened | DocumentRefusal> {
   const book = await bookOf(ole, breathe);
   if (!("sheets" in book)) return book;
   const sheets = book.sheets.filter((s) => s.kind !== "module");
+  const absent = book.elsewhere.map((name) => `${book.part}/${name}`);
   // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-  if (sheets.length === 0) return malformed(book.part);
+  if (sheets.length === 0) return absent[0] === undefined ? malformed(book.part) : lacking(absent[0]);
   const properties = await readSummary(ole);
   if (!properties.ok) return properties;
   const objects = objectsOf(ole);
@@ -56,6 +57,13 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
   // canon:8ghvb1 — Undetermined is a first-class answer
   for (const part of [...objects.map((o) => pathOf(o.storage)), ...copiesOf(ole)])
     opening.push(unread("part-not-opened", { part }));
+  addTo(
+    opening,
+    stating(
+      "part-not-opened",
+      absent.map((part) => ({ part })),
+    ),
+  );
   const { copied, lost: linksLost } = book.links.outside;
   if (copied > 0) opening.push(unread("part-not-opened", { part: book.part, count: copied }));
   if (linksLost > 0) opening.push(unread("part-malformed", { part: book.part, count: linksLost }));
@@ -386,6 +394,14 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
     structure,
   };
 }
+
+/** The refusal of a workbook all of whose sheets stand in files of their own, by the first. */
+const lacking = (part: string): DocumentRefusal => ({
+  ok: false,
+  code: "part-unreadable",
+  part,
+  detail: "part-absent",
+});
 
 const FIRST: BesideAt = { of: "items", from: 0 };
 const stateOf = ({ of, from }: BesideAt): readonly CursorState[] => [of, from];

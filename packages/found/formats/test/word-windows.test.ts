@@ -155,7 +155,7 @@ test("a file of either version is read whole: its body in order, then each kind 
 });
 
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
-test("words deleted with changes tracked are given as deletions; Word 1's struck words, which may be either, as text", async () => {
+test("words deleted with changes tracked are given as deletions; Word 1's struck words, which may be either, as text and stated", async () => {
   const made = (version: 1 | 2, one: number[]): Uint8Array =>
     wordWindows(version, { stories: { body: [p("kept ", ["struck", one])] } });
   assert.deepEqual(await linesOf(made(2, run(2, { deleted: true }))), [
@@ -163,7 +163,9 @@ test("words deleted with changes tracked are given as deletions; Word 1's struck
     "tracked-deletion ¶1: struck",
   ]);
   assert.deepEqual(await linesOf(made(2, run(2, { struck: true }))), ["body ¶1: kept struck"]);
-  assert.deepEqual(await linesOf(made(1, run(1, { struck: true }))), ["body ¶1: kept struck"]);
+  const either = made(1, run(1, { struck: true }));
+  assert.deepEqual(await linesOf(either), ["body ¶1: kept struck"]);
+  assert.deepEqual(await unreadOf(either), ["deleted-words-untold WordDocument ¶1"]);
 });
 
 test("a file saved in haste is read in the document's order, each piece's own changes with it", async () => {
@@ -274,6 +276,8 @@ test("a file of no known number, one with a password and one that begins like th
     assert.deepEqual(await as(2, 40), unknown);
     assert.deepEqual(await as(0x18, ...u32(0x7fffffff)), broken);
     assert.deepEqual(await as(0x34, ...u32(0)), broken);
+    // Text that begins in the head.
+    assert.deepEqual(await as(0x18, ...u32(0)), broken);
     const short = await C.openDocument(bytes.subarray(0, 0x30), "doc");
     assert.deepEqual(short, broken);
     // One in a compound file is read as one alone is.
@@ -308,6 +312,15 @@ test("tables that lie cost what they tell and no words, and that is stated", asy
     const more = bytes.slice();
     more.set(u32(5000), 0x34);
     assert.ok((await unreadOf(more)).some((one) => one.startsWith("markup-unterminated")));
+    // Text of which the parts have less than the file.
+    const less = bytes.slice();
+    less.set(u32(5), 0x34);
+    assert.ok((await unreadOf(less)).includes("part-malformed WordDocument"));
+    // A page of runs that begins after the text does: what the words before it hide can't be told.
+    const late = bytes.slice();
+    const runs = new DataView(bytes.buffer).getUint32(0xa0, true);
+    late.set(u32(new DataView(bytes.buffer).getUint32(runs, true) + 5), runs);
+    assert.ok((await unreadOf(late)).includes("part-malformed WordDocument"));
     const page = 512 * new DataView(bytes.buffer).getUint16(new DataView(bytes.buffer).getUint32(0xa0, true) + 8, true);
     // Word 2 may leave its table of pages short of those it wrote; the head says where they are.
     if (version === 2) {

@@ -2,13 +2,12 @@
 //
 // Headers and footers stand anywhere among the paragraphs of the body, told by their properties, and the texts of
 // footnotes and annotations after it, in one order; each is put into its own story by the pieces answered here. What the
-// file's two descriptions (libwps, antiword) don't say is stated or left untold: a run struck out may be one deleted with
-// changes tracked, and is read as text, since no mark of a deletion is known.
+// file's two descriptions (libwps, antiword) don't say is stated or left untold.
 
 import type { DocumentProperties, Unread } from "../../../contract.ts";
 import { codePageDecoder } from "../../ole/text.ts";
 import { unread } from "../../units.ts";
-import { encodingIn, NO_CHARACTER, narrow } from "../charset.ts";
+import { encodingIn, isNarrow, NO_CHARACTER, narrow } from "../charset.ts";
 import { MAIN_STREAM } from "../names.ts";
 import { list } from "../sprm.ts";
 import { malformed, stop } from "../stop.ts";
@@ -73,9 +72,11 @@ function headingOf(record: Uint8Array): number {
 
 const ofParagraphs = (record: Uint8Array): Uint8Array => list([["style", headingOf(record)]]);
 
+/** What a run says by itself. No mark of a tracked deletion is known but that its words are struck out. */
 function ofRuns(record: Uint8Array): Uint8Array {
   const flags = record[3] ?? 0;
   return list([
+    ["struck", (flags >>> 1) & 1],
     ["inserted", (flags >>> 3) & 1],
     ["special", (flags >>> 6) & 1],
     ["hidden", (flags >>> 7) & 1],
@@ -248,7 +249,10 @@ async function open(head: Uint8Array, streams: Streams): Promise<Older | null> {
   // The form of the table of bookmarks is described nowhere.
   if (word(BOOKMARKS) !== 0 && word(BOOKMARKS) !== word(SECTIONS))
     unreadParts.push(unread("part-not-opened", { part: MAIN_STREAM }));
-  const stated = word(CODE_PAGE);
+  // A page no DOS has is damage, and says no more than none does.
+  const known = isNarrow(word(CODE_PAGE));
+  if (!known) streams.broken(MAIN_STREAM);
+  const stated = known ? word(CODE_PAGE) : 0;
   const codePage = stated === 0 ? ASSUMED_PAGE : stated;
   const summary = await summaryOf(streams, word(SUMMARY), word(PAGES_END), codePage);
   if (summary === "unread") unreadParts.push(unread("properties-unread", { part: MAIN_STREAM }));
@@ -290,7 +294,9 @@ async function open(head: Uint8Array, streams: Streams): Promise<Older | null> {
     picture: null,
     properties: summary === "unread" ? null : summary,
     unread: unreadParts,
-    untold: [],
+    // What the styles of its paragraphs and runs say, the default's too, is in another file, and may hide any words.
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    untold: [unread("hidden-words-untold", { part: MAIN_STREAM })],
   };
 }
 

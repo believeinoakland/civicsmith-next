@@ -80,6 +80,10 @@ export const encodingRead = (charset: number, codePage: number): TextEncodingRea
 /** Whether a code page writes some characters in two bytes. */
 export const isEastAsian = (codePage: number): boolean => [932, 936, 949, 950, 1361].includes(codePage);
 
+/** Whether a code page keeps each character in one byte, or in two as `narrow` tells them: not Unicode's forms and
+ * China's of four bytes. */
+export const isNarrow = (codePage: number): boolean => ![1200, 1201, 54936, 65001].includes(codePage);
+
 /** The value put for the second place of a character that takes two in the file's code page. */
 export const NO_CHARACTER = "\uffff";
 

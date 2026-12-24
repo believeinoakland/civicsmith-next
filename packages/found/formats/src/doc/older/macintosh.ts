@@ -103,6 +103,10 @@ async function openLater(v: DataView, streams: Streams, version: 3 | 4 | 5): Pro
   const pieces = await piecesOf(await table(of.pieces), where(of.pieces).length > 0, lost);
   // Without its pieces the text of a file saved in haste stands in no order that can be told.
   if (pieces === null && ((flags & FAST_SAVED) !== 0 || text.length < 0)) return stop(malformed(MAIN_STREAM));
+  // Text said to stand in the head is none.
+  const least = of.tables + TABLE * FIRST_OF_5;
+  if ((pieces ?? [{ ...text, changes: null }]).some(({ at, length }) => length > 0 && at < least))
+    return stop(malformed(MAIN_STREAM));
   // A mark that ends the text may be counted in none of its parts.
   if ((pieces?.reduce((n, { length }) => n + length, 0) ?? text.length) > text.told + 1) lost();
 
@@ -207,7 +211,9 @@ async function piecesOf(b: Uint8Array | null, stated: boolean, lost: () => void)
 }
 
 /** The pages of properties, by the table that says where the text of each begins, made Word 6's lists by `changes`, which is
- * given an entry's record and where it begins. Word 3's are `small`; `unit` is what a record's length counts. A page that ends before the next one of the table begins is followed by the page after it in the file. */
+ * given an entry's record and where it begins. Word 3's are `small`; `unit` is what a record's length counts.
+ * A page that ends before the next one of the table begins is followed by the page after it in the file; one that begins
+ * elsewhere than the table says is followed by none, so that no chain of pages is walked twice. */
 async function pagesOf(
   streams: Streams,
   table: Uint8Array | null,
@@ -218,14 +224,18 @@ async function pagesOf(
   const paged = (page: number): Promise<Uint8Array | null> => streams.exactly(page * size, size);
   const pages: { from: number; page: number }[] = [];
   const starts = table === null ? [] : cpsOf(table, 2);
+  // Every text has them, and what one without them hides cannot be told.
+  if (starts.length < 2) streams.broken(MAIN_STREAM);
   for (let n = 0; n < starts.length - 1; n++) {
     const [first = 0, next = 0] = [starts[n], starts[n + 1]];
     let page = u16(table as Uint8Array, 4 * starts.length + 2 * n);
     pages.push({ from: first, page });
     if (next < first) break;
-    for (let end = endOf(await paged(page)); end !== null && end < next; ) {
+    const begun = await paged(page);
+    if (!beginsAt(begun, first)) streams.broken(MAIN_STREAM);
+    for (let end = beginsAt(begun, first) ? endOf(begun) : null; end !== null && end < next; ) {
       const after = await paged(++page);
-      const to = after === null || viewOf(after).getUint32(0) !== end ? null : endOf(after);
+      const to = beginsAt(after, end) ? endOf(after) : null;
       if (to === null || to <= end) {
         streams.broken(MAIN_STREAM);
         break;
@@ -261,6 +271,10 @@ async function pagesOf(
     },
   };
 }
+
+/** Whether a page is of the text from a place on. */
+const beginsAt = (page: Uint8Array | null, place: number): boolean =>
+  page !== null && viewOf(page).getUint32(0) === place;
 
 /** Where the text of a page of properties ends, null for one that is damaged. */
 function endOf(page: Uint8Array | null): number | null {

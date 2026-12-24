@@ -265,6 +265,25 @@ test("damage is stated, and what words there are are read", async () => {
     }
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("words that no page of properties is of are read, and what they hide is stated as damage", async () => {
+  for (const version of VERSIONS) {
+    const good = mac({ version, body: Array.from({ length: 300 }, () => p("Open ", ["secret", HIDDEN])) });
+    const v = new DataView(good.buffer);
+    const table = (version === 3 ? 0x1e : 0x40) + 6 * 9;
+    const [at, length] = [v.getUint32(table), v.getUint16(table + 4)];
+    const pages = (length - 4) / 6;
+    const shorter = Uint8Array.from([...good, ...good.slice(at, at + 4 * pages), ...good.slice(at + 4 * (pages + 1))]);
+    for (const [what, bytes] of [
+      ["no table", patched(good, table + 4, 0, 0)],
+      ["a first page that begins late", patched(good, at, ...b32(v.getUint32(at) + 12))],
+      ["the last page left out", patched(shorter, table, ...b32(good.length), 0, length - 6)],
+    ] as const)
+      assert.ok((await unreadOf(bytes)).includes("part-malformed"), `${version}: ${what}`);
+    assert.ok(!(await unreadOf(good)).includes("part-malformed"));
+  }
+});
+
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 test("100,000 paragraphs are read in a small heap, a tenth of them headers in the first Word", async () => {
   const COUNT = 100_000;
@@ -278,4 +297,15 @@ test("100,000 paragraphs are read in a small heap, a tenth of them headers in th
     assert.ok("units" in came, JSON.stringify(came));
     assert.deepEqual([came.units, came.chars], [COUNT, chars]);
   }
+  // A table of pages that names the first page of a long chain again and again.
+  const PAGES = 3500;
+  const body = Array.from({ length: PAGES }, () => p(["a", HIDDEN], "b".repeat(10)));
+  const chain = mac({ version: 5, body, single: true });
+  const v = new DataView(chain.buffer);
+  const [at, length] = [v.getUint32(0x40 + 6 * 9), v.getUint16(0x40 + 6 * 9 + 4)];
+  const pages = (length - 4) / 6;
+  for (let n = 1; n < pages; n++) v.setUint16(at + 4 * (pages + 1) + 2 * n, v.getUint16(at + 4 * (pages + 1)));
+  const came = await readWithin(128, { bytes: chain, format: "doc" });
+  assert.ok("units" in came, JSON.stringify(came));
+  assert.equal(came.units, PAGES);
 });

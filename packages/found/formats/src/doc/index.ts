@@ -68,7 +68,7 @@ import { cellOf } from "./tables.ts";
 import { DocText } from "./text.ts";
 
 /** Opens a Word file from before 2007. */
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 export const openDoc: CompoundReader = (file) => answered(() => open(file));
 
 async function open(file: CompoundFile): Promise<OfficeOpened> {
@@ -338,6 +338,7 @@ class Doc {
       // canon:8ghvb1 — Undetermined is a first-class answer
       ...numbersUnread(MAIN_STREAM, unnumbered),
       ...parted.stated(MAIN_STREAM),
+      ...(this.streams.older === null ? [] : read.story.struck.stated(MAIN_STREAM, "deleted-words-untold")),
       ...(this.streams.older?.untold ?? []),
     ];
     const paragraphs = paragraphsOf(read.story, notes);
@@ -404,6 +405,8 @@ class Doc {
       // A box is hidden with its drawing, or with the mark it hangs from.
       const hidden = words === "all" || side.gone || (side.mark !== null && (await this.isUnseen(side.mark, body)));
       if (words === "part" && !hidden) parted.push(place);
+      if (this.streams.older !== null && story.struck.count > 0)
+        notes.push(unread("deleted-words-untold", { part: MAIN_STREAM, at: place }));
       unnumbered += await this.numbersIn(paragraphs);
       elements.push({ kind, place, text, hidden, anchor });
       for (const { change, text: words } of story.changes)

@@ -29,7 +29,7 @@ const TREE = {
   Store: { "\u0001Note": noise(65, 9), Deep: { Last: noise(5000, 5) } },
 };
 
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 test("every stream of a compound file is read by range, whatever its sectors' size and order", async () => {
   for (const unit of [512, 4096] as const)
     for (const apart of [false, true]) {

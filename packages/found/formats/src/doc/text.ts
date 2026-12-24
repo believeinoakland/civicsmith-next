@@ -25,6 +25,7 @@ export type Run = {
   insertedAt: number | null;
   deletedBy: number | null;
   deletedAt: number | null;
+  struck: boolean;
   /** 0 or 1, or 0x80 for what its style says and 0x81 for the opposite. */
   hidden: number | null;
   style: number | null;
@@ -82,6 +83,7 @@ const plain = (): Run => ({
   insertedAt: null,
   deletedBy: null,
   deletedAt: null,
+  struck: false,
   hidden: null,
   style: null,
   special: false,
@@ -110,6 +112,7 @@ class PropertyPages<T> {
   private readonly starts: readonly number[];
   private readonly numbers: readonly number[];
   private readonly read: (page: number) => Promise<readonly Entry<T>[] | null>;
+  private readonly older: boolean;
   private readonly kept = new Map<
     number,
     { readonly entries: readonly Entry<T>[]; readonly stated: readonly Unread[] }
@@ -124,12 +127,15 @@ class PropertyPages<T> {
     this.starts = pages.map((p) => p.from);
     this.numbers = pages.map((p) => p.page);
     this.read = read;
+    this.older = streams.older !== null;
   }
 
-  /** The entry over a byte of the text; one with no value reaches to where the next is known to begin. */
+  /** The entry over a byte of the text; one with no value reaches to where the next is known to begin. A file from before
+   * Word 6 that has pages has one of all its text, and what a byte that none is of hides cannot be told. */
   async at(offset: number): Promise<Entry<T | null>> {
     const n = lastAtOrBefore(this.starts, offset);
     const next = this.starts[n + 1] ?? Number.POSITIVE_INFINITY;
+    if (n < 0 && this.starts.length > 0) this.uncovered();
     if (n < 0) return { from: 0, to: this.starts[0] ?? Number.POSITIVE_INFINITY, value: null };
     const page = await this.page(this.numbers[n] ?? 0);
     let [low, high] = [0, page.length - 1];
@@ -141,12 +147,18 @@ class PropertyPages<T> {
       else if (offset >= entry.to) low = middle + 1;
       else return entry;
     }
+    this.uncovered();
     const after = page[low];
     return {
       from: offset,
       to: after !== undefined && after.from > offset ? Math.min(after.from, next) : next,
       value: null,
     };
+  }
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  private uncovered(): void {
+    if (this.older) this.streams.broken(MAIN_STREAM);
   }
 
   private async page(number: number): Promise<readonly Entry<T>[]> {
@@ -531,6 +543,9 @@ function applyRun(run: Run, list: Uint8Array, changes: Iterable<Sprm>): void {
       case SPRM.deletedAt:
         run.deletedAt = u32(list, at);
         break;
+      case SPRM.struck:
+        run.struck = on;
+        break;
       case SPRM.hidden:
         run.hidden = list[at] ?? 0;
         break;
@@ -539,6 +554,7 @@ function applyRun(run: Run, list: Uint8Array, changes: Iterable<Sprm>): void {
         break;
       case SPRM.plain:
         run.hidden = run.font = run.eastFont = run.charset = null;
+        run.struck = false;
         break;
       case SPRM.font:
         run.font = u16(list, at);

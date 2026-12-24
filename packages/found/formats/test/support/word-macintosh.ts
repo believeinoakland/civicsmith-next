@@ -42,7 +42,14 @@ type Pages = { readonly pages: Uint8Array[]; readonly starts: number[] };
 
 /** Pages of properties, as many entries in each as there is room for, records alike being kept once: Word 1's, whose
  * entries have each their end and an offset of two bytes, or the later ones', with the ends before the offsets. */
-function pagesOf(pieces: readonly Piece[], begin: number, size: number, unit: 0 | 1 | 2, pairs: boolean): Pages {
+function pagesOf(
+  pieces: readonly Piece[],
+  begin: number,
+  size: number,
+  unit: 0 | 1 | 2,
+  pairs: boolean,
+  most = 255,
+): Pages {
   const pages: Uint8Array[] = [];
   const starts: number[] = [];
   let from = begin;
@@ -52,7 +59,7 @@ function pagesOf(pieces: readonly Piece[], begin: number, size: number, unit: 0 
     const ats: number[] = [];
     const kept = new Map<string, number>();
     let low = size - 1;
-    for (; i < pieces.length; i++) {
+    for (; i < pieces.length && ats.length < most; i++) {
       const { to, record } = pieces[i] as Piece;
       const key = String(record);
       let at = record.length === 0 ? 0 : (kept.get(key) ?? low - record.length - 1);
@@ -147,6 +154,8 @@ export type MacFile = {
   readonly flags?: number;
   /** The table of pages of runs and paragraphs names its first page alone. */
   readonly short?: boolean;
+  /** Each page of runs has one of them alone. */
+  readonly single?: boolean;
 };
 
 /** A file of Word 3, 4 or 5. */
@@ -197,7 +206,14 @@ export function mac({ version, body, notes = [], headers = [], ...told }: MacFil
     [9, text.runs, 1],
     [10, text.paragraphs, 2],
   ] as const) {
-    const { pages, starts } = pagesOf(pieces, begin, size, small ? 1 : 2, !small && unit === 2);
+    const { pages, starts } = pagesOf(
+      pieces,
+      begin,
+      size,
+      small ? 1 : 2,
+      !small && unit === 2,
+      unit === 1 && told.single ? 1 : 255,
+    );
     fill(size);
     const first = file.length / size;
     for (const page of pages) for (const b of page) file.push(b);
