@@ -596,6 +596,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "DocumentForgetterUnexpected",
       "NamedRequestsRegistered",
       "PaidReaderRegistered",
+      "PublishedReaderRegistered",
       "RegistrationRefused",
       "RestingReaderRegistered",
       "RestingReaderUnexpected",
