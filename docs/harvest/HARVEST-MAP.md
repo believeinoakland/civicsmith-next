@@ -1370,7 +1370,24 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **499** [How a team's own AI is asked by its key, and how a key in a provider's program is lent](rulings/499.md). 24 December, a session, under Bob's delegation
 - **500** [What counts as resting on a document about to be limited, where the substrate's contracts leave a choice](rulings/500.md). 24 December, a session, under Bob's delegation
 - **501** [A large package whose third reading still finds a serious fault gets one holder for each fact first, and is divided only if a reading after that finds one too](rulings/501.md). 24 December, the session, under 494; put to Bob
+- **502** [Expunging standing words, and what a public page may show or be believed on](rulings/502.md). 24 December, a session, under Bob's delegation
+- **503** [The working frame, and the kit the screens are drawn from](rulings/503.md). 24 December, a session, under Bob's delegation
+- **504** [What cites many ids is read 1,000 ids at a time](rulings/504.md). 24 December, a session, under Bob's delegation
+- **505** [A device's key is made and used in `ui/signing` by the browser's own Web Authentication, and the page is never given its private half](rulings/505.md). 24 December, a session, under Bob's delegation
+- **506** [One picture beside a document's text is taken out by the worker, then read as a picture file is](rulings/506.md). 24 December, a session, under Bob's delegation
+- **507** [What a calculation keeps for a case, and what analysis withholds](rulings/507.md). 24 December, a session, under Bob's delegation
+- **508** [An older office file is turned to the next form and read by the reader there is; what can't be told is stated](rulings/508.md). 24 December, a session, under Bob's delegation
+- **509** [Keys and nine more of the providers' own programs](rulings/509.md). 24 December, a session, under Bob's delegation
+- **511** [What a court order names is derived, and judged by document](rulings/511.md). 24 December, a session, under Bob's delegation
+- **512** [The screens by which material comes in](rulings/512.md). 24 December, a session, under Bob's delegation
+- **513** [What a look took from a document goes with the document](rulings/513.md). 24 December, a session, under Bob's delegation; put to Bob in part
+- **514** [A web page's link says which paragraph it stands in, and one in furniture is listed too](rulings/514.md). 24 December, a session, under Bob's delegation
+- **516** [The screens of a document, and of two in tension](rulings/516.md). 24 December, a session, under Bob's delegation
 - **517** [A large package is ready to merge after two whole readings, with everything found mended and the mends read until they are clean](rulings/517.md). 24 December, the session, under 494; put to Bob
+- **518** [Who gave an arrival, and whether they took it back, has one holder](rulings/518.md). 24 December, a session, under Bob's delegation; put to Bob in part
+- **519** [A reader says itself whether text may be lost, and an agenda's item says where it begins](rulings/519.md). 24 December, a session, under Bob's delegation
+- **520** [The screens of settings](rulings/520.md). 24 December, a session, under Bob's delegation
+- **521** [What was decided on the designs of the large packages still to be written, before their code](rulings/521.md). 24 December, the session, under 208, 243 and 494; put to Bob in part
 
 ### Leaning, not yet firm
 
