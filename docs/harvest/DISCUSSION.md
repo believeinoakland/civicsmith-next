@@ -15,7 +15,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - **Don't subscribe to a pull request that holds documents alone:** each brings three long notices. Turn on auto-merge, and look at main when it matters.
 - **Say a thing to Bob once.** Don't repeat what waits for him after each notice. When a status hasn't changed, say what did.
 - **The port state page:** a fresh worker each time, told what moved since the last version.
-- **Offer Bob a refresh at 40%** (the size is in the session's own transcript), with nothing unpushed. Write a prompt of a page at most, pointing here.
+- **Offer Bob a refresh at 40%** (the size is in the session's own transcript), with nothing unpushed. While he is away, start the successor yourself at 50%, up to session depth 6 (490). Write a prompt of a page at most, pointing here.
 
 ## Working with Bob
 
