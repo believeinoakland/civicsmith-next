@@ -213,7 +213,7 @@ test("a paragraph numbered by itself in a style the file does not hold is stated
   const body = alone("L", 1, p("a"), Q) + alone("Gone", 1, p("b"), Q) + alone("L", 1, p("c"), Q);
   const { piece } = await readOdf("odt", odf("odt", body, { styles: STYLES }));
   assert.equal(shown(piece), "1. a|b|3. c");
-  assert.deepEqual(piece.unread, [unread("list-numbers-unread", { count: 1 })]);
+  assert.deepEqual(piece.unread, [unread("list-numbers-unread", { textLost: false, count: 1 })]);
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -222,7 +222,7 @@ test("a list said to go on from one the file does not hold has no number that ca
     list("L", items(p("one"), p("two")), 'text:continue-list="gone"') + list("L", item(p("x"), 'text:start-value="0"'));
   const { piece } = await readOdf("odt", odf("odt", body, { styles: STYLES }));
   assert.equal(shown(piece), "one|two|0. x");
-  assert.deepEqual(piece.unread, [unread("list-numbers-unread", { count: 2 })]);
+  assert.deepEqual(piece.unread, [unread("list-numbers-unread", { textLost: false, count: 2 })]);
 });
 
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable

@@ -440,8 +440,13 @@ export function addTo<T>(list: T[], items: Iterable<T>): void {
 export const refused = (code: DocumentCode, detail: string | null = null) => ({ ok: false, code, detail }) as const;
 
 /** Something not read, as a reader states it: what it leaves out is `null`. */
-export const unread = (code: Unread["code"], more: Partial<Omit<Unread, "code">> = {}): Unread => ({
+export const unread = (
+  code: Unread["code"],
+  textLost: boolean,
+  more: Partial<Omit<Unread, "code" | "textLost">> = {},
+): Unread => ({
   code,
+  textLost,
   part: more.part ?? null,
   at: more.at ?? null,
   detail: more.detail ?? null,
@@ -449,11 +454,16 @@ export const unread = (code: Unread["code"], more: Partial<Omit<Unread, "code">>
 });
 
 /** A part's refusal as something not read, for a part a document stands without; `part` names it where a limit
- * refused it. */
+ * refused it. Its text is lost, but for a part that holds none (`ofNoText`). */
 export const unreadOf = (refusal: PartRefused | OverLimit, part: string): Unread =>
   refusal.code === "over-limit"
-    ? unread("part-unreadable", { part, detail: "over-limit" })
-    : unread(refusal.code, { part: refusal.part, detail: refusal.detail });
+    ? unread("part-unreadable", true, { part, detail: "over-limit" })
+    : unread(refusal.code, true, { part: refusal.part, detail: refusal.detail });
+
+/** What was not read of a part that holds none of the document's text: its styles, its lists, what lists its parts. What
+ * scans a part can't know that; whoever asks for the scan does. */
+export const ofNoText = (notes: readonly Unread[]): readonly Unread[] =>
+  notes.map((one) => ({ ...one, textLost: false }));
 
 /** How many things not read for one reason are stated one by one. */
 export const STATED = readBounds.reading.piece_units.standard;
@@ -462,22 +472,23 @@ export const STATED = readBounds.reading.piece_units.standard;
  * `count` is how many there are, where `all` holds no more than are stated one by one. */
 export function stating(
   code: Unread["code"],
-  all: readonly Partial<Unread>[],
+  textLost: boolean,
+  all: readonly Partial<Omit<Unread, "code" | "textLost">>[],
   count: number = all.length,
 ): readonly Unread[] {
-  const each = all.slice(0, STATED).map((one) => unread(code, one));
-  return count > STATED ? [...each, unread(code, { count: count - STATED })] : each;
+  const each = all.slice(0, STATED).map((one) => unread(code, textLost, one));
+  return count > STATED ? [...each, unread(code, textLost, { count: count - STATED })] : each;
 }
 
 /** The characters of symbol fonts in a part. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const symbolsUnread = (part: string | null, count: number, at: Extent | null = null): readonly Unread[] =>
-  count === 0 ? [] : [unread("symbols-unread", { part, at, count })];
+  count === 0 ? [] : [unread("symbols-unread", false, { part, at, count })];
 
 /** Paragraphs of lists whose numbers are not given. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const numbersUnread = (part: string, count: number, at: Extent | null = null): readonly Unread[] =>
-  count === 0 ? [] : [unread("list-numbers-unread", { part, at, count })];
+  count === 0 ? [] : [unread("list-numbers-unread", false, { part, at, count })];
 
 /** The texts that hold hidden words among others, each at its place; with `code`, those that hold what it says. */
 // canon:vkfdk1 — What the envelope adds
@@ -489,6 +500,7 @@ export const hiddenKept = (
 ): readonly Unread[] =>
   stating(
     code,
+    false,
     Array.from({ length: Math.min(count, STATED) }, (_, k) => {
       const place = at(k);
       return { part: place?.kind === "doc-part" ? place.part : part, at: place };

@@ -160,9 +160,17 @@ export interface PdfUnreadable {
   readonly code: "pdf-unreadable";
 }
 
-/** A recovery the reader made, informational only. */
-export type Note =
-  /** The cross-reference chain did not validate; objects were read by a scan of the file. */
+/** A recovery the reader made, or what of the file it could not read. `textLost` is whether text may be missing for it
+ *  that no marker tells of: a page that is not among the pages, or words of one that is, by objects that were not read.
+ *  Where is not known, so it may be anywhere in the document. The reader says it as it makes the note, and a code may be
+ *  said either way, so nobody judges it by the code. `true` does not say that text is missing, which the reader can't
+ *  know: an object it lost may have been a page or a picture. `false` says that every word is given or that what is not
+ *  has its marker (`Marker`): so of a stream, a font's map or a page that was not decoded, of an encrypted document,
+ *  and of a picture or an attached file over its limit. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type Note = {
+  readonly textLost: boolean;
+} /** The cross-reference chain did not validate; objects were read by a scan of the file. */ & (
   | { readonly code: "xref-reconstructed" }
   /** The file is damaged or cut short and was read as far as it goes. */
   | { readonly code: "structure-reconstructed" }
@@ -187,7 +195,8 @@ export type Note =
   /** A structure passed a protective ceiling and was read no further: its code, the size found and the figure. */
   | { readonly code: "over-bound"; readonly key: BoundKey; readonly size: number; readonly bound: number }
   /** A stream passed its kind's ceiling and was not held. */
-  | { readonly code: "stream-over-bound"; readonly key: BoundKey };
+  | { readonly code: "stream-over-bound"; readonly key: BoundKey }
+);
 
 // ---- links ----
 
@@ -359,7 +368,8 @@ export type MarkerReason =
  * A place tier 1 could not decode, never guessed into text: the page (null for the document), the reason, the font's
  * `/BaseFont` or resource name, the undecoded bytes in hexadecimal (64 bytes at most, `…` beyond), and the characters
  * or codes it covers. A page over its ceiling adds `size`, `bound` and `key`; an image marker its `imageShare` and
- * `glyphs`, or its `rect` and `areaShare` (null without a page box).
+ * `glyphs`, or its `rect` and `areaShare` (null without a page box). Each says that words of its page are missing, or may
+ * be, but `word-gap-undetermined`, for which every word is there.
  */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export interface Marker {

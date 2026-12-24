@@ -153,7 +153,7 @@ test("a number that cannot be told is stated and never guessed, and a bullet is 
     ["", "", "Note", "", "001"],
   );
   const stated = { part: "word/document.xml", at: null, detail: null } as const;
-  assert.deepEqual(piece.unread, [{ code: "list-numbers-unread", ...stated, count: 2 }]);
+  assert.deepEqual(piece.unread, [{ code: "list-numbers-unread", textLost: false, ...stated, count: 2 }]);
   // A list whose part is damaged, and one the package does not hold.
   for (const broken of ["<w:abstractNum", undefined]) {
     const { units, unread } = await read(docx(p(list(1), r("a")), { ...(broken ? { numbering: broken } : {}) }));

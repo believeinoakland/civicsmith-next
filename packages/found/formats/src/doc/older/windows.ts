@@ -123,9 +123,9 @@ async function open(head: Uint8Array, streams: Streams): Promise<Older | null> {
   if (version === undefined) return null;
   const flags = u16(head, HEAD.flags);
   if ((flags & ENCRYPTED) !== 0) return stop(locked);
-  const table = async (at: number): Promise<Uint8Array | null> => {
+  const table = async (at: number, textLost = true): Promise<Uint8Array | null> => {
     const length = u16(head, at + 4);
-    return length === 0 ? null : streams.held(streams.main, u32(head, at), length);
+    return length === 0 ? null : streams.held(streams.main, u32(head, at), length, textLost);
   };
 
   const [body = 0, footnotes = 0, headers = 0, macros = 0, comments = 0] = [0, 1, 2, 3, 4].map((n) =>
@@ -162,13 +162,13 @@ async function open(head: Uint8Array, streams: Streams): Promise<Older | null> {
   }
   const sheet = await table(HEAD.styles);
   tables.styles = styles(stylesOf(sheet ?? NOTHING, version, () => sheet !== null && streams.broken(MAIN_STREAM)));
-  const sections = placesOf(await table(HEAD.sections), SECTION_BYTES);
+  const sections = placesOf(await table(HEAD.sections, false), SECTION_BYTES);
   if (sections.count > 0)
     tables.sections = places(
       Array.from({ length: sections.count + 1 }, (_, n) => sections.cp(n)),
       12,
     );
-  const settings = (await table(version.settings)) ?? NOTHING;
+  const settings = (await table(version.settings, false)) ?? NOTHING;
 
   return {
     template: (flags & TEMPLATE) !== 0,
@@ -568,7 +568,7 @@ const headersOf = (
     const length = (await streams.exactly(at, 1))?.[0];
     const b = length === undefined ? null : await streams.exactly(at + 1, length);
     if (b === null) {
-      streams.broken(MAIN_STREAM);
+      streams.broken(MAIN_STREAM, false);
       return 0;
     }
     let kinds = 0;

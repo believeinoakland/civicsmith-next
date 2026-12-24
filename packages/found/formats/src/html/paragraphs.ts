@@ -135,6 +135,7 @@ export class Paragraphs implements Tokens {
     this.pictures = left;
     return stating(
       "picture-unread",
+      true,
       given.map(({ para, count }) => ({
         at: para === null ? null : paraPlace(para),
         count: para === null || count > 1 ? count : null,

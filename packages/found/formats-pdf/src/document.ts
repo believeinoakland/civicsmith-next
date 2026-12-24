@@ -141,6 +141,8 @@ export class PdfDoc implements PdfDocument {
   root: PdfDictMap | null = null;
   /** Recovery notes, as codes with their figures. */
   notes: string[] = [];
+  /** Those of them that say text may be missing where no marker of a page says so. */
+  readonly losing = new Set<string>();
   /** Where each stream already noted for trailing bytes starts. */
   trailingNoted = new Set<number>();
 
@@ -149,13 +151,15 @@ export class PdfDoc implements PdfDocument {
     this.objs = new ObjectTable({ fileBytes: () => this.b, innerBytes: (stm) => this.innerBytes(stm) });
   }
 
-  note(msg: string): void {
+  /** Notes `msg`. `textLost` is whether text may be missing for it that no marker of a page tells of. */
+  note(msg: string, textLost: boolean): void {
     this.notes.push(msg);
+    if (textLost) this.losing.add(msg);
   }
 
   /** Notes `msg` unless a note already starts with `prefix`. */
-  noteOnce(msg: string, prefix = msg): void {
-    if (!this.notes.some((n) => n.startsWith(prefix))) this.notes.push(msg);
+  noteOnce(msg: string, textLost: boolean, prefix = msg): void {
+    if (!this.notes.some((n) => n.startsWith(prefix))) this.note(msg, textLost);
   }
 
   pageDict(pageIndex: number): PdfDictMap | null {
@@ -183,14 +187,14 @@ export class PdfDoc implements PdfDocument {
       const num = Number.parseInt(binaryString(b.subarray(h.numStart, h.numEnd)), 10);
       const bodyStart = j + 1;
       if (this.objs.size >= objectsMax && !this.objs.has(num)) {
-        this.note(`over-bound:objects:${objectsMax + 1}:${objectsMax}`);
+        this.note(`over-bound:objects:${objectsMax + 1}:${objectsMax}`, true);
         break;
       }
       if (fence <= j) fence = nextHeaderStart(b, bodyStart);
       const r = parseWindow(b, bodyStart, 512, fence);
       if (r && "over" in r) {
         const max = getBound("direct_object");
-        this.noteOnce(`over-bound:direct_object:${max + 1}:${max}`, "over-bound:direct_object");
+        this.noteOnce(`over-bound:direct_object:${max + 1}:${max}`, true, "over-bound:direct_object");
       } else if (r) {
         this.objs.put(
           num,
@@ -275,7 +279,7 @@ export class PdfDoc implements PdfDocument {
 
   private xrefLost(): void {
     this.xr = null;
-    if (!this.notes.includes("xref-reconstructed")) this.note("xref-reconstructed");
+    if (!this.notes.includes("xref-reconstructed")) this.note("xref-reconstructed", false);
   }
 
   /** The newest trailer's entry `key`: through the chain when it validated, else the last trailer that has it. */
@@ -391,7 +395,8 @@ export class PdfDoc implements PdfDocument {
     if (k === "image") {
       const over = this.imageOverBound(streamObj);
       if (over) {
-        this.note(`stream-over-bound:${over}`);
+        // The page that shows it is marked.
+        this.note(`stream-over-bound:${over}`, false);
         return { data: null };
       }
     }
@@ -419,7 +424,7 @@ export class PdfDoc implements PdfDocument {
     if ("over" in inflated) return over(inflated.over);
     if (inflated.trailing > 0 && !this.trailingNoted.has(streamObj.start)) {
       this.trailingNoted.add(streamObj.start);
-      this.note(`flate-trailing-bytes:${inflated.trailing}`);
+      this.note(`flate-trailing-bytes:${inflated.trailing}`, false);
     }
     return this.unpredictedGot(streamObj, inflated.data);
   }
@@ -443,7 +448,9 @@ export class PdfDoc implements PdfDocument {
 
   private overBound(kind: StreamKind): void {
     const note = `stream-over-bound:${keyOf(kind)}`;
-    if (!this.notes.includes(note)) this.note(note);
+    // An object stream may have held a page. A page's own stream, or a font's map, leaves a marker on the page; an
+    // attached file is no text of the document.
+    if (!this.notes.includes(note)) this.note(note, kind === "object_stream");
   }
 
   // An image's declared size and row judged against the image ceilings before anything is allocated for it: the
@@ -575,7 +582,7 @@ export class PdfDoc implements PdfDocument {
         const checked = data !== null;
         if (!checked) data = await this.streamDecoded(st);
         if (!data) {
-          this.note("objstm-undecodable");
+          this.note("objstm-undecodable", true);
           this.undecodedStreams.add(stm);
           continue;
         }
@@ -618,7 +625,7 @@ export class PdfDoc implements PdfDocument {
           if (ent ? !(ent.type === 2 && ent.stm === stm) : row >= 0 && this.objs.stm[row]! < 0) continue;
           // Objects in streams are held to the same ceiling as top-level ones.
           if (row < 0 && this.objs.size >= objectsMax) {
-            this.noteOnce(`over-bound:objects:${objectsMax + 1}:${objectsMax}`, "over-bound:objects");
+            this.noteOnce(`over-bound:objects:${objectsMax + 1}:${objectsMax}`, true, "over-bound:objects");
             break;
           }
           const p = first + off;
@@ -628,7 +635,7 @@ export class PdfDoc implements PdfDocument {
             added++;
           } else if (r) {
             const max = getBound("direct_object");
-            this.noteOnce(`over-bound:direct_object:${max + 1}:${max}`, "over-bound:direct_object");
+            this.noteOnce(`over-bound:direct_object:${max + 1}:${max}`, true, "over-bound:direct_object");
           }
         }
         if (added) {
@@ -683,7 +690,7 @@ export class PdfDoc implements PdfDocument {
       const kids = self.resolve(map.Kids);
       if (isArr(kids)) {
         if (depth >= treeMax) {
-          self.noteOnce(`over-bound:tree_depth:${depth + 1}:${treeMax}`, "over-bound:tree_depth");
+          self.noteOnce(`over-bound:tree_depth:${depth + 1}:${treeMax}`, true, "over-bound:tree_depth");
           return;
         }
         for (const kid of kids.items) {
@@ -706,7 +713,7 @@ export class PdfDoc implements PdfDocument {
       this.pageCount = all.length;
       this.pageOrder = all;
       if (all.length) {
-        this.note("page-order-by-object-number");
+        this.note("page-order-by-object-number", false);
         fallback = true;
       }
     }
@@ -717,9 +724,9 @@ export class PdfDoc implements PdfDocument {
         ? declared - this.pageCount
         : 0;
     if (missing > 0) {
-      this.note("structure-reconstructed");
-      this.note(`pages-missing:${missing}:${declared}`);
-    } else if (fallback && this.notes.includes("xref-reconstructed")) this.note("structure-reconstructed");
+      this.note("structure-reconstructed", true);
+      this.note(`pages-missing:${missing}:${declared}`, true);
+    } else if (fallback && this.notes.includes("xref-reconstructed")) this.note("structure-reconstructed", true);
   }
 
   private registerPage(num: number): void {

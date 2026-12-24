@@ -139,13 +139,13 @@ test("a script, a style, a template, a comment and the head are no text, and tem
 
 // canon:8ghvb1 — Undetermined is a first-class answer
 test("markup that never ends is stated: what a comment or a script swallows is no text, and a tag with no end is", async () => {
-  const cases: [string, string[]][] = [
-    ["<p>kept</p><!-- open <p>gone</p>", ["kept"]],
-    ["<p>kept</p><script>var x; <p>gone</p>", ["kept"]],
-    ['<p>kept</p><a href="x>said</a> and the rest', ["kept", '<a href="x>said</a> and the rest']],
-    ["<head><title>T", []],
+  const cases: [string, string[], textLost: boolean][] = [
+    ["<p>kept</p><!-- open <p>gone</p>", ["kept"], true],
+    ["<p>kept</p><script>var x; <p>gone</p>", ["kept"], true],
+    ['<p>kept</p><a href="x>said</a> and the rest', ["kept", '<a href="x>said</a> and the rest'], false],
+    ["<head><title>T", [], true],
   ];
-  for (const [page, want] of cases) {
+  for (const [page, want, textLost] of cases) {
     const { units, last } = await read(page, "html");
     assert.deepEqual(
       units.map((u) => u.text),
@@ -154,7 +154,7 @@ test("markup that never ends is stated: what a comment or a script swallows is n
     );
     assert.deepEqual(
       last.unread,
-      [{ code: "markup-unterminated", part: null, at: null, detail: null, count: null }],
+      [{ code: "markup-unterminated", textLost, part: null, at: null, detail: null, count: null }],
       page,
     );
   }
@@ -184,6 +184,12 @@ test("a tag too long to be read whole is told by its first characters, and is co
   assert.deepEqual(await unreadOf(banner(`${long} class="usa-banner"`)), [["tag-over-limit", 1]]);
   const longer = `<div data-x="${"x".repeat(WINDOW)}" class="usa-banner">b</div>`;
   assert.deepEqual(await unreadOf(`${longer}<p>c</p>`), [["tag-over-limit", 1]]);
+  // What its last attributes say may only have set it aside, and its words are all given.
+  const { last } = await read(banner(`${long} class="usa-banner"`), "html");
+  assert.deepEqual(
+    last.unread.map((u) => u.textLost),
+    [false],
+  );
   // A picture written in its tag holds nothing that could be told wrong.
   assert.deepEqual(await unreadOf(`<p>a</p><img ${long}>`), []);
 });
@@ -530,7 +536,9 @@ test("a large page is read in windows and not over and over, and one of too many
     all.map((u) => u.text),
     ["Menu", "x"],
   );
-  assert.deepEqual(last.unread, [{ code: "furniture-kept", part: null, at: null, detail: null, count: null }]);
+  assert.deepEqual(last.unread, [
+    { code: "furniture-kept", textLost: false, part: null, at: null, detail: null, count: null },
+  ]);
 });
 
 test("a hostile page costs its size: elements nested deep, never closed, or closed out of order", async () => {
@@ -601,7 +609,7 @@ test("a page whose bytes are lost is unreadable, and is read when they are given
 test("a picture whose bytes stand in the page is said to be unread, once and at its paragraph, however the page is cut", async () => {
   const picture = '<img alt="Map" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAABk">';
   const unread = (at: C.Unread["at"], count: number | null): C.Unread => ({
-    ...{ code: "picture-unread", part: null, at, detail: null, count },
+    ...{ code: "picture-unread", textLost: true, part: null, at, detail: null, count },
   });
   const para = (n: number): C.Unread["at"] => ({ kind: "doc-para", ref: `¶${n + 1}`, para: n });
   const page =

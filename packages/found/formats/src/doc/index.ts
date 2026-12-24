@@ -93,7 +93,7 @@ async function open(file: CompoundFile): Promise<OfficeOpened> {
   // Nor are Word 6's macros, which are in a form of their own, or what its story of them holds.
   const { macros } = fib.stories;
   if (fib.glossary || hasOldMacros(fib) || macros.to > macros.from)
-    streams.state(unread("part-not-opened", { part: MAIN_STREAM }));
+    streams.state(unread("part-not-opened", true, { part: MAIN_STREAM }));
   const doc = new Doc(file, streams, fib, text, styles, sides);
   const whole = [...(summary.unread === null ? [] : [summary.unread]), ...streams.unread, ...(older?.unread ?? [])];
   const properties = summary.properties ?? older?.properties ?? null;
@@ -240,14 +240,17 @@ class Doc {
     );
     return [
       ...symbolsUnread(MAIN_STREAM, story.symbols),
-      ...story.unended.map((at) => unread("markup-unterminated", { part: MAIN_STREAM, at: place(at) })),
+      // The words after a field that nothing ends are given as text.
+      ...story.unended.map((at) => unread("markup-unterminated", false, { part: MAIN_STREAM, at: place(at) })),
       ...stating(
         "picture-unread",
+        true,
         pictured.map(({ at }) => ({ part: MAIN_STREAM, at: place(at) })),
       ),
       // A file from before Word 6 keeps what other programs made in its own stream, and no storage of it.
       ...stating(
         "part-not-opened",
+        true,
         this.streams.older === null
           ? []
           : [...story.objects.values()].map((at) => ({ part: MAIN_STREAM, at: place(at) })),
@@ -263,10 +266,12 @@ class Doc {
     return [
       ...stating(
         "part-unreadable",
+        true,
         absent.map(([name, at]) => ({ part: `${OBJECT_POOL}/${name}`, at: place(at), detail: "part-absent" })),
       ),
       ...stating(
         "part-not-opened",
+        true,
         this.objects.map((o) => {
           const at = shown.get(o.name);
           return { part: pathOf(o), at: at === undefined ? null : place(at) };
@@ -406,7 +411,7 @@ class Doc {
       const hidden = words === "all" || side.gone || (side.mark !== null && (await this.isUnseen(side.mark, body)));
       if (words === "part" && !hidden) parted.push(place);
       if (this.streams.older !== null && story.struck.count > 0)
-        notes.push(unread("deleted-words-untold", { part: MAIN_STREAM, at: place }));
+        notes.push(unread("deleted-words-untold", false, { part: MAIN_STREAM, at: place }));
       unnumbered += await this.numbersIn(paragraphs);
       elements.push({ kind, place, text, hidden, anchor });
       for (const { change, text: words } of story.changes)
@@ -493,7 +498,7 @@ class Doc {
 
   private lostDrawing(): void {
     if (this.data() === null)
-      this.streams.state(unread("part-unreadable", { part: DATA_STREAM, detail: "part-absent" }));
+      this.streams.state(unread("part-unreadable", true, { part: DATA_STREAM, detail: "part-absent" }));
     else this.streams.broken(this.fib.old ? MAIN_STREAM : DATA_STREAM);
   }
 

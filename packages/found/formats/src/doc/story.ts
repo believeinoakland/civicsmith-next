@@ -458,7 +458,7 @@ export class StoryReader {
         return;
       }
       // The mark that ends a row has no words before it. Where it has, they are a paragraph's all the same.
-      text.broken(MAIN_STREAM);
+      text.broken(MAIN_STREAM, false);
     }
     this.gathered.paragraph();
     const cell = this.tables.cellAt(depth);

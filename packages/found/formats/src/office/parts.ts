@@ -290,9 +290,10 @@ export async function scanPart(
     if (spelled === null) return sourceUnreadable;
     replaced -= spelled;
   }
-  if (replaced > characters * PARTLY) notes.push(unread("part-partly-decoded", { part, count: replaced }));
-  if (scanner.tagsOver > 0) notes.push(unread("tag-over-limit", { part, count: scanner.tagsOver }));
-  if (scanner.unterminated || rooted.standing) notes.push(unread("markup-unterminated", { part }));
+  if (replaced > characters * PARTLY) notes.push(unread("part-partly-decoded", true, { part, count: replaced }));
+  // Such a tag may have opened words, which are then in no element that shows any.
+  if (scanner.tagsOver > 0) notes.push(unread("tag-over-limit", true, { part, count: scanner.tagsOver }));
+  if (scanner.unterminated || rooted.standing) notes.push(unread("markup-unterminated", true, { part }));
   return { ok: true, unread: notes };
 }
 
@@ -454,6 +455,10 @@ export function linksFrom(file: OfficeFile, statedIn: string, from: number) {
   });
 }
 
-/** The relationships parts that could not be read, as links that may be missing. */
+/** The relationships parts that could not be read, as links that may be missing. What one names besides links can't be
+ * told, notes and charts among it, so text may be missing with them; but the package's own names no text beyond the main
+ * part, which was found. */
 export const linksUnread = (relationships: Relationships): Unread[] =>
-  relationships.unread.map((u) => unread("links-unread", { part: u.part, detail: u.code }));
+  relationships.unread.map((u) =>
+    unread("links-unread", sourceOfRels(u.part) !== "", { part: u.part, detail: u.code }),
+  );

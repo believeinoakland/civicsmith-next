@@ -78,7 +78,7 @@ function ranges(streams: Streams, fib: Fib, count: number, cp: (n: number) => nu
   let last = story.from;
   if (story.from === story.to) return all;
   const rest = (): readonly Range[] => {
-    streams.broken(fib.tables);
+    streams.broken(fib.tables, false);
     return [...all, { from: last, to: story.to }];
   };
   if (count < 1) return rest();
@@ -178,7 +178,7 @@ async function headersOf(
       for (const which of bits(await ofSection(section))) add(all[n++], section, which);
     // Those no section claims are read all the same, though nothing says what they are.
     const left = all.slice(n).filter(({ from, to }) => to - from > 1);
-    if (left.length > 0) streams.broken(fib.tables);
+    if (left.length > 0) streams.broken(fib.tables, false);
     for (const range of left) sides.push({ ...range, ...none, kind: "header", name: "headers", anchor: null });
   }
   return { headers: asShown(sides), separators };

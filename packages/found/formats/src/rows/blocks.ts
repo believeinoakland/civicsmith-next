@@ -151,7 +151,7 @@ export class RowBlocks {
     const notes = this.notes;
     if (this.firstUndetermined !== null)
       notes.push(
-        unread("cells-undetermined", {
+        unread("cells-undetermined", true, {
           at: this.firstUndetermined.at,
           detail: this.firstUndetermined.code,
           count: this.undetermined,

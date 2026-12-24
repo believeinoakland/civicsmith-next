@@ -103,7 +103,7 @@ export function readMetadata(doc: PdfDoc): PdfMetadata {
     const t = doc.resolve(info.Title);
     if (isStr(t)) {
       const text = decodePdfTextStrict(t.raw);
-      if (text === null) doc.note("title-undecodable");
+      if (text === null) doc.note("title-undecodable", false);
       else if (text.trim().length) return { title: text, source: "/Info" };
     }
     return { source: "/Info" };

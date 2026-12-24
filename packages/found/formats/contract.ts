@@ -741,12 +741,29 @@ export type UnreadCode =
   /** Cells whose text is undetermined; `count` is how many, and `detail` why the first is. */
   | "cells-undetermined";
 
-/** One thing not read, or not told, stated and never left out silently: why, the container part it is in and the place
- * it is at, each where known, the underlying code where there is one, and a count where one is meant. */
+/**
+ * One thing not read, or not told, stated and never left out silently: why, the container part it is in and the place
+ * it is at, each where known, the underlying code where there is one, and a count where one is meant.
+ *
+ * `textLost` is whether words of the document may be missing for it: words the file shows or keeps that are in no unit,
+ * or stand in one other than as they were written. Its reader says it, who knows what it was reading, and one code may
+ * be said either way, so nobody judges it by the code. `false` is said only where every word is given all the same. So
+ * it is of a list's numbers, a symbol font's signs, words hidden or struck out, menus kept, a deck's order, the file's
+ * properties, a web page's long tag, a tag or a quote that never ends and is read as text with all after it, and
+ * whatever was not read of a part that holds no words: its styles, its lists, its tables' names, what its links lead to,
+ * who wrote a comment. Of a workbook's styles it is `true`, since a date is then given as its number.
+ *
+ * `true` does not say that a word is missing, only that one may be. A reader can't know it of a picture, whose words
+ * nobody has read; of a part it doesn't open, or can't, or that isn't there; of a tag of an office file that is over its
+ * limit, which may have opened words; of what the relationships of a part named, where they could not be read
+ * (`links-unread`), for notes and charts are named there as links are; and of the damaged tables a `doc` tells its
+ * characters by. `at`, else `part`, says where, and with neither it may be anywhere in the document.
+ */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:66ax1y — What an OpenDocument reader does not open, stated
 export type Unread = {
   readonly code: UnreadCode;
+  readonly textLost: boolean;
   readonly part: string | null;
   readonly at: Extent | null;
   readonly detail: PartDetail | CellUndeterminedCode | null;

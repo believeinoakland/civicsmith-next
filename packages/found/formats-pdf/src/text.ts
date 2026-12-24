@@ -433,7 +433,7 @@ export async function extractPageText(
         // Operands past the ceiling are not held; the operator they were for sees none.
         if (stack.length >= operandsMax) {
           stack.length = 0;
-          doc.noteOnce(`over-bound:operands:${operandsMax + 1}:${operandsMax}`, "over-bound:operands");
+          doc.noteOnce(`over-bound:operands:${operandsMax + 1}:${operandsMax}`, true, "over-bound:operands");
         }
         stack.push(tk);
         continue;
@@ -596,7 +596,7 @@ export async function extractPageText(
       if (expanded > pageBound) throw new PageOverBound(expanded, pageBound);
     }
     if (!data) {
-      doc.note("form-stream-undecodable");
+      doc.note("form-stream-undecodable", false);
       undetermined.push(marker(pageIdx, "form-stream-undecodable"));
       return;
     }
@@ -684,7 +684,7 @@ export async function extractPageText(
 
 /** A page reading that failed for a reason not foreseen. */
 export const failedPage = (doc: PdfDoc, page: number): PageReading => {
-  doc.note("text-extraction-error");
+  doc.note("text-extraction-error", false);
   return { text: "", undetermined: [marker(page, "text-extraction-error")], placed: null };
 };
 
@@ -707,7 +707,7 @@ export async function extractText(
 ): Promise<DocumentText & { pages: PageText[]; undetermined: Marker[] }> {
   const producer = readProducer(doc);
   if (doc.isEncrypted()) {
-    doc.note("encrypted");
+    doc.note("encrypted", false);
     return {
       document: "",
       pages: [],

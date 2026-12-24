@@ -19,8 +19,10 @@ export type Plan = {
   /** The page's head, and where a tag that never ends begins, from where all is text. */
   readonly head: { readonly from: number; readonly to: number } | null;
   readonly literal: number | null;
-  /** Whether some of the markup never ends, the tags read in part, and whether the page was judged at all. */
-  readonly unended: boolean;
+  /** What of the markup never ends: what is no text, and all after it is then passed over; or a tag, and all after it is
+   * then text. */
+  readonly unended: "passed-over" | "text" | null;
+  /** The tags read in part, and whether the page was judged at all. */
   readonly overlong: number;
   readonly judged: boolean;
   readonly decoded: Decoded;
@@ -526,7 +528,7 @@ export async function planOf(view: TextView): Promise<Plan | null> {
     }
   }
   const { overlong } = scan;
-  const unended = scan.unended || literal !== null;
+  const unended: Plan["unended"] = scan.unended ? "passed-over" : literal !== null ? "text" : null;
   const found = { head, literal, unended, overlong, judged: !page.over, decoded: page.decoded };
   if (page.over) return { ...found, aside: [] };
 

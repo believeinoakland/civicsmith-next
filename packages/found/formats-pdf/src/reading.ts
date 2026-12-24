@@ -230,7 +230,7 @@ async function wholeReading(b: Uint8Array): Promise<PdfReading | TooLargeToRead>
     pageBoxes: pageBoxes(doc),
     active: activeChecked(doc),
     metadata,
-    notes: toNotes(doc.notes),
+    notes: toNotes(doc.notes, doc.losing),
   };
 }
 
@@ -280,7 +280,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     !encrypted && from === 0 && (count > 0 || total === 0) ? await attachedFiles(doc, sl) : [];
   let chars = 0;
   if (encrypted && count > 0) {
-    doc.note("encrypted");
+    doc.note("encrypted", false);
     undetermined.push(encryptedMarker());
   } else if (count > 0) {
     const fontCache = new FontCache();
@@ -352,7 +352,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     const metadata = readMetadata(doc);
     const producer = readProducer(doc);
     state.level = { metadata, pageBoxes: boxes, producer, notes: doc.notes.slice(from0) };
-  } else for (const n of state.level.notes) doc.note(n);
+  } else for (const n of state.level.notes) doc.note(n, doc.losing.has(n));
   let glyphs = 0;
   let words = 0;
   for (const pg of pages) {
@@ -366,7 +366,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     from,
     count: encrypted ? 0 : pages.length,
     text: { pages: markable, undetermined: marks, counts: { chars, undetermined: marks.length } },
-    notes: toNotes(doc.notes),
+    notes: toNotes(doc.notes, doc.losing),
     metadata: state.level.metadata,
     pageBoxes: state.level.pageBoxes,
     links,
@@ -412,7 +412,7 @@ export async function openPdfRange(
   return {
     ok: true,
     pages: doc.pageCount,
-    notes: toNotes(state.openNotes),
+    notes: toNotes(state.openNotes, state.doc.losing),
     range: (range) => {
       const mine = turn.then(async () => {
         try {

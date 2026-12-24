@@ -214,6 +214,7 @@ test("a heading is what the paragraph's outline level or its style says, by the 
   );
   assert.deepEqual(found(lost), [1, false]);
   assert.deepEqual(unreads(lost.unread), [["part-malformed", "word/styles.xml", "-", null]]);
+  assert.equal(lost.unread[0]?.textLost, false);
 });
 
 // canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not

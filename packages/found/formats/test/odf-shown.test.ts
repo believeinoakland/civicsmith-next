@@ -258,8 +258,8 @@ test("a number that no style of the file tells is stated and never guessed, one 
     '<text:h text:outline-level="1">counted</text:h><text:h text:outline-level="2">no form</text:h><text:h text:outline-level="1" text:is-list-header="true">none</text:h>';
   const text = await readOdf("odt", odf("odt", lists + headings, { styles, extra: [other] }));
   assert.deepEqual(text.piece.unread, [
-    unread("list-numbers-unread", { count: 1 }),
-    unread("list-numbers-unread", { part: "styles.xml", count: 1 }),
+    unread("list-numbers-unread", { textLost: false, count: 1 }),
+    unread("list-numbers-unread", { textLost: false, part: "styles.xml", count: 1 }),
   ]);
   assert.deepEqual(
     text.piece.units.flatMap((u) => (u.lead === "" ? [] : [`${u.lead} ${u.text}`])),
@@ -268,7 +268,7 @@ test("a number that no style of the file tells is stated and never guessed, one 
   const deck = `<draw:page><draw:frame><draw:text-box>${lists}</draw:text-box></draw:frame></draw:page>`;
   const { piece } = await readOdf("odp", odf("odp", deck, { styles }));
   // The style of the other part is not there, and what it says cannot be told.
-  assert.deepEqual(piece.unread, [unread("list-numbers-unread", { count: 2 })]);
+  assert.deepEqual(piece.unread, [unread("list-numbers-unread", { textLost: false, count: 2 })]);
 });
 
 test("a symbol font's characters in a text or a deck are counted, and a text of them alone is kept", async () => {
@@ -282,7 +282,7 @@ test("a symbol font's characters in a text or a deck are counted, and a text of 
       piece.units.map((u) => u.text),
       ["\uf0fe"],
     );
-    assert.deepEqual(piece.unread, [unread("symbols-unread", { count: 1 })]);
+    assert.deepEqual(piece.unread, [unread("symbols-unread", { textLost: false, count: 1 })]);
     assert.deepEqual(structure.unread, piece.unread);
   }
 });

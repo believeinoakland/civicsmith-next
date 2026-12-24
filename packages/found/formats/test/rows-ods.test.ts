@@ -293,7 +293,7 @@ test("a workbook's package is read as any OpenDocument's: charts, pictures, file
   assert.deepEqual(structure.unread, [
     unreadOf("part-not-opened", { part: "content.xml", count: 1 }),
     unreadOf("part-not-opened", { part: "Object 2" }),
-    unreadOf("properties-unread", { part: "meta.xml", detail: "part-absent" }),
+    unreadOf("properties-unread", { textLost: false, part: "meta.xml", detail: "part-absent" }),
   ]);
   const manifest =
     '<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"><manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.spreadsheet"/><manifest:file-entry manifest:full-path="content.xml"><manifest:encryption-data/></manifest:file-entry></manifest:manifest>';

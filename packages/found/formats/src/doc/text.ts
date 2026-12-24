@@ -335,21 +335,21 @@ export class DocText {
     }
     const notes: Unread[] = [];
     if (this.replaced > this.characters * PARTLY)
-      notes.push(unread("part-partly-decoded", { part: MAIN_STREAM, count: this.replaced }));
-    if (this.cut) notes.push(unread("markup-unterminated", { part: MAIN_STREAM }));
+      notes.push(unread("part-partly-decoded", true, { part: MAIN_STREAM, count: this.replaced }));
+    if (this.cut) notes.push(unread("markup-unterminated", true, { part: MAIN_STREAM }));
     return notes;
   }
 
-  /** States that a part of the file is not what its format allows. */
-  broken(part: string): void {
-    this.streams.broken(part);
+  /** States that a part of the file is not what its format allows, and whether words may be lost by it. */
+  broken(part: string, textLost: boolean): void {
+    this.streams.broken(part, textLost);
   }
 
   /** What the drop-down list of a form shows, by where the data stream keeps it; empty for one that could not be told,
    * which is stated. */
   async chosen(at: number | null): Promise<string> {
     if (this.fib.old) {
-      this.streams.state(unread("part-not-opened", { part: MAIN_STREAM }));
+      this.streams.state(unread("part-not-opened", true, { part: MAIN_STREAM }));
       return "";
     }
     const data = this.streams.ole.find(DATA_STREAM);

@@ -27,15 +27,15 @@ function picturesUnread(slide: Slide, pictures: readonly (number | null)[]): Unr
   const { part, place } = slide;
   const stated = pictures
     .slice(0, PICTURES_STATED)
-    .map((shape) => unread("picture-unread", { part, at: shapePlace(slide, shape) }));
+    .map((shape) => unread("picture-unread", true, { part, at: shapePlace(slide, shape) }));
   const more = pictures.length - stated.length;
-  return more === 0 ? stated : [...stated, unread("picture-unread", { part, at: place, count: more })];
+  return more === 0 ? stated : [...stated, unread("picture-unread", true, { part, at: place, count: more })];
 }
 
 /** The pictures of a part that is no slide, stated together at the place of its text: `count` where there are several. */
 function picturesOn(part: PartName, at: Extent, drawn: Drawn | null): readonly Unread[] {
   const { length } = drawn?.pictures ?? [];
-  return length === 0 ? [] : [unread("picture-unread", { part, at, count: length > 1 ? length : null })];
+  return length === 0 ? [] : [unread("picture-unread", true, { part, at, count: length > 1 ? length : null })];
 }
 
 /** What a part says of its pictures, each at its shape. */
