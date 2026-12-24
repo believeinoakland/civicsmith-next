@@ -2191,7 +2191,7 @@ div > .cs-part:last-child {
     min-height: 44px;
   }
   /* A part's number, words, state and mark keep their places on a phone. */
-  :root:root .cs-part > summary {
+  :root:root .cs-frame .cs-part > summary:not(.mk-avatar) {
     display: grid;
   }
   :root:root .cs-dock:not(:has(.body > *)),
