@@ -9,7 +9,7 @@ import {
   readChain,
   stepKinds,
 } from "@civicsmith/found-text-chain";
-import type { ChainShown } from "@civicsmith/intake-acquisition";
+import type { ChainShown } from "@civicsmith/intake-text";
 import type { ContentCap } from "../contract.ts";
 import type { Rests } from "./pieces.ts";
 import { json, plain } from "./values.ts";

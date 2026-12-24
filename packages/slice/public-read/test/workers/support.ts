@@ -64,46 +64,45 @@ import { freezeStrength, gradeFinding, readLegTarget } from "@civicsmith/slice-b
 import {
   CASE_FORMAT,
   type CaseDocument,
-  type CaseLeg,
   CHECKS_VERSION,
-  type ChainFinding,
-  type CitedPassage,
   chainFacts,
   type FindingRole,
   lensFingerprint,
-  type Material,
   type Sentence,
   writeCaseDocument,
   writeFinding,
 } from "@civicsmith/slice-case-document";
+import { type CaseLeg, type ChainFinding, type CitedPassage, type Material } from "@civicsmith/slice-case-facts";
 import type { Network, OpeningMade, OpeningPosition } from "@civicsmith/slice-network";
 import {
   appendDocketEntry,
-  type ClearedEdition,
   type ClearedEntry,
-  carryFile,
-  clearEdition,
   clearEntry,
   DOCKET_FORMAT,
   type DocketEntry,
-  drawCaseId,
   type EntryBody,
   type EntryCapture,
-  filesOwed,
   nextDocketEntry,
-  nextEdition,
   type OrderedPart,
+  readyEntry,
+  verifyDocketEntry,
+  writeDocketEntry,
+} from "@civicsmith/slice-public-docket";
+import {
+  type ClearedEdition,
+  carryFile,
+  clearEdition,
+  drawCaseId,
+  filesOwed,
+  nextEdition,
   PUBLICATION_PACKAGE,
   type Publication,
   type PublishedReceipt,
   publishEdition,
   readyEdition,
-  readyEntry,
   type SignedEdition,
   startPublication,
-  verifyDocketEntry,
   verifyEdition,
-  writeDocketEntry,
 } from "@civicsmith/slice-publication";
 import { type Opening, SEAL_DEPTH, SEAL_FORMAT, weekOf, writeOpening } from "@civicsmith/slice-seal-format";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";

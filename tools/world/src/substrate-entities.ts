@@ -1,4 +1,5 @@
-import { heldAndVisible, readPassage } from "@civicsmith/kernel-record";
+import { readPassage } from "@civicsmith/kernel-passages";
+import { heldAndVisible } from "@civicsmith/kernel-record";
 import { createEntity, ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import { dimensionOf } from "./kernel-dimension.ts";
 import { starter, value, type Who, type World } from "./world.ts";

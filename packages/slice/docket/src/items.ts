@@ -1,7 +1,9 @@
 // What members are told: that something sent waits; what the public docket owes; that a placing stopped; that a cited
 // passage changed; and that something published, or a document of the record, still holds what was removed elsewhere.
-import { expungeDocument, type HolderTold, holdersOf } from "@civicsmith/intake-capture";
-import { discardItems, type InboxItem, inbox } from "@civicsmith/intake-sources";
+
+import { type HolderTold, holdersOf } from "@civicsmith/intake-capture";
+import { discardItems, type InboxItem, inbox } from "@civicsmith/intake-inbox";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import {
   type Addressed,

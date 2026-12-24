@@ -1,7 +1,8 @@
 // What a look at a watched address found, in words, wherever it is told.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
-import type { Look, PauseNow } from "@civicsmith/slice-operations";
+import type { Look } from "@civicsmith/slice-operations";
+import type { PauseNow } from "@civicsmith/slice-standing-acts";
 import {
   called,
   identifier,

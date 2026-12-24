@@ -2,13 +2,8 @@
 // laid out as archives of their own so that the checker reads only what it asks for.
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import {
-  type CaseDocument,
-  MANIFEST_PATH,
-  type Manifest,
-  readCaseDocument,
-  readManifest,
-} from "@civicsmith/slice-case-document";
+import { type CaseDocument, readCaseDocument } from "@civicsmith/slice-case-document";
+import { MANIFEST_PATH, type Manifest, readManifest } from "@civicsmith/slice-case-judging";
 import { CASE_PART_BYTES } from "@civicsmith/slice-publication";
 import { type OpenCaseFile, type OpenRefused, openCaseFile } from "@civicsmith/tool-case-checker";
 import type { Edition } from "./editions.ts";

@@ -1,8 +1,8 @@
 // A side as a member meets it: its words, the document it is in with the date and kind that document states, and who
 // holds it. What a document does not state is said to be unstated, and never filled.
 import { compare, type DateTime } from "@civicsmith/found-civil-time";
-import { kindsTold } from "@civicsmith/intake-acquisition";
-import { heldDocument } from "@civicsmith/intake-capture";
+import { kindsTold } from "@civicsmith/intake-interpretation";
+import { heldDocument } from "@civicsmith/intake-review";
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import { type DatedFactKind, datedFactsFor } from "@civicsmith/substrate-time";

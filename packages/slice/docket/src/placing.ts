@@ -19,19 +19,21 @@ import {
 } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import {
-  abandonCarrying,
   appendDocketEntry,
-  armCaseFiles,
-  beginCarrying,
   type ClearedEntry,
-  carryFile,
-  carryPart,
   clearEntry,
-  destroyedAt,
-  finishCarrying,
   readDocketEntry,
   readyEntry,
   verifyDocketEntry,
+} from "@civicsmith/slice-public-docket";
+import {
+  abandonCarrying,
+  armCaseFiles,
+  beginCarrying,
+  carryFile,
+  carryPart,
+  destroyedAt,
+  finishCarrying,
 } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { caseOf, entryAt, signedFacts } from "./cases.ts";

@@ -1,6 +1,7 @@
 // Removing for good what may not be held: words written on a candidate, by a member's act, leaving what was done, by
 // whom and when; and all that a document expunged leaves here, once it is heard of.
-import { type CaptureFeedPosition, documentsGone } from "@civicsmith/intake-capture";
+import { type CaptureFeedPosition } from "@civicsmith/intake-capture";
+import { documentsGone } from "@civicsmith/intake-withholding";
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";

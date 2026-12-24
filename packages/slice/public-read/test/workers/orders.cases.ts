@@ -1,7 +1,8 @@
 // What a court order withholds, on every page and in every file that would tell of it, from the next request on.
 import assert from "node:assert/strict";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
-import { caseFileOf, type EntryBody, type OrderedPart } from "@civicsmith/slice-publication";
+import { type EntryBody, type OrderedPart } from "@civicsmith/slice-public-docket";
+import { caseFileOf } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type CasePage,

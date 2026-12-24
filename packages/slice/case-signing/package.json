@@ -22,6 +22,7 @@
     "@civicsmith/slice-case-preparation": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",
+    "@civicsmith/slice-public-docket": "workspace:*",
     "@civicsmith/slice-publication": "workspace:*"
   },
   "devDependencies": {

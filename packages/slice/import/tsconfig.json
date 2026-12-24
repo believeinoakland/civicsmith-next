@@ -19,6 +19,15 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/gathering"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../../intake/withholding"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {
@@ -65,6 +74,21 @@
     },
     {
       "path": "../../tool/case-checker"
+    },
+    {
+      "path": "../case-facts"
+    },
+    {
+      "path": "../case-judging"
+    },
+    {
+      "path": "../public-docket"
+    },
+    {
+      "path": "../question-reading"
+    },
+    {
+      "path": "../standing-acts"
     }
   ]
 }

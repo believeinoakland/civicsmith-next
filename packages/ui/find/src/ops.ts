@@ -1,16 +1,20 @@
 // The ops these screens ask and press, each named once, with its types from its owner's contract.
 
-import type * as acquisition from "@civicsmith/intake-acquisition";
-import type * as capture from "@civicsmith/intake-capture";
+import type * as interpretation from "@civicsmith/intake-interpretation";
+import type * as review from "@civicsmith/intake-review";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as instance from "@civicsmith/kernel-instance";
+import type * as citing from "@civicsmith/slice-citing";
 import type * as finding from "@civicsmith/slice-find";
 import type * as following from "@civicsmith/slice-following";
 import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as looks from "@civicsmith/slice-looks";
+import type * as questionReading from "@civicsmith/slice-question-reading";
+import type * as registerImports from "@civicsmith/slice-register-imports";
 import type * as registering from "@civicsmith/slice-registers";
 import type * as standing from "@civicsmith/slice-standing";
-import type * as analysis from "@civicsmith/substrate-analysis";
+import type * as watches from "@civicsmith/slice-watches";
+import type * as datasets from "@civicsmith/substrate-datasets";
 import type * as entities from "@civicsmith/substrate-entities";
 import type * as money from "@civicsmith/substrate-money";
 import type * as norms from "@civicsmith/substrate-norms";
@@ -33,48 +37,51 @@ type Owned = Pick<
   | "search"
   | "vocabulary"
 > &
-  Pick<typeof acquisition, "cellsIn" | "interpretPart"> &
-  Pick<typeof capture, "heldDocument"> &
+  Pick<typeof interpretation, "cellsIn" | "interpretPart"> &
+  Pick<typeof review, "heldDocument"> &
   Pick<typeof authority, "projectStanding"> &
   Pick<typeof instance, "teamZone"> &
-  Pick<
-    typeof following,
-    "clearSecondLook" | "flagSecondLook" | "followSubject" | "follows" | "markWatched" | "stopFollow"
-  > &
-  Pick<typeof inquiry, "citeLeg" | "openQuestion" | "questions"> &
+  Pick<typeof watches, "clearSecondLook" | "flagSecondLook" | "markWatched"> &
+  Pick<typeof following, "followSubject" | "follows" | "stopFollow"> &
+  Pick<typeof citing, "citeLeg"> &
+  Pick<typeof inquiry, "openQuestion"> &
+  Pick<typeof questionReading, "questions"> &
   Pick<typeof looks, "readFrontier"> &
   Pick<
     typeof standing,
     "askStanding" | "changeStanding" | "clearStanding" | "standingNews" | "standingQuestions" | "stopStanding"
   > &
   Pick<
-    typeof registering,
+    typeof registerImports,
     | "alerts"
     | "alertServices"
     | "askForAlert"
-    | "citeRow"
     | "connectAlerts"
-    | "correctRegister"
     | "disconnectAlerts"
     | "identifierSubject"
     | "importRegister"
     | "imports"
-    | "lookAtRegister"
-    | "matchRow"
-    | "measureRegister"
-    | "nameRegister"
     | "planImport"
     | "prefillFilter"
     | "readImportAgain"
     | "readPlan"
-    | "registers"
-    | "searchRegisters"
     | "setWatched"
     | "stopAlert"
     | "stopCounting"
     | "stopReading"
   > &
-  Pick<typeof analysis, "declareTable"> &
+  Pick<
+    typeof registering,
+    | "citeRow"
+    | "correctRegister"
+    | "lookAtRegister"
+    | "matchRow"
+    | "measureRegister"
+    | "nameRegister"
+    | "registers"
+    | "searchRegisters"
+  > &
+  Pick<typeof datasets, "declareTable"> &
   Pick<typeof entities, "labelsOf"> &
   Pick<typeof money, "recordFact"> &
   Pick<typeof norms, "declareNorm"> &

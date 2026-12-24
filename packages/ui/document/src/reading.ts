@@ -2,7 +2,7 @@
 // file holds beside its text; and how its text came to be read.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import {
   called,
   compared,

@@ -4,24 +4,26 @@
 import assert from "node:assert/strict";
 import type { Extent } from "@civicsmith/found-passages";
 import { NS_DOCKET } from "@civicsmith/found-signatures";
+import { CAPTURE_PACKAGE } from "@civicsmith/intake-capture";
 import {
   beginUpload,
-  CAPTURE_PACKAGE,
   captureAddress,
   type FileStated,
   finishUpload,
   putUploadPart,
   UPLOAD_PART_BYTES,
-} from "@civicsmith/intake-capture";
+} from "@civicsmith/intake-gathering";
 import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { itemReader, type ReadItem, readItems, readItemsAfter } from "@civicsmith/kernel-notice";
 import { type Answer, type CallContext, call, type Nature, type Op, serve } from "@civicsmith/kernel-ops";
 import { restrictBundles } from "@civicsmith/kernel-record";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { transact } from "@civicsmith/kernel-store";
+import { citeLeg, moveVersion, writeVersion } from "@civicsmith/slice-citing";
 import { cite, contentNamed } from "@civicsmith/slice-content";
-import { citeLeg, moveVersion, openQuestion, readQuestion, writeVersion } from "@civicsmith/slice-inquiry";
-import type { EditionRef } from "@civicsmith/slice-publication";
+import { openQuestion } from "@civicsmith/slice-inquiry";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { createEntity } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";

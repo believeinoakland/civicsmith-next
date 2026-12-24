@@ -2,7 +2,8 @@
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import { type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { CaseMoment, FindingRole } from "@civicsmith/slice-case-document";
+import type { FindingRole } from "@civicsmith/slice-case-document";
+import type { CaseMoment } from "@civicsmith/slice-case-facts";
 import type * as Contract from "../contract.ts";
 import type {
   DeletionGround,

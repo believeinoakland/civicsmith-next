@@ -1,20 +1,17 @@
 // What the cases share: ops called by a caller named, as another package would; questions asked, and drafts written; and
 // time let pass, with what falls due run on the way.
 import assert from "node:assert/strict";
-import {
-  beginUpload,
-  expungeDocument as expungeDocumentOp,
-  finishUpload,
-  putUploadPart,
-} from "@civicsmith/intake-capture";
-import { discardItems, inbox, inboxItem } from "@civicsmith/intake-sources";
+import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
+import { discardItems, inbox, inboxItem } from "@civicsmith/intake-inbox";
+import { expungeDocument as expungeDocumentOp } from "@civicsmith/intake-withholding";
 import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
 import { type Answer, type CallContext, call, type Nature, type Op, serve } from "@civicsmith/kernel-ops";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { projectStore, type Transaction, transact } from "@civicsmith/kernel-store";
 import { adoptBiasSet, createBiasSet, moveBiasSet } from "@civicsmith/slice-bias";
-import { openQuestion, readQuestion as readQuestionOp } from "@civicsmith/slice-inquiry";
+import { openQuestion } from "@civicsmith/slice-inquiry";
+import { readQuestion as readQuestionOp } from "@civicsmith/slice-question-reading";
 import { createEntity } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";

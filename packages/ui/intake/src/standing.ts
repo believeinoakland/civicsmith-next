@@ -2,8 +2,8 @@
 // sign-ins kept for them at sources.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { CaptureRequest } from "@civicsmith/intake-capture";
-import type { SourceLogin } from "@civicsmith/intake-fetch";
+import type { CaptureRequest } from "@civicsmith/intake-gathering";
+import type { SourceLogin } from "@civicsmith/intake-member-sign-ins";
 import {
   act,
   called,

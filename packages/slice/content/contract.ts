@@ -33,7 +33,7 @@ import type {
 import type { Words } from "@civicsmith/found-query";
 import type { RedactableFormat, RedactRefusal } from "@civicsmith/found-redaction";
 import type { CanonicalChain, Cap, CapLetter, ChainKind } from "@civicsmith/found-text-chain";
-import type { Acquiring, ChainShown, ReadingUnderWay, TextWaiting } from "@civicsmith/intake-acquisition";
+import type { Acquiring } from "@civicsmith/intake-acquisition";
 import type {
   Capturing,
   DocumentNotInUse,
@@ -43,10 +43,11 @@ import type {
   InformationId,
   NothingCaptured,
   PositionMalformed,
-  RemovalPlace,
   WordsMalformed,
 } from "@civicsmith/intake-capture";
 import type { AsData, FileSafety, HoldRelease } from "@civicsmith/intake-file-safety";
+import type { ChainShown, ReadingUnderWay, TextWaiting } from "@civicsmith/intake-text";
+import type { RemovalPlace } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
   ArgumentsMalformed,
@@ -77,8 +78,9 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { PassageReader } from "@civicsmith/kernel-passages";
 import type { Provenance } from "@civicsmith/kernel-provenance";
-import type { BundleType, BundleView, PassageReader, RecordHold } from "@civicsmith/kernel-record";
+import type { BundleType, BundleView, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -102,7 +104,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type { Bound } from "@civicsmith/slice-basis";
-import type { ExtractedUnit, HomeDetail, LeftOutOfCopy, OriginalSecret } from "@civicsmith/slice-case-document";
+import type { ExtractedUnit, HomeDetail, LeftOutOfCopy, OriginalSecret } from "@civicsmith/slice-case-facts";
 import type { TextOriginCheck } from "@civicsmith/substrate-policies";
 import type { Connection, Ties } from "@civicsmith/substrate-ties";
 import { carriageLapsed as carriageLapsedImpl, carry as carryImpl } from "./src/carrying.ts";

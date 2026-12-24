@@ -1,7 +1,7 @@
 // Conflicts between projects: two conclusions on one question, and a conflict with a record a member may not see, told
 // with nothing of the other side.
 import assert from "node:assert/strict";
-import { readQuestion } from "@civicsmith/slice-inquiry";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { asked, type CallerName, DIFFERS, DUES, id, MINE, PAGE, TIPS, type World, world } from "./support.ts";

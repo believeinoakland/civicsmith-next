@@ -1,7 +1,7 @@
 // How a document stands: the four facts at its head, and each thing that is out of the ordinary about it.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import {
   act,
   called,

@@ -29,6 +29,15 @@
       "path": "../../../../intake/file-safety"
     },
     {
+      "path": "../../../../intake/gathering"
+    },
+    {
+      "path": "../../../../intake/review"
+    },
+    {
+      "path": "../../../../intake/withholding"
+    },
+    {
       "path": "../../../../kernel/authority"
     },
     {
@@ -39,6 +48,9 @@
     },
     {
       "path": "../../../../kernel/notice"
+    },
+    {
+      "path": "../../../../kernel/passages"
     },
     {
       "path": "../../../../kernel/provenance"

@@ -1,7 +1,7 @@
 // The docket's state, which its handle is: what the composition root gave it, the inbox's holds, and the one slot, filled
 // at startup. It holds nothing read from storage, so nothing outlives a request.
 import { contactFinder } from "@civicsmith/found-jurisdictions";
-import type { InboxHold } from "@civicsmith/intake-sources";
+import type { InboxHold } from "@civicsmith/intake-inbox";
 import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {

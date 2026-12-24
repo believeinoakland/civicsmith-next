@@ -11,26 +11,13 @@ import {
   ACQUISITION_ITEMS,
   ACQUISITION_PACKAGE,
   liveCalibration,
-  READING_WORK,
-  registerPurposeWords,
-  registerRegisterFiles,
   startAcquisition,
-  textReader,
 } from "@civicsmith/intake-acquisition";
 import {
-  CAPTURE_ITEMS,
   CAPTURE_PACKAGE,
   type Capturing,
-  heldDocuments,
-  heldInConfidence,
   INFORMATION,
-  newerDocuments,
-  originReader,
-  type RestingReader,
   rawFiles,
-  registerContested,
-  registerRestingReader,
-  registerWatchedReader,
   startCapture,
   waitingFiles,
 } from "@civicsmith/intake-capture";
@@ -46,7 +33,23 @@ import {
   TOOL_KEY,
   useReader,
 } from "@civicsmith/intake-file-safety";
-import { SOURCES_ITEMS, SOURCES_PACKAGE, sourceReader, startSources, waitingFile } from "@civicsmith/intake-sources";
+import { SOURCES_ITEMS, waitingFile } from "@civicsmith/intake-inbox";
+import { READING_WORK, registerPurposeWords } from "@civicsmith/intake-interpretation";
+import {
+  heldDocuments,
+  newerDocuments,
+  originReader,
+  registerContested,
+  registerWatchedReader,
+} from "@civicsmith/intake-review";
+import { SOURCES_PACKAGE, sourceReader, startSources } from "@civicsmith/intake-sources";
+import { registerRegisterFiles, textReader } from "@civicsmith/intake-text";
+import {
+  CAPTURE_ITEMS,
+  heldInConfidence,
+  type RestingReader,
+  registerRestingReader,
+} from "@civicsmith/intake-withholding";
 import {
   ACCESS_ITEMS,
   AUTHORITY_PACKAGE,
@@ -111,20 +114,22 @@ import {
   registerSightProducer,
   registerSourceKey,
 } from "@civicsmith/kernel-ops";
+import {
+  type OutsideReader,
+  readPassage,
+  registerNewerDocumentsReader,
+  registerPassageReader,
+  standsOutside,
+} from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   type BundleType,
   heldAndVisible,
-  type OutsideReader,
   openProjector,
-  readPassage,
   registerEveryProjectReader,
-  registerNewerDocumentsReader,
-  registerPassageReader,
   registerProjectReader as registerRecordProjects,
   registerTeamReader,
   registerUseReader,
-  standsOutside,
 } from "@civicsmith/kernel-record";
 import { arm, bindSchedulerPackage, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { fileKey, nameExporter, nameRestorer, type PackageDeclaration } from "@civicsmith/kernel-store";
@@ -134,10 +139,10 @@ import {
   AI_PROGRAM_SIGN_IN_PURPOSE,
   type FederatedAccount,
   gatewayKeys,
-  keepAwayReader,
   startAiAccounts,
   suggestionsReader,
 } from "@civicsmith/slice-ai-accounts";
+import { keepAwayReader } from "@civicsmith/slice-ai-catalog";
 import {
   BIAS_BUNDLE,
   BIAS_PACKAGE,
@@ -147,7 +152,6 @@ import {
   startBias,
 } from "@civicsmith/slice-bias";
 import {
-  CASE_DRAFTS_ITEMS,
   CASE_DRAFTS_PACKAGE,
   type CaseDrafts,
   DRAFTING_WORK,
@@ -156,6 +160,7 @@ import {
   draftsWorkedAfter,
   startCaseDrafts,
 } from "@civicsmith/slice-case-drafts";
+import { bindQuestionOpener, VERSION_WORK } from "@civicsmith/slice-citing";
 import {
   CONTENT_PACKAGE,
   memberAccounts,
@@ -167,13 +172,12 @@ import {
   startContent,
 } from "@civicsmith/slice-content";
 import {
-  CONTRADICTION_ITEMS,
   CONTRADICTION_PACKAGE,
-  CONTRADICTION_WORK,
   contestedReader,
   restingReader as contradictionResting,
   startContradiction,
 } from "@civicsmith/slice-contradiction";
+import { CONTRADICTION_ITEMS, CONTRADICTION_WORK } from "@civicsmith/slice-contradiction-acts";
 import {
   DOCKET_ITEMS,
   DOCKET_PACKAGE,
@@ -191,53 +195,32 @@ import {
 } from "@civicsmith/slice-export";
 import { FIND_PACKAGE, registerMarks, registerTeamText, startFind, type TeamText } from "@civicsmith/slice-find";
 import {
+  watchedReader as followingWatched,
+  followsResting,
+  interestTurns,
+  registerInterestSource,
+} from "@civicsmith/slice-follow-readings";
+import {
   FOLLOW_BUNDLE,
   FOLLOW_TEAM_TEXT,
   FOLLOW_WORK,
   FOLLOWING_ITEMS,
   FOLLOWING_PACKAGE,
   standingBehind as followingBehind,
-  watchedReader as followingWatched,
-  followsResting,
-  interestTurns,
-  marksReader,
-  registerInterestSource,
-  registerStandingQuestions,
   startFollowing,
 } from "@civicsmith/slice-following";
 import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, startGuides } from "@civicsmith/slice-guides";
-import {
-  IMPORT_ITEMS,
-  IMPORT_PACKAGE,
-  importsResting,
-  importsStandingBehind,
-  startImport,
-} from "@civicsmith/slice-import";
-import {
-  bindQuestionOpener,
-  citedReader,
-  INQUIRY_ITEMS,
-  INQUIRY_PACKAGE,
-  INQUIRY_TYPES,
-  restingReader as inquiryResting,
-  purposeWordsReader,
-  questionCheck,
-  startInquiry,
-  VERSION_WORK,
-} from "@civicsmith/slice-inquiry";
+import { IMPORT_PACKAGE, importsResting, startImport } from "@civicsmith/slice-import";
+import { IMPORT_ITEMS, importsStandingBehind } from "@civicsmith/slice-import-arrivals";
+import { INQUIRY_ITEMS, INQUIRY_PACKAGE, INQUIRY_TYPES, startInquiry } from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, leadsLeftOut, registerEntityReader, startLooks } from "@civicsmith/slice-looks";
 import { gatherWorked, NETWORK_PACKAGE, type RowsWorked, startNetwork } from "@civicsmith/slice-network";
 import {
   actsResting,
-  OPERATIONS_BUNDLES,
   OPERATIONS_ITEMS,
   OPERATIONS_PACKAGE,
-  OPERATIONS_TEAM_TEXTS,
-  standingBehind as operationsBehind,
   watchedReader as operationsWatched,
-  registerProjectStanding,
   registerRestingSources,
-  STANDING_WORK,
   startOperations,
 } from "@civicsmith/slice-operations";
 import {
@@ -256,14 +239,22 @@ import {
   startPublication,
 } from "@civicsmith/slice-publication";
 import {
+  citedReader,
+  restingReader as inquiryResting,
+  purposeWordsReader,
+  questionCheck,
+} from "@civicsmith/slice-question-reading";
+import {
   ALERT_KEY,
   interestSource,
   REGISTER_WORK,
-  REGISTERS_BUNDLES,
   REGISTERS_ITEMS,
-  REGISTERS_PACKAGE,
   registerInterestTurns,
   standingBehind as registersBehind,
+} from "@civicsmith/slice-register-imports";
+import {
+  REGISTERS_BUNDLES,
+  REGISTERS_PACKAGE,
   registersResting,
   rowPlaces,
   startRegisters,
@@ -275,7 +266,14 @@ import {
   restorationUnderway,
   startRestore,
 } from "@civicsmith/slice-restore";
+import { CASE_DRAFTS_ITEMS } from "@civicsmith/slice-review-copies";
 import { STANDING_ITEMS, STANDING_PACKAGE, standingWatches, startStanding } from "@civicsmith/slice-standing";
+import {
+  OPERATIONS_BUNDLES,
+  OPERATIONS_TEAM_TEXTS,
+  standingBehind as operationsBehind,
+  registerProjectStanding,
+} from "@civicsmith/slice-standing-acts";
 import {
   STEP_WORK,
   STEPS_ITEMS,
@@ -287,19 +285,25 @@ import {
   restingReader as stepsResting,
   stepTimeline,
 } from "@civicsmith/slice-steps";
+import { STANDING_WORK } from "@civicsmith/slice-sweeps";
+import { marksReader, registerStandingQuestions } from "@civicsmith/slice-watches";
 import { startWebSearch, WEB_SEARCH_PACKAGE } from "@civicsmith/slice-web-search";
 import {
   ANALYSIS_PACKAGE,
   ANALYSIS_WORK_KINDS,
   analysesResting,
   registerHypothesisTest as analysisHypotheses,
-  bindingResolver,
   calculationsOutside,
   occurrenceEvidence,
   registerSuggestionsReader,
-  rosterSource,
   startAnalysis,
 } from "@civicsmith/substrate-analysis";
+import {
+  registerGoverningLines,
+  registerLiveDeadlines,
+  registerTimeItems,
+  TIME_ITEMS,
+} from "@civicsmith/substrate-calendar";
 import {
   CONTRACT_BUNDLE,
   CONTRACTS_PACKAGE,
@@ -308,6 +312,7 @@ import {
   registerPartyReader,
   startContracts,
 } from "@civicsmith/substrate-contracts";
+import { bindingResolver, rosterSource } from "@civicsmith/substrate-datasets";
 import {
   ENTITIES_PACKAGE,
   entitiesResting,
@@ -331,15 +336,8 @@ import {
   registerLineReader,
   startMoney,
 } from "@civicsmith/substrate-money";
-import {
-  NORM_BUNDLE,
-  NORMS_PACKAGE,
-  NORMS_WORK_KIND,
-  normsResting,
-  openNorms,
-  registerCommitmentsReader,
-  startNorms,
-} from "@civicsmith/substrate-norms";
+import { NORMS_WORK_KIND, registerCommitmentsReader } from "@civicsmith/substrate-norm-binding";
+import { NORM_BUNDLE, NORMS_PACKAGE, normsResting, openNorms, startNorms } from "@civicsmith/substrate-norms";
 import {
   bindingReader,
   commitmentsReader,
@@ -386,12 +384,8 @@ import {
   registerHypothesisTest as eventsHypotheses,
   eventsOutside,
   eventsResting,
-  registerGoverningLines,
-  registerLiveDeadlines,
-  registerTimeItems,
   registerTimelineSource,
   startTime,
-  TIME_ITEMS,
   TIME_PACKAGE,
   TIME_WORK_KIND,
 } from "@civicsmith/substrate-time";

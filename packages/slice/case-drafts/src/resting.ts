@@ -1,5 +1,5 @@
 // Which drafts rest on a document, for the package that limits one to some projects.
-import type { RestingReader } from "@civicsmith/intake-capture";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";

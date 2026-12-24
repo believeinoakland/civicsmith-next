@@ -8,6 +8,9 @@
   "include": ["*.ts"],
   "references": [
     {
+      "path": "../.."
+    },
+    {
       "path": "../../../../fleet/file-scanner"
     },
     {
@@ -20,6 +23,9 @@
       "path": "../../../../intake/fetch"
     },
     {
+      "path": "../../../../intake/interpretation"
+    },
+    {
       "path": "../../../../kernel/credentials"
     },
     {
@@ -27,6 +33,9 @@
     },
     {
       "path": "../../../../kernel/notice"
+    },
+    {
+      "path": "../../../case-judging"
     },
     {
       "path": "../../../looks"
@@ -39,9 +48,6 @@
     },
     {
       "path": "../../../../substrate/traverse"
-    },
-    {
-      "path": "../.."
     },
     {
       "path": "../../../../../tools/workers-test/test/workers"

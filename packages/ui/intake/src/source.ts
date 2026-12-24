@@ -4,9 +4,9 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { CapturePage } from "@civicsmith/intake-capture";
+import type { ConsentTo } from "@civicsmith/intake-inbox";
 import type {
   ConsentEntry,
-  ConsentTo,
   DetailRead,
   EvidenceRead,
   givenBy,

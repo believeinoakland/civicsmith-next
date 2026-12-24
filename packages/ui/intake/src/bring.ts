@@ -1,13 +1,7 @@
 // Adding a file or a photo: where it came from, as the member says; sending it in parts; and uploads broken off.
 
-import type {
-  Arrival,
-  CaptureLimits,
-  FileStated,
-  ReceivedLetter,
-  UPLOAD_PART_BYTES,
-  UploadOpen,
-} from "@civicsmith/intake-capture";
+import type { CaptureLimits, ReceivedLetter } from "@civicsmith/intake-capture";
+import type { Arrival, FileStated, UPLOAD_PART_BYTES, UploadOpen } from "@civicsmith/intake-gathering";
 import {
   type Arguments,
   act,

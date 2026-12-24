@@ -1,7 +1,7 @@
 // Typing what a part says, a member's word that a text matches the page, and what becomes of both when the document is
 // read again.
 import assert from "node:assert/strict";
-import { limitToProjects } from "@civicsmith/intake-capture";
+import { limitToProjects } from "@civicsmith/intake-withholding";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {

@@ -2,21 +2,14 @@
 // and what every submission says of itself.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type {
-  AlreadyHeld,
-  Captured,
-  CaptureOutcome,
-  CapturePage,
-  CaptureRequest,
-  FileStated,
-  PageAs,
-  Purpose,
-  UploadOpen,
-} from "@civicsmith/intake-capture";
-import type { ArchiveSaveChoice, ArchiveSaving, SourceLogin } from "@civicsmith/intake-fetch";
+import type { ArchiveSaving } from "@civicsmith/intake-attestations";
+import type { AlreadyHeld, Captured, CapturePage, Purpose } from "@civicsmith/intake-capture";
+import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
+import type { CaptureOutcome, CaptureRequest, FileStated, PageAs, UploadOpen } from "@civicsmith/intake-gathering";
+import type { SourceLogin } from "@civicsmith/intake-member-sign-ins";
 import type { ProjectStanding } from "@civicsmith/kernel-authority";
-import type { InquiryPage, QuestionListed, QuestionShown } from "@civicsmith/slice-inquiry";
 import type { Looked } from "@civicsmith/slice-operations";
+import type { InquiryPage, QuestionListed, QuestionShown } from "@civicsmith/slice-question-reading";
 import {
   type Address,
   called,

@@ -3,16 +3,8 @@
 import assert from "node:assert/strict";
 import { evaluate, type Figure, type Recipe } from "@civicsmith/found-calc";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import {
-  type CaseDocument,
-  type CaseLeg,
-  calculationKey,
-  calculationResults,
-  orderedWords,
-  type Sentence,
-  writeCalculationInput,
-  writeCaseDocument,
-} from "@civicsmith/slice-case-document";
+import { type CaseDocument, orderedWords, type Sentence, writeCaseDocument } from "@civicsmith/slice-case-document";
+import { type CaseLeg, calculationKey, calculationResults, writeCalculationInput } from "@civicsmith/slice-case-facts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   anyFindingWithheld,

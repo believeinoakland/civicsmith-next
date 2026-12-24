@@ -23,8 +23,10 @@
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { Acquiring } from "@civicsmith/intake-acquisition";
-import type { Capturing, ContestedReader, RestingReader } from "@civicsmith/intake-capture";
+import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
+import type { ContestedReader } from "@civicsmith/intake-review";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -78,6 +80,7 @@ import type {
   WorkProposalId,
 } from "@civicsmith/kernel-work";
 import type { FalsifierMalformed, FalsifierUnaccounted } from "@civicsmith/slice-basis";
+import type { ClaimMissing, QuestionOpener, VersionLegless, VersionNotAccepted } from "@civicsmith/slice-citing";
 import type {
   Contents,
   NotCitableNow,
@@ -88,27 +91,23 @@ import type {
   WordsAbsent,
 } from "@civicsmith/slice-content";
 import type {
-  ClaimMissing,
   ConclusionMade,
   ConclusionStands,
   Inquiries,
   LegKey,
-  LegUncitable,
   PersonUnacknowledged,
   QuestionAside,
   QuestionDivided,
   QuestionId,
   QuestionMoved,
-  QuestionOpener,
   QuestionState,
   QuestionUnknown,
   Seen,
   SubjectAsked,
   SubjectUnknown,
-  VersionLegless,
-  VersionNotAccepted,
   VersionUnknown,
 } from "@civicsmith/slice-inquiry";
+import type { LegUncitable } from "@civicsmith/slice-question-reading";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
 import type { Money, MoneyFactId, ReconcileDimension } from "@civicsmith/substrate-money";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";

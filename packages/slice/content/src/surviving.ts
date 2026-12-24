@@ -1,7 +1,8 @@
 // Whether a passage stands in another document or reading, by its words alone: worked out at each asking, kept nowhere.
 import type { Extent } from "@civicsmith/found-passages";
 import { textStatesOf } from "@civicsmith/intake-acquisition";
-import { type DocumentNotInUse, type DocumentUnknown, newerDocuments } from "@civicsmith/intake-capture";
+import { type DocumentNotInUse, type DocumentUnknown } from "@civicsmith/intake-capture";
+import { newerDocuments } from "@civicsmith/intake-review";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type {

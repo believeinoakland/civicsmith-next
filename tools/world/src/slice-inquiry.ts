@@ -1,27 +1,31 @@
-import { registerPurposeWords } from "@civicsmith/intake-acquisition";
-import { registerRestingReader } from "@civicsmith/intake-capture";
+import { registerPurposeWords } from "@civicsmith/intake-interpretation";
+import { registerRestingReader } from "@civicsmith/intake-withholding";
 import { registerQuestionCheck } from "@civicsmith/kernel-credentials";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { registerCited } from "@civicsmith/slice-content";
 import {
-  citedReader,
   citeLeg,
   concludeQuestion,
+  moveVersion,
+  readVersion,
+  VERSION_WORK,
+  writeVersion,
+} from "@civicsmith/slice-citing";
+import { registerCited } from "@civicsmith/slice-content";
+import {
   INQUIRY_ITEMS,
   INQUIRY_PACKAGE,
   INQUIRY_TYPES,
-  moveVersion,
   openQuestion,
+  receiveDrawings,
+  startInquiry,
+} from "@civicsmith/slice-inquiry";
+import {
+  citedReader,
   purposeWordsReader,
   questionCheck,
   readQuestion,
-  readVersion,
-  receiveDrawings,
   restingReader,
-  startInquiry,
-  VERSION_WORK,
-  writeVersion,
-} from "@civicsmith/slice-inquiry";
+} from "@civicsmith/slice-question-reading";
 import { acquiringOf } from "./intake-acquisition.ts";
 import { capturingOf } from "./intake-capture.ts";
 import { sourcesOf } from "./intake-sources.ts";

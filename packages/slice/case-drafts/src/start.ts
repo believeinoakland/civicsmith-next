@@ -1,6 +1,6 @@
 // Starting case-drafts: its kind of inbox item, its producer of items, its consumer, every op provided, and its handle
 // made.
-import { bindInboxKind } from "@civicsmith/intake-sources";
+import { bindInboxKind } from "@civicsmith/intake-inbox";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type Nature, type Op, provideOp, type StandingCheck } from "@civicsmith/kernel-ops";

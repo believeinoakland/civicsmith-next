@@ -1,7 +1,7 @@
 // What Explore connections reads and remembers: the walks it asks for, and what the things they pass are called.
 
 import { foreignCodeWord } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import {
   type Address,
   type Ask,
