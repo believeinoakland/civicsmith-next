@@ -35,6 +35,8 @@ node tools/canon/cli/canon.mjs ask k7m2qx question.txt --kind question --also   
 
 When a question for Bob is raised, and by whom: the root `CLAUDE.md`, "Questions for Bob". `ask` refuses a second question or challenge on an entry that already has one open, and names the open one's id and first line; `--also` raises it all the same. A lapse neither blocks nor is blocked, and a question on no entry (`-`) is not checked. The command makes this check, not the Worker.
 
+In the viewer, `<CANON_URL>/#question:<id>` shows one question, whatever its state, with its answer: give Bob that link, never the bare id.
+
 ## Update notices
 
 Design: `docs/engineering/NOTICES-DESIGN.md`. A notice is work a package's builder owes because the canon or a contract changed. A fold, an approval or a back-out raises them in the same transaction, for each entry it adds, changes in substance (body, why, standing, kind) or retires, to the packages that cite it or `implement` it or a group above it, and for each `implements` link added or removed. Only packages with code get them: a citation outside their `CLAUDE.md`, or a use of another package. A title-only edit, a move, a source row or another kind of link raises nothing. There is one open notice per package and subject: a further change is added to its sources, and its diff runs from the entry as it was before the first of them.
