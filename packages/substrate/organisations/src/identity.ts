@@ -188,15 +188,21 @@ export function claimOf(row: Row): IdentityClaim {
   };
 }
 
-/** Whether the call may see a claim: every document its basis cites, and each line it names as corroborating it, which
- *  earned its grade. A line no longer held (expunged) hides nothing. */
+/** What a claim rests on: the documents its basis cites, and the lines it names as corroborating it, which earned its
+ *  grade. */
+export function claimRests(row: Row): { readonly documents: readonly string[]; readonly lines: readonly string[] } {
+  const basis = json<ClaimBasis>(row.basis);
+  const lines = "corroborated" in basis ? [basis.corroborated.fact.a, basis.corroborated.fact.b] : [];
+  return { documents: json<string[]>(row.documents), lines };
+}
+
+/** Whether the call may see a claim: everything it rests on. A line no longer held (expunged) hides nothing. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function claimSeen(state: OrgState, ctx: CallContext, row: Row): boolean {
-  if (!json<string[]>(row.documents).every((document) => state.sees(ctx, document))) return false;
-  const basis = json<ClaimBasis>(row.basis);
-  if (!("corroborated" in basis)) return true;
-  return [basis.corroborated.fact.a, basis.corroborated.fact.b].every((id) => {
+  const { documents, lines } = claimRests(row);
+  if (!documents.every((document) => state.sees(ctx, document))) return false;
+  return lines.every((id) => {
     const line = lineRow(state, id);
     return line === null || lineView(state, ctx, line, "no ties") !== null;
   });
