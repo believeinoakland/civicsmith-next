@@ -149,7 +149,11 @@ function received({ offered, address }: CopyReceived): View {
 // canon:rwrmga — Every submission carries its classification and its criticality
 // canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
 function asked({ memory, remember }: Give, name: string): View {
-  const choose = <K extends keyof Choices>(what: K, label: "screen.give.kind" | "screen.give.class" | "screen.give.weight", all: readonly { readonly value: Choices[K]; readonly words: View }[]) =>
+  const choose = <K extends keyof Choices>(
+    what: K,
+    label: "screen.give.kind" | "screen.give.class" | "screen.give.weight",
+    all: readonly { readonly value: Choices[K]; readonly words: View }[],
+  ) =>
     field({
       name: what,
       label,

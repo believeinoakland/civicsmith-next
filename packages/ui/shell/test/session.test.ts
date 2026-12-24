@@ -1,6 +1,7 @@
 // Who is here, and what becomes of their page while they are away, over a program that does not always answer.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { handedAddress } from "../contract.ts";
 import {
   ANA,
   browser,
@@ -20,7 +21,6 @@ import {
   type,
   word,
 } from "./desk.ts";
-import { handedAddress } from "../contract.ts";
 import { no, yes } from "./program.ts";
 
 const front = "document.querySelector('main')?.dataset.screen === 'front'";

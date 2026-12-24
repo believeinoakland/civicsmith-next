@@ -4,16 +4,23 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { InvitationMade, RosterEntry, WorkingCapability } from "@civicsmith/kernel-authority";
 import type { RecoveryCode } from "@civicsmith/kernel-credentials";
-import type { ProfileChoice, TeamFiscalYear, TeamZone } from "@civicsmith/kernel-instance";
+import type {
+  CourtNotice,
+  HeldPlace,
+  ProfileChoice,
+  TeamFiscalYear,
+  TeamLanguages,
+  TeamZone,
+  WantedPlace,
+} from "@civicsmith/kernel-instance";
 import type { KeptAway } from "@civicsmith/slice-ai-accounts";
 import type { DomainAsked, DomainCheck, DomainClaim, IdentitySettings } from "@civicsmith/slice-public-read";
 import {
-  act,
   type Ask,
+  act,
   called,
   day,
   field,
-
   fold,
   form,
   gap,
@@ -25,11 +32,11 @@ import {
   list,
   look,
   moment,
+  type Phrase,
   paragraph,
   part,
-  type PartState,
-  type Phrase,
   type Reading,
+  row,
   type Screen,
   type ScreenView,
   said,
@@ -43,6 +50,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type CodesLeft, recoveryCodes } from "./codes.ts";
+import { languageName, offeredLanguages } from "./languages.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -60,6 +68,10 @@ type Reads = {
   readonly left?: CodesLeft;
   readonly identity?: IdentitySettings;
   readonly profiles?: { readonly profiles: ProfileChoice };
+  readonly held?: readonly HeldPlace[];
+  readonly wanted?: { readonly wanted: WantedPlace | null };
+  readonly languages?: TeamLanguages;
+  readonly court?: CourtNotice;
   readonly zone?: TeamZone;
   readonly year?: TeamFiscalYear;
   readonly kept?: KeptAway;
@@ -73,6 +85,7 @@ type Memory = {
   /** What was chosen where a choice opens what it needs. */
   readonly website: "yes" | "no" | null;
   readonly assistant: "yes" | "no" | null;
+  readonly place: string | null;
   readonly named: "calendar_start" | "calendar_end" | null;
   readonly unasked: DomainAsked<DomainClaim>["unasked"];
   readonly offices: { readonly created: number; readonly held: number } | null;
@@ -95,7 +108,8 @@ const read = <K extends keyof Reads>({ readings }: Setup, name: K): Reading<NonN
 
 /** That an answer is kept, said beside it. */
 // canon:f02fb3 — Set up your team's Civicsmith
-const saved = (...given: readonly ViewPart[]): View => layout("note", said("screen.setup.saved"), called(" "), ...given);
+const saved = (...given: readonly ViewPart[]): View =>
+  layout("note", said("screen.setup.saved"), called(" "), ...given);
 
 // canon:ad1tdc — The claim page and setup say plainly who controls the copy
 const whoControls = (name: string): View =>
@@ -441,6 +455,117 @@ function fiscalYear(view: Setup): View {
   );
 }
 
+/** What stands for a place that Civicsmith doesn't hold, among those it does. */
+const ELSEWHERE = "elsewhere";
+
+/** The places held, one added at a time, none beforehand; and one that isn't held, by its name. */
+// canon:zn6py3 — The install offers the jurisdiction profiles held, none preselected, and an update never changes the choice
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+function choosePlaces(view: Setup): View {
+  const { memory, remember } = view;
+  return state(read(view, "profiles"), ({ profiles }) =>
+    state(read(view, "held"), (held) => {
+      const chosen = profiles as readonly string[];
+      const named = (id: string): View => called(held.find(({ profile }) => profile === id)?.name ?? id);
+      const open = held.filter(({ profile, test }) => !test && !chosen.includes(profile));
+      return together(
+        ...chosen.map((id) =>
+          row({
+            key: `place-${id}`,
+            words: saved(named(id)),
+            end: act(OPS.chooseProfiles, {
+              args: () => ({ profiles: chosen.filter((one) => one !== id) }),
+              label: "screen.setup.place-drop",
+              tone: "quiet",
+              reason: "none",
+            }),
+          }),
+        ),
+        field({
+          name: "place",
+          label: chosen.length === 0 ? "screen.setup.place" : "screen.setup.place-more",
+          takes: {
+            one: [
+              ...open.map(({ profile, name, covers }) => ({
+                value: profile,
+                words: together(called(name), covers.length === 0 ? null : called(` · ${covers.join(", ")}`)),
+              })),
+              { value: ELSEWHERE, words: said("screen.setup.place-other"), means: "screen.setup.place-other-means" },
+            ],
+          },
+          atOnce: { stands: memory.place ?? "", choose: (place) => remember({ place }) },
+        }),
+        memory.place === null || memory.place === ELSEWHERE
+          ? null
+          : act(OPS.chooseProfiles, {
+              args: () => ({ profiles: [...chosen, memory.place ?? ""] }),
+              label: "screen.setup.place-add",
+              tone: "primary",
+              reason: "none",
+              then: () => remember({ place: null }),
+            }),
+        state(read(view, "wanted"), ({ wanted }) =>
+          together(
+            wanted === null ? null : saved(written(wanted.name)),
+            memory.place !== ELSEWHERE
+              ? null
+              : together(
+                  field({
+                    name: "wanted",
+                    label: "screen.setup.place-name",
+                    help: "screen.setup.place-name-help",
+                    takes: "line",
+                    most: 200,
+                  }),
+                  act(OPS.nameWantedPlace, {
+                    args: ({ typed }) =>
+                      typed("wanted").trim() === ""
+                        ? { missing: "screen.setup.place-name-needed" }
+                        : { name: typed("wanted").trim() },
+                    reason: "none",
+                    then: () => remember({ place: null }),
+                  }),
+                ),
+          ),
+        ),
+      );
+    }),
+  );
+}
+
+const languages = (view: Setup): View =>
+  state(read(view, "languages"), ({ languages: stand }) =>
+    together(
+      ...stand.map((one) =>
+        row({
+          key: `language-${one}`,
+          words: saved(languageName(one)),
+          end: act(OPS.setTeamLanguages, {
+            args: () => ({ languages: stand.filter((other) => other !== one) }),
+            label: "screen.setup.language-drop",
+            tone: "quiet",
+            reason: "none",
+          }),
+        }),
+      ),
+      field({
+        name: "language",
+        label: "screen.setup.language",
+        help: "screen.setup.language-help",
+        takes: "line",
+        suggests: offeredLanguages(),
+      }),
+      act(OPS.setTeamLanguages, {
+        args: ({ typed }) =>
+          typed("language").trim() === ""
+            ? { missing: "screen.setup.language-needed" }
+            : { languages: [...stand, typed("language").trim()] },
+        label: "screen.setup.language-add",
+        reason: "none",
+      }),
+    ),
+  );
+
 // canon:y1ahmd — Open “Where your team works”: choose your place, and the languages your members read
 const places = (view: Setup): View =>
   part(
@@ -450,6 +575,8 @@ const places = (view: Setup): View =>
     (value(view.readings.profiles)?.profiles.length ?? 0) > 0 ? "done" : "optional",
     together(
       paragraph(said("screen.setup.places-says")),
+      choosePlaces(view),
+      section("screen.setup.languages", languages(view)),
       section("screen.setup.zone-title", zone(view)),
       fiscalYear(view),
     ),
@@ -495,14 +622,44 @@ const offices = ({ memory, remember }: Setup): View =>
   );
 
 // canon:hgv5ve — Open “Privacy and the law” and read who will see facts about people
-const privacy = (_: Setup): View =>
-  part(
+// canon:j0yabq — In “Privacy and the law”, choose whether members are told what a court can reach
+const privacy = (view: Setup): View => {
+  const tell = value(view.readings.court)?.tell ?? null;
+  return part(
     5,
     "screen.setup.privacy",
     "screen.setup.privacy-why",
-    "optional",
-    together(paragraph(said("screen.setup.people-seen")), paragraph(said("screen.setup.court-says"))),
+    tell === null ? "optional" : "done",
+    together(
+      paragraph(said("screen.setup.people-seen")),
+      paragraph(said("screen.setup.court-says")),
+      state(read(view, "court"), (notice) =>
+        together(
+          notice.tell === null
+            ? null
+            : saved(said(notice.tell ? "screen.setup.court-tells" : "screen.setup.court-tells-not")),
+          field({
+            name: "tell",
+            label: "screen.setup.court-tell",
+            help: "screen.setup.court-tell-help",
+            takes: {
+              one: [
+                { value: "yes", words: said("screen.setup.court-yes") },
+                { value: "no", words: said("screen.setup.court-no") },
+              ],
+            },
+          }),
+          act(OPS.setCourtNotice, {
+            args: ({ chosen }) =>
+              chosen("tell") === null ? { missing: "screen.setup.court-needed" } : { tell: chosen("tell") === "yes" },
+            label: "screen.setup.court-save",
+            reason: "none",
+          }),
+        ),
+      ),
+    ),
   );
+};
 
 // canon:dtzytt — Open “The AI assistant”, read what it is, then choose whether your team uses it
 // canon:er5np5 — The founder chooses how members reach the assistant
@@ -520,9 +677,7 @@ function assistant(view: Setup): View {
         ? together(
             paragraph(said("screen.setup.kept-away")),
             reason === null ? null : paragraph(written(reason)),
-            by === null || at === null
-              ? null
-              : saved(called(by), called(" · "), day(at.slice(0, 10))),
+            by === null || at === null ? null : saved(called(by), called(" · "), day(at.slice(0, 10))),
             layout("note", said("screen.setup.kept-away-undo")),
           )
         : together(
@@ -532,7 +687,11 @@ function assistant(view: Setup): View {
               label: "screen.setup.assistant-use",
               takes: {
                 one: [
-                  { value: "yes", words: said("screen.setup.assistant-yes"), means: "screen.setup.assistant-yes-means" },
+                  {
+                    value: "yes",
+                    words: said("screen.setup.assistant-yes"),
+                    means: "screen.setup.assistant-yes-means",
+                  },
                   { value: "no", words: said("screen.setup.assistant-no"), means: "screen.setup.assistant-no-means" },
                 ],
               },
@@ -724,6 +883,7 @@ export const setup: Screen<Reads, Memory> = {
     codes: null,
     website: null,
     assistant: null,
+    place: null,
     named: null,
     unasked: null,
     offices: null,
@@ -741,6 +901,10 @@ export const setup: Screen<Reads, Memory> = {
           left: look(OPS.recoveryCodesLeft, {}),
           identity: look(OPS.identitySettings, {}),
           profiles: look(OPS.profiles, {}),
+          held: look(OPS.heldPlaces, {}),
+          wanted: look(OPS.wantedPlace, {}),
+          languages: look(OPS.teamLanguages, {}),
+          court: look(OPS.courtNotice, {}),
           zone: look(OPS.teamZone, {}),
           year: look(OPS.teamFiscalYear, {}),
           kept: look(OPS.keptFromAi, { project: null }),

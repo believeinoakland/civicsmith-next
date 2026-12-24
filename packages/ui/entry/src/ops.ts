@@ -21,13 +21,28 @@ type Owned = Pick<
   | "enroll"
   | "inviteMember"
   | "inviteThroughJoinLink"
+  | "readInvitation"
   | "recordHostingHolder"
   | "roster"
+  | "setOwnSettings"
   | "setJoinLink"
 > &
   Pick<
     typeof instance,
-    "chooseProfiles" | "profiles" | "setTeamFiscalYear" | "setTeamZone" | "teamFiscalYear" | "teamZone"
+    | "chooseProfiles"
+    | "courtNotice"
+    | "heldPlaces"
+    | "nameWantedPlace"
+    | "profiles"
+    | "setCourtNotice"
+    | "setTeamFiscalYear"
+    | "setTeamLanguages"
+    | "setTeamZone"
+    | "teamFiscalYear"
+    | "teamLanguages"
+    | "teamZone"
+    | "toldOfCourt"
+    | "wantedPlace"
   > &
   Pick<typeof aiAccounts, "keepFromAi" | "keptFromAi"> &
   Pick<typeof entities, "createEntity"> &
@@ -51,12 +66,14 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   chooseProfiles: opRef("choose_profiles"),
   claim: opRef("claim"),
   claimDomain: opRef("claim_domain"),
+  courtNotice: opRef("court_notice"),
   createEntity: opRef("create_entity"),
   createWebsiteKey: opRef("create_website_key"),
   doorbell: opRef("doorbell"),
   endorseAdministrator: opRef("endorse_administrator"),
   enroll: opRef("enroll"),
   finishUpload: opRef("finish_upload"),
+  heldPlaces: opRef("held_places"),
   identitySettings: opRef("identity_settings"),
   inviteMember: opRef("invite_member"),
   inviteThroughJoinLink: opRef("invite_through_join_link"),
@@ -66,8 +83,10 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   keptFromAi: opRef("kept_from_ai"),
   knock: opRef("knock"),
   listCases: opRef("list_cases"),
+  nameWantedPlace: opRef("name_wanted_place"),
   profiles: opRef("team_profiles"),
   putUploadPart: opRef("put_upload_part"),
+  readInvitation: opRef("read_invitation"),
   readTeamPage: opRef("read_team_page"),
   recordHostingHolder: opRef("record_hosting_holder"),
   recover: opRef("recover"),
@@ -75,12 +94,18 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   resetPassword: opRef("reset_password"),
   roster: opRef("roster"),
   seedOffices: opRef("seed_offices"),
+  setCourtNotice: opRef("set_court_notice"),
   setDisplayName: opRef("set_display_name"),
   setJoinLink: opRef("set_join_link"),
   setLogo: opRef("set_logo"),
+  setOwnSettings: opRef("set_own_settings"),
   setTeamFiscalYear: opRef("set_team_fiscal_year"),
+  setTeamLanguages: opRef("set_team_languages"),
   setTeamZone: opRef("set_team_zone"),
   signIn: opRef("sign_in"),
   teamFiscalYear: opRef("team_fiscal_year"),
+  teamLanguages: opRef("team_languages"),
   teamZone: opRef("team_zone"),
+  toldOfCourt: opRef("told_of_court"),
+  wantedPlace: opRef("wanted_place"),
 };

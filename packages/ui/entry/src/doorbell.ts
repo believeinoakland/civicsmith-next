@@ -56,7 +56,10 @@ function bound({ bounds, inEffect }: Told["knocks"], says: "screen.doorbell.boun
           ),
           moment(inEffect.until),
         ),
-    layout("note", said({ key: says, values: { sender: bounds.perSender, all: bounds.inAll, minutes: bounds.minutes } })),
+    layout(
+      "note",
+      said({ key: says, values: { sender: bounds.perSender, all: bounds.inAll, minutes: bounds.minutes } }),
+    ),
   );
 }
 
@@ -75,7 +78,13 @@ function handing({ readings, memory, remember }: Doorbell): View {
           said({ key: "screen.doorbell.file-most", values: { most: Math.floor(bytesMax / MEBIBYTE) } }),
         ),
       ),
-      field({ name: "words", label: "screen.doorbell.words", help: "screen.doorbell.words-help", takes: "lines", ownWords: true }),
+      field({
+        name: "words",
+        label: "screen.doorbell.words",
+        help: "screen.doorbell.words-help",
+        takes: "lines",
+        ownWords: true,
+      }),
       field({ name: "contact", label: "screen.doorbell.contact", help: "screen.doorbell.contact-help", takes: "line" }),
       // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
       field({
@@ -99,7 +108,9 @@ function handing({ readings, memory, remember }: Doorbell): View {
           const [given, words, contact, own] = [file("file"), typed("words"), typed("contact").trim(), typed("secret")];
           if (given === null && words.trim() === "") return { missing: "screen.doorbell.nothing-given" };
           if (given !== null && limits !== null && given.size > limits.bytesMax)
-            return { missing: { key: "screen.doorbell.file-over", values: { most: Math.floor(limits.bytesMax / MEBIBYTE) } } };
+            return {
+              missing: { key: "screen.doorbell.file-over", values: { most: Math.floor(limits.bytesMax / MEBIBYTE) } },
+            };
           if (memory.known === "own" && own.trim().length < (limits?.secretMin ?? 0))
             return { missing: { key: "screen.doorbell.secret-short", values: { least: limits?.secretMin ?? 0 } } };
           return {
@@ -145,9 +156,7 @@ function received(receipt: KnockReceipt): View {
             : [["screen.doorbell.receipt-pseudonym", identifier(receipt.pseudonym)] as const]),
         ]),
         toKeep({ text: JSON.stringify(kept, null, 2), file: "receipt.json", shown: false }),
-        secret === null
-          ? null
-          : together(paragraph(said("screen.doorbell.secret-once")), toKeep({ text: secret })),
+        secret === null ? null : together(paragraph(said("screen.doorbell.secret-once")), toKeep({ text: secret })),
         layout("note", said("screen.doorbell.more")),
       ),
     ),
@@ -164,8 +173,18 @@ function answering({ readings, memory, remember }: Doorbell): View {
       ? paragraph(said("screen.doorbell.answer-received"), moment(memory.answered))
       : together(
           paragraph(said("screen.doorbell.asked-says")),
-          field({ name: "answer-secret", label: "screen.doorbell.your-secret", takes: "password", autocomplete: "off" }),
-          field({ name: "ask", label: "screen.doorbell.question", help: "screen.doorbell.question-help", takes: "line" }),
+          field({
+            name: "answer-secret",
+            label: "screen.doorbell.your-secret",
+            takes: "password",
+            autocomplete: "off",
+          }),
+          field({
+            name: "ask",
+            label: "screen.doorbell.question",
+            help: "screen.doorbell.question-help",
+            takes: "line",
+          }),
           field({
             name: "answer",
             label: "screen.doorbell.answer",
@@ -183,7 +202,11 @@ function answering({ readings, memory, remember }: Doorbell): View {
               if (secret === "") return { missing: "screen.doorbell.secret-needed" };
               if (answer === null) return { missing: "screen.doorbell.answer-needed" };
               if (answer === "consent" && ask === "") return { missing: "screen.doorbell.question-needed" };
-              return { secret, ask: ask === "" ? null : ask, answer: answer === "consent" ? ("consent" as const) : ("withdraw" as const) };
+              return {
+                secret,
+                ask: ask === "" ? null : ask,
+                answer: answer === "consent" ? ("consent" as const) : ("withdraw" as const),
+              };
             },
             then: ({ written }) => remember({ answered: written.received }),
           }),
@@ -214,9 +237,7 @@ export const doorbell: Screen<{ readonly told: Told }, Memory> = {
                 said("screen.doorbell.court"),
               ]),
             ),
-            view.memory.receipt === null
-              ? handing(view)
-              : received(view.memory.receipt),
+            view.memory.receipt === null ? handing(view) : received(view.memory.receipt),
             answering(view),
           ),
       paragraph(toFront),

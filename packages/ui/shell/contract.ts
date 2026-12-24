@@ -13,8 +13,18 @@ import type { Branded, GradeLetter, JsonValue } from "@civicsmith/kernel-grammar
 import type { ItemClass } from "@civicsmith/kernel-notice";
 import type { ActNeeds, Answer, Nature, Op, OpDescription } from "@civicsmith/kernel-ops";
 import type { IconName } from "@civicsmith/ui-assets";
-import { HANDED as HANDEDImpl, handedAddress as handedAddressImpl, screenAddress as screenAddressImpl } from "./src/address.ts";
-import { act as actImpl, field as fieldImpl, form as formImpl, table as tableImpl, toKeep as toKeepImpl } from "./src/kit/forms.ts";
+import {
+  HANDED as HANDEDImpl,
+  handedAddress as handedAddressImpl,
+  screenAddress as screenAddressImpl,
+} from "./src/address.ts";
+import {
+  act as actImpl,
+  field as fieldImpl,
+  form as formImpl,
+  table as tableImpl,
+  toKeep as toKeepImpl,
+} from "./src/kit/forms.ts";
 import {
   activity as activityImpl,
   machineWork as machineWorkImpl,
@@ -721,7 +731,11 @@ export type Band = { readonly is: "working" | "review" | "imported"; readonly wo
  *  secret of a link somebody was handed (`handedAddress`), `null` where it was opened by none. The secret stands after the
  *  `#`, which no browser sends and no server's log holds; it is taken out of the browser's address and history as the page
  *  opens, and is held only by the screen it opened. */
-export type Address = { readonly subject: string | null; readonly within: string | null; readonly secret: string | null };
+export type Address = {
+  readonly subject: string | null;
+  readonly within: string | null;
+  readonly secret: string | null;
+};
 
 /** The links somebody is handed, each opening the page where its secret is used: an invitation; the team's join link; a
  *  link to set a new password; the one-time password with which a team is claimed. */

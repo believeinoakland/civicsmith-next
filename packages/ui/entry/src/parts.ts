@@ -89,11 +89,7 @@ export const signsOn = ({ computer }: { readonly computer?: unknown }): SignsIn 
 
 /** What stands in place of an act that somebody signed in can't take, since it is for those without an account. */
 export const alreadyIn = ({ member }: { readonly member: string }, why: Phrase): View =>
-  layout(
-    "panel",
-    paragraph(said({ key: "screen.shell.signed-in-as", values: { member } })),
-    paragraph(said(why)),
-  );
+  layout("panel", paragraph(said({ key: "screen.shell.signed-in-as", values: { member } })), paragraph(said(why)));
 
 /** What a new password loses where the old one was forgotten, said before it is set. */
 // canon:91cyry — Choose a new password

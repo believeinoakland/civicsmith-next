@@ -2,17 +2,7 @@
 // answered.
 
 import type { RecoveryCode } from "@civicsmith/kernel-credentials";
-import {
-  act,
-  paragraph,
-  type Reading,
-  said,
-  section,
-  state,
-  together,
-  toKeep,
-  type View,
-} from "@civicsmith/ui-shell";
+import { act, paragraph, type Reading, said, section, state, together, toKeep, type View } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
 
 /** How many of theirs are left, as `recovery_codes_left` answers it. */

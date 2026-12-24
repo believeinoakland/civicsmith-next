@@ -19,9 +19,9 @@ import {
   look,
   paragraph,
   row,
-  said,
   type Screen,
   type ScreenView,
+  said,
   screenAddress,
   section,
   state,
@@ -65,7 +65,11 @@ function about({ identity, account }: TeamPage): View {
         : [
             [
               "screen.front.kind",
-              each(account.kinds.map((one) => (typeof one === "string" ? said(codeWord("public-read", one)) : written(one.inItsWords)))),
+              each(
+                account.kinds.map((one) =>
+                  typeof one === "string" ? said(codeWord("public-read", one)) : written(one.inItsWords),
+                ),
+              ),
             ] as const,
           ]),
       // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
@@ -88,12 +92,7 @@ function about({ identity, account }: TeamPage): View {
               "screen.front.website",
               together(
                 identifier(domain.host),
-                layout(
-                  "note",
-                  said("screen.front.website-checked"),
-                  called(" "),
-                  day(domain.verifiedAt.slice(0, 10)),
-                ),
+                layout("note", said("screen.front.website-checked"), called(" "), day(domain.verifiedAt.slice(0, 10))),
               ),
             ] as const,
           ]),

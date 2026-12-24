@@ -144,11 +144,7 @@ export const thing = (given: ThingShown): View =>
     card: mark(...given.card.flatMap(parts)),
   });
 
-export const link = (
-  address: string,
-  words: ViewPart,
-  options: { readonly as?: "button" | "primary" } = {},
-): View =>
+export const link = (address: string, words: ViewPart, options: { readonly as?: "button" | "primary" } = {}): View =>
   made(
     element(
       "a",

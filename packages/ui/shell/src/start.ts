@@ -619,8 +619,7 @@ class Running {
     if (now === this.#path && this.#here !== null && opened !== null && secret === null) return this.#redraw();
     this.#path = now;
     this.#here?.end();
-    this.#here =
-      opened === null ? null : this.#instance({ ...opened, address: { ...opened.address, secret } });
+    this.#here = opened === null ? null : this.#instance({ ...opened, address: { ...opened.address, secret } });
     this.#standPanels();
     this.#menuOpen = false;
     this.#ring = null;

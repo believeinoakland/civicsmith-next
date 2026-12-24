@@ -96,12 +96,33 @@ test("before a forgotten password is replaced, what that loses is said", () => {
 // canon:cvq9k8 — Your invitation
 // canon:mbss81 — Membership is not a security boundary
 test("whoever joins is told first that a handle never changes, and once they are in, what an add-on can do", () => {
-  const invited = drawn(join, { secret: "s" });
+  const invited = drawn(join, {
+    secret: "s",
+    readings: {
+      offer: yes({ administrator: false, capabilities: ["contribute"], expiresAt: "2026-12-31T00:00:00.000Z" }),
+    },
+  });
   assert.ok(invited.keys.includes("screen.join.handle-fixed"));
   assert.deepEqual(invited.acts, [OPS.signIn.name]);
   const joined = drawn(join, { me: MEMBER, readings: { left: yes({ left: 0 }) } });
   assert.ok(joined.keys.includes("screen.add-ons.warning"));
   assert.ok(joined.acts.includes(OPS.issueRecoveryCodes.name));
+});
+
+// canon:f726xp — A used or leaked invitation link reveals nothing
+test("an invitation that can't be used shows its refusal, and nothing to fill in", () => {
+  const { keys, acts } = drawn(join, { secret: "s", readings: { offer: UNREAD } });
+  assert.deepEqual(acts, []);
+  assert.ok(!keys.some((key) => key.startsWith("screen.join.offers")));
+});
+
+// canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
+test("a new member is told once what a court can reach, and only where the team chose so", () => {
+  const told = (court: object) =>
+    drawn(join, { me: MEMBER, readings: { court: yes(court) } }).acts.includes(OPS.toldOfCourt.name);
+  assert.equal(told({ tell: true, told: [] }), true);
+  assert.equal(told({ tell: true, told: [{ occasion: "joining", at: "2026-12-24T00:00:00.000Z" }] }), false);
+  assert.equal(told({ tell: null, told: [] }), false);
 });
 
 test("no new recovery codes are offered to somebody who still has theirs, since those would end", () => {
@@ -121,7 +142,11 @@ test("setup offers a stranger the claim alone, a member nothing, and says to who
 
 // canon:f02fb3 — Set up your team's Civicsmith
 test("once the team's material is kept away from AI, nothing else is asked about AI", () => {
-  const kept = (on: boolean) => drawn(setup, { me: FOUNDER, readings: { kept: yes({ on, by: "ana", at: "2026-12-24T00:00:00.000Z", reason: "Ours" }) } }).keys;
+  const kept = (on: boolean) =>
+    drawn(setup, {
+      me: FOUNDER,
+      readings: { kept: yes({ on, by: "ana", at: "2026-12-24T00:00:00.000Z", reason: "Ours" }) },
+    }).keys;
   assert.ok(kept(false).includes("screen.setup.assistant-use"));
   assert.ok(!kept(true).includes("screen.setup.assistant-use"));
 });
@@ -131,11 +156,24 @@ test("once the team's material is kept away from AI, nothing else is asked about
 test("the doorbell publishes its bounds, says when one is in effect, and shows a receipt once", () => {
   const bounds = { perSender: 5, inAll: 10, minutes: 10 };
   const inEffect = { bound: "bound_reached_sender", until: "2026-12-24T00:00:00.000Z" };
-  const told = yes({ knocks: { bounds, inEffect }, answers: { bounds, inEffect: null }, bytesMax: 8_388_608, secretMin: 20 });
+  const told = yes({
+    knocks: { bounds, inEffect },
+    answers: { bounds, inEffect: null },
+    bytesMax: 8_388_608,
+    secretMin: 20,
+  });
   const before = drawn(doorbell, { readings: { told } });
   for (const key of ["screen.doorbell.bound", "screen.doorbell.bound-you-until", "screen.doorbell.address-not-kept"])
     assert.ok(before.keys.includes(key), key);
-  const receipt = { receipt: "r", sha256: "d", bytes: 1, received: "2026-12-24T00:00:00.000Z", fingerprint: "f", pseudonym: "p", secret: "s" };
+  const receipt = {
+    receipt: "r",
+    sha256: "d",
+    bytes: 1,
+    received: "2026-12-24T00:00:00.000Z",
+    fingerprint: "f",
+    pseudonym: "p",
+    secret: "s",
+  };
   const after = drawn(doorbell, { readings: { told }, memory: { receipt } });
   for (const part of ["id", "digest", "bytes", "at", "pseudonym"])
     assert.ok(after.keys.includes(`screen.doorbell.receipt-${part}`), part);

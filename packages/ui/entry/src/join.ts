@@ -1,11 +1,13 @@
 // An invitation, or the team's join link, opened: the language, the handle and the password; and what a new member is
 // told once, as they come in.
 
-import type { HandleCheck } from "@civicsmith/kernel-authority";
+import { codeWord } from "@civicsmith/edge-words";
+import type { HandleCheck, InvitationOffer } from "@civicsmith/kernel-authority";
 import type { RecoveryCode } from "@civicsmith/kernel-credentials";
+import type { CourtNotice, TeamLanguages } from "@civicsmith/kernel-instance";
 import {
-  act,
   type Ask,
+  act,
   called,
   field,
   fold,
@@ -14,7 +16,9 @@ import {
   identifier,
   layout,
   link,
+  list,
   look,
+  moment,
   paragraph,
   type Reading,
   type Screen,
@@ -26,6 +30,7 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { type CodesLeft, recoveryCodes } from "./codes.ts";
+import { deviceLanguages, languageName } from "./languages.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -43,10 +48,19 @@ import { stepsInBrief } from "./tour.ts";
 /** What the address says after its first part where it is the team's join link, which makes an invitation. */
 const TEAM_LINK = "team";
 const JOIN = "/join";
+/** The occasion on which a new member is told what a court can reach. */
+const JOINING = "joining";
 
-type Reads = { readonly handle?: HandleCheck; readonly left?: CodesLeft };
+type Reads = {
+  readonly offer?: InvitationOffer;
+  readonly languages?: TeamLanguages;
+  readonly handle?: HandleCheck;
+  readonly left?: CodesLeft;
+  readonly court?: CourtNotice;
+};
 type Memory = {
   readonly computer: Computer | null;
+  readonly language: string | null;
   /** The handle that was asked about last. */
   readonly asked: string;
   /** The invitation the join link made. */
@@ -105,6 +119,47 @@ const noLink: View = together(
   toSignIn(),
 );
 
+/** What a live invitation offers, before it is used; one that is not live is told by its refusal, and nothing else. */
+function invited(view: Join, invitation: string): View {
+  if (view.memory.joined !== null) return choosing(view, invitation);
+  return state(view.readings.offer as Reading<InvitationOffer>, ({ administrator, capabilities, expiresAt }) =>
+    together(
+      paragraph(said(administrator ? "screen.join.offers-administrator" : "screen.join.offers")),
+      administrator || capabilities.length === 0
+        ? null
+        : together(
+            paragraph(said("screen.join.may-also")),
+            list(capabilities.map((one) => said(codeWord("authority", one)))),
+          ),
+      layout("note", said("screen.join.until"), called(" "), moment(expiresAt)),
+      choosing(view, invitation),
+    ),
+  );
+}
+
+/** The language that stands to begin with is the device's own; those the team names are offered with it. */
+// canon:m3fwrt — The invitee opens the invitation and first chooses their language
+// canon:xydv97 — Each member chooses their language; a missing translation falls back to English word by word, never blank
+const languageOf = ({ memory }: Join): string => memory.language ?? deviceLanguages()[0] ?? "en";
+function languages(view: Join): View {
+  const { readings, remember, choose } = view;
+  const named = readings.languages?.is === "read" ? (readings.languages.value?.languages ?? []) : [];
+  const all = [...new Set([languageOf(view), ...deviceLanguages(), ...named, "en"])];
+  return field({
+    name: "language",
+    label: "screen.join.language",
+    help: "screen.join.language-help",
+    takes: { one: all.map((value) => ({ value, words: languageName(value) })) },
+    atOnce: {
+      stands: languageOf(view),
+      choose: (language) => {
+        remember({ language });
+        choose({ language });
+      },
+    },
+  });
+}
+
 function choosing(view: Join, invitation: string): View {
   const { memory, remember, device } = view;
   const computer = memory.computer ?? (device.own ? "own" : null);
@@ -115,6 +170,7 @@ function choosing(view: Join, invitation: string): View {
       joined
         ? paragraph(said({ key: "screen.join.joined-not-in", values: { handle: memory.joined ?? "" } }))
         : together(
+            languages(view),
             // canon:a6c3f3 — A member chooses a handle, unique across the copy
             // canon:b8ek7r — A member's handle is fixed at joining and never reused, for the time being
             paragraph(said("screen.join.handle-fixed")),
@@ -140,6 +196,7 @@ function choosing(view: Join, invitation: string): View {
           return computer === null ? { missing: "screen.entry.device-needed" } : { handle, password, computer };
         },
         first: async (args, _, send) => {
+          view.choose({ language: languageOf(view) });
           if (!joined) {
             const { handle, password } = args;
             await send(OPS.enroll, { invitation, handle, password });
@@ -148,6 +205,8 @@ function choosing(view: Join, invitation: string): View {
           }
           return args;
         },
+        // Joining takes no language, so it is kept as the member's own once they are in.
+        next: async (_, __, send) => void (await send(OPS.setOwnSettings, { language: languageOf(view) })),
         label: "screen.join.join",
         tone: "primary",
         signs: signsOn,
@@ -158,13 +217,26 @@ function choosing(view: Join, invitation: string): View {
   );
 }
 
+/** That a court can reach what is not public, told once as somebody joins where the team chose so. */
+// canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
+function court({ readings }: Join): View | null {
+  const notice = readings.court?.is === "read" ? (readings.court.value ?? null) : null;
+  if (notice?.tell !== true || notice.told.some(({ occasion }) => occasion === JOINING)) return null;
+  return section(
+    "screen.join.court",
+    together(paragraph(said("screen.setup.court-says")), act(OPS.toldOfCourt, { args: () => ({ occasion: JOINING }) })),
+  );
+}
+
 /** What somebody is told as they come in, and their way back in. */
-function welcome({ me, memory, readings, remember }: Join): View {
+function welcome(view: Join): View {
+  const { me, memory, readings, remember } = view;
   return together(
     paragraph(said({ key: "screen.join.welcome-as", values: { handle: me?.member ?? "" } })),
     recoveryCodes(readings.left as Reading<CodesLeft> | undefined, memory.codes, (codes) => remember({ codes })),
     // canon:mbss81 — Membership is not a security boundary
     section("screen.join.add-ons", paragraph(said("screen.add-ons.warning"))),
+    court(view),
     layout("acts", link("/", said("screen.join.home"), { as: "button" })),
   );
 }
@@ -175,13 +247,17 @@ export const join: Screen<Reads, Memory> = {
   at: AT.join,
   frame: "setup",
   title: "screen.join.title",
-  memory: { computer: null, asked: "", invitation: null, joined: null, codes: null },
+  memory: { computer: null, language: null, asked: "", invitation: null, joined: null, codes: null },
   asks: (address, memory, me): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
-    if (me !== null) return address.secret === null ? { left: look(OPS.recoveryCodesLeft, {}) } : {};
+    if (me !== null)
+      return address.secret === null ? { left: look(OPS.recoveryCodesLeft, {}), court: look(OPS.courtNotice, {}) } : {};
     const invitation = invitationIn(address, memory);
-    return invitation === null || memory.asked === "" || memory.joined !== null
-      ? {}
-      : { handle: look(OPS.checkHandle, { invitation, handle: memory.asked }) };
+    if (invitation === null || memory.joined !== null) return {};
+    return {
+      offer: look(OPS.readInvitation, { invitation }),
+      languages: look(OPS.teamLanguages, {}),
+      ...(memory.asked !== "" && { handle: look(OPS.checkHandle, { invitation, handle: memory.asked }) }),
+    };
   },
   draw: (view) => {
     const { address, me, memory } = view;
@@ -193,11 +269,7 @@ export const join: Screen<Reads, Memory> = {
       me !== null
         ? alreadyIn(me, "screen.join.signed-in")
         : together(
-            invitation !== null
-              ? choosing(view, invitation)
-              : address.subject === TEAM_LINK
-                ? byTeamLink(view)
-                : noLink,
+            invitation !== null ? invited(view, invitation) : address.subject === TEAM_LINK ? byTeamLink(view) : noLink,
             // Read here, since the link has opened its page the one time.
             fold("how", "screen.tour.title", stepsInBrief),
           ),
