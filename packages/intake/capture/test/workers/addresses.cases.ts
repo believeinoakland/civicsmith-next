@@ -872,6 +872,17 @@ export const Cases = casesObject({
     await w.settle();
     assert.deepEqual((await shown(triedUnder(null))).at(-1), [ann, last, ...unfinished.slice(2)]);
 
+    // But one that was held back asked the source nothing, and is not told in place of one that may have.
+    const fourth = page(5);
+    const asking = at(w.clock.now());
+    sources.set(fourth, () => ({ ok: false, code: "browser-stopped" }));
+    came(await capture(w, fourth), "going_on");
+    w.clock.advance(HOUR);
+    sources.set(fourth, () => ({ ok: false, code: "browser-full", until: at(w.clock.now() + HOUR) }));
+    await w.settle();
+    await withdraws(fourth);
+    assert.deepEqual((await shown(triedUnder(null))).at(-1), [ann, asking, ...unfinished.slice(2)]);
+
     // One whose turn never came was no attempt.
     const asked = {
       address: page(3),
@@ -882,7 +893,7 @@ export const Cases = casesObject({
     const { request } = await w.done("ann", askForCapture, { ...asked, archiveSave: "declined" });
     await w.done("ann", withdrawCaptureRequest, { request });
     assert.deepEqual(await shown({ kind: "request", act: request }), []);
-    assert.equal((await shown(triedUnder(null))).length, 3);
+    assert.equal((await shown(triedUnder(null))).length, 4);
   },
 
   "what a request came to is told once: withdrawn, expired, or its document removed as it worked": async (

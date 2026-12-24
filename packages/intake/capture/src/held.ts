@@ -6,7 +6,7 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { asideOf, weighingOf } from "./acts.ts";
 import { normOf } from "./address.ts";
-import { archivesCutInto, entriesHolding, filesCutFrom, filesLeft, fromCopy } from "./archives.ts";
+import { archivesCutInto, entriesHolding, filesCutFrom, filesLeft, fromCopy, waysUntold } from "./archives.ts";
 import { repeatedOf, repeatedWhole, repeating } from "./derive.ts";
 import { gradeNote } from "./grade.ts";
 import { arrivalId } from "./ids.ts";
@@ -36,8 +36,6 @@ import {
   ACT,
   ARRIVAL,
   ARRIVAL_GONE,
-  ARRIVAL_UNTOLD,
-  ARRIVAL_UNTOLD_APART,
   type ArrivalRow,
   CHANGED,
   COPY_TOLD,
@@ -177,12 +175,7 @@ export const arrivalsOf: typeof C.arrivalsOf = (capturing, document) => {
 };
 // canon:d5fzkw — Source and disclosure
 export const arrivalsUntold: typeof C.arrivalsUntold = (capturing, document) =>
-  State.of(capturing)
-    .rows(
-      sql`SELECT from_document FROM ${ARRIVAL_UNTOLD} WHERE document = ${document}
-          UNION SELECT from_document FROM ${ARRIVAL_UNTOLD_APART} WHERE document = ${document}`,
-    )
-    .map((row) => String(row.from_document) as C.InformationId);
+  waysUntold(State.of(capturing), document as C.InformationId);
 const arrivedAs = (state: State, one: ArrivalRow): C.Arrived => ({
   arrival: one.arrival,
   at: one.at,

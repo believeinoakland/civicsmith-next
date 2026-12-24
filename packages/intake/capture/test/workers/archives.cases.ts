@@ -444,10 +444,11 @@ export const Cases = casesObject({
         opensToTeam: true,
       });
     const shared = zip({ name: "x.txt", file: "a letter sent in two archives" });
+    const lone = zip({ name: "y.txt", file: "a letter in the copy alone" });
     const covered = zip(
       { name: "1.txt", file: "a letter" },
       { name: "shared.zip", file: shared },
-      { name: "alone.zip", file: zip({ name: "y.txt", file: "a letter in the copy alone" }) },
+      { name: "alone.zip", file: lone },
     );
     const copy = await covering(covered);
     await w.settle();
@@ -480,6 +481,11 @@ export const Cases = casesObject({
     const files = [whole, letter, x, y, z];
     const stands = [false, true, false, true, false];
     assert.deepEqual(told(...files), stands);
+    // One that came in confidence too changes no arrival, and is told of at the file, whatever goes between them.
+    const confided = await bring(w, "bo", zip({ name: "alone.zip", file: lone }), "kept.zip", { limitedTo: [TIPS] });
+    await w.settle();
+    const untold = () => arrivalsUntold(capturingOf(w), y);
+    assert.deepEqual([told(y), untold()], [[true], [confided.document]]);
 
     const remove = (document: InformationId) =>
       w.done("ann", expungeDocument, { document, ground: { ground: "confidential" }, reason: "It may not be held." });
@@ -488,6 +494,7 @@ export const Cases = casesObject({
     for (const one of [inner, alone, first.document, original.document]) await remove(one);
     await w.settle();
     assert.deepEqual([told(...files), told(alone)], [stands, [undefined]]);
+    assert.deepEqual(untold(), [confided.document]);
   },
 
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening

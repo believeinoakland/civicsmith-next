@@ -39,8 +39,8 @@ export function orderRefused(job: Job, row: RequestRow, code: OrderCode): Turn {
   return waits(job, job.state.later(HOUR), { word: pauses && row.asked_by === "act" ? code : null });
 }
 /** Puts a request off until what holds it back ends, which says nothing of its source. `held`: what the log is told that
- *  this attempt met, if there is none after it, but not in place of a failure of the source; none where nobody was to be
- *  asked at all. */
+ *  this attempt met, if there is none after it, but not in place of one before it that may have asked the source, where
+ *  this one didn't; none where nobody was to be asked at all. */
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 export function waits(
   job: Job,
@@ -51,21 +51,22 @@ export function waits(
   const row = still(job);
   if (row === null) return "rest";
   const met = held === null || row.document !== null ? null : untoldLook(state, ctx, row, held);
+  const untold = job.answered || met === null ? met : hasAsked(row) ? null : ({ ...met, held: true } as const);
   return happens(job, "held", {
     until,
     browser: null,
     word: null,
     answer: null,
     inAlarm: ctx.class === "scheduler",
-    untold: met === null || sourceFailed(row) ? row.untold : met,
+    untold: untold ?? row.untold,
     ...also,
   });
 }
 
-/** Whether the source failed the last attempt that is to be told of, and that is of the member whose request it still is:
- *  a call that is held asks the source nothing, and leaves that as it is. */
-const sourceFailed = ({ asked_by, member, untold }: RequestRow): boolean =>
-  untold?.look.detail?.code === "source_failed" && (asked_by !== "member" || untold.who.by === member);
+/** Whether the last attempt that is to be told of may have asked the source, however it ended, and is of the member whose
+ *  request it still is: a call that is held before it asks leaves that as it is. */
+const hasAsked = ({ asked_by, member, untold }: RequestRow): boolean =>
+  untold !== null && untold.held !== true && (asked_by !== "member" || untold.who.by === member);
 
 /** The team's files can't be reached. */
 export const storeDown = (job: Job): Turn => happens(job, "store_away", { answer: notCaptured("files_unavailable") });

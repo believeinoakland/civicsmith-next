@@ -255,7 +255,12 @@ type RenderedKept = Omit<Rendered, "document" | "asksPassword" | "engine" | "vie
   readonly bytes: number;
 };
 /** A look that the log has not been given, and in whose name it is. */
-export type UntoldLook = { readonly look: LookGiven; readonly who: LookedBy };
+export type UntoldLook = {
+  readonly look: LookGiven;
+  readonly who: LookedBy;
+  /** It was held back before it asked the source anything. */
+  readonly held?: true;
+};
 const request = {
   n: numbered(),
   request: unique(words<C.CaptureRequestId>()),

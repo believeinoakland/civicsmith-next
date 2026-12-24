@@ -11,6 +11,8 @@ import { page, type Run, type Standing, type State } from "./state.ts";
 import {
   ARCHIVE,
   ARRIVAL,
+  ARRIVAL_UNTOLD,
+  ARRIVAL_UNTOLD_APART,
   type ArchiveRow,
   type ArrivalRow,
   DOCUMENT,
@@ -307,6 +309,45 @@ export function isTeamsCopy(state: State, archive: C.InformationId): boolean {
 export function fromCopy(state: State, { came, from_document: from, from_copy }: ArrivalRow): boolean | null {
   if (came !== "unpacked" || from === null) return null;
   return docRow(state, from) === null ? from_copy === true : isTeamsCopy(state, from);
+}
+/** The documents that a document's bytes came of as well, with no arrival of its own that says so: what is kept of it, and
+ *  of every archive that is held and that it was cut from, since a limited archive that held one of those held it too,
+ *  and was not cut that far. */
+// canon:d5fzkw — Source and disclosure
+export function waysUntold(
+  state: State,
+  document: C.InformationId,
+  tables: readonly (typeof ARRIVAL_UNTOLD | typeof ARRIVAL_UNTOLD_APART)[] = [ARRIVAL_UNTOLD, ARRIVAL_UNTOLD_APART],
+): readonly C.InformationId[] {
+  const asked = new Set([document]);
+  const found = new Set<C.InformationId>();
+  const said = new Set(arrivalRows(state, document).map((one) => one.from_document));
+  // What is added while it is gone through is gone through too.
+  for (const one of asked) {
+    for (const table of tables)
+      for (const row of state.rows(sql`SELECT from_document FROM ${table} WHERE document = ${one}`)) {
+        const from = row.from_document as C.InformationId;
+        // What was kept of the document itself stays told, though an arrival came of the same since.
+        if (one === document || !said.has(from)) found.add(from);
+      }
+    for (const archive of archivesCutInto(state, one)) asked.add(archive);
+  }
+  found.delete(document);
+  return [...found];
+}
+/** Leaves with each file cut from an archive the ways that only what is kept of the archive tells, in the transaction
+ *  that removes it and before any of it goes. */
+// canon:d5fzkw — Source and disclosure
+export function keepWaysFrom(tx: Transaction, state: State, archive: C.InformationId): void {
+  // What no copy may tell of stays where no copy takes it.
+  for (const table of [ARRIVAL_UNTOLD, ARRIVAL_UNTOLD_APART])
+    for (const from of waysUntold(state, archive, [table]))
+      runIn(
+        tx,
+        sql`INSERT OR IGNORE INTO ${table} (document, from_document)
+            SELECT DISTINCT a.document, ${from} FROM ${ARRIVAL} AS a
+            WHERE a.from_document = ${archive} AND a.came = 'unpacked' AND a.document <> ${from}`,
+      );
 }
 /** How many files of an archive are still to be cut, those of the archives inside it included; 0 for what is none. One
  *  that isn't listed yet counts as one, since how many it holds isn't known. */

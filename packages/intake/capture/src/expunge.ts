@@ -18,7 +18,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { dropRequestsOf } from "./advance.ts";
-import { keepEntriesOf } from "./archives.ts";
+import { keepEntriesOf, keepWaysFrom } from "./archives.ts";
 import { clearDerived } from "./derive.ts";
 import { keepGradesFrom } from "./grade.ts";
 import { holdersOfBytes } from "./held.ts";
@@ -138,6 +138,7 @@ export function expungeIn(
   const [archive] = state.rows(sql`SELECT opening FROM ${ARCHIVE} WHERE document = ${document}`);
   // Before any mark, receipt or attestation that the grade rests on goes.
   keepGradesFrom(tx, state, ctx, document);
+  keepWaysFrom(tx, state, document);
   keepEntriesOf(tx, state, row, ground.ground === "confidential");
   if (ground.ground === "confidential") keepUntoldApart(tx, state, document);
 

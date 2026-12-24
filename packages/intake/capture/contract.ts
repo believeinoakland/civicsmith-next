@@ -620,9 +620,9 @@ export type Completeness = {
  *  id and its digest are the same for everybody who sent it. What came of another document, as a file cut from an
  *  archive did, was sent by nobody by itself: its arrival names the cutting. The sendings, if there were any, are among
  *  the arrivals of the document that `Arrived.from` names, while that is held, or further up where that was cut from
- *  another too; what was cut from the team's own redacted copy was sent by nobody (`Arrived.fromCopy`). The year it was
- *  filed in can be read in it, as in every id, and nothing else: not which document, how many came before, how it came
- *  or by whom. */
+ *  another too. What was cut from the team's own redacted copy was sent by nobody (`Arrived.fromCopy`), unless somebody
+ *  sent that same copy too, which is an arrival of the copy. The year it was filed in can be read in it, as in every
+ *  id, and nothing else: not which document, how many came before, how it came or by whom. */
 // canon:y3v11t — A canonical id is assigned at creation and never changes
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:d5fzkw — Source and disclosure
@@ -1092,10 +1092,11 @@ export const retryCaptureRequest: Op<
 > = retryCaptureRequestImpl;
 
 /** Takes a request of the member's own, or of a run that works for them, and stops what it has not done. What it
- *  captured stays as it is, and says what is missing; parts that another request of the page brings in still come. Where
- *  it had brought nothing in, the last attempt that was made is in the log of looks, as one that could not tell. One
- *  that a host or the browser held back asked the source nothing, and is told only where the source did not fail the
- *  same member before it; and a request whose turn never came leaves none. Admitted to a member's session. */
+ *  captured stays as it is, and says what is missing; parts that another request of the page brings in still come.
+ *  Where it had brought nothing in, the last attempt that may have asked the source is in the log of looks, as one that
+ *  could not tell. One that a host or the browser held back before that asked it nothing, and is told only where the
+ *  same member made no attempt that may have; and a request whose turn never came leaves none. Admitted to a member's
+ *  session. */
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 // canon:nnapet — The store is accretive
 export const withdrawCaptureRequest: Op<
@@ -3258,12 +3259,13 @@ export const registerFileUse: (capturing: Capturing, reader: UseReader) => Outco
  *  redacted copy; and whether it came signed in, `null` where that cannot be told.
  *
  *  `fromCopy` is `null` for every arrival but one `unpacked`. An archive counts as the team's own copy where its first
- *  arrival is `redacted`; and where every arrival before the first `redacted` one, or every arrival if it has none, is a
- *  cutting from an archive that counts so. So one that the team made counts though somebody sent the same later, and one
- *  sent before the team made the same doesn't, nor does an archive inside a copy that also came another way. While the
- *  archive is held this is judged at each reading, and may turn to `false` and never back; once it is expunged it stays
- *  as it was then. `false` says only that the archive was not the team's own copy, never that somebody sent it. `true`
- *  tells that there was a covered archive, and is shown to nobody who may not see what `from` names. */
+ *  arrival is `redacted`; and where every arrival before the first `redacted` one, or every arrival if it has none, is
+ *  a cutting from an archive that counts so. So one that the team made counts though somebody sent the same later, and
+ *  one sent before the team made the same doesn't, nor does an archive inside a copy that another arrival of it brought
+ *  too. A way that no arrival says changes nothing here: `arrivalsUntold` of the file tells that there was one. While
+ *  the archive is held this is judged at each reading, and may turn to `false` and never back; once it is expunged it
+ *  stays as it was then. `false` says only that the archive was not the team's own copy, never that somebody sent it.
+ *  `true` tells that there was a covered archive, and is shown to nobody who may not see what `from` names. */
 // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
 // canon:d5fzkw — Source and disclosure
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
@@ -3297,14 +3299,16 @@ export type Arrived = {
 // canon:d5fzkw — Source and disclosure
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonly Arrived[] = arrivalsOfImpl;
-/** Takes the handle and a document, and returns the documents from which its bytes came once more though no arrival of it
- *  says so, each once and in no order: an archive that was limited to projects, a file of which the team held openly as
- *  this document already; a public register's file so limited, a part of which it did (`AlreadyHeld`); and a document so
- *  limited that gave way to a redacted copy of itself, whose bytes it did (`giveWayToCopy`). One that was expunged
- *  since, as the last of these always is, is named still. Where there is any, `arrivalsOf` is not every way the bytes came: whoever takes the
- *  only arrival for the one that was meant asks this too, and tells of such a document to nobody who may not see it. Of
- *  an archive named here that was expunged, nothing says any longer whether it was the team's redacted copy.
- *  Internal: it applies no sight. */
+/** Takes the handle and a document, and returns the documents from which its bytes came once more though no arrival of
+ *  it says so, each once and in no order: an archive that was limited to projects, a file of which the team held openly
+ *  as this document already; a public register's file so limited, a part of which it did (`AlreadyHeld`); and a
+ *  document so limited that gave way to a redacted copy of itself, whose bytes it did (`giveWayToCopy`). One that
+ *  brought in so not this document but an archive it was cut from, at any depth, is named as well, and still is once
+ *  that archive is expunged. One of them that was expunged itself, as a document that gave way always is, is named
+ *  still. Where there is any, `arrivalsOf` is not every way the bytes came: whoever takes the only arrival for the one
+ *  that was meant asks this too, and tells of such a document to nobody who may not see it. Of an archive named here
+ *  that was expunged, nothing says any longer whether it was the team's redacted copy. Internal: it applies no
+ *  sight. */
 // canon:d5fzkw — Source and disclosure
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const arrivalsUntold: (capturing: Capturing, document: Id<string>) => readonly InformationId[] =

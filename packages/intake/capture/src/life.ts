@@ -500,7 +500,7 @@ export const LIFE = {
     },
     first: { from: ["work"], to: "same", attempt: "to_tell", lets: ["bytes"], takes: ["visit"] },
   },
-  body_kept: { piece: { from: ["work"], to: "same", takes: ["served", "visit"] } },
+  body_kept: { piece: { from: ["work"], to: "same", attempt: "to_tell", takes: ["served", "visit"] } },
   body_whole: {
     to_judge: { from: ["work"], to: "same", counts: { stopped: "none" }, takes: ["served"], sets: { step: "keep" } },
   },
@@ -516,7 +516,14 @@ export const LIFE = {
   },
   judged: { goes_on: { from: ["work"], to: "same", takes: ["served", "step"] } },
   rendered: {
-    to_file: { from: ["work"], to: "same", counts: { stopped: "none" }, takes: ["served"], sets: { step: "file" } },
+    to_file: {
+      from: ["work"],
+      to: "same",
+      counts: { stopped: "none" },
+      attempt: "to_tell",
+      takes: ["served"],
+      sets: { step: "file" },
+    },
   },
   visit_opened: { again: { from: ["work"], to: "same", counts: { visit: "up" }, takes: ["visit"] } },
   /** The arrival is named first: a page's parts are begun by it, in the same commit. */
