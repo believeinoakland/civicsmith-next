@@ -246,3 +246,9 @@ Tests: about 110, 45 and 120 KB. S and P each by a session, R by a workflow of t
 8. **Own words:** with some and with none, every other answer equal, `startFrom`'s and `ifTheyLeave`'s included.
 9. **The pairs of §4,** each begun before the other's transaction.
 10. **A copy put back:** drawings told again, no position given twice.
+
+## Decided by the coordinator (Port #11, 24 December 2026, under items 208 and 243)
+
+- **C5: both count as held,** and the instance says how. A reading of the canon, not Bob's words: a stage lawfully skipped is "a discharged stage" and "not a gap" (`8wzdz8`, `7t12ha`), and one whose event never happened owes nothing. *Tradeoff:* a condition reads "met" where no such record was ever made.
+- **The changes beneath (C3, C6, C7)** go into the contracts of `kernel/authority`, `substrate/time`, `slice/steps` and `slice/inquiry` in one round, before `project-stances` is built, and once the open pull requests on those packages have merged. *Tradeoff:* the three packages wait for it.
+- **The canon's folds** are the building sessions', each with its package.
