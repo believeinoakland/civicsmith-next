@@ -2,13 +2,12 @@
 
 import { type Fib, STORIES, type StoryName } from "../fib.ts";
 import { MAIN_STREAM } from "../names.ts";
+import { dos } from "./dos.ts";
 import type { Family, Older, OlderTable } from "./form.ts";
 
 /** The families, each a line of its own; no head begins as two. */
 // canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
-const FAMILIES: readonly Family[] = [
-  //
-];
+const FAMILIES: readonly Family[] = [dos];
 
 /** The family a file's first bytes are of, or null for a file of Word 6 or later and for one that is none. */
 export const familyOf = (head: Uint8Array): Family | null => FAMILIES.find((family) => family.begins(head)) ?? null;

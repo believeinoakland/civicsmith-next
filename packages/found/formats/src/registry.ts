@@ -4,6 +4,7 @@
 import type { Flavour, ImageTypes, OdfFlavour, OpcFlavour } from "@civicsmith/found-formats-container";
 import type { FormatKey, FormatRow, OtherFormat, UnreadFormat } from "../contract.ts";
 import { MAIN_STREAM } from "./doc/names.ts";
+import { beginsAsDos } from "./doc/older/dos.ts";
 import { OLE_SIGNATURE } from "./ole/index.ts";
 import {
   carries,
@@ -466,6 +467,8 @@ export const SIGNATURES: readonly Signature[] = Object.freeze<Signature[]>([
   { unread: "sqlite", at: 0, bytes: ascii("SQLite format 3\0") },
   // A ZIP with no members is its end record alone.
   { format: "zip", at: 0, bytes: [0x50, 0x4b, 0x05, 0x06] },
+  // Word for DOS; Write for Windows begins alike.
+  { format: "doc", at: 0, bytes: [0x31, 0xbe, 0, 0, 0, 0xab], holds: beginsAsDos },
   // The compound file Office wrote before 2007, which mail messages and encrypted office files are too.
   { unread: "legacy-office", at: 0, bytes: OLE_SIGNATURE, kindDeclared: true },
 ]);
