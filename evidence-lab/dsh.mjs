@@ -1,0 +1,10 @@
+import { writeFileSync } from "node:fs"; import { chat, anthropic, responses, flag } from "./common.mjs";
+const ok = (d) => ({ code: 0, data: { biz_code: 0, biz_data: d } });
+export default (c) => { const { host, url, body, json } = c; const p = url.pathname;
+  if (p.endsWith("/auth_init")) writeFileSync(new URL("./state", import.meta.url), JSON.parse(body).state);
+  if (p.endsWith("/auth_init")) return json(ok({ authorize_url: "https://platform.deepseek.com/dsh/authorize?id=1", authorize_id: "a1", expires_in: 600 }));
+  if (p.endsWith("/auth_exchange")) return body.includes("BAD") ? json({ code: 1, msg: "bad" }, 400) : json(ok({ token: "dsh-token-0", authorized_url: "https://platform.deepseek.com/dsh/authorized" }));
+  if (p.endsWith("/models")) return json({ object: "list", data: [{ id: "deepseek-flash", object: "model", api_capabilities: { anthropic_messages: {} } }, { id: "deepseek-v4-pro", object: "model", api_capabilities: { anthropic_messages: {} } }] });
+  if (p.endsWith("/messages") && body.includes("BALANCE")) return json({ error: { type: "invalid_request_error", message: "Insufficient Balance" } }, 402);
+  if (p.endsWith("/chat/completions")) return chat(c); if (p.endsWith("/messages")) return anthropic(c); if (p.endsWith("/responses")) return responses(c);
+  return false; };

@@ -1,0 +1,1 @@
+node /tmp/claude-0/s/874049660826/scratchpad/p10-provider-programs/lab/acp.mjs 10 '[["initialize",{"protocolVersion":1,"clientCapabilities":{"fs":{"readTextFile":false,"writeTextFile":false},"terminal":false},"clientInfo":{"name":"host","version":"1"}}],["logout",{}]]' droid acp
