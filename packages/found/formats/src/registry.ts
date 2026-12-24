@@ -5,6 +5,7 @@ import type { Flavour, ImageTypes, OdfFlavour, OpcFlavour } from "@civicsmith/fo
 import type { FormatKey, FormatRow, OtherFormat, UnreadFormat } from "../contract.ts";
 import { MAIN_STREAM } from "./doc/names.ts";
 import { beginsAsDos } from "./doc/older/dos.ts";
+import { beginsAsWindows } from "./doc/older/windows.ts";
 import { OLE_SIGNATURE } from "./ole/index.ts";
 import {
   carries,
@@ -469,6 +470,9 @@ export const SIGNATURES: readonly Signature[] = Object.freeze<Signature[]>([
   { format: "zip", at: 0, bytes: [0x50, 0x4b, 0x05, 0x06] },
   // Word for DOS; Write for Windows begins alike.
   { format: "doc", at: 0, bytes: [0x31, 0xbe, 0, 0, 0, 0xab], holds: beginsAsDos },
+  // Word for Windows 1 and 2.
+  { format: "doc", at: 0, bytes: [0x9b, 0xa5], holds: beginsAsWindows },
+  { format: "doc", at: 0, bytes: [0xdb, 0xa5], holds: beginsAsWindows },
   // The compound file Office wrote before 2007, which mail messages and encrypted office files are too.
   { unread: "legacy-office", at: 0, bytes: OLE_SIGNATURE, kindDeclared: true },
 ]);
