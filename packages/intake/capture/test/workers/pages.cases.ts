@@ -24,14 +24,26 @@ import {
   repeatsOf,
   useJudged,
 } from "../../contract.ts";
+import { cutPage } from "../../src/companion.ts";
 import type { Filing } from "../../src/filing.ts";
 import { cutBeside } from "../../src/frontier.ts";
 import { intended, putWhole } from "../../src/keep.ts";
-import { cutLinks, dropEdgesTo, dropEdgesUnseen } from "../../src/links.ts";
+import { dropEdgesTo, dropEdgesUnseen, tellLinking } from "../../src/links.ts";
 import { insert, remove, update } from "../../src/rows.ts";
 import { arrivalRows } from "../../src/sight.ts";
 import type { State } from "../../src/state.ts";
-import { ARRIVAL, BESIDE, FILE_GIVEN, FOLDER, LAST_NUMBER, LINK, PART, REQUEST, SWEEP } from "../../src/tables.ts";
+import {
+  ARRIVAL,
+  BESIDE,
+  FILE_GIVEN,
+  FOLDER,
+  LAST_NUMBER,
+  LINK,
+  PART,
+  REQUEST,
+  type RequestTable,
+  SWEEP,
+} from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
 import { filed, served, stated } from "./filed.ts";
 import { capturingOf, heldForOf, stateOf, world } from "./world.ts";
@@ -84,6 +96,12 @@ async function limitedAt(w: World, text: string, address: string, projects: read
   write(stateOf(w), (tx) => update(tx, ARRIVAL, { document }, there));
   return document;
 }
+
+/** What a cut does to what was made of a page, and of the pages that link to its address. */
+const cutLinks = (tx: Transaction, state: State, document: InformationId, norm: string) => {
+  cutPage(tx, state, document);
+  tellLinking(tx, state, [norm]);
+};
 
 export const Cases = casesObject({
   "a page tells where it links and how it looked once it is in use, and shows no part that isn't": async (
@@ -386,7 +404,7 @@ export const Cases = casesObject({
     const request = "CREQ-2026-aaaaaaaaaaaaaaaa" as CaptureRequestId;
     const beside = `${SITE}/reports/one.pdf`;
     write(state, (tx) =>
-      insert(tx, REQUEST, {
+      insert(tx, REQUEST as RequestTable, {
         n: 900,
         request,
         address: beside,
@@ -427,7 +445,10 @@ export const Cases = casesObject({
         [`${SITE}/reports/3.pdf`, one],
       ],
     );
-    write(state, (tx) => cutBeside(tx, state, beside, [one]));
+    write(state, (tx) => {
+      update(tx, ARRIVAL, { document: one }, { address: `${SITE}/`, address_norm: `${SITE}/`, cut: true });
+      cutBeside(tx, state, beside, [one]);
+    });
     assert.deepEqual(await told("cy", null, 10, adjacent), { said: [], next: null });
     assert.equal(folders().length, 2);
   },

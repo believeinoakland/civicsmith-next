@@ -18,12 +18,12 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { archiveRow, archivesDue, countIn, entriesToCut, entryName, type NoFile, type NotFiled } from "./archives.ts";
-import { type Filing, file } from "./filing.ts";
+import { type Filing, file, leaveUntold } from "./filing.ts";
 import { giveUp, type Kept, keepStream, kindOf, RUN_CLAIM, sourceOf } from "./keep.ts";
 import { CAPTURE_LIMITS, LARGEST_FILE, limitFor, overLimit } from "./kinds.ts";
 import { cutLarge, listLarge } from "./large.ts";
 import { insert, remove, rowOf, update } from "./rows.ts";
-import { arrivalRows, seenDoc } from "./sight.ts";
+import { firstArrival, seenDoc } from "./sight.ts";
 import type { State } from "./state.ts";
 import { ARCHIVE, type ArchiveRow, DOCUMENT, type DocRow, ENTRY, type EntryRow, OPENING } from "./tables.ts";
 import { accept, digestOf, must, refuse } from "./values.ts";
@@ -407,9 +407,17 @@ function notFiled(code: string): NotFiled {
 const baseOf = (name: string): string => name.split(/[/\\]/).at(-1)?.trim() || name;
 
 /** Settles an entry that is still to be cut; what its reader stated of it goes. One cut again stands as it stood. */
-const settle = (turn: Turn, idx: number, to: Partial<EntryRow>): End =>
-  turn.state.transact(null, (tx) => accept(settleIn(tx, turn, idx, to) ? ("settled" as const) : ("gone" as const)))
-    .value;
+const settle = (
+  turn: Turn,
+  idx: number,
+  to: Partial<EntryRow>,
+  also: (tx: Transaction) => void = () => undefined,
+): End =>
+  turn.state.transact(null, (tx) => {
+    if (!settleIn(tx, turn, idx, to)) return accept("gone" as const);
+    also(tx);
+    return accept("settled" as const);
+  }).value;
 function settleIn(tx: Transaction, turn: Turn, idx: number, to: Partial<EntryRow>): boolean {
   const { document } = turn.taken;
   const entry = standing(turn) === null ? null : entryToCut(turn, idx);
@@ -441,7 +449,7 @@ function fileOne(
       nameFromAddress: entry.name === "" && own.name_from_address,
       mediaType: null,
       // Who brought it in is another fact: nobody did where a run or another package's act fetched it for a member.
-      by: arrivalRows(state, own.document)[0]?.by_actor ?? null,
+      by: firstArrival(state, own.document)?.by_actor ?? null,
       receivedBy: own.received_by,
       holder: own.holder,
       limitedTo: null,
@@ -478,8 +486,13 @@ function fileOne(
       return unfiled(done.code);
     case "files_unavailable":
       return unfiled("away");
-    case "held_openly":
-      return unfiled(settle(turn, idx, { state: "already_held", filed_as: done.items?.[0] ?? null }));
+    case "held_openly": {
+      const [open = null] = done.items ?? [];
+      const also = (tx: Transaction) => {
+        if (open !== null) leaveUntold(tx, state, open, turn.taken.document);
+      };
+      return unfiled(settle(turn, idx, { state: "already_held", filed_as: open }, also));
+    }
     case "container_too_deep":
       return unfiled(tooDeep(turn));
     default:

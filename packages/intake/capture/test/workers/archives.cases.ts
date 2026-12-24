@@ -9,7 +9,7 @@ import {
   type PackedMember,
   type PackedRow,
 } from "@civicsmith/found-formats-container";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { fileKey, parseStoreName, purge, sql } from "@civicsmith/kernel-store";
 import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
@@ -17,14 +17,18 @@ import { actor, bytesOf, MINUTE, SCHEDULER, TIPS, value, type Who, type World } 
 import {
   type ArchiveEntry,
   archiveEntries,
+  arrivalNamed,
+  arrivalsOf,
+  arrivalsUntold,
   CAPTURE_PACKAGE,
   expungeDocument,
   gradeOf,
+  heldCaptures,
   holdersOf,
   type InformationId,
   type LargeArchives,
 } from "../../contract.ts";
-import { entriesHolding, filesCut, filesLeft, filesMissing, nextArchive } from "../../src/archives.ts";
+import { entriesHolding, filesLeft, filesLyingIn, filesMissing, nextArchive } from "../../src/archives.ts";
 import { type Filed, type Filing, file } from "../../src/filing.ts";
 import { keepStream, kindOf } from "../../src/keep.ts";
 import { update } from "../../src/rows.ts";
@@ -267,9 +271,9 @@ export const Cases = casesObject({
       waits: null,
       entries: { items: [] },
     });
-    assert.deepEqual(filesCut(state, top.document, false), [b]);
+    assert.deepEqual(filesLyingIn(state, top.document, false), [b]);
     const all = [b, c, d, await inside(b, "b.txt"), await inside(c, "c.txt")];
-    assert.deepEqual(new Set(filesCut(state, top.document, true)), new Set(all));
+    assert.deepEqual(new Set(filesLyingIn(state, top.document, true)), new Set(all));
     assert.deepEqual([filesLeft(state, top.document), filesMissing(state, top.document)], [0, 1]);
     assert.deepEqual(new Set(entriesHolding(state, docRow(state, d)?.capture as never)), new Set([c, b, top.document]));
 
@@ -343,6 +347,18 @@ export const Cases = casesObject({
     assert.deepEqual(entries.items.map(said), ["already_held", "filed", "filed"]);
     assert.equal(heldAs(entries.items[0]), agenda.document);
     assert.equal(arrivalRows(state, agenda.document).length, 1);
+    // Whoever has to know every way it came is told that there was another.
+    assert.deepEqual(arrivalsUntold(capturingOf(w), agenda.document), [document]);
+    // So it is listed by itself, and is no file that stands under the archive.
+    const asked = { of: null, which: "held", after: null, limit: 9 } as const;
+    const listed = (await w.done("bo", heldCaptures, asked)).items;
+    assert.deepEqual(
+      listed.map((one) => [one.held.document, one.filesHeld]),
+      [
+        [agenda.document, 0],
+        [document, 2],
+      ],
+    );
     const letters = entries.items.slice(1).map((one) => docRow(state, heldAs(one)));
     assert.deepEqual(
       letters.map((one) => [one?.received_by, one?.holder]),
@@ -393,7 +409,7 @@ export const Cases = casesObject({
     const ctx = await w.as(SCHEDULER);
     // The outer one is listed; and then cut, and the inner one listed.
     for (let i = 0; i < 2; i += 1) assert.equal(await workArchives(state, ctx, w.clock.now() + MINUTE), true);
-    const [document = assert.fail("the inner archive is not filed")] = filesCut(state, outer.document, false);
+    const [document = assert.fail("the inner archive is not filed")] = filesLyingIn(state, outer.document, false);
     assert.equal(filesLeft(state, document), 1);
     const ground = { ground: "unlawful_to_hold" } as const;
     await w.done("ann", expungeDocument, { document: outer.document, ground, reason: "It was stolen." });
@@ -402,6 +418,83 @@ export const Cases = casesObject({
     assert.equal(counts.filed, 1);
     assert.deepEqual(limitsOf(state, heldAs(entries.items[0])), [TIPS]);
     assert.equal(nextArchive(state, state.instant()), null);
+  },
+
+  // canon:d5fzkw — Source and disclosure
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "a file cut from the team's own redacted archive says so still once every archive it came by is expunged": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const state = stateOf(w);
+    const original = await bring(w, "ann", zip({ name: "1.txt", file: "a letter with a home address" }), "sent.zip");
+    const covering = (packed: Uint8Array) =>
+      bring(w, "ann", packed, null, {
+        observed: {
+          route: "redacted",
+          original: original.capture,
+          originalDocument: original.document,
+          made: "by_member",
+          madeBy: actor("ann"),
+          madeAt: new Date(w.clock.now()).toISOString() as Instant,
+          removed: [{ class: "personal_data", reason: "a home address" }],
+        },
+        letter: null,
+        opensToTeam: true,
+      });
+    const shared = zip({ name: "x.txt", file: "a letter sent in two archives" });
+    const lone = zip({ name: "y.txt", file: "a letter in the copy alone" });
+    const covered = zip(
+      { name: "1.txt", file: "a letter" },
+      { name: "shared.zip", file: shared },
+      { name: "alone.zip", file: lone },
+    );
+    const copy = await covering(covered);
+    await w.settle();
+    const [letter, inner, alone] = (await open(w, "ann", copy.document)).entries.items.map(heldAs);
+    if (letter === undefined || inner === undefined || alone === undefined) return assert.fail("not all is filed");
+    const within = async (archive: InformationId) => heldAs((await open(w, "ann", archive)).entries.items[0]);
+    const [whole, x, y] = [await within(original.document), await within(inner), await within(alone)];
+    const arrivals = new Map(
+      [whole, letter, inner, alone, x, y].map((one) => [one, arrivalRows(state, one)[0]?.arrival]),
+    );
+    const told = (...documents: readonly InformationId[]) =>
+      documents.map((one) => {
+        const named = arrivalNamed(capturingOf(w), arrivals.get(one) ?? assert.fail("it has no arrival"));
+        return named?.arrived?.fromCopy;
+      });
+    assert.deepEqual(told(whole, letter, inner, alone, x, y), [false, true, true, true, true, true]);
+    assert.equal(arrivalNamed(capturingOf(w), copy.arrival)?.arrived?.fromCopy, null);
+
+    // The copy is sent back, one archive in it turns out to have been sent, and one sent is made as a copy too.
+    await bring(w, "bo", covered, "back.zip");
+    await bring(w, "bo", zip({ name: "shared.zip", file: shared }), "more.zip");
+    const before = zip({ name: "z.txt", file: "a letter sent first" });
+    const first = await bring(w, "bo", before, "first.zip");
+    assert.equal((await covering(before)).document, first.document);
+    await w.settle();
+    const z = await within(first.document);
+    arrivals.set(z, arrivalRows(state, z)[0]?.arrival);
+    const [, again] = arrivalsOf(capturingOf(w), inner);
+    assert.equal(again?.fromCopy, false);
+    const files = [whole, letter, x, y, z];
+    const stands = [false, true, false, true, false];
+    assert.deepEqual(told(...files), stands);
+    // One that came in confidence too changes no arrival, and is told of at the file, whatever goes between them.
+    const confided = await bring(w, "bo", zip({ name: "alone.zip", file: lone }), "kept.zip", { limitedTo: [TIPS] });
+    await w.settle();
+    const untold = () => arrivalsUntold(capturingOf(w), y);
+    assert.deepEqual([told(y), untold()], [[true], [confided.document]]);
+
+    const remove = (document: InformationId) =>
+      w.done("ann", expungeDocument, { document, ground: { ground: "confidential" }, reason: "It may not be held." });
+    await remove(copy.document);
+    assert.deepEqual([told(...files), told(inner, alone)], [stands, [true, true]]);
+    for (const one of [inner, alone, first.document, original.document]) await remove(one);
+    await w.settle();
+    assert.deepEqual([told(...files), told(alone)], [stands, [undefined]]);
+    assert.deepEqual(untold(), [confided.document]);
   },
 
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -414,8 +507,8 @@ export const Cases = casesObject({
     const inner = zip({ name: "x.txt", file: "a letter that may not be held" });
     const outer = await bring(w, "cy", zip({ name: "inner.zip", file: inner }), "outer.zip");
     await w.settle();
-    const [inside = assert.fail("the inner archive is not filed")] = filesCut(state, outer.document, false);
-    const [letter = assert.fail("its file is not filed")] = filesCut(state, inside, false);
+    const [inside = assert.fail("the inner archive is not filed")] = filesLyingIn(state, outer.document, false);
+    const [letter = assert.fail("its file is not filed")] = filesLyingIn(state, inside, false);
     const digest = docRow(state, letter)?.capture ?? assert.fail("it holds nothing");
     const remove = (document: InformationId, ground: "confidential" | "unlawful_to_hold") =>
       w.done("ann", expungeDocument, { document, ground: { ground }, reason: "It may not be held." });

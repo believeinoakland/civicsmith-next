@@ -3,6 +3,8 @@
 // its row from the page's filing on, and none is ever known to the plan alone.
 import {
   type CapturePlan,
+  type FetchOutcome,
+  type FetchStep,
   finishCapture,
   nextFetch,
   type PartRecord,
@@ -19,8 +21,18 @@ import { nameFrom, normOf } from "./address.ts";
 import { giveFile } from "./feed.ts";
 import { isHeld } from "./keep.ts";
 import type { Begun } from "./pages.ts";
+import {
+  movePart,
+  NOBODY_AT,
+  type PartGiven,
+  type PartHappening,
+  type PartLine,
+  type PartPlace,
+  type PartSettled,
+  type PartTold,
+} from "./part-life.ts";
 import { insert, remove, rowOf, update } from "./rows.ts";
-import { arrivalAt, arrivalRows, cameBy, docRow } from "./sight.ts";
+import { arrivalOf, arrivalRows, cameBy, docRow } from "./sight.ts";
 import type { State } from "./state.ts";
 import {
   type ArrivalRow,
@@ -29,6 +41,9 @@ import {
   type NewPart,
   PAGE_OVER,
   PART,
+  PART_AT,
+  type PartAtRow,
+  type PartAtTable,
   type PartRow,
   PLAN,
   REQUEST,
@@ -40,27 +55,34 @@ import {
 /** The most of a plan's text one row holds, in characters of up to three bytes: the store holds two megabytes in one. */
 const PIECE = 600_000;
 
+/** The text of a page's plan as it stands, `null` where there is none: another one says that a part was settled since. */
+export function planText(state: State, document: string): string | null {
+  const rows = state.rows(sql`SELECT plan FROM ${PLAN} WHERE document = ${document} ORDER BY idx`);
+  return rows.length === 0 ? null : rows.map((row) => String(row.plan)).join("");
+}
+export function planOf(text: string): CapturePlan | null {
+  const read = readPlan(JSON.parse(text));
+  return read.ok ? read.plan : null;
+}
 /** A page's plan as it stands, and whether parts may still come; `null` where there is none, as in a copy put back. */
 export function planHeld(
   state: State,
   document: string,
 ): { readonly plan: CapturePlan; readonly open: boolean } | null {
-  const rows = state
-    .rows(sql`SELECT * FROM ${PLAN} WHERE document = ${document} ORDER BY idx`)
-    .map((row) => rowOf(PLAN, row));
-  const [first] = rows;
-  if (first === undefined) return null;
-  const read = readPlan(JSON.parse(rows.map((row) => row.plan).join("")));
-  return read.ok ? { plan: read.plan, open: first.open } : null;
+  const text = planText(state, document);
+  const plan = text === null ? null : planOf(text);
+  return plan === null ? null : { plan, open: isOpen(state, document) };
 }
 export const isOpen = (state: State, document: string): boolean =>
   state.rows(sql`SELECT 1 AS open FROM ${PLAN} WHERE document = ${document} AND open = 1 LIMIT 1`).length > 0;
 
-export function writePlan(tx: Transaction, document: C.InformationId, plan: CapturePlan, open: boolean): void {
+/** Writes a page's plan, and answers its text. */
+export function writePlan(tx: Transaction, document: C.InformationId, plan: CapturePlan, open: boolean): string {
   const text = JSON.stringify(planJson(plan));
   remove(tx, PLAN, { document });
   for (let idx = 0; idx * PIECE < text.length; idx += 1)
     insert(tx, PLAN, { document, idx, plan: text.slice(idx * PIECE, (idx + 1) * PIECE), open });
+  return text;
 }
 /** Keeps a plan that was made again from the page itself, once it is settled by the rows. A page whose parts have no
  *  rows gets them of it; and what was still to come as its team's copy was taken is said to be not held. */
@@ -228,11 +250,13 @@ export function writePart(
   state: State,
   document: C.InformationId,
   address: string,
-  part: Omit<NewPart, "document" | "seq" | "address" | "address_norm">,
+  part: PartSettled,
 ): void {
   const kept = addressKept(address);
-  const [row] = state.rows(sql`SELECT seq FROM ${PART} WHERE document = ${document} AND address = ${kept}`);
-  if (row !== undefined) update(tx, PART, { document, seq: Number(row.seq) }, part);
+  const row = rowAt(state, document, kept);
+  // A page that names itself as a part of it holds what the source sent there already.
+  if (row?.kind === "served_page" && row.capture !== null) return;
+  if (row !== null) update(tx, PART, { document, seq: row.seq }, part);
   else
     insert(tx, PART, {
       ...part,
@@ -254,6 +278,77 @@ export function writePart(
     at: partSince(part) ?? state.instant(),
   });
   if (!given) throw new TypeError("capture: a part's file is not held");
+}
+function rowAt(state: State, document: C.InformationId, kept: string): PartRow | null {
+  const [row] = state.rows(sql`SELECT * FROM ${PART} WHERE document = ${document} AND address = ${kept}`);
+  return row === undefined ? null : rowOf(PART, row);
+}
+
+// ---- the next part ----
+
+const AT: PartAtTable = PART_AT;
+const atRows = (rows: ReturnType<State["rows"]>): PartAtRow | null =>
+  rows[0] === undefined ? null : rowOf(PART_AT, rows[0]);
+/** What is known of the next part of a page, `null` where there is nothing. */
+export const partAt = (state: State, document: string): PartAtRow | null =>
+  atRows(state.rows(sql`SELECT * FROM ${PART_AT} WHERE document = ${document}`));
+/** The part that a call is at, told by its request's claim. */
+export const partOfCall = (state: State, mark: string | null): PartAtRow | null =>
+  mark === null ? null : atRows(state.rows(sql`SELECT * FROM ${PART_AT} WHERE claim_mark = ${mark}`));
+/** Whether the call is at this very part, by the address the plan has for it. */
+export function isAtPart(state: State, document: C.InformationId, address: string, mark: string): boolean {
+  const at = partOfCall(state, mark);
+  return at?.document === document && at.seq === seqOf(state, document, address);
+}
+/** A part's number: that of its row, or the one its row will have. */
+const seqOf = (state: State, document: C.InformationId, address: string): number =>
+  rowAt(state, document, addressKept(address))?.seq ?? nextSeq(state, document);
+
+/** Does to a part what the table says of an event: what is known of it, and its row where it is settled. The part is one
+ *  that the page's plan still asks for, so it is not settled. An event that the table has no line for where the part
+ *  stands is a defect of whoever raised it, and undoes the transaction. */
+export function partHappened<E extends PartHappening>(
+  tx: Transaction,
+  state: State,
+  { document, seq }: Pick<PartAtRow, "document" | "seq">,
+  event: E,
+  given: PartGiven[E],
+): PartLine {
+  const known = partAt(state, document);
+  // What is said there is said of that part alone.
+  const at = known?.seq === seq ? known : null;
+  const place: PartPlace = at === null || at.claim_mark === null ? "to_come" : "asked";
+  const moved = movePart(at ?? NOBODY_AT, place, event, given, state.now());
+  if (moved === null) throw new TypeError(`capture: a part that is ${place} has no line for ${event}`);
+  const { line, to } = moved;
+  if ((line.to === "held" || line.to === "not_held") && "settles" in given)
+    writePart(tx, state, document, given.settles.address, given.settles.part);
+  if (to !== null) insert(tx, AT, { document, seq, ...to }, "replace");
+  else if (at !== null) remove(tx, AT, { document });
+  return line;
+}
+/** A call would take up the part that the plan asks for: whether it is at it now (`asked`), or it is settled, having been begun too often; or until
+ *  when another call may be at it. */
+export function takePart(
+  tx: Transaction,
+  state: State,
+  document: C.InformationId,
+  address: string,
+  given: PartGiven["taken"],
+): { readonly line: PartLine; readonly until: Instant | null } {
+  const until = partAt(state, document)?.claim_until ?? null;
+  const line = partHappened(tx, state, { document, seq: seqOf(state, document, address) }, "taken", given);
+  return { line, until: line.to === "same" ? until : null };
+}
+/** Has a call leave the part it is at, whatever became of its request meanwhile; nothing where it is at none. */
+export function leavePart(
+  tx: Transaction,
+  state: State,
+  mark: string,
+  event: "let_go" | "put_down" | "broke_off",
+): void {
+  const at = partOfCall(state, mark);
+  if (at !== null) partHappened(tx, state, at, event, {});
 }
 
 // ---- what a rendering loaded ----
@@ -300,7 +395,7 @@ export function loaded(state: State, document: string, load: LoadRow) {
 }
 /** The arrival of its page that a held part came with: signed in, public or an archive's, and for whom, as that was. */
 export const pageArrival = (state: State, { document, came_with }: PartRow): ArrivalRow | null =>
-  arrivalAt(state, document, came_with);
+  came_with === null ? null : arrivalOf(state, { document, at: came_with });
 
 /** Writes what a rendering loaded beside the parts the page names, once those are all known. */
 function writeOthers(tx: Transaction, state: State, document: C.InformationId, loads: Loads): void {
@@ -421,6 +516,8 @@ export function endPlan(
   if (named !== null) writeParts(tx, state, document, named);
   giveUpRest(tx, document, UNASKED);
   if (loads !== null) writeOthers(tx, state, document, loads);
+  // Of a plan that is closed nothing is next.
+  remove(tx, AT, { document });
   writePlan(tx, document, plan, false);
 }
 
@@ -432,6 +529,7 @@ export function closePlan(tx: Transaction, state: State, document: C.Information
   const held = planHeld(state, document);
   if (held === null) {
     giveUpRest(tx, document, why);
+    remove(tx, AT, { document });
     return update(tx, PLAN, { document }, { open: false });
   }
   const { plan } = held;
@@ -440,18 +538,30 @@ export function closePlan(tx: Transaction, state: State, document: C.Information
   for (;;) {
     const step = nextFetch(plan, { fence: isPublic, at });
     if (step === null) break;
-    const load = loads.of(step.url);
-    if (load?.capture != null && isHeld(state, load.capture)) {
-      settleFetch(plan, { outcome: "reused", known: knownAs(load) });
-      const { kind } = step.reference;
-      writePart(tx, state, document, step.url, { ...loaded(state, document, load), kind, why: null });
-    } else {
-      settleFetch(plan, { outcome: "failed", reason: why, fetchedAt: at });
-      // The row says it in this word, where the plan has a coarser one.
-      writePart(tx, state, document, step.url, { ...NEW_PART, kind: step.reference.kind, why });
-    }
+    const { kind } = step.reference;
+    const { settles, outcome } = unread(state, document, step, loads, { ...NEW_PART, kind, why }, at);
+    settleFetch(plan, outcome);
+    const seq = seqOf(state, document, step.url);
+    partHappened(tx, state, { document, seq }, "closed", { settles });
   }
   endPlan(tx, state, document, plan, null, loads);
+}
+/** How a part ends that nobody asks for, or reads, any more, and what its plan is told of that: held, where the page
+ *  loaded it as it was rendered; else `lost`, whose row says why in a word that the plan may have a coarser one for. */
+// canon:mqs8ht — A failed supporting file is recorded as failed
+export function unread(
+  state: State,
+  document: C.InformationId,
+  { url: address, reference: { kind } }: FetchStep,
+  loads: Loads,
+  lost: PartSettled & { readonly why: C.PartNotHeld },
+  at: Instant,
+): { readonly settles: PartTold; readonly outcome: FetchOutcome } {
+  const load = loads.of(address);
+  if (load?.capture == null || !isHeld(state, load.capture))
+    return { settles: { address, part: lost }, outcome: { outcome: "failed", reason: lost.why, fetchedAt: at } };
+  const part = { ...loaded(state, document, load), kind, why: null };
+  return { settles: { address, part }, outcome: { outcome: "reused", known: knownAs(load) } };
 }
 /** A file the plan is told of by its digest alone. */
 export const knownAs = ({ capture, bytes, media_type }: Pick<LoadRow, "capture" | "bytes" | "media_type">) => ({

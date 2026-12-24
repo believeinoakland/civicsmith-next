@@ -3,21 +3,24 @@
 import type { Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { fileRow } from "./keep.ts";
+import { fileStands } from "./keep.ts";
 import { CAPTURE_LIMITS, type Packed } from "./kinds.ts";
 import { insert, rowOf, runIn, update } from "./rows.ts";
-import { docRow, documentStanding, seenDoc } from "./sight.ts";
+import { arrivalRows, docRow, documentStanding, seenDoc } from "./sight.ts";
 import { page, type Run, type Standing, type State } from "./state.ts";
 import {
   ARCHIVE,
+  ARRIVAL,
+  ARRIVAL_UNTOLD,
+  ARRIVAL_UNTOLD_APART,
   type ArchiveRow,
+  type ArrivalRow,
   DOCUMENT,
   type DocRow,
   ENTRY,
   ENTRY_GONE,
   ENTRY_GONE_APART,
   type EntryRow,
-  FILE,
   OPENING,
 } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
@@ -79,7 +82,7 @@ function whyWaits(state: State, archive: ArchiveRow, { capture }: DocRow): C.Arc
   const { document, state: is, by_worker, next_at } = archive;
   if (is === "refused" || next_at === null) return null;
   if (is === "listed" && entryRows(state, document, "waiting", -1, 1).length === 0) return null;
-  if (capture !== null && fileRow(state, capture)?.state === "unsound") return "file_unsound";
+  if (capture !== null && fileStands(state, capture) === "unsound") return "file_unsound";
   if (by_worker) return state.given.largeArchives === null ? "no_archive_worker" : "needs_memory";
   return is === "not_opened" ? "not_opened" : null;
 }
@@ -205,19 +208,25 @@ export const countIn = (tx: Transaction, opening: string, files: number, unpacke
 /** The archives that may be listed or cut from an instant on (`null` for whenever), the longest waiting first. One whose
  *  bytes are unsound waits until they come again; and one for the archive worker, while there is none, or until its file
  *  is held whole under its own key, by which alone it is named to the worker. Each goes on by itself once that is so. */
-export const archivesDue = (state: State, by: Instant | null, most: number): readonly ArchiveRow[] =>
-  state
-    .rows(
-      sql`SELECT a.* FROM ${ARCHIVE} AS a
+export function archivesDue(state: State, by: Instant | null, most: number): readonly ArchiveRow[] {
+  const due: ArchiveRow[] = [];
+  for (let from = 0; ; from += BATCH) {
+    const rows = state.rows(
+      sql`SELECT a.*, d.capture AS held FROM ${ARCHIVE} AS a JOIN ${DOCUMENT} AS d ON d.document = a.document
           WHERE a.next_at IS NOT NULL AND (${by} IS NULL OR a.next_at <= ${by})
-            AND CASE (SELECT f.state FROM ${DOCUMENT} AS d JOIN ${FILE} AS f ON f.digest = d.capture
-                      WHERE d.document = a.document AND f.store = 'captured')
-              WHEN 'whole' THEN a.by_worker = 0 OR ${state.given.largeArchives === null ? 0 : 1} = 1
-              WHEN 'unsound' THEN 0
-              ELSE a.by_worker = 0 END
-          ORDER BY a.next_at, a.since, a.rowid LIMIT ${most}`,
-    )
-    .map((row) => rowOf(ARCHIVE, row));
+          ORDER BY a.next_at, a.since, a.rowid LIMIT ${BATCH} OFFSET ${from}`,
+    );
+    for (const { held, ...row } of rows) {
+      const one = rowOf(ARCHIVE, row);
+      const stands = fileStands(state, held as Sha256Hex);
+      const waits = one.by_worker ? stands !== "whole" || state.given.largeArchives === null : stands === "unsound";
+      if (!waits) due.push(one);
+      if (due.length === most) return due;
+    }
+    if (rows.length < BATCH) return due;
+  }
+}
+const BATCH = 100;
 /** When an archive next wants to be listed or cut. */
 export const nextArchive = (state: State, _now: Instant): Instant | null =>
   archivesDue(state, null, 1)[0]?.next_at ?? null;
@@ -243,9 +252,10 @@ function archivesUnder(state: State, document: string): readonly ArchiveRow[] {
   return [...found.values()];
 }
 
-/** The documents that the files of an archive are held as, and still held, with no sight applied: those cut from it,
- *  and those that held their bytes before. `deep` takes in those of the archives inside it. */
-export function filesCut(state: State, document: C.InformationId, deep: boolean): readonly C.InformationId[] {
+/** The documents that hold the files lying in an archive, with no sight applied: those cut from it, and one that held
+ *  the same bytes before and says nothing of the archive (`EntryState`). It is for what becomes of their bytes with the
+ *  archive's. `deep` takes in those of the archives inside it. */
+export function filesLyingIn(state: State, document: C.InformationId, deep: boolean): readonly C.InformationId[] {
   const found = new Set<C.InformationId>();
   const archives = deep ? archivesUnder(state, document).map((one) => one.document) : [document];
   for (const archive of archives) {
@@ -256,6 +266,88 @@ export function filesCut(state: State, document: C.InformationId, deep: boolean)
     for (const row of rows) found.add(row.held as C.InformationId);
   }
   return [...found];
+}
+/** The archives that a document was cut from and that are held, by its own arrivals, with no sight applied. */
+export const archivesCutInto = (state: State, document: C.InformationId): readonly C.InformationId[] =>
+  state
+    .rows(
+      sql`SELECT DISTINCT a.from_document AS archive FROM ${ARRIVAL} AS a JOIN ${DOCUMENT} AS d ON d.document = a.from_document
+          WHERE a.document = ${document} AND a.came = 'unpacked'`,
+    )
+    .map((row) => row.archive as C.InformationId);
+/** The documents that were cut from an archive or from one inside it, by the same arrivals, each once and not itself: the
+ *  files that stand under it. One whose bytes the team held openly before a limited archive brought them is none. */
+export function filesCutFrom(state: State, document: C.InformationId): readonly C.InformationId[] {
+  const found = new Set([document]);
+  // What is added while it is gone through is gone through too.
+  for (const one of found) {
+    const rows = state.rows(
+      sql`SELECT DISTINCT a.document FROM ${ARRIVAL} AS a WHERE a.from_document = ${one} AND a.came = 'unpacked'`,
+    );
+    for (const row of rows) found.add(row.document as C.InformationId);
+  }
+  found.delete(document);
+  return [...found];
+}
+/** Whether an archive that is held is the team's own redacted copy, or came by such copies alone: before the first
+ *  arrival that made it one, if any did, it was cut each time from an archive of which the same is so. */
+// canon:d5fzkw — Source and disclosure
+export function isTeamsCopy(state: State, archive: C.InformationId): boolean {
+  // Two archives may each hold the other, and one its own bytes: how each came first settles it, so none is asked twice.
+  const asked = new Set([archive]);
+  // What is added while it is gone through is gone through too.
+  for (const one of asked)
+    for (const { came, from_document: from, from_copy } of arrivalRows(state, one)) {
+      if (came === "redacted") break;
+      if (came !== "unpacked" || from === null) return false;
+      if (docRow(state, from) !== null) asked.add(from);
+      else if (from_copy !== true) return false;
+    }
+  return true;
+}
+/** `Arrived.fromCopy` of an arrival: judged anew while the archive is held, and else as it was last judged. */
+export function fromCopy(state: State, { came, from_document: from, from_copy }: ArrivalRow): boolean | null {
+  if (came !== "unpacked" || from === null) return null;
+  return docRow(state, from) === null ? from_copy === true : isTeamsCopy(state, from);
+}
+/** The documents that a document's bytes came of as well, with no arrival of its own that says so: what is kept of it, and
+ *  of every archive that is held and that it was cut from, since a limited archive that held one of those held it too,
+ *  and was not cut that far. */
+// canon:d5fzkw — Source and disclosure
+export function waysUntold(
+  state: State,
+  document: C.InformationId,
+  tables: readonly (typeof ARRIVAL_UNTOLD | typeof ARRIVAL_UNTOLD_APART)[] = [ARRIVAL_UNTOLD, ARRIVAL_UNTOLD_APART],
+): readonly C.InformationId[] {
+  const asked = new Set([document]);
+  const found = new Set<C.InformationId>();
+  const said = new Set(arrivalRows(state, document).map((one) => one.from_document));
+  // What is added while it is gone through is gone through too.
+  for (const one of asked) {
+    for (const table of tables)
+      for (const row of state.rows(sql`SELECT from_document FROM ${table} WHERE document = ${one}`)) {
+        const from = row.from_document as C.InformationId;
+        // What was kept of the document itself stays told, though an arrival came of the same since.
+        if (one === document || !said.has(from)) found.add(from);
+      }
+    for (const archive of archivesCutInto(state, one)) asked.add(archive);
+  }
+  found.delete(document);
+  return [...found];
+}
+/** Leaves with each file cut from an archive the ways that only what is kept of the archive tells, in the transaction
+ *  that removes it and before any of it goes. */
+// canon:d5fzkw — Source and disclosure
+export function keepWaysFrom(tx: Transaction, state: State, archive: C.InformationId): void {
+  // What no copy may tell of stays where no copy takes it.
+  for (const table of [ARRIVAL_UNTOLD, ARRIVAL_UNTOLD_APART])
+    for (const from of waysUntold(state, archive, [table]))
+      runIn(
+        tx,
+        sql`INSERT OR IGNORE INTO ${table} (document, from_document)
+            SELECT DISTINCT a.document, ${from} FROM ${ARRIVAL} AS a
+            WHERE a.from_document = ${archive} AND a.came = 'unpacked' AND a.document <> ${from}`,
+      );
 }
 /** How many files of an archive are still to be cut, those of the archives inside it included; 0 for what is none. One
  *  that isn't listed yet counts as one, since how many it holds isn't known. */

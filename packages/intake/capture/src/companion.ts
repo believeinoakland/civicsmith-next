@@ -13,17 +13,17 @@ import {
   settleFetch,
 } from "@civicsmith/found-html-capture";
 import { readPublicAddress } from "@civicsmith/intake-fetch";
-import { type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { readFile, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { normOf } from "./address.ts";
 import { begin, dropPage, finish, markDue, servedAs, takeBack } from "./derive.ts";
-import { fileRow, giveUp, intended, letGo, putWhole, readBytes } from "./keep.ts";
+import { fileRow, fileStands, giveUp, intended, letGo, putWhole, readBytes } from "./keep.ts";
 import { NOWHERE } from "./pages.ts";
 import { keepPlan, partsNamed, planHeld } from "./plan.ts";
 import { insert, remove, rowOf, runIn } from "./rows.ts";
-import { docRow, everCut, inUse, partInUse, seenDoc } from "./sight.ts";
+import { docRow, inUse, partInUse, seenDoc, standsAt } from "./sight.ts";
 import { State } from "./state.ts";
 import { COMPANION, type CompanionRow, type DocRow, LINK, PAGE_OVER, PART, type PartRow, SWEEP } from "./tables.ts";
 import { accept, digestOf, refuse } from "./values.ts";
@@ -96,22 +96,24 @@ export async function makePage(state: State, ctx: CallContext, row: DocRow): Pro
   const named = begun.anew ? partsNamed(begun.plan, text, row.entered) : [];
   // Finishing writes the page's links and an instant into the plan: what is kept is the plan as it stood before.
   const plan = begun.anew ? readPlan(planJson(begun.plan)) : null;
-  const made = finishCapture(begun.plan, text, { fence, primarySha, at: making.at });
+  // The instant stands in the copy itself. It is the page's own, so that the copy made again of the same page and parts
+  // is the same bytes, in a team's copy put back too; when this one was made is kept beside it.
+  // canon:ydwpgt — The render companion is derived, labeled and separately hashed, with its scripts removed
+  const made = finishCapture(begun.plan, text, { fence, primarySha, at: row.entered });
   const kept = await putWhole(state, utf8(made.companion), "derived");
   if (!kept.ok) return away();
   const { digest } = kept.value;
   let written = false;
   finish(state, ctx, document, making, (tx) => {
     // The file may have been cleared since it was put.
-    const file = fileRow(state, digest, "derived");
-    if (file === null || file.state === "clearing") throw new TypeError("capture: a page's companion was cleared");
+    if (fileStands(state, digest, "derived") === "none") throw new TypeError("capture: a page's companion was cleared");
     const before = companionRow(state, document);
     if (before !== null && before.digest !== digest) letGo(tx, state, [before.digest], "derived");
-    const companion = { document, of_capture: primarySha, digest, made: made.generated as Instant, open: begun.open };
+    const companion = { document, of_capture: primarySha, digest, made: making.at, open: begun.open };
     insert(tx, COMPANION, companion, "replace");
     intended(tx, [digest], "derived");
     // Of a page whose address was cut back, one read against none names no part as it is held, and is no plan of theirs.
-    const isTheirs = servedAs(state, row).addressed !== null || !everCut(state, document);
+    const isTheirs = servedAs(state, row).addressed !== null || standsAt(state, document).cut.length === 0;
     const kept = isTheirs && planHeld(state, document) === null;
     if (plan?.ok && kept) keepPlan(tx, state, document, plan.plan, named, false);
     writeLinks(tx, state, row, made.links);
@@ -184,7 +186,7 @@ const partRows = (state: State, document: C.InformationId): readonly PartRow[] =
   state.rows(sql`SELECT * FROM ${PART} WHERE document = ${document} ORDER BY seq`).map((one) => rowOf(PART, one));
 /** What a page's relative addresses are read against: where it was served, or the address an archive's copy is of. One
  *  that was brought with no address, or whose address was cut back, is read against nothing. */
-function baseOf(state: State, row: DocRow): string {
+export function baseOf(state: State, row: DocRow): string {
   const { addressed } = servedAs(state, row);
   if (addressed === null) return NOWHERE;
   const { transport, address } = addressed;

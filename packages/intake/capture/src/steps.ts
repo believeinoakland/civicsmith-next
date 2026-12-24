@@ -6,36 +6,21 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { Observation } from "@civicsmith/kernel-provenance";
 import type * as C from "../contract.ts";
 import { normOf } from "./address.ts";
-import { askAddress, type Came, canStand, nameOf, type Step, startAnew, tooLarge, validatorsOf } from "./come.ts";
+import { askAddress, type Came, canStand, nameOf, type Step, tooLarge, validatorsOf } from "./come.ts";
 import { type Filed, type FileRefused, type Filing, file, secondSighting, told, transportOf } from "./filing.ts";
 import { giveUp, intended, isHeld, type Kept, kindOf, letGo, putWhole } from "./keep.ts";
 import { type FileKind, overLimit } from "./kinds.ts";
+import { spent } from "./life.ts";
 import { orderOf } from "./order.ts";
 import { BY_HAND, BY_LOGIN, cameUnprotected, heldThere, notCaptured, recordLook, triedOf } from "./outcomes.ts";
 import { type PageRead, pageOf } from "./pages.ts";
 import { beginParts, workParts } from "./parts.ts";
 import { isOpen } from "./plan.ts";
-import { browserHeld, failedOnce, MOST, orderRefused, storeDown } from "./refusals.ts";
-import { insert, update } from "./rows.ts";
-import {
-  change,
-  endRequest,
-  endWith,
-  finishParts,
-  go,
-  type Job,
-  leave,
-  letLoadsGo,
-  rest,
-  restTill,
-  still,
-  type Turn,
-  tried,
-  triesOf,
-  unattended,
-} from "./settle.ts";
+import { browserHeld, failedOnce, orderRefused, storeDown, waits } from "./refusals.ts";
+import { insert } from "./rows.ts";
+import { change, happened, happens, type Job, letLoadsGo, still, type Turn } from "./settle.ts";
 import { docRow, ownSession } from "./sight.ts";
-import { LOAD, REQUEST, type RequestRow } from "./tables.ts";
+import { LOAD, type RequestRow } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
 
 // ---- which page it is ----
@@ -73,9 +58,8 @@ function ledAway(row: RequestRow, came: Came): boolean {
  *  with, and says where that page is. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 const loginInstead = (job: Job, came: Came, target: string, unprotected: boolean): Turn =>
-  endWith(
-    job,
-    notCaptured("source_refused", {
+  happens(job, "nothing_to_take", {
+    answer: notCaptured("source_refused", {
       reason: "login",
       status: came.observed.status,
       target,
@@ -83,7 +67,7 @@ const loginInstead = (job: Job, came: Came, target: string, unprotected: boolean
       tried: triedOf(came, "source_refused"),
       next: BY_LOGIN,
     }),
-  );
+  });
 const headersOf = ({ observed }: Came): Readonly<Record<string, string>> =>
   Object.fromEntries(observed.headers.map(({ name, value }) => [name.toLowerCase(), value]));
 
@@ -96,24 +80,24 @@ const keptOf = ({ digest, bytes }: Pick<Kept, "digest" | "bytes">): Kept => ({ d
 const judge: Step = async (job, row) => {
   const { state } = job;
   const came = cameTo(row);
-  if (came === null || came.digest === null) return startAnew(job);
+  if (came === null || came.digest === null) return happens(job, "bytes_lost", {});
   const kept = keptOf({ digest: came.digest, bytes: came.bytes });
-  const { mediaType, statedBytes, unprotected } = came.observed;
+  const { mediaType, unprotected } = came.observed;
   const kind = await kindOf(state, kept, mediaType, nameOf(row));
-  if (!kind.ok) return storeDown(job, row);
+  if (!kind.ok) return storeDown(job);
   const { format, page, sized } = kind.value;
-  if (overLimit(sized, kept.bytes) !== null) return tooLarge(job, came, sized, statedBytes ?? kept.bytes);
+  if (overLimit(sized, kept.bytes) !== null) return tooLarge(job, came, sized, kept.bytes);
   // canon:jzd4tr — A sweep names a scope, source constraints, a cadence and a breadth budget
   if (row.formats !== null && (format === null || !row.formats.includes(format)))
-    return endWith(job, notCaptured("format_not_taken", { format }));
-  if (!page) return go(job, () => ({ step: "file" }));
+    return happens(job, "nothing_to_take", { answer: notCaptured("format_not_taken", { format }) });
+  if (!page) return happens(job, "judged", { step: "file", served: came });
   const read = await pageOf(state, kept, { address: pageAddress(came), mediaType, headers: headersOf(came) });
-  if (!read.ok) return storeDown(job, row);
+  if (!read.ok) return storeDown(job);
   const { shell, asksPassword } = read.value;
   if (asksPassword && ledAway(row, came)) return loginInstead(job, came, pageAddress(came), unprotected);
   // canon:v4374t — A shell is recognized and not captured as evidence
   const step = shell || row.page_as === "as_seen" ? "render" : "file";
-  return go(job, () => ({ step, served: { ...came, shell } }));
+  return happens(job, "judged", { step, served: { ...came, shell } });
 };
 
 // ---- rendering ----
@@ -132,7 +116,7 @@ async function keepLoad(job: Job, seq: number, load: RenderLoad): Promise<void> 
   const { bytes, address, addressSha256, kind, outcome, status } = load;
   const put = bytes === null || bytes.length > LOAD_MOST ? null : await putWhole(state, bytes);
   const kept = put?.ok ? put.value : null;
-  const named = change(job, (tx, row) => {
+  const named = change(job, ({ tx }, row) => {
     const held = kept !== null && isHeld(state, kept.digest) ? kept : null;
     insert(tx, LOAD, {
       request: row.request,
@@ -154,17 +138,18 @@ async function keepLoad(job: Job, seq: number, load: RenderLoad): Promise<void> 
 // canon:v4374t — A shell is recognized and not captured as evidence
 const render: Step = async (job, row) => {
   const { state, ctx } = job;
-  if (!job.patient) return leave(job);
+  if (!job.patient) return happens(job, "leaves", {});
   const came = cameTo(row);
-  if (came === null || row.visit === null) return startAnew(job);
+  if (came === null || row.visit === null) return happens(job, "bytes_lost", {});
   // What an earlier rendering loaded, which was cut off, is replaced.
-  if (!change(job, (tx, now) => letLoadsGo(tx, state, now.request))) return "rest";
+  if (!change(job, ({ tx }, now) => letLoadsGo(tx, state, now.request))) return "rest";
   let seq = 0;
   const order = orderOf(row, job.signIn);
   const got = await renderPage(state.given.fetching, ctx, order, row.visit, (load) => keepLoad(job, seq++, load));
   const now = still(job);
   if (now === null) return "rest";
   if (!got.ok) return notRendered(job, now, came, got);
+  job.answered = true;
   const { document, asksPassword, engine, viewport, locale, timeZone, ...facts } = got.value;
   const archived = came.through.route === "archive";
   const moved = !archived && bareNorm(facts.servedFrom) !== bareNorm(came.observed.servedFrom);
@@ -173,27 +158,29 @@ const render: Step = async (job, row) => {
     return loginInstead(job, came, target, came.observed.unprotected || facts.unprotected);
   }
   const kept = await putWhole(state, document);
-  if (!kept.ok) return storeDown(job, now);
+  if (!kept.ok) return storeDown(job);
   const { digest, bytes } = kept.value;
   const address = archived ? pageAddress(came) : facts.servedFrom;
   const read = await pageOf(state, kept.value, { address, mediaType: RENDERED_TYPE });
   const staged = read.ok && !read.value.shell;
-  if (staged && go(job, () => ({ step: "file", served: { ...came, rendered: { ...facts, digest, bytes } } })) === "on")
-    return "on";
+  const rendered = { ...came, rendered: { ...facts, digest, bytes } };
+  if (staged && happens(job, "rendered", { served: rendered }) === "on") return "on";
   giveUp(state, kept.value);
-  if (!read.ok) return storeDown(job, now);
-  return staged ? "rest" : unrendered(job, came, {});
+  if (!read.ok) return storeDown(job);
+  return staged ? "rest" : unrendered(job, {});
 };
 /** A page's address without its query, which one signed in to is told without. */
 const bareNorm = (address: string): string | null => normOf(address.replace(/\?.*$/s, ""));
 
-/** The page can't be had as a browser shows it. A shell is then nothing at all; and any other page is captured as it
- *  was served. */
+/** What is told where the page can't be had as a browser shows it, and what came of it is only a shell: that is nothing
+ *  at all. Any other page is captured as it was served. */
 // canon:4wqggq — A captured page that is only an application shell is "looked, indeterminate", never present
-const unrendered = (job: Job, came: Came, said: Partial<C.NotCaptured>, why?: C.NotCaptured["why"]): Turn =>
-  came.shell === true
-    ? endWith(job, { ...notCaptured(why ?? "application_shell", said), next: BY_HAND })
-    : go(job, () => ({ step: "file" }));
+const shellAlone = (said: Partial<C.NotCaptured>, why: C.NotCaptured["why"] = "application_shell"): C.NotCaptured => ({
+  ...notCaptured(why, said),
+  next: BY_HAND,
+});
+const unrendered = (job: Job, said: Partial<C.NotCaptured>, why?: C.NotCaptured["why"]): Turn =>
+  happens(job, "unrendered", { answer: shellAlone(said, why) });
 
 type NotRendered = Exclude<Awaited<ReturnType<typeof renderPage>>, { readonly ok: true }>;
 async function notRendered(job: Job, row: RequestRow, came: Came, refused: NotRendered): Promise<Turn> {
@@ -201,47 +188,48 @@ async function notRendered(job: Job, row: RequestRow, came: Came, refused: NotRe
     case "visit_over":
       return visitAgain(job, row, came);
     case "render_empty":
-      return unrendered(job, came, { reason: "render_empty" });
+      return unrendered(job, { reason: "render_empty" });
     // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
     case "host_held":
-      return restTill(job, refused.until);
+      return waits(job, refused.until, {
+        held: notCaptured("host_held", { reason: refused.why, until: refused.until }),
+      });
     case "browser_down":
     case "browser_full":
-      return browserHeld(job, row, refused) ?? unrendered(job, came, {}, "browser_stopped");
+      return browserHeld(job, refused, shellAlone({ reason: "browser_stopped" }));
     case "sign_in_asked":
       return loginInstead(job, came, pageAddress(came), came.observed.unprotected);
     case "source_failed": {
       const { reason, status } = refused;
       const said = { reason, status };
-      return failedOnce(job, row, notCaptured("source_failed", said)) ?? unrendered(job, came, said);
+      return failedOnce(job, row, notCaptured("source_failed", said), shellAlone(said));
     }
     case "source_refused": {
       const { reason, status, until, unprotected } = refused;
-      return unrendered(job, came, { reason, status, until, unprotected });
+      return unrendered(job, { reason, status, until, unprotected });
     }
     case "redirect_refused":
-      return unrendered(job, came, { reason: refused.why, target: refused.target });
+      return unrendered(job, { reason: refused.why, target: refused.target });
     case "private_address":
-      return unrendered(job, came, { reason: refused.code });
+      return unrendered(job, { reason: refused.code });
     case "body_too_large": {
       const { statedBytes, limitBytes } = refused;
-      return unrendered(job, came, { statedBytes, limitBytes }, "over_limit_text");
+      return unrendered(job, { statedBytes, limitBytes }, "over_limit_text");
     }
     case "drive_not_a_document":
     case "drive_shell":
-      return unrendered(job, came, {});
+      return unrendered(job, {});
     default:
       return orderRefused(job, row, refused.code);
   }
 }
 /** Opens the page's visit anew, or, where fetch no longer knows the page, asks for the page itself again. */
 async function visitAgain(job: Job, row: RequestRow, came: Came): Promise<Turn> {
-  if (row.visit === null || triesOf(row, "visit") >= MOST) return unrendered(job, came, {});
+  if (row.visit === null || spent(row, "visit")) return unrendered(job, {});
   const { state, ctx } = job;
   const opened = await openVisit(state.given.fetching, ctx, orderOf(row, job.signIn), row.visit);
-  const tries = (now: RequestRow) => ({ tries: tried(now, "visit") });
-  if (opened.ok) return go(job, (now) => ({ visit: opened.value, ...tries(now) }));
-  if (opened.code === "visit_over") return startAnew(job, tries);
+  if (opened.ok) return happens(job, "visit_opened", { visit: opened.value });
+  if (opened.code === "visit_over") return happens(job, "visit_unknown", {});
   const now = still(job);
   return now === null ? "rest" : notRendered(job, now, came, opened);
 }
@@ -300,6 +288,9 @@ function filingOf(row: RequestRow, came: Came, kept: Kept, kind: FileKind): Fili
     rendered: rendered?.ended ?? null,
     limitedTo: null,
     receivedBy: row.asked_by === "member" ? by : null,
+    // Whoever the fetch presented as holds it, though they brought nothing in: asked to limit it, they are told that it
+    // is public, and not that it is another's.
+    holder: by,
     observed: observationOf(row, came),
     evidence: null,
     letter: null,
@@ -312,20 +303,18 @@ function filingOf(row: RequestRow, came: Came, kept: Kept, kind: FileKind): Fili
 
 const fileIt: Step = async (job, row) => {
   const { state } = job;
-  const lands = filedBy(job, row);
-  if (lands === "the_alarm") return leave(job);
-  if (lands === "its_member") return rest(job, state.instant());
+  if (filedBy(job, row) !== "this_call") return happens(job, "leaves", {});
   if (row.served?.answer === "unchanged") return fileUnchanged(job);
   const came = cameTo(row);
-  if (came === null || came.digest === null) return startAnew(job);
+  if (came === null || came.digest === null) return happens(job, "bytes_lost", {});
   const kept = keptOf(came.rendered ?? { digest: came.digest, bytes: came.bytes });
   const { mediaType } = came.observed;
   const kind = came.rendered === undefined ? await kindOf(state, kept, mediaType, nameOf(row)) : accept(RENDERED_KIND);
-  if (!kind.ok) return storeDown(job, row);
+  if (!kind.ok) return storeDown(job);
   const address = came.rendered === undefined || came.through.route === "archive" ? null : came.rendered.servedFrom;
   const type = came.rendered === undefined ? { mediaType, headers: headersOf(came) } : { mediaType: RENDERED_TYPE };
   const read = kind.value.page ? await pageOf(state, kept, { address: address ?? pageAddress(came), ...type }) : null;
-  if (read !== null && !read.ok) return storeDown(job, row);
+  if (read !== null && !read.ok) return storeDown(job);
   return landed(job, () => fileCame(job, came, kept, kind.value, read?.value ?? null));
 };
 
@@ -334,16 +323,15 @@ type Landing = Outcome<Filed, FileRefused | "over" | "gone" | C.DocumentUnknown>
 function landed(job: Job, work: () => Landing): Turn {
   const done = work();
   if (done.ok) {
+    job.answered = true;
     job.filed = done.value;
     job.told = told(job.state, job.ctx, done.value);
     return "on";
   }
-  const row = still(job);
-  if (row === null) return "rest";
-  if (done.code === "over") return startAnew(job);
-  if (done.code === "files_unavailable") return storeDown(job, row);
-  if (done.code === "gone" || done.code === "document_unknown")
-    return startAnew(job, (now) => ({ tries: tried(now, "whole") }));
+  if (still(job) === null) return "rest";
+  if (done.code === "over") return happens(job, "bytes_lost", {});
+  if (done.code === "files_unavailable") return storeDown(job);
+  if (done.code === "gone" || done.code === "document_unknown") return happens(job, "copy_gone", {});
   return must(done, "a fetched file");
 }
 /** Files the document, its look, and what is still to come of it, all in one transaction. */
@@ -361,7 +349,8 @@ const fileCame = (job: Job, came: Came, kept: Kept, kind: FileKind, page: PageRe
     const { document, confirmed } = filed.value;
     const isNew = confirmed === null;
     const { digest, observed, rendered } = came;
-    update(tx, REQUEST, { n: row.n }, { arrived: filed.value.at });
+    const within = { tx, state, ctx };
+    happened(within, row, "came_in", { arrived: filed.value.at });
     if (rendered !== undefined && digest !== null) {
       // What the source sent is a part of the page it was rendered from; the page's own bytes are the document's.
       intended(tx, [digest]);
@@ -375,9 +364,7 @@ const fileCame = (job: Job, came: Came, kept: Kept, kind: FileKind, page: PageRe
     }
     const looked = before.latest === null ? "first" : before.latest === document ? "unchanged" : "changed";
     recordLook(state, tx, ctx, row, { found: document, change: looked });
-    update(tx, REQUEST, { n: row.n }, { served: null, tries: null, failed: null, public_only: !signedIn });
-    const parts = isOpen(state, document);
-    endRequest(tx, state, row.n, { state: "captured", document, parts }, unattended(ctx, row));
+    happened(within, row, "filed", { document, public_only: !signedIn, parts: isOpen(state, document) });
     return filed;
   });
 /** The source said that what is held is what it has: that is a second sighting, for as long as the copy is held. */
@@ -388,7 +375,8 @@ function fileUnchanged(job: Job): Turn {
   const format = now?.served?.answer === "unchanged" ? (docRow(state, now.served.document)?.format ?? null) : null;
   const takes = now?.formats ?? null;
   if (now?.served?.answer === "unchanged" && canStand(state, now.served.document) && takes !== null)
-    if (format === null || !takes.includes(format)) return endWith(job, notCaptured("format_not_taken", { format }));
+    if (format === null || !takes.includes(format))
+      return happens(job, "nothing_to_take", { answer: notCaptured("format_not_taken", { format }) });
   return landed(job, () =>
     state.transact(ctx, (tx): Landing => {
       const row = still(job);
@@ -412,8 +400,9 @@ function fileUnchanged(job: Job): Turn {
       });
       if (!filed.ok) return filed;
       recordLook(state, tx, ctx, row, { found: document, change: latest === document ? "unchanged" : "changed" });
-      update(tx, REQUEST, { n: row.n }, { served: null, public_only: true, arrived: filed.value.at });
-      endRequest(tx, state, row.n, { state: "captured", document }, unattended(ctx, row));
+      const within = { tx, state, ctx };
+      happened(within, row, "came_in", { arrived: filed.value.at });
+      happened(within, row, "filed", { document, public_only: true, parts: false });
       return filed;
     }),
   );
@@ -425,27 +414,33 @@ function fileUnchanged(job: Job): Turn {
 const ROUNDS = 20;
 /** Takes up the parts of the page that is in. What is still to come waits as the page itself would have. */
 const takeParts: Step = async (job, row) => {
-  if (!job.patient) return leave(job);
+  if (!job.patient) return happens(job, "leaves", {});
   const { state, ctx, until } = job;
   const order = orderOf(row, job.signIn);
   const rounds = job.signIn === null ? 1 : ROUNDS;
   for (let round = 1; ; round += 1) {
     const now = still(job);
     if (now === null) return "rest";
-    const worked = await workParts(state, ctx, now, { order, until, still: () => still(job) });
+    const worked = await workParts(state, ctx, now, {
+      order,
+      until,
+      still: () => still(job),
+      answered: () => {
+        job.answered = true;
+      },
+    });
     const after = still(job);
     if (after === null) return "rest";
     switch (worked.parts) {
       case "done":
-        change(job, (tx, mine) => finishParts(tx, state, mine, "fetch_failed"));
-        return "rest";
+        return happens(job, "parts_done", {});
       case "refused":
         return orderRefused(job, after, worked.code);
       case "needs_login":
-        return rest(job, state.instant(), { to: { state: "needs_login", until_at: null } });
+        return happens(job, "login_needed", { word: null });
       case "later":
-        if (worked.until !== null) return restTill(job, worked.until, { browser: worked.browser });
-        if (round >= rounds || state.now() >= until) return leave(job);
+        if (worked.until !== null) return waits(job, worked.until, { browser: worked.browser });
+        if (round >= rounds || state.now() >= until) return happens(job, "leaves", {});
     }
   }
 };

@@ -63,12 +63,25 @@ export function fileRow(state: State, digest: Sha256Hex, store: StoreWord = "cap
   const [row] = state.rows(sql`SELECT * FROM ${FILE} WHERE digest = ${digest} AND store = ${store}`);
   return row === undefined ? null : rowOf(FILE, row);
 }
-/** Whether a row may name these captured bytes now: asked in the transaction that writes it, since a file may have
- *  been cleared since it was put or last seen. */
-export function isHeld(state: State, digest: Sha256Hex): boolean {
-  const row = fileRow(state, digest);
-  return row !== null && row.state !== "arriving" && row.state !== "clearing";
+/** In what form a file is held now: `none`, as one that is on its way or is being cleared; `pieces`, which a purge of the
+ *  whole store takes, so that whoever must keep it longer has it made whole first (`outOfPieces`); `whole`; or `unsound`,
+ *  what is held under the digest being other bytes. */
+export type FileStands = "none" | "pieces" | "whole" | "unsound";
+const STANDS: Readonly<Record<FileRow["state"], FileStands>> = {
+  arriving: "none",
+  pieces: "pieces",
+  assembling: "pieces",
+  whole: "whole",
+  unsound: "unsound",
+  clearing: "none",
+};
+export function fileStands(state: State, digest: Sha256Hex, store: StoreWord = "captured"): FileStands {
+  const row = fileRow(state, digest, store);
+  return row === null ? "none" : STANDS[row.state];
 }
+/** Whether a row may name these captured bytes now, in whatever form: asked in the transaction that writes it, since a
+ *  file may have been cleared since it was put or last seen. */
+export const isHeld = (state: State, digest: Sha256Hex): boolean => fileStands(state, digest) !== "none";
 
 // ---- putting ----
 
@@ -117,11 +130,15 @@ export async function putWhole(
   const digest = sha256(bytes);
   const going = intend(state, [digest], store);
   if (!going.ok) return going;
-  const before = fileRow(state, digest, store);
-  if (before?.state === "whole" || before?.state === "pieces" || before?.state === "assembling")
-    return accept({ digest, bytes: bytes.length, spool: before.state === "whole" ? null : before.spool });
+  const stands = fileStands(state, digest, store);
+  if (stands === "whole" || stands === "pieces")
+    return accept({
+      digest,
+      bytes: bytes.length,
+      spool: stands === "whole" ? null : (fileRow(state, digest, store)?.spool ?? null),
+    });
   const files = storeOf(state, store);
-  if (before?.state === "unsound") {
+  if (stands === "unsound") {
     const gone = await takeAway(state, digest, store);
     if (!gone.ok) return gone;
   }
@@ -420,8 +437,13 @@ export const rawFiles: typeof C.rawFiles = (capturing) => {
       const bytes = row(capture)?.bytes ?? null;
       return bytes === null ? refuse("file_absent") : accept(bytes);
     },
-    read: async (capture, offset, length) =>
-      row(capture) === null ? refuse("file_absent") : readBytes(state, capture, offset, length),
+    async read(capture, offset, length) {
+      const bytes = row(capture)?.bytes ?? null;
+      if (bytes === null) return refuse("file_absent");
+      // As the store reads a file that is whole: a range begins at a byte the file holds, and takes one or more.
+      if (offset >= bytes || length < 1) return refuse("range_malformed");
+      return readBytes(state, capture, offset, length);
+    },
   };
 };
 
@@ -452,6 +474,15 @@ export const namesStill = (state: State, digest: Sha256Hex, store: StoreWord): b
         sql`SELECT 1 AS named FROM ${REQUEST} WHERE json_extract(served, '$.digest') = ${digest}
             OR json_extract(served, '$.rendered.digest') = ${digest} LIMIT 1`,
       ]));
+/** The captured files a document's own rows name: its capture, its page's parts, and redacted copies that wait. */
+export const filesNamedBy = (state: State, document: C.InformationId): readonly Sha256Hex[] =>
+  state
+    .rows(
+      sql`SELECT capture AS digest FROM ${DOCUMENT} WHERE document = ${document} AND capture IS NOT NULL
+          UNION SELECT capture AS digest FROM ${PART} WHERE document = ${document} AND capture IS NOT NULL
+          UNION SELECT copy AS digest FROM ${REDACTION} WHERE document = ${document} AND copy IS NOT NULL`,
+    )
+    .map((row) => row.digest as Sha256Hex);
 /** Says that a row named these files and names them no more: `capture-clear` removes each that no row names by then. */
 export function letGo(
   tx: Transaction,
@@ -518,7 +549,7 @@ export async function workFiles(state: State, _ctx: CallContext, until: number):
 export async function outOfPieces(state: State, digest: Sha256Hex): Promise<boolean> {
   const inPieces = (): FileRow | null => {
     const row = fileRow(state, digest);
-    return row !== null && row.spool !== null && (row.state === "pieces" || row.state === "assembling") ? row : null;
+    return row?.spool != null && fileStands(state, digest) === "pieces" ? row : null;
   };
   if (inPieces() === null) return true;
   const held = claim(state, "files-made-whole", RUN_CLAIM);

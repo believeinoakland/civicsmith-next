@@ -28,6 +28,7 @@ import type { FileKind, Packed } from "./kinds.ts";
 import {
   digests,
   flags,
+  type Guarded,
   instants,
   json,
   type NewRow,
@@ -67,8 +68,6 @@ const document = {
   /** The name was taken from the address, and goes when that is cut back. */
   name_from_address: flags(),
   media_type: orNone(words()),
-  /** The first note a stranger sent with it. */
-  note: orNone(words()),
   uncaptured: orNone(words()),
   /** What a citation names where there is no address. */
   cited_words: orNone(words()),
@@ -83,8 +82,6 @@ const document = {
   source_at: orNone(instants()),
   hash_of: orNone(words<C.ContentHash["of"]>()),
   hash_digest: orNone(digests()),
-  /** It was limited at some time, so it was never published from its first day. */
-  was_shut: flags(),
 };
 export const DOCUMENT = table("document", document, {
   ...exported,
@@ -106,6 +103,9 @@ const arrival = {
   first: flags(),
   /** The member who brought it, or whom the fetch presented as; nobody for one no member stood behind. */
   by_actor: orNone(actors()),
+  /** Whose call took it in, as its receipt has it; nothing where it has none. An index alone, by which a member's list
+   *  of captures finds what they took in for another. */
+  taken_by: orNone(actors()),
   came: words<C.Arrived["came"]>(),
   /** By which route it is told of; nothing for a citation. */
   route: orNone(words<C.ObservationNoted["route"]>()),
@@ -113,8 +113,6 @@ const arrival = {
   address: orNone(words()),
   address_norm: orNone(words()),
   cut: flags(),
-  /** The bytes came from a public address, asked signed in by nobody. It is kept for good: a cut doesn't change it. */
-  public: flags(),
   /** It was fetched, or is said to have been published, or what it was made from was: such a document is never limited.
    *  Kept for good, whatever is cut or removed later. */
   published: flags(),
@@ -129,6 +127,9 @@ const arrival = {
   letter_rests: orNone(words<C.GradeBasis>()),
   /** The note of what this was made from, as it stood then. */
   grade_kept: orNone(json<C.GradeNote>()),
+  /** Of a file cut from an archive: whether that was a redacted copy of the team's, as was last judged while the archive
+   *  was held (`fromCopy`); nothing for the rest. */
+  from_copy: orNone(flags()),
   confirmed: orNone(words<C.AlreadyHeld["confirmed"]>()),
   note: orNone(words()),
   /** The sealed mark of what was stated as it was brought, which its receipt alone keeps; nothing where nobody stated
@@ -142,12 +143,15 @@ const arrival = {
   served_by: orNone(words<Exclude<C.AddressVersion["by"], "no_address">>()),
   transport: orNone(json<C.Transport>()),
   validators: orNone(json<Validators>()),
-  /** Of a file cut from an archive: the archive's own arrival, by which a cut of its address reaches the file. */
+  /** The arrival of what this was made from that it came by: of a part of a page, the page's; of a file cut from an
+   *  archive, the outermost archive's own that has an address. */
+  through_arrival: orNone(words<C.ArrivalId>()),
+  /** Of a file cut from an archive: what is known of that arrival, by which a cut of its address reaches the file still
+   *  once the archive is gone. */
   through_address: orNone(words()),
   through_norm: orNone(words()),
   through_by: orNone(actors()),
   through_signed: orNone(flags()),
-  through_at: orNone(instants()),
 };
 export const ARRIVAL = table("arrival", arrival, {
   ...exported,
@@ -250,8 +254,13 @@ type RenderedKept = Omit<Rendered, "document" | "asksPassword" | "engine" | "vie
   readonly digest: Sha256Hex;
   readonly bytes: number;
 };
-/** A look that is still to be given to the log, and in whose name. */
-export type FailedLook = { readonly look: LookGiven; readonly who: LookedBy };
+/** A look that the log has not been given, and in whose name it is. */
+export type UntoldLook = {
+  readonly look: LookGiven;
+  readonly who: LookedBy;
+  /** It was held back before it asked the source anything. */
+  readonly held?: true;
+};
 const request = {
   n: numbered(),
   request: unique(words<C.CaptureRequestId>()),
@@ -297,8 +306,11 @@ const request = {
   cut: flags(),
   claim_mark: orNone(words()),
   claim_until: orNone(instants()),
-  /** The last time the source failed, while it is to be asked again: told to the log where the request ends first. */
-  failed: orNone(json<FailedLook>()),
+  /** The look of the call that has the claim, as it is told if the request ends while that call is at it. */
+  trying: orNone(json<UntoldLook>()),
+  /** The look of the last attempt that nothing was told of, while there is to be another: told where the request ends
+   *  before it brings anything in. */
+  untold: orNone(json<UntoldLook>()),
   /** How often each kind of work was begun, or failed, by its name. */
   tries: orNone(json<Readonly<Record<string, number>>>()),
   /** Where it is signed in, and whose sign-in: never the secret or the opening. */
@@ -308,11 +320,14 @@ const request = {
   visit: orNone(words<Visit>()),
   served: orNone(json<ServedKept>()),
 };
-export const REQUEST = table("request", request, {
+const requests = table("request", request, {
   ...never,
   ...onDocument,
   by: [["state", "until_at"], ["address_norm"], ["document"], ["end_n"], ["act_kind", "act"], ["run"], ["member"]],
 });
+/** Its rows are written by `settle.ts` alone, as the table in `life.ts` says. */
+export const REQUEST = requests as RequestTable & Guarded;
+export type RequestTable = typeof requests;
 export type RequestRow = RowOf<typeof request>;
 export type NewRequest = NewRow<typeof request>;
 
@@ -395,6 +410,24 @@ export const PLAN = table("plan", plan, {
   derivedFrom: ["document", "part"],
 });
 
+const part_at = {
+  document: primary(documents()),
+  /** Which of the page's parts it is: what is said here is said of that one, and of no other. */
+  seq: whole(),
+  /** The claim of the call that is at it, which ends as that call's own does. */
+  claim_mark: orNone(words()),
+  claim_until: orNone(instants()),
+  /** How often each thing went wrong with it, by its name. */
+  tries: orNone(json<Readonly<Record<string, number>>>()),
+};
+const partsAt = table("part_at", part_at, { ...never, ...onDocument, by: [["claim_mark"]] });
+/** The next part of a page whose plan is open, the same for all of its requests: who is at it, and what is counted of
+ *  it. There is a row while anything of that is to be said. `plan.ts` alone writes it, as the table in `part-life.ts`
+ *  says. */
+export const PART_AT = partsAt as PartAtTable & Guarded;
+export type PartAtTable = typeof partsAt;
+export type PartAtRow = RowOf<typeof part_at>;
+
 // ---- archives ----
 
 const archive = {
@@ -446,6 +479,25 @@ export const ENTRY = table("entry", entry, {
   by: [["document", "state", "idx"], ["filed_as"]],
 });
 export type EntryRow = RowOf<typeof entry>;
+
+const arrival_untold = {
+  /** The open document that held the bytes already. */
+  document: documents(),
+  /** The limited one they came from. It is named still once that is expunged. */
+  from_document: documents(),
+};
+const whichUntold = {
+  ...onDocument,
+  also: "PRIMARY KEY (document, from_document)",
+  by: [["from_document"]],
+} as const;
+/** What came of a limited document and is open already, where no arrival is kept, since that would tell the open one's
+ *  readers of the limited one. For administrators only, for the same reason. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const ARRIVAL_UNTOLD = table("arrival_untold", arrival_untold, { ...administrators, ...whichUntold });
+/** Those of a limited one that was removed as confidential, which no copy may tell of. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const ARRIVAL_UNTOLD_APART = table("arrival_untold_apart", arrival_untold, { ...never, ...whichUntold });
 
 const entry_gone = { document: documents(), digest: digests() };
 const whichOfEntries = { ...onDocument, also: "PRIMARY KEY (document, digest)", by: [["digest"]] } as const;
@@ -726,7 +778,7 @@ const suggestion_count = { ended: primary(words<"taken" | "dismissed">()), count
 export const SUGGESTION_COUNT = table("suggestion_count", suggestion_count, never);
 const unwanted = { member: primary(actors()) };
 /** The members who want no suggestions. */
-export const UNWANTED = table("unwanted", unwanted, never);
+export const UNWANTED = table("unwanted", unwanted, exported);
 
 // ---- redactions ----
 
@@ -813,8 +865,21 @@ const still_held = { gone: primary(whole<C.CaptureFeedPosition>()), numbers: jso
 /** What still holds the bytes of one removed: provenance's numbers of the homes. A removal on the confidential ground
  *  is never here, since these travel; it stands in `GONE_APART` whole. */
 export const STILL_HELD = table("still_held", still_held, administrators);
-const still_holder = { gone: whole<C.CaptureFeedPosition>(), document: documents() };
-/** The archives and pages that hold them, which are no homes. */
+/** A document that holds bytes and is no home of them: whether it holds them for as long as it stands, as an archive by a
+ *  file of it or a page by a part; and the numbers of its redacted copies that wait and are those bytes, each of which
+ *  holds them for it until the copy is approved, and is a document of its own from then on. */
+export type HolderBeside = {
+  readonly document: C.InformationId;
+  readonly stays: boolean;
+  readonly copies: readonly number[];
+};
+const still_holder = {
+  gone: whole<C.CaptureFeedPosition>(),
+  document: documents(),
+  stays: flags(),
+  copies: json<HolderBeside["copies"]>(),
+};
+/** Those that hold them and are no homes. */
 export const STILL_HOLDER = table("still_holder", still_holder, {
   ...administrators,
   ...onDocument,
@@ -827,7 +892,7 @@ const gone_apart = {
   waits: orNone(digests()),
   /** Both for the confidential ground alone. */
   numbers: orNone(json<readonly RemovalNumber[]>()),
-  holders: orNone(json<readonly C.InformationId[]>()),
+  holders: orNone(json<readonly HolderBeside[]>()),
 };
 /** What no copy may carry of a removal, kept while something holds the bytes. */
 export const GONE_APART = table("gone_apart", gone_apart, { ...never, by: [["waits"]] });
@@ -878,8 +943,11 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PART,
   PAGE_OVER,
   PLAN,
+  PART_AT,
   ARCHIVE,
   ENTRY,
+  ARRIVAL_UNTOLD,
+  ARRIVAL_UNTOLD_APART,
   ENTRY_GONE,
   ENTRY_GONE_APART,
   OPENING,

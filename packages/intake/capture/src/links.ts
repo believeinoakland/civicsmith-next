@@ -1,27 +1,27 @@
 // The links a page carries: what each is told with, whether what is held for its target is the version the page pointed
 // at, and the edges of the record between a page and the documents it links to.
-import { attestationsOf } from "@civicsmith/intake-fetch";
 import { compareInstants, type Id, type Instant, type Sha256Hex, writeDocument } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { registeredHomes } from "@civicsmith/kernel-provenance";
 import { type BundleView, dependentsOf, type Edge, promote, readBundle } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { normOf } from "./address.ts";
-import { cutPage, withheld } from "./companion.ts";
+import { withheld } from "./companion.ts";
+import { attestationsFor } from "./grade.ts";
 import { arrivalsAt, capturedAt } from "./held.ts";
 import { INFORMATION } from "./ids.ts";
 import { insert, rowOf, runIn } from "./rows.ts";
 import {
+  addressedBy,
   arrivalRows,
   docRow,
-  documentAddress,
   documentStanding,
   inUse,
   limitsOf,
-  seenByReadersOf,
+  readersAlso,
   seenDoc,
   servingsOf,
+  standsAt,
 } from "./sight.ts";
 import { watchedOf } from "./slots.ts";
 import { nextNumber, page, type Run, type Standing, type State, writeAct } from "./state.ts";
@@ -123,7 +123,7 @@ function carriedBySite(state: State, host: string, norm: string): Instant | null
   for (const { document } of pages) {
     const row = docRow(state, String(document));
     if (row === null || limitsOf(state, row.document) !== null) continue;
-    const at = documentAddress(arrivalRows(state, row.document));
+    const at = addressedBy(standsAt(state, row.document));
     if (at === null || at.cut || at.address_norm === null) continue;
     addresses.add(at.address_norm);
     if (addresses.size === SITE_PAGES) return row.entered;
@@ -332,16 +332,12 @@ function pointedAt(state: State, ctx: CallContext, from: Doc, link: LinkRow, whe
   return null;
 }
 /** The latest instant before another that a timestamp over a document's bytes states, or `null`. A stamp is told of by
- *  the bytes alone, so it counts only where whoever reads the page may see every document that holds them. */
+ *  the bytes alone, so it counts only where whoever reads the page sees every document that holds them. */
 function stampedBefore(state: State, ctx: CallContext, from: Doc, target: Doc, when: Instant): Instant | null {
-  const capture = docRow(state, target)?.capture;
-  if (capture == null) return null;
-  const homes = registeredHomes(state.given.provenance, capture);
-  if (homes.home !== "held" || homes.unresolved > 0) return null;
-  if (!homes.documents.every((home) => home === target || seenByReadersOf(state, home as Doc, from))) return null;
-  const found = attestationsOf(state.given.fetching, ctx, capture);
-  if (!found.ok) return null;
-  return found.value.attempts.reduce<Instant | null>((last, one) => {
+  const row = docRow(state, target);
+  const found = row === null ? null : attestationsFor(state, ctx, row, { readersOf: from });
+  if (found === null) return null;
+  return found.attempts.reduce<Instant | null>((last, one) => {
     if (one.kind !== "timestamp" || one.outcome !== "held" || one.states === null) return last;
     if (compareInstants(one.states, when) >= 0) return last;
     return last === null || compareInstants(one.states, last) > 0 ? one.states : last;
@@ -428,17 +424,13 @@ export function writeEdges(tx: Transaction, state: State, ctx: CallContext, { do
   const edges = [...added].map((target) => ({ kind: state.given.linksTo, target, status: "confirmed", note: NOTE }));
   rewrite(tx, state, ctx, view, [...referencesOf(view), ...edges]);
 }
-/** Whether an edge of a page may name a document: both are in use, it isn't retired, and nobody who sees the page fails to
- *  see it. */
+/** Whether an edge of a page may name a document: both are in use, it isn't retired, and every call that sees the page
+ *  sees it. */
 function mayBeNamed(state: State, ctx: CallContext, from: Doc, target: Doc): boolean {
   if (from === target || inUse(state, ctx, target) !== null) return false;
   const view = readBundle(state.given.record, ctx, target);
   if (!view.ok || view.value.state === "retired") return false;
-  const theirs = limitsOf(state, target);
-  const ours = limitsOf(state, from);
-  return (
-    theirs === null || (ours !== null && theirs.length === ours.length && theirs.every((one) => ours.includes(one)))
-  );
+  return readersAlso(state, target, from) === "every_caller";
 }
 
 type Reference = { readonly kind?: unknown; readonly target?: unknown };
@@ -508,10 +500,3 @@ export const dropEdgesUnseen = (
     from,
     (target) => !opened.includes(target as Doc) && limitsOf(state, target as Id<string>) !== null,
   );
-
-/** Takes an address that was cut back out of what was made of a document that was at it: what is read against it stands
- *  for nothing from then on, and the page's plan and companion, which hold it, go. They are made again without it. */
-export function cutLinks(tx: Transaction, state: State, document: Doc, norm: string): void {
-  cutPage(tx, state, document);
-  tellLinking(tx, state, [norm]);
-}

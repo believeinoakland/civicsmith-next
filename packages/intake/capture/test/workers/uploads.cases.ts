@@ -25,13 +25,18 @@ import {
   admitImported,
   admitPulled,
   admitRegisterPart,
+  arrivalsUntold,
   beginUpload,
   CAPTURE_PACKAGE,
+  digestsOf,
   type FileStated,
   finishUpload,
   type GivingWay,
   giveWayToCopy,
   gradeOf,
+  limitedDocuments,
+  limitToProjects,
+  openToTeam,
   openUploads,
   type Pulled,
   putUploadPart,
@@ -243,6 +248,15 @@ export const Cases = casesObject({
       w.refused(who, beginUpload, stated(bytes, { arrival: own, ...over }));
     assert.equal(await begin("bo"), "hand_over_absent");
     assert.equal(await begin("ann", { limitedTo: [TIPS] }), "public_not_limited");
+    // What the browser stated is refused where it is in no word there is, or could not be so.
+    const shown = { ...copy, copy: "as_shown" } as const;
+    for (const untrue of [
+      { ...copy, copy: "as_printed" },
+      { ...shown, left: [{ what: "adverts", count: 1 }] },
+      { ...shown, left: [{ what: "scripts", count: 0.5 }] },
+      { ...shown, takenAt: "yesterday" },
+    ])
+      assert.equal(await begin("ann", { arrival: { ...own, copy: untrue } as never }), "observation_malformed");
     // None of those spent it, nor began anything.
     assert.deepEqual([rows(w, UPLOAD), rows(w, SPOOL)], [0, 0]);
     const upload = await put(w, "ann", bytes, { arrival: own });
@@ -252,6 +266,12 @@ export const Cases = casesObject({
     w.clock.advance(3 * DAY);
     const { grade } = await w.done("ann", finishUpload, { upload });
     assert.partialDeepStrictEqual(grade, { letter: "C", rests: "member", unprotected: true, lowered: false });
+    // One whose address no receipt could state is refused before its bytes are sent, and spends nothing.
+    const within = "https://records.example.gov/go?u=https://user:pw@other.example.org/x" as PublicAddress;
+    const other = await w.done("ann", beginOwnBrowserFetch, { address: within, costsShown: OWN_BROWSER_COSTS });
+    const arrival = { ...own, ticket: other.ticket };
+    for (let time = 0; time < 2; time += 1) assert.equal(await begin("ann", { arrival }), "observation_malformed");
+    assert.equal(rows(w, UPLOAD), 0);
   },
 
   "what changed while the bytes came is judged again as they are filed": async (storage, env) => {
@@ -394,6 +414,7 @@ export const Cases = casesObject({
       uncaptured: "only shown in the reading room",
       cited_words: "the ledger of 1911",
     });
+    assert.partialDeepStrictEqual(digestsOf(capturingOf(w), await w.as("ann"), document), { code: "nothing_captured" });
     const address = "https://records.example.gov/closed";
     const closed = await w.done("ann", recordUncaptured, cite({ address }));
     assert.equal(arrivalRows(stateOf(w), closed.document)[0]?.address, address);
@@ -633,10 +654,29 @@ export const Cases = casesObject({
     assert.partialDeepStrictEqual(limited.grade, { letter: "C", rests: "register_part" });
     const unknown = { ok: false, code: "document_unknown" };
     assert.partialDeepStrictEqual(gradeOf(capturingOf(w), await w.as("cy"), limited.document), unknown);
+    // Whoever brings a part of it in, it is Ann's to open, as what it was taken from is.
+    // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+    const others = value((await admit("bo", "name\nB. Person\n", taken, "bo")).answer);
+    const opening = { documents: [others.document], reason: "It is needed." };
+    const [barred] = await w.done("bo", openToTeam, opening);
+    assert.partialDeepStrictEqual(barred?.outcome, { ok: false, code: "not_the_receiver" });
+    const mine = await w.done("ann", limitedDocuments, { after: null, limit: 20 });
+    const held = mine.items.find((one) => one.document === others.document);
+    assert.partialDeepStrictEqual(held, { receivedBy: "bo", holder: "ann", mayOpen: true });
     // The same part that the team holds openly is that document, which is told nothing of the limited one.
     const same = value((await admit(SCHEDULER, "name\nA. Lobbyist\n", taken)).answer);
     assert.partialDeepStrictEqual(same, { outcome: "already_held", document: open.document, arrival: null });
     assert.equal(arrivalRows(state, open.document).length, 1);
+    assert.deepEqual(arrivalsUntold(capturingOf(w), open.document), [source.document]);
+
+    // One taken from an open document is a published thing that rests on it, and not a file that is limited with it.
+    const shared = await bring(w, "name,street\nC. Person,2 Main\n");
+    const part = value(
+      (await admit(SCHEDULER, "name\nC. Person\n", { ...taken, fromDocument: shared.document })).answer,
+    );
+    const limiting = { documents: [shared.document], projects: [TIPS], reason: "It was given in confidence." };
+    const rests = { ok: false, code: "rests_elsewhere", items: [part.document] };
+    assert.partialDeepStrictEqual(await w.ask("ann", limitToProjects, limiting), rests);
 
     const unseen = await admit("cy", "name\nB. Person\n", taken, "cy");
     assert.partialDeepStrictEqual(unseen, { answer: unknown, was: { closed: true } });
@@ -696,5 +736,13 @@ export const Cases = casesObject({
     assert.deepEqual(await left(w), [0, 0, 1]);
     assert.deepEqual(w.keeps(CAPTURE_PACKAGE, "1 Main"), []);
     assert.deepEqual(w.keeps(CAPTURE_PACKAGE, sha256(bytes)), []);
+
+    // Where the team holds the copy's bytes openly the copy is that document, and that they came of this one too is kept.
+    const open = await bring(w, "name\nC. Person\n");
+    const limited = await bring(w, "name,street\nC. Person,2 Main\n", { limitedTo: [TIPS] });
+    w.here.hold = false;
+    const gave = await give({ document: limited.document }, "ann", "name\nC. Person\n");
+    assert.equal(value(await gave.answer).copy, open.document);
+    assert.deepEqual(arrivalsUntold(capturingOf(w), open.document), [limited.document]);
   },
 });

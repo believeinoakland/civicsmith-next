@@ -1,32 +1,34 @@
 // Every read of what the record holds of a document, for a call and, with no sight, for the packages that index them.
 import { compareInstants, type Instant, parseInstant, parseSha256, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { readBundle } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { asideOf, weighingOf } from "./acts.ts";
 import { normOf } from "./address.ts";
-import { entriesHolding, filesCut, filesLeft } from "./archives.ts";
+import { archivesCutInto, entriesHolding, filesCutFrom, filesLeft, fromCopy, waysUntold } from "./archives.ts";
 import { repeatedOf, repeatedWhole, repeating } from "./derive.ts";
 import { gradeNote } from "./grade.ts";
 import { arrivalId } from "./ids.ts";
-import { ITSELF } from "./names.ts";
 import { completeness, isLack, outstanding } from "./parts.ts";
+import { broughtBy } from "./people.ts";
 import { rowOf, sqlOf } from "./rows.ts";
 import {
+  addressedBy,
   arrivalRows,
   docRow,
-  documentAddress,
   documentStanding,
   inUse,
   limitsOf,
+  normsOf,
   purposeRows,
   purposeTold,
   seenDoc,
   seesProject,
   seesQuestion,
   servingsOf,
+  standingAt,
+  standsAt,
 } from "./sight.ts";
 import { contestedOf } from "./slots.ts";
 import { inBatches, latestAct, page, type Run, type Standing, State } from "./state.ts";
@@ -70,7 +72,7 @@ export function heldFrom(state: State, ctx: CallContext, row: DocRow): C.HeldDoc
   const { document } = row;
   const view = must(readBundle(state.given.record, ctx, document), "a document the call sees");
   const arrivals = arrivalRows(state, document);
-  const named = documentAddress(arrivals);
+  const named = addressedBy(standingAt(arrivals));
   // A document may have been cut from several archives, or made from several originals: the first the call may see.
   const from = (came: ArrivalRow["came"]) => {
     for (const one of arrivals) {
@@ -87,7 +89,7 @@ export function heldFrom(state: State, ctx: CallContext, row: DocRow): C.HeldDoc
     uncaptured: row.uncaptured,
     name: nameOf(row),
     mediaType: row.media_type,
-    note: row.note,
+    note: arrivals.find((one) => one.note !== null)?.note ?? null,
     address: named?.address ?? null,
     addressCut: named?.cut ?? false,
     entered: row.entered,
@@ -167,14 +169,20 @@ export const transportOf: typeof C.transportOf = (capturing, ctx, document) => {
 
 // canon:d5fzkw — Source and disclosure
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export const arrivalsOf: typeof C.arrivalsOf = (capturing, document) =>
-  arrivalRows(State.of(capturing), document).map(arrivedAs);
-const arrivedAs = (one: ArrivalRow): C.Arrived => ({
+export const arrivalsOf: typeof C.arrivalsOf = (capturing, document) => {
+  const state = State.of(capturing);
+  return arrivalRows(state, document).map((one) => arrivedAs(state, one));
+};
+// canon:d5fzkw — Source and disclosure
+export const arrivalsUntold: typeof C.arrivalsUntold = (capturing, document) =>
+  waysUntold(State.of(capturing), document as C.InformationId);
+const arrivedAs = (state: State, one: ArrivalRow): C.Arrived => ({
   arrival: one.arrival,
   at: one.at,
   by: one.by_actor,
   came: one.came,
   from: one.from_document,
+  fromCopy: fromCopy(state, one),
   signedIn: one.signed_in,
 });
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -187,7 +195,7 @@ export const arrivalNamed: typeof C.arrivalNamed = (capturing, asked) => {
   const [row] = state.rows(sql`SELECT * FROM ${ARRIVAL} WHERE arrival = ${id}`);
   if (row !== undefined) {
     const held = rowOf(ARRIVAL, row);
-    return { document: held.document, arrived: arrivedAs(held) };
+    return { document: held.document, arrived: arrivedAs(state, held) };
   }
   const [gone] = state.rows(sql`SELECT * FROM ${ARRIVAL_GONE} WHERE arrival = ${id}`);
   return gone === undefined ? null : { document: rowOf(ARRIVAL_GONE, gone).document, arrived: null };
@@ -201,7 +209,7 @@ export const documentFacts: typeof C.documentFacts = (capturing, documents) => {
     const row = docRow(state, asked);
     if (row === null) return null;
     const { document, entered } = row;
-    const named = documentAddress(arrivalRows(state, document));
+    const named = addressedBy(standsAt(state, document));
     return {
       document,
       name: nameOf(row),
@@ -253,8 +261,10 @@ export const arrivalsAt = (state: State, norm: string): readonly ArrivalRow[] =>
     .rows(sql`SELECT * FROM ${ARRIVAL} WHERE address_norm = ${norm} AND cut = 0 ORDER BY n`)
     .map((row) => rowOf(ARRIVAL, row));
 
-/** Every document that holds these bytes, and as what: its own capture, a file inside it, a part of its page, or a
- *  redacted copy of it that waits for approval. No sight is applied. */
+/** Every document that holds these bytes now, and as what: its own capture, a file inside it, a part of its page, or a
+ *  redacted copy of it that waits for approval. No sight is applied. It is read from the rows that name the bytes, each
+ *  written with what it says, and so is whole whatever provenance's register can tell. */
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 export const holdersOfBytes = (
   state: State,
   digest: Sha256Hex,
@@ -271,6 +281,12 @@ export const holdersOfBytes = (
   ];
 };
 
+/** Those that hold them open to the whole team, each once. */
+export const openHolders = (state: State, digest: Sha256Hex): readonly C.InformationId[] =>
+  [...new Set(holdersOfBytes(state, digest).map((one) => one.document))].filter(
+    (document) => limitsOf(state, document) === null,
+  );
+
 // ---- the versions of an address ----
 
 /** A document as a version: what `AddressVersion` says of it but the repeat, which is asked under a call. */
@@ -280,17 +296,16 @@ const moment = (a: { readonly last: Instant }, b: { readonly last: Instant }) =>
 /** A document by the arrivals that count, those at one address, or all of them for one found by its bytes. */
 // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
 function versionOf(row: DocRow, arrivals: readonly ArrivalRow[]): Version {
-  const named = arrivals.filter((one) => one.address !== null);
-  const whole = named.filter((one) => !one.cut);
-  const cut = named.length > 0 && whole.length === 0;
-  const counted = cut ? named : whole;
+  const at = standingAt(arrivals);
+  const cut = at.whole.length === 0 && at.cut.length > 0;
+  const counted = cut ? at.cut : at.whole;
   const served = servingsOf(counted).map(({ at, by }) => ({ last: at, by }));
   const inOrder = [...served].sort(moment);
   const [first] = inOrder;
   const last = inOrder.at(-1);
   // Nobody knows when a publisher served what a member only says was published there.
   if (first === undefined || last === undefined)
-    return { row, at: row.entered, last: row.entered, by: named.length > 0 ? "stated" : "no_address", cut };
+    return { row, at: row.entered, last: row.entered, by: counted.length > 0 ? "stated" : "no_address", cut };
   const by = served.some((one) => one.by === "publisher") ? "publisher" : "archive";
   return { row, at: first.last, last: last.last, by, cut };
 }
@@ -359,10 +374,10 @@ export const newerDocuments: typeof C.newerDocuments = (capturing) => (asked) =>
   const state = State.of(capturing);
   const row = docRow(state, asked);
   if (row === null) return null;
-  const named = arrivalRows(state, row.document).filter((one) => one.address !== null);
-  const norms = new Set(named.flatMap((one) => (one.cut ? [] : (one.address_norm ?? []))));
+  const at = standsAt(state, row.document);
+  const norms = normsOf(at);
   // What is left of an address that was cut back no longer says which page it was.
-  if (norms.size === 0) return named.length === 0 ? [] : null;
+  if (norms.length === 0) return at.whole.length + at.cut.length === 0 ? [] : null;
   const newest = new Map<C.InformationId, Instant>();
   for (const norm of norms)
     for (const { document, last } of changesAfter(state, norm, row)) {
@@ -457,7 +472,7 @@ export const heldCapturesRun: Run<typeof C.heldCaptures> = async (state, ctx, { 
   const known = new Map<string, boolean>();
   /** Whether a document lies, at any remove, in an archive that is listed itself. */
   const liesInOne = (document: C.InformationId): boolean =>
-    archivesOf(state, document).some((archive) => {
+    archivesCutInto(state, document).some((archive) => {
       const said = known.get(archive);
       if (said !== undefined) return said;
       // An archive may hold a file of its own bytes: that one is no other to be listed under.
@@ -474,14 +489,14 @@ export const heldCapturesRun: Run<typeof C.heldCaptures> = async (state, ctx, { 
       const told = purposeTold(state, ctx, one);
       return told.question === null && told.project === null ? [] : { ...told, asker: one.asker };
     });
-    const files = row.packed === null ? [] : filesCut(state, document, true).filter((file) => file !== document);
+    const files = row.packed === null ? [] : filesCutFrom(state, document);
     return {
       held: heldFrom(state, ctx, row),
       by,
       onBehalfOf,
       askedFor,
       notInABatch: notInABatch(state, ctx, document),
-      filesHeld: stillHeld(state, whose, [...new Set(files)]).filter(isItem).length,
+      filesHeld: stillHeld(state, whose, files).filter(isItem).length,
     };
   };
   const list = `held ${JSON.stringify([whose.member, whose.project, whose.question, whose.aside])}`;
@@ -490,7 +505,7 @@ export const heldCapturesRun: Run<typeof C.heldCaptures> = async (state, ctx, { 
 };
 
 /** The documents at `collected` that are set aside or not, as asked, the longest held first. No sight is applied: of a
- *  member's these are all that may be, those fetched for them by others too. */
+ *  member's these are all that may be, by each fact that `broughtBy` may tell one by, and the caller asks it of each. */
 const stillHeldAfter = (
   state: State,
   { member, project, question, aside }: Whose,
@@ -503,8 +518,8 @@ const stillHeldAfter = (
           AND NOT EXISTS (SELECT 1 FROM ${ACT} AS r WHERE r.document = d.document AND r.act = 'released')
           AND (COALESCE((SELECT s.act FROM ${ACT} AS s WHERE s.document = d.document
                          AND s.act IN ('set_aside', 'restored') ORDER BY s.n DESC LIMIT 1), '') = 'set_aside') = ${aside}
-          AND (${member} IS NULL OR d.received_by = ${member} OR (d.received_by IS NULL AND EXISTS
-               (SELECT 1 FROM ${ARRIVAL} AS a WHERE a.document = d.document AND a.by_actor = ${member})))
+          AND (${member} IS NULL OR d.received_by = ${member} OR EXISTS
+               (SELECT 1 FROM ${ARRIVAL} AS a WHERE a.document = d.document AND ${member} IN (a.by_actor, a.taken_by)))
           AND (${project} IS NULL OR EXISTS
                (SELECT 1 FROM ${PURPOSE} AS p WHERE p.document = d.document AND p.project = ${project}))
           AND (${question} IS NULL OR EXISTS
@@ -525,23 +540,3 @@ const stillHeld = (state: State, whose: Whose, documents: readonly C.Information
           whose.project === null ? one.question === whose.question : one.project === whose.project,
         )),
   );
-/** The archives a document was cut from. No sight is applied. */
-const archivesOf = (state: State, document: C.InformationId): readonly C.InformationId[] =>
-  state
-    .rows(
-      sql`SELECT DISTINCT from_document FROM ${ARRIVAL}
-          WHERE document = ${document} AND came = 'unpacked' AND from_document IS NOT NULL`,
-    )
-    .map((row) => String(row.from_document) as C.InformationId);
-
-/** Who made the capture and, where that was another, whom it was made for, by its first receipt that the call sees; that
- *  of a file cut from an archive, or served with a page, has the fetch which that was brought by. */
-function broughtBy(state: State, ctx: CallContext, row: DocRow): Pick<C.HeldCapture, "by" | "onBehalfOf"> {
-  const receipt =
-    row.capture === null
-      ? undefined
-      : receiptsOf(state.given.provenance, ctx, row.capture).find((one) => one.document === row.document);
-  const by = receipt?.by ?? row.received_by ?? ITSELF;
-  const member = row.received_by ?? receipt?.fetch?.onBehalfOf ?? null;
-  return { by, onBehalfOf: member === by ? null : member };
-}
