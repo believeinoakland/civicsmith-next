@@ -11,7 +11,8 @@ import { NS_AI_LIST, verifySshsig } from "@civicsmith/found-signatures";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { accountsOnPlan, putAccount } from "./account.ts";
+import { wake } from "./access.ts";
+import { type Account, accountsOnPlan, putAccount } from "./account.ts";
 import { DAY_MS } from "./days.ts";
 import { readAiList } from "./list.ts";
 import { endLoansBy } from "./loans.ts";
@@ -135,8 +136,8 @@ function ownView(state: AiState, entry: C.OwnAi): AiView {
     plans: [entry.plan],
     prices: () => pricesIn(entry.prices),
     checks: () => entry.checks,
-    waysOn: () => OWN_WAYS,
-    formOn: () => form,
+    waysOn: () => ownWays(entry),
+    formOn: (_, way) => (ownWays(entry).includes(way) ? form : null),
   };
 }
 
@@ -159,20 +160,31 @@ export const partsOf = (tried: OwnMeasured["tried"], marks: PassMarks): NonNulla
     marks,
   );
 
+/** The ways of a team's own AI's plan: the gateway adds a key only for a provider it was told of. */
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+const ownWays = ({ gateway }: C.OwnAi): readonly C.ConnectWay[] =>
+  gateway === null ? ["reference", "built_in"] : ["key", "key_at_gateway", "reference", "built_in"];
+
+/** What is said of unattended work where nobody has read a provider's terms on it. */
+const UNREAD_TERMS: C.Unattended = Object.freeze({ answer: "not_clear", because: "not_read", words: [] });
+
 /** The plan of a team's own AI: paid by use, by the prices stated where any are. */
 // canon:jg6v82 — Test an AI that isn't listed
+// canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
 const ownPlan = (own: C.OwnAi, saved: Instant): C.ListedPlan => ({
   plan: own.plan,
   provider: own.recipient.provider,
   name: { und: own.name },
   kind: "pay_per_use",
-  ways: ["key", "key_at_gateway", "reference", "built_in"],
+  ways: ownWays(own),
   signIn: null,
   guide: [],
   money: pricesIn(own.prices) === null ? "none" : "priced",
   freeEachDay: null,
   trainsOnContent: null,
   terms: [],
+  ...(own.gateway === null ? {} : { keyDoor: { gateway: own.gateway } }),
+  unattended: [{ ...UNREAD_TERMS, ways: ownWays(own) }],
   standing: { standing: "listed", from: saved, because: null },
 });
 
@@ -202,7 +214,8 @@ export class Catalog {
     this.own = state.rows(sql`SELECT * FROM ${OWN_AI} WHERE removed_at IS NULL ORDER BY saved_at, ai`).map((row) => {
       const measured = jsonOrNull<OwnMeasured>(row.result);
       const ai: C.OwnAi = {
-        ...json<OwnStated>(row.own),
+        // One saved before the gateway's name for its provider was asked for has none.
+        ...{ gateway: null, ...json<Omit<OwnStated, "gateway"> & Partial<Pick<OwnStated, "gateway">>>(row.own) },
         ai: row.ai as C.AiId,
         plan: row.plan as C.AiPlanId,
         recipient: json(row.recipient),
@@ -229,6 +242,20 @@ export class Catalog {
   }
   ai(id: string): AiView | null {
     return this.views.find((view) => view.ai === id) ?? null;
+  }
+  /** What a plan says of unattended work on an account connected in a way. Nothing is known of a plan or a way that the
+   *  list held names no more. */
+  // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
+  unattendedOn({ plan, way }: Pick<Account, "plan" | "way">): C.Unattended {
+    const said = this.plan(plan)?.unattended.find(({ ways }) => ways.includes(way));
+    if (said === undefined) return UNREAD_TERMS;
+    const { ways: _, ...unattended } = said;
+    return unattended;
+  }
+  /** The provider's words that rule unattended work out on an account as it is connected, or `null` where none do. */
+  ruledOutOn(held: Pick<Account, "plan" | "way">): readonly C.TermsRead[] | null {
+    const said = this.unattendedOn(held);
+    return said.answer === "ruled_out" ? said.words : null;
   }
   reachedBy(plan: C.AiPlanId): readonly AiView[] {
     return this.views.filter((view) => view.plans.includes(plan));
@@ -339,6 +366,8 @@ export async function judgeShipped(state: AiState): Promise<void> {
   const digest = state.shippedDigest;
   if (mark(state, "shipped_judged") === digest) return;
   await takeList(state, state.given.shippedList, "shipped");
+  // One taken may have ended loans, and left what was sealed for them.
+  await wake(state);
   setMark(state, "shipped_judged", digest);
 }
 

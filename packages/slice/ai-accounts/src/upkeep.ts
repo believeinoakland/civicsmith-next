@@ -221,11 +221,11 @@ function endLeft(state: AiState): void {
     if (owner.kind === "member") {
       const { left } = memberOf(state, owner.member);
       const hasLeft = left !== null && compareInstants(left as Instant, held.connected) >= 0;
-      const presents = [held.place, held.keyDue, held.secret, held.connectionName, held.federated];
+      const presents = [held.place, held.keyDue, held.secret, held.loanSecret, held.connectionName, held.federated];
       if (hasLeft && presents.some((one) => one !== null))
         state.write(MACHINE, (put) =>
           put(
-            sql`UPDATE ${ACCOUNT} SET connection = ${"refused"}, refused_at = ${left}, place = NULL, key_due = NULL, secret = NULL, connection_name = NULL, federated = NULL WHERE account = ${account}`,
+            sql`UPDATE ${ACCOUNT} SET connection = ${"refused"}, refused_at = ${left}, place = NULL, key_due = NULL, secret = NULL, loan_secret = NULL, connection_name = NULL, federated = NULL WHERE account = ${account}`,
           ),
         );
     }

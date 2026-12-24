@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import { removeParticipant } from "@civicsmith/kernel-authority";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type AiAccountId,
   agreeToRecipient,
   aiAttention,
   aiChanges,
   aiUse,
   beginSignIn,
+  confirmKeyEntered,
   endLoan,
   finishSignIn,
   type LoanLimit,
@@ -19,6 +21,7 @@ import {
   orderAccounts,
   ownersAi,
   rankAccounts,
+  reconnectAccount,
   removeAccount,
   type SignInShown,
   setLimits,
@@ -31,6 +34,7 @@ import {
   CLOUD,
   dollars,
   from,
+  KEYED,
   KEYS,
   LARGE,
   listOf,
@@ -41,7 +45,7 @@ import {
   withAi,
   withPlan,
 } from "./lists.ts";
-import { actor, at, DAY, LIMITS, PASSWORD, refusedWith, value, world } from "./support.ts";
+import { actor, at, DAY, LIMITS, PASSWORD, refusedWith, value, type World, world } from "./support.ts";
 
 const OWN: OwnerGiven = { kind: "own" };
 const calls = (most: number, per: LoanLimit["per"] = "day"): LoanLimit => ({ per, amount: { in: "calls", most } });
@@ -62,6 +66,22 @@ async function lent(state: DurableObjectState, limit: LoanLimit = calls(2), list
   const owner = { kind: "project", project } as const;
   const listed = async (session = ann) => (await w.look(session, ownersAi, { of: owner })).order.accounts;
   return { w, ann, bob, cyd, project, owner, account, lend, ask, listed };
+}
+
+/** The plan of keys, whose provider's own program takes one too. */
+const KEY_IN_PROGRAM = withPlan(KEYS, { ways: ["key", "program_key"], signIn: { by: "program", program: KEYED } });
+/** Gives an account's key to its provider's program, in place of what it presented. */
+async function keyInProgram(w: World, session: string, account: AiAccountId) {
+  const which = {
+    for: { account },
+    way: "program_key",
+    password: PASSWORD,
+    told: [NORTH],
+    limitsTold: LIMITS,
+  } as const;
+  const { signIn } = await w.done(session, beginSignIn, which);
+  w.programs.gave();
+  return (await w.done(session, finishSignIn, { signIn })).account;
 }
 
 export const Cases = casesObject({
@@ -285,6 +305,96 @@ export const Cases = casesObject({
       );
       refusedWith(await ask(cyds, "cyd"), "no_account");
     },
+
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+  // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
+  "a key in its provider's program is opened to those it is lent to by a second seal, made anew with a new key and gone with the last loan":
+    async (state) => {
+      const { w, ann, bob, cyd, project, account, lend, ask } = await lent(state, calls(9), KEY_IN_PROGRAM);
+      const yard = await w.project(ann, "The Yard");
+      await w.join(yard, ann, "bob", bob);
+      const sealedFor = () =>
+        w
+          .sealed()
+          .map(({ purpose, member }) => [purpose, member])
+          .sort();
+      const own = ["ai_program_sign_in", "bob"];
+      const theirs = ["ai_program_loan", null];
+      const opens = async (session: unknown, hold: Parameters<typeof w.seam.credential>[1]) => {
+        const { presents } = value(await w.seam.credential(await w.admit(session), hold, true));
+        assert.ok(presents.by === "program");
+        return presents.signIn.reveal().signIn;
+      };
+      const [enter, only] = [() => keyInProgram(w, bob, account), () => [...w.programs.signIns.keys()].at(-1)];
+
+      // Lent while its key was the gateway's, it goes on being lent with one in the program.
+      value(await lend());
+      assert.deepEqual((await enter()).lentTo.length, 1);
+      assert.deepEqual(sealedFor(), [theirs, own]);
+      const { hold } = value(await ask(cyd, "cyd"));
+      const mine = value(await ask(bob, "bob")).hold;
+      for (const by of [cyd, await w.assistant(cyd, project), w.scheduler]) assert.equal(await opens(by, hold), only());
+      assert.equal(await opens(bob, mine), only());
+      value(await lend({ project: yard }));
+      assert.deepEqual(sealedFor(), [theirs, own]);
+
+      const before = only();
+      await enter();
+      assert.notEqual(only(), before);
+      assert.deepEqual([await opens(cyd, hold), w.programs.signIns.size], [only(), 1]);
+      assert.deepEqual(sealedFor(), [theirs, own]);
+
+      await w.done(bob, endLoan, { account, project });
+      refusedWith(await w.seam.credential(await w.admit(cyd), hold, true), "account_absent");
+      assert.deepEqual(sealedFor(), [theirs, own]);
+      await w.done(bob, endLoan, { account, project: yard });
+      assert.deepEqual(sealedFor(), [own]);
+      assert.equal(await opens(bob, mine), only());
+      value(await lend());
+      assert.equal(await opens(cyd, value(await ask(cyd, "cyd")).hold), only());
+
+      // A key at the gateway again needs no seal, and the loan goes on.
+      const { account: due } = await w.done(bob, reconnectAccount, {
+        ...{ account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS },
+      });
+      assert.equal(await opens(cyd, hold), only());
+      w.keys.set(due.keyDue as string, "new");
+      const back = await w.done(bob, confirmKeyEntered, { account });
+      assert.deepEqual([back.lentTo.length, sealedFor()], [1, []]);
+    },
+
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  "what is sealed for loans is destroyed however the last of them ended": async (state) => {
+    const { w, ann, bob, project, account, lend } = await lent(state, calls(9), KEY_IN_PROGRAM);
+    await keyInProgram(w, bob, account);
+    value(await lend());
+    await w.done(ann, removeParticipant, { project, member: actor("bob"), comment: null });
+    await w.later(DAY);
+    await w.fire();
+    assert.deepEqual(
+      w.sealed().map(({ purpose }) => purpose),
+      ["ai_program_sign_in"],
+    );
+    const again = await w.signedIn("bob");
+    await w.join(project, await w.signedIn("ann"), "bob", again);
+    value(await lend({}, again));
+    assert.equal(w.sealed().length, 2);
+    await w.leave("bob");
+    await w.fire(DAY);
+    assert.deepEqual([w.sealed(), w.programs.signIns.size], [[], 0]);
+  },
+
+  "a key in a program is lent only where it can be sealed for others and what opens it still does": async (state) => {
+    const { w, bob, account, project } = await lent(state, calls(9), KEY_IN_PROGRAM);
+    await keyInProgram(w, bob, account);
+    const asked = { account, project, limit: calls(1), toldTheyPay: true };
+    const again = await world(state, { sealKey: undefined, session: w.fay, list: KEY_IN_PROGRAM });
+    refusedWith(await again.act(bob, lendAccount, asked), "seal_key_missing");
+    w.spoil("sealed");
+    refusedWith(await w.act(bob, lendAccount, asked), "secret_unreadable");
+    assert.deepEqual((await w.look(bob, myAi, { project: null })).accounts[0]?.lentTo, []);
+  },
 
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
   "a loan's limit is in one currency with the account's own limits, whichever is set first": async (state) => {

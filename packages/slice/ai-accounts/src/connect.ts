@@ -3,7 +3,12 @@
 // key and no provider's token comes here. What an act makes outside the tables is recorded before it is made, or sealed
 // as soon as it is, so an act cut short leaves nothing that the upkeep does not find.
 import type { ConnectionName, Held, KeyholderLimit, ProviderId, Receipt } from "@civicsmith/fleet-keyholder";
-import { type ProgramId, programCatalog } from "@civicsmith/fleet-provider-programs";
+import {
+  type ProgramId,
+  type ProviderPrograms,
+  programCatalog,
+  type SignInRef,
+} from "@civicsmith/fleet-provider-programs";
 import type { PasswordWrong, SignInPaused } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -13,9 +18,10 @@ import { accountToSet, answered, change, wake } from "./access.ts";
 import { type Account, federatedAs, type Presents, putAccount, putPresents } from "./account.ts";
 import { ACCOUNT_NAME_MAX, Catalog, catalogNow, hasEnded } from "./catalog.ts";
 import { instantOf } from "./days.ts";
-import { dropLoansOf, endUnlendable } from "./loans.ts";
+import { dropLoansOf, endUnlendable, isLent } from "./loans.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
+  destroyForLoans,
   type Ended,
   forgotten,
   keepNamed,
@@ -23,6 +29,7 @@ import {
   newConnection,
   openSignIn,
   programsOf,
+  sealForLoans,
   sealSignIn,
   secretId,
   WITHDRAWN,
@@ -117,7 +124,7 @@ function overtaken(state: AiState, presents: Presents, by: C.AiAccountId | null)
 // ---- connecting ----
 
 // canon:7gsw18 — Connect an AI
-// canon:n9zdvd — Each provider's binding terms are shown at connection as optional reading, and restrict nothing
+// canon:n9zdvd — Each provider's binding terms are shown at connection as optional reading, and restrict only what they unambiguously rule out
 export async function connectAccount(
   state: AiState,
   ctx: CallContext,
@@ -273,6 +280,9 @@ export async function confirmKeyEntered(
 /** What a sign-in begun is for, as its row keeps it: whose, and what the account is to be, or which it is. */
 type For = { readonly owner: C.OwnerGiven; readonly name: string } | { readonly account: C.AiAccountId };
 
+/** The ways that go by a provider's own program. */
+type ProgramWay = Extract<C.SignInWay, "program" | "program_key">;
+
 type BeginCode = C.ProviderUnavailable | C.RouteNotInstalled | "seal_key_missing" | "not_a_session";
 
 /** A sign-in begun outside: what the member is shown, and what its row keeps of it. */
@@ -285,11 +295,35 @@ type Opened = {
   readonly over: number;
 };
 
-const ENDS = { "code-shown": "code_shown", "code-pasted": "code_pasted", "page-only": "page_only" } as const;
+const ENDS = {
+  "code-shown": "code_shown",
+  "code-pasted": "code_pasted",
+  "address-pasted": "address_pasted",
+  "page-only": "page_only",
+} as const;
 
-const programFacts = (program: string) => programCatalog.find((one) => one.program === program) ?? null;
+/** What the member is shown of what was begun in a program, but for when it lapses. */
+type InProgram = Pick<C.SignInShown, "ends" | "page" | "codeToType" | "give">;
 
-/** Begins a sign-in in the provider's own program, run for whoever the account is for, and seals what opens it. */
+/** Has a program ready for a sign-in, or for the key it runs by. */
+async function beginIn(programs: ProviderPrograms, way: ProgramWay, request: Parameters<typeof programs.openKey>[0]) {
+  if (way === "program_key") {
+    const begun = await programs.openKey(request);
+    if (!begun.ok) return begun;
+    const shows: InProgram = { ends: "token_entered", page: null, codeToType: null, give: begun.give };
+    return { ...begun, shows };
+  }
+  const ends = programCatalog.find(({ program }) => program === request.program)?.signInEnds ?? null;
+  if (ends === null) return { ok: false, code: "way-not-offered" } as const;
+  const begun = await programs.openSignIn(request);
+  if (!begun.ok) return begun;
+  const { page, codeToType, give } = begun;
+  const shows: InProgram = { ends: ENDS[ends], page, codeToType, give };
+  return { ...begun, shows };
+}
+
+/** Begins a sign-in in the provider's own program, run for whoever the account is for, or the giving of a key to it, and
+ *  seals what opens it. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 async function openInProgram(
   state: AiState,
@@ -297,12 +331,11 @@ async function openInProgram(
   owner: C.AccountOwner,
   plan: C.AiPlanId,
   program: ProgramId,
+  way: ProgramWay,
 ): Promise<Outcome<Opened, BeginCode>> {
-  const facts = programFacts(program);
-  if (facts === null) return refuse("route_not_installed");
   const programs = programsOf(state);
   const member = keyOf(owner);
-  const opened = await programs.openSignIn({ program, member });
+  const opened = await beginIn(programs, way, { program, member });
   if (!opened.ok)
     switch (opened.code) {
       case "worker-unreachable":
@@ -314,7 +347,7 @@ async function openInProgram(
       default:
         return refuse("route_not_installed");
     }
-  const { signIn, holder, page, codeToType, give } = opened;
+  const { signIn, holder, shows } = opened;
   const ref = { signIn, member, holder };
   const sealed = await sealSignIn(state, ctx, { owner, plan, ref });
   if (!sealed.ok) {
@@ -323,7 +356,7 @@ async function openInProgram(
   }
   keepNamed(state, ctx.caller, ref, sealed.value);
   const over = Date.parse(opened.lapses);
-  const shown = { ends: ENDS[facts.signInEnds], page, codeToType, give, lapses: instantOf(over) };
+  const shown = { ...shows, lapses: instantOf(over) };
   return accept({ shown, secret: sealed.value, inProgram: signIn, connection: null, over });
 }
 
@@ -427,9 +460,10 @@ export async function beginSignIn(
   if (!isTold(args.way, args.limitsTold)) return refuse("limits_not_told");
   const confirmed = await state.given.confirmPassword(ctx, args.password);
   if (!confirmed.ok) return confirmed;
+  // A list is read only where each way of a plan is one of what the plan is signed in to by.
   const opened =
     by.by === "program"
-      ? await openInProgram(state, ctx, owner, planId, by.program)
+      ? await openInProgram(state, ctx, owner, planId, by.program, args.way as ProgramWay)
       : await openWithKeyholder(state, ctx, by.provider, args.way, held);
   if (!opened.ok) return opened;
   const { shown, secret, inProgram, connection, over } = opened.value;
@@ -462,7 +496,12 @@ type FinishCode =
 
 /** What a sign-in ended in: what the account presents now; and what the keyholder says became of the token it held for
  *  the same connection, `null` where there is none to say it of. */
-type Finished = { readonly presents: Presents; readonly before: C.AtProvider | null };
+type Finished = {
+  readonly presents: Presents;
+  readonly before: C.AtProvider | null;
+  /** What opens it where it is in a provider's program. */
+  readonly ref: SignInRef | null;
+};
 
 /** Has the provider's program finish a sign-in. One it finished before goes on, since a stop may have come between that
  *  and its being recorded here. */
@@ -475,7 +514,11 @@ async function finishInProgram(state: AiState, ctx: CallContext, row: Row): Prom
   }
   const ended = await programsOf(state).finishSignIn(opened.value);
   if (ended.ok || ended.code === "sign-in-finished")
-    return accept({ presents: { way: "program", route: String(row.route), secret }, before: null });
+    return accept({
+      presents: { way: row.way as ProgramWay, route: String(row.route), secret, loanSecret: null },
+      before: null,
+      ref: opened.value,
+    });
   const over = (refused: FinishCode): Outcome<Finished, FinishCode> => {
     state.write(ctx.caller, (put) => put(sql`DELETE FROM ${SIGN_IN} WHERE sign_in = ${row.sign_in ?? null}`));
     return refuse(refused);
@@ -522,13 +565,14 @@ async function finishWithKeyholder(
   });
   const keyholder = keyholderOf(state);
   const confirmed = await keyholder.confirm({ connection, receipt });
-  if (confirmed.ok) return accept({ presents: after(confirmed.held), before: WITHDRAWN[confirmed.replaced] });
+  if (confirmed.ok)
+    return accept({ presents: after(confirmed.held), before: WITHDRAWN[confirmed.replaced], ref: null });
   if (confirmed.code === "connection-malformed")
     throw new TypeError("ai-accounts: the keyholder did not take a connection of this package's");
   if (confirmed.code !== "receipt-unknown") return refuse(unanswered(confirmed));
   const now = await keyholder.state(connection);
   return now.ok && now.state === "held" && Date.parse(now.held.connectedAt) >= Number(row.begun_ms)
-    ? accept({ presents: after(now.held), before: null })
+    ? accept({ presents: after(now.held), before: null, ref: null })
     : refuse("sign_in_absent");
 }
 
@@ -594,11 +638,30 @@ async function connected(
   ctx: CallContext,
   made: For,
   plan: C.AiPlanId,
-  { presents, before }: Finished,
+  finished: Finished,
   from: { readonly signIn: C.SignInId; readonly told: readonly C.Recipient[] },
-): Promise<Outcome<{ readonly account: C.AiAccount; readonly before: C.AtProvider }, C.AccountCode | C.OwnerCode>> {
-  const now = await target(state, ctx, made);
+): Promise<
+  Outcome<
+    { readonly account: C.AiAccount; readonly before: C.AtProvider },
+    C.AccountCode | C.OwnerCode | "seal_key_missing"
+  >
+> {
+  const { before, ref } = finished;
+  let { presents } = finished;
+  let now = await target(state, ctx, made);
   if (!now.ok) return now;
+  // A key given to a program leaves the account's loans standing, and those it is lent to must open it.
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+  if (isAccount(now.value) && presents.way === "program_key" && ref !== null && isLent(state, now.value.account)) {
+    const sealed = await sealForLoans(state, ctx, { plan, ref });
+    if (!sealed.ok) return sealed;
+    presents = { ...presents, loanSecret: sealed.value };
+    now = await target(state, ctx, made);
+    if (!now.ok) {
+      destroyForLoans(state, ctx, sealed.value);
+      return now;
+    }
+  }
   const over = (put: Put) => put(sql`DELETE FROM ${SIGN_IN} WHERE sign_in = ${from.signIn}`);
   if (isAccount(now.value)) {
     const done = await replaced(state, ctx, now.value, presents, from.told, over);
@@ -617,7 +680,7 @@ async function connected(
 /** Takes accounts off every list of their owner's and ends them; what they paid for stays recorded. */
 export function putRemoved(state: AiState, put: Put, held: Account, by: Actor, ownAi: string | null): void {
   put(
-    sql`UPDATE ${ACCOUNT} SET removed_at = ${state.now()}, removed_with = ${ownAi}, is_on = 0, place = NULL, key_due = NULL, secret = NULL, connection_name = NULL WHERE account = ${held.account}`,
+    sql`UPDATE ${ACCOUNT} SET removed_at = ${state.now()}, removed_with = ${ownAi}, is_on = 0, place = NULL, key_due = NULL, secret = NULL, loan_secret = NULL, connection_name = NULL WHERE account = ${held.account}`,
   );
   put(
     sql`DELETE FROM ${LISTED} WHERE account = ${held.account} AND owner = (SELECT owner FROM ${ACCOUNT} WHERE account = ${held.account})`,

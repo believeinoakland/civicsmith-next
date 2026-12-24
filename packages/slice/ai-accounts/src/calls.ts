@@ -10,7 +10,7 @@ import { type Account, type HealthHeld, heldAccount } from "./account.ts";
 import { Catalog } from "./catalog.ts";
 import { askedAs, isAttended } from "./choose.ts";
 import { instantOf } from "./days.ts";
-import { loanTo } from "./loans.ts";
+import { isLentFor, loanTo } from "./loans.ts";
 import { costBy, METERED, type MeteredUse, money, tokensOf } from "./money.ts";
 import { openingDue, putOpening } from "./openings.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -82,7 +82,9 @@ type CredentialCode =
   | C.NotConnected
   | "seal_key_missing"
   | "secret_unreadable"
-  | C.NoAiOffered;
+  | C.NoAiOffered
+  | C.UnattendedRuledOut;
+type CredentialDetail = Pick<C.ChooseDetail, "ruledOut">;
 
 /** Who presents a hold: whom they act for, and whether a person is there behind the call. */
 type Presenting = { readonly by: Actor | "scheduler" | null; readonly isAttended: boolean };
@@ -96,7 +98,7 @@ function stillServes(
   state: AiState,
   { by, isAttended }: Presenting,
   id: C.UseHoldId,
-): Outcome<Account, CredentialCode> {
+): Outcome<Serving, CredentialCode, CredentialDetail> {
   const catalog = new Catalog(state);
   const held = openHold(state, id);
   // A session and a run are given nothing for the step of a member they do not act for; the scheduler acts for no one.
@@ -105,8 +107,9 @@ function stillServes(
   if (account === null || account.removed !== null) return refuse("account_absent");
   if (account.stop !== null) return refuse("account_stopped");
   // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
-  if (account.owner.kind === "member" && held.member !== null && held.member !== account.owner.member)
-    if (held.project === null || loanTo(state, account, held.project) === null) return refuse("account_absent");
+  const isByLoan = isLentFor(account, held);
+  if (isByLoan && (held.project === null || loanTo(state, account, held.project) === null))
+    return refuse("account_absent");
   const view = catalog.ai(held.ai);
   if (catalog.plan(account.plan) === null || view === null) return refuse("no_ai_offered");
   // Connected again in another way, or asked by a newer list through another adapter, the account presents what does not
@@ -122,12 +125,18 @@ function stillServes(
     if (kept === null) return refuse("keep_away_unreadable");
     if (kept.team) return refuse("team_kept_away");
     if (held.project !== null && kept.projects.includes(held.project)) return refuse("project_kept_away");
-    if (held.isUnattended || !isAttended) throw new Error("to be written: UnattendedRuledOut, to `credential`");
+  }
+  if (held.isUnattended || !isAttended) {
+    const words = catalog.ruledOutOn(account);
+    if (words !== null) return refuse("unattended_ruled_out", { ruledOut: [{ account: account.account, words }] });
   }
   return account.connection === "held" || account.connection === "not_needed"
-    ? accept(account)
+    ? accept({ account, secret: isByLoan ? account.loanSecret : account.secret })
     : refuse("not_connected");
 }
+/** The account a step is served by, and the secret that opens its sign-in in a provider's program for that step, `null`
+ *  where none does. */
+type Serving = { readonly account: Account; readonly secret: string | null };
 
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
@@ -136,17 +145,19 @@ export async function credential(
   ctx: CallContext,
   id: C.UseHoldId,
   present: boolean,
-): Promise<Outcome<C.CallAllowed, CredentialCode>> {
+): Promise<Outcome<C.CallAllowed, CredentialCode, CredentialDetail>> {
   const by = ctx.class === "scheduler" ? "scheduler" : await actsFor(state, ctx);
   const presenting: Presenting = { by, isAttended: isAttended(ctx, present) };
   const first = stillServes(state, presenting, id);
   if (!first.ok) return first;
-  if (first.value.secret === null) return allowed(state, first.value, null);
-  const opened = await openSignIn(state, ctx, secretId(first.value.secret));
+  const { account, secret } = first.value;
+  if (secret === null) return allowed(state, account, null);
+  const opened = await openSignIn(state, ctx, secretId(secret));
   // What was waited for may have taken long enough for the account to be stopped, kept from, removed or connected again.
   const now = stillServes(state, presenting, id);
   if (!now.ok) return now;
-  if (now.value.generation !== first.value.generation) return credential(state, ctx, id, present);
+  if (now.value.account.generation !== account.generation || now.value.secret !== secret)
+    return credential(state, ctx, id, present);
   if (!opened.ok)
     switch (opened.code) {
       case "seal_key_missing":
@@ -159,7 +170,7 @@ export async function credential(
         return refuse("not_connected");
     }
   const { value: ref } = opened;
-  return allowed(state, now.value, { reveal: () => ref });
+  return allowed(state, now.value.account, { reveal: () => ref });
 }
 
 /** What a call goes out with, and which connecting of the account that is, so that what comes of it is taken of what the

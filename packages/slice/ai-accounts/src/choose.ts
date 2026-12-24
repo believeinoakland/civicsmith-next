@@ -1,6 +1,5 @@
 // Whose account pays for a step, by which AI, and with how much room. Everything is judged from the tables with nothing
 // awaited in between, so the room answered is held before another step can ask.
-import type { KeyDoorId } from "@civicsmith/fleet-keyholder";
 import type { AiPart, Figure, PartResult } from "@civicsmith/found-ai-gate";
 import type { PositionCode, ProjectId } from "@civicsmith/kernel-authority";
 import type { ForTeam } from "@civicsmith/kernel-credentials";
@@ -61,7 +60,7 @@ type Refusal<Code extends string = C.ChooseCode> = {
 
 type Serves = { readonly ok: true; readonly held: Account; readonly view: ServingView; readonly room: C.Room };
 /** Why work goes on past an account that cannot serve it, where it does though it is the first. */
-type Passes = "limit" | "free_amount_used" | "no_credit" | "no_ai_offered";
+type Passes = "limit" | "free_amount_used" | "no_credit" | "no_ai_offered" | "unattended_ruled_out";
 type Cannot = Refusal & { readonly passes: Passes | null };
 
 type NoRoom = "limit_reached" | "free_amount_used" | "room_taken" | "money_not_measurable";
@@ -92,7 +91,11 @@ export function judge(bench: Bench, held: Account, work: Work): Serves | Cannot 
   if (held.connection !== "held" && held.connection !== "not_needed") return cannot("not_connected");
   if (!isWarningAccepted(catalog, held)) return cannot("warning_unaccepted");
   if (!pays(held, work)) return cannot("use_switched_off");
-  if (work.isUnattended) throw new Error("to be written: UnattendedRuledOut, as an account is chosen");
+  if (work.isUnattended) {
+    const words = catalog.ruledOutOn(held);
+    if (words !== null)
+      return cannot("unattended_ruled_out", { ruledOut: [{ account: held.account, words }] }, "unattended_ruled_out");
+  }
 
   const served = servedBy(catalog, held).map((view) => ({
     view,
@@ -226,8 +229,11 @@ type Decided = Serves & { readonly movedFrom: C.Chosen["movedFrom"] };
 type Along = {
   readonly list: readonly Account[];
   readonly passed: ReadonlyMap<string, Passes>;
+  /** Those among the accounts met whose provider rules the work out, with its words. */
+  readonly ruledOut: RuledOut;
   readonly end: Serves | Cannot | null;
 };
+type RuledOut = NonNullable<C.ChooseDetail["ruledOut"]>;
 type Asked = { readonly agreed: readonly C.AccountOwner[]; readonly instead: C.AiAccountId | null };
 
 /** Goes along the accounts available to the account that serves, and answers it with the accounts it passed, or why
@@ -238,20 +244,31 @@ type Asked = { readonly agreed: readonly C.AccountOwner[]; readonly instead: C.A
 function along(bench: Bench, work: Work): Along {
   const list = sequenceFor(bench.state, work);
   const passed = new Map<string, Passes>();
+  const ruledOut: RuledOut[number][] = [];
   let first: Cannot | null = null;
   for (const held of list) {
     const judged = judge(bench, held, work);
-    if (judged.ok) return { list, passed, end: judged };
+    if (judged.ok) return { list, passed, ruledOut, end: judged };
+    ruledOut.push(...(judged.ruledOut ?? []));
     if (judged.passes !== null) passed.set(held.account, judged.passes);
-    else if (first === null || ENDS.has(judged.code)) return { list, passed, end: judged };
+    else if (first === null || ENDS.has(judged.code)) return { list, passed, ruledOut, end: judged };
     first ??= judged;
   }
-  return { list, passed, end: first };
+  return { list, passed, ruledOut, end: first };
 }
 
-/** Decides who serves a step, holding nothing. To be written: `ChooseDetail.ruledOut`, on every refusal. */
-export const decide = (bench: Bench, work: Work, asked: Asked): Decided | Refusal =>
-  decideAmong(bench, work, asked, along(bench, work));
+/** Decides who serves a step, holding nothing. Whatever refuses it, every account passed since its provider rules the
+ *  work out is told of, with that provider's words. */
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+export function decide(bench: Bench, work: Work, asked: Asked): Decided | Refusal {
+  const met = along(bench, work);
+  const decided = decideAmong(bench, work, asked, met);
+  if (decided.ok) return decided;
+  // The account a member picked instead may be such a one too, and not have been met on the way.
+  const picked = (decided.ruledOut ?? []).filter(({ account }) => !met.ruledOut.some((one) => one.account === account));
+  const ruledOut = [...met.ruledOut, ...picked];
+  return ruledOut.length === 0 ? decided : { ...decided, ruledOut };
+}
 
 function decideAmong(
   bench: Bench,
@@ -415,7 +432,7 @@ function endUser(state: AiState, put: Put, member: Actor | null, provider: C.AiP
 }
 
 /** The door a call under an account's key goes by, or `null` where the gateway adds none or the list names none. */
-const doorOf = (catalog: Catalog, { plan, way }: Account): KeyDoorId | null =>
+const doorOf = (catalog: Catalog, { plan, way }: Account): C.Chosen["door"] =>
   isAtGateway(way) ? (catalog.plan(plan)?.keyDoor ?? null) : null;
 
 /** What a step was given to ask its AI by, as its hold keeps it: once the account asks it otherwise, what the account
@@ -555,7 +572,8 @@ export async function estimate(
     const bench = benchOf(state, waited.days, work);
     const decided = barred(state, ctx, work, waited) ?? decide(bench, work, asked);
     if (!decided.ok) {
-      notServed.push({ step, code: decided.code });
+      const { code, ruledOut } = decided;
+      notServed.push(ruledOut === undefined ? { step, code } : { step, code, ruledOut });
       continue;
     }
     const one = estimateFor(state, bench.catalog, decided.view, decided.held.plan, work.part);

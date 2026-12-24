@@ -14,7 +14,9 @@ import {
   type Day,
   finishSignIn,
   type OwnerGiven,
+  orderAccounts,
   reconnectAccount,
+  setAccountAis,
   setAccountUses,
   switchAccount,
 } from "../../contract.ts";
@@ -207,6 +209,28 @@ export const Cases = casesObject({
     await w.fire();
     refusedWith(await w.choose(ann, w.asked("ann")), "no_ai_offered");
     refusedWith(await present(), "no_ai_offered");
+  },
+
+  // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+  "a step presents nothing once a newer list says of its plan or its AI what this release cannot read": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const ann = await w.member("ann");
+    const keyed = await w.account(ann, OWN);
+    const seat = await w.account(ann, OWN, { plan: SEAT });
+    await w.done(ann, setAccountAis, { account: seat.account, ais: [SMALL] });
+    const byPlan = value(await w.choose(ann, w.asked("ann")));
+    await w.done(ann, orderAccounts, { owner: OWN, accounts: [seat.account, keyed.account] });
+    const byAi = value(await w.choose(ann, w.asked("ann")));
+    assert.deepEqual([byPlan.account, byAi.account, byAi.ai], [keyed.account, seat.account, SMALL]);
+    const unknown = "a_later_word" as never;
+    const standing = { standing: unknown, from: from<never>("2026-11-01T00:00:00Z"), because: null };
+    const list = withAi(SMALL, { standing }, withPlan(KEYS, { kind: unknown }));
+    w.published.list = await w.key.sign({ ...list, number: 2 });
+    await w.fire();
+    for (const { hold } of [byPlan, byAi])
+      refusedWith(await w.seam.credential(await w.admit(ann), hold, true), "no_ai_offered");
   },
 
   "an account connected by a way its plan has no more serves nothing until it is connected by another": async (

@@ -158,7 +158,7 @@ const standingAt = (spot: Spot): C.ListedStanding => {
   };
 };
 
-// canon:n9zdvd — Each provider's binding terms are shown at connection as optional reading, and restrict nothing
+// canon:n9zdvd — Each provider's binding terms are shown at connection as optional reading, and restrict only what they unambiguously rule out
 const termAt = (spot: Spot): C.PlanTerm => ({
   document: textAt(field(spot, "document")),
   quote: textAt(field(spot, "quote")),
@@ -190,22 +190,54 @@ const signInAt = (spot: Spot): C.PlanSignIn =>
         ),
       };
 
-/** Whether a plan's sign-in is the one its ways need: a program for `program`, a provider whose token comes so to the
- *  keyholder for each of the keyholder's ways, and none where no way is a sign-in. */
+const BY_PROGRAM: ReadonlySet<C.ConnectWay> = new Set(["program", "program_key"]);
+const BY_KEYHOLDER: ReadonlySet<C.ConnectWay> = new Set(["keyholder", "keyholder_token"]);
+
+/** Whether a plan's sign-in is the one its ways need: a program where one goes by a program, a provider of the
+ *  keyholder's where one goes by the keyholder, and none where no way goes by either. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 function isSignInFor(ways: readonly C.ConnectWay[], signIn: C.PlanSignIn | null): boolean {
-  const [byProgram, bySignIn, byToken] = (["program", "keyholder", "keyholder_token"] as const).map((way) =>
-    ways.includes(way),
-  );
-  if (signIn === null) return !byProgram && !bySignIn && !byToken;
-  if (signIn.by === "program") return byProgram === true && !bySignIn && !byToken;
-  const takes = AI_ROWS.find((row) => row.id === signIn.provider)?.ways ?? [];
-  return (
-    !byProgram &&
-    (bySignIn || byToken) === true &&
-    (!bySignIn || takes.includes("sign-in")) &&
-    (!byToken || takes.includes("entered"))
-  );
+  const byProgram = ways.some((way) => BY_PROGRAM.has(way));
+  const byKeyholder = ways.some((way) => BY_KEYHOLDER.has(way));
+  if (signIn === null) return !byProgram && !byKeyholder;
+  return byProgram === (signIn.by === "program") && byKeyholder === (signIn.by === "keyholder");
+}
+
+/** Whether the program or provider a plan is signed in to by takes one of its ways in this release. */
+function isTakenHere(way: C.ConnectWay, signIn: C.PlanSignIn | null): boolean {
+  if (signIn?.by === "program") {
+    const facts = programCatalog.find((row) => row.program === signIn.program);
+    if (way === "program") return facts !== undefined && facts.signInEnds !== null;
+    return way !== "program_key" || facts?.takesKey === true;
+  }
+  const takes = AI_ROWS.find((row) => row.id === signIn?.provider)?.ways ?? [];
+  if (way === "keyholder") return takes.includes("sign-in");
+  return way !== "keyholder_token" || takes.includes("entered");
+}
+
+const termsReadAt = (spot: Spot): C.TermsRead => ({
+  text: nullOr(field(spot, "text"), textAt),
+  page: pageAt(field(spot, "page")),
+  read: dayAt(field(spot, "read")),
+});
+
+/** What a plan's provider says of unattended work, by some of the plan's ways. An answer that rests on words has some. */
+// canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
+function unattendedAt(spot: Spot): C.UnattendedBy {
+  const ways = itemsAt(field(spot, "ways")).map((way) => wordAt(way, WAYS));
+  if (ways.length === 0) throw new Fault(field(spot, "ways").at);
+  const answer = wordAt(field(spot, "answer"), ["allowed", "ruled_out", "not_clear"]);
+  const because =
+    answer === "not_clear"
+      ? wordAt(field(spot, "because"), ["two_meanings", "silent", "not_read", "not_judged"])
+      : null;
+  const words = itemsAt(field(spot, "words")).map(termsReadAt);
+  if ((because === null || because === "two_meanings") && words.every(({ text }) => text === null))
+    throw new Fault(field(spot, "words").at);
+  if (because !== null) return { ways, answer: "not_clear", because, words };
+  return answer === "allowed"
+    ? { ways, answer, condition: nullOr(field(spot, "condition"), wordsAt), words }
+    : { ways, answer: "ruled_out", words };
 }
 
 const DOORS = keyDoors.map(({ id }) => id);
@@ -213,8 +245,11 @@ const DOORS = keyDoors.map(({ id }) => id);
 function planAt(spot: Spot): C.ListedPlan {
   const ways = itemsAt(field(spot, "ways")).map((way) => wordAt(way, WAYS));
   const signIn = nullOr(field(spot, "signIn"), signInAt);
-  if (ways.length === 0) throw new Fault(field(spot, "ways").at);
+  if (ways.length === 0 || repeated(ways)) throw new Fault(field(spot, "ways").at);
   if (!isSignInFor(ways, signIn)) throw new Fault(field(spot, "signIn").at);
+  // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+  const untaken = ways.findIndex((way) => !isTakenHere(way, signIn));
+  if (untaken !== -1) throw new Fault(`${field(spot, "ways").at}[${untaken}]`, true);
   const kind = wordAt(field(spot, "kind"), ["pay_per_use", "subscription", "built_in"]);
   const money = wordAt(field(spot, "money"), ["reported", "priced", "none"]);
   const freeEachDay = nullOr(field(spot, "freeEachDay"), (held) => factAt(held, moneyAt));
@@ -224,6 +259,10 @@ function planAt(spot: Spot): C.ListedPlan {
   if ((kind === "built_in") !== (freeEachDay?.known === true)) throw new Fault(field(spot, "freeEachDay").at);
   const door = fieldIfAny(spot, "keyDoor");
   if (door !== undefined && !ways.some(isAtGateway)) throw new Fault(door.at);
+  const unattended = itemsAt(field(spot, "unattended")).map(unattendedAt);
+  const said = unattended.flatMap((one) => one.ways);
+  if (said.length !== ways.length || !ways.every((way) => said.includes(way)))
+    throw new Fault(field(spot, "unattended").at);
   return {
     plan: idAt(field(spot, "plan")),
     provider: idAt(field(spot, "provider")),
@@ -243,6 +282,7 @@ function planAt(spot: Spot): C.ListedPlan {
     })),
     terms: itemsAt(field(spot, "terms")).map(termAt),
     ...(door === undefined ? {} : { keyDoor: wordAt<KeyDoorId>(door, DOORS) }),
+    unattended,
     standing: standingAt(field(spot, "standing")),
   };
 }

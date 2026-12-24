@@ -1,6 +1,12 @@
 // What the package declares: its name, ids and tables, the purpose its secrets are sealed under, and its ops with the
 // parsers their arguments enter by. A parser judges only that each argument is of its type; what it holds is the op's.
-import type { ConnectionName, KeyholderLimit, ProgramReturned, Receipt } from "@civicsmith/fleet-keyholder";
+import type {
+  ConnectionName,
+  GatewayProvider,
+  KeyholderLimit,
+  ProgramReturned,
+  Receipt,
+} from "@civicsmith/fleet-keyholder";
 import type { AiPart } from "@civicsmith/found-ai-gate";
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import { declareSecretPurpose, type SecretPurpose } from "@civicsmith/kernel-credentials";
@@ -57,6 +63,12 @@ export const AI_PROGRAM_SIGN_IN_PURPOSE: SecretPurpose = must(
   "the purpose of what opens a sign-in in a provider's program",
 );
 
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+export const AI_PROGRAM_LOAN_PURPOSE: SecretPurpose = must(
+  declareSecretPurpose(PACKAGE_NAME, "ai_program_loan", ["interface", "assistant", "scheduler"]),
+  "the purpose of the same for those an account is lent to",
+);
+
 // ---- arguments ----
 
 /** The most items one argument lists. */
@@ -91,7 +103,7 @@ const signInFor = either<C.SignInFor>(
   record<Extract<C.SignInFor, { readonly account: C.AiAccountId }>>({ account }),
 );
 
-const signInWay = oneOf<C.SignInWay>(["program", "keyholder", "keyholder_token"]);
+const signInWay = oneOf<C.SignInWay>(["program", "program_key", "keyholder", "keyholder_token"]);
 const brought = either<C.SignInBrought>(
   record<Extract<C.SignInBrought, { readonly signIn: C.SignInId }>>({
     signIn: account as unknown as Read<C.SignInId>,
@@ -119,10 +131,16 @@ const limit = record<C.AccountLimit>({
   does: oneOf(["stop", "alert"]),
 });
 
+/** The gateway's name for a custom provider the team told it of. One of the gateway's own is asked by other paths than a
+ *  team's own AI has. */
+const customProvider: Read<GatewayProvider> = (value) =>
+  typeof value === "string" && /^custom-[a-z0-9_-]{1,93}$/.test(value) ? (value as GatewayProvider) : undefined;
+
 type OwnGiven = Omit<C.OwnAi, "ai" | "plan" | "recipient" | "result">;
 const own = record<OwnGiven>({
   name: text,
   address: text,
+  gateway: orNull(customProvider),
   model: account as Read<string>,
   adapter: text,
   host: account as Read<string>,

@@ -20,7 +20,7 @@ import {
   switchAccount,
   wayLimits,
 } from "../../contract.ts";
-import { BUILT_IN, CLOUD, FREE, from, KEYS, NORTH, PASS, SOUTHERN, withPlan } from "./lists.ts";
+import { ALLOWS, BUILT_IN, CLOUD, FREE, from, KEYS, NORTH, PASS, SOUTHERN, withPlan } from "./lists.ts";
 import { at, DAY, HOUR, LIMITS, MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
@@ -91,6 +91,7 @@ export const Cases = casesObject({
             reply: false,
           },
           exploring: "no",
+          unattended: { answer: "allowed", condition: null, words: ALLOWS },
           openedTo: { projects: false, members: false },
           lentTo: [],
           limits: [],
@@ -116,13 +117,14 @@ export const Cases = casesObject({
             "key_at_gateway",
             "federated",
             "program",
+            "program_key",
             "keyholder",
             "keyholder_token",
             "reference",
             "built_in",
           ] as const
         ).filter((way) => wayLimits(way).length > 0 === told);
-      assert.deepEqual(ways(true), ["key", "program", "keyholder", "keyholder_token"]);
+      assert.deepEqual(ways(true), ["key", "program", "program_key", "keyholder", "keyholder_token"]);
       assert.deepEqual(wayLimits("program"), ["written-by-civicsmith", "replaceable-by-hosting-account"]);
       const w = await world(state);
       for (const limitsTold of [[], LIMITS.slice(1)])

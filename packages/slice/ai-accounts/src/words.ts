@@ -42,6 +42,7 @@ export const WAYS: readonly C.ConnectWay[] = Object.freeze([
   "key_at_gateway",
   "federated",
   "program",
+  "program_key",
   "keyholder",
   "keyholder_token",
   "reference",
@@ -52,8 +53,14 @@ export const WAYS: readonly C.ConnectWay[] = Object.freeze([
 const AT_GATEWAY = Object.freeze(["key", "key_at_gateway"] as const);
 export type KeyWay = (typeof AT_GATEWAY)[number];
 export const isAtGateway = (way: C.ConnectWay): way is KeyWay => (AT_GATEWAY as readonly C.ConnectWay[]).includes(way);
-/** The ways by which what a person signs in with, or enters, passes a small program of Civicsmith's. */
-const BY_OUR_PROGRAMS: readonly C.ConnectWay[] = Object.freeze(["key", "program", "keyholder", "keyholder_token"]);
+/** The ways by which what a person signs in with, or enters, passes the keyholder, which is Civicsmith's. */
+const BY_OUR_PROGRAMS: readonly C.ConnectWay[] = Object.freeze([
+  "key",
+  "program",
+  "program_key",
+  "keyholder",
+  "keyholder_token",
+]);
 
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export const wayLimits = (way: C.ConnectWay): readonly KeyholderLimit[] =>

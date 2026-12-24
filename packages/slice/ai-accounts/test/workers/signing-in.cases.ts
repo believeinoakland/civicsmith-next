@@ -19,7 +19,7 @@ import {
   setAccountUses,
   switchAccount,
 } from "../../contract.ts";
-import { byProgram, from, HELD, KEYS, NORTH, PASS, programEnding, SEAT, withPlan } from "./lists.ts";
+import { byProgram, from, HELD, KEYED, KEYS, NORTH, PASS, programEnding, SEAT, withPlan } from "./lists.ts";
 import { at, DAY, HOUR, LIMITS, MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
@@ -32,6 +32,10 @@ const asked = (which: Which, way: SignInWay, change: object = {}) =>
   ({ for: which, way, password: PASSWORD, told: [NORTH], limitsTold: LIMITS, ...change }) as never;
 const seat = (owner: OwnerGiven = OWN): Which => ({ owner, plan: SEAT, name: "My seat" });
 const pass = (owner: OwnerGiven = OWN): Which => ({ owner, plan: PASS, name: "My pass" });
+
+/** The plan of keys, whose provider's own program takes one too. */
+const KEY_IN_PROGRAM = withPlan(KEYS, { ways: ["key", "program_key"], signIn: { by: "program", program: KEYED } });
+const keyed = (): Which => ({ owner: OWN, plan: KEYS, name: "My key" }) as never;
 
 const begun = (w: World, session: string, which: Which = seat(), way: SignInWay = "program"): Promise<SignInShown> =>
   w.done(session, beginSignIn, asked(which, way));
@@ -102,6 +106,47 @@ export const Cases = casesObject({
       refusedWith(await w.seam.credential(await w.admit(w.fay), hold, true), "hold_absent");
       refusedWith(await w.seam.credential(await w.admit(await w.assistant(w.fay)), hold, true), "hold_absent");
       assert.equal((await presents(w, ann, "ann", await w.assistant(ann))).by, "program");
+    },
+
+  // canon:mcrxm7 — Subscriptions, API keys and the built-in Cloudflare AI are all supported from the first build of the multi-AI assistant
+  // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+  "a key a provider's program runs by goes by a form to the keyholder, and serves by that program until its owner withdraws it":
+    async (state) => {
+      const w = await world(state, { list: KEY_IN_PROGRAM });
+      const ann = await w.member("ann");
+      for (const limitsTold of [[], LIMITS.slice(0, 1), LIMITS.slice(1)])
+        refusedWith(await w.act(ann, beginSignIn, asked(keyed(), "program_key", { limitsTold })), "limits_not_told");
+      for (const [code, as] of [
+        ["way-not-offered", "route_not_installed"],
+        ["program-not-installed", "route_not_installed"],
+        ["container-unavailable", "provider_unavailable"],
+      ] as const) {
+        w.programs.does.opensKey = { ok: false, code };
+        refusedWith(await w.act(ann, beginSignIn, asked(keyed(), "program_key")), as, code);
+      }
+      w.programs.does.opensKey = null;
+      const shown = await begun(w, ann, keyed(), "program_key");
+      assert.deepEqual([shown.ends, shown.page, shown.codeToType], ["token_entered", null, null]);
+      assert.equal(shown.give?.action, "https://keyholder.example.org/give");
+      const { signIn } = shown;
+      refusedWith(await w.act(ann, finishSignIn, { signIn }), "sign_in_waiting");
+      const [inProgram = ""] = w.programs.signIns.keys();
+      w.programs.gave(inProgram);
+      const { account } = await w.done(ann, finishSignIn, { inProgram: inProgram as ProgramReturned["signIn"] });
+      assert.deepEqual([account.way, account.connection, account.place], ["program_key", "held", null]);
+      assert.deepEqual(
+        w.sealed().map(({ member, purpose }) => [member, purpose]),
+        [["ann", "ai_program_sign_in"]],
+      );
+      await turnOn(w, ann, account);
+      const given = await presents(w, ann, "ann");
+      assert.ok(given.by === "program");
+      assert.deepEqual([given.program, given.signIn.reveal().signIn], [KEYED, inProgram]);
+      assert.ok(!w.everything().includes(PLANTED));
+      // The program's own sign-out withdraws no key.
+      const gone = await w.done(ann, removeAccount, { account: account.account });
+      assert.deepEqual([gone.gone, gone.atProvider], [true, "may_stay"]);
+      assert.deepEqual([w.sealed(), w.programs.signIns.size], [[], 0]);
     },
 
   // canon:723ygz — To connect your own subscription, open the provider's sign-in page, sign in and approve

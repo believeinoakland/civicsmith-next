@@ -23,12 +23,14 @@ const giveForm = (name: string) => ({
 
 type FinishCode = Extract<Awaited<ReturnType<ProviderPrograms["finishSignIn"]>>, { readonly ok: false }>;
 type OpenCode = Extract<Awaited<ReturnType<ProviderPrograms["openSignIn"]>>, { readonly ok: false }>;
+type OpenKeyCode = Extract<Awaited<ReturnType<ProviderPrograms["openKey"]>>, { readonly ok: false }>;
 type OutCode = Extract<Awaited<ReturnType<ProviderPrograms["signOut"]>>, { readonly ok: false }>;
 
 export function fakePrograms(clock: Clock) {
   const signIns = new Map<string, { member: string; holder: string; program: string; waits: boolean; isIn: boolean }>();
   const does = {
     opens: null as OpenCode | null,
+    opensKey: null as OpenKeyCode | null,
     finishes: null as FinishCode | null,
     signsOut: null as OutCode | null,
     /** Whether the program's own sign-out ends well. */
@@ -57,6 +59,19 @@ export function fakePrograms(clock: Clock) {
         page: "https://north.example.com/sign-in",
         codeToType: does.codeToType,
         give: waits ? giveForm(signIn) : null,
+        lapses: iso(clock.now() + 10 * MINUTE),
+      };
+    },
+    openKey: async ({ program, member }) => {
+      if (does.opensKey !== null) return does.opensKey;
+      made += 1;
+      const [signIn, holder] = [`key-${made}`.padEnd(22, "0"), `${PLANTED}-holder-${made}`.padEnd(43, "0")];
+      signIns.set(signIn, { member, holder, program, waits: true, isIn: false });
+      return {
+        ok: true,
+        signIn: signIn as SignInId,
+        holder: holder as Holder,
+        give: giveForm(signIn),
         lapses: iso(clock.now() + 10 * MINUTE),
       };
     },

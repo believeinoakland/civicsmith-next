@@ -8,6 +8,7 @@
 // provider is named here or in the code behind it: whatever is true of one provider, its plans, prices, terms and way
 // of signing in, is data in the signed list, each fact with the page it was read on and the day.
 
+import type { OwnDoor } from "@civicsmith/fleet-agent";
 import type {
   AiTester,
   Disclosure,
@@ -278,7 +279,8 @@ export type UnattendedBy = Unattended & { readonly ways: readonly ConnectWay[] }
  *  `keyDoor` is the door at which its provider takes the plan's key through the gateway (`keyDoors` of
  *  `fleet/keyholder`), stated only where a way is a key the gateway holds (`key`, `key_at_gateway`): a key its owner
  *  keeps (`reference`) is added by the store that has it, and passes no door. By a key at the gateway a plan with a door
- *  serves only an AI whose adapter is one of the door's forms.
+ *  serves only an AI whose adapter is one of the door's forms. The plan of a team's own AI, which no list holds, has an
+ *  `OwnDoor` there where `OwnAi.gateway` names one.
  *
  *  `unattended` says for each of its ways, once, whether its provider lets it do work nobody is there for. No list
  *  leaves it out. It is judged again before each list, as terms are read again, and `AccountsForWork` keeps to it, at
@@ -300,7 +302,7 @@ export type ListedPlan = {
   readonly freeEachDay: Fact<Money> | null;
   readonly trainsOnContent: { readonly version: string; readonly warning: ListedWords } | null;
   readonly terms: readonly PlanTerm[];
-  readonly keyDoor?: KeyDoorId;
+  readonly keyDoor?: KeyDoorId | OwnDoor;
   readonly unattended: readonly UnattendedBy[];
   readonly standing: ListedStanding;
 };
@@ -2065,7 +2067,9 @@ export const markAttentionSeen: Op<
 
 // ---- a team's own AI that is not listed ----
 
-/** An AI a team brings itself: its name; its address; the model asked for; the adapter that speaks to it; who hosts
+/** An AI a team brings itself: its name; its address; `gateway`, the custom provider that the team's gateway was told of
+ *  for the host of that address, by the gateway's name for it (`custom-` and its slug), without which the gateway can
+ *  add no key to a call to it, `null` where there is none; the model asked for; the adapter that speaks to it; who hosts
  *  it and who made it, in the administrator's words; the recipient members are told of, which `host` names to them;
  *  what the administrator states of each check and of its prices; and its test, `null` until one finished: the
  *  newest test and its day, and each part by the newest test that could rate it, at the marks in force now. It is used
@@ -2077,6 +2081,7 @@ export type OwnAi = {
   readonly plan: AiPlanId;
   readonly name: string;
   readonly address: string;
+  readonly gateway: GatewayProvider | null;
   readonly model: string;
   readonly adapter: string;
   readonly host: string;
@@ -2098,7 +2103,8 @@ export type AdapterUnknown = "adapter_unknown";
 
 /** Takes an AI the team brings, a new one or one it brought before, and saves it with a plan of its own, by which an
  *  account is connected as any other's is. The plan is paid by use; has the AI's name; is connected in every way but a
- *  provider's sign-in, `built_in` standing for an address that asks for no key; and knows money by the prices stated,
+ *  provider's sign-in, `built_in` standing for an address that asks for no key, and by a key at the gateway (`key`,
+ *  `key_at_gateway`) only where `gateway` names its provider there; and knows money by the prices stated,
  *  or not at all where none are. One a provider said it no longer serves is offered again. What its result rested on
  *  having changed, its result is gone; its host or address having changed, its recipient is a new one, so members are
  *  told again. An administrator's act. */
@@ -2331,8 +2337,8 @@ export type FalseAlarms = {
 /** The account and AI a step may use, until `lapses`: who pays; the AI, by the name to send, the adapter that asks it
  *  where the account is connected as it is, with the settings to hand it, by which whoever asks knows whether the AI
  *  searches by itself, and the address, `null` for a listed AI, which `door` or its adapter knows; the door at which
- *  its provider takes the account's key, `null` where the gateway holds none for it, whatever else its plan takes, or
- *  the list names no door; who receives it; the name the member goes by with that provider, `null` for work of no one
+ *  its provider takes the account's key, a team's own AI's being an `OwnDoor`, `null` where the gateway holds none for
+ *  it, whatever else its plan takes, or the list names no door; who receives it; the name the member goes by with that provider, `null` for work of no one
  *  member's; what the part passed without, and how often the AI raised a false alarm at that part asked in that form,
  *  `null` where no test counted any, both to be kept with what the step makes, since a later test measures anew; the
  *  room the step may take, at most what was asked and what the limits leave; and, where this is not the account the
@@ -2350,7 +2356,7 @@ export type Chosen = {
   readonly model: string;
   readonly adapter: { readonly name: string; readonly settings: AdapterSettings };
   readonly address: string | null;
-  readonly door: KeyDoorId | null;
+  readonly door: KeyDoorId | OwnDoor | null;
   readonly recipient: Recipient;
   readonly endUser: EndUserId | null;
   readonly partLimits: readonly Ability[];
