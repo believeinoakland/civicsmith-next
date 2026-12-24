@@ -71,6 +71,7 @@ const ELSEWHERE = {
     "symbols-unread",
     "hidden-words-kept",
     "hidden-words-untold",
+    "styles-untold",
     "deleted-words-untold",
     "tag-over-limit",
     "markup-unterminated",

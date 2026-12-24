@@ -11,12 +11,14 @@ export const u16 = (b: Uint8Array, at: number): number => ((b[at] ?? 0) << 8) | 
 /** What a run's record may be told to do to its style: nothing, or the opposite of what the style says. */
 const OPPOSITE = 0x81;
 
-/** The changes a run's record makes. Its flags turn over those of the style: one description says so of styles alone and
+/** The changes a run's record makes. No description tells of tracked changes, so words struck out may be deleted ones, as
+ * those of another Word whose file was saved in this form. Its flags turn over those of the style: one description says so of styles alone and
  * that a run's are added to its style's, which could never show a word of a hidden style; the other Words of the time
  * turn a run's over too, and that is followed. */
 export function changesOfRun(record: Uint8Array): OldChange[] {
   const changes: OldChange[] = [];
   if (((record[0] ?? 0) & 0x01) !== 0) changes.push(["hidden", OPPOSITE]);
+  if (((record[0] ?? 0) & 0x20) !== 0) changes.push(["struck", 1]);
   const font = u16(record, 2);
   if (font !== 0 || ((record[1] ?? 0) & 0x10) !== 0) changes.push(["font", font]);
   return changes;
@@ -43,11 +45,11 @@ const lengths = (all: readonly (readonly [Length, ...(number | readonly [number,
     ),
   );
 
-// Those of Word 1 and 2 for Windows, which share the numbers, are taken for 0x0c, 0x0d and 0x12, which no description of
+// Those of Word 1 and 2 for Windows, which share the numbers, are taken for 0x04, 0x0c, 0x0d and 0x12, which no description of
 // the Macintosh's has.
 const LENGTHS = lengths([
   [0, 0x3a],
-  [1, 0x02, [0x05, 0x0e], [0x18, 0x19], 0x1d, 0x34, 0x39, [0x3c, 0x43], 0x45, 0x47, 0x49, 0x4a, 0x4c, 0x4d, 0x5e],
+  [1, 0x02, [0x04, 0x0e], [0x18, 0x19], 0x1d, 0x34, 0x39, [0x3c, 0x43], 0x45, 0x47, 0x49, 0x4a, 0x4c, 0x4d, 0x5e],
   [1, 0x75, 0x76, 0x79, 0x7d, 0x7e, 0x80],
   [2, [0x10, 0x16], [0x1a, 0x1c], [0x1e, 0x24], 0x44, 0x77, 0x78, 0x7b, 0x7c, [0x82, 0x84], [0x92, 0x94], 0x99, 0x9f],
   [3, 0x38, 0x4f, 0x50],
@@ -98,7 +100,9 @@ export function changesOf(b: Uint8Array, lost: () => void): OldChange[] {
     if (code === 0x02) out.push(["style", first]);
     else if (code === 0x18) out.push(["inTable", first]);
     else if (code === 0x19) out.push(["rowEnd", first]);
+    else if (code === 0x39) out.push(["unformatted", 0]);
     else if (code === 0x3a) out.push(["plain", 0]);
+    else if (code === 0x3e) out.push(["struck", first]);
     // What the values of the style's own word and of its opposite are, the descriptions say each way: Word 6's are taken.
     else if (code === 0x43) out.push(["hidden", first]);
     else if (code === 0x44) out.push(["font", u16(value, 0)]);
@@ -122,6 +126,12 @@ export function changesOf(b: Uint8Array, lost: () => void): OldChange[] {
     } else if (code === 0x9f) out.push(["mergeAcross", value]);
   }
   return out;
+}
+
+/** Whether a piece's list makes styles others by a table, or a heading deeper, in a form no description gives. */
+export function restyles(b: Uint8Array): boolean {
+  for (const [code] of changesIn(b, () => {})) if (code === 0x03 || code === 0x04) return true;
+  return false;
 }
 
 const NO_STYLE = 0xde;

@@ -166,9 +166,25 @@ test("a fast save is read by its pieces, and what they leave out is not shown", 
         ["heading ¶3: head", false],
       ],
     );
+    assert.deepEqual(await unreadOf(mac(file)), []);
+    // Styles made others by a table, and a heading made deeper, in forms no description gives.
+    for (const list of [
+      [3, 3, 1, 1, 2],
+      [4, 1],
+    ])
+      assert.deepEqual(await unreadOf(mac({ ...file, lists: [list] })), ["styles-untold"]);
   }
   const lost = await C.openDocument(mac({ version: 5, body: [p("one gone two")], flags: 0x2000 }), "doc");
   assert.ok(!lost.ok && lost.code === "part-malformed", JSON.stringify(lost));
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("words struck out, which may be deleted ones, are given as text and stated", async () => {
+  for (const version of VERSIONS) {
+    const bytes = mac({ version, body: [p("shown"), p("kept ", ["struck", [0x20]])] });
+    assert.deepEqual(await linesOf(bytes), ["body ¶1: shown", "body ¶2: kept struck"]);
+    assert.deepEqual(await unreadOf(bytes), ["deleted-words-untold ¶2"]);
+  }
 });
 
 // canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed

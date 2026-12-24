@@ -643,8 +643,8 @@ export type Unit = {
   /** In what the file holds and does not show: a hidden slide, a slide its deck's order leaves out, a hidden shape, a
    * hidden sheet or section, or a word-processing document's paragraph, note or box whose every word is formatted as
    * hidden; and with any of these, or with a tracked deletion, the picture, the box or the chart that stands in it. Its
-   * text is read all the same. In a document stated as `hidden-words-untold`, `false`
-   * does not say that it shows. */
+   * text is read all the same. In a document stated as `hidden-words-untold` or
+   * `styles-untold`, `false` does not say that it shows. */
   readonly hidden: boolean;
   /** A heading's level from 1, `null` where the file gives none and for every other kind. */
   readonly level: number | null;
@@ -699,12 +699,20 @@ export type UnreadCode =
    * all of them are in its text, and no reader of the document sees the hidden ones. */
   | "hidden-words-kept"
   /** Whether any words are formatted as hidden cannot be told: a document of the first Word for the Macintosh, or of Word
-   * for DOS, whose styles are in another file. All the words read are in its text, and any not said to be hidden may be.
+   * for DOS, whose styles are in another file; or one of Word for Windows 1 or 2 whose fast save gave formatting back to
+   * the styles, in a form that no description gives. All the words read are in its text, and any not said to be hidden may be.
    * Stated once, of the whole document. */
   // canon:8ghvb1 — Undetermined is a first-class answer
   | "hidden-words-untold"
+  /** Which style some of the text has cannot be told: in a document of Word for Windows 1 or 2, or for the Macintosh from 3
+   * to 5, saved by its fast save, which can change the styles of a stretch of text in a form that no description gives.
+   * All the words are in its text; whether a paragraph is a heading and of what level, whether it is numbered and
+   * whether a style hides it may each be told wrongly. Stated once, of the whole document. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  | "styles-untold"
   /** A paragraph, note or box, at `at`, with words struck out that may be deleted with changes tracked, or only shown so,
-   * which cannot be told: in a document of Word for Windows 1 or Word for DOS. They are in its text. */
+   * which cannot be told: in a document of Word for Windows 1, for DOS, or for the Macintosh from 3 to 5. They are in its
+   * text. */
   // canon:8ghvb1 — Undetermined is a first-class answer
   | "deleted-words-untold"
   /** A tag longer than `limit.xml.tag`, read as no markup; or, in a web page, one longer than `limit.reading.page_tag`,
@@ -912,7 +920,8 @@ export interface OpenedDocument {
  *   and keeps the names of its styles in another file, so that only its numbered headings are told as headings; what
  *   Word for DOS or for the Macintosh prints for a page's number, a date or a time is in no file; a code of a DOS file
  *   that is not known to be a mark or a sign is given as U+FFFD; whether the first Macintosh Word or a style of Word for
- *   DOS hid a word, and whether words struck out in Word for DOS or for Windows 1 are deleted, is not told, and that is
+ *   DOS hid a word, whether words struck out in Word for DOS, for Windows 1 or for the Macintosh from 3 are deleted, and
+ *   what style a fast save of Word for Windows 1 or 2 or for the Macintosh gave a stretch of text, is not told, and that is
  *   stated; how Word for DOS, or for the Macintosh before 4, marks a file saved with a password is not known, so such a
  *   file is not refused, and its text is read as if it were not encrypted; and a Macintosh's pictures are stated and not listed.
  * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit, then
@@ -1036,7 +1045,7 @@ export type ActivePart =
  * `named` a workbook's defined names, tables and database ranges that are one rectangle of one sheet. A web page's
  * links, images and active content are `found/html-capture`'s, so its lists here are `null`; a text's are empty.
  * `unread` is what of the document was not read, its charts and diagrams included; a list's numbers, hidden words
- * among others that show, and that hidden words cannot be told, are of the text alone and are stated with the units.
+ * among others that show, and that hidden words or styles cannot be told, are of the text alone and are stated with the units.
  */
 // canon:2j973e — A container's extents have three states, and are never zero
 // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document

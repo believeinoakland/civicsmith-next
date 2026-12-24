@@ -16,7 +16,7 @@ export interface Scope {
   readonly texts: Texts;
   /** A name the workbook defines, by its number from one. */
   name(index: number): string | null;
-  /** BIFF8: what stands before the `!` of a reference by its link, and a name by its link. */
+  /** BIFF8: what stands before a reference by its link, its `!` too, and a name by its link. */
   sheets(link: number): string | null;
   linkedName(link: number, index: number): string | null;
   /** BIFF5: the same, a link below zero being this workbook's own sheets from `first` to `last`. */

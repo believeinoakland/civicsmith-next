@@ -6,13 +6,24 @@
 
 import type { DocumentProperties } from "../../../contract.ts";
 import { codePageDecoder } from "../../ole/text.ts";
+import { unread } from "../../units.ts";
 import { encodingIn } from "../charset.ts";
 import { MAIN_STREAM } from "../names.ts";
 import { list, type OldChange } from "../sprm.ts";
 import { locked, malformed, stop } from "../stop.ts";
 import type { Streams } from "../streams.ts";
 import { type Entry, type Family, type HeaderKinds, type Older, type Pages, places } from "./form.ts";
-import { changesIn, changesOf, changesOfRun, KINDS, ofMarks, styleSheet, u16, viewOf } from "./macintosh-changes.ts";
+import {
+  changesIn,
+  changesOf,
+  changesOfRun,
+  KINDS,
+  ofMarks,
+  restyles,
+  styleSheet,
+  u16,
+  viewOf,
+} from "./macintosh-changes.ts";
 import { openFirst } from "./macintosh-first.ts";
 import { decoding, fontsOf, MARKS, namesOfFonts, ROMAN } from "./macintosh-text.ts";
 
@@ -100,7 +111,7 @@ async function openLater(v: DataView, streams: Streams, version: 3 | 4 | 5): Pro
   const [body, footnotes, headers] = [0, 4, 8].map((at) => v.getUint32(of.lengths + at)) as [number, number, number];
   const textAt = small ? TEXT_OF_3 : v.getUint32(OF_LATER.textAt);
   const text = { at: textAt, length: v.getUint32(of.textEnd) - textAt, told: body + footnotes + headers };
-  const pieces = await piecesOf(await table(of.pieces), where(of.pieces).length > 0, lost);
+  const { pieces, restyled } = await piecesOf(await table(of.pieces), where(of.pieces).length > 0, lost);
   // Without its pieces the text of a file saved in haste stands in no order that can be told.
   if (pieces === null && ((flags & FAST_SAVED) !== 0 || text.length < 0)) return stop(malformed(MAIN_STREAM));
   // Text said to stand in the head is none.
@@ -160,7 +171,8 @@ async function openLater(v: DataView, streams: Streams, version: 3 | 4 | 5): Pro
     picture: async () => "unread",
     properties: propertiesOf(await table(TABLES.summary), lost),
     unread: [],
-    untold: [],
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    untold: restyled ? [unread("styles-untold", { part: MAIN_STREAM })] : [],
   };
 }
 
@@ -180,34 +192,41 @@ function textsOf(b: Uint8Array, length: number, lost: () => void): readonly numb
   return [...cps.slice(0, -1), length, length];
 }
 
-/** The pieces of the text, null for a file that has none; one whose table is damaged has no text that can be told. */
-async function piecesOf(b: Uint8Array | null, stated: boolean, lost: () => void): Promise<Older["pieces"] | null> {
-  if (!stated) return null;
+/** The pieces of the text, null for a file that has none, and whether one changes styles in a way that is not read; a
+ * file whose table of them is damaged has no text that can be told. */
+async function piecesOf(
+  b: Uint8Array | null,
+  stated: boolean,
+  lost: () => void,
+): Promise<{ readonly pieces: Older["pieces"] | null; readonly restyled: boolean }> {
+  if (!stated) return { pieces: null, restyled: false };
   if (b === null) return stop(malformed(MAIN_STREAM));
-  const lists: Uint8Array[] = [];
+  const lists: { readonly made: Uint8Array; readonly from: Uint8Array }[] = [];
   let at = 0;
-  for (; b[at] === 1; at += 3 + u16(b, at + 1))
-    lists.push(list(changesOf(b.subarray(at + 3, at + 3 + u16(b, at + 1)), lost)));
+  for (; b[at] === 1; at += 3 + u16(b, at + 1)) {
+    const from = b.subarray(at + 3, at + 3 + u16(b, at + 1));
+    lists.push({ made: list(changesOf(from, lost)), from });
+  }
   const size = u16(b, at + 1);
   if (b[at] !== 2 || at + 3 + size > b.length) return stop(malformed(MAIN_STREAM));
   const cps = cpsOf(b.subarray(at + 3, at + 3 + size), 8);
   if (cps.length < 2 || cps[0] !== 0) return stop(malformed(MAIN_STREAM));
   const v = viewOf(b);
-  return cps.slice(1).map((to, n) => {
+  let restyled = false;
+  const pieces = cps.slice(1).map((to, n) => {
     const length = to - (cps[n] ?? 0);
     if (length < 0) return stop(malformed(MAIN_STREAM));
     const record = at + 3 + 4 * cps.length + 8 * n;
     // The number of a list, or a change that is written here: its code, and a value of one byte.
     const change = u16(b, record + 6);
     if (change >= 0x8000 && lists[change & 0x7fff] === undefined) lost();
-    const changes =
-      change >= 0x8000
-        ? (lists[change & 0x7fff] ?? null)
-        : change === 0
-          ? null
-          : list(changesOf(b.subarray(record + 6, record + 8), lost));
+    const short = b.subarray(record + 6, record + 8);
+    const one = change >= 0x8000 ? lists[change & 0x7fff] : undefined;
+    const changes = change >= 0x8000 ? (one?.made ?? null) : change === 0 ? null : list(changesOf(short, lost));
+    if (length > 0 && change !== 0) restyled ||= restyles(change >= 0x8000 ? (one?.from ?? new Uint8Array(0)) : short);
     return { length, at: v.getUint32(record + 2), changes };
   });
+  return { pieces, restyled };
 }
 
 /** The pages of properties, by the table that says where the text of each begins, made Word 6's lists by `changes`, which is
