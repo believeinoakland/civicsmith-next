@@ -1,6 +1,7 @@
 // What a web archive holds of an address: its index, read once for each time and kept, and the copy that stands in for
 // a document its publisher has failed to serve.
 import assert from "node:assert/strict";
+import { beginCapture } from "@civicsmith/found-html-capture";
 import { exportRows, nameExporter } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -10,8 +11,10 @@ import {
   type Body,
   FETCH_PACKAGE,
   fetchAddress,
+  fetchPart,
   keepBrowser,
   reachabilityOf,
+  renderPage,
 } from "../../contract.ts";
 import { headerIn, type Page, type Sent } from "./internet.ts";
 import {
@@ -603,4 +606,29 @@ export const Cases = casesObject({
         ],
       );
     },
+
+  // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+  "an archive asked in the place of a publisher that is held is not said to be the source": async (state) => {
+    const w = await failing(state, [{ stamp: "20260301120000" }]);
+    const ctx = await w.as("ann");
+    const html = '<p>The minutes.</p><img src="/a.png">';
+    w.net.on(raw("20260301120000"), copy("20260301120000", PAGE, { body: html }));
+    w.net.on(PAGE, { status: 429, headers: { "retry-after": "86400" } });
+    refusedWith(await fetchAddress(w.fetching, ctx, named(), bounds()), "source_refused");
+    const inPlace = { asked: "no", archive: true };
+    const got = await fall(w);
+    assert.deepEqual(got.source, inPlace);
+    const page = value(got);
+    assert.ok(page.answer === "served" && page.through.route === "archive");
+    // So is what is then asked of the page the archive served.
+    const begun = beginCapture({ base: PAGE, html });
+    assert.ok(begun.ok);
+    const limits = { mostBytes: 99, answerWithinMs: 9000 };
+    assert.deepEqual((await fetchPart(w.fetching, ctx, named(), page.visit, begun.plan, limits)).source, inPlace);
+    const shown = await renderPage(w.fetching, ctx, named(), page.visit, async () => {});
+    assert.deepEqual([shown.ok, shown.source], [true, inPlace]);
+    // Where the order names the archive's copy itself, the archive is its source.
+    const own = await fetchAddress(w.fetching, ctx, named(raw("20260301120000")), bounds());
+    assert.partialDeepStrictEqual(own.source, { asked: "yes", host: "web.archive.org" });
+  },
 });

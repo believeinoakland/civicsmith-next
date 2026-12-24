@@ -19,6 +19,7 @@ import { ask } from "./exchange.ts";
 import { headerOf } from "./headers.ts";
 import { copyAt, filedAs, stampInstant } from "./memento.ts";
 import { restOf } from "./outlet.ts";
+import { Sends } from "./sends.ts";
 import type { FetchState } from "./state.ts";
 
 /** How long a service may take to begin its answer; an archive copies the page before it answers. */
@@ -53,7 +54,8 @@ async function send(
   request: OutgoingRequest,
   waitMs: number,
 ): Promise<Answered | { readonly heldUntil: Instant } | { readonly unreachedAt: Instant }> {
-  const got = await ask(state, request, waitMs);
+  // A service is no source, so nothing is said of having asked one.
+  const got = await ask(state, new Sends(state, false), request, waitMs);
   if ("ok" in got) {
     if (got.code === "host_held") return { heldUntil: got.until };
     if (got.code === "browser_down" || got.code === "browser_full")

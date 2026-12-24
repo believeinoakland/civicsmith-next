@@ -23,6 +23,7 @@ import {
   type Order,
   type OrderCode,
   openVisit,
+  type SaysAsked,
   type Visit,
 } from "@civicsmith/intake-fetch";
 import type { Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -34,7 +35,7 @@ import { servedAs } from "./derive.ts";
 import { keepGradesFrom } from "./grade.ts";
 import { giveUp, intended, isHeld, type Kept, letGo, putWhole, readBytes } from "./keep.ts";
 import { LARGEST_FILE } from "./kinds.ts";
-import { ENDED_IN_USE, type Given, isLast } from "./life.ts";
+import { type Given, isLast } from "./life.ts";
 import { markupOf } from "./pages.ts";
 import type { PartGiven, PartLine, PartSettled } from "./part-life.ts";
 import {
@@ -84,9 +85,9 @@ type How = {
   readonly order: Order;
   readonly until: number;
   readonly still: () => RequestRow | null;
-  /** Told once a source answered or may have been asked, or a part was settled: the order was then not refused before
-   *  anybody was asked. */
-  readonly answered: () => void;
+  /** Told each answer of fetch's, which says whether a source was asked; and once a part is settled, by whatever. */
+  readonly hears: (said: SaysAsked & { readonly ok: boolean }) => void;
+  readonly came: () => void;
 };
 
 const MINUTE = 60_000;
@@ -400,7 +401,7 @@ class Work {
   /** What goes with a part that is settled, in its commit: the plan, and, with the last, the end of all. */
   private settled(tx: Transaction, row: RequestRow, step: FetchStep): void {
     const { state, ctx, document, how } = this.on;
-    how.answered();
+    how.came();
     // A stylesheet names parts of its own, and takes from what is left of the page's bounds.
     if (step.reference.kind === "stylesheet") writeParts(tx, state, document, this.named());
     this.text = writePlan(tx, document, this.plan, true);
@@ -496,10 +497,8 @@ class Work {
         continue;
       }
       const served = await fetchPart(state.given.fetching, ctx, how.order, visit, this.plan, bounds);
-      if (served.ok) {
-        how.answered();
-        return this.serve(step, served.value);
-      }
+      how.hears(served);
+      if (served.ok) return this.serve(step, served.value);
       const { code } = served;
       if (code === "visit_over") {
         const over = await this.withPage(step, () => this.reopen(visit));
@@ -510,7 +509,6 @@ class Work {
       if (code === "no_part_left") return later(null);
       if (code === "address_malformed" || code === "address_not_https" || code === "address_not_public")
         return this.lose(step, code);
-      if (code === ENDED_IN_USE) how.answered();
       return this.refused(step, served as FetchRefusal);
     }
   }
@@ -645,14 +643,11 @@ class Work {
       unlessChanged: null,
       from: null,
     });
-    if (!asked.ok) {
-      if (asked.code === ENDED_IN_USE) how.answered();
-      return this.pageRefused(asked);
-    }
+    how.hears(asked);
+    if (!asked.ok) return this.pageRefused(asked);
     if (asked.value.answer !== "served") return DONE;
     const { through, visit, body } = asked.value;
     await body.stop();
-    how.answered();
     const was = page?.transport?.through ?? null;
     const same =
       was === null || through.route !== "archive" || was.route !== "archive"

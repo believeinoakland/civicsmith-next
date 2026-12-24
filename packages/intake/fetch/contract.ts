@@ -483,7 +483,8 @@ export type LoginNotDirected = "login_not_directed";
 // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 export type ChargeMembersAct = "charge_members_act";
 
-/** Why a fetch is not made at all: nothing was sent, but where an opening ended while it was used. */
+/** Why a fetch is not made at all, or, where an opening ended or a sign-in was forgotten while it was used, no further:
+ *  the answer's `source` says whether anything was asked by then (`SaysAsked`). */
 export type OrderCode =
   | FetchNotCallers
   | ActNotInForce
@@ -509,8 +510,8 @@ export type OrderCode =
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 // canon:xy09dq — Signed-in fetches and page rendering run in a browser of the team's own, in a container in its account
 export type BrowserDown = "browser_down";
-/** As much is under way in the team's browser as it does at once. No source was asked; `until` says when to ask
- *  again. */
+/** As much is under way in the team's browser as it does at once. This request was not sent, though one before it in the
+ *  same fetch may have been (`SaysAsked`); `until` says when to ask again. */
 export type BrowserFull = "browser_full";
 
 /** What is wrong with the browser. `absent` and `not_installed` last until somebody sets it up; `other_build` until the
@@ -716,6 +717,26 @@ export interface Body {
   >;
   stop(): Promise<void>;
 }
+
+// ---- whether the source was asked ----
+
+/** Whether the source was asked anything in this call, by any route, redirect or scheme, whatever the call then came
+ *  to. `yes`: a host answered, or took the request and gave no answer. `perhaps`: a request was let go, and it can't be
+ *  told whether it arrived. `no`: none was let go to the source; `archive` then says whether a web archive was, or may
+ *  have been, asked in its place, which is not the source unless the order's own address is the archive's. `host` and
+ *  `at` are of the first request known to have been asked, else of the first that may have been: the host's name alone,
+ *  never an address, and when it was let go. It is noted as each request goes, and never read from a refusal's code. A
+ *  call that gives no answer, cut off or thrown, says nothing: its caller takes it as `perhaps`, but for a rendering of
+ *  a page that an archive served in the source's place, which asks that archive alone (`renderPage`). */
+// canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+export type SourceAsked =
+  | { readonly asked: "yes" | "perhaps"; readonly host: string; readonly at: Instant }
+  | { readonly asked: "no"; readonly archive: boolean };
+
+/** What every answer of a fetch, a visit's opening, a part or a rendering says beside what it brought or why it brought
+ *  nothing. A body still to be read changes nothing of it: whoever served one was asked already. */
+export type SaysAsked = { readonly source: SourceAsked };
 
 // ---- a fetch ----
 
@@ -933,7 +954,7 @@ export const fetchAddress: (
   ctx: CallContext,
   order: Order,
   bounds: FetchBounds,
-) => Promise<Accepted<Served | Unchanged> | (FetchRefusal & Explained)> = fetchAddressImpl;
+) => Promise<(Accepted<Served | Unchanged> | (FetchRefusal & Explained)) & SaysAsked> = fetchAddressImpl;
 
 /** Takes fetch's handle, the call's context and an order, and judges the order now as `fetchAddress` would in this same
  *  call, answering `true` or the refusal, so that a fetch asked for later can be refused as it is asked for. It asks
@@ -971,7 +992,7 @@ export type VisitOver = "visit_over";
 
 /** Takes fetch's handle, the call's context, the order a page was fetched under and a visit it was given, over or not,
  *  judges the order again, books one admission of the page's host and waits its gap, and returns a visit for taking up
- *  parts still to come, asking the host nothing. The visit given says which serving of the page the parts are of, since
+ *  parts still to come, asking the host nothing, so its `source` always says `no`. The visit given says which serving of the page the parts are of, since
  *  those of an archived page come from its archive. It is known for thirty days; after that, or where it is another
  *  page's or member's, the page is fetched again. */
 // canon:y0zxhv — How a fetch is admitted
@@ -981,7 +1002,7 @@ export const openVisit: (
   ctx: CallContext,
   order: Order,
   served: Visit,
-) => Promise<Accepted<Visit> | FetchRefusal | Refused<VisitOver>> = openVisitImpl;
+) => Promise<(Accepted<Visit> | FetchRefusal | Refused<VisitOver>) & SaysAsked> = openVisitImpl;
 
 /** The plan has no part left to fetch in this invocation. */
 export type NoPartLeft = "no_part_left";
@@ -1024,7 +1045,8 @@ export const fetchPart: (
   visit: Visit,
   plan: CapturePlan,
   bounds: Pick<FetchBounds, "mostBytes" | "answerWithinMs">,
-) => Promise<Accepted<PartServed> | FetchRefusal | Refused<VisitOver | NoPartLeft | AddressCode>> = fetchPartImpl;
+) => Promise<(Accepted<PartServed> | FetchRefusal | Refused<VisitOver | NoPartLeft | AddressCode>) & SaysAsked> =
+  fetchPartImpl;
 
 // ---- a page as a visitor saw it ----
 
@@ -1104,7 +1126,7 @@ export const renderPage: (
   order: Order,
   visit: Visit,
   take: (load: RenderLoad) => Promise<void>,
-) => Promise<Accepted<Rendered> | FetchRefusal | Refused<VisitOver | RenderEmpty>> = renderPageImpl;
+) => Promise<(Accepted<Rendered> | FetchRefusal | Refused<VisitOver | RenderEmpty>) & SaysAsked> = renderPageImpl;
 
 // ---- reachability ----
 

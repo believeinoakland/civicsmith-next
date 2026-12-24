@@ -1,57 +1,51 @@
+import { byAcpLogout, plain } from "../acp.mts";
 import { type Adapter, byCommand, byLines, list, pageIn } from "../adapter.mts";
 
-const CONFIG = ".kimi-code/config.toml";
-
-/** An agent with no tool, whose words are the whole of what the model is told. */
-const agentOf = (instructions: string): string =>
-  `---\nname: answers\ndescription: Answers in words\ntools: []\nsubagents: []\n---\n\n${instructions}\n`;
+const CREDENTIALS = ".kimi-code/credentials/kimi-code.json";
 
 export const adapter: Adapter = {
   version: ["kimi", "--version"],
-  // Its sign-in writes the plan's models into its settings, without which it knows none.
-  keeps: [{ folder: ".kimi-code/credentials", names: /\.json$/ }, CONFIG],
-  env: { KIMI_DISABLE_TELEMETRY: "1", KIMI_CODE_NO_AUTO_UPDATE: "1", KIMI_DISABLE_CRON: "1" },
-
-  async signIn(run) {
-    const signing = await byCommand(run, { argv: ["kimi", "login", "--region=global"] }, (text) => {
-      const page = pageIn(text);
-      const code = text.match(/enter code:\s*(\S+)/)?.[1];
-      return page === null || code === undefined ? null : { page, codeToType: code };
-    });
-    if (signing === null) return null;
-    return {
-      ...signing,
-      // It ends as well where it failed; its settings are written last, and only where it did not.
-      async finish(typeCode) {
-        const stands = await signing.finish(typeCode);
-        return stands === "done" && !(await run.settled(CONFIG)) ? "refused" : stands;
-      },
-    };
+  // Its settings name the plan's models and where the sign-in is, without which it knows of neither.
+  keeps: [CREDENTIALS, ".kimi-code/config.toml", ".kimi-code/device_id"],
+  env: {
+    KIMI_DISABLE_TELEMETRY: "1",
+    KIMI_CODE_NO_AUTO_UPDATE: "1",
+    // At a limit of the plan's it else tries on for minutes.
+    KIMI_LOOP_MAX_ATTEMPTS_PER_STEP: "2",
   },
 
+  signIn: (run) =>
+    byCommand(run, { argv: ["kimi", "login"] }, (text) => {
+      const page = pageIn(text);
+      const code = text.match(/enter code: (\S+)/)?.[1];
+      return page === null || code === undefined ? null : { page, codeToType: code };
+    }),
+
+  // Its other way to be asked, a protocol, puts its own words on a failing provider into the answer.
   async *answer(run, ask) {
-    const agent = await run.write("work/agent.md", agentOf(ask.instructions || "Answer what you are asked."));
+    // An agent of ours, whose words are all the model is told, and whose empty list offers it no tool.
+    // It puts values of its own where `${` and a name stand, unless a sign of no width parts the two.
+    const told = ask.instructions.trim().replaceAll("${", "$\u200b{") || "Answer what you are asked.";
+    const agent = `---\nname: host\ndescription: host\ntools: []\n---\n${told}\n`;
     const argv = [
       "kimi",
-      `--agent-file=${agent}`,
       "--output-format=stream-json",
-      ...(ask.model === null ? [] : [`--model=${ask.model}`]),
-      `--prompt=${ask.prompt}`,
+      `--agent-file=${await run.write("work/agent.md", agent)}`,
+      ...(ask.model === null ? [] : [`--model=${ask.model.includes("/") ? "" : "kimi-code/"}${ask.model}`]),
+      // It would work at a prompt that begins with `/goal` until it held the goal to be met.
+      `--prompt=${plain(ask.prompt)}`,
     ];
-    let hasSaid = false;
-    yield* byLines(
-      run,
-      { argv },
-      "",
-      ({ role, content, tool_calls }) => {
-        if (role === "tool" || list(tool_calls).length > 0) return [{ kind: "tool" }];
-        if (role !== "assistant" || typeof content !== "string") return [];
-        hasSaid = true;
-        return [{ kind: "text", text: content }];
-      },
-      () => hasSaid,
-    );
+    for await (const heard of byLines(run, { argv }, "", ({ role, type, content, tool_calls }) => {
+      if (role === "tool" || list(tool_calls).length > 0) return [{ kind: "tool" }];
+      if (role === "assistant" && typeof content === "string") return [{ kind: "text", text: content }];
+      // The last line of an answer. Of one cut at a length it says nothing.
+      return type === "session.resume_hint" ? [{ kind: "done", whole: null }] : [];
+    })) {
+      // Of a sign-in no longer honored it says only that it failed, and takes what was in the file out of it.
+      const isOut = heard.kind === "failed" && (await run.holds(CREDENTIALS, '"refresh_token": ""'));
+      yield isOut ? { kind: "failed", code: "signed-out" } : heard;
+    }
   },
 
-  signOut: null,
+  signOut: (run) => byAcpLogout(run, { argv: ["kimi", "acp"] }),
 };
