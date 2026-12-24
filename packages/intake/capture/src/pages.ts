@@ -24,6 +24,11 @@ export type PageRead = {
 /** What a page of no known address is read against: whatever it names by a relative reference then resolves nowhere. */
 export const NOWHERE = "about:blank";
 const LARGEST_PAGE = readBounds.scan.html_normalize;
+/** What is said of a page that isn't read for its parts, which can't be known then. */
+export const unread = (size: number): Begun => {
+  const { standard: bound, key } = LARGEST_PAGE;
+  return { ok: false, code: "page_too_large", size, bound, key };
+};
 
 /** Reads a page that is kept, whole or in pieces. One larger than a page is read for is not brought into memory, and one
  *  in an encoding nothing here decodes is told of as that is, since its parts can't be known either. */
@@ -38,18 +43,14 @@ export async function pageOf(
     readonly headers?: Readonly<Record<string, string>>;
   },
 ): Promise<Outcome<PageRead, C.FilesUnavailable>> {
-  const { standard: bound, key } = LARGEST_PAGE;
-  const unread = {
-    begun: { ok: false, code: "page_too_large", size: kept.bytes, bound, key },
-    shell: false,
-    asksPassword: false,
-  } as const;
-  if (kept.bytes > bound) return accept(unread);
+  const { standard: bound } = LARGEST_PAGE;
+  const none = { begun: unread(kept.bytes), shell: false, asksPassword: false } as const;
+  if (kept.bytes > bound) return accept(none);
   const read = await readBytes(state, kept.digest, 0, kept.bytes);
   if (!read.ok) return read.code === "range_malformed" ? must(read, "a page's bytes") : refuse("files_unavailable");
   const charset = /;\s*charset\s*=\s*"?([^\s";]+)/i.exec(of.mediaType ?? "")?.[1] ?? null;
   const decoded = decodeText(read.value, { declared: charset, kind: "html" });
-  if (!decoded.ok) return accept(unread);
+  if (!decoded.ok) return accept(none);
   const { text } = decoded;
   const seen = { text, locator: of.address, contentType: of.mediaType, charset, headers: of.headers ?? {} };
   const begun = beginCapture({ html: text, base: of.address ?? NOWHERE });

@@ -1,23 +1,23 @@
 // The material other packages bring: what waits in the inbox and is pulled, imported cases, parts of public registers,
 // and a document that gives way to a redacted copy.
-import { planJson, readPlan } from "@civicsmith/found-html-capture";
+import { type PlanRefusal, planJson, readPlan } from "@civicsmith/found-html-capture";
 import type { MemberGone } from "@civicsmith/intake-fetch";
 import { type Id, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { ImportedEdition, PartOfRegister } from "@civicsmith/kernel-provenance";
-import { type Actor, askHold, type ExpungeGround, sql } from "@civicsmith/kernel-store";
+import { type Actor, askHold, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { expungeIn, mayExpunge } from "./expunge.ts";
 import { type FileRefused, type Filing, limitRefused, told } from "./filing.ts";
 import { gradeNote, importedLetter } from "./grade.ts";
 import { intended, isHeld, keepStream, letGo, putWhole } from "./keep.ts";
 import { LARGEST_FILE, overLimit, sizedKindOf } from "./kinds.ts";
-import type { PageRead } from "./pages.ts";
+import { type PageRead, unread } from "./pages.ts";
 import { fileCopy } from "./redact.ts";
 import { insert, remove, rowOf } from "./rows.ts";
 import { isActive, mayContribute, ownSession, purposeRefused, seenDoc } from "./sight.ts";
 import { armAll, type Named, State } from "./state.ts";
-import { WAITING, type WaitingRow } from "./tables.ts";
+import { WAITING, WAITING_PAGE, type WaitingRow } from "./tables.ts";
 import { fileRead, orGivenUp, readKept } from "./taken.ts";
 import { isLetter, isNamed } from "./uploads.ts";
 import { accept, must, refuse, wordsOf } from "./values.ts";
@@ -28,23 +28,29 @@ function waitingRow(state: State, digest: Sha256Hex): WaitingRow | null {
   const [row] = state.rows(sql`SELECT * FROM ${WAITING} WHERE digest = ${digest}`);
   return row === undefined ? null : rowOf(WAITING, row);
 }
-/** The longest plan a row is given, in characters of up to three bytes: the store holds two megabytes in one value. */
-const PLAN_MOST = 600_000;
-/** What a page is read for, as a row holds it. */
-function pageKept({ begun, shell }: PageRead): WaitingRow["page"] {
-  if (!begun.ok) return { shell, begun };
-  const kept = { plan: planJson(begun.plan), order: begun.order ?? null };
-  const fits = JSON.stringify(kept).length <= PLAN_MOST;
-  return { shell, begun: fits ? kept : null };
+/** The most of a page's text one row holds, in characters of up to three bytes: the store holds two megabytes in one. */
+const PIECE = 600_000;
+/** What a page is read for, as it is kept while it waits. */
+type PageKept = {
+  readonly shell: boolean;
+  readonly begun: PlanRefusal | { readonly plan: unknown; readonly order: readonly string[] | null };
+};
+function keepPage(tx: Transaction, digest: Sha256Hex, { begun, shell }: PageRead): void {
+  const read = begun.ok ? { plan: planJson(begun.plan), order: begun.order ?? null } : begun;
+  const text = JSON.stringify({ shell, begun: read } as PageKept);
+  for (let idx = 0; idx * PIECE < text.length; idx += 1)
+    insert(tx, WAITING_PAGE, { digest, idx, page: text.slice(idx * PIECE, (idx + 1) * PIECE) });
 }
-function pageHeld(
-  page: WaitingRow["page"],
-): { readonly shell: boolean; readonly begun: PageRead["begun"] | null } | null {
-  if (page === null) return null;
-  const { shell, begun } = page;
-  if (begun === null || !("plan" in begun)) return { shell, begun };
+/** `null` for a file that is no page. */
+function pageHeld(state: State, { digest, bytes }: WaitingRow): Pick<PageRead, "shell" | "begun"> | null {
+  const rows = state.rows(sql`SELECT page FROM ${WAITING_PAGE} WHERE digest = ${digest} ORDER BY idx`);
+  if (rows.length === 0) return null;
+  const { shell, begun } = JSON.parse(rows.map((row) => row.page).join("")) as PageKept;
+  if (!("plan" in begun)) return { shell, begun };
   const read = readPlan(begun.plan);
-  return { shell, begun: read.ok ? { ...read, ...(begun.order === null ? {} : { order: begun.order }) } : null };
+  // One that an earlier version kept and this one can't read is said to be read for no parts: never to lack none.
+  if (!read.ok) return { shell, begun: unread(bytes) };
+  return { shell, begun: { ...read, ...(begun.order === null ? {} : { order: begun.order }) } };
 }
 
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
@@ -63,14 +69,10 @@ export const waitingFiles: typeof C.waitingFiles = (capturing) => {
         const { kind, page } = read.value;
         return state.transact(null, (tx): Outcome<true, C.FilesUnavailable> => {
           if (!isHeld(state, digest)) return refuse("files_unavailable");
-          if (waitingRow(state, digest) === null)
-            insert(tx, WAITING, {
-              digest,
-              bytes: bytes.length,
-              kind,
-              page: page === null ? null : pageKept(page),
-              at: state.instant(),
-            });
+          if (waitingRow(state, digest) === null) {
+            insert(tx, WAITING, { digest, bytes: bytes.length, kind, at: state.instant() });
+            if (page !== null) keepPage(tx, digest, page);
+          }
           intended(tx, [digest]);
           return accept(true);
         });
@@ -81,6 +83,7 @@ export const waitingFiles: typeof C.waitingFiles = (capturing) => {
     async drop(digest) {
       state.transact(null, (tx) => {
         remove(tx, WAITING, { digest });
+        remove(tx, WAITING_PAGE, { digest });
         return accept(letGo(tx, state, [digest]));
       });
       await armAll(state);
@@ -140,7 +143,7 @@ export const admitPulled: typeof C.admitPulled = (capturing, theirs, ctx, pulled
     archiveSave: "team_setting",
     place: null,
   } as const;
-  const filed = fileRead(state, tx, ctx, filing, pageHeld(waiting.page));
+  const filed = fileRead(state, tx, ctx, filing, pageHeld(state, waiting));
   if (filed.ok) return accept(told(state, ctx, filed.value));
   // This alone is refused before anything is written; after that, the caller must not go on to commit a half.
   if (filed.code === "held_openly") return refuse("held_openly", { items: filed.items ?? [] });
@@ -189,11 +192,13 @@ async function admitStream<B extends string>(
     return state.transact(ctx, (tx) => {
       const now = barred();
       if (now !== null) return refuse(now);
-      return fileRead(state, tx, ctx, { ...filing, kept: kept.value, kind, asked: state.instant() }, page);
+      const done = fileRead(state, tx, ctx, { ...filing, kept: kept.value, kind, asked: state.instant() }, page);
+      // Said here, since the document may be gone from the member's sight by the time the alarm is set.
+      return done.ok ? accept(told(state, ctx, done.value)) : done;
     });
   });
   await armAll(state);
-  return filed.ok ? accept(told(state, ctx, filed.value)) : filed;
+  return filed;
 }
 /** Whether a member has left, whose bringing in the alarm finishes. While that can't be told nothing is done: it throws,
  *  and is asked again when the caller's own work is. */

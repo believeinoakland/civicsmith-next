@@ -336,7 +336,7 @@ export const recordSourceStatus: typeof C.recordSourceStatus = (capturing, given
     tx,
     DOCUMENT,
     { document: row.document },
-    { source_status: status, source_at: state.instant(), source_team: true },
+    { source_status: status, source_at: state.instant() },
   );
   // Told the same again, only the instant is new: a cascade set off once more would flag everything anew.
   if (row.source_status === status) return accept({ flagged: [] });

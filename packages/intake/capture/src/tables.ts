@@ -2,7 +2,7 @@
 // purge. What a key holds stays in a tombstone, so none holds words, a name, an address or a digest; and a row about
 // one document holds another's id and never its digest.
 import type { FormatKey, UnreadFormat } from "@civicsmith/found-formats";
-import type { LinkRecord, PlanRefusal } from "@civicsmith/found-html-capture";
+import type { LinkRecord } from "@civicsmith/found-html-capture";
 import type {
   ArchiveSaveChoice,
   BrowserDown,
@@ -81,8 +81,6 @@ const document = {
   limited: flags(),
   source_status: orNone(words<C.SourceStatus["status"]>()),
   source_at: orNone(instants()),
-  /** The word on the source is the team's to tell, not one project's. */
-  source_team: flags(),
   hash_of: orNone(words<C.ContentHash["of"]>()),
   hash_digest: orNone(digests()),
   /** It was limited at some time, so it was never published from its first day. */
@@ -533,19 +531,15 @@ const waiting = {
   digest: primary(digests()),
   bytes: whole(),
   kind: json<FileKind>(),
-  /** Of a page: what it is read for as it is pulled, when nothing can be awaited. `begun` holds nothing where the plan is
-   *  too large for a row, and is then made with what else is made of the page. */
-  page: orNone(
-    json<{
-      readonly shell: boolean;
-      readonly begun: PlanRefusal | { readonly plan: unknown; readonly order: readonly string[] | null } | null;
-    }>(),
-  ),
   at: instants(),
 };
 /** The files that wait outside the record, for the package that keeps the inbox. */
 export const WAITING = table("waiting", waiting, never);
 export type WaitingRow = RowOf<typeof waiting>;
+const waiting_page = { digest: digests(), idx: whole(), page: words() };
+/** Of a page that waits: what it is read for as it is pulled, when nothing can be awaited; its text, in as many rows as
+ *  it takes. */
+export const WAITING_PAGE = table("waiting_page", waiting_page, { ...never, also: "PRIMARY KEY (digest, idx)" });
 
 // ---- what is made of a document ----
 
@@ -861,6 +855,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   FILE_GIVEN,
   UPLOAD,
   WAITING,
+  WAITING_PAGE,
   LINK,
   DIGEST,
   COMPANION,

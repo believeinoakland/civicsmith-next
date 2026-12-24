@@ -330,12 +330,13 @@ export const finishUploadRun: Run<typeof C.finishUpload> = async (state, ctx, { 
       const done = fileRead(state, tx, ctx, filing, page);
       if (!done.ok) return answered(done);
       spendUpload(tx, state, row.upload);
-      return done;
+      // Said here, since the document may be gone from the member's sight by the time the alarm is set.
+      return accept(told(state, ctx, done.value));
     });
   };
   const filed = await orGivenUp(state, kept, take);
   await armAll(state);
-  return filed.ok ? accept(told(state, ctx, filed.value)) : filed;
+  return filed;
 };
 
 export const openUploadsRun: Run<typeof C.openUploads> = async (state, ctx) =>
@@ -373,24 +374,20 @@ export const recordUncapturedRun: Run<typeof C.recordUncaptured> = async (state,
   if (unknown !== null) return refuse(unknown);
   const by = ctx.caller;
   const at = state.instant();
-  const document = must(
-    state.transact(ctx, (tx) =>
-      accept(
-        fileCitation(state, tx, ctx, {
-          source: cited,
-          why,
-          weighing: { weighing, by },
-          by,
-          asked: at,
-          ownAct: true,
-          askedFor: [{ ...purpose, asker: by, at }],
-        }),
-      ),
-    ),
-    "a citation",
-  );
+  const cites = state.transact(ctx, (tx) => {
+    const document = fileCitation(state, tx, ctx, {
+      source: cited,
+      why,
+      weighing: { weighing, by },
+      by,
+      asked: at,
+      ownAct: true,
+      askedFor: [{ ...purpose, asker: by, at }],
+    });
+    return accept({ document, grade: gradeNote(state, ctx, document) });
+  });
   await armAll(state);
-  return accept({ document, grade: gradeNote(state, ctx, document) });
+  return cites;
 };
 
 // ---- the alarm ----

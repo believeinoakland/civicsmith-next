@@ -11,7 +11,8 @@ import { nameFrom, normOf } from "./address.ts";
 import { cutRequests } from "./advance.ts";
 import { cutBeside } from "./frontier.ts";
 import { cutLinks } from "./links.ts";
-import { remove, rowOf, update } from "./rows.ts";
+import { closePlan } from "./parts.ts";
+import { rowOf, update } from "./rows.ts";
 import { arrivalRows, docRow, ownSession, seenDoc } from "./sight.ts";
 import { paidOf } from "./slots.ts";
 import { changed, State } from "./state.ts";
@@ -144,14 +145,16 @@ export const cutPaidAddress: typeof C.cutPaidAddress = (capturing, given, hold, 
     cutNames(tx, state, one, found.cut, cut);
     cutWords(tx, state, one, cut);
     cutPart(tx, state, one, cut);
-    if (norm !== null && found.cut.some((arrival) => arrival.document === one && arrival.address !== null))
-      cutLinks(tx, state, one, norm);
+    if (norm === null || !found.cut.some((arrival) => arrival.document === one && arrival.address !== null)) continue;
+    // The plan holds the longer address and goes, whichever request it is of.
+    closePlan(tx, state, one, "address_cut_back");
+    cutLinks(tx, state, one, norm);
   }
   for (const one of new Set(found.cut.map((arrival) => arrival.document))) changed(tx, state, one);
   cutUploads(tx, state, ctx.caller, cut);
   if (!wholeElsewhere) {
     if (norm !== null) cutBeside(tx, state, norm, documents);
-    dropLooks(tx, state, cut);
+    cutLooks(tx, state, cut);
     // Fetch reads an address as it is spelled, so each spelling that was held is told to it.
     const spelled = found.cut.flatMap((one) => one.address ?? one.through_address ?? []);
     const long = new Set(spelled.flatMap((one) => publicOf(one) ?? []));
@@ -235,12 +238,10 @@ function cutUploads(tx: Transaction, state: State, member: Actor, cut: Cut): voi
   for (const { upload, stated, handed } of rows)
     update(tx, UPLOAD, { upload }, { stated: cutIn(stated, cut), handed: cutIn(handed, cut) });
 }
-/** Looks still to be recorded at the address. The log has none at it from now on, nor any at the shorter one that was
- *  never made, so these are not recorded. */
-function dropLooks(tx: Transaction, state: State, cut: Cut): void {
+/** Looks still to be recorded at the address, which the log then has as it has those it holds: at the shorter one. */
+function cutLooks(tx: Transaction, state: State, cut: Cut): void {
   const rows = state.rows(sql`SELECT * FROM ${LOOK_OWED}`).map((row) => rowOf(LOOK_OWED, row));
-  for (const { n, look } of rows)
-    if (JSON.stringify(cutIn(look, cut)) !== JSON.stringify(look)) remove(tx, LOOK_OWED, { n });
+  for (const { n, look } of rows) update(tx, LOOK_OWED, { n }, { look: cutIn(look, cut) });
 }
 /** A value with the shorter address wherever the longer one stands in it as a text of its own. */
 function cutIn<T>(value: T, cut: Cut): T {

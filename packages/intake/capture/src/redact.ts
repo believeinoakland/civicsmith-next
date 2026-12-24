@@ -280,19 +280,23 @@ export const redactRun: Run<typeof C.redactDocument> = async (state, ctx, args) 
       for (const one of flagged(state, document))
         if (one.state === "standing" && removals.some((removal) => samePlace(removal.place, one.place)))
           update(tx, CANDIDATE, { n: one.n }, { state: "taken_up" });
-      return accept(document);
+      return accept(standing(state, ctx, redaction));
     });
     landed = done.ok;
-    if (!done.ok) return done;
+    if (landed) await armAll(state);
+    return done;
   } finally {
     if (!landed) giveUp(state, kept);
   }
-  await armAll(state);
+};
+/** A redaction as it was just written, answered in the transaction that wrote it: it may be gone, or gone from the
+ *  member's sight, by the time the alarm is set. */
+function standing(state: State, ctx: CallContext, redaction: string): C.Redaction {
   const row = redactionRow(state, redaction);
   const answer = row === null ? null : shown(state, ctx, row);
-  if (answer === null) throw new TypeError("capture: a redaction just written is not there");
-  return accept(answer);
-};
+  if (answer === null) throw new TypeError("capture: a redaction just written is not seen by who wrote it");
+  return answer;
+}
 
 // ---- approving a copy ----
 
@@ -371,14 +375,10 @@ export const approveRun: Run<typeof C.approveRedaction> = async (state, ctx, { r
       detail: { redaction: row.redaction },
       at,
     });
-    return accept(true);
+    return accept(standing(state, ctx, redaction));
   });
-  if (!done.ok) return done;
-  await armAll(state);
-  const row = redactionRow(state, redaction);
-  const answer = row === null ? null : shown(state, ctx, row);
-  if (answer === null) throw new TypeError("capture: a copy just approved is not seen by who approved it");
-  return accept(answer);
+  if (done.ok) await armAll(state);
+  return done;
 };
 /** What a copy's bytes show, so that one that is a page or an archive is treated as one. */
 async function copyRead(
