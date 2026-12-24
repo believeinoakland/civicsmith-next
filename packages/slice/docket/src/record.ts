@@ -106,6 +106,19 @@ export function shownFacts(state: State, ref: EditionRef): unknown {
   if (document.shown === "whole") return document.document;
   return document.shown === "in_part" ? document.facts : null;
 }
+/** Each office a finding of an edition is against and each person it names, as it is shown now, once each. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export function subjectsNamed(state: State, ref: EditionRef): readonly string[] {
+  const facts = shownFacts(state, ref);
+  if (!isObject(facts)) return [];
+  // An order may withhold a name, what it stands in, or the whole list.
+  const each = (list: unknown) => (Array.isArray(list) ? list : []).filter(isObject);
+  const names = [
+    ...each(facts.chain).map(({ againstOffice }) => (isObject(againstOffice) ? againstOffice.office : null)),
+    ...each(facts.people).map(({ name }) => name),
+  ];
+  return [...new Set(names.filter((name) => typeof name === "string"))];
+}
 export const isWithholding = (value: unknown): boolean =>
   isObject(value) && ["part", "at", "effect", "by"].every((key) => Object.hasOwn(value, key));
 function* textsIn(value: unknown): Generator<string> {
