@@ -63,7 +63,7 @@ Bob wants usage not held back until 26 December. How he works with us is in [`wo
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 535, given out by Arch |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 541, given out by Arch |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md). Each open pull request has a page of its own in `port/owed/` on its branch, taken in once it merges |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How a package is built; how units are run | [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |

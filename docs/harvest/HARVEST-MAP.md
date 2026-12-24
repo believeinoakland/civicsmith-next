@@ -1399,6 +1399,12 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **532** [Nine flaws whose mends hang on later waves are mended by the job that splits or changes their package](rulings/532.md). 24 December, Bob
 - **533** [A flaw that can be mended at once is mended at once; a notice is for what can't be](rulings/533.md). 24 December, Bob
 - **534** [When an administrator adds an AI that isn't listed and pastes a key for it, Civicsmith itself tells the team's gateway of its address](rulings/534.md). 24 December, Bob
+- **535** [The installer tells the team's gateway of the listed AI providers it doesn't know, at an install and at an update](rulings/535.md). 24 December, a session, under Bob's delegation
+- **536** [A new name of a package that is being split is a contract with nothing but items passed on, and is known by that](rulings/536.md). 24 December, a session, under Bob's delegation
+- **537** [The names cut from `intake/capture` and `intake/acquisition` pass on what `main` has, and their handles are named for what each does](rulings/537.md). 24 December, a session, under Bob's delegation
+- **538** [What the readers of files decided when they were joined, beyond items 508, 514 and 519](rulings/538.md). 24 December, a session, under Bob's delegation
+- **539** [What destroys for good inside the record is `terminal` and says that it can never be undone](rulings/539.md). 24 December, a session, under Bob's delegation
+- **540** [How a docket entry says that it carries a cleaned copy](rulings/540.md). 24 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
