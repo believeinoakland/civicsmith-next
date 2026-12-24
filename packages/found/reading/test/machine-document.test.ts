@@ -95,7 +95,7 @@ const documentOf = (
       next: last ? null : (`${at + 1}` as UnitsCursor),
       through: (at + 1) * 100,
       total: pieces.length * 100,
-      unread: unread.map((code) => ({ code, part: null, at: null, detail: null, count: null })),
+      unread: unread.map((code) => ({ code, textLost: true, part: null, at: null, detail: null, count: null })),
       totals: last ? { paragraphs: 4, rows: null, words, setAside: 0, ...totals } : null,
     };
     return { ok: true, head: at === 0 ? head : null, structure: at === 0 ? holds : null, piece };
@@ -274,12 +274,10 @@ test("what a reader stated unread is counted: text for good, a picture owed, a l
   for (const code of ["symbols-unread", "list-numbers-unread"] as const)
     assert.deepEqual(await counted([code]), [1, 0, "partial", null]);
   assert.deepEqual(await counted(["picture-unread"]), [0, 1, "partial", null]);
-  assert.deepEqual(await counted(["links-unread", "properties-unread", "furniture-kept", "hidden-words-kept"]), [
-    0,
-    0,
-    "whole",
-    1,
-  ]);
+  assert.deepEqual(
+    await counted(["links-unread", "properties-unread", "furniture-kept", "hidden-words-kept", "hidden-words-untold"]),
+    [0, 0, "whole", 1],
+  );
 });
 
 test("a structure that cannot be read does not lose the text, and the paragraphs counted at the end stand", async () => {

@@ -10,6 +10,8 @@ export const SPRM = {
   object: 0x080a,
   plain: 0x2a33,
   hidden: 0x083c,
+  /** Words struck out: asked of the Words whose files don't tell a tracked deletion from them. */
+  struck: 0x0837,
   special: 0x0855,
   embedded: 0x0856,
   characterStyle: 0x4a30,
@@ -87,31 +89,55 @@ const OLD_LENGTHS: ReadonlyMap<number, Length> = new Map<number, Length>([
 
 /** Word 6's codes for the changes read. The codes a piece of a file saved in haste names its one change by are these
  * too, whichever Word wrote it. */
-const OLD_CODES: ReadonlyMap<number, number> = new Map([
-  [2, SPRM.style],
-  [13, SPRM.numbered],
-  [24, SPRM.inTable],
-  [25, SPRM.rowEnd],
-  [65, SPRM.deleted],
-  [66, SPRM.inserted],
-  [68, SPRM.pictureAt],
-  [69, SPRM.insertedBy],
-  [70, SPRM.insertedAt],
-  [71, SPRM.data],
-  [73, SPRM.charset],
-  [74, SPRM.symbol],
-  [75, SPRM.object],
-  [80, SPRM.characterStyle],
-  [83, SPRM.plain],
-  [92, SPRM.hidden],
-  [93, SPRM.font],
-  [112, SPRM.eastFont],
-  [117, SPRM.special],
-  [118, SPRM.embedded],
-  [153, SPRM.headerKinds],
-  [190, SPRM.row],
-  [197, SPRM.mergeAcross],
-]);
+const OLD = {
+  style: 2,
+  numbered: 13,
+  inTable: 24,
+  rowEnd: 25,
+  deleted: 65,
+  inserted: 66,
+  pictureAt: 68,
+  insertedBy: 69,
+  insertedAt: 70,
+  data: 71,
+  charset: 73,
+  symbol: 74,
+  object: 75,
+  characterStyle: 80,
+  plain: 83,
+  struck: 87,
+  hidden: 92,
+  font: 93,
+  eastFont: 112,
+  special: 117,
+  embedded: 118,
+  headerKinds: 153,
+  row: 190,
+  mergeAcross: 197,
+} as const satisfies { readonly [N in keyof typeof SPRM]?: number };
+const OLD_CODES: ReadonlyMap<number, number> = new Map(
+  Object.entries(OLD).map(([name, code]) => [code, SPRM[name as keyof typeof OLD]]),
+);
+
+/** A change to be written: its name, and its value, as a number, the low byte first, or as its bytes. */
+export type OldChange = readonly [name: keyof typeof OLD, value: number | ArrayLike<number>];
+
+/** Changes written as Word 6 lists them, for what a Word before it says in a form of its own. A number takes the bytes
+ * its change has, and four in one that states its own length. */
+export function list(changes: readonly OldChange[]): Uint8Array {
+  const out: number[] = [];
+  for (const [name, value] of changes) {
+    const code = OLD[name];
+    const length = OLD_LENGTHS.get(code) ?? 0;
+    const size = typeof length === "number" ? length : typeof value === "number" ? 4 : value.length;
+    out.push(code);
+    if (length === "byte") out.push(size);
+    // Such a length counts one byte more than follows it.
+    else if (length === "word") out.push((size + 1) & 0xff, (size + 1) >>> 8);
+    for (let i = 0; i < size; i++) out.push((typeof value === "number" ? value >>> (8 * i) : (value[i] ?? 0)) & 0xff);
+  }
+  return Uint8Array.from(out);
+}
 
 /** Whether Word 6's own way to number a paragraph gives it a number: 0 is none and 11 a bullet, which says none. */
 export const isNumber = (stated: number): boolean => stated !== 0 && stated !== 11;

@@ -55,7 +55,7 @@ test("a long PDF is read by ranges, each landed before the next, every page once
 test("the first piece says what the document is, and what a recognizer read of it", async () => {
   const made = pdf(pagesOf(120), {
     metadata: { title: "  Budget \n 2027 ", source: "/Info" },
-    notes: [{ code: "xref-reconstructed" }],
+    notes: [{ code: "xref-reconstructed", textLost: false }],
   });
   const { pieces, finished } = await drive(told(), made);
   const [one, two] = pieces;
@@ -64,7 +64,7 @@ test("the first piece says what the document is, and what a recognizer read of i
     title: "Budget 2027",
     head: null,
     pageCount: 120,
-    notes: [{ code: "xref-reconstructed" }],
+    notes: [{ code: "xref-reconstructed", textLost: false }],
   });
   assert.deepEqual(one?.classify?.scope, { of: "pages", from: 0, to: 100 });
   assert.equal(one?.classify?.text.pages?.length, 100);
@@ -318,7 +318,7 @@ const locked = (pages: number): Readers => ({
     range: rangeOf(
       pagesOf(pages),
       { from: 0, count: 0 },
-      { final: true, images: null, notes: [{ code: "encrypted" }] },
+      { final: true, images: null, notes: [{ code: "encrypted", textLost: false }] },
     ),
   }),
 });
@@ -529,17 +529,19 @@ test("characters the PDF worker counts as undecoded are marked, and the document
 
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
 test("what a PDF's reader notes in a later range is with that range's piece, the PDF worker asked or not", async () => {
-  const note = { code: "over-bound", key: "limit.pdf.operands", size: 9, bound: 8 } as const;
+  const note = { code: "over-bound", textLost: true, key: "limit.pdf.operands", size: 9, bound: 8 } as const;
   const pages: MadePage[] = [...pagesOf(200), { text: "ab", marks: missing(200, 9) }];
   const { pieces } = await drive(told(), {
     ...pdf(pages),
     pages: (step) => ({
       ok: true,
-      range: rangeOf(pages, step, { notes: step.from === 0 ? [{ code: "xref-reconstructed" }] : [note] }),
+      range: rangeOf(pages, step, {
+        notes: step.from === 0 ? [{ code: "xref-reconstructed", textLost: false }] : [note],
+      }),
     }),
     "pdf-worker": (step) => workerRead(step),
   });
-  assert.deepEqual(pieces[0]?.first?.notes, [{ code: "xref-reconstructed" }]);
+  assert.deepEqual(pieces[0]?.first?.notes, [{ code: "xref-reconstructed", textLost: false }]);
   assert.deepEqual(
     pieces.map(({ notes }) => notes),
     [[], [note], [note]],
@@ -559,7 +561,7 @@ test("a recognizer is told it has all of the document only where every page was 
 });
 
 test("pages the file declares and that cannot be found keep the reading from being whole", async () => {
-  const made = pdf(pagesOf(2), { notes: [{ code: "pages-missing", missing: 3, declared: 5 }] });
+  const made = pdf(pagesOf(2), { notes: [{ code: "pages-missing", textLost: true, missing: 3, declared: 5 }] });
   const { finished } = await drive(told(), made);
   assert.deepEqual(finished.counters, { written: 2, skipped: 3, owed: 0, failed: 0 });
   assert.equal(finished.completeness, "partial");

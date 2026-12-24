@@ -557,6 +557,8 @@ export function leftUnread(tx: Transaction, reading: string, rest: boolean): Lef
 /** What a reader states that costs no text, and so is no part unread. */
 export const NO_TEXT_LOST = new Set<Unread["code"]>([
   "hidden-words-kept",
+  "hidden-words-untold",
+  "deleted-words-untold",
   "furniture-kept",
   "links-unread",
   "properties-unread",

@@ -9,7 +9,7 @@ import { Nearest } from "../office/nearest.ts";
 import { Gathered, scanSidePart } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
 import type { OfficeFile } from "../reader.ts";
-import { type HiddenWords, unread } from "../units.ts";
+import { type HiddenWords, ofNoText, unread } from "../units.ts";
 import { owned } from "./kept.ts";
 import type { ListPlace, Shows } from "./story.ts";
 
@@ -145,7 +145,7 @@ export async function readStyles(
 ): Promise<{ readonly ok: true; readonly styles: Styles } | DocumentRefusal> {
   if (part === null) return { ok: true, styles: new Styles() };
   const byIdAlone = (code: "part-unreadable" | "part-malformed") => {
-    into.push(unread(code, { part, detail: code === "part-unreadable" ? "over-limit" : null }));
+    into.push(unread(code, false, { part, detail: code === "part-unreadable" ? "over-limit" : null }));
     return { ok: true, styles: new Styles() } as const;
   };
   const size = file.container.byName.get(part)?.uncompressedSize ?? 0;
@@ -199,6 +199,6 @@ export async function readStyles(
   if (gathered.refusal !== null) return byIdAlone("part-unreadable");
   if (typeof read !== "boolean") return read;
   if (read && seen.root !== "styles") return byIdAlone("part-malformed");
-  into.push(...notes);
+  into.push(...ofNoText(notes));
   return { ok: true, styles: read ? styles : new Styles() };
 }

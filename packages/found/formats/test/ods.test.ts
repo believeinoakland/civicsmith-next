@@ -209,6 +209,20 @@ test("content markup left open is refused as malformed", async () => {
   });
 });
 
+test("a number stored as text is told from one stored as a number", async () => {
+  const stated = `<table:table-cell office:value-type="float" office:value="5"><text:p>5</text:p></table:table-cell>`;
+  const untyped = "<table:table-cell><text:p>6</text:p></table:table-cell>";
+  const { constants } = await book(ods(table("S", row(text("00123") + stated + untyped))));
+  assert.deepEqual(
+    constants.map((c) => [c.value, c.numberAsText]),
+    [
+      ["00123", true],
+      ["5", false],
+      ["6", true],
+    ],
+  );
+});
+
 // canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
 test("a workbook's formulas are kept as written beside their cached values; an error is typed; nothing is recalculated", async () => {
   const body = table(
@@ -222,7 +236,9 @@ test("a workbook's formulas are kept as written beside their cached values; an e
   );
   const w = await book(ods(body));
   assert.equal(w.format, "ods");
-  assert.deepEqual(w.constants, [{ sheet: "F", cell: "A1", value: "1", kind: null, stored: null }]);
+  assert.deepEqual(w.constants, [
+    { sheet: "F", cell: "A1", value: "1", kind: null, stored: null, numberAsText: false },
+  ]);
   assert.deepEqual(w.formulas, [
     {
       sheet: "F",

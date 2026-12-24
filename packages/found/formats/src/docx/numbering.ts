@@ -8,7 +8,7 @@ import type { DocumentRefusal, Unread } from "../../contract.ts";
 import { Gathered, scanSidePart } from "../office/parts.ts";
 import { oneBranch } from "../office/scan.ts";
 import type { OfficeFile } from "../reader.ts";
-import { unread } from "../units.ts";
+import { ofNoText, unread } from "../units.ts";
 import { owned } from "./kept.ts";
 import { isOn, type ListIn, outlineOf } from "./styles.ts";
 
@@ -192,11 +192,12 @@ export async function readNumbering(
   const none = { ok: true, numbering: null } as const;
   if (part === null) return none;
   const over = (): typeof none => {
-    into.push(unread("part-unreadable", { part, detail: "over-limit" }));
+    into.push(unread("part-unreadable", false, { part, detail: "over-limit" }));
     return none;
   };
   const size = file.container.byName.get(part)?.uncompressedSize ?? 0;
   if (size > readBounds.office.structural_part_bytes.standard) return over();
+  const notes: Unread[] = [];
   const numbering = new Numbering();
   const gathered = new Gathered();
   let abstract: Abstract | null = null;
@@ -253,9 +254,10 @@ export async function readNumbering(
       },
       text() {},
     }),
-    into,
+    notes,
     gathered,
   );
+  into.push(...ofNoText(notes));
   if (gathered.refusal !== null) return over();
   if (typeof read !== "boolean") return read;
   return read ? { ok: true, numbering } : none;

@@ -70,6 +70,8 @@ const ELSEWHERE = {
     "list-numbers-unread",
     "symbols-unread",
     "hidden-words-kept",
+    "hidden-words-untold",
+    "deleted-words-untold",
     "tag-over-limit",
     "markup-unterminated",
     "furniture-kept",

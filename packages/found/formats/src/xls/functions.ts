@@ -1,6 +1,8 @@
 // The functions a formula's tokens name by number (MS-XLS 2.5.198.17), with how many arguments each takes where the token
 // does not say: `NAME/2`. A run of consecutive numbers is one line, by its first.
 
+import type { OlderVersion } from "./older.ts";
+
 const RUNS: Readonly<Record<number, string>> = {
   0:
     "COUNT IF ISNA/1 ISERROR/1 SUM AVERAGE MIN MAX ROW COLUMN NA/0 NPV STDEV DOLLAR FIXED SIN/1 COS/1 " +
@@ -48,21 +50,23 @@ const RUNS: Readonly<Record<number, string>> = {
 /** A function: its name, and its arguments' number where that is fixed, else null. */
 export type Func = { readonly name: string; readonly takes: number | null };
 
+// What was otherwise before Excel 5: the last version it was so in, the name, and how many arguments it took where the
+// token did not say.
+const FORMER: ReadonlyMap<number, readonly [last: OlderVersion, name: string, takes: number | null]> = new Map([
+  [14, [3, "FIXED", 2]],
+  [70, [4, "WEEKDAY", 1]],
+  [101, [4, "HLOOKUP", 3]],
+  [102, [4, "VLOOKUP", 3]],
+  [197, [2, "TRUNC", 1]],
+  [204, [3, "YEN", null]],
+  [215, [3, "JIS", 1]],
+  [220, [4, "DAYS360", 2]],
+]);
+
 /** The number of a function the workbook itself or an add-in defines, whose name is the call's first argument. */
 export const USER_DEFINED = 255;
 
-/** How many arguments a function took before Excel 5, where it took a fixed number then and does not now ("OpenOffice.org's
- * Documentation of the Microsoft Excel File Format", 3.11.1 to 3.11.4). */
-export const FORMERLY: ReadonlyMap<number, number> = new Map([
-  [14, 2],
-  [70, 1],
-  [101, 3],
-  [102, 3],
-  [197, 1],
-  [220, 2],
-]);
-
-export const FUNCTIONS: ReadonlyMap<number, Func> = new Map(
+const FUNCTIONS: ReadonlyMap<number, Func> = new Map(
   Object.entries(RUNS).flatMap(([first, run]) =>
     run.split(" ").map((one, i): [number, Func] => {
       const [name = "", takes] = one.split("/");
@@ -70,3 +74,10 @@ export const FUNCTIONS: ReadonlyMap<number, Func> = new Map(
     }),
   ),
 );
+
+/** The function of this number in a workbook of this version, null for one of Excel 5 or later. */
+export function functionOf(number: number, older: OlderVersion | null): Func | undefined {
+  const former = older === null ? undefined : FORMER.get(number);
+  if (former === undefined || older === null || older > former[0]) return FUNCTIONS.get(number);
+  return { name: former[1], takes: former[2] };
+}

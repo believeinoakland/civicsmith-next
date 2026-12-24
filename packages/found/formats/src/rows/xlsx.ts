@@ -30,7 +30,7 @@ import { stretchBy } from "../office/stretch.ts";
 import type { OfficeFile, OfficeOpened, Section, SectionRead } from "../reader.ts";
 import { IMAGE_TYPES } from "../registry.ts";
 import type { StructureStretch } from "../structure.ts";
-import { addTo, type Element, PartPlaces, refused, rowsPlace, STATED, stating, unread } from "../units.ts";
+import { addTo, type Element, ofNoText, PartPlaces, refused, rowsPlace, STATED, stating, unread } from "../units.ts";
 import {
   bookReader,
   type RawCell,
@@ -295,13 +295,13 @@ async function walkSheet(
   // A row the part's end cuts, or that its markup never closes, holds the cells that were whole.
   if (row !== null) {
     endRow();
-    if (!notes.some((u) => u.code === "markup-unterminated")) notes.push(unread("markup-unterminated", { part }));
+    if (!notes.some((u) => u.code === "markup-unterminated")) notes.push(unread("markup-unterminated", true, { part }));
   }
   const last = rows?.end() ?? null;
   if (last !== null) wants.take?.(last);
   if (taken.refusal !== null) return taken.refusal;
-  if (misplaced > 0) notes.push(unread("part-malformed", { part, count: misplaced }));
-  if (pictures > 0) notes.push(unread("picture-unread", { part, count: pictures }));
+  if (misplaced > 0) notes.push(unread("part-malformed", true, { part, count: misplaced }));
+  if (pictures > 0) notes.push(unread("picture-unread", true, { part, count: pictures }));
   return { lost: null, used: usedRange(used), headers, links, linkCount, ids, unread: notes };
 }
 
@@ -348,11 +348,11 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
   }));
   const graphics = graphicParts(file, relationships);
   const opening: Unread[] = [...scan.unread, ...linksUnread(relationships)];
-  for (const part of notOpened(file, relationships)) opening.push(unread("part-not-opened", { part }));
+  for (const part of notOpened(file, relationships)) opening.push(unread("part-not-opened", true, { part }));
   // A picture placed inside a cell is a value of a newer form, whose own part lists the pictures by relationship.
   for (const [part, list] of relationships.of) {
     const pictures = IN_CELLS.test(part) ? list.filter((r) => /\/image$/.test(r.type ?? "")).length : 0;
-    if (pictures > 0) opening.push(unread("picture-unread", { part, count: pictures }));
+    if (pictures > 0) opening.push(unread("picture-unread", true, { part, count: pictures }));
   }
 
   /** Gives each shared string to `add`, and answers whether they could be read. */
@@ -402,10 +402,11 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
         },
       };
   }
+  // Without its styles a date is given as its number, which is not what the sheet shows.
   const formats = stylesReader();
   let dateStyle: XlsxSupport["dateStyle"] = () => false;
   if (overStructural(file, stylesPart) !== null)
-    opening.push(unread("part-unreadable", { part: stylesPart, detail: "over-limit" }));
+    opening.push(unread("part-unreadable", true, { part: stylesPart, detail: "over-limit" }));
   else if (hasPart(file, stylesPart)) {
     const read = await scanSide(file, stylesPart, lenient(formats.reader), opening);
     if (typeof read !== "boolean") return read;
@@ -583,7 +584,7 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
       const read = await scanSide(file, part, shapes, notes, taken);
       if (typeof read !== "boolean") return read;
       if (!read) found.length = before;
-      else notes.push(...stating("picture-unread", pictures, pictured));
+      else notes.push(...stating("picture-unread", true, pictures, pictured));
     }
     return { found, notes };
   };
@@ -911,6 +912,8 @@ async function tablesOf(
   taken: Taken,
 ): Promise<{ readonly tables: readonly NamedPlace[] } | DocumentRefusal> {
   const tables: NamedPlace[] = [];
+  // The words of a table are its sheet's cells.
+  const lost: Unread[] = [];
   for (const part of parts) {
     const read = await scanSide(
       file,
@@ -927,11 +930,12 @@ async function tablesOf(
         close() {},
         text() {},
       },
-      notes,
+      lost,
       taken,
     );
     if (typeof read !== "boolean") return read;
   }
+  notes.push(...ofNoText(lost));
   return { tables };
 }
 

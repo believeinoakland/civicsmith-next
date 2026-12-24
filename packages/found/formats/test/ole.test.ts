@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import { type Ole, openOle, pathOf } from "../src/ole/index.ts";
+import { codePageDecoder } from "../src/ole/text.ts";
 import { losable, noise, served } from "./support/files.ts";
 import { ole, patched } from "./support/ole.ts";
 
@@ -179,4 +180,19 @@ test("a source that does not give its bytes is unreadable, whenever it fails", a
   long.lost = true;
   assert.deepEqual(await read(open, "Huge"), lost);
   assert.ok(file.ok);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("the code pages of DOS are read by their tables, and a byte that is no character in one is said to be none", () => {
+  const read = (page: number, ...bytes: number[]): string => codePageDecoder(page).decode(Uint8Array.from(bytes));
+  assert.equal(read(437, 0x43, 0x82, 0xc4, 0xff), "Cé─\u00a0");
+  assert.equal(read(850, 0x9d, 0xd5) + read(858, 0x9d, 0xd5), "ØıØ€");
+  assert.equal(read(852, 0x88, 0xf3), "łˇ");
+  assert.equal(read(855, 0xa0, 0xe0), "аЯ");
+  assert.equal(read(862, 0x80, 0x9a), "את");
+  assert.equal(read(857, 0x98, 0xd5, 0x61), "İ\ufffda");
+  // The platform's own.
+  assert.equal(read(866, 0x80), "А");
+  assert.throws(() => codePageDecoder(857, true).decode(Uint8Array.of(0xd5)));
+  assert.equal(codePageDecoder(857, true).decode(Uint8Array.of(0x98)), "İ");
 });
