@@ -225,7 +225,8 @@ export async function entityDirectoryRun(
   let after = { at: newest ? "~" : "", id: "" };
   if (position !== null) {
     const id = position.startsWith(mark) ? entityIdOf(position.slice(mark.length)) : null;
-    const [row] = id === null ? [] : state.rows(sql`SELECT id, kind, made_at, label_fold FROM ${ENTITY} WHERE id = ${id}`);
+    const [row] =
+      id === null ? [] : state.rows(sql`SELECT id, kind, made_at, label_fold FROM ${ENTITY} WHERE id = ${id}`);
     if (row === undefined || !kinds.some((kind) => kind === row.kind)) return refuse("position_malformed");
     after = { at: text(newest ? row.made_at : row.label_fold), id: text(row.id) };
   }
