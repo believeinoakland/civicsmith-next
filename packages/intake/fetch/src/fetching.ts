@@ -15,6 +15,7 @@ import type {
   OtherRoutes,
   OtherRoutesRegistered,
   PublicAddress,
+  SaysAsked,
   Served,
   Through,
   Tried,
@@ -34,6 +35,7 @@ import { covers, madeOf, names, type Ready, readied } from "./order.ts";
 import { accept, refuse } from "./outcome.ts";
 import { nextAsking } from "./pace.ts";
 import { textOf } from "./platform.ts";
+import { Sends, says, standsIn } from "./sends.ts";
 import { FetchState } from "./state.ts";
 import { beginVisit, type Copied, servedAs } from "./visits.ts";
 
@@ -95,6 +97,7 @@ const servedCopy = (ready: Ready, { through, observed, reached, body }: CopyServ
 /** Asks an address of the publisher's: the document's own, its Drive file, or another public route to it. */
 async function askPublisher(
   state: FetchState,
+  sends: Sends,
   ready: Ready,
   bounds: FetchBounds,
   told: (end: BodyEnd) => void,
@@ -117,15 +120,15 @@ async function askPublisher(
     leads: (led: PublicAddress) => (through.route === "drive" && servesDrive(led)) || covers(ready, led, "by_redirect"),
   } as const;
   const reached = await (other || ready.session === null
-    ? reach(state, { ...request, secureOnly: through.route === "drive" })
-    : reachSignedIn(state, request, ready.session, bounds.mostBytes));
+    ? reach(state, sends, { ...request, secureOnly: through.route === "drive" })
+    : reachSignedIn(state, sends, request, ready.session, bounds.mostBytes));
   if ("ok" in reached) return reached;
   const { answer, observed, session } = reached;
   if (resumes && answer.status === 416) {
     // It has no more of the document than was taken up, or another document: neither is a refusal of it.
     // canon:jdn93k — A refusal by a source is recorded as a refusal
     await dropBody(answer.body);
-    return askPublisher(state, ready, { ...bounds, from: null, unlessChanged: null }, told, asked);
+    return askPublisher(state, sends, ready, { ...bounds, from: null, unlessChanged: null }, told, asked);
   }
   const made = madeOf(ready, observed.servedFrom, session);
   if (answer.status === 304 && headers.length > 0 && !resumes) {
@@ -174,7 +177,7 @@ async function driveShell(format: DriveFormat, reached: Reached, body: Arriving)
 }
 
 /** The route that reaches the document at its own address, or `null` for one on Drive that is no document. */
-function ownRoute(state: FetchState, ready: Ready, bounds: FetchBounds): Route | null {
+function ownRoute(state: FetchState, sends: Sends, ready: Ready, bounds: FetchBounds): Route | null {
   const { address } = ready.order;
   const copy = copyAt(address);
   // An archived copy's own address: the copy is asked for as it was taken in, and answered as the archive's.
@@ -182,7 +185,7 @@ function ownRoute(state: FetchState, ready: Ready, bounds: FetchBounds): Route |
     return {
       route: "archive",
       ask: async (told) => {
-        const found = await fetchCopy(state, {
+        const found = await fetchCopy(state, sends, {
           address: rawCopy(copy),
           of: copy.original,
           judged: ready,
@@ -197,12 +200,12 @@ function ownRoute(state: FetchState, ready: Ready, bounds: FetchBounds): Route |
   if (drive === null || drive.shape === "published")
     return {
       route: "publisher",
-      ask: (told) => askPublisher(state, ready, bounds, told, { address, through: { route: "publisher" } }),
+      ask: (told) => askPublisher(state, sends, ready, bounds, told, { address, through: { route: "publisher" } }),
     };
   const drives = (asked: PublicAddress, format: DriveFormat): Route => ({
     route: "drive",
     ask: (told) =>
-      askPublisher(state, ready, bounds, told, {
+      askPublisher(state, sends, ready, bounds, told, {
         address: asked,
         through: { route: "drive", address: asked, format },
         judge: (reached, body) => driveShell(format, reached, body),
@@ -215,7 +218,7 @@ function ownRoute(state: FetchState, ready: Ready, bounds: FetchBounds): Route |
 
 /** The publisher's other public routes to the record, as far as the act covers them. */
 // canon:0k1v7p — The public sources of any jurisdiction are reached with no setup by a member or administrator
-function otherRoutes(state: FetchState, ready: Ready, bounds: FetchBounds): readonly Route[] {
+function otherRoutes(state: FetchState, sends: Sends, ready: Ready, bounds: FetchBounds): readonly Route[] {
   const own = ready.order.address;
   let known: readonly PublicAddress[];
   try {
@@ -234,14 +237,15 @@ function otherRoutes(state: FetchState, ready: Ready, bounds: FetchBounds): read
     .slice(0, OTHER_ROUTES_MOST)
     .map((address) => ({
       route: "other_route",
-      ask: (told) => askPublisher(state, ready, bounds, told, { address, through: { route: "other_route", address } }),
+      ask: (told) =>
+        askPublisher(state, sends, ready, bounds, told, { address, through: { route: "other_route", address } }),
     }));
 }
 
-const archiveRoute = (state: FetchState, ready: Ready, bounds: FetchBounds): Route => ({
+const archiveRoute = (state: FetchState, sends: Sends, ready: Ready, bounds: FetchBounds): Route => ({
   route: "archive",
   ask: async (told) => {
-    const found = await newestCopy(state, ready, bounds, told);
+    const found = await newestCopy(state, sends, ready, bounds, told);
     return typeof found === "string" || "ok" in found ? found : servedCopy(ready, found);
   },
 });
@@ -317,8 +321,9 @@ function cameOfBrought(brought: Brought): Came | null {
 // canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
 // canon:6hst3j — The team captures directly from the publisher wherever it can; a web archive is a backup
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
-export async function fetchAddress(
+async function fetched(
   fetching: Fetching,
+  sends: Sends,
   ctx: CallContext,
   order: Order,
   bounds: FetchBounds,
@@ -334,7 +339,7 @@ export async function fetchAddress(
   const made = await readied(state, ctx, order);
   if (!made.ok) return explained(made);
   const ready = made.value;
-  const own = ownRoute(state, ready, bounds);
+  const own = ownRoute(state, sends, ready, bounds);
   if (own === null) {
     await ready.session?.end();
     return explained(refuse("drive_not_a_document"));
@@ -383,14 +388,14 @@ export async function fetchAddress(
         unprotected: false,
       });
     if (bounds.routes === "publisher" || own.route === "archive" || !goesOn(refusal)) return explained(refusal);
-    for (const route of otherRoutes(state, ready, bounds)) {
+    for (const route of otherRoutes(state, sends, ready, bounds)) {
       const came = await attempt(route);
       if (came?.ok === true) return came;
       if (came?.code === "browser_down" || came?.code === "browser_full") return explained(refusal);
     }
     const { archive } = bounds;
     if (archive === undefined ? reachabilityOf(fetching, address)?.fallbackDue === true : archive === "may") {
-      const came = await attempt(archiveRoute(state, ready, bounds));
+      const came = await attempt(archiveRoute(state, sends, ready, bounds));
       if (came?.ok === true) return came;
     }
     return explained(refusal);
@@ -400,4 +405,14 @@ export async function fetchAddress(
   } finally {
     if (!lent) await ready.session?.end();
   }
+}
+
+export async function fetchAddress(
+  fetching: Fetching,
+  ctx: CallContext,
+  order: Order,
+  bounds: FetchBounds,
+): Promise<(Accepted<Served | Unchanged> | (FetchRefusal & Explained)) & SaysAsked> {
+  const sends = new Sends(FetchState.of(fetching), standsIn(order));
+  return says(await fetched(fetching, sends, ctx, order, bounds), sends.source);
 }
