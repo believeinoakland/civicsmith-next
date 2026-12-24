@@ -30,3 +30,7 @@ It runs the build and records the digest only if the build succeeds. `sheet-engi
 - **A package's own `biome.json`** may leave out only its test fixtures, `vendor/` and listed built files, and turns nothing off.
 
 An exception stands above its line, with its reason: `// biome-ignore lint/plugin: <the reason>`. Without one it is refused.
+
+## Compacted workers
+
+Not run by `ci`. `node tools/checks/src/compacted.ts` says, from the transcripts on the machine they ran on, whether this session or a worker of it was compacted, and how large each grew; `self`, or a worker's mark, asks for that one alone. `units.js` asks it after every worker (`docs/engineering/substrate/workflows/README.md`).

@@ -1356,6 +1356,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **485** [What each weight of an act means, where the canon's words leave a choice](rulings/485.md). 24 December, a session, under Bob's delegation
 - **486** [The workflow stays the standard build; a compaction ends it and a dedicated session builds anew; a contract over 100 KB goes to a session at once](rulings/486.md). 24 December, Bob; once the trial of 483 passes
 - **487** [A member's document on a case's public docket goes as a cleaned copy, and the entry says so](rulings/487.md). 24 December, Bob
+- **488** [Building is described in the repository and not in handoffs, keeps its momentum, and the rebuilds may start](rulings/488.md). 24 December, Bob
 
 ### Leaning, not yet firm
 
