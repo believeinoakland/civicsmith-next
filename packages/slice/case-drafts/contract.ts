@@ -152,10 +152,9 @@ import {
 // ---- binding ----
 
 /** What case-drafts declares to the store and to ops: its name, a project's scope, its tables, its two id kinds and its
- *  dependencies. Drafts, the versions kept of them under a litigation hold, grants, comments and readings are exported.
- *  The digests of readers' secrets, proposals no
- *  member has decided on and the evidence drawn into a copy (`Drawn`), which is made again from the record, never are.
- */
+ *  dependencies. Drafts, the versions kept of them under a litigation hold, grants, comments, readings and the days
+ *  each draft was worked on are exported. The digests of readers' secrets, proposals no member has decided on and the
+ *  evidence drawn into a copy (`Drawn`), which is made again from the record, never are. */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -1596,7 +1595,8 @@ export const expungeFromDraft: Op<
 
 /** Takes the handle and returns the reader of which drafts rest on a document, for the composition root to give
  *  `intake/capture`'s `registerRestingReader`: those of other projects than the ones named whose sentences, or whose
- *  grounds for naming a person, cite it, or whose copy's evidence states it. */
+ *  grounds for naming a person, cite it, or whose copy's evidence states it. A draft's words count as they stand and in
+ *  every version still kept of them, and so does every proposal still held for it, decided on or not. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const draftsResting: (drafts: CaseDrafts) => RestingReader = draftsRestingImpl;
 

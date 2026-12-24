@@ -671,7 +671,7 @@ export const biasSets: Op<
 > = biasSetsImpl;
 
 /** One entry of a set's history: a revision written, with its reason or `null`; a move, with its reason; a proposal
- *  taken up, which made the set, with how it was; an adoption, or the withdrawal of one, with the level it was made at,
+ *  taken up, which made the set, with how it was and why, or `null` where none was asked then; an adoption, or the withdrawal of one, with the level it was made at,
  *  the revision pinned and the reason. */
 // canon:xsger2 — Bias set
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -683,6 +683,7 @@ export type SetEntry =
       readonly uptake: "edited" | "own_words";
       readonly by: Actor;
       readonly at: Instant;
+      readonly reason: string | null;
     }
   | {
       readonly entry: "moved";
@@ -1680,17 +1681,19 @@ export type StatementsTaken = Omit<StatementsProposed, "statements"> & {
  *  both. */
 export type StatementsUnwritten = "statements_unwritten";
 
-/** Takes the acceptance of a proposal, its content with each statement kept given a subject and a justification, and
- *  creates a set at `draft` holding its title, statements, source and what it does not enforce, as `createBiasSet`
- *  does; the bars open no statement. The set's history keeps the proposal and its uptake (`SetEntry`). Where the
+/** Takes the acceptance of a proposal, its content with each statement kept given a subject and a justification, and why
+ *  the member takes it up, and creates a set at `draft` holding its title, statements, source and what it does not
+ *  enforce, as `createBiasSet` does; the bars open no statement. The set's history keeps the proposal, its uptake and
+ *  the reason (`SetEntry`). Where the
  *  proposal was machine work and is taken up edited, each text that came from it carries its mark (`MachineDraft`): a
  *  statement that says so (`StatementsTaken`), or that is word for word one proposed. In a member's own words, none
- *  does. It offers and adopts nothing. Rung: reversible: `moveBiasSet` retires the set. */
+ *  does. It offers and adopts nothing. Rung: reasoned: the proposal is decided for good, and retiring the set does not
+ *  open it again. */
 // canon:r3byxf — Reading an outside organization's policy produces a proposal only
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export const acceptStatements: Op<
-  Acceptance<StatementsTaken>,
+  Acceptance<StatementsTaken> & { readonly reason: string },
   SetWritten,
   | ArgumentsMalformed
   | NotAMember
@@ -1698,6 +1701,8 @@ export const acceptStatements: Op<
   | PositionCode
   | CapabilityMissing
   | StatementsUnwritten
+  | ReasonMissing
+  | ReasonOver
   | SetRefused
   | ForeignCode,
   "authored"

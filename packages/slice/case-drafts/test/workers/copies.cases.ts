@@ -414,14 +414,23 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     const [cites, names, states, none] = [await w.start(), await w.start(), await w.start(), await w.start()];
+    const [open, decided] = [await w.start(), await w.start()];
     const material = (document: string) => ({ to: "material", document, capture: DIGEST });
     await w.write(cites, { account: [says("It says so.", { cites: [material("INFO-1")] })] });
     await w.write(names, { people: [{ key: null, name: "Ana Ruiz", basis: "act", cites: [material("INFO-1")] }] });
     w.composing.evidence = { materials: [{ document: "INFO-1" }] };
     await w.done("bo", C.drawCopy, { project: TIPS, draft: states });
+    const proposed = async (draft: string) => {
+      const sentences = [says("It says so.", { cites: [material("INFO-1")] })];
+      const proposal = { is: "account", project: TIPS, draft, framing: "in_time", sentences };
+      return (await w.done("run", C.proposeDrafting, { request: null, proposal } as never)).proposal;
+    };
+    await proposed(open);
+    const aside = await proposed(decided);
+    await w.done("bo", C.setDraftingAside, { project: TIPS, proposal: aside, reason: null } as never);
     const resting = C.draftsResting(w.caseDrafts);
     const outside = resting(["INFO-1" as never], [MINE], [MINE, TIPS])?.map(String) ?? [];
-    assert.deepEqual([...outside].sort(), [cites, names, states].map(String).sort());
+    assert.deepEqual([...outside].sort(), [cites, names, states, open, decided].map(String).sort());
     assert.deepEqual(resting(["INFO-1" as never], [TIPS], [MINE, TIPS]), []);
     assert.deepEqual(resting(["INFO-2" as never], [], [MINE, TIPS]), []);
     assert.equal(outside.includes(none), false);
@@ -432,9 +441,10 @@ export const Cases = casesObject({
     await w.write(names, { people: null });
     w.here.hold = false;
     const still = resting(["INFO-1" as never], [MINE], [MINE, TIPS])?.map(String) ?? [];
-    assert.deepEqual([...still].sort(), [cites, names, states].map(String).sort());
+    assert.deepEqual([...still].sort(), [cites, names, states, open, decided].map(String).sort());
     C.draftHoldReleased(w.caseDrafts, TIPS);
-    assert.deepEqual(resting(["INFO-1" as never], [MINE], [MINE, TIPS]), [states]);
+    const last = resting(["INFO-1" as never], [MINE], [MINE, TIPS])?.map(String) ?? [];
+    assert.deepEqual([...last].sort(), [states, open, decided].map(String).sort());
   },
 
   "the copy's date is that of its last change of any kind, and its author is whoever last wrote": async (

@@ -54,8 +54,9 @@ const written = (over: Record<string, unknown> = {}, change: Record<string, unkn
     })),
     ...over,
   });
+const WHY = "We hold to the Council's.";
 const take = (w: World, proposal: string, taken: unknown, ctx = w.ctx.ann) =>
-  act(w, acceptStatements, { proposal, taken }, ctx);
+  act(w, acceptStatements, { proposal, taken, reason: WHY }, ctx);
 const open = async (w: World, ctx = w.ctx.ann, over: Record<string, unknown> = {}) =>
   value(await act(w, openStatementProposals, { request: null, after: null, limit: 10, ...over }, ctx));
 const NEVER = `proposal-${"0".repeat(32)}`;
@@ -224,7 +225,7 @@ export const Cases = casesObject({
     assert.deepEqual(read.content.source, SOURCE);
     const history = value(await act(w, biasSetHistory, { set: made.set, after: null, limit: 5 })).items;
     const taken = history.find((one) => one.entry === "taken_up");
-    assert.deepEqual(taken, { entry: "taken_up", proposal: id, uptake: "edited", by: "ann", at: taken?.at });
+    assert.deepEqual(taken, { entry: "taken_up", proposal: id, uptake: "edited", by: "ann", at: taken?.at, reason: WHY });
     // It offers and adopts nothing.
     assert.equal(lensFor(w.bias, w.ctx.ann, null).inForce, false);
     assert.deepEqual((await open(w)).items, []);

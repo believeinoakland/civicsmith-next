@@ -182,10 +182,10 @@ function handPage(
   const follows = !restart && before !== undefined && before.next === read.next;
   const handed = { read, size, fingerprint, last: read.next === null, same };
   if (same && follows && !was.stale) {
-    // Read again as it was, it stands now too, which may bring together pages that did not stand together.
-    if (!heldStill(query, run.export, part))
+    // Read again as it was, it stands now too, beside every page read at this count, before or after it.
+    if (read.moves !== null)
       query(
-        sql`UPDATE ${PAGES} SET moves_last = ${read.moves} WHERE export = ${run.export} AND part = ${part} AND page = ${index}`,
+        sql`UPDATE ${PAGES} SET moves = json_insert(coalesce(moves, '[]'), '$[#]', ${read.moves}) WHERE export = ${run.export} AND part = ${part} AND page = ${index} AND NOT EXISTS (SELECT 1 FROM json_each(moves) WHERE value = ${read.moves})`,
       );
     return accept({ ...handed, dropped: 0 });
   }
@@ -197,7 +197,7 @@ function handPage(
         sql`UPDATE OR REPLACE ${table} SET old = 1 WHERE export = ${run.export} AND part = ${part} AND page = ${index}`,
       );
   query(
-    sql`INSERT OR REPLACE INTO ${PAGES} (export, part, page, next, held, unread, size, fingerprint, moves, moves_last) VALUES (${run.export}, ${part}, ${index}, ${read.next}, ${read.held}, ${read.unread}, ${size}, ${fingerprint}, ${read.moves}, ${read.moves})`,
+    sql`INSERT OR REPLACE INTO ${PAGES} (export, part, page, next, held, unread, size, fingerprint, moves) VALUES (${run.export}, ${part}, ${index}, ${read.next}, ${read.held}, ${read.unread}, ${size}, ${fingerprint}, ${read.moves === null ? null : `[${read.moves}]`})`,
   );
   if (!follows || !same) keepNaming(query, run.export, part, index, read.naming);
   const pages = follows ? was.pages : index + 1;

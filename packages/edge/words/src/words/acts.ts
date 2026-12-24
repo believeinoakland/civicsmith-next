@@ -349,7 +349,7 @@ export const ACTS = {
   ],
   accept_statements: [
     "Take up these statements",
-    "A draft of a bias statement is made from those you kept, in your own words.",
+    "A draft of a bias statement is made from those you kept, in your own words. The proposal is decided for good.",
   ],
   adopt_bias_set: [
     "Adopt this bias statement",

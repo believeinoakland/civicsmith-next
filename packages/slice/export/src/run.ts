@@ -146,7 +146,7 @@ export function partAs(taken: ReadonlyMap<string, Part>, part: string, shape: st
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export function heldStill(query: Query, id: ExportId, part: string): boolean {
   const [row] = query(
-    sql`SELECT count(*) <= 1 OR EXISTS (SELECT 1 FROM ${PAGES} AS f, json_each(json_array(f.moves, f.moves_last)) AS at WHERE f.export = ${id} AND f.part = ${part} AND f.page = 0 AND at.value IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${PAGES} AS p WHERE p.export = ${id} AND p.part = ${part} AND p.moves IS NOT at.value AND p.moves_last IS NOT at.value)) AS still FROM ${PAGES} WHERE export = ${id} AND part = ${part}`,
+    sql`SELECT count(*) <= 1 OR EXISTS (SELECT 1 FROM ${PAGES} AS f, json_each(f.moves) AS at WHERE f.export = ${id} AND f.part = ${part} AND f.page = 0 AND NOT EXISTS (SELECT 1 FROM ${PAGES} AS p WHERE p.export = ${id} AND p.part = ${part} AND NOT EXISTS (SELECT 1 FROM json_each(p.moves) WHERE value = at.value))) AS still FROM ${PAGES} WHERE export = ${id} AND part = ${part}`,
   );
   return row?.still === 1;
 }

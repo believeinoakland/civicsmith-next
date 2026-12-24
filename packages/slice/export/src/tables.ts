@@ -107,7 +107,8 @@ export const PARTS = table(
 );
 
 /** Each page taken: the position the page after it is read from (`null` for the last), and what its entry says; and the
- *  store's count of the table's moves as the page was read, and as it was last read the same, `NULL` where it has none. */
+ *  store's counts of the table's moves at each reading of the page that found it the same, as JSON, `NULL` where it has
+ *  none. */
 export const PAGES = table(
   "page",
   WORKING,
@@ -118,10 +119,7 @@ export const PAGES = table(
   [
     {
       step: 2,
-      statements: (t) => [
-        sql`ALTER TABLE ${t} ADD COLUMN moves INTEGER`,
-        sql`ALTER TABLE ${t} ADD COLUMN moves_last INTEGER`,
-      ],
+      statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN moves TEXT`],
     },
   ],
 );

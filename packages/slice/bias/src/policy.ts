@@ -25,6 +25,8 @@ import type {
   PolicyOver,
   PolicySentence,
   ProposalUnknown,
+  ReasonMissing,
+  ReasonOver,
   SetRefused,
   SetWritten,
   StatementsProposed,
@@ -34,6 +36,7 @@ import type {
 } from "../contract.ts";
 import type { ContentGiven } from "./content.ts";
 import {
+  ADOPTION_REASON_MAX,
   JUSTIFICATION_MAX,
   POLICY_STATEMENTS_WORK,
   POLICY_TEXT_MAX,
@@ -44,7 +47,7 @@ import {
 } from "./declare.ts";
 import { judge } from "./judge.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { mayWrite } from "./powers.ts";
+import { mayWrite, reasonOf } from "./powers.ts";
 import { createSet } from "./sets.ts";
 import {
   characters,
@@ -340,8 +343,11 @@ type Decided = ArgumentsMalformed | NotAMember | ProposalUnknown | PositionRefus
 export async function acceptRun(
   state: BiasState,
   ctx: CallContext,
-  args: Acceptance<StatementsTaken>,
-): Answer<SetWritten, Decided | StatementsUnwritten | SetRefused | ForeignCode> {
+  args: Acceptance<StatementsTaken> & { readonly reason: string },
+): Answer<
+  SetWritten,
+  Decided | StatementsUnwritten | ReasonMissing | ReasonOver | SetRefused | ForeignCode
+> {
   if (!isMember(ctx)) return refuse("not_a_member");
   const { proposal: id } = args;
   return state.transact(ctx, (tx) => {
@@ -360,6 +366,8 @@ export async function acceptRun(
     const { project } = taken;
     const there = project === projectOf(row.project) ? null : mayWrite(state, ctx, project);
     if (there !== null) return refuse(there);
+    const reason = reasonOf(args.reason, ADOPTION_REASON_MAX);
+    if (!reason.ok) return reason;
     const { uptake: how } = uptake.value;
     const content = contentOf(taken, from, how === "edited" && Number(row.machine) === 1 ? id : null);
     const { held } = judge(state, ctx, {
@@ -372,7 +380,7 @@ export async function acceptRun(
       ownMarks: true,
     });
     if (held === null) return refuse("set_refused");
-    const made = createSet(state, tx, ctx, project, held, "draft", { proposal: id, uptake: how });
+    const made = createSet(state, tx, ctx, project, held, "draft", { proposal: id, uptake: how, reason: reason.value });
     if (!made.ok) return made;
     runIn(
       tx,

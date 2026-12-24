@@ -223,7 +223,8 @@ const PAGE_GUARDS = {
 function guarded(file: Response, path: string): Response {
   const said = new Response(file.body, file);
   for (const [name, value] of Object.entries(PAGE_GUARDS)) said.headers.set(name, value);
-  // The browser tool hands its copy over through the window that opened this page, a link the guard would cut.
+  // The browser tool hands its copy over through the window that opened this page, a link the guard would cut. The
+  // interface leaves this page by loading the next one whole, which cuts it then (`ui/shell`).
   // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
   if (path === GIVE_PATH) said.headers.set("cross-origin-opener-policy", "unsafe-none");
   return said;

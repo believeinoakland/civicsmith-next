@@ -60,7 +60,8 @@ export type RowWorked = {
 };
 
 /** Answers what was done after a position (`null` for the start), at most the limit, in the order it was done, by
- *  positions and instants that only increase. It applies no sight, and what it answers is shown to nobody. */
+ *  positions and instants that only increase. It applies no sight, and what it answers is shown to nobody. The rows it
+ *  answers from travel in an export, for a copy put back seals the weeks not sealed yet from what it tells then. */
 export type RowsWorked = (after: number | null, limit: number) => readonly RowWorked[];
 
 /** What network is given at startup: its own handles, that on ops among them; a projector of its own, opened on every
@@ -108,7 +109,8 @@ export const NETWORK_READINGS: OwnerReadings = NETWORK_READINGSImpl;
 
 /** What network does over its own tables once a team's copy is put back: nothing by itself. Where it stands in each feed,
  *  what it gathered of a week not yet sealed and which editions a week may still be opened for come back empty, and its
- *  consumer reads the feeds again from their start; a week sealed or opened before is neither sealed nor opened again.
+ *  consumer reads the feeds again from their start, those of `NetworkStart.worked` among them; a week sealed or opened
+ *  before is neither sealed nor opened again.
  *  Which records were purged before is not told by a copy, so a record purged in the week the copy was taken may still
  *  have a line in that week where a version written in it cites the record. The composition root registers it with the package that puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows

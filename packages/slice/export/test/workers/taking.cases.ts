@@ -191,6 +191,11 @@ export const Cases = casesObject({
       // Taken whole again while it holds still, it is told of no longer.
       assert.equal(await holder.table(BULK), 2);
       assert.equal((await check()).verdict, "verified");
+      // A page read again unchanged stands beside one read anew at the same count.
+      write(w, sql`DELETE FROM ${BULK} WHERE id = 1400`);
+      await holder.page(BULK, 0);
+      await holder.page(BULK, 1);
+      assert.equal((await check()).verdict, "verified");
     },
 
   // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone

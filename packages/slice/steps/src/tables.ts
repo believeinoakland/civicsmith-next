@@ -181,13 +181,15 @@ export const PROPOSAL_WORDS = table(
   ["proposal"],
 );
 
-/** What was done on steps, for the packages whose own records stand on them. */
-export const CHANGED = table("changed", "bundle", "never", (t) => [
+/** What was done on steps, for the packages whose own records stand on them. It and the table below travel for
+ *  administrators alone, as a sealed week does: a week not sealed yet as a copy is made is sealed from them once it is
+ *  put back, and they tell of hidden projects. */
+export const CHANGED = table("changed", "bundle", "administrators_only", (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, step TEXT NOT NULL, bundle TEXT, did TEXT NOT NULL, by_actor TEXT, by_member INTEGER NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL)`,
 ]);
 /** The questions a step served then, and the project it was taken in, hidden or not: each goes with a purge of its own. */
 // canon:a19qth — Purge clears declared tables only, and names the store it clears
-export const CHANGED_ON = table("changed_on", "named", "never", (t) => [
+export const CHANGED_ON = table("changed_on", "named", "administrators_only", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, position INTEGER NOT NULL, kind TEXT NOT NULL, named TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_position ON ${t} (position)`,
 ]);

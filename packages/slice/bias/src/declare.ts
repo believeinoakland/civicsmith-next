@@ -127,6 +127,14 @@ function parser<A>(fields: Readonly<Record<string, FieldType>>): Parser<A> {
   };
 }
 
+/** Reads an acceptance, and the member's reason beside it. */
+function parseAcceptStatements(input: unknown): Outcome<ArgsOf<typeof C.acceptStatements>, C.ArgumentsMalformed> {
+  if (!isObject(input) || !isText(input.reason)) return { ok: false, code: "arguments_malformed" };
+  const { reason, ...rest } = input;
+  const read = parseAcceptance<C.StatementsTaken>(rest);
+  return read.ok ? { ok: true, value: { ...read.value, reason } } : read;
+}
+
 // ---- the ops ----
 
 /** An act whose rung no entry assigns, which is treated as reasoned; each takes a reason. */
@@ -250,7 +258,7 @@ export const PARSE = {
   askForPolicyReading: parser<ArgsOf<typeof C.askForPolicyReading>>({ text: "text", source: "any", project: "text?" }),
   proposeStatements: parseProposed<C.StatementsProposed>,
   openStatementProposals: parseOpenProposalsAsked,
-  acceptStatements: parseAcceptance<C.StatementsTaken>,
+  acceptStatements: parseAcceptStatements,
   setAsideStatements: parseSettingAside,
 };
 
@@ -313,11 +321,7 @@ export const openStatementProposals: typeof C.openStatementProposals = look(
   "open_statement_proposals",
   PARSE.openStatementProposals,
 );
-export const acceptStatements: typeof C.acceptStatements = authored(
-  "accept_statements",
-  PARSE.acceptStatements,
-  REVERSIBLE,
-);
+export const acceptStatements: typeof C.acceptStatements = authored("accept_statements", PARSE.acceptStatements);
 export const setAsideStatements: typeof C.setAsideStatements = authored(
   "set_aside_statements",
   PARSE.setAsideStatements,
