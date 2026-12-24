@@ -76,6 +76,7 @@ import type {
   OwnerReadings,
   PackageDeclaration,
   PackageStore,
+  Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
 import type {
@@ -202,7 +203,7 @@ export type TodayReader = () => EntryDay;
  *  `RESPONSE_WORK`, and items, bound with `DOCKET_ITEMS`; the handles of the inbox, of capture, of fetch, which knows a
  *  capture's archive copy, of file safety, through which alone it reads a file, of content, which compares a cited part
  *  with a newer copy, of inquiry, contradiction and the published record; authority's readers; the kinds of lawful
- *  demand; the team's day; and the clock. Of the record's kernel it has its hold, by which it asks who sees a document,
+ *  demand; the team's day; the clock; and randomness. Of the record's kernel it has its hold, by which it asks who sees a document,
  *  one since removed too, and the reader of the team recorded, which every entry names; of authority's readers also
  *  whether a project is hidden; and the team's jurisdiction, by which a telephone number or a street address is told in
  *  what is written here. */
@@ -231,6 +232,7 @@ export type DocketStart = {
   readonly demandKinds: DemandKindReader;
   readonly today: TodayReader;
   readonly clock: Clock;
+  readonly randomness: Randomness;
 };
 
 /** A registration with another package was refused; the detail names the package and carries its code. */
@@ -345,6 +347,8 @@ export const SUBMISSION_BYTES_MAX: 8_388_608 = SUBMISSION_BYTES_MAXImpl;
  *  - `home_details`: their own home address in what they send is public with it. One that gives anyone else's home address,
  *    or any person's telephone number, their own too, is listed as received in the same way, and may be sent again without
  *    it;
+ *  - `photo_details`: what they send goes as they sent it, so that a photo may tell where and when it was taken, and a
+ *    document who wrote it;
  *  - `contact_stays`: how to reach them is seen by members and never published;
  *  - `not_evidence`: a response changes no finding by itself. */
 // canon:yz1ber — There are no confidential docket entries
@@ -360,6 +364,7 @@ export type SenderTold =
   | "only_you_redact"
   | "private_person"
   | "home_details"
+  | "photo_details"
   | "contact_stays"
   | "not_evidence";
 
@@ -470,6 +475,23 @@ export type FiledWhere =
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type HomeDetails = "none" | "own_agreed" | "own_unasked" | "not_to_show";
 
+/** What a document that the team itself adds to a docket prints of where a person lives and how to reach them, by the
+ *  reading of whoever looked in it. An office's or an organization's address and number are none:
+ *  - `none`: no home address, and no person's telephone number;
+ *  - `covered`: the document is a redacted copy, in which each of these is covered;
+ *  - `left_visible`: a home address stands in it, which a member leaves there, for the reason given, and no person's
+ *    telephone number does;
+ *  - `to_cover`: a home address that nobody leaves visible, or a person's telephone number, stands in it. A redacted copy
+ *    is to stand in its place (`restateFiling`).
+ *
+ *  Only a document that is a redacted copy can be said to be `covered`. Nothing here looks for these: a member does. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+export type PrintedDetails =
+  | { readonly is: "none" }
+  | { readonly is: "covered" }
+  | { readonly is: "left_visible"; readonly reason: string }
+  | { readonly is: "to_cover" };
+
 /** What a member states of an outside response: who it is from; the day it came to the team, or was made public; where
  *  it came from, as the public docket is to say it, or `null` for the address the document was captured at; whether it
  *  contests the edition; whether it names a private person, by the member's own reading; and where it goes. */
@@ -493,7 +515,9 @@ type FromOutside<From extends EntryFrom> = {
  *  - a disclosure states what is to be disclosed;
  *  - either, where it rests on a document, where that came from, as the public docket is to say it, or `null` for the
  *    address it was captured at;
- *  - an order states the day it came and where from.
+ *  - an order states the day it came and where from;
+ *  - an outcome, a disclosure and an order also say what their document prints of anyone's home (`PrintedDetails`), or
+ *    `null` where nobody has looked yet, or there is no document.
  *
  *  `drafted` marks words that began as a machine's draft. A reason never has one. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
@@ -527,14 +551,21 @@ export type FilingStated = {
       readonly says: string;
       readonly drafted: DraftMark | null;
       readonly origin: string | null;
+      readonly printed: PrintedDetails | null;
     }
   | {
       readonly kind: "disclosure";
       readonly says: string;
       readonly drafted: DraftMark | null;
       readonly origin: string | null;
+      readonly printed: PrintedDetails | null;
     }
-  | { readonly kind: "court_order"; readonly received: EntryDay; readonly origin: string | null }
+  | {
+      readonly kind: "court_order";
+      readonly received: EntryDay;
+      readonly origin: string | null;
+      readonly printed: PrintedDetails | null;
+    }
 );
 
 /** What a filing rests on, as an op is given it: a document the record holds; an item someone sent to the docket, with
@@ -651,7 +682,9 @@ export const fileFor: (
  *  check is; is limited to projects, and so not public whole; is no longer held; came from a person who gave it and
  *  whom nothing allows showing, or whose withdrawal waits in the inbox, for anything but a response, which its author
  *  sent to be shown; names a private person, or tells of anyone's home what is not to be shown, so that a receipt alone
- *  may be placed; gives its author's own home address, and they are still to be asked (`HomeDetails`); has no copy in a public archive, or no
+ *  may be placed; gives its author's own home address, and they are still to be asked (`HomeDetails`); is a document the team adds in
+ *  which nobody has looked for a home address or a person's telephone number, or in which one is still to be covered
+ *  (`PrintedDetails`); has no copy in a public archive, or no
  *  summary, for a reaction; has nothing to say where it came from; or states nothing any more, since that was expunged.
  *  A letter or an email has no archive copy, and a response is listed without one. None of it holds back a court
  *  order, whose entry may go without its copy (`OrderAsked`). */
@@ -665,6 +698,7 @@ export const fileFor: (
 // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type PlacingBar =
   | "document_not_in_use"
   | "document_limited"
@@ -673,6 +707,8 @@ export type PlacingBar =
   | "names_private_person"
   | "tells_home_details"
   | "sender_not_asked"
+  | "home_not_looked_for"
+  | "home_to_cover"
   | "archive_copy_missing"
   | "summary_missing"
   | "origin_missing"
@@ -822,9 +858,10 @@ export type FilingMoved = "filing_moved";
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 export type FilingSettled = "filing_settled";
 
-/** Takes a filing, how it stood when read, what it is now to state, and why it is changed, and states it so. What it
+/** Takes a filing, how it stood when read, what it is now to state, why it is changed, and a redacted copy of its
+ *  document that is to stand in that one's place from now on, or `null` to leave the document; and states it so. What it
  *  stated before stays in the record. One whose statement was expunged is stated anew so. The case, the kind, the
- *  document and, for one that was sent, the edition cannot change: one filed wrongly is taken back and filed again.
+ *  document but for such a copy and, for one that was sent, the edition cannot change: one filed wrongly is taken back and filed again.
  *  What the docket owes is restated as what it does not by an owner of the case's project alone. Rung: reasoned. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
@@ -836,6 +873,7 @@ export const restateFiling: Op<
     readonly seen: string;
     readonly states: AsData<FilingStated>;
     readonly why: string;
+    readonly copy: string | null;
   },
   Filed,
   | ArgumentsMalformed
@@ -845,6 +883,7 @@ export const restateFiling: Op<
   | FilingMoved
   | FilingSettled
   | KindFixed
+  | CopyNotFitting
   | SubmissionOther
   | OwnerDecides
   | StatedRefused
@@ -853,6 +892,11 @@ export const restateFiling: Op<
 > = restateFilingImpl;
 /** What is stated is of another case or another kind than the filing. */
 export type KindFixed = "kind_fixed";
+/** The copy is no redacted copy of the filing's document; or the filing is a response, a statement or a reaction, in
+ *  which only who sent it leaves anything out. */
+// canon:yq4kcs — Only the submitter redacts its own material
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+export type CopyNotFitting = "copy_not_fitting";
 
 /** The caller neither filed it nor owns the case's project. */
 export type NotTheFiler = "not_the_filer";
@@ -1124,7 +1168,8 @@ export const docketOwes: Op<
  *  - `new_edition`: a later edition, quoting its statement of what changed, which is taken from it and never written
  *    here;
  *  - `disclosure`: something the case would have had to disclose, in the owner's words, with their mark where they
- *    began as a machine's draft; the document it rests on or `null`; and what it answers in `docketOwes`, or `null`;
+ *    began as a machine's draft; the document it rests on, with what it prints of anyone's home (`PrintedDetails`), or
+ *    `null`; and what it answers in `docketOwes`, or `null`;
  *  - `standing_granted` and `standing_withdrawn`;
  *  - `take_back`: an earlier entry taken back. What it listed or answered is owed again where the docket owed it. */
 // canon:3r4djs — How responses are found and placed after publication
@@ -1145,7 +1190,11 @@ export type ListingAsked =
       readonly edition: number;
       readonly says: string;
       readonly drafted: DraftMark | null;
-      readonly document: { readonly document: string; readonly origin: string | null } | null;
+      readonly document: {
+        readonly document: string;
+        readonly origin: string | null;
+        readonly printed: PrintedDetails | null;
+      } | null;
       readonly answers:
         | { readonly finding: string; readonly candidate: string | null }
         | { readonly late: string }
@@ -1178,7 +1227,8 @@ export type WithdrawalAsked = {
  *  gives the copy's fingerprint, where it came from and its grade, and what is said of the order says why it is not
  *  shown: so an order that is itself sealed, limited to projects, not yet through its safety check or too large to go
  *  at once is complied with all the same, and at once. Where it came from is then stated here whenever the captured
- *  address is not for the public. */
+ *  address is not for the public. `printed` is what the copy prints of anyone's home: one that is carried goes only as
+ *  `none`, `covered` or `left_visible`, and it is `null` for one that isn't. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
@@ -1190,6 +1240,7 @@ export type OrderAsked = {
   readonly document: string;
   readonly origin: string | null;
   readonly carries: boolean;
+  readonly printed: PrintedDetails | null;
   readonly order: AsData<CourtOrder>;
   readonly says: string;
   readonly drafted: DraftMark | null;
@@ -1237,11 +1288,13 @@ export type CounselMatter = "counsel_matter";
 /** The filing cannot be placed whole as things stand; `readFiling` says why. */
 // canon:yz1ber — There are no confidential docket entries
 export type FilingBarred = "filing_barred";
-/** What the entry rests on, a document of its own, cannot be published whole: it is out of use, limited to projects, or
- *  given by a person nothing allows showing. For a court order it is said only of a copy that is to be carried. */
+/** What the entry rests on, a document of its own, cannot be published whole: it is out of use, limited to projects,
+ *  given by a person nothing allows showing, or one in which nobody has looked for a home address or a person's
+ *  telephone number, or in which one is still to be covered (`PrintedDetails`). For a court order it is said only of a copy that is to be carried. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:yz1ber — There are no confidential docket entries
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type DocumentBarred = "document_barred";
 /** A receipt is for a filing that names a private person, or whose `HomeDetails` are not to be shown, and this one is said
  *  to do neither. */
@@ -1296,12 +1349,25 @@ export type PrepareRefused =
   | DayMalformed
   | TextMalformed;
 
+/** What an owner is told of the captured copy an entry carries, which goes as the file stands:
+ *  - `signedIn`: it was fetched signed in, or whether it was can't be told, so that it may hold a key to that session;
+ *  - `supplied`: someone brought the file, so that it may hold hidden details, such as who wrote it or where a photo was
+ *    taken;
+ *  - `printed`: what it prints of anyone's home, for a document of the team's own; `null` for what others sent. */
+// canon:ycvscw — The member who approves publication judges a document that was fetched signed in
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+export type CopyTold = {
+  readonly signedIn: boolean;
+  readonly supplied: boolean;
+  readonly printed: PrintedDetails | null;
+};
 /** What an owner is told of an entry before they sign it: the editions it stamps; for an order, every edition of
  *  whatever case it withholds something from, `null` where that could not be worked out; whether it can never be taken
  *  back, as a listing can and a withdrawal, an order, a deletion and standing given cannot; whether it answers a
  *  conflict whose other side not every member may see (`otherLimited`), so that nothing of that side belongs in its
  *  words, which nothing here can judge; and the persons in no public role whom the words the owner wrote may name, with
- *  whether more were possible than were looked for. None of it refuses anything. */
+ *  whether more were possible than were looked for; and what is told of the copy it carries, or `null` for none. None of
+ *  it refuses anything. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
@@ -1314,6 +1380,7 @@ export type EntryTold = {
   readonly otherLimited: boolean;
   readonly persons: readonly PersonNamed[];
   readonly truncated: boolean;
+  readonly copy: CopyTold | null;
 };
 /** An entry ready to sign: its text, exactly as it would be public; the digest of that; the statement the owner signs
  *  in the docket's namespace with their registered key; and what they are told. */
@@ -1484,6 +1551,9 @@ export type DeletionSeen = Branded<string, "DeletionSeen">;
  *    others is told to everyone alike, since whoever may act on one is told by an item (`DOCKET_ITEMS`);
  *  - `underHold`: whether a litigation hold stands, `null` where that could not be told. Neither ground waits for one,
  *    and the act records it (`docketExpungedUnderHold`);
+ *  - `quotedIn`: the later editions and the docket entries of the case that say again what the edition said, its title,
+ *    its findings or its statement of what changed, and that stay readable on the ground of unlawful material. Both are
+ *    empty for a copy, and where an order withholds those words too;
  *  - `elsewhere`, always `true`: what was published may have been copied, brought in by other teams, or referred to in
  *    other publications and filings, and none of that is reached;
  *  - `host`, always `true`: the hosting provider may be able, for a time, to restore what was deleted. */
@@ -1507,6 +1577,7 @@ export type DeletionTold = {
   }[];
   readonly held: readonly InformationId[];
   readonly underHold: boolean | null;
+  readonly quotedIn: { readonly editions: readonly number[]; readonly entries: readonly number[] };
   readonly elsewhere: true;
   readonly host: true;
   readonly seen: DeletionSeen;
