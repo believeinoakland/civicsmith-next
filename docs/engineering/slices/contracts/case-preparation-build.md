@@ -1,6 +1,6 @@
 # `slice/case-preparation`, written anew: the design before the code
 
-24 December 2026, for the building session and its workers (harvest map §6 items 482, 496, 497, 517). Read: the contract whole, the main canon entries it cites, `case-preparation.md` and its check, its rows of `OWED.md`, the design of determinations, those of inquiry, projects and understanding in part, and the items used beneath, on their open branches where they have one. The thrown-out code was not opened; nothing was run.
+24 December 2026, material for dividing the package and for its builders (harvest map §6 items 482, 497, 528). The contract is over 100 KB, so the package is divided, and what this page says for keeping it whole no longer holds; the split is still to be drawn. Read: the contract whole, the main canon entries it cites, `case-preparation.md` and its check, its rows of `OWED.md`, the design of determinations, those of inquiry, projects and understanding in part, and the items used beneath, on their open branches where they have one. The thrown-out code was not opened; nothing was run.
 
 **In short.** One package. Fifteen facts need one holder (§1), nine things a table (§2). Of twelve points of contracts (§5), nine must be settled before the code that rests on them; one may be Bob's (C10). The worst: a court order is met only after the owner has signed; a new conflict with a hidden project leaves a case reading `held`; a case set to publish later may be refused every source, since nobody is signed in; and no act can tell what another team's finding under a determination comes to.
 
@@ -134,7 +134,7 @@ Judged beneath, never here: a document's own checks (`slice/case-document`), let
 
 **Settle first:** C1 to C9. All technical, but C10. *Users* are from `canon uses`: `slice/case-signing` takes `CaseFault`, `CaseWant` and `VoidCause` whole.
 
-- **C1. Handles and slots that have moved.** "`slice/docket` what a case signed today would have to disclose (`registerLateDisclosures`…)" is `slice/docket-signing`'s now, so the start takes `docketSigning: DocketSigning` in place of `docket: Docket`, which nothing else here needs. `OpenedTo`, `LookAgain` and the stances, bar and thinking come from `slice/project-stances` (`projects-build.md`). `understanding` becomes reevaluation's handle, and goes if a research worker finds no use beside `LookAgain`.
+- **C1. Handles and slots that have moved.** "`slice/docket` what a case signed today would have to disclose (`registerLateDisclosures`…)" is `slice/docket-signing`'s now, so the start takes `docketSigning: DocketSigning` in place of `docket: Docket`, which nothing else here needs. `OpenedTo`, `LookAgain` and the stances, bar and thinking come from `slice/project-stances` (`projects-build.md`). `understanding` becomes reevaluation's handle, and goes if no use is found beside `LookAgain`.
 - **C2. An owner isn't told of a court order until they have signed.** "Every check before a signature has its one home here, so what an owner is told beforehand is what signing asks again"; `k69p2v`: all "before the first step of signing". But `clearEdition`, which needs a signed edition, refuses `material_under_order`, `material_unlawful`, `words_under_order` and `finding_edition_differs`, and no fault or cause here says so; `order_moved` speaks only of what is *stated* of an edition. *Add* to `slice/publication`, as `foreseeEntry` is for entries: `foreseeEdition(publication, document) -> readonly { refused: EditionRefusal, detail: RefusalDetail }[]`: "What `clearEdition` would refuse this case for but for its signature, all of it, by the same functions; waits for nothing." *Add* here a fourth arm of `CaseFault`, `{ check: "not_publishable", why: EditionRefusal, name: null, hour: null } & FaultPlace`, told to owners, and its row in `CHECK_VOIDS` (`order_moved`, `edition_overtaken`). The order is named only as `slice/publication` lets an owner be told. `lastLook` asks it too. `orderOver` and `unlawfulOver` are asked of what the case reaches and doesn't state (F2: an archive, the file behind a row). For a review copy, `MissingCheck` of `slice/case-drafts` gains the code.
 - **C3. Some reads that "answer at once" can't know.** `heldStateOf`, `heldFindings` and `lastLook` wait for nothing, and "Every check a second judging could refuse has [a cause], so no case that signing would refuse is told as held". But a conflict's bearing needs `conflictsToDisclose`, a promise under "the publishing member's call", and `contradictionsChangedAfter` leaves out one "that is a hidden project's still". So a new conflict with a hidden project leaves the case held until `recheck` refuses it. *Should stand,* on `HeldState`: "`undetermined`, … or a change has been told whose bearing on it isn't worked out yet". In `slice/contradiction`, the feed *adds* `{ position, candidate, hidden: true, at }`: "one of a hidden project's, of which nothing else is told; internal". The consumer works out the bearing under the preparer's own context made while they are away (C6), and writes it.
 - **C4. A determination that waits voids nothing.** `determinations-build.md` C2, as it stands there: in `movedAfter` and at `determination_changed`, "One that waits (`waiting`) isn't told: a case that states nothing of it is not changed by it." *Add:* "It is told once it waits no more", since then a case that leaves it out is refused. And "nor does it ask how a held case stands" (T1).
@@ -153,7 +153,7 @@ Judged beneath, never here: a document's own checks (`slice/case-document`), let
 
 ## 6. How it is divided for building
 
-**One package.** The best line there is runs beneath: what members and owners *decided* for a draft (credits, home details, what is left out, how a source knows, acknowledgments, their expunging: some 36 KB of contract), and above it composing, checks and the hold (some 90). It isn't clean: nearly every decision asks what the case reaches and how a thing stood when shown, which only composing knows, so the lower would need a slot of about four questions, the upper some ten reads and a feed. The facts most at risk (F2, F3, F6) would stand on the line. *I recommend against it.* But the contract is 116 KB, about 125 after §5, which is what the docket had when it was divided, so the coordinator decides. If a builder is compacted, that is the line.
+**One package.** The best line there is runs beneath: what members and owners *decided* for a draft (credits, home details, what is left out, how a source knows, acknowledgments, their expunging: some 36 KB of contract), and above it composing, checks and the hold (some 90). It isn't clean: nearly every decision asks what the case reaches and how a thing stood when shown, which only composing knows, so the lower would need a slot of about four questions, the upper some ten reads and a feed. The facts most at risk (F2, F3, F6) would stand on the line. *I recommend against it.* But the contract is 116 KB, about 125 after §5, so by item 528 it is divided, and this is the best line found so far.
 
 | Section | Holds | Of the contract, KB | Source, KB |
 |---|---|---|---|
@@ -166,15 +166,15 @@ Judged beneath, never here: a document's own checks (`slice/case-document`), let
 | 6. For others | signing's five, determinations' three, holds, late disclosures, expunging | 18 | 35 |
 | 7. Joining | `edge/words`, `app/plane` | | small |
 
-**Shared, changed only by the lead:** section 0, the type of what is composed (each part beside what it rested on, so that pins come of composing and nobody writes them by hand), the shape of `CHECKED`, and the signatures of F3, F4 and F6.
+**Shared, and written first:** section 0, the type of what is composed (each part beside what it rested on, so that pins come of composing and nobody writes them by hand), the shape of `CHECKED`, and the signatures of F3, F4 and F6.
 
-**Order:** §5 written and read against the whole contract by somebody who didn't write it (rule 13); 0; 1 and 2 side by side; 3; 4; 5; 6; 7. Section 3 is two workers' if in doubt: chain and calculations; the rest.
+**Order:** §5 written and read against the whole contract by somebody who didn't write it; 0; 1 and 2 side by side; 3; 4; 5; 6; 7.
 
-**Size:** about 440 KB of source (the first build had some 430) and 280 KB of tests (an estimate). Each whole reading (rule 14) in three parts: 0, 1 and 2; 3 and 4; 5 and 6, whoever reads the last also holding `CHECKED`.
+**Size:** about 440 KB of source (the first build had some 430) and 280 KB of tests (an estimate).
 
 **Beneath it first,** with code: inquiry, project-stances, publication with C2, sources and content with C6, contradiction with C3, docket-signing, registers. Determinations and action give only a slot: tests stand in for them.
 
-**For the research workers first:** as what work a tie is attested, since "a later attestation for the same work product takes the place" and one case has many editions and owners, and how one package calls `attestTies`, an op; what each provider answers once a document is expunged, so that F2 can tell gone from withheld; what a kept file's `Arrived.from` asks of `withdrawalsWaiting`; which reads of a person's basis cover every place a case names someone (`0pq0q9`).
+**To be settled before code:** as what work a tie is attested, since "a later attestation for the same work product takes the place" and one case has many editions and owners, and how one package calls `attestTies`, an op; what each provider answers once a document is expunged, so that F2 can tell gone from withheld; what a kept file's `Arrived.from` asks of `withdrawalsWaiting`; which reads of a person's basis cover every place a case names someone (`0pq0q9`).
 
 ## 7. The tests worth writing first
 
@@ -192,6 +192,6 @@ Judged beneath, never here: a document's own checks (`slice/case-document`), let
 
 ## Decided by the coordinator (Port #11, 24 December 2026, under items 208 and 243)
 
-- **One package.** Its only line runs through the facts that are easiest to get wrong. *Tradeoff:* 125 KB is what the docket had when it was divided; if a builder is compacted, the line in §6 is taken.
+- **It is divided** (item 528), though the best line found, in §6, runs through the facts that are easiest to get wrong. The split is still to be drawn.
 - **C6 waits with publishing at a set time,** which comes after the beta (item 82): the contracts say so, and nothing beneath is changed for it now. A large case carried on while its signer is away waits for them. *Tradeoff:* that case takes longer.
 - **C10 waits** until this package stands; it is asked of Bob then.

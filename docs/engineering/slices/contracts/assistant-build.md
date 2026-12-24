@@ -1,8 +1,8 @@
 # `slice/assistant`, written new: the design before the code
 
-24 December 2026, for the building session and its workers (harvest map §6 items 482, 483, 496, 497, 517). Read: the contract whole, `fleet/agent`'s, the canon both cite, `assistant.md` and its blind check, the package's rows of `OWED.md`, the designs beside this one where they name it, and the items used of the packages beneath. **This package never had code:** no branch and no commit holds a `src` of it. Nothing was run.
+24 December 2026, material for dividing the package and for its builders (harvest map §6 items 482, 497, 528). Read: the contract whole, `fleet/agent`'s, the canon both cite, `assistant.md` and its blind check, the package's rows of `OWED.md`, the designs beside this one where they name it, and the items used of the packages beneath. **This package never had code:** no branch and no commit holds a `src` of it. Nothing was run.
 
-**In short.** One package, built by a **session** (§6). Fourteen facts need one holder (§1); ten things need a table (§2). Of sixteen points in the contract (§5), C1 to C12 are settled before code: C1 to C4, C8, C9 and C12 can't be built as written, C5 to C7 let something out or let something untrue be said, and C10 may be Bob's. `slice/plans` changes with C3.
+**In short.** To be divided, since its contract passes 100,000 bytes once §5 is in it (§6; item 528). Fourteen facts need one holder (§1); ten things need a table (§2). Of sixteen points in the contract (§5), C1 to C12 are settled before code: C1 to C4, C8, C9 and C12 can't be built as written, C5 to C7 let something out or let something untrue be said, and C10 may be Bob's. `slice/plans` changes with C3.
 
 *The desk* is `assistantDesk`; *the door* is `kernel/ops`' `serve`; *a stretch* is `fleet/agent`'s, held by one bearer.
 
@@ -208,11 +208,11 @@ Every write after something was waited for reads the run's state, stretch and st
 
 ## 6. How it is divided
 
-**One package.** Nearly everything asks F1, F3, F5 or F8. The one clean line is the check: F12 with `guideRules`, `Rest`, `Sentence`, `Withheld` and the lists of words behind them, pure and without a table, some 8 KB of contract and 45 of source, as a package beneath. *Cost:* one more contract. Not needed for its size; **if a builder is compacted, take it out first.** Standing readings, finds and judged answers are too small to stand alone.
+**One package.** Nearly everything asks F1, F3, F5 or F8. The one clean line is the check: F12 with `guideRules`, `Rest`, `Sentence`, `Withheld` and the lists of words behind them, pure and without a table, some 8 KB of contract and 45 of source, as a package beneath. *Cost:* one more contract. **This is the first line to take.** Standing readings, finds and judged answers are too small to stand alone.
 
-**A session, not a workflow.** The contract is 95 KB, and by §5 some 102, past the route's 100,000. Even under it: it rests on 32 packages, whose contracts come to some 2.7 MB, and a worker of a workflow can't send others to read them.
+**Its size.** The contract is 95 KB, and by §5 some 102, so it is divided (item 528). It rests on 32 packages, whose contracts come to some 2.7 MB.
 
-| Section, one worker each | Holds | Source, KB |
+| Section | Holds | Source, KB |
 |---|---|---|
 | 0. Spine (lead) | tables, F1 to F4, F6, `move` with T1 and the ends, `KINDS`, positions, readings for an export | 55 |
 | 1. Asking | `quoteRun`, `startRun`, the route, `replyRuns`, waits, T2, F9 | 45 |
@@ -224,11 +224,11 @@ Every write after something was waited for reads the run's state, stretch and st
 | 7. What it fills | translator, transcriber, `testConnection`, the other slots | 20 |
 | 8. Joining | `edge/words`, `app/plane` with the tools of C2 | the root's list is long |
 
-**Shared, changed only by the lead:** section 0; the signatures of F5, F7, F8 and F12. **Order:** §5, read against the whole contract by somebody who didn't write it (rule 13); 0; then 2 and 4 side by side; 1 and 3; 5 and 6; 7; 8. **Size:** about 350 KB of source and 300 of tests, guessed from `slice/ai-accounts` and `slice/steps`, whose source is two and a half times their contracts. Two whole readings (rule 14), each in two parts: 0, 2, 3 and 7's keep-away; 1, 4, 5 and 6, with 0's contract.
+**Shared, and written first:** section 0; the signatures of F5, F7, F8 and F12. **Order:** §5, read against the whole contract by somebody who didn't write it; 0; then 2 and 4 side by side; 1 and 3; 5 and 6; 7; 8. **Size:** about 350 KB of source and 300 of tests, guessed from `slice/ai-accounts` and `slice/steps`, whose source is two and a half times their contracts.
 
 **Beneath it first:** nothing blocks sections 0 to 4. `slice/plans` and `slice/projects` have no code: `replyRuns` and `objective` stand on stand-ins.
 
-**For the research workers first:** the longest the worker may be silent in one call, against the ten minutes of T1, or a slow call is begun and paid twice; what credentials, runs and AI use are in a copy put back; which of the hundred ops give a document's own words (C2, C5); how `restsOf` answers under a run's context; how the consumer's call asks `questionOf` for a run; the ranges `mintAiCredential` takes for days, and whether a year is among them.
+**To be settled before code:** the longest the worker may be silent in one call, against the ten minutes of T1, or a slow call is begun and paid twice; what credentials, runs and AI use are in a copy put back; which of the hundred ops give a document's own words (C2, C5); how `restsOf` answers under a run's context; how the consumer's call asks `questionOf` for a run; the ranges `mintAiCredential` takes for days, and whether a year is among them.
 
 ## 7. The tests worth writing first
 
@@ -249,5 +249,5 @@ Every write after something was waited for reads the run's state, stretch and st
 - **C1 to C9 and C11 to C16** as recommended, each with its tradeoff above. C2's functions at the root are taken: the alternative guesses at JSON what a run was shown.
 - **C10** as recommended, under item 494, and asked of Bob (`qwxyq8vv6`).
 - **C3** goes into the contract of `slice/plans` in the contract round, before either package's code.
-- **One package, built by a session** (§6), since its contract passes 100,000 bytes once §5 is in it.
-- **Before code,** the session's research worker settles how long `fleet/agent`'s worker may be silent in one call. If that can pass ten minutes, T1's silence is lengthened, or the worker gives a sign while it waits: a call is never begun twice for it.
+- **It is divided** (§6), since its contract passes 100,000 bytes once §5 is in it (item 528).
+- **Before code,** it is settled how long `fleet/agent`'s worker may be silent in one call. If that can pass ten minutes, T1's silence is lengthened, or the worker gives a sign while it waits: a call is never begun twice for it.

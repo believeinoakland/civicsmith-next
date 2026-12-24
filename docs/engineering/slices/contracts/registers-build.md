@@ -1,6 +1,6 @@
 # Building `slice/registers` anew
 
-A design, 24 December 2026, for the building session (`BUILDERS.md`, rules 13, 16, 17). Nothing was run, and the earlier code was not opened. `slice/looks` is read on `claude/p11-looks` (pull request 403), `intake/capture` on `claude/p10-capture`. V1 to V26 are the findings in `../port/s-registers-verify.md`.
+24 December 2026, material for dividing the package and for its builders (harvest map §6 items 482, 497, 528; `BUILDERS.md`, rules 11 to 13). The contract is over 100 KB, so the package is divided, and what this page says for keeping it whole no longer holds; the split is still to be drawn. Nothing was run, and the earlier code was not opened. `slice/looks` is read on `claude/p11-looks` (pull request 403), `intake/capture` on `claude/p10-capture`. V1 to V26 are the findings in `../port/s-registers-verify.md`.
 
 ## In short
 
@@ -173,7 +173,7 @@ For `slice/publication` and `slice/case-preparation`: the document a kept file's
 
 | | Section | Source, about |
 |---|---|---|
-| 0 | **Shared, by the lead:** tables, F1 to F12 as signatures, T1 to T7 as data with `move`, ids, one-spelling functions, `filter` and `cells` | 60 KB |
+| 0 | **Shared:** tables, F1 to F12 as signatures, T1 to T7 as data with `move`, ids, one-spelling functions, `filter` and `cells` | 60 KB |
 | 1 | **Reading a file:** opened at an offset, unpacked, decoded, parted, contacts taken out. Pure, in plain Node | 80 KB |
 | 2 | **Registers:** listed, named, described, limits, measured, looked at | 45 KB |
 | 3 | **A reading:** T1 to T3, matching, filing, index, consumers, rebuild | 110 KB |
@@ -183,7 +183,7 @@ For `slice/publication` and `slice/case-preparation`: the document a kept file's
 | 7 | **Alerts:** T6, T7; and the assisted part, refused in one place | 40 KB |
 | 8 | **Joining:** items, `edge/words`, `app/plane`, `CLAUDE.md` | 20 KB |
 
-Order: A settled and read against the whole contract by somebody who didn't write it; 0; 1, 2 and 7 at once; 3; 4, 5 and 6; 8. Section 3 held most of the old faults: one worker, with nothing else. **In all about 500 KB of source,** by the ratio of the packages beside it (3.5 to 4.4 times the contract), and perhaps 350 KB of tests. An estimate; nothing was measured.
+Order: A settled and read against the whole contract by somebody who didn't write it; 0; 1, 2 and 7 at once; 3; 4, 5 and 6; 8. Section 3 held most of the old faults. **In all about 500 KB of source,** by the ratio of the packages beside it (3.5 to 4.4 times the contract), and perhaps 350 KB of tests. An estimate; nothing was measured.
 
 **To research early:** filing under an intent and finding it again after a stop, and how a forgetter learns of a member's own redacted copy (capture); the look and the fetch of a watched import (following, looks); expunging a live bundle, its history and its looks in one transaction (record, store); names of people as the scheduler may ask them (entities).
 

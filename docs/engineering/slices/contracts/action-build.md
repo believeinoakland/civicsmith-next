@@ -1,6 +1,6 @@
 # `slice/action`, written anew, with litigation holds taken out: the design before the code
 
-24 December 2026, for the building sessions and their workers (harvest map §6 items 482, 483, 496, 497, 517). Read: the contract whole, its canon and notes, `faults-splitting.md`, the designs beside this one, and the items used of the packages beneath. The thrown-out code was not opened; nothing was run.
+24 December 2026, material for dividing the package and for its builders (harvest map §6 items 482, 497, 528). The contract is over 100 KB, so the package is divided, and what this page says for keeping it whole no longer holds; the split is still to be drawn. Read: the contract whole, its canon and notes, `faults-splitting.md`, the designs beside this one, and the items used of the packages beneath. The thrown-out code was not opened; nothing was run.
 
 **In short.** Holds come out cleanly, into one package, `slice/litigation-holds`, above `slice/action`. One point of the settled line is wrong: the mark of pressure *on a reply* stays with the reply, as the docket's stays with its filing (§6). Nineteen facts need one holder, ten things a table. Sixteen points of the contracts are listed (§5), nine to settle first; one may be Bob's (C5).
 
@@ -233,9 +233,9 @@ About **34 KB for H and 120 KB for A** after §5. A stays large: I found no seco
 
 ### Built so
 
-**Order:** C8, C11 and C14 in their packages; both contracts, each read against the whole of today's (rule 13); A; then H. Until H exists every purge and confidential expunging waits, so its section 1 may be written early, on stand-ins for A's reads.
+**Order:** C8, C11 and C14 in their packages; both contracts, each read against the whole of today's; A; then H. Until H exists every purge and confidential expunging waits, so its section 1 may be written early, on stand-ins for A's reads.
 
-| | Sections, one worker each | Source, KB |
+| | Sections | Source, KB |
 |---|---|---|
 | **A** | 0. Spine: A1 to A3, A14, tables, the writer, history, feeds, items' shape, expunging, rebuild (lead) | 65 |
 | | 1. What it states: addressee, kind, tier, laws, basis, A8 to A10; start, change, `createFor` | 70 |
@@ -245,9 +245,9 @@ About **34 KB for H and 120 KB for A** after §5. A stays large: I found no seco
 | **H** | 1. Holds: H1, H2, T6, `beforeReleasing`, the two readers | 45 |
 | | 2. Pressure, T7, T8; removals, T9, H4; items, consumer, expunging, rebuild | 45 |
 
-About **345 KB and 90 KB** of source, 200 and 55 KB of tests, estimated from the first build. A by a session, H by a workflow of two writers in line. `edge/words` and `app/plane` last, by a worker each. Whole readings (rule 14): A in three parts, 0 with 1, 2 with 3, 4 with every way out; H whole, its reader given C3's list of sources.
+About **345 KB and 90 KB** of source, 200 and 55 KB of tests, estimated from the first build. `edge/words` and `app/plane` last. Whoever checks H is given C3's list of sources.
 
-**For the research workers first:** what `focusOf` answers for each kind of bundle that has no project, entities and norms among them, and for what is no bundle, so that H1's last rows are right; whether the scheduler's context sees every project's actions; whether `arose_from` may be written on a project's or question's bundle that A doesn't own, or is a row read from both ends; how a package waits after its commit for the follower; how `openFor` links a question to a row (`SurfacedFrom`).
+**To be settled before code:** what `focusOf` answers for each kind of bundle that has no project, entities and norms among them, and for what is no bundle, so that H1's last rows are right; whether the scheduler's context sees every project's actions; whether `arose_from` may be written on a project's or question's bundle that A doesn't own, or is a row read from both ends; how a package waits after its commit for the follower; how `openFor` links a question to a row (`SurfacedFrom`).
 
 ## 7. The tests worth writing first
 
@@ -264,7 +264,7 @@ About **345 KB and 90 KB** of source, 200 and 55 KB of tests, estimated from the
 
 ## Decided by the coordinator (Port #11, 24 December 2026, under items 208 and 243)
 
-- **`slice/litigation-holds` is one package** with pressure in it, and a mark of pressure on a reply stays in `slice/action`: this corrects item 483's line.
+- **`slice/litigation-holds` is one package** with pressure in it, and a mark of pressure on a reply stays in `slice/action`.
 - **No one list of removals in `kernel/store` now:** the feeds gain `over`. *Tradeoff:* the same field in some 11 contracts.
 - The changes beneath (C3, C8, C11, C14) go into one contract round, once the open pull requests on those packages have merged.
 - **Asked of `slice/action` since this page was written:** `movedAfter` on the record of actions, for `slice/case-preparation` (its C5 (b)); `courseOf`, an attached action's entries and dates answered at once, and `OutwardActSource` as `{ read, movedAfter }`, for `slice/escalation` (its C6 and C7). All three are taken in.

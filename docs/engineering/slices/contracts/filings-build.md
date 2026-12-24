@@ -1,6 +1,6 @@
 # `slice/filings`, before it is written: the design
 
-24 December 2026, for the building session and its workers (harvest map §6 items 482, 496, 497, 517). Read: the contract whole, the canon it cites, `filings.md` and its blind check, `slice/action`'s contract whole, and the items used of the other packages (determinations and projects by their designs). Nothing of this package was ever built but `src/phrasings.ts`, which stands. `action-build.md` didn't stand yet, so what this package needs of action is listed in §5 for whichever package gets it. Nothing was run.
+24 December 2026, material for dividing the package and for its builders (harvest map §6 items 482, 497, 528). Read: the contract whole, the canon it cites, `filings.md` and its blind check, `slice/action`'s contract whole, and the items used of the other packages (determinations and projects by their designs). Nothing of this package was ever built but `src/phrasings.ts`, which stands. `action-build.md` didn't stand yet, so what this package needs of action is listed in §5 for whichever package gets it. Nothing was run.
 
 **In short.** One package. Twelve facts need one holder, nine things a table. Of seventeen points of the contract, twelve are settled before code; two may be Bob's (C1, C8). The worst: a member who can't see everything a letter rests on could approve one that the record contradicts, or send it without what it must disclose; a letter that itself cites another team's finding wouldn't say so; a sending taken back would leave the letter "sent" for good; and words expunged in an action would stay in every letter approved from it.
 
@@ -173,7 +173,7 @@ Every act: read and judge (this may wait), then in the transaction read again wi
 
 **One package.** At 79 KB, some 86 after §5, one reader can hold the contract. The one clean line is counsel's packets, as a package **above**: about 26 KB of contract, using `givenFor`, `disclosuresOf`, `stampFor` and the briefings among the templates, which would then become contract (some 6 KB). Not recommended now; if a builder is compacted, take it out first. Templates can't go beneath: they are made from approved texts, and texts tell of their label.
 
-| Section, one worker each | Holds | Source, KB |
+| Section | Holds | Source, KB |
 |---|---|---|
 | 0. Spine (lead) | tables, bundles, F1, F3, F10, §3, the wrap of an act, positions, T9 with expunging, feed of holds | 45 |
 | 1. Templates | F9, T5, starters read from the view, the library | 35 |
@@ -183,11 +183,11 @@ Every act: read and judge (this may wait), then in the transaction read again wi
 | 5. Counsel | F2, T6, theories of T7, export | 40 |
 | 6. Joining | `edge/words`, `app/plane` | small |
 
-**Shared, and changed only by the lead:** section 0, and the signatures of 2 and 3. **Order:** §5 written and read against the whole contract by somebody who didn't write it (rule 13); 0; then 1, 2 and 3 side by side; 4; 5; 6. **Size:** about 255 KB of source and 160 KB of tests (a guess, by the design of determinations, whose contract is as large). Whole readings (rule 14) in two parts: 0, 1 and 5; 2, 3 and 4.
+**Shared, and written first:** section 0, and the signatures of 2 and 3. **Order:** §5 written and read against the whole contract by somebody who didn't write it; 0; then 1, 2 and 3 side by side; 4; 5; 6. **Size:** about 255 KB of source and 160 KB of tests (a guess, by the design of determinations, whose contract is as large).
 
 **Beneath it first:** the code of determinations with its C9, of action or its parts with C9 and C13, content, import, and `project-stances` for the bar. **Sections 1 and 3 can be written before them,** on `found/jurisdictions`, `slice/case-document` and stand-ins.
 
-**For the research workers first:** where a held finding's claim and legs are read, for `evidenceOf` (by `slice/inquiry` at the version pinned, it seems); what `actionOf` answers in a transaction for what a case opened; whether a bundle's edge to a thing limited elsewhere shows in `dependentsOf` (C6 f); which of the profile's deadlines bind a claim, for a packet, and how each is computed with no action; what `Contents` says of a document whose text isn't read yet (C11 d).
+**To be settled before code:** where a held finding's claim and legs are read, for `evidenceOf` (by `slice/inquiry` at the version pinned, it seems); what `actionOf` answers in a transaction for what a case opened; whether a bundle's edge to a thing limited elsewhere shows in `dependentsOf` (C6 f); which of the profile's deadlines bind a claim, for a packet, and how each is computed with no action; what `Contents` says of a document whose text isn't read yet (C11 d).
 
 ## 7. The tests worth writing first
 

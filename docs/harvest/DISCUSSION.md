@@ -42,14 +42,14 @@ What fills a session is command output, notices and documents, not talk with Bob
 - Only its maker withdraws a connection, source or placement (304). Any contributing member may take out a team's reading guide (348).
 - Tests, checks, measurements and walks: each must be worth its cost, and none is added that he hasn't asked for (440, 447). A passed test runs again only when its package's code, or a contract item it uses, changes; a pass never expires by age (449). The times in ordinary runs' logs may be read.
 - The order of work: the rebuilds (482), then new packages with the screens, the trial installation and its walks, the full installation, the walk with AI (421, 457 to 459).
-- **Compaction** is what makes a package untrustworthy (482): a compacted builder's work is thrown out. Bob has said nothing against builders that came near the limit and weren't compacted; never say that he did. How packages are built stands in `docs/engineering/substrate/workflows/BUILDERS.md` (483, 486, 488), and the evidence beside it in `evidence/`.
-- **Known flaws don't merge,** however small (525); a tradeoff that breaks a promise of the contract is one (526). The five large packages are held, and no large package is built or mended, until the process of building is agreed with Bob (527). No trial is run on hope.
+- **Compaction** is what makes a package untrustworthy (482): a compacted builder's work is thrown out. Bob has said nothing against builders that came near the limit and weren't compacted; never say that he did. How packages are built stands in `docs/engineering/substrate/workflows/BUILDERS.md` (486, 528), and the evidence beside it in `evidence/`. A contract over 100 KB is split before it is built, and what a compacted build made is thrown away and the package split again (528).
+- **Known flaws don't merge,** however small (525); a tradeoff that breaks a promise of the contract is one (526). The five large packages (pull requests 400, 405, 406, 407 and 410) aren't merged. The splits of all 25 large packages are drawn on paper, and Bob sees them before anything of them is built (528). No trial is run on hope (527).
 - A package written anew behind the same contract is nobody else's business, and the contracts are presumed right.
 - Known faults aren't accepted (481). Report one as what it is, and never as routine.
 - Only the law limits what a case uses; donor documents travel whole (399). No phone numbers are kept, and of a home address only town, ZIP code and neighborhood (400). A home address or phone number printed in a published document is covered; an address may be left visible with a reason (417).
 - A person is looked into like any other party; the caution is in the reporting. The 23 rules every AI is told are approved (461). Not decided: a watch on a person (`008bcy`).
 - A personal key with a passphrase is the ordinary way to sign; a device is advised once, never required (450, 460).
-- A contract has no set length (456).
+- A contract is one file with an outline (456), and none over 100 KB is built (528).
 - AI programs outside Civicsmith are not its business (330).
 - All ways of connecting an AI, and the browser tool, are in the first build (313, 359). Publishing at a set time is after the beta (82).
 - Sign-ins are passed by reference, and only the keyholder runs providers' programs (361, 365, 370).

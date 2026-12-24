@@ -826,7 +826,7 @@ Importers and imports count other modules, from the actual import statements. Si
 
 ## 6. Decisions and open calls
 
-**Where an item is.** Each item has a file of its own, `rulings/NNN.md`, with its number in three digits: "§6 item 7" is [`rulings/007.md`](rulings/007.md), and "§6 item 372 (6)" is part (6) of [`rulings/372.md`](rulings/372.md). This section is their index: number, title, date (all 2026), and who decided it. The file is the record. To search every item, search the folder (`grep -rn <word> docs/harvest/rulings`). Where an item states no date, the index gives that of the work it records. Where a heading and a line differ on who decided or when, the line holds. There is no item 307.
+**Where an item is.** Each item has a file of its own, `rulings/NNN.md`, with its number in three digits: "§6 item 7" is [`rulings/007.md`](rulings/007.md), and "§6 item 372 (6)" is part (6) of [`rulings/372.md`](rulings/372.md). This section is their index: number, title, date (all 2026), and who decided it. The file is the record. To search every item, search the folder (`grep -rn <word> docs/harvest/rulings`). Where an item states no date, the index gives that of the work it records. Where a heading and a line differ on who decided or when, the line holds. There is no item 307. Under item 528, items 484, 492, 501 and 517 were removed, and 482, 483, 486, 488 to 490, 494, 496, 497, 510, 515, 521, 523 and 525 to 527 were cut; their numbers aren't used again, and Git keeps the texts.
 
 **A new item** (from item 384 on) is one new file and one line here, after the highest number. Aim for 1,200 characters: Bob's exact words, what he was asked, readings marked as such, and the main tradeoff. Longer reasoning stays in the unit's report, which the item names. Take the number from the discussion session first. An item already recorded is not shortened or reworded; a later item corrects it.
 
@@ -1351,25 +1351,22 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **480** [A signing key's passphrase has at least 12 characters](rulings/480.md). 24 December, Bob
 - **481** [Code with known faults isn't accepted: five slices are thrown out, and a way of building that works comes before another try](rulings/481.md). 24 December, Bob
 - **482** [What a compacted builder wrote isn't trusted, and nothing is rewritten before there is a plan for keeping builders from compaction](rulings/482.md). 24 December, Bob
-- **483** [How packages are built so that no builder is compacted, tried first on `slice/docket`](rulings/483.md). 24 December, Bob
-- **484** [The docket trial's builder has a session of its own](rulings/484.md). 24 December, Bob
+- **483** [A builder holds its own package alone, what every package does alike stands in a template, and the faults known on `main` are mended](rulings/483.md). 24 December, Bob
 - **485** [What each weight of an act means, where the canon's words leave a choice](rulings/485.md). 24 December, a session, under Bob's delegation
-- **486** [The workflow stays the standard build; a compaction ends it and a dedicated session builds anew; a contract over 100 KB goes to a session at once](rulings/486.md). 24 December, Bob; once the trial of 483 passes
+- **486** [The workflow is the standard way to build a package, and every worker is checked for compaction](rulings/486.md). 24 December, Bob
 - **487** [A member's document on a case's public docket goes as a cleaned copy, and the entry says so](rulings/487.md). 24 December, Bob
-- **488** [Building is described in the repository and not in handoffs, keeps its momentum, and the rebuilds may start](rulings/488.md). 24 December, Bob
-- **489** [Three limits on how packages are built stand: five packages a unit, 100 KB for writing only, and only the compacted step done again](rulings/489.md). 24 December, Bob
+- **488** [Building is described in the repository and not in handoffs, and keeps its momentum](rulings/488.md). 24 December, Bob
+- **489** [A unit changes at most five packages, and small mends to a large package go by the workflow](rulings/489.md). 24 December, Bob
 - **490** [While Bob is away the porting and the discussion sessions go on with the whole plan, and each refreshes itself at half its context](rulings/490.md). 24 December, Bob
 - **491** [`dropCarried` is kept, mended and checked again, though a worker finished it past a refused step](rulings/491.md). 24 December, Bob
-- **492** [The docket trial didn't pass; its faults are mended and checked again, and the large packages go on by session, with a stop](rulings/492.md). 24 December, Bob
 - **493** [The entry screens look right, and the other screens go on](rulings/493.md). 24 December, Bob
 - **494** [While Bob is away a session follows its own recommendation, and asks him afterward whether he agrees](rulings/494.md). 24 December, Bob
 - **495** [What is written anew is what a compacted builder wrote, by who wrote the lines](rulings/495.md). 24 December, a session, under 494; put to Bob
-- **496** [The large packages go on after the docket's second check, with each half read again until it is clean, and three at a time](rulings/496.md). 24 December, the session, under 494; put to Bob
+- **496** [Nothing is added to a built package before its design is read against the whole contract](rulings/496.md). 24 December, the session, under 494; put to Bob
 - **497** [The docket is divided in two, and first each fact that its faults turned on gets one holder](rulings/497.md). 24 December, the session, under 208 and 494; put to Bob
 - **498** [How limiting a document, and a page from a member's own browser, are read where their contracts leave a choice](rulings/498.md). 24 December, a session, under Bob's delegation
 - **499** [How a team's own AI is asked by its key, and how a key in a provider's program is lent](rulings/499.md). 24 December, a session, under Bob's delegation
 - **500** [What counts as resting on a document about to be limited, where the substrate's contracts leave a choice](rulings/500.md). 24 December, a session, under Bob's delegation
-- **501** [A large package whose third reading still finds a serious fault gets one holder for each fact first, and is divided only if a reading after that finds one too](rulings/501.md). 24 December, the session, under 494; put to Bob
 - **502** [Expunging standing words, and what a public page may show or be believed on](rulings/502.md). 24 December, a session, under Bob's delegation
 - **503** [The working frame, and the kit the screens are drawn from](rulings/503.md). 24 December, a session, under Bob's delegation
 - **504** [What cites many ids is read 1,000 ids at a time](rulings/504.md). 24 December, a session, under Bob's delegation
@@ -1385,7 +1382,6 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **514** [A web page's link says which paragraph it stands in, and one in furniture is listed too](rulings/514.md). 24 December, a session, under Bob's delegation
 - **515** [How `intake/acquisition` reads documents, written anew](rulings/515.md). 24 December, a session, under Bob's delegation; put to Bob in part
 - **516** [The screens of a document, and of two in tension](rulings/516.md). 24 December, a session, under Bob's delegation
-- **517** [A large package is ready to merge after two whole readings, with everything found mended and the mends read once more](rulings/517.md). 24 December, the session, under 494; put to Bob
 - **518** [Who gave an arrival, and whether they took it back, has one holder](rulings/518.md). 24 December, a session, under Bob's delegation; put to Bob in part
 - **519** [A reader says itself whether text may be lost, and an agenda's item says where it begins](rulings/519.md). 24 December, a session, under Bob's delegation
 - **520** [The screens of settings](rulings/520.md). 24 December, a session, under Bob's delegation
@@ -1394,8 +1390,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **523** [The docket may be mended and checked again](rulings/523.md). 24 December, Bob
 - **524** [Sessions merge finished pull requests that the permission check had refused](rulings/524.md). 24 December, Bob
 - **525** [A package with known flaws isn't merged, and the question is why its builder can't produce one without them](rulings/525.md). 24 December, Bob
-- **526** [Workers get enough context and not too much: a map of the package and what the item at hand cites; and nothing is held true without its ground](rulings/526.md). 24 December, Bob
-- **527** [No further trial until the design of the process is believed to meet every requirement; the canon is cleaned where packages are built, and the folding is measured once on a sample](rulings/527.md). 24 December, Bob
+- **526** [A tradeoff that lets a promise of the contract fail is a fault](rulings/526.md). 24 December, Bob
+- **527** [The canon is cleaned where packages are built, and the folding is measured once on a sample](rulings/527.md). 24 December, Bob
 - **528** [Every package whose contract passes 100 KB is split until the standard workflow can build it without compaction; the other way of building is dropped](rulings/528.md). 24 December, Bob
 
 ### Leaning, not yet firm

@@ -1,6 +1,6 @@
 # `slice/case-signing`: the design before the code
 
-24 December 2026, for the building session and its workers (harvest map §6 items 82, 482, 496, 497, 517). Read: the contract, its notes, the main canon entries it cites, its rows of `OWED.md`, the designs of case-preparation, projects and (in part) determinations, and `slice/publication` and `slice/docket-signing` in part, on their branches. It never had code; nothing was run.
+24 December 2026, material for dividing the package and for its builders (harvest map §6 items 82, 482, 497, 528). Read: the contract, its notes, the main canon entries it cites, its rows of `OWED.md`, the designs of case-preparation, projects and (in part) determinations, and `slice/publication` and `slice/docket-signing` in part, on their branches. It never had code; nothing was run.
 
 **In short.** One small package: eight facts with one holder each (§1), six tables (§2), eight points to settle first (§5). Publishing at a set time leaves the contract until after the beta. The worst faults: a press repeated after the case came out is refused as "not held"; a thing judged to tell of a source, after the case was prepared, still goes out in it for good; and what was judged is compared by a fingerprint that the published text doesn't state.
 
@@ -117,11 +117,11 @@ All are settled before code, and technical but, perhaps, one point of C2.
 | 2. Beside it | F6, F7, T4, T5, T6; `signings`, asking, judging, `held-references`, both items, the slot | 30 |
 | 3. Joining | `edge/words`, `app/plane` | small |
 
-**Order:** §5 written and read against the whole contract by somebody who didn't write it (rule 13); 0; 1 and 2 side by side; 3. One writer has the whole of section 1. **Size:** about 90 KB of source, 70 of tests (an estimate). Each reading is of the whole.
+**Order:** §5 written and read against the whole contract by somebody who didn't write it; 0; 1 and 2 side by side; 3. One writer has the whole of section 1. **Size:** about 90 KB of source, 70 of tests (an estimate).
 
 **Beneath it first, with code:** case-preparation with its C2 and C7, project-stances, projects, publication with `foreseeEdition`, case-drafts. `slice/action` gives only the slot for open requests.
 
-**For the research workers:** whether a project's transaction and `publishEdition` can run in one turn, and what a defect thrown in the second leaves; how much one call may carry; whether an op that is never undone may state `asksPassword: false`; which things of a project's thinking keep their id while their words change (C5); how a To-do ends by itself though its kind leaves by the general "resolve".
+**To be settled before code:** whether a project's transaction and `publishEdition` can run in one turn, and what a defect thrown in the second leaves; how much one call may carry; whether an op that is never undone may state `asksPassword: false`; which things of a project's thinking keep their id while their words change (C5); how a To-do ends by itself though its kind leaves by the general "resolve".
 
 ## 7. The tests worth writing first
 

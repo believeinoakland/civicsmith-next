@@ -1,6 +1,6 @@
 # `slice/plans`: the design before the code
 
-24 December 2026, for the building session and its workers (harvest map §6 items 482, 496, 497, 517). Read: the contract whole, its canon, its notes and their two blind checks, the designs beside this one (escalation's included), and the items used of the packages beneath. Of the old repository only the requirements were read. This package never had code; nothing was run.
+24 December 2026, material for dividing the package and for its builders (harvest map §6 items 482, 497, 528). Read: the contract whole, its canon, its notes and their two blind checks, the designs beside this one (escalation's included), and the items used of the packages beneath. Of the old repository only the requirements were read. This package never had code; nothing was run.
 
 **In short.** One package. Fifteen facts need one holder (§1), nine things a table (§2). Of seventeen points of the contracts (§5), twelve must be settled before code, and one may be Bob's (C3). The worst: a suspected matter can never become a determined one, so what was done for it is lost to it; a plan would stop the team from ever dismissing or dividing a question it is about, a closed plan for good; a colleague who sees less strips from an option what they can't see; and nobody can say when a phase "after" another starts.
 
@@ -190,7 +190,7 @@ Every act: read and judge (this may wait), then in the transaction read again wi
 
 **One package.** The contract is 88 KB, some 95 after §5, and one reader can hold it. The one clean line is what is proposed and what runs at a reply (T8, T9), about 15 KB, as a package above: it needs F9, F10, `writeOption`'s judging and `adoptedFrom`, some 3 KB of new contract, and a slot for the consumer's reach. Not recommended; if a builder is compacted, take it out first. Scenarios can't go: marks, checks, items, the page and the closing copy all read F6.
 
-| Section, one worker each | Holds | Source, KB |
+| Section | Holds | Source, KB |
 |---|---|---|
 | 0. Spine (lead) | tables, bundle, F1, F2, F12, F15, §3, the wrap of an act, history, `effects` of each act, positions, expunging, rebuild, search | 55 |
 | 1. Matters | F3 to F5, T1, T2: open, change, C1, offers; `planReader` | 50 |
@@ -200,11 +200,11 @@ Every act: read and judge (this may wait), then in the transaction read again wi
 | 5. The page and the rest | page, lists, `whereItStands`, closing, timeline, notes, F7, T5, items | 50 |
 | 6. Joining | `edge/words`, `app/plane` | small |
 
-**Shared, and changed only by the lead:** section 0; the signatures of F3 to F6 and F8. **Order:** §5, read against the whole contract by somebody who didn't write it (rule 13); 0; 1; then 2 and 3 side by side; 4 and 5 side by side; 6. **Size:** about 300 KB of source and 190 KB of tests (a guess, from the design of determinations, whose contract is near as large): a session, not a workflow. Whole readings (rule 14) in two parts: 0, 1 and 4; 2, 3 and 5, with 0's contract.
+**Shared, and written first:** section 0; the signatures of F3 to F6 and F8. **Order:** §5, read against the whole contract by somebody who didn't write it; 0; 1; then 2 and 3 side by side; 4 and 5 side by side; 6. **Size:** about 300 KB of source and 190 KB of tests (a guess, from the design of determinations, whose contract is near as large).
 
 **Beneath it first:** the code of determinations, action with C7, `slice/litigation-holds`, filings, escalation, `slice/project-stances`. Sections 0 and 3 can be written before, on stand-ins.
 
-**For the research workers first:** how `determinedSince` finds "the determinations of the same act" from a question (by its events, or the findings that rest on it); how a duty adopted from a reply is found by the reply's document, and what `everyDutyMet` answers where there is none; what an item producer may know of another member's sight (F7); whether `dueDate` admits the scheduler's context; how the root gives `ShortReader` a published or held finding's strength.
+**To be settled before code:** how `determinedSince` finds "the determinations of the same act" from a question (by its events, or the findings that rest on it); how a duty adopted from a reply is found by the reply's document, and what `everyDutyMet` answers where there is none; what an item producer may know of another member's sight (F7); whether `dueDate` admits the scheduler's context; how the root gives `ShortReader` a published or held finding's strength.
 
 ## 7. The tests worth writing first
 

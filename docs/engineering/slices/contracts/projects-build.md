@@ -1,6 +1,6 @@
 # `slice/projects`, written anew as three packages: the design before the code
 
-24 December 2026, for the building sessions and their workers (harvest map §6 items 482, 483, 496, 497, 517). Read: the contract whole, the canon it cites, its notes and their check, `faults-splitting.md`, `faults-causes.md`, and the items used of the packages beneath (publication on its branch; inquiry and understanding by their designs). The thrown-out code was not opened; nothing was run.
+24 December 2026, material for dividing the package and for its builders (harvest map §6 items 482, 497, 528). Read: the contract whole, the canon it cites, its notes and their check, `faults-splitting.md`, `faults-causes.md`, and the items used of the packages beneath (publication on its branch; inquiry and understanding by their designs). The thrown-out code was not opened; nothing was run.
 
 **In short.** The settled division into three holds, with three moves: the bar and "how far a project was opened" go down to `slice/project-stances`, and "is it closed" reaches it by a slot (§6). Fourteen facts need one holder, eleven things a table. Sixteen points are settled first (§5); one may be Bob's (C5).
 
@@ -216,9 +216,9 @@ P's `wordsKept` and `flagsOn` join the pages of three, with a position in each.
 
 ### Built so
 
-**Order:** C3, C6, C7 in their packages, and inquiry's own changes; the three contracts, each read against the whole of today's (rule 13); S; then R and P side by side, P's join with R last.
+**Order:** C3, C6, C7 in their packages, and inquiry's own changes; the three contracts, each read against the whole of today's; S; then R and P side by side, P's join with R last.
 
-| | Sections, one worker each | Source, KB |
+| | Sections | Source, KB |
 |---|---|---|
 | **S** | 0. Spine: F1 to F3, tables, the writer, texts, expunging, feed (lead) | 45 |
 | | 1. Stances: T2, `stanceNow`, statements, conclusions | 45 |
@@ -230,9 +230,9 @@ P's `wordsKept` and `flagsOn` join the pages of three, with a position in each.
 | | 2. Milestones, reminders, reports, watching, quiet, their items and consumers | 55 |
 | | 3. Stage, readiness, page, starting, leaving, stake, readers | 40 |
 
-Tests: about 110, 45 and 120 KB. S and P each by a session, R by a workflow of two writers. `edge/words` and `app/plane` last, by a worker each. Whole readings (rule 14): S and P in two parts, R whole.
+Tests: about 110, 45 and 120 KB. `edge/words` and `app/plane` last.
 
-**For the research workers first:** what `wholeRestriction` answers for a thing expunged, and for rows, which are no bundles (F2); the record's limit for one file; whether a statement no longer in force still lowers a leg in inquiry (T2); whether every owner of a thing selected sets off a cascade when it goes (T4); whether `readInstance` admits the scheduler (`project-gaps`).
+**To be settled before code:** what `wholeRestriction` answers for a thing expunged, and for rows, which are no bundles (F2); the record's limit for one file; whether a statement no longer in force still lowers a leg in inquiry (T2); whether every owner of a thing selected sets off a cascade when it goes (T4); whether `readInstance` admits the scheduler (`project-gaps`).
 
 ## 7. The tests worth writing first
 
@@ -251,4 +251,4 @@ Tests: about 110, 45 and 120 KB. S and P each by a session, R by a workflow of t
 
 - **C5: both count as held,** and the instance says how. A reading of the canon, not Bob's words: a stage lawfully skipped is "a discharged stage" and "not a gap" (`8wzdz8`, `7t12ha`), and one whose event never happened owes nothing. *Tradeoff:* a condition reads "met" where no such record was ever made.
 - **The changes beneath (C3, C6, C7)** go into the contracts of `kernel/authority`, `substrate/time`, `slice/steps` and `slice/inquiry` in one round, before `project-stances` is built, and once the open pull requests on those packages have merged. *Tradeoff:* the three packages wait for it.
-- **The canon's folds** are the building sessions', each with its package.
+- **The canon's folds** are folded with each package.
