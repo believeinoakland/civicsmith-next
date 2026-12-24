@@ -7,6 +7,7 @@ import { aiIn, DUES, MINE, TIPS } from "@civicsmith/world";
 import { limit } from "@civicsmith/world/intake-capture";
 import type * as C from "../../contract.ts";
 import {
+  besideText,
   citedFacts,
   linesOf,
   passageParts,
@@ -23,7 +24,7 @@ import {
   unitsNamed,
   unreadOf,
 } from "../../contract.ts";
-import { putPage, putUnread } from "../../src/body.ts";
+import { putAbout, putPage, putUnread } from "../../src/body.ts";
 import { judgeComplete } from "../../src/coverage.ts";
 import { documentRow } from "../../src/documents.ts";
 import { addPictureTry, pictureName, putPicture } from "../../src/pictures.ts";
@@ -201,6 +202,13 @@ export const Cases = casesObject({
     // Nothing places a line in a rectangle of the page, so the page is given and says so by its place.
     const part = at(place({ kind: "pdf-page", page: 0, rect: [0, 0, 5, 5] } as never));
     assert.deepEqual(part.ok && part.value.parts.map(({ place: where }) => where), [pageAt(0)]);
+    // The picture nobody read on the next page is missing of a rectangle that shows it, and of no other.
+    const read = ([0, 85] as const).map((x) => {
+      const beside = at(place({ kind: "pdf-page", page: 1, rect: [x + 10, 5, x, 200] } as never));
+      return beside.ok && beside.value.read;
+    });
+    const clear = at(place({ kind: "pdf-page", page: 1, rect: [100, 5, 200, 200] } as never));
+    assert.deepEqual([...read, clear.ok && clear.value.read], ["in_part", "in_part", "whole"]);
     const sign = at(pictureOn(0));
     assert.ok(sign.ok);
     assert.deepEqual([sign.value.parts.map(({ text }) => text), sign.value.machineRead], [["on the sign"], true]);
@@ -218,6 +226,24 @@ export const Cases = casesObject({
     assert.ok(facts.ok);
     assert.deepEqual(facts.value.pictures, [{ place: pictureOn(0), chain: PICTURE_CHAIN }]);
     assert.deepEqual(facts.value.facts.pageImages?.get(0), [[10, 10, 90, 90]]);
+  },
+
+  "links that a reader could not hold are not told as looked for in all of the document": async (state, env) => {
+    const w = world(state, env);
+    const document = await came(w, "one", "text/plain");
+    landed(w, document, [paragraph(0, "one")]);
+    const held = State.of(w.acquiring);
+    held.transact(null, (tx) => {
+      const of = { document: document as never, body: documentRow(held, document)?.body ?? assert.fail("nothing landed") };
+      putAbout(held, tx, of, { lookedFor: ["image", "link"] });
+      const dropped = { code: "links-unread", textLost: false, part: "slide1.xml", at: null, detail: null } as const;
+      const item = { of: "part", ...dropped, count: null } as never;
+      putUnread(tx, of, [{ seq: 0, item, overLimit: false, isAnywhere: false }]);
+      return accept(true);
+    });
+    const looked = async (what: "image" | "link") =>
+      (await w.done("ann", besideText, { document, what, after: null, limit: 1 })).lookedFor;
+    assert.deepEqual([await looked("image"), await looked("link")], [true, false]);
   },
 
   "a passage longer than one answer is counted and not given": async (state, env) => {

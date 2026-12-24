@@ -37,7 +37,7 @@ import {
   standingText,
 } from "../documents.ts";
 import { judgeProfile } from "../kinds/index.ts";
-import { putContent } from "../names.ts";
+import { putContent, putReadSince } from "../names.ts";
 import { type PictureRow, pictureNamed, putPicture } from "../pictures.ts";
 import { itemDone, requestItems } from "../requests.ts";
 import { asJson, type State } from "../state.ts";
@@ -365,6 +365,7 @@ function putBatch(
     changeReading(state, tx, reading, { counts: piece.counters, words: { read, total: null } });
   }
   if (!isPages) return;
+  putReadSince(state, tx, of, gave);
   if (under === reading) saysSoFar(run, tx, pages, isTaking ? before.reading : null);
   judgeComplete(state, tx, document);
   const spoken = new Set([...pages.map(({ page }) => page), ...(isLast ? piece.kept : [])]);

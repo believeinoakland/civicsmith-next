@@ -88,6 +88,10 @@ export const picturesAfter = (
     )
     .map(pictureIn);
 };
+export const picturesOn = (state: State, { document, body }: BodyOf, page: number): readonly PictureRow[] =>
+  state
+    .rows(sql`SELECT * FROM ${PICTURE} WHERE document = ${document} AND body = ${body} AND page = ${page}`)
+    .map(pictureIn);
 /** The pictures whose words were read, for what cites a document. */
 export const picturesRead = (state: State, { document, body }: BodyOf): readonly PictureRow[] =>
   state

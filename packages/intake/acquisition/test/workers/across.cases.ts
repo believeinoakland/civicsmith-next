@@ -135,6 +135,19 @@ async function again(w: Own, document: string, what: C.RereadWhat, seen: string,
   return one?.outcome.ok === true ? "accepted" : one?.outcome.code;
 }
 
+/** Leaves of a copy what an export of it holds. */
+function forgets(it: DurableObjectState): void {
+  const never = [
+    ...["request", "request_item", "work", "try", "kept", "found_by", "found_word", "ladder", "ladder_part"],
+    ...["rests_on", "speed"],
+  ];
+  for (const table of never) it.storage.sql.exec(`DELETE FROM "${tableOf(it, table)}"`);
+}
+function rebuilt(w: Own): void {
+  const rebuild = acquisitionRebuild(w.acquiring);
+  for (let after = rebuild.rebuild(null); after !== null; ) after = rebuild.rebuild(after);
+}
+
 export const Cases = casesObject({
   "pages unread, pages named and the whole are read again from the cost shown to the end, each cost good once": async (
     it,
@@ -429,24 +442,9 @@ export const Cases = casesObject({
     const both = { again: "pages", pages: [1, 2] } as const;
     assert.equal(await again(w, part, both, (await cost(w, part, both)).seen), "accepted");
     assert.equal((await shown(w, part)).again?.progress.read, 1);
-    const { sql } = it.storage;
-    const never = [
-      "request",
-      "request_item",
-      "work",
-      "try",
-      "kept",
-      "found_by",
-      "found_word",
-      "ladder",
-      "ladder_part",
-      "rests_on",
-      "speed",
-    ];
-    for (const table of never) sql.exec(`DELETE FROM "${tableOf(it, table)}"`);
+    forgets(it);
     assert.deepEqual(await resting(), []);
-    const rebuild = acquisitionRebuild(w.acquiring);
-    for (let after = rebuild.rebuild(null); after !== null; ) after = rebuild.rebuild(after);
+    rebuilt(w);
     assert.deepEqual(await resting(), [rests]);
     const { items: readings } = await w.done("ann", readingsOf, { document: part, ...first });
     assert.deepEqual(
@@ -473,6 +471,52 @@ export const Cases = casesObject({
     const pages = { again: "pages", pages: [1, 2] } as const;
     assert.equal(await again(w, rests, pages, (await cost(w, rests, pages)).seen), "accepted");
     assert.deepEqual(await resting(), []);
+  },
+
+  // canon:602wa6 — A list whose entries cannot be read falls back to a substance check and says it is degraded
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a page read again is told as not given to its kind's reader until that has run anew, in a copy put back too": async (
+    it,
+    env,
+  ) => {
+    const lists =
+      (lines: readonly string[], read: number): Ocr =>
+      (request) => {
+        const answer = reads("")(request) as unknown as { readonly lines: readonly object[] };
+        const [line] = answer.lines;
+        const legibility = { words: 10, read };
+        return { ...answer, legibility, lines: lines.map((text) => ({ ...line, text })) } as never;
+      };
+    const w = world(it, env, { ocr: lists(OFFICERS, 10) });
+    const arrival = { came: "given", from: "a clerk", where: { address: "https://port.example/officers" } } as const;
+    const file = (made: string) => pdf([{ scan: true }, { scan: true }], { made });
+    const before = await came(w, file("one"), PDF, { arrival });
+    const after = await came(w, file("two"), PDF, { arrival });
+    await w.pass(MINUTE);
+    const own = await w.as("ann");
+    const told = async () => {
+      const { ofPart } = await w.done("ann", contentOf, { document: after, ...first });
+      const [kind] = kindsTold(w.acquiring, own, [after]);
+      const { changes } = await w.done("ann", compareCaptures, { before, after });
+      return [ofPart, typeof kind === "object" && kind?.entries, changes.map(({ type }) => type)];
+    };
+    assert.deepEqual(await told(), [false, "read", []]);
+    // The first of two pages lands without two of its lines, and the other is still waited for.
+    w.fleet.ocr = (request) => (request.page === 0 ? lists(OFFICERS.slice(0, 6), 6)(request) : UNREACHABLE);
+    const pages = { again: "pages", pages: [0, 1] } as const;
+    assert.equal(await again(w, after, pages, (await cost(w, after, pages)).seen), "accepted");
+    assert.equal((await shown(w, after)).again?.progress.read, 1);
+    const during = [true, "in_part", ["substance_changed"]];
+    assert.deepEqual(await told(), during);
+    forgets(it);
+    rebuilt(w);
+    assert.deepEqual(await told(), during);
+    const part = { kind: "pdf-page", ref: "page 1", page: 0 } as const;
+    await w.done("ann", openPart, { document: after, part });
+    await w.settle();
+    const { items } = await w.done("ann", interpretedParts, { document: after, ...first });
+    const names = items[0]?.kinds.find((one) => one.kind === "names")?.state;
+    assert.deepEqual(names, { stands: "not_done", why: "text_given_in_part" });
   },
 
   "a document is found by what its reader named in it, once however often it is read, by who may see it": async (

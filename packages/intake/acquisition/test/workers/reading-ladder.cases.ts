@@ -472,6 +472,41 @@ export const Cases = casesObject({
     assert.deepEqual([stands.text === "read" && stands.complete, reading?.words.read], ["whole", 1200]);
   },
 
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  "a page whose text never landed, though its row had, is told as not read": async (it, env) => {
+    const w = world(it, env);
+    const state = stateOf(w);
+    const { index } = state;
+    state.index = index && {
+      ...index,
+      take: (tx, document, reading, units) => {
+        if (units.some(({ place }) => place.kind === "pdf-page" && place.page >= 8)) throw new Error("it is ended");
+        index.take(tx, document, reading, units);
+      },
+    };
+    // About as many characters as a unit holds, so that the ninth page's are more than its transaction has room for.
+    const lines = Array.from({ length: 35 }, (_, i) => `${i} ${AGENDA.slice(0, 48).repeat(70)}`);
+    const file = pdf(Array.from({ length: 10 }, () => ({ lines })));
+    await assert.rejects(came(w, file, PDF));
+    const document = String(state.rows(sql`SELECT document FROM ${DOCUMENT}`)[0]?.document) as Id<string>;
+    for (let tries = 0; tries < 2; tries += 1) await w.pass(HOUR).catch(() => undefined);
+    await w.pass(HOUR);
+    assert.deepEqual(
+      (await missing(w, document)).map((one) => (one.of === "page" ? [one.page, one.why, one.owed] : one.of)),
+      [[8, "reader-ended", false], "rest"],
+    );
+    const own = await w.as("ann");
+    const reads = [7, 8, 9].map((page) => {
+      const at = passageText(w.acquiring, own, document, { kind: "pdf-page", ref: `page ${page + 1}`, page });
+      return at.ok && [at.value.parts.length, at.value.read];
+    });
+    assert.deepEqual(reads, [
+      [1, "whole"],
+      [0, "not_read"],
+      [0, "not_read"],
+    ]);
+  },
+
   "pages this program can't decode are the PDF worker's, and owed where a team has none": async (it, env) => {
     const w = world(it, env, {
       pdf: ({ from = 0, count = 1 }) => ({

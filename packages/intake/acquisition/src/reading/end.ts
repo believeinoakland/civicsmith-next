@@ -15,10 +15,12 @@ import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
 import {
   aboutOf,
+  halfLanded,
   hiddenPlaces,
   linesAfter,
   pagesAfter,
   putAbout,
+  putHalfLanded,
   putLines,
   putUnread,
   seatOnSheets,
@@ -156,6 +158,7 @@ function close(run: Ends, done: Finish): boolean {
   }
   const { cut } = done;
   const kept = landing(run, null, (tx) => {
+    for (const page of halfLanded(state, of, null)) putHalfLanded(state, tx, of, page);
     if (cut !== null) putUnread(tx, of, [restUnread(cut.why === "reader-ended" ? cut.why : cut.code)]);
     return saveLadder(state, tx, row.document, ladder, { carried: { ...ladder.carried, isClosed: true } }, null);
   });

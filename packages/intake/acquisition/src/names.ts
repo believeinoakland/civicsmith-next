@@ -39,6 +39,9 @@ export type ContentRow = {
     /** Where its reader was given the first part of the text alone: the last unit it was given, or that this can't be
      *  told. Absent where it was given all there is. */
     readonly through?: UnitOrder | "unknown";
+    /** The pages read again since its reader ran, which will run once more as that reading ends. It stands here since the
+     *  request they are of doesn't leave the copy. Absent where there are none. */
+    readonly readSince?: readonly number[];
   } | null;
   readonly run: number;
   readonly madeBy: Readonly<Record<string, string>> | null;
@@ -62,6 +65,13 @@ export function putContent(tx: Transaction, { document, body }: BodyOf, one: Con
     tx,
     sql`INSERT OR REPLACE INTO ${CONTENT} (document, body, profile, content, run, made_by) VALUES (${document}, ${body}, ${asJson(one.profile)}, ${content}, ${one.run}, ${madeBy})`,
   );
+}
+/** Notes that pages were read again since the kind's reader ran. */
+export function putReadSince(state: State, tx: Transaction, of: BodyOf, pages: readonly number[]): void {
+  const row = contentRow(state, of);
+  if (row === null || row.content === null || pages.length === 0) return;
+  const readSince = [...new Set([...(row.content.readSince ?? []), ...pages])];
+  putContent(tx, of, { ...row, content: { ...row.content, readSince } });
 }
 /** The body, which is none, under which a document refused whole keeps what its bytes were told to be. */
 export const OF_NO_BODY = 0;

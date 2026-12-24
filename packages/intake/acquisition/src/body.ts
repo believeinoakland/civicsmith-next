@@ -3,6 +3,7 @@
 import type { Dialect, DocumentProperties, DocumentTotals, TextEncodingRead, Unread } from "@civicsmith/found-formats";
 import type { Extent } from "@civicsmith/found-passages";
 import type { OcrLine, PageRecord } from "@civicsmith/found-reading";
+import { glyphs } from "@civicsmith/found-recognisers";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -24,7 +25,7 @@ import {
   textIn,
 } from "./state.ts";
 import { BESIDE, CONTENT, LINE, LONG, NAME, PAGE, PICTURE, UNIT, UNREAD } from "./tables.ts";
-import { type BodyOf, dropUnits, FIRST_SEQ, LAST_SEQ, readByMachine } from "./units.ts";
+import { type BodyOf, dropUnits, FIRST_SEQ, LAST_SEQ, readByMachine, unitsInRegion } from "./units.ts";
 
 // ---- the document as a whole ----
 
@@ -96,6 +97,14 @@ export function pageRow(state: State, { document, body }: BodyOf, page: number):
   const row = state.row(sql`SELECT * FROM ${PAGE} WHERE document = ${document} AND body = ${body} AND page = ${page}`);
   return row === null ? null : pageIn(state, row);
 }
+/** The pages whose row landed and not all of their text, of the page given alone, `null` for any: each lands in batches
+ *  where it is long, and a reading may stop between two. */
+export const halfLanded = (state: State, { document, body }: BodyOf, page: number | null): readonly PageRow[] =>
+  state
+    .rows(
+      sql`SELECT * FROM ${PAGE} p WHERE document = ${document} AND body = ${body} AND page = coalesce(${page}, page) AND units > (SELECT count(*) FROM ${UNIT} u WHERE u.document = p.document AND u.body = p.body AND u.page = p.page AND u.beside = 0)`,
+    )
+    .map((row) => pageIn(state, row));
 /** Writes a page's row, in place of the one before. */
 export function putPage(state: State, tx: Transaction, { document, body }: BodyOf, one: PageRow): void {
   const { page } = one.record;
@@ -261,6 +270,20 @@ export function putUnread(tx: Transaction, { document, body }: BodyOf, items: re
       sql`INSERT INTO ${UNREAD} (document, body, seq, page, item, owed, pictures, others, unopened, over_limit, anywhere) VALUES (${document}, ${body}, ${seq}, ${page}, ${asJson(item)}, ${asFlag(owed)}, ${asFlag(tells.pictures)}, ${asFlag(tells.others)}, ${asFlag(tells.unopened)}, ${asFlag(overLimit)}, ${asFlag(isAnywhere)})`,
     );
   }
+}
+/** Has a page stand as one whose reader was ended, with as much of its text as landed. */
+export function putHalfLanded(state: State, tx: Transaction, of: BodyOf, { record, ...row }: PageRow): void {
+  const { document, body } = of;
+  const { page } = record;
+  const units = [...unitsInRegion(state, of, `page:${page}`)];
+  const text = units.map((unit) => unit.text).join("");
+  putPage(state, tx, of, {
+    ...{ ...row, units: units.length, words: units.reduce((sum, { words }) => sum + words, 0), ownText: null },
+    record: { ...record, chars: text.length, glyphs: glyphs(text), textSha256: null, unread: "reader-ended" },
+  });
+  runIn(tx, sql`DELETE FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND page = ${page}`);
+  const item = { of: "page", page, why: "reader-ended", refusal: null, owed: false } as const;
+  putUnread(tx, of, [{ seq: page, item, overLimit: false, isAnywhere: false }]);
 }
 /** What is missing: pictures nobody read; anything of the document's own text; whether that is, or is among it, a page or a
  *  part nobody opened, or that was lost; and whether any of it all is over a limit of its reader's. */

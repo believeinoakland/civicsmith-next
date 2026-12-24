@@ -4,7 +4,7 @@ import type { Extent } from "@civicsmith/found-passages";
 import type { Chain } from "@civicsmith/found-text-chain";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type * as C from "../../contract.ts";
-import { aboutOf, besideAfter, linesAfter, pagesAfter, unreadAfter } from "../body.ts";
+import { aboutOf, besideAfter, isUnreadFor, linesAfter, pagesAfter, unreadAfter } from "../body.ts";
 import { coverageAt } from "../coverage.ts";
 import { chainOf, completeOf, type ReadingRow, readingLong, readingsBefore } from "../documents.ts";
 import type { Handlers } from "../ops.ts";
@@ -222,8 +222,10 @@ export const lists: Pick<Handlers<typeof SHOWING_OPS>, Lists> = {
       ({ at, item }) => ({ order: [at], item }),
     );
     if (!page.ok) return page;
-    // What stands on a page or in a part that nobody opened was looked for by none.
+    // What stands on a page or in a part that nobody opened was looked for by none, and a reader may state of links alone
+    // that not all of them are held.
     const { unopened } = coverageAt(state, held.value, WHOLE).missing;
-    return accept({ ...page.value, properties, lookedFor: lookedFor.includes(what) && !unopened });
+    const isPart = unopened || (what === "link" && isUnreadFor(state, held.value, "links-unread"));
+    return accept({ ...page.value, properties, lookedFor: lookedFor.includes(what) && !isPart });
   },
 };

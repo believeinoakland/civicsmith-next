@@ -7,17 +7,16 @@
 // a loss stands, it may be at any place.
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-import { type Extent, extentRelation } from "@civicsmith/found-passages";
+import { type Extent, extentRelation, type Rect } from "@civicsmith/found-passages";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Missing, missingOf, missingRows, PARTS, pageRow, tellsOf, type UnreadRow } from "./body.ts";
+import { halfLanded, type Missing, missingOf, missingRows, PARTS, pageRow, tellsOf, type UnreadRow } from "./body.ts";
 import { documentRow, writeComplete } from "./documents.ts";
 import { contentRow } from "./names.ts";
-import { pictureAt } from "./pictures.ts";
+import { pictureAt, picturesOn } from "./pictures.ts";
 import { unitsAt, WHOLE } from "./places.ts";
 import { compareOrders } from "./positions.ts";
 import { blockOf, covers, shared } from "./regions.ts";
-import { ladderRow, requestItems } from "./requests.ts";
 import { firstEnded } from "./standing.ts";
 import type { State } from "./state.ts";
 import { UNIT } from "./tables.ts";
@@ -38,21 +37,24 @@ export type Coverage = {
   readonly gaps: () => "anywhere" | readonly Gap[];
 };
 
-/** What is missing at a place of a body. While the document is read for the first time, or a page is landing, what has not
- *  landed may stand anywhere; `hasLanded` is said by who knows that all of the body has. */
+/** What is missing at a place of a body. While the document is read for the first time, or a page there is half landed, what
+ *  has not landed may stand anywhere in it; `hasLanded` is said by who knows that all of the body has. */
 export function coverageAt(
   state: State,
   of: BodyOf,
   place: Extent,
-  hasLanded: boolean = allLanded(state, of),
+  hasLanded: boolean = allLanded(state, of, place),
 ): Coverage {
   if (place.kind === "image") return ofPicture(state, of, place);
   const isWhole = place.kind === "document";
+  const page = pageOf(place);
   const at = spanOf(state, of, place);
   const rows = (): readonly UnreadRow[] =>
     isWhole
       ? missingRows(state, of, "all")
-      : missingRows(state, of, { page: pageOf(place) }).filter((row) => isTouched(state, of, at, row));
+      : missingRows(state, of, { page })
+          .filter((row) => isTouched(state, of, at, row))
+          .flatMap((row) => within(state, of, place, row) ?? []);
   let missing = NOTHING;
   if (!hasLanded) missing = { ...NOTHING, others: true, unopened: true };
   else if (isWhole) missing = missingOf(state, of);
@@ -61,29 +63,23 @@ export function coverageAt(
   const content = contentRow(state, of)?.content ?? null;
   const told = content?.through ?? null;
   const through = told === "unknown" ? null : told;
-  // A page read again since the reader ran is no part of what it got, though nothing is missing there any longer; and where
-  // the request that had it read is gone, as from a copy put back, nothing tells which page that was.
-  const isReadSince = () =>
-    requestItems(state, of.document).some(
-      ({ page, gave }) => gave === true && page !== null && (isWhole || page === pageOf(place)),
-    );
-  const isUntold = () =>
-    told === "unknown" ||
-    (content?.ofPart === true && (isReadSince() || (through === null && !missingOf(state, of).others)));
+  // A page read again since the reader ran is no part of what it got, whatever is missing there now.
+  const readSince = content?.readSince ?? [];
+  const isUntold = told === "unknown" || (isWhole ? readSince.length > 0 : page !== null && readSince.includes(page));
   return {
     read: !isLacking ? "whole" : at.hasText() ? "in_part" : "not_read",
     missing,
     given: () => {
-      if (content !== null && !content.ofPart) return "whole";
-      if (isUntold()) return at.hasText() ? "in_part" : missing.others ? "none" : "whole";
+      if (content !== null && !content.ofPart && !isUntold) return "whole";
+      if (isUntold) return at.hasText() ? "in_part" : missing.others ? "none" : "whole";
       const [first, last] = through === null ? [null, null] : isWhole ? [null, LAST] : at.ends();
       const isPast = (one: Position | null) => one !== null && through !== null && compareOrders(one, through) > 0;
       if (!missing.others && !isPast(last)) return "whole";
       return at.hasText() && !isPast(first) ? "in_part" : "none";
     },
     gaps: () => {
-      if (!hasLanded || isUntold()) return "anywhere";
-      const gaps: Gap[] = [];
+      if (!hasLanded || told === "unknown") return "anywhere";
+      const gaps: Gap[] = readSince.map((one) => ({ from: before(one), to: after(one) }));
       for (const row of rows()) {
         const gap = tellsOf(row.item).others ? gapOf(state, of, row) : null;
         if (gap === "anywhere") return gap;
@@ -104,12 +100,10 @@ const withRow = (before: Missing, { item, overLimit }: UnreadRow): Missing => {
     overLimit: before.overLimit || overLimit,
   };
 };
-/** Whether all of a body has landed: its document's first reading has ended, and no page of it is half landed. */
-const allLanded = (state: State, of: BodyOf): boolean => {
-  if (!firstEnded(state, of.document)) return false;
-  const ladder = ladderRow(state, of.document);
-  return ladder === null || ladder.body !== of.body || ladder.batch === 0;
-};
+/** Whether all has landed that may bear on a place: the document's first reading has ended, and no page there is half
+ *  landed. */
+const allLanded = (state: State, of: BodyOf, place: Extent): boolean =>
+  firstEnded(state, of.document) && halfLanded(state, of, pageOf(place)).length === 0;
 /** The words of a picture beside the text, which are at its own place alone and are given to no reader. */
 function ofPicture(state: State, of: BodyOf, place: Extent): Coverage {
   const words = pictureAt(state, of, place)?.words ?? null;
@@ -171,6 +165,28 @@ function isTouched(state: State, of: BodyOf, at: Span, { item, seq, isAnywhere }
   if (!at.hasText()) return true;
   return !isPicture && (item.part === null || !PARTS[item.code].isApart);
 }
+/** An item as it tells of a place: of a rectangle, where the item is of its page, with the pictures alone that the
+ *  rectangle meets, since of these it is known where they are; `null` where it then tells of nothing. */
+function within(state: State, of: BodyOf, place: Extent, row: UnreadRow): UnreadRow | null {
+  const { item } = row;
+  if (item.of !== "page_in_part" || place.kind !== "pdf-page" || place.rect === undefined) return row;
+  const { rect } = place;
+  const pictures = picturesOn(state, of, item.page).filter(({ words }) => words === null);
+  if (pictures.length === 0) return row;
+  const met = pictures.filter(
+    ({ place: at }) => at.kind !== "image" || at.rect === undefined || overlap(at.rect, rect),
+  );
+  const left = { ...item, unreadPictures: met.length };
+  const { pictures: hasPictures, others } = tellsOf(left);
+  return hasPictures || others ? { ...row, item: left } : null;
+}
+/** Whether two rectangles meet, their edges too, whichever corners each is written by. */
+const overlap = (one: Rect, other: Rect): boolean =>
+  ([0, 1] as const).every(
+    (i) =>
+      Math.min(one[i], one[i + 2] as number) <= Math.max(other[i], other[i + 2] as number) &&
+      Math.min(other[i], other[i + 2] as number) <= Math.max(one[i], one[i + 2] as number),
+  );
 /** Whether a place stands, or goes on, after the last text that landed of a document whose rest was not read. */
 function isAfterAll(state: State, of: BodyOf, at: Span): boolean {
   const page = pageOf(at.place);
@@ -236,7 +252,8 @@ function gapOf(state: State, of: BodyOf, { item, seq, isAnywhere }: UnreadRow): 
 export function judgeComplete(state: State, tx: Transaction, document: string): void {
   const row = documentRow(state, document);
   if (row === null || row.body === null) return;
-  const { read, missing } = coverageAt(state, { document: row.document, body: row.body }, WHOLE, true);
+  const of: BodyOf = { document: row.document, body: row.body };
+  const { read, missing } = coverageAt(state, of, WHOLE, halfLanded(state, of, null).length === 0);
   const { pictures, others, overLimit } = missing;
   const hasUnits = state.row(sql`SELECT 1 FROM ${UNIT} WHERE document = ${document} AND body = ${row.body} LIMIT 1`);
   writeComplete(tx, document, {
