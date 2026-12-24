@@ -27,55 +27,55 @@ type OpenKeyCode = Extract<Awaited<ReturnType<ProviderPrograms["openKey"]>>, { r
 type OutCode = Extract<Awaited<ReturnType<ProviderPrograms["signOut"]>>, { readonly ok: false }>;
 
 export function fakePrograms(clock: Clock) {
-  /** The sign-ins there are, and the keys given; `keyed` says which. */
-  const signIns = new Map<
-    string,
-    { member: string; holder: string; program: string; waits: boolean; isIn: boolean; keyed: boolean }
-  >();
+  const signIns = new Map<string, { member: string; holder: string; program: string; waits: boolean; isIn: boolean }>();
   const does = {
     opens: null as OpenCode | null,
+    opensKey: null as OpenKeyCode | null,
     finishes: null as FinishCode | null,
     signsOut: null as OutCode | null,
     /** Whether the program's own sign-out ends well. */
     saysOut: true,
     codeToType: null as string | null,
+    /** Done while a sign-in is being ended. */
+    meanwhile: async () => {},
   };
   const endsByCode = (program: string) =>
-    /-pasted$/.test(programCatalog.find((one) => one.program === program)?.signInEnds ?? "");
+    programCatalog.find((one) => one.program === program)?.signInEnds === "code-pasted";
   let made = 0;
   const of = (ref: { readonly signIn: string; readonly member: string; readonly holder: string }) => {
     const held = signIns.get(ref.signIn);
     return held?.member === ref.member && held.holder === ref.holder ? held : undefined;
   };
-  const begin = (program: string, member: string, keyed: boolean) => {
-    made += 1;
-    const [signIn, holder] = [`sign-in-${made}`.padEnd(22, "0"), `${PLANTED}-holder-${made}`.padEnd(43, "0")];
-    const waits = keyed || endsByCode(program);
-    signIns.set(signIn, { member, holder, program, waits, isIn: false, keyed });
-    return {
-      ok: true,
-      signIn: signIn as SignInId,
-      holder: holder as Holder,
-      lapses: iso(clock.now() + 10 * MINUTE),
-    } as const;
-  };
   const client: ProviderPrograms = {
     version: async () => ({ ok: false, code: "worker-absent" }),
     openSignIn: async ({ program, member }) => {
       if (does.opens !== null) return does.opens;
-      const begun = begin(program, member, false);
+      made += 1;
+      const [signIn, holder] = [`sign-in-${made}`.padEnd(22, "0"), `${PLANTED}-holder-${made}`.padEnd(43, "0")];
+      const waits = endsByCode(program);
+      signIns.set(signIn, { member, holder, program, waits, isIn: false });
       return {
-        ...begun,
+        ok: true,
+        signIn: signIn as SignInId,
+        holder: holder as Holder,
         page: "https://north.example.com/sign-in",
         codeToType: does.codeToType,
-        give: endsByCode(program) ? giveForm(begun.signIn) : null,
+        give: waits ? giveForm(signIn) : null,
+        lapses: iso(clock.now() + 10 * MINUTE),
       };
     },
     openKey: async ({ program, member }) => {
-      if (does.opens !== null)
-        return does.opens.code === "no-sign-in-page" ? neverAsked() : (does.opens as OpenKeyCode);
-      const begun = begin(program, member, true);
-      return { ...begun, give: giveForm(begun.signIn) };
+      if (does.opensKey !== null) return does.opensKey;
+      made += 1;
+      const [signIn, holder] = [`key-${made}`.padEnd(22, "0"), `${PLANTED}-holder-${made}`.padEnd(43, "0")];
+      signIns.set(signIn, { member, holder, program, waits: true, isIn: false });
+      return {
+        ok: true,
+        signIn: signIn as SignInId,
+        holder: holder as Holder,
+        give: giveForm(signIn),
+        lapses: iso(clock.now() + 10 * MINUTE),
+      };
     },
     finishSignIn: async ({ code, ...ref }) => {
       if (typeof code === "string") return { ok: false, code: "code-by-form" };
@@ -98,6 +98,7 @@ export function fakePrograms(clock: Clock) {
     },
     signOut: async (ref) => {
       if (does.signsOut !== null) return does.signsOut;
+      await does.meanwhile();
       if (of(ref) === undefined) return { ok: false, code: "sign-in-unknown" };
       signIns.delete(ref.signIn);
       return { ok: true, programSignedOut: does.saysOut };

@@ -576,9 +576,9 @@ export type CaptureUnhomed = "capture_unhomed";
  *  that directed it) is empty or only spaces; an address, a server, an archive or an origin holds a control character,
  *  or carries a user name or a password, its own or that of an address within it; a fetch names no member it was made
  *  for, or a name that is none; a fetch no act directed was not made for the member whose own call this is; or a fetch
- *  signed in anywhere was directed by a sweep, something followed or an import, or is neither that member's own call nor one of
- *  the scheduler's class recording what a run directed; or a fetch in a member's own browser is recorded in a call that
- *  is no member's own, does not say that its connection was unprotected where its address is one over http or says so
+ *  signed in anywhere was directed by a sweep, something followed, an import or a register's bringing in, or is neither
+ *  that member's own call nor one of the scheduler's class recording what a run directed; or a fetch in a member's own
+ *  browser is recorded in a call that is no member's own, does not say that its connection was unprotected where its address is one over http or says so
  *  where it is not, or states a copy as `CopyStated` could not be; or a file of an imported case that was given as files
  *  is recorded in a call that is neither a member's own nor of the scheduler's class; or a page's part says when an archive took it where no archive served that arrival of the page,
  *  or does not where one did; or a redacted copy is its original's own bytes, names no removal, or one with no class or no reason.

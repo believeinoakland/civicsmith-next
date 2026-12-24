@@ -175,22 +175,35 @@ export const Cases = casesObject({
       keepBrowser(w.fetching, await w.as("ann"));
       stand(w, "sweep", "SWP-1", "ann");
       stand(w, "request", "REQ-1", "ann", "https://", { finishes: true });
-      // Another team's case being brought in finishes what a member asked for, and a watch on its docket does not.
-      stand(w, "import", "BRING-1", "ann", "https://", { finishes: true });
-      stand(w, "import", "WATCH-1", "ann");
       for (const gate of [false, null]) {
         w.here.gate = gate;
         await refused(w, "scheduler", under("sweep", "SWP-1"), "unattended_paused");
-        await refused(w, "scheduler", under("import", "WATCH-1"), "unattended_paused");
       }
       assert.equal((await presented(w, "scheduler", under("request", "REQ-1"))).member, "ann");
-      assert.equal((await presented(w, "scheduler", under("import", "BRING-1"))).member, "ann");
       assert.equal((await presented(w, "bo", under("sweep", "SWP-1"))).member, "ann");
       refusedWith(
         registerUnattendedGate(w.fetching, () => true),
         "unattended_gate_registered",
       );
     },
+
+  // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
+  // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+  "a pause stops the watch on an imported case's docket, and not the bringing in a member asked for": async (state) => {
+    const w = await begun(state);
+    keepBrowser(w.fetching, await w.as("ann"));
+    stand(w, "import", "IMP-watch", "ann");
+    stand(w, "import", "IMP-case", "ann", "https://", { finishes: true });
+    w.here.gate = false;
+    await refused(w, "scheduler", under("import", "IMP-watch"), "unattended_paused");
+    assert.deepEqual((await presented(w, "scheduler", under("import", "IMP-case"))).directedBy, {
+      directed: "act",
+      kind: "import",
+      act: "IMP-case",
+    });
+    w.here.gate = true;
+    assert.equal((await presented(w, "scheduler", under("import", "IMP-watch"))).member, "ann");
+  },
 
   // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
   "a fetch for a member who has left is refused, whoever calls": async (state) => {
