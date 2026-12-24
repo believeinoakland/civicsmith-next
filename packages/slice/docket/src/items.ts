@@ -38,7 +38,7 @@ const base = { owner: PACKAGE_NAME, aboutBody: false, machineWork: false } as co
 export const SUBMISSION_WAITS = must(
   declareItemKind<C.SubmissionWaitsCode>({
     ...base,
-    name: "docket_submission",
+    name: "docket_submission_waits",
     id: "docket-1",
     says: ["claimed_response_waits", "submission_waits"],
     class: "to_do",
@@ -80,7 +80,7 @@ export const PLACING_STOPPED = must(
 export const PUBLISHED_CITATION = must(
   declareItemKind<C.PublishedCitationCode>({
     ...base,
-    name: "docket_citation_moved",
+    name: "docket_cited_passage",
     id: "docket-4",
     aboutBody: true,
     says: ["changed", "not_found", "undetermined", "newer_copy", "by_comparison"],

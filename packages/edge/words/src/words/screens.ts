@@ -51,6 +51,27 @@ export const SCREEN_WORDS = {
     protected: true,
   },
   "screen.documents.words-wider": { en: "Some of these words may stand outside the place marked." },
+  // What an owner is told before they sign an entry with a copy (`CopyTold`) or a deletion (`quotedIn`), and what
+  // `citationsMoved` could not look for (`untold`).
+  "screen.docket.copy-signed-in": {
+    en: "This document was fetched signed in, or it can't be told whether it was. It may hold something that lets a reader in as whoever was signed in. Look through it before you sign.",
+    protected: true,
+  },
+  "screen.docket.copy-supplied": {
+    en: "Somebody brought this file, and it is published just as it is. It may hold hidden details, such as who wrote it or where a photo was taken.",
+    protected: true,
+  },
+  "screen.docket.quoted-in-editions": {
+    en: "Later editions repeat what this one says, and stay readable: {editions}",
+    protected: true,
+  },
+  "screen.docket.quoted-in-entries": {
+    en: "Entries of the docket repeat what this edition says, and stay readable: {entries}",
+    protected: true,
+  },
+  "screen.docket.citations-untold": {
+    en: "It can't be told whether newer copies of these documents still hold all that this case quotes from them.",
+  },
   "screen.filings.immediate-first-words": {
     en: "The words that ask for immediate disclosure stand at the top of the page, above everything printed before a letter.",
   },

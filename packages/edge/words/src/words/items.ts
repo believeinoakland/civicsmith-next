@@ -471,7 +471,7 @@ export const ITEMS = {
       ordered_still_published:
         "Something this case or its docket carries was removed elsewhere because a court ordered it.",
       demanded_still_published:
-        "Something this case or its docket carries was removed from your team's record on a lawful demand. It may stay published.",
+        "Something this case or its docket carries was removed elsewhere on a lawful demand. It may stay published.",
     },
   },
   docket_still_held: {

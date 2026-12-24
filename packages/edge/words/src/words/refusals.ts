@@ -2854,9 +2854,13 @@ export const REFUSALS = {
     "Enter the order without its copy, and say why the copy is not shown.",
   ],
   deletion_moved: ["What you were told about this deletion has changed since.", "Read it again, then decide."],
+  copy_not_fitting: [
+    "This is not a copy of that document with parts covered; or what was filed came from somebody else, and only they may leave anything out of it.",
+    "Choose a copy that was made from this document by covering parts of it. What somebody else sent stays as they sent it.",
+  ],
   document_barred: [
-    "This document can't be published: it is held back, limited to projects, or came from somebody who has not agreed to be shown.",
-    "Open the document to see which. A court order can be entered without its copy.",
+    "This document can't be published: it is held back, limited to projects, or came from somebody who has not agreed to be shown; or a home address or a person's phone number in it was not looked for yet, or still has to be covered.",
+    "Open the document to see which, and say what it gives of anybody's home. A court order can be entered without its copy.",
   ],
   document_missing: [
     "This has to rest on a document, and none is given.",

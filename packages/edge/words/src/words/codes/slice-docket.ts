@@ -42,6 +42,8 @@ export const docket = vocabulary<Met>()({
     "If your response names a private person, it is listed as received, with its date, your name and the reason, and without its text. You can send it again without that name.",
   home_details:
     "If your own home address is in your response, everyone can read it. If somebody else's home address is in it, or anybody's personal phone number, yours too, it is listed as received, without its text. An office's number is fine. You can send it again without that.",
+  photo_details:
+    "What you send is published just as you send it. A photo may tell where and when it was taken, and a document who wrote it.",
   contact_stays: "How to reach you is seen by the team's members and never published.",
   not_evidence: "A response changes no finding by itself.",
   not_from_them: "It is not from the person it says it is from.",
@@ -65,6 +67,9 @@ export const docket = vocabulary<Met>()({
     "It gives a home address or a phone number that is not to be public, so it can only be listed as received, without its text.",
   sender_not_asked:
     "It gives its sender's own home address, and they were not told that it would be public. Ask them first, then change what is said of it.",
+  home_not_looked_for: "Nobody has looked through its document yet for where a person lives or their phone number.",
+  home_to_cover:
+    "A home address or a person's phone number in its document still has to be covered. A copy with them covered can take its place.",
   archive_copy_missing: "No public archive holds a copy of it yet.",
   summary_missing: "Nobody has written its summary yet.",
   origin_missing: "Nothing says where it came from.",
@@ -111,6 +116,12 @@ export const docketHomeDetails = vocabulary<Codes<Docket.HomeDetails>>()({
   own_unasked: "The sender's own home address, and nobody has asked them yet",
   not_to_show:
     "Somebody else's home address, anybody's personal phone number, or an address its sender does not want public",
+});
+export const docketPrintedDetails = vocabulary<Codes<At<Docket.PrintedDetails, "is">>>()({
+  none: "Nobody's home address or personal phone number (an office's number is fine)",
+  covered: "This is a copy with parts covered, and every home address and personal phone number in it is covered",
+  left_visible: "A home address that a member leaves visible, for the reason given, and nobody's personal phone number",
+  to_cover: "A home address or a personal phone number that still has to be covered",
 });
 export const docketPressureKind = vocabulary<Codes<Docket.PressureKind>>()({
   legal: "A legal threat",
