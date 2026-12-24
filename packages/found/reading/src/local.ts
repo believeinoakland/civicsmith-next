@@ -24,6 +24,9 @@ import type {
 
 const failed = (code: string, again = false): StepFailed => ({ ok: false, code, again, ended: false });
 
+/** What keeps the file did not give it, which says nothing of the file. */
+const notGiven: StepFailed = { ...failed("source-unreadable", true), unavailable: true };
+
 const isRange = (source: Source): source is RangeSource =>
   typeof source === "object" && source !== null && "read" in source && typeof source.read === "function";
 
@@ -44,9 +47,9 @@ async function wholeOf(source: Source): Promise<Uint8Array | StepFailed> {
   if (source.size > standard) return failed(key);
   try {
     const bytes = bytesOf(await source.read(0, source.size));
-    return bytes.length === source.size ? bytes : failed("source-unreadable", true);
+    return bytes.length === source.size ? bytes : notGiven;
   } catch {
-    return failed("source-unreadable", true);
+    return notGiven;
   }
 }
 

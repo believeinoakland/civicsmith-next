@@ -143,7 +143,11 @@ import {
 } from "./src/declare.ts";
 import { handToRun as handToRunImpl, runLeft as runLeftImpl } from "./src/doing.ts";
 import { stepsExpungedUnderHold as stepsExpungedUnderHoldImpl } from "./src/expunge.ts";
-import { recordProduct as recordProductImpl, recordRunLook as recordRunLookImpl } from "./src/finds.ts";
+import {
+  productWithdrawn as productWithdrawnImpl,
+  recordProduct as recordProductImpl,
+  recordRunLook as recordRunLookImpl,
+} from "./src/finds.ts";
 import { toldOfFinds as toldOfFindsImpl } from "./src/following.ts";
 import {
   registerActionReader as registerActionReaderImpl,
@@ -421,7 +425,8 @@ export type CostTotals = readonly { readonly currency: string; readonly amount: 
  *  none or it is hidden, whoever asks; who planned it; for one that was proposed, whether the machine proposed it, and
  *  not a member, and how it was taken up, else `null`; who does it, `null` until it is started; where it stands, and
  *  whether any of its waits that the call may see is not met; its day, or `null`; its outcomes; when something it
- *  looked for in vain was last found that the call may see, or `null`; and when it was planned. */
+ *  looked for in vain was last found that the call may see, or `null`; when it was planned; and when it ended or was
+ *  set aside, `null` for one planned or under way, one started again among them. */
 // canon:ytmrem — Step
 // canon:emcsgr — Who sees a step on questions, a step in a project, and a step for the team
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -440,9 +445,10 @@ export type StepListed = {
   readonly outcomes: readonly OutcomeShown[];
   readonly foundLater: Instant | null;
   readonly at: Instant;
+  readonly ended: Instant | null;
 };
 /** A step as its page reads it: what a list shows; why it ended or was set aside, by whom, `null` for the system, and
- *  when, with the code of what stopped a run or `null`; what it waits for; its costs and their totals; and the day on
+ *  when (`ended`), with the code of what stopped a run or `null`; what it waits for; its costs and their totals; and the day on
  *  which the caller asked to be reminded of it, theirs alone, or `null`. */
 export type StepShown = StepListed & {
   readonly closed: {
@@ -722,7 +728,9 @@ export const recordStepLook: Op<
 export type ProductUnknown = "product_unknown";
 /** Takes a step somebody has started and something the record holds, and ties it to the step as what the step brought,
  *  or as a chance find that helped it. It makes nothing evidence: a member cites it, or it stays what it is. What is
- *  tied already is answered as it stands. Rung: reversible. */
+ *  tied already is answered as it stands. Where only what an act brought had tied it, the member's tie is kept beside
+ *  that, with the history saying so, and stands by itself once the act is withdrawn (`productWithdrawn`). Rung:
+ *  reversible. */
 // canon:hc236e — A chance find needs no step, and a document that came without one shows who brought it and from where
 // canon:g46wna — A step is not an action, and it is never evidence or a leg
 export const tieProduct: Op<
@@ -733,7 +741,8 @@ export const tieProduct: Op<
 > = tieProductImpl;
 /** The step has no such product that the call may see. */
 export type ProductNotTied = "product_not_tied";
-/** The act that made it said which step it was for, so the tie says where it came from and stays. */
+/** The act that made it said which step it was for, so the tie says where it came from, and only that act's own package
+ *  takes it back (`productWithdrawn`). */
 // canon:5awp35 — Why a document is held is read from the record, never written separately
 export type TieRecorded = "tie_recorded";
 /** Takes a step and the act that tied a product to it by hand, and unties it. The product stays in the record. Rung:
@@ -1328,12 +1337,16 @@ export type RunLeft = { readonly ended: true } | { readonly stopped: ForeignCode
 // canon:ysgr1e — A member or the system may do a step, and its record says which
 export const runLeft: (steps: Steps, run: RunId, how: RunLeft) => void = runLeftImpl;
 
-/** Takes the handle, the context of the act that brought something in, a step somebody has started and what was
- *  brought, and ties it as what that act made for the step; or refuses. What is tied already so is answered as it
- *  stands, so it is repeated after an interruption. What a member had tied by hand keeps that tie, with who made it and
- *  when, and counts from then on as made by the act (`byHand` is `false`), so it is not untied. It is for
- *  `slice/assistant`, for what a run brought, and for `slice/action`, for what came back to a records request a step
- *  needed. It throws in a call made for a member who is away. */
+/** What brought something for a step, by the id its package keeps it under, which nothing else has: a run, or an entry of
+ *  an action's correspondence. No read names it. */
+export type BroughtBy = RunId | Id<string>;
+/** Takes the handle, the context of the act that brought something in, a step somebody has started, what was brought and
+ *  what brought it, and ties it as what that act made for the step; or refuses. Given again it answers the same, so it
+ *  is repeated after an interruption. What is tied already keeps its tie, with who made it and when, and is from then on
+ *  this act's too: one a member had made by hand counts as made by the act (`byHand` is `false`), so it is not untied by
+ *  hand, until the act is withdrawn (`productWithdrawn`). It is for `slice/assistant`, for what a run brought, and for
+ *  `slice/action`, for what came back to a records request a step needed. It throws in a call made for a member who is
+ *  away. */
 // canon:5awp35 — Why a document is held is read from the record, never written separately
 // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -1342,7 +1355,33 @@ export const recordProduct: (
   ctx: CallContext,
   step: Id<string>,
   product: Product,
+  broughtBy: BroughtBy,
 ) => Promise<Outcome<ProductShown, StepUnknown | StepNotStarted | ProductUnknown>> = recordProductImpl;
+/** Takes the handle, the context of the act that takes something back, a step, a product and what had brought it, as
+ *  they were given to `recordProduct`, and withdraws that act's tie, as where a reply was recorded by mistake. It is for
+ *  the package whose act tied it, and for no other.
+ *
+ *  What another act brought to the step too stays tied until the last of them is withdrawn. What a member had tied by
+ *  hand too, before any act or after, is then tied by hand (`byHand` is `true`), under that member's own act, by whom and
+ *  when it was, and may be untied.
+ *  Anything else is the step's product no longer, and the history says who withdrew it, `null` for the system, beside
+ *  the act that had tied it; where a tie stays, the history says nothing. The product itself stays in the record.
+ *
+ *  Neither a step that has ended nor a step or a product the call may no longer see is any hindrance. It answers nothing,
+ *  and so tells of nothing: where there is no such step or no such tie, it changes nothing and is done, so it is
+ *  repeated after an interruption. Recorded again afterwards, the product is tied anew. It throws in a call made for a
+ *  member who is away. */
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+// canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
+// canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+export const productWithdrawn: (
+  steps: Steps,
+  ctx: CallContext,
+  step: Id<string>,
+  product: Product,
+  broughtBy: BroughtBy,
+) => void = productWithdrawnImpl;
 
 /** A position in the feed of what was done on steps. Positions only increase. */
 export type StepPosition = Branded<number, "StepPosition">;
@@ -1361,7 +1400,8 @@ export type StepChanged = {
   readonly questions: readonly QuestionId[];
 };
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what was done since, in
- *  order. It is for `slice/projects`, whose milestones wait for steps, and for whoever counts the weeks in which a
+ *  order, and `next`, the position to read after: the one given where nothing followed, so that the end is never read
+ *  as the start. It is for `slice/projects`, whose milestones wait for steps, and for whoever counts the weeks in which a
  *  project's members worked. Internal: it applies no sight, and names hidden projects; a project or a question purged
  *  since is named no more. */
 // canon:a796a9 — A step is done when it has ended, and a member may take a stuck item off a milestone, on the record
@@ -1374,8 +1414,10 @@ export const stepsChangedAfter: (
 ) => { readonly changes: readonly StepChanged[]; readonly next: StepPosition | null } = stepsChangedAfterImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the steps something was
  *  expunged from while a litigation hold covered them, or could not be asked, in order, for the package that keeps the
- *  holds, which tells the hold's placer and the administrators. Where it was a proposal's words that went, `step` is
- *  `null`. Internal: it applies no sight. */
+ *  holds, which tells the hold's placer and the administrators; and `next`, the position to read after: the one given
+ *  where nothing followed, so that the end is never read as the start. Where it was a proposal's words that went, `step`
+ *  is `null`. `over` is what the hold was asked of, by which its placers are found: the project the step was placed in,
+ *  or `null` for the whole store. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const stepsExpungedUnderHold: (
   steps: Steps,
@@ -1385,6 +1427,7 @@ export const stepsExpungedUnderHold: (
   readonly expunged: readonly {
     readonly position: StepPosition;
     readonly step: StepId | null;
+    readonly over: Id<string> | null;
     readonly ground: ExpungeGround["ground"];
     readonly by: Actor;
     readonly at: Instant;
@@ -1431,8 +1474,9 @@ export const stepReader: (steps: Steps) => ActReader = stepReaderImpl;
 
 /** Takes the handle, and returns the reader `intake/capture` asks what rests on documents about to be limited to some
  *  projects (`registerRestingReader`): the steps seen by somebody outside those projects to which a member tied one of
- *  the documents, or a piece of one, by hand, as what helped them. A tie that an act made says where the document came
- *  from, and rests on nothing. */
+ *  the documents, or a piece of one, by hand, as what helped them, whether or not an act brought it to the step too
+ *  (`ProductShown.byHand` is `false` then), since the member's tie outlasts the act's. A tie that only an act made says
+ *  where the document came from, and rests on nothing. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const restingReader: (steps: Steps) => RestingReader = restingReaderImpl;
 

@@ -2,13 +2,15 @@
 
 > **Mended on reading all the drawings together, 24 December 2026.** Every op's name is held once in the program, so the op for a member's words is not called `expungeWords` (README, "Names").
 
+> **Mended by the contracts, 24 December 2026** (`contracts/kernel-members.ts`, `contracts/kernel-authority.ts`, and what each builder needs in `../port/owed/w2-authority-contracts.md`). Measured there: `kernel/members` **80 KB, so two checkers**; `kernel/authority` **75 KB** (74,650 bytes), one. The 22 items that `p14-feed-needs` adds and the reads others asked for make up the difference. The byte counts in the tables below are the drawing's own estimates, from before. `WordsExpungedPosition` stays authority's, and members' feed has a position type of its own.
+
 *Paper only, 24 December 2026, under ruling 528. Measured from `contract.ts` (117,969 bytes), item by item, by script. The whole contract was read, and the source for which act touches which table.*
 
 **In short**
-- Yes, cleanly: `kernel/members` **65 KB** (who the members are and what each may do) and `kernel/authority` **65 KB** (projects, who takes part, and what a caller sees). Both under 75: one checker each.
+- Yes, cleanly: `kernel/members` **80 KB** (who the members are and what each may do) and `kernel/authority` **75 KB** (projects, who takes part, and what a caller sees). Two checkers for the first, one for the second.
 - Authority uses members, never the other way. No slot is needed, and **no act writes in both**.
 - It doesn't touch "one write path": authority writes no bundles, and each table keeps one writer.
-- **Cost to its users:** 44 packages use it. None need change, if `kernel/authority` passes the members' items on. Only `app/plane` and `edge/words` do.
+- **Cost to its users:** 44 packages use it. If `kernel/authority` passes the members' items on, no source need change but that of `app/plane`, `edge/words`, `kernel/credentials` (whose declaration names the owner of the members' table) and `ui/feed` (two readers now take the hold of `kernel/members`), and the tests that start authority themselves.
 - Worst cost: expunging words becomes two acts, one for a project's words and one for a member's. They are never done together today. The canon says "one package owns members, capabilities, the fence and projects" (`xr1qja`) and must be reworded.
 
 ## The pieces
@@ -113,7 +115,7 @@ Every one of the 269 exported items, by the section it stands in today, each in 
 - *the website key and the join link (whole):* `CapMalformed`, `TermMalformed`, `createWebsiteKey`, `withdrawWebsiteKey`, `setJoinLink`, `IssuedKeyUnusable`, `DailyCapReached`, `inviteThroughWebsite`, `inviteThroughJoinLink`
 - *reading members (whole):* `memberFacts`, `ownFacts`
 - *a member's own settings:* `MemberSettings`, `ownSettings`, `LanguageMalformed`, `setOwnSettings`
-- *expunging:* `NothingToExpunge`, `DemandKindUnlisted`, `WordsExpungedPosition`
+- *expunging:* `NothingToExpunge`, `DemandKindUnlisted`
 - *Written again here, for this piece's own part, bytes:* AUTHORITY_PACKAGE 405, AUTHORITY_READINGS 384, AuthorityRoot 185, AuthorityStarted, startAuthority 900, WordsItem, expungeWords 1,500, authorityWordsExpungedUnderHold 1,250
 - *New promises, estimated bytes:* where a member stands (active, administrator, founder, what they hold), asked by every act and by sight 900; the caller's own session, judged once 500; a member's roster facts: who invited them, and how 400; whether a demand is of a listed kind 250
 - *Sum:* assigned 53,952 + opening 1,250 + imports 2,731 + written again 4,624 + new 2,050 = **64,607**
@@ -132,6 +134,6 @@ Every one of the 269 exported items, by the section it stands in today, each in 
 - *projects: ownership (whole):* `CandidateNotJoined`, `OwnershipStanding`, `agreeOwner`, `voteOwnerRemoval`, `LastOwner`, `leaveAsOwner`, `OwnersActive`, `RescueBarred`, `rescueProject`
 - *projects: requests to join (whole):* `RequestOpen`, `RequestAbsent`, `requestToJoin`, `withdrawRequest`, `Grant`, `Decline`, `answerRequest`, `JoinRequest`, `joinRequests`
 - *projects: reads (whole):* `ProjectStanding`, `projectStanding`, `LeaveAsked`, `Participant`, `participants`, `SightSetEntry`, `ParticipantRemovedEntry`, `OwnershipChangedEntry`, `RescuedEntry`, `LifecycleEntry`, `ProjectHistoryEntry`, `projectHistory`, `DirectoryEntry`, `DirectoryPage`, `directory`
-- *expunging:* `WordsItem`, `expungeWords`, `authorityWordsExpungedUnderHold`
+- *expunging:* `WordsItem`, `WordsExpungedPosition`, `expungeWords`, `authorityWordsExpungedUnderHold`
 - *New promises, estimated bytes:* what authority is given of the members' package at its start 400
 - *Sum:* assigned 57,958 + opening 900 + imports 2,958 + written again 0 + new 400 + passed on 2,652 = **64,868**

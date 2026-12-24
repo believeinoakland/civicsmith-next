@@ -22,7 +22,7 @@ import { pageRecord } from "../rules/provenance.ts";
 import { mergePictures, picturesUnlisted } from "../rules/tiers.ts";
 import { pageUnits } from "../rules/units.ts";
 import { conversionOf, isUndecoded, placed, producersAt, withLines } from "./account.ts";
-import { landed } from "./settle.ts";
+import { landed, unreadBy } from "./settle.ts";
 import {
   fewMarks,
   type OpenPicture,
@@ -235,7 +235,7 @@ export async function takeOcr(
     if ("refused" in answer)
       return notRead(reading, picture, refusedAs[answer.refused], answer.code, { legibility: answer.legibility });
     if (answer.again) return reading;
-    return notRead(reading, picture, answer.ended ? "reader-ended" : "worker-failed", answer.code);
+    return notRead(reading, picture, unreadBy(answer, "worker-failed"), answer.code);
   }
   if (answer.page !== picture.page) return notRead(reading, picture, "worker-failed", "page-not-asked");
   // An answer from outside may lack what its type promises.

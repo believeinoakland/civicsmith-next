@@ -25,7 +25,7 @@ import type {
 } from "../contract.ts";
 import { obligorBinding } from "./fields.ts";
 import { fieldsOf, inForceOn, seenHeld } from "./held.ts";
-import { occurrenceAtRun } from "./occurrence-at.ts";
+import { occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
 import { allMet, dayOf } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
 import { heldUsesRead } from "./powers.ts";
@@ -187,6 +187,9 @@ export function stateKnownOn(
 
 export const occurrenceAt: typeof C.occurrenceAt = (obligations, ctx, ask) =>
   occurrenceAtRun(ObligationsState.of(obligations).serve(), ctx, ask);
+
+export const startedBy: typeof C.startedBy = (obligations, ctx, source, item, asOf) =>
+  startedByRun(ObligationsState.of(obligations).serve(), ctx, source, item, asOf);
 
 export function overdueNoticed(
   obligations: Obligations,

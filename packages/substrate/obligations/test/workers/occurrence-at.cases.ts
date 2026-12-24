@@ -11,6 +11,7 @@ import {
   occurrenceAt,
   occurrencesOf,
   reviseObligation,
+  startedBy,
   withdrawObligation,
 } from "../../contract.ts";
 import {
@@ -226,6 +227,56 @@ export const Cases = casesObject({
       ]);
       w.fakes.requests = [];
       refusedWith(await read(w, id, key), "occurrence_unknown");
+    },
+
+  // canon:4ahvgz — Every read of occurrences names the date it is read as of
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "an item of a source leads to the occurrences it started, as their keys read them, and one unread is never none":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const n = await norm(w);
+      const trigger = { kind: "source", source: "requests" };
+      const started = async (ctx: CallContext = w.ctx.ann, item = "ASK-1", source = "requests") => {
+        const read = value(await startedBy(w.obligations, ctx, source, item as never, AS_OF));
+        return { of: read.started.map((one) => one.obligation).sort(), unread: read.unread, read };
+      };
+      const refused = [{ source: "requests", why: "refused", code: "requests_closed" }];
+      const report = { kind: "recommendation", cites: page(captured(w, true)), by: null };
+      const hidden = await declared(w, fields(clerk, n, { trigger, source: report }));
+      w.fakes.requests = "requests_closed";
+      assert.deepEqual((await started()).unread, refused);
+      assert.deepEqual((await started(w.ctx.bo)).unread, [], "a refusal would tell Bo of a duty he may not see");
+
+      const open = await declared(w, fields(clerk, n, { trigger }));
+      const other = await declared(w, fields(clerk, n, { trigger }));
+      await declared(w, fields(clerk, n));
+      assert.deepEqual((await started(w.ctx.bo)).unread, refused);
+      const item = { ref: "ASK-1" as never, when: day("2026-02-02") as never, label: "The first request" };
+      w.fakes.requests = [item, { ...item, ref: "ASK-2" as never }];
+      w.fakes.evidence = "evidence_closed";
+      const all = await started();
+      assert.deepEqual(all.of, [hidden, open, other].sort());
+      assert.deepEqual(all.unread, [{ source: "analysis", why: "refused", code: "evidence_closed" }]);
+      for (const { obligation, version, occurrence } of all.read.started) {
+        const byKey = value(await read(w, obligation, occurrence.key));
+        assert.deepEqual([byKey.version, byKey.occurrence], [version, occurrence]);
+        assert.equal(occurrence.trigger.ref, "ASK-1");
+      }
+      assert.deepEqual((await started(w.ctx.bo)).of, [open, other].sort());
+      assert.deepEqual([(await started(w.ctx.ann, "ASK-3")).of, (await started(w.ctx.ann, "ASK-3")).unread], [[], []]);
+      assert.deepEqual((await started(w.ctx.ann, "ASK-1", "filings")).unread, [
+        { source: "filings", why: "unregistered", code: null },
+      ]);
+      refusedWith(await startedBy(w.obligations, w.ctx.ann, "requests", item.ref, "2026-03-09"), "date_malformed");
+
+      const later = { kind: "date", date: day("2026-02-02") };
+      await wrote(w, reviseObligation, { obligation: other, changes: { trigger: later }, reason: "It has a date." });
+      await wrote(w, withdrawObligation, { obligation: open, reason: "It was repealed." });
+      assert.deepEqual((await started()).of, [hidden, open].sort(), "started before the withdrawal");
+      w.fakes.requests = [{ ...item, when: day("2031-02-02") as never }];
+      assert.deepEqual((await started()).of, [hidden], "and whatever its date is now");
     },
 
   // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
