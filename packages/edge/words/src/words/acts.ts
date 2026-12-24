@@ -6,6 +6,47 @@
 import type { ActPair } from "../bind.ts";
 
 export const ACTS = {
+  accept_for_action: ["Accept", "What was proposed is done as your own act. The record keeps that it was proposed."],
+  ask_about_action: ["Ask somebody to look at this", "Members see your request among the work to be done."],
+  ask_from_action: [
+    "Open a question from this",
+    "The question belongs to the same project, and each leads to the other.",
+  ],
+  change_action: ["Change", "What stood before stays in the action's history."],
+  change_with_reason: ["Change, with a reason", "Your reason and what stood before stay in the action's history."],
+  create_action: [
+    "Start an action",
+    "It is planned, and nothing is sent. You send it yourself, and record that you did.",
+  ],
+  end_promise: ["End this promise", "It stays readable, with why it no longer binds."],
+  lay_out_reply: ["Lay out this reply", "It says of each claim what the reply brings. Nothing rates the reply."],
+  link_arisen: ["Link what came of it", "Whoever may see both finds one from the other."],
+  mark_action_pressure: ["Mark as pressure", "It is listed with the pressure on your team. Earlier marks stay."],
+  move_action: ["Move this action", "Your reason stays in its history. An end can be reopened."],
+  place_hold: [
+    "Place a litigation hold",
+    "Nothing it covers is removed or published at a set time while it stands. Any member who can see it can release it.",
+  ],
+  propose_for_action: ["Propose", "It waits beside the action until a member decides."],
+  record_hold_notice: [
+    "Record that you sent the notice",
+    "It says that you sent it, and on what day. Nobody is asked whether they read it.",
+  ],
+  record_no_response: ["Record that no reply came", "It is a fact, and no finding that a rule was broken."],
+  record_pressure: ["Record pressure from elsewhere", "It is kept as evidence. No action is started."],
+  record_promise: ["Record a promise", "Everyone who sees the action sees it. It is never published."],
+  record_received: ["Record a reply", "It is kept as evidence, whoever said it and wherever it was found."],
+  record_receipt: ["Record when they received it", "The time the law gives them may count from that day."],
+  record_sent: ["Record that you sent it", "Nothing is sent by this. It says what went out, when and how."],
+  remind_me: ["Remind me", "Only you are told."],
+  say_no_hold_needed: [
+    "Say that no hold is needed",
+    "Nobody is asked about this threat again. A hold can still be placed later.",
+  ],
+  say_not_quotable: ["Say whether it may be quoted", "The reply's own words that say so are kept with it."],
+  settle_clock: ["Settle this date", "It is met, waived or open again. How it ended stays readable."],
+  state_clock: ["Put this date on the action", "It stands under your name, with why it is due."],
+  take_back_entry: ["Take this entry back", "It stays readable, with your reason, and counts for nothing."],
   accept_reading: ["Accept", "What was proposed for this document becomes your own statement about it."],
   ask_for_reading: [
     "Ask for a reading",
@@ -861,6 +902,15 @@ export const ACTS = {
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
 // canon:a7gkpc — What an act does is protected where the act is signed, terminal, irreversible or outward, since it is the warning before the act
 export const WARNED_ACTS = {
+  expunge_from_action: [
+    "Remove these words for good",
+    "They are destroyed wherever they stand on the action. That something was sent or came, and when, stays. This can never be undone.",
+  ],
+  release_litigation_hold: [
+    "Release this hold",
+    "What it alone kept may be removed again, and the versions of a case's draft kept for it are destroyed. Whoever placed it and the administrators are told.",
+  ],
+  set_action_proposal_aside: ["Set aside", "The proposal is never taken up."],
   open_observation: ["Open to the whole team", "Every member can read this account from now on. This can't be undone."],
   expunge_organisations_item: [
     "Remove this for good",

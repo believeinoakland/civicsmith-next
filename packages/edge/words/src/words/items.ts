@@ -604,4 +604,51 @@ export const ITEMS = {
       browser_unread: "Civicsmith hasn't yet seen which browser the member behind this watch uses.",
     },
   },
+  action_date_passed: {
+    name: "A date of an action has passed",
+    says: {
+      no_reply_by: "No reply is recorded by {day}.",
+      ours_not_done: "{words}: nothing is recorded as done by {day}.",
+      date_passed: "{words}: the day set for it, {day}, has passed.",
+    },
+  },
+  action_reminder: {
+    name: "Your reminder of a date",
+    says: {
+      reminder: "You asked to be reminded of this today: {words}.",
+    },
+  },
+  action_basis_moved: {
+    name: "What an action rests on has changed",
+    says: {
+      basis_undetermined:
+        "A determination this action rests on reads undetermined until a member looks at it again. Give the action another, or decide whether it goes on.",
+      basis_superseded:
+        "Another determination took the place of one this action rests on. Rest the action on the new one.",
+      breach_not_found:
+        "A determination this action rests on finds no breach any more, and the action says that there was one.",
+    },
+  },
+  hold_unsaid: {
+    name: "A legal threat nobody has answered with a hold",
+    says: {
+      hold_unsaid:
+        "This was marked as a legal threat. Place a litigation hold on what it may reach, or say why none is needed.",
+    },
+  },
+  hold_told: {
+    name: "Something happened to a litigation hold",
+    says: {
+      hold_released: "{by} released a litigation hold.",
+      removed_under_hold:
+        "{by} removed something for good while a litigation hold stood, because it is unlawful to hold.",
+    },
+  },
+  action_member_left: {
+    name: "Dates of a member who left",
+    says: {
+      dates_of_one_who_left:
+        "{member} has left, and {dates} dates of actions were theirs to be told of. Name another contact for those actions.",
+    },
+  },
 } satisfies Readonly<Record<string, ItemKindWords>>;

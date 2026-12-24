@@ -330,6 +330,10 @@ test("a sentence of an item asks only for the values its package gives with that
     standing_found: ["things"],
     access_given: ["by", "who"],
     signing_key_approved: ["by", "member"],
+    action_date_passed: ["words", "day", "basis"],
+    action_reminder: ["words", "day", "due"],
+    hold_told: ["by", "on"],
+    action_member_left: ["member", "dates", "days"],
   };
   for (const [kind, { says }] of Object.entries(ITEMS))
     for (const [code, en] of Object.entries(says))

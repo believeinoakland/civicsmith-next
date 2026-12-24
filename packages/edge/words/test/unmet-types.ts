@@ -1045,6 +1045,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "Ungrounded",
     ],
   },
+  "slice/action": {
+    starting: ["RegistrationRefused", "SlotFilled", "SourceTaken"],
+    names: ["ActionConsumer"],
+    between_packages: ["RemovedUnderHold"],
+  },
   "slice/ai-accounts": {
     between_packages: [
       "CallCredential",

@@ -14,6 +14,7 @@ import type * as Credentials from "@civicsmith/kernel-credentials";
 import type * as Instance from "@civicsmith/kernel-instance";
 import type * as Ops from "@civicsmith/kernel-ops";
 import type * as Provenance from "@civicsmith/kernel-provenance";
+import type * as Action from "@civicsmith/slice-action";
 import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as Bias from "@civicsmith/slice-bias";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
@@ -64,6 +65,7 @@ type OfOps =
   | RefusedBy<typeof Credentials>
   | RefusedBy<typeof Instance>
   | RefusedBy<typeof Provenance>
+  | RefusedBy<typeof Action>
   | RefusedBy<typeof AiAccounts>
   | RefusedBy<typeof Bias>
   | RefusedBy<typeof CaseDrafts>
@@ -939,6 +941,47 @@ export const REFUSALS = {
     "Nothing can take up the assistant's work for a member yet.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
   ],
+  action_moved: ["This action has changed since you read it.", "Read it again as it now stands, then decide."],
+  addressee_fixed: [
+    "Something was sent already, so whom this action speaks to stays.",
+    "Start another action to somebody else. If what was recorded as sent never was, take that entry back first.",
+  ],
+  addressee_refused: [
+    "Whoever is named can't stand there: an action goes to an office, never to a private person, and nobody is named twice.",
+    "Choose an office, or an organization by a role in it.",
+  ],
+  amount_malformed: [
+    "That is not an amount: it takes figures with a point, and a currency by its three letters.",
+    "Write it as 12.50 and USD.",
+  ],
+  breach_needs_office: [
+    "An action that says a rule was broken goes to an office.",
+    "Address it to the office, or say that it claims no such thing.",
+  ],
+  clock_settled: [
+    "This date was met or waived already, or is still open.",
+    "Reload the action to see how the date stands.",
+  ],
+  law_cited: [
+    "A date of this action rests on that law, so it stays on the list.",
+    "Look at the date named here. Waiving it doesn't free the law.",
+  ],
+  no_hold_to_decline: [
+    "This is no legal threat, or a hold was placed because of it and stands.",
+    "Release the hold if it is no longer needed.",
+  ],
+  no_reply_owed: [
+    "Nobody has said that a reply is owed here, so no silence is recorded.",
+    "Say first, with your reason, that they owe your team a reply.",
+  ],
+  not_a_reply_to_comment: ["This is no reply to a request for comment.", "Open a reply to such a request."],
+  not_for_this_kind: [
+    "That can't be said of this kind of action.",
+    "Terms for the press belong to an action to the press, and what is sought to a request for records.",
+  ],
+  nothing_changed: ["It is so already.", "There is nothing more to do."],
+  success_unknown: ["There is no such record of a success that you can see.", "Go back to the list."],
+  promise_unknown: ["There is no such promise standing that you can see.", "Go back to the action."],
   action_unknown: ["There is no such action that you can see.", "Go back to the list of actions."],
   basis_malformed: [
     "What this rests on is not described completely.",
@@ -2972,6 +3015,38 @@ export const REFUSALS = {
 /** The codes by which a package means something else than the others do, by its folder's name. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export const OWNERS_REFUSALS = {
+  action: {
+    basis_malformed: [
+      "Why this date is due is not described completely.",
+      "Choose what it rests on: a rule, their own word, an event it comes before, your team's own day, or the day they stated.",
+    ],
+    level_unknown: ["That is not one of the levels a law is made at.", "Choose federal, state, county or city."],
+    claim_unknown: [
+      "The action does not rest on that question.",
+      "Choose one of the questions the action rests on, or add it to the action first.",
+    ],
+    case_unknown: [
+      "There is no such case that you can see.",
+      "Hold the project instead, if the case is still being written.",
+    ],
+    entry_unknown: [
+      "The action has no such entry that you can see, or it was taken back.",
+      "Reload the action's correspondence.",
+    ],
+    proposal_unknown: [
+      "That is proposed no longer, or was decided on, or is not yours to see.",
+      "Reload the action to see what is proposed now.",
+    ],
+    text_malformed: [
+      "The text is empty or longer than fits, a reason is missing, or a phone number or street address stands in a name.",
+      "Write something, or shorten it. Nothing is ever cut off for you.",
+    ],
+    stage_unknown: ["That flow has no such stage.", "Choose one of its stages."],
+    contact_unknown: [
+      "That member is not active on your team, or has not joined the project.",
+      "Choose a member who has.",
+    ],
+  },
   analysis: {
     capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
@@ -3129,6 +3204,7 @@ export const OWNERS_REFUSALS = {
     fact_unknown: ["The places your team works in hold no such local fact.", "Choose one from the list."],
   },
 } as const satisfies {
+  action: OwnRefusals<typeof Action>;
   analysis: OwnRefusals<typeof Analysis>;
   capture: OwnRefusals<typeof Capture>;
   "case-drafts": OwnRefusals<typeof CaseDrafts>;

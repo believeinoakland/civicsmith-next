@@ -74,7 +74,18 @@ import { provenance, provenanceOwnBrowserSource, provenanceUnmet } from "./kerne
 import { record } from "./kernel-record.ts";
 import { store, storeUnmet } from "./kernel-store.ts";
 import { work } from "./kernel-work.ts";
-import { action } from "./slice-action.ts";
+import {
+  action,
+  actionChangeSet,
+  actionClockBasis,
+  actionClockProposed,
+  actionKeptByHold,
+  actionOwnActionKind,
+  actionPressRecord,
+  actionPromiseKind,
+  actionProposalPropose,
+  actionThanksFor,
+} from "./slice-action.ts";
 import {
   aiAccounts,
   aiAccountsAccountLimitPer,
@@ -273,6 +284,15 @@ export const VOCABULARIES = {
   store,
   work,
   action,
+  "action.action-change.set": actionChangeSet,
+  "action.action-proposal.propose": actionProposalPropose,
+  "action.clock-basis.basis": actionClockBasis,
+  "action.clock-shown.proposed": actionClockProposed,
+  "action.kept-by-hold": actionKeptByHold,
+  "action.own-action-kind": actionOwnActionKind,
+  "action.press-record": actionPressRecord,
+  "action.promise-kind": actionPromiseKind,
+  "action.thanks-for": actionThanksFor,
   "ai-accounts": aiAccounts,
   "ai-accounts.check-answer.met": aiAccountsCheckAnswerMet,
   "ai-accounts.account-owner.kind": aiAccountsAccountOwnerKind,
