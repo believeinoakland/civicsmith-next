@@ -1124,7 +1124,10 @@ export type WorkbookForCase = {
 };
 
 /** A calculation as a case carries it: the calculation as read, its inputs as computed over, what the evaluation read
- *  besides them, and, for a workbook, what its cells are tied to (`null` for a recipe). */
+ *  besides them, and, for a workbook, what its cells are tied to (`null` for a recipe). Where an input no longer reads
+ *  as it was computed over, by a cause the call may see, the calculation's `status` is `stale` at once, and its results
+ *  and inputs are still those it was made with; whether that stops a case is for the publication to judge. */
+// canon:v9cwcd — Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
 export type CalculationForCase = {
   readonly calculation: Calculation;
   readonly inputs: readonly ComputedOver[];
@@ -1132,7 +1135,8 @@ export type CalculationForCase = {
   readonly workbook: WorkbookForCase | null;
 };
 
-/** An input of the calculation no longer reads as it was computed over, so its rows could not give its results. */
+/** What the evaluation read was not kept, the calculation having been made before anything kept it, so nothing says that
+ *  what is read now would give its results. One made since is never refused so, whatever became of its inputs. */
 export type CalculationStale = "calculation_stale";
 
 /** Takes the handle, the call's context and a calculation's id from outside, and answers it with everything needed to

@@ -104,6 +104,44 @@ function dated(bytes: Uint8Array): Uint8Array {
   return out;
 }
 
+/** An XLS whose sheet Model holds 7 in A1, and in B1 a formula of a token no reader can write out, its value cached. */
+function unreadFormula(): Uint8Array {
+  const u16 = (...all: number[]) => all.flatMap((n) => [n & 255, (n >> 8) & 255]);
+  const u32 = (...all: number[]) => all.flatMap((n) => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]);
+  const f64 = (n: number) => [...new Uint8Array(new Float64Array([n]).buffer)];
+  const ascii = (text: string) => [...text].map((c) => c.charCodeAt(0));
+  const record = (type: number, data: readonly number[]) => [...u16(type, data.length), ...data];
+  const begin = (kind: number) => record(0x809, [...u16(0x600, kind, 0x0dbb, 0x07cc), ...u32(0, 6)]);
+  const end = record(0x0a, []);
+  const globals = (sheetAt: number) => [
+    ...begin(0x05),
+    ...record(0x85, [...u32(sheetAt), 0, 0, 5, 0, ...ascii("Model")]),
+    ...end,
+  ];
+  const tokens = [0x7f, 1, 2];
+  const formula = [...u16(0, 1, 0), ...f64(14), ...u16(0), ...u32(0), ...u16(tokens.length), ...tokens];
+  const sheet = [...begin(0x10), ...record(0x203, [...u16(0, 0, 0), ...f64(7)]), ...record(0x06, formula), ...end];
+  const stream = [...globals(globals(0).length), ...sheet];
+  // The compound file: a header, one sector of its allocation table, one of its directory, and the stream's eight, the
+  // fewest a stream outside the small one may have.
+  const [free, last, table, sectors] = [-1, -2, -3, 8];
+  const out = new Uint8Array(512 * (3 + sectors));
+  out.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+  out.set([...u16(0x3e, 3, 0xfffe, 9, 6), 0, 0, 0, 0, 0, 0, ...u32(0, 1, 1, 0, 4096, last, 0, last, 0)], 24);
+  out.set(u32(0, ...Array(108).fill(free)), 76);
+  const chain = Array.from({ length: sectors }, (_, i) => (i === sectors - 1 ? last : i + 3));
+  out.set(u32(table, last, ...chain, ...Array(126 - sectors).fill(free)), 512);
+  const entry = (at: number, name: string, type: number, child: number, start: number, size: number) => {
+    out.set(u16(...ascii(name)), at);
+    out.set([...u16((name.length + 1) * 2), type, 1, ...u32(free, free, child)], at + 64);
+    out.set(u32(start, size), at + 116);
+  };
+  entry(1024, "Root Entry", 5, 1, last, 0);
+  entry(1152, "Workbook", 2, free, 2, sectors * 512);
+  out.set(stream, 1536);
+  return out;
+}
+
 /** Holds the model as a workbook, as Ann; answers the calculation. */
 const added = async (w: World, bytes = BOOK(), restricted = false) =>
   (
@@ -145,6 +183,30 @@ export const Cases = casesObject({
     refusedWith(await act(w, exportCalculation, { calculation: id }), "export_refused");
     const accepted = await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." });
     assert.equal(accepted.calculation, id);
+  },
+
+  // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a formula that could not be read is linted, and what it may read is undetermined until it is bound": async (s) => {
+    const w = await world(s);
+    const id = await added(w, unreadFormula());
+    const book = async () => looked(w, readWorkbook, { calculation: id });
+    const { lint, grade } = await book();
+    assert.deepEqual(lint, [{ kind: "formula_unread", sheet: "Model", cell: "B1", notes: [] }]);
+    const undetermined = { scale: "capture", letter: null };
+    const formulas = { name: "formulas", grade: undetermined, why: "engine_unmeasured", parties: null };
+    assert.deepEqual(grade.inputs, [
+      { name: "unread", grade: undetermined, why: "formula_unread", parties: null },
+      formulas,
+    ]);
+    const noted = { calculation: id, kind: "formula_unread", sheet: "Model", cell: "B1", note: "It doubles A1." };
+    assert.equal((await wrote(w, noteLint, noted)).notes[0]?.note, "It doubles A1.");
+    const source = { figure: { value: "7", sign: "+", precision: "exact" }, cites: page(captured(w)) };
+    await wrote(w, bindWorkbookInput, { calculation: id, sheet: "Model", range: "A1", source });
+    assert.deepEqual(
+      (await book()).grade.inputs.map((one) => one.why),
+      ["derivation_cap", "engine_unmeasured"],
+    );
   },
 
   // canon:88xr2y — A live cloud spreadsheet is never an engine

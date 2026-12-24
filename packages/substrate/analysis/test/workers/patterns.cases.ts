@@ -53,6 +53,10 @@ export const Cases = casesObject({
         derivation: "share_of_uses_of_kind_waiver",
         restsOn: events.map((one) => one.id),
       });
+      // canon:m3nb22 — A count is a disclosure
+      // A result's number would tell how many were made before it, so it is no position.
+      for (const after of ["0", "1"])
+        refusedWith(await act(w, patternResults, { ...ask, after }), "position_malformed");
       refusedWith(
         await act(w, switchPattern, { pattern: "waiver_share", project: PROJECT_A, on: false }),
         "not_a_contributor",

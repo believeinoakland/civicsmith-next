@@ -1,10 +1,9 @@
 // The one computation behind creating, trying and accepting a calculation: its arguments read, its inputs bound, its
 // threshold judged, its recipe given or composed and checked, the evaluator run over the bound inputs, and the results,
-// the target's reading and the grade facts made from what the evaluator answered. Nothing here writes.
+// the target's reading and the grade facts made from what the evaluator answered, with what it read besides its inputs.
+// Nothing here writes.
 import {
-  type Bindings,
   checkRecipe,
-  type EvaluationRefused,
   evaluate,
   type Figure,
   type Hashing,
@@ -19,15 +18,8 @@ import {
   type Undetermined,
 } from "@civicsmith/found-calc";
 import { bounds, type DateTime, localDay } from "@civicsmith/found-civil-time";
-import {
-  canonicalJson,
-  type Id,
-  type JsonValue,
-  type Sha256Hex,
-  sha256,
-  startSha256,
-} from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import { canonicalJson, type JsonValue, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import { binds, inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-norms";
 import type { PassageUndetermined } from "@civicsmith/substrate-obligations";
@@ -54,6 +46,7 @@ import {
   weakest,
   weakestParties,
 } from "./inputs.ts";
+import { type EvaluationRead, identifierReader, type Kept, settingsOf } from "./settings.ts";
 import { asJson, idText, isObject, keysAre, memberText, passage } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 
@@ -87,6 +80,8 @@ export type Computed = {
   readonly grade: GradeFacts;
   readonly resultKey: Sha256Hex;
   readonly refs: readonly string[];
+  readonly read: EvaluationRead;
+  readonly kept: readonly Kept[];
 };
 
 export type ComputeCode =
@@ -105,8 +100,7 @@ type Refusal = {
   readonly ok: false;
   readonly code: ComputeCode;
   readonly detail?: JsonValue;
-  readonly items?: readonly Id<string>[];
-};
+} & OffendingItems;
 const no = (code: ComputeCode, detail?: JsonValue): Refusal =>
   detail === undefined ? { ok: false, code } : { ok: false, code, detail };
 
@@ -374,22 +368,6 @@ function budgetRecipe(
 /** The step a recipe names as its output. */
 const outputStep = (recipe: Recipe): Step | undefined => recipe.steps.find((one) => one.as === recipe.output);
 
-/** The operands of a step a unit mismatch stopped at, each with the unit and currency its trace gave, so both are
- *  named. */
-// canon:cmyks7 — Operands of different currencies, or of different units where the step needs one, are refused, naming both
-function operands(recipe: Recipe, refused: EvaluationRefused, bindings: Bindings): JsonValue {
-  const stopped = recipe.steps.find((one) => one.as === refused.step);
-  if (stopped === undefined) return [];
-  const names = Object.entries(stopped)
-    .filter(([key, value]) => typeof value === "string" && !["as", "op", "field", "mode"].includes(key))
-    .map(([, value]) => value as string);
-  return names.map((name) => {
-    const traced = refused.trace.find((one) => one.step === name)?.output;
-    const figure = (traced ?? bindings[name]) as { readonly unit?: string; readonly currency?: string } | undefined;
-    return { name, unit: figure?.unit ?? null, currency: figure?.currency ?? null };
-  });
-}
-
 // ---- the results ----
 
 const isRatio = (value: unknown): value is Ratio => isObject(value) && "numerator" in value && "denominator" in value;
@@ -472,8 +450,7 @@ export async function passagesOf(
     cited.push({ passage: asked.threshold.cites, detail: "threshold" });
   for (const { passage, detail } of cited) {
     const judged = await judgePassage(state, ctx, passage);
-    if (!judged.ok)
-      return { ...no(judged.code, detail), ...(judged.items === undefined ? {} : { items: judged.items }) };
+    if (!judged.ok) return { ...judged, detail };
     undetermined.push(...judged.value);
   }
   return { undetermined };
@@ -534,14 +511,20 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
   if (threshold !== null && recipe.inputs.some((input) => input.name === THRESHOLD_NAME))
     bindings[THRESHOLD_NAME] = threshold.figure;
   const people = [...bound].filter(([, one]) => one.people).map(([name]) => name);
-  const evaluation = evaluate(recipe, bindings, { jurisdiction: state.jurisdiction(), peopleInputs: people });
+  const jurisdiction = state.jurisdiction();
+  const evaluation = evaluate(recipe, bindings, {
+    jurisdiction,
+    resolveId: identifierReader(jurisdiction),
+    peopleInputs: people,
+  });
   if (!evaluation.ok) {
     if (evaluation.code === "sort_not_quantity") return no("ranking_refused", { step: evaluation.step });
     return no("recipe_refused", {
       code: evaluation.code,
       step: evaluation.step,
       ...(evaluation.errors === undefined ? {} : { errors: evaluation.errors as unknown as JsonValue }),
-      ...(evaluation.code === "unit_mismatch" ? { operands: operands(recipe, evaluation, bindings) } : {}),
+      // canon:cmyks7 — Operands of different currencies, or of different units where the step needs one, are refused, naming both
+      ...(evaluation.operands === undefined ? {} : { operands: evaluation.operands as unknown as JsonValue }),
     });
   }
   const value = valueOf(evaluation.result);
@@ -568,6 +551,10 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
     ref: input.ref,
     fingerprint: (bound.get(input.name) as Bound).fingerprint,
   }));
+  const tables = new Map(
+    [...bound].flatMap(([name, one]) => ("fields" in one.bound ? [[name, one.bound] as const] : [])),
+  );
+  const kept = [...tables].flatMap(([name, table]) => (bound.get(name)?.changes === true ? [{ name, table }] : []));
   const hashes: Record<string, string> = Object.fromEntries(inputs.map((input) => [input.name, input.fingerprint]));
   if (asked.threshold !== null) hashes[THRESHOLD_NAME] = sha256(canonicalJson(asked.threshold as unknown as JsonValue));
   const graded = asked.inputs.map((input) => {
@@ -587,6 +574,12 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
     },
     resultKey: resultKey(recipe, hashes, HASHING) as Sha256Hex,
     refs: [...new Set([...bound.values()].flatMap((one) => one.refs))],
+    read: {
+      settings: settingsOf(recipe, tables, people, jurisdiction),
+      threshold: threshold?.figure ?? null,
+      fields: Object.fromEntries(kept.map(({ name, table }) => [name, table.fields])),
+    },
+    kept,
   };
 }
 

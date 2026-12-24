@@ -324,7 +324,7 @@ export type Fakes = {
   readonly captures: Map<string, HeldCapture>;
   /** Whether the caller holds contribute, by caller. */
   readonly contributors: Set<string>;
-  /** Extents (as JSON) the passage reader says their document does not hold. */
+  /** Extents (as JSON) the passage reader says are past the last page of their document, which has one. */
   readonly missingPassages: Set<string>;
   /** Extents (as JSON) of which the passage reader cannot tell. */
   readonly untoldPassages: Set<string>;
@@ -392,7 +392,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       registerPassageReader(kernel, (passage) => {
         const extent = JSON.stringify(passage.extent);
         if (notCitable.has(passage.document)) return { citable: false, why: "not_citable_yet" };
-        throw new Error(`to be written: the ExtentBounds of ${extent}, by untoldPassages and missingPassages`);
+        if (missingPassages.has(extent))
+          return { ok: false, code: "extent_outside", field: "page", value: 1, figure: 1 };
+        if (untoldPassages.has(extent))
+          return { ok: true, within: "undetermined", level: "page_count", why: "not_held" };
+        return { ok: true, within: "inside" };
       }),
     );
   if (options.useReader !== false)
@@ -541,6 +545,22 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   for (const name of ["team_sending", "member_account"] as const)
     value(registerTextOriginCheck(policies, name, () => "body"));
   value(openNorms(norms));
+  const fakes: Fakes = {
+    hypotheses: new Set(),
+    suggesting: new Set(),
+    captures: new Map(),
+    contributors: new Set(),
+    missingPassages,
+    untoldPassages,
+    notInUse,
+    notCitable,
+    positions: new Map(),
+    discoverable: new Set(),
+  };
+  const sees = (ctx: CallContext, project: string) =>
+    ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
+  const position = (ctx: CallContext, project: string) =>
+    fakes.positions.get(`${ctx.caller} ${project}`) ?? (sees(ctx, project) ? "joined" : null);
   const obligations = value(
     startObligations({
       store: value(bindPackage(store, OBLIGATIONS_PACKAGE)),
@@ -556,25 +576,12 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       norms,
       contracts,
       jurisdiction: () => current,
+      position,
       clock,
     }),
   );
   value(registerObligationsHypothesisTest(obligations, () => false));
   value(registerProceedingReader(obligations, () => false));
-  const fakes: Fakes = {
-    hypotheses: new Set(),
-    suggesting: new Set(),
-    captures: new Map(),
-    contributors: new Set(),
-    missingPassages,
-    untoldPassages,
-    notInUse,
-    notCitable,
-    positions: new Map(),
-    discoverable: new Set(),
-  };
-  const sees = (ctx: CallContext, project: string) =>
-    ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
   // As the contract has it: a capture not released is refused by the reader itself, and so is one over the bytes asked.
   const captures: CaptureReader = async (ctx, capture, maxBytes) => {
     const held = fakes.captures.get(capture);
@@ -602,8 +609,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     policies,
     jurisdiction: () => current,
     contribute: (ctx) => fakes.contributors.has(ctx.caller),
-    position: (ctx, project) =>
-      fakes.positions.get(`${ctx.caller} ${project}`) ?? (sees(ctx, project) ? "joined" : null),
+    position,
     fence: (ctx, project) => (sees(ctx, project) || fakes.discoverable.has(project) ? "open" : "fenced"),
     captures,
     sheets: options.sheets ?? null,
@@ -997,4 +1003,14 @@ export function failUptakes(state: DurableObjectState): () => void {
     `CREATE TRIGGER fail_uptakes BEFORE UPDATE ON "${table.name}" BEGIN SELECT RAISE(ABORT, 'uptakes fail'); END`,
   );
   return () => void db.exec("DROP TRIGGER fail_uptakes");
+}
+
+/** Takes from every calculation held what its evaluation read, as one made before that was kept has it. */
+export function forgetRead(state: DurableObjectState): void {
+  const db = state.storage.sql;
+  const [table] = db
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%analysis%\\_calculation' ESCAPE '\\'")
+    .toArray();
+  if (table === undefined) assert.fail("no table of calculations is held");
+  db.exec(`UPDATE "${table.name}" SET read = NULL`);
 }

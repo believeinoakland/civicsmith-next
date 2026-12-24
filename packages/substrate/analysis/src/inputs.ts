@@ -93,6 +93,9 @@ export type Bound = {
   readonly parties: Grade | null;
   /** For money facts, each standing fact's accounting period in row order, `null` where it is undetermined. */
   readonly periods?: readonly (AsJson<DateTime> | null)[];
+  /** Whether its rows may read otherwise later under the same reference: money facts, corrected or withdrawn, and a draw
+   *  with its visits. Every other input is named by its own bytes, or never changes once held. */
+  readonly changes?: true;
 };
 
 const fingerprintOf = (value: JsonValue): Sha256Hex => sha256(canonicalJson(value));
@@ -239,6 +242,7 @@ export function bindInput(
     transfers: false,
     refs: [text(row.key)],
     parties: null,
+    changes: true,
   };
 }
 
@@ -301,6 +305,7 @@ function moneyInput(state: AnalysisState, ctx: CallContext, ids: readonly MoneyF
     refs: [...ids],
     parties: weakestParties(facts.map((fact) => fact.grade.parties?.weaker ?? null)),
     periods: facts.map((fact) => fact.period.period),
+    changes: true,
   };
 }
 

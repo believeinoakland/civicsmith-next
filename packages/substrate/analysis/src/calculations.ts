@@ -53,6 +53,7 @@ import {
 import { bindInput, calculationRow, gradeSeen, THRESHOLD_NAME } from "./inputs.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
+import { keepRows } from "./settings.ts";
 import { idText, isObject, json, keysAre, memberText, text, textOrNull, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
 import { CALC_EVIDENCE, CALC_INPUT, CALCULATION, STALED, STALENESS_CURSOR, WORKBOOK_BINDING } from "./tables.ts";
@@ -62,11 +63,7 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 const PAGE_MAX = 500;
 
 /** A refusal of the computation, as an op answers it. */
-const refused = (one: ComputeRefusal) =>
-  refuse(one.code, {
-    ...(one.detail === undefined ? {} : { detail: one.detail }),
-    ...(one.items === undefined ? {} : { items: one.items }),
-  });
+const refused = ({ ok: _, code, ...said }: ComputeRefusal) => refuse(code, said);
 
 /** A calculation held, as the call reads it: its focus only to who may see that project, and its grade and where it
  *  stands from what the call may see. */
@@ -176,8 +173,9 @@ export async function judgeCalculation(state: AnalysisState, ctx: CallContext, g
     const made = must(allocateId(tx, CALCULATION_ID, state.year(), null), "a calculation's id");
     runIn(
       tx,
-      sql`INSERT INTO ${CALCULATION} (id, engine, kind, question, terms, period, inputs, recipe, workbook, threshold, method, method_note, result_key, results, target, grade, passages_undetermined, computed_at, status, accepted_by, accepted_at, focus, author, made_at) VALUES (${made}, ${"recipe"}, ${asked.kind}, ${asked.question}, ${JSON.stringify(asked.terms)}, ${JSON.stringify(asked.period)}, ${JSON.stringify(computed.inputs)}, ${JSON.stringify(computed.recipe)}, ${null}, ${asked.threshold === null ? null : JSON.stringify(asked.threshold)}, ${computed.grade.method}, ${note}, ${computed.resultKey}, ${JSON.stringify(computed.results)}, ${computed.target === null ? null : JSON.stringify(computed.target)}, ${JSON.stringify(computed.grade)}, ${JSON.stringify(cited.undetermined)}, ${now}, ${"unchecked"}, ${null}, ${null}, ${given.focus}, ${ctx.caller}, ${now})`,
+      sql`INSERT INTO ${CALCULATION} (id, engine, kind, question, terms, period, inputs, recipe, workbook, threshold, method, method_note, result_key, results, target, grade, passages_undetermined, computed_at, status, accepted_by, accepted_at, focus, author, made_at, read) VALUES (${made}, ${"recipe"}, ${asked.kind}, ${asked.question}, ${JSON.stringify(asked.terms)}, ${JSON.stringify(asked.period)}, ${JSON.stringify(computed.inputs)}, ${JSON.stringify(computed.recipe)}, ${null}, ${asked.threshold === null ? null : JSON.stringify(asked.threshold)}, ${computed.grade.method}, ${note}, ${computed.resultKey}, ${JSON.stringify(computed.results)}, ${computed.target === null ? null : JSON.stringify(computed.target)}, ${JSON.stringify(computed.grade)}, ${JSON.stringify(cited.undetermined)}, ${now}, ${"unchecked"}, ${null}, ${null}, ${given.focus}, ${ctx.caller}, ${now}, ${JSON.stringify(computed.read)})`,
     );
+    keepRows(tx, made, computed.kept);
     for (const ref of computed.refs) must(append(tx, CALC_INPUT, { calculation: made, ref }), "an input's index");
     for (const one of evidence)
       must(
@@ -683,6 +681,15 @@ const inputCauses = (state: AnalysisState, ctx: CallContext, row: Row): readonly
     if (typeof now === "string" || now.fingerprint !== fingerprint) return [{ input: name, by: null }];
     return "calculation" in ref ? stalingsOf(state, ref.calculation).map(({ by }) => ({ input: name, by })) : [];
   });
+
+/** Whether a calculation's inputs, or a workbook's standing bindings, no longer read as they were computed over, by a
+ *  cause the call may see, marked stale already or not. */
+// canon:m3nb22 — A count is a disclosure
+export const movedFor = (state: AnalysisState, ctx: CallContext, row: Row): boolean =>
+  statusSeen(state, ctx, row) === "stale" ||
+  (row.workbook === null ? inputCauses(state, ctx, row) : bindingCauses(state, ctx, text(row.id))).some(
+    ({ by }) => by === null || supersessionSeen(state, ctx, by),
+  );
 
 /** Why a workbook's standing bindings no longer read as they were bound: a table superseded or no longer read, or a
  *  figure's document no longer seen. */

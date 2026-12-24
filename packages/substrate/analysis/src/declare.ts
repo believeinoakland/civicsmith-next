@@ -22,6 +22,7 @@ import {
   parseAcceptance,
   parseOpenProposalsAsked,
   parseProposed,
+  parseSettingAside,
   type WorkKind,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
@@ -167,6 +168,7 @@ export const LINT_KINDS: readonly C.LintKind[] = Object.freeze([
   "number_as_text",
   "error_value",
   "totals_not_cross_footed",
+  "formula_unread",
 ]);
 
 export const CHECK_OUTCOMES: readonly C.SecondCheck["outcome"][] = Object.freeze([
@@ -510,7 +512,12 @@ export const proposeToAnalysis: typeof C.proposeToAnalysis = must(
     Proposed<C.AnalysisProposal>,
     "one",
     { readonly proposal: WorkProposalId },
-    C.ArgumentsMalformed | C.SuggestionsOff | C.TableUnknown | C.CaptureUnknown | C.WorkbookUnknown,
+    | C.ArgumentsMalformed
+    | C.SuggestionsOff
+    | C.TableUnknown
+    | C.CaptureUnknown
+    | C.DocumentNotInUse
+    | C.WorkbookUnknown,
     ProposeNature
   >({
     owner: PACKAGE_NAME,
@@ -543,6 +550,12 @@ export function parseAcceptAnalysisProposal(
 export const acceptAnalysisProposal: typeof C.acceptAnalysisProposal = authoredOp(
   "accept_analysis_proposal",
   parseAcceptAnalysisProposal,
+);
+
+// canon:3c03sk — Proposal
+export const setAsideAnalysisProposal: typeof C.setAsideAnalysisProposal = authoredOp(
+  "set_aside_analysis_proposal",
+  parseSettingAside,
 );
 
 /** The three kinds of work analysis asks for, each received by `proposeToAnalysis`. */

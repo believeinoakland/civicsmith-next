@@ -19,8 +19,11 @@ import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type {
   BindingComparison,
+  CalculationForCase,
   CalculationId,
   Column,
+  ComputedOver,
+  ComputedRow,
   GradeFacts,
   LintFinding,
   LintKind,
@@ -29,6 +32,7 @@ import type {
   SecondCheck,
   Workbook,
   WorkbookBinding,
+  WorkbookForCase,
 } from "../contract.ts";
 import { focusAllowed, hypothesisFence } from "./acts.ts";
 import { type CitationCode, judgePassage, readCapture } from "./citations.ts";
@@ -47,7 +51,7 @@ import {
   parseSecondCheck,
   parseUnbindInput,
 } from "./declare.ts";
-import { calculationRow, fieldsOf, figureOf, weakest } from "./inputs.ts";
+import { calculationRow, fieldsOf, figureOf, tableInput, weakest } from "./inputs.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, isObject, json, keysAre, memberText, passage, shaKey, text } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
@@ -82,6 +86,9 @@ type Envelope = {
   readonly externalLinks: boolean;
   /** The names the workbook defines, each with what it refers to as written. */
   readonly names: readonly { readonly name: string; readonly sheet: string | null; readonly refersTo: string }[];
+  /** The formula cells whose formula the file holds in a form that could not be read, their formulas empty here; absent
+   *  in a workbook held before they were told apart. */
+  readonly unread?: readonly { readonly sheet: string; readonly cell: string }[];
 };
 
 // ---- A1 addresses ----
@@ -228,8 +235,8 @@ function notCrossFooted(envelope: Envelope): readonly { readonly sheet: string; 
 }
 
 /** The lint of a workbook as captured: an error value, cached or constant; a constant inside a formula; an input in a
- *  hidden row, column or sheet; a one-column total whose range stops short of a number below it; and totals that do
- *  not cross-foot. A number stored as text is not found: `found/formats` gives no stored type for a text cell, so it
+ *  hidden row, column or sheet; a one-column total whose range stops short of a number below it; totals that do not
+ *  cross-foot; and a formula that could not be read, of which none of these can be said. A number stored as text is not found: `found/formats` gives no stored type for a text cell, so it
  *  cannot be told from a number. It changes nothing and blocks nothing. */
 // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
 function lintOf(
@@ -265,6 +272,7 @@ function lintOf(
     if (hidden) out.push({ kind: "hidden_input", sheet: one.sheet, cell: one.cell });
   }
   for (const one of notCrossFooted(envelope)) out.push({ kind: "totals_not_cross_footed", ...one });
+  for (const one of envelope.unread ?? []) out.push({ kind: "formula_unread", ...one });
   return out;
 }
 
@@ -365,8 +373,8 @@ function comparisonsOf(
 
 /** A workbook's grade facts as the call reads them: each standing binding its source's grade (a table's, by the
  *  declaration of it the call sees), capped as every reading is; any input (a
- *  constant a formula reads) no binding covers as testimony, the author's; and the formula results undetermined, a third-party engine's value,
- *  whatever a recompute found. */
+ *  constant a formula reads) no binding covers as testimony, the author's; what a formula that could not be read may read,
+ *  undetermined; and the formula results undetermined, a third-party engine's value, whatever a recompute found. */
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
 // canon:8t6pj7 — An input bound to no source is testimony, at grade D
 // canon:3cv6rf — A value a third-party engine computed is a derivation step, its grade undetermined until the engine's agreement is measured
@@ -394,19 +402,25 @@ function gradeOf(
   });
   // An input cell is a constant a formula reads; a label no formula reads is no input.
   const read = readByFormulas(envelope);
-  const unbound = envelope.constants.some((one) => {
+  const free = envelope.constants.flatMap((one) => {
     const at = cellAt(one.cell);
-    return (
-      at !== null &&
-      read.some((cells) => cells.sheet === one.sheet && within(cells.rect, at)) &&
-      !rects.some((bound) => bound.sheet === one.sheet && within(bound.rect, at))
-    );
+    if (at === null || rects.some((bound) => bound.sheet === one.sheet && within(bound.rect, at))) return [];
+    return [{ read: read.some((cells) => cells.sheet === one.sheet && within(cells.rect, at)) }];
   });
-  if (unbound)
+  if (free.some((one) => one.read))
     inputs.push({
       name: "unbound",
       grade: { scale: "testimony", letter: "D", author: author as never },
       why: "testimony",
+      parties: null,
+    });
+  // Which cells an unread formula reads is not known: any constant bound to nothing may be an input of it.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  if ((envelope.unread ?? []).length > 0 && free.some((one) => !one.read))
+    inputs.push({
+      name: "unread",
+      grade: { scale: "capture", letter: null },
+      why: "formula_unread",
       parties: null,
     });
   if (envelope.formulas.length > 0)
@@ -495,6 +509,9 @@ export async function addWorkbookRun(
     macros: read.macros.parts.length > 0,
     externalLinks: read.externalLinks.length > 0,
     names: read.names.map(({ name, sheet, refersTo }) => ({ name, sheet, refersTo })),
+    unread: read.undetermined
+      .filter((one) => one.code === "formula-unreadable")
+      .map(({ sheet, row, column }) => ({ sheet, cell: addressOf({ row, column }) })),
   };
   const lint = lintOf(envelope);
   const grade = gradeOf(state, ctx, envelope, [], ctx.caller);
@@ -819,6 +836,52 @@ export async function readWorkbookRun(
     })),
     grade: gradeOf(state, ctx, envelope, bindings, text(held.calc.author)),
   });
+}
+
+/** What a case carries of a workbook the call may see: its capture; each standing binding with what it is tied to and how
+ *  many of its cells agree and differ; the latest recompute; and, as its inputs, each table bound, by its key, and each
+ *  figure, by its binding's id. */
+// canon:fp4kz9 — What the case file holds
+// canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+export function workbookForCase(
+  state: AnalysisState,
+  ctx: CallContext,
+  calculation: CalculationId,
+): Pick<CalculationForCase, "inputs" | "workbook"> {
+  const held = workbookRow(state, ctx, calculation);
+  if (held === null) throw new TypeError("analysis: a workbook seen was not read");
+  const standing = bindingsOf(state, calculation).filter((one) => one.withdrawn === null);
+  const compared = new Map(
+    comparisonsOf(state, json<Envelope>(held.book.envelope), standing).map((one) => [one.binding, one]),
+  );
+  const inputs = new Map<string, ComputedOver>();
+  const bindings = standing.map(({ id, sheet, range, source }) => {
+    const { agree, differ } = compared.get(id) as BindingComparison;
+    if ("figure" in source) {
+      inputs.set(id, { name: id, figure: source.figure });
+      return { binding: id, sheet, range, source: { input: id, range: null, cites: source.cites }, agree, differ };
+    }
+    if (!inputs.has(source.table)) {
+      const row = tableRow(state, ctx, source.table);
+      if (row === null) throw new TypeError("analysis: a binding's table was not seen");
+      const { fields, rows } = tableInput(state, row);
+      inputs.set(source.table, { name: source.table, table: { fields, rows: rows as readonly ComputedRow[] } });
+    }
+    const tied = { input: source.table as string, range: source.range, cites: null };
+    return { binding: id, sheet, range, source: tied, agree, differ };
+  });
+  const [latest] = state.rows(
+    sql`SELECT recompute FROM ${RECOMPUTE} WHERE calculation = ${calculation} ORDER BY seq DESC LIMIT 1`,
+  );
+  return {
+    inputs: [...inputs.values()],
+    workbook: {
+      capture: text(held.book.capture) as Sha256Hex,
+      document: text(held.book.document) as WorkbookForCase["document"],
+      bindings,
+      recompute: latest === undefined ? null : json<Recompute>(latest.recompute),
+    },
+  };
 }
 
 /** Records a note of what kind against a workbook, kept with who and when. */

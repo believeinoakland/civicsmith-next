@@ -1,5 +1,5 @@
 // The slots higher packages fill at startup, and what analysis offers through its handle: the reads of the packages
-// above (grade facts, stalings) and the sources the slots of lower packages are filled with.
+// above (grade facts, a calculation for a case, stalings) and the sources the slots of lower packages are filled with.
 import type { DateTime, Validity } from "@civicsmith/found-civil-time";
 import { validAt } from "@civicsmith/found-civil-time";
 import type { Outcome } from "@civicsmith/kernel-grammar";
@@ -11,6 +11,7 @@ import type { OccurrenceEvidence } from "@civicsmith/substrate-obligations";
 import type { RosterAnswer, RosterEntry, RosterSource } from "@civicsmith/substrate-organisations";
 import type {
   Analysis,
+  CalculationForCase,
   Column,
   GradeFacts,
   HypothesisTest,
@@ -24,6 +25,7 @@ import type {
 } from "../contract.ts";
 import { occurrenceEvidence as evidenceOf, gradeFactsOfRun, staleSinceRun } from "./calculations.ts";
 import { rosterMatches, rowsOf, tableSeen } from "./datasets.ts";
+import { calculationForCaseRun } from "./for-case.ts";
 import { bindingResolver as resolverOf } from "./ingest.ts";
 import { accept, refuse } from "./outcome.ts";
 import { json, text } from "./shapes.ts";
@@ -114,6 +116,14 @@ export function gradeFactsOf(
   "calculation_unknown"
 > {
   return gradeFactsOfRun(AnalysisState.of(analysis).serve(), ctx, id);
+}
+
+export function calculationForCase(
+  analysis: Analysis,
+  ctx: CallContext,
+  id: unknown,
+): Outcome<CalculationForCase, "calculation_unknown" | "calculation_stale"> {
+  return calculationForCaseRun(AnalysisState.of(analysis).serve(), ctx, id);
 }
 
 export function staleSince(

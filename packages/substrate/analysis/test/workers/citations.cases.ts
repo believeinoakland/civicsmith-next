@@ -130,10 +130,18 @@ export const Cases = casesObject({
       const refused = (await run()) as Parameters<typeof refusedWith>[0];
       refusedWith(refused, "document_not_in_use", what);
       assert.deepEqual(items(refused), [document], what);
+      assert.equal((refused as { readonly heldFor?: string }).heldFor, "no_verdict", what);
       w.fakes.notInUse.clear();
       const taken = (await run()) as { readonly ok: boolean };
       assert.equal(taken.ok, true, what);
     }
+    // Of several, no reason is said, since nothing would say whose it is.
+    for (const one of [waiting, clear]) w.fakes.notInUse.add(one);
+    assert.deepEqual(await act(w, freezeSet, { query: "q", ids: [clear, waiting], focus: null }), {
+      ok: false,
+      code: "document_not_in_use",
+      items: [waiting, clear],
+    });
   },
 
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
@@ -181,6 +189,20 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+  "a passage its document does not hold is refused, naming the document and what the passage is outside": async (s) => {
+    const w = await world(s);
+    const [figure, threshold] = [captured(w), captured(w)];
+    const outside = { code: "extent_outside", field: "page", value: 1, figure: 1 };
+    const refused = { ok: false, code: "passage_unknown", items: [threshold], outside };
+    w.fakes.missingPassages.add(extent(1));
+    assert.deepEqual(await act(w, createCalculation, created(figure, threshold)), refused);
+    assert.deepEqual(await act(w, trialEvaluation, asked(figure, threshold)), refused);
+    const { calculation } = value(await (await workbook(w)).add()).written;
+    const source = { figure: ONE, cites: page(threshold, 1) };
+    assert.deepEqual(await act(w, bindWorkbookInput, { ...binding(calculation, threshold), source }), refused);
+  },
+
   // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a passage the record cannot place is admitted and said to be so, on the trial, the calculation and the binding":
@@ -190,12 +212,9 @@ export const Cases = casesObject({
       const unsettled = (passage: unknown) => ({
         passage,
         within: "undetermined",
-        level: "content",
-        why: "reader_cannot_tell",
+        level: "page_count",
+        why: "not_held",
       });
-      w.fakes.missingPassages.add(extent(1));
-      refusedWith(await act(w, createCalculation, created(figure, threshold)), "passage_unknown");
-      w.fakes.missingPassages.clear();
       w.fakes.untoldPassages.add(extent(1));
       const made = await wrote(w, createCalculation, created(figure, threshold));
       assert.deepEqual(made.passagesUndetermined, [unsettled(page(threshold, 1))]);

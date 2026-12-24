@@ -13,6 +13,7 @@ import {
   readTable,
   readWorkbook,
   registerSuggestionsReader,
+  setAsideAnalysisProposal,
 } from "../../contract.ts";
 import {
   act,
@@ -279,6 +280,54 @@ export const Cases = casesObject({
       assert.equal(read.table.columns[1]?.type, kinds[taken]);
     }
   },
+
+  // canon:3c03sk — Proposal
+  // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+  "a proposal set aside writes nothing it proposes, is open no longer and is never taken up, and only who could take it up sets it aside":
+    async (s) => {
+      const w = await world(s);
+      w.fakes.suggesting.add("ann");
+      const plain = value(await table(w, CSV, COLUMNS)).written.key;
+      const secret = value(
+        await table(w, "office\r\nClerk\r\n", [column("office")], {
+          capture: capture(w, "office\r\nPorts\r\n", true),
+        }),
+      ).written.key;
+      const types = { types: { table: plain, columns: [column("office"), column("closed", "boolean")] } };
+      const send = async (proposal: unknown, ctx = w.ctx.assistant) =>
+        (await looked(w, proposeToAnalysis, { request: null, proposal }, ctx)).proposal;
+      const aside = (proposal: string, reason: string | null = null, ctx = w.ctx.ann) =>
+        act(w, setAsideAnalysisProposal, { proposal, reason }, ctx);
+      const take = (proposal: string) =>
+        act(w, acceptAnalysisProposal, { proposal, taken: { uptake: "as_proposed" }, reason: "It is so." });
+      const [first, second, taken] = [await send(types), await send(types), await send(types)];
+      const own = await send(types, w.ctx.ann);
+      const hidden = await send({ types: { table: secret, columns: [column("office")] } });
+      refusedWith(await aside(first, null, w.ctx.bo), "proposal_unknown", "Bo's own suggestions are off");
+      w.fakes.suggesting.add("bo");
+      refusedWith(await aside(hidden, null, w.ctx.bo), "proposal_unknown", "one on a hidden capture");
+      refusedWith(await aside(own, null, w.ctx.bo), "proposal_unknown", "another member's");
+      refusedWith(await aside(first, null, w.ctx.sessionless), "not_a_member");
+      refusedWith(await aside(first, " "), "arguments_malformed");
+      const at = new Date(w.clock.now()).toISOString();
+      assert.deepEqual(value(await aside(first, "The column is text.")).written, {
+        proposal: first,
+        by: "ann",
+        at,
+        reason: "The column is text.",
+      });
+      assert.equal(value(await aside(second)).written.reason, null);
+      value(await take(taken));
+      for (const decided of [first, second, taken]) refusedWith(await aside(decided), "proposal_unknown");
+      refusedWith(await take(first), "proposal_unknown");
+      const open = await looked(w, openAnalysisProposals, { request: null, after: null, limit: 10 });
+      assert.deepEqual(
+        open.items.map((one) => one.id),
+        [own, hidden],
+      );
+      const both = await Promise.all([take(own), aside(own)]);
+      assert.deepEqual(both.map((one) => (one.ok ? "decided" : one.code)).sort(), ["decided", "proposal_unknown"]);
+    },
 
   // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
   // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides

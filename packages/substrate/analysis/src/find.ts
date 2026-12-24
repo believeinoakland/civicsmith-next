@@ -4,15 +4,18 @@
 import type { Figure } from "@civicsmith/found-calc";
 import { bounds, type DateTime, localDay, type Validity } from "@civicsmith/found-civil-time";
 import { canonicalExtent, type Extent, extentCovers, readExtent } from "@civicsmith/found-passages";
-import type {
-  FindDeclaration,
-  FindField,
-  FindPart,
-  CitedPassage as FoundPassage,
-  Grade,
-  RecordedAt,
-  RecordedAtAnswer,
-  RecordedAtAsk,
+import { type Holding, instantHeld, keysHeld, type Stands } from "@civicsmith/found-query";
+import {
+  type FindDeclaration,
+  type FindField,
+  type FindPart,
+  type FindSource,
+  type CitedPassage as FoundPassage,
+  type Grade,
+  type RecordedAt,
+  type RecordedAtAnswer,
+  type RecordedAtAsk,
+  searchOver,
 } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type JsonValue, type ObjectTypeName, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
@@ -26,10 +29,15 @@ import { tableRow } from "./datasets.ts";
 import { CALCULATION_KINDS } from "./declare.ts";
 import { calculationRow, gradeSeen } from "./inputs.ts";
 import { accept } from "./outcome.ts";
-import { type FieldValue, type Found, type Holds, LOOK_MAX, type Records, searchCount, searchPage } from "./search.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 import { CALC_INPUT, CALCULATION, WORKBOOK, WORKBOOK_BINDING } from "./tables.ts";
+
+/** The most calculations the call may see that one look goes through. */
+// canon:13fwm1 — The tally is bounded and publishes its bound
+const LOOK_MAX = 1000;
+
+type SearchedCalculation = ReturnType<FindSource> extends Iterable<infer One> ? One : never;
 
 /** The record type a calculation is cited, graded and searched as. */
 export const CALCULATION_TYPE = "calculation" as ObjectTypeName;
@@ -158,85 +166,115 @@ function daysOf(period: AsJson<DateTime>): { readonly first: string | null; read
 }
 
 /** Whether a period shares a day with those asked: undetermined where only an end it leaves open could settle it. */
-function sharesDay({ first, last }: ReturnType<typeof daysOf>, from: string, to: string): Holds {
+function sharesDay({ first, last }: ReturnType<typeof daysOf>, from: string, to: string): Stands {
   if ((last !== null && last < from) || (first !== null && first > to)) return false;
   const known = (day: string | null) => day !== null && day >= from && day <= to;
-  return (first !== null && last !== null) || known(first) || known(last) ? true : null;
+  return (first !== null && last !== null) || known(first) || known(last) ? true : "undetermined";
 }
 
-/** A grade as a field holds it: its letter, or `undefined` where it is undetermined. */
-const letterOf = (grade: Grade): FieldValue => grade.letter ?? undefined;
+const gradeHeld = (grade: Grade | null): Holding | null =>
+  grade === null ? null : { holds: "grade", letter: grade.letter };
 
-/** A calculation as a search reads it, or `null` where the call may not see it whole. */
+/** A calculation as a search looks at it, or `null` where the call may not see it whole. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
-function foundOf(state: AnalysisState, ctx: CallContext, id: string): Found | null {
+function searched(state: AnalysisState, ctx: CallContext, id: string): SearchedCalculation | null {
   const row = calculationRow(state, ctx, id);
   if (row === null) return null;
-  const facts = json<readonly Input[]>(row.inputs).flatMap(({ ref }) =>
-    "moneyFacts" in ref
-      ? ref.moneyFacts.flatMap((fact) => {
-          const read = factOf(state.money, ctx, fact);
-          return read.ok ? [read.value] : [];
-        })
-      : [],
+  const facts = once(() =>
+    json<readonly Input[]>(row.inputs).flatMap(({ ref }) =>
+      "moneyFacts" in ref
+        ? ref.moneyFacts.flatMap((fact) => {
+            const read = factOf(state.money, ctx, fact);
+            return read.ok ? [read.value] : [];
+          })
+        : [],
+    ),
   );
-  const terms = json<Terms>(row.terms);
-  const grade = gradeSeen(state, ctx, row);
+  const grade = once(() => gradeSeen(state, ctx, row));
+  const cites = once(() => restsOn(state, ctx, row, facts()));
   const period = json<AsJson<DateTime>>(row.period);
-  const days = daysOf(period);
+  const days = once(() => daysOf(period));
   const question = text(row.question);
-  const words = (
-    [
-      ["question", question],
-      // A workbook's terms are its question again.
-      ["counts", terms.counts === question ? null : terms.counts],
-      ["population", terms.population],
-      ["definition", terms.definition],
-      ["method_note", textOrNull(row.method_note)],
-    ] as const
-  ).flatMap(([part, value]) => (value === null ? [] : [{ part, value }]));
-  const values: Readonly<Record<string, FieldValue>> = {
-    engine: text(row.engine),
-    kind: textOrNull(row.kind),
-    status: statusSeen(state, ctx, row),
-    grade: letterOf(grade.grade),
-    parties: grade.parties === null ? null : letterOf(grade.parties),
-    question,
-    made: text(row.made_at),
-    accepted: textOrNull(row.accepted_at),
-  };
-  const valid: Validity = {
-    valid: { from: days.first, to: days.last, precision: "day", zone: period.zone },
+  const words = once(() => {
+    const terms = json<Terms>(row.terms);
+    return (
+      [
+        ["question", question],
+        // A workbook's terms are its question again.
+        ["counts", terms.counts === question ? null : terms.counts],
+        ["population", terms.population],
+        ["definition", terms.definition],
+        ["method_note", textOrNull(row.method_note)],
+      ] as const
+    ).flatMap(([part, value]) => (value === null ? [] : [{ part, value }]));
+  });
+  const kind = textOrNull(row.kind);
+  const accepted = textOrNull(row.accepted_at);
+  const fields: Readonly<Record<string, () => Holding | null>> = {
+    engine: () => keysHeld(text(row.engine)),
+    kind: () => keysHeld(kind),
+    status: () => keysHeld(statusSeen(state, ctx, row)),
+    grade: () => gradeHeld(grade().grade),
+    parties: () => gradeHeld(grade().parties),
+    question: () => ({ holds: "text", texts: [question] }),
+    made: () => instantHeld(text(row.made_at)),
+    accepted: () => (accepted === null ? null : instantHeld(accepted)),
   };
   return {
-    item: {
-      record: id as Id<string>,
-      type: CALCULATION_TYPE,
-      shown: [
-        ...words,
-        ...valueParts(json<Results>(row.results)),
-        // A part no value is held for is not shown; one held undetermined is, as `null`.
-        ...Object.entries(values).flatMap(([part, value]) =>
-          part === "question" || value === null ? [] : [{ part, value: value ?? null }],
-        ),
-      ],
-      concerns: concerns(row, facts),
-      cites: restsOn(state, ctx, row, facts),
-      grounds: { basis: { cites: basisOf(state, row) }, grade: grade.grade },
-      valid,
+    place: { at: id, id },
+    type: CALCULATION_TYPE,
+    concerns: () => concerns(row, facts()),
+    cites,
+    texts: () => words().map((one) => one.value),
+    field: (name) => (Object.hasOwn(fields, name) ? (fields[name]?.() ?? null) : null),
+    during: (on) => sharesDay(days(), on.from, on.to),
+    item: () => {
+      const { grade: own, parties } = grade();
+      const valid: Validity = {
+        valid: { from: days().first, to: days().last, precision: "day", zone: period.zone },
+      };
+      return {
+        record: id as Id<string>,
+        type: CALCULATION_TYPE,
+        shown: [
+          ...words(),
+          ...valueParts(json<Results>(row.results)),
+          { part: "engine", value: text(row.engine) },
+          ...(kind === null ? [] : [{ part: "kind", value: kind }]),
+          { part: "status", value: statusSeen(state, ctx, row) },
+          // A grade held undetermined is shown so; parties that no fact names are not shown.
+          { part: "grade", value: own.letter },
+          ...(parties === null ? [] : [{ part: "parties", value: parties.letter }]),
+          { part: "made", value: text(row.made_at) },
+          ...(accepted === null ? [] : [{ part: "accepted", value: accepted }]),
+        ],
+        concerns: concerns(row, facts()),
+        cites: cites(),
+        grounds: { basis: { cites: basisOf(state, row) }, grade: own },
+        valid,
+      };
     },
-    fields: values,
-    texts: words.map((one) => one.value),
-    within: (from, to) => sharesDay(days, from, to),
   };
 }
 
-const records = (state: AnalysisState, ctx: CallContext): Records => ({
-  ids: (after) =>
-    state.rows(sql`SELECT id FROM ${CALCULATION} WHERE id > ${after ?? ""} ORDER BY id`).map((row) => text(row.id)),
-  read: (id) => foundOf(state, ctx, id),
-});
+/** Reads a value once, when it is first asked for. */
+function once<T>(read: () => T): () => T {
+  let held: { readonly value: T } | null = null;
+  return () => {
+    held ??= { value: read() };
+    return held.value;
+  };
+}
+
+/** The calculations the call may see, in the order of their ids. */
+const records = (state: AnalysisState, ctx: CallContext): FindSource =>
+  function* (after) {
+    for (const row of state.rows(sql`SELECT id FROM ${CALCULATION} WHERE id > ${after?.at ?? ""} ORDER BY id`)) {
+      const one = searched(state, ctx, text(row.id));
+      if (one !== null) yield one;
+    }
+  };
 
 /** The calculations citing one of the passages or a part of one in their own right, each with who cited it, in the
  *  order of their ids. */
@@ -278,8 +316,10 @@ function recordedAt(
 /** What analysis declares of itself to a search. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export const findDeclaration = (state: AnalysisState): FindDeclaration => ({
-  fields: FIELDS,
-  find: (ctx, ask) => searchPage(records(state.serve(), ctx), ask, FIELDS, state.zone()),
-  count: (ctx, ask) => searchCount(records(state.serve(), ctx), ask, FIELDS, state.zone()),
+  ...searchOver(
+    FIELDS,
+    () => ({ zone: state.zone(), most: LOOK_MAX, places: /^CALC-\S+$/ }),
+    (ctx) => records(state.serve(), ctx),
+  ),
   recordedAt: (ctx, ask) => recordedAt(state.serve(), ctx, ask),
 });

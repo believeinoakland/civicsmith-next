@@ -1,6 +1,6 @@
 // What the assistant proposes in analysis, held apart and labeled as the machine's until a member takes it up: a recipe
 // for a member's question, a table's types or structure, an explanation of lint; the member's act that takes one up,
-// performing what it proposes as the member's own, the uptake kept.
+// performing what it proposes as the member's own, the uptake kept; and the member's act that sets one aside.
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -8,8 +8,10 @@ import {
   judgeUptake,
   newProposalId,
   type OpenProposal,
+  type ProposalSetAside,
   parseOpenProposalsAsked,
   parseProposed,
+  parseSettingAside,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -25,7 +27,7 @@ import { accept, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, shaKey, text, textOrNull } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
-import { type Taking, takeUp } from "./uptake.ts";
+import { setAside, type Taking, takeUp } from "./uptake.ts";
 import { judgeLintNote } from "./workbooks.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -91,9 +93,8 @@ async function captureRefused(state: AnalysisState, ctx: CallContext, proposal: 
   if (!("structure" in proposal)) return null;
   const read = await readCapture(state, ctx, proposal.structure.capture, 0, "table_over");
   if (read.ok) return null;
-  return read.code === "document_not_in_use"
-    ? refuse("document_not_in_use", { items: read.items ?? [] })
-    : refuse("capture_unknown");
+  const { ok: _, code, ...said } = read;
+  return code === "document_not_in_use" ? refuse(code, said) : refuse("capture_unknown");
 }
 
 /** Whether the call may see everything a held proposal names, a capture held out of use since included. To a caller who may not, the proposal is as one not held:
@@ -174,7 +175,7 @@ export async function openAnalysisProposalsRun(
     position = Number(row.seq);
   }
   const rows = state.rows(
-    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) AND (member IS NULL OR member = ${ctx.caller}) ORDER BY seq`,
+    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND set_aside IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) AND (member IS NULL OR member = ${ctx.caller}) ORDER BY seq`,
   );
   const items: OpenProposal<AnalysisProposal>[] = [];
   for (const row of rows) {
@@ -193,6 +194,41 @@ export async function openAnalysisProposalsRun(
   return accept({ items, next: null });
 }
 
+/** The proposal of that id where the caller may decide it, or `null`: held and undecided, naming nothing they may not see,
+ *  sent by no other member, and their own suggestions on. */
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+async function decidable(state: AnalysisState, ctx: CallContext, id: string): Promise<AnalysisProposal | null> {
+  const [row] = state.rows(
+    sql`SELECT proposal, member FROM ${PROPOSAL} WHERE id = ${id} AND uptake IS NULL AND set_aside IS NULL`,
+  );
+  if (row === undefined || !suggestionsOn(state, ctx.caller)) return null;
+  if (row.member !== null && text(row.member) !== ctx.caller) return null;
+  const held = json<AnalysisProposal>(row.proposal);
+  return (await seen(state, ctx, held)) ? held : null;
+}
+
+/** Sets a proposal aside as the member's own act, writing nothing it proposes: it is no longer open and is never taken
+ *  up, and is kept with who set it aside, when and why. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export async function setAsideProposalRun(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "proposal_unknown"> {
+  const args = parseSettingAside(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const { proposal, reason } = args.value;
+  if ((await decidable(state, ctx, proposal)) === null) return refuse("proposal_unknown");
+  const aside = { by: ctx.caller, at: state.now(), reason };
+  // Refused where another act decided the proposal while this one was judged.
+  return state.transact(ctx, (tx) =>
+    setAside(tx, proposal, aside) ? accept({ proposal, ...aside }) : refuse("proposal_unknown"),
+  );
+}
+
 /** Takes a proposal up as the member's own act, as proposed, edited, or in the member's own words, performing what it
  *  proposes with that act's checks: a recipe by creating the calculation, a table's types or structure by declaring the
  *  table, an explanation of lint by recording the member's note, the uptake marked in the act's own transaction. A
@@ -207,12 +243,8 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = memberText(args.value.reason);
   if (reason === null) return refuse("text_malformed");
-  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
-  if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
-  if ((row.member !== null && text(row.member) !== ctx.caller) || !suggestionsOn(state, ctx.caller))
-    return refuse("proposal_unknown");
-  const held = json<AnalysisProposal>(row.proposal);
-  if (!(await seen(state, ctx, held))) return refuse("proposal_unknown");
+  const held = await decidable(state, ctx, args.value.proposal);
+  if (held === null) return refuse("proposal_unknown");
   const uptake = judgeUptake(kindOf(held), args.value.taken);
   if (!uptake.ok) return refuse("own_words_required");
   const asProposed = uptake.value.uptake === "as_proposed";
