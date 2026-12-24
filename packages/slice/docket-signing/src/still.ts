@@ -12,8 +12,12 @@ import { type Id, type Instant, type Sha256Hex, sha256 } from "@civicsmith/kerne
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
 import { type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
+import { readCaseFilePath } from "@civicsmith/slice-case-document";
 import {
+  caseFileOf,
+  type EditionRef,
   type EntryDay,
+  editionAsSigned,
   type PublishedPage,
   type PublishedPosition,
   placesCarrying,
@@ -21,10 +25,10 @@ import {
   whereStands,
 } from "@civicsmith/slice-publication";
 import { conflictsWait, hearConflicts } from "./owed.ts";
-import { caseOf, dayOf, entryAt } from "./record.ts";
+import { caseOf, casesOf, dayOf, entryAt } from "./record.ts";
 import { addTo, isSession, keep, owns, PHASE, runIn, type State } from "./state.ts";
 import { KEPT, STILL } from "./tables.ts";
-import { accept } from "./values.ts";
+import { accept, must } from "./values.ts";
 
 /** What still holds something removed, told by the ground and the day alone: an edition or an entry of a case, or a
  *  document of the record with whom it is told to. `id` tells nothing. */
@@ -111,20 +115,40 @@ export function stillOpen(state: State, ctx: CallContext): readonly StillOpen[] 
 
 // ---- what was published of a document ----
 
-/** Each place in public that carries a file of a document, its original or the copy in its place. */
-function* carrying(state: State, document: Id<string>): Generator<Place & { readonly file: Sha256Hex }> {
+/** Each place in public that carries a file of a document, its original or the copy in its place, and the fingerprint that
+ *  place states of it. */
+function* carrying(
+  state: State,
+  document: Id<string>,
+): Generator<{ readonly place: Place; readonly material: Sha256Hex; readonly file: Sha256Hex }> {
   let after: PublishedPosition | null = null;
   do {
     const page: PublishedPage<Stands> = whereStands(state.given.publication, document, after, 200);
-    for (const { file, ...where } of page.items)
-      if (file !== null) yield { file, ...("at" in where ? where.at : where.docket) };
+    for (const { file, material, ...where } of page.items)
+      if (file !== null) yield { file, material, place: "at" in where ? where.at : where.docket };
     after = page.next;
   } while (after !== null);
 }
-/** Every file that the published record carries of a document, whichever copy of it. */
-export const filesPublished = (state: State, document: Id<string>): readonly Sha256Hex[] => [
-  ...new Set([...carrying(state, document)].map(({ file }) => file)),
-];
+/** The archives an edition carries because something it carries whole was cut from one, each with the fingerprint of that. */
+const archivesIn = (state: State, at: EditionRef) =>
+  must(caseFileOf(state.given.publication, at), "the case file of an edition").manifest.files.flatMap(({ path }) => {
+    const entry = readCaseFilePath(path);
+    return entry?.is === "container" ? [{ material: entry.material, archive: entry.sha256 }] : [];
+  });
+/** Every file that the published record carries of a document, whichever copy of it, and each archive carried beside it,
+ *  which holds it within. */
+function filesPublished(state: State, document: Id<string>): readonly Sha256Hex[] {
+  const files = new Set<Sha256Hex>();
+  for (const { file, material, place } of carrying(state, document)) {
+    files.add(file);
+    if ("edition" in place)
+      for (const its of archivesIn(state, place)) if (its.material === material) files.add(its.archive);
+  }
+  return [...files];
+}
+/** What the bytes of a document are, `null` where it is gone or has none, or the call may not see it. */
+const bytesOf = (state: State, ctx: CallContext, document: InformationId): Sha256Hex | null =>
+  heldDocuments(state.given.capturing, ctx, [document])[0]?.capture ?? null;
 
 // ---- what else holds what a deletion removes ----
 
@@ -134,36 +158,27 @@ export type Removed = { readonly causes: readonly Sha256Hex[]; readonly of: read
  *  made from. */
 export type Reach = { readonly files: ReadonlySet<Sha256Hex>; readonly documents: ReadonlySet<InformationId> };
 /** The one place where that is worked out, for what an owner is told before a deletion and for who is told after it. A
- *  document it is of leads to each other that holds the same bytes, and to the original it is a redacted copy of; and
- *  each found, to every copy of it in public. What the bytes of a document are that is in public only as a copy made of
- *  it is known to a call that may see it, so without one (`null`) less is found, and never anything else. */
+ *  document leads to each other that holds its bytes, the same ones or within, as an archive does; to every copy of it in
+ *  public, with the archives carried beside it; and to the original it is a redacted copy of. It never leads from an
+ *  archive to what else is in it. An archive that is in public only beside something else cut from it, and a document that
+ *  is there only as a copy made of it, are found by their own bytes, known to a call that may see them: so without one
+ *  (`null`) less is found, and never anything else. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 export function reachOf(state: State, ctx: CallContext | null, { causes, of }: Removed): Reach {
-  const { capturing } = state.given;
-  const files = new Set(causes);
-  const same = new Set(of as readonly InformationId[]);
-  const documents = new Set<InformationId>();
-  const bytesOf = (document: InformationId): Sha256Hex | null =>
-    ctx === null ? null : (heldDocuments(capturing, ctx, [document])[0]?.capture ?? null);
+  const files = new Set<Sha256Hex>();
+  const documents = new Set(of as readonly InformationId[]);
   const finds = (file: Sha256Hex) => {
-    for (const { document } of holdersOf(capturing, file)) {
-      documents.add(document);
-      // Another holds it within, as an archive does, whose own bytes lead to nothing that holds this.
-      if (!same.has(document) && bytesOf(document) === file) same.add(document);
-    }
+    if (files.has(file)) return;
+    files.add(file);
+    for (const { document } of holdersOf(state.given.capturing, file)) documents.add(document);
   };
-  for (const file of causes) finds(file);
+  causes.forEach(finds);
   // A set gives what is added to it while it is walked.
-  for (const document of same) {
-    documents.add(document);
-    const bytes = bytesOf(document);
-    if (bytes !== null) files.add(bytes);
-    for (const file of new Set([...(bytes === null ? [] : [bytes]), ...filesPublished(state, document)])) finds(file);
-    for (const original of originalsOf(state, document)) same.add(original);
-  }
   for (const document of documents) {
-    for (const file of filesPublished(state, document)) files.add(file);
+    const bytes = ctx === null ? null : bytesOf(state, ctx, document);
+    if (bytes !== null) finds(bytes);
+    filesPublished(state, document).forEach(finds);
     for (const original of originalsOf(state, document)) documents.add(original);
   }
   return { files, documents };
@@ -214,19 +229,50 @@ function goneAfter(state: State, limit: number) {
   const held = state.kept(TOLD);
   return documentsGone(state.given.capturing, held === null ? null : (Number(held) as CaptureFeedPosition), limit).gone;
 }
+/** Each edition that carries one of these files as the archive that something in it was cut from. */
+const besideWhatWasCut = (state: State, files: readonly Sha256Hex[]): readonly Place[] =>
+  placesCarrying(state.given.publication, files).flatMap(({ at }) =>
+    at.flatMap((place) => ("path" in place && readCaseFilePath(place.path)?.is === "container" ? [place.at] : [])),
+  );
+/** Each edition that carries a document that is gone as such an archive. What it was is known then only by what was cut
+ *  from it, which says so still; that was cut from another too where that one's bytes are those carried. */
+function carriedAsArchive(state: State, ctx: CallContext, gone: InformationId): readonly Place[] {
+  const { capturing, publication } = state.given;
+  const isIt = (cut: Id<string>, archive: Sha256Hex): boolean => {
+    const from = arrivalsOf(capturing, cut).flatMap((one) => (one.came === "unpacked" ? (one.from ?? []) : []));
+    return from.includes(gone) && !from.some((one) => one !== gone && bytesOf(state, ctx, one) === archive);
+  };
+  return [...casesOf(state)].flatMap((one) =>
+    (caseOf(state, one.case)?.editions ?? []).flatMap(({ edition, standing }) => {
+      const at = { case: one.case, edition };
+      const archives = standing.deletedBy === null ? archivesIn(state, at) : [];
+      if (archives.length === 0) return [];
+      const { materials } = must(editionAsSigned(publication, at), "an edition that is held").document;
+      const isCarried = archives.some(({ material, archive }) =>
+        materials.some(({ sha256: its, document }) => its === material && isIt(document, archive)),
+      );
+      return isCarried ? [at] : [];
+    }),
+  );
+}
 /** Takes a bounded batch of capture's feed of documents expunged, and answers whether there was any. What was published of
- *  such a document, or of another that held its bytes as it went and holds them yet, is told of. On the confidential
- *  ground nothing is: what was published is public. */
+ *  such a document, or of another that held its bytes as it went and holds them yet, is told of, and so is an archive
+ *  that is either, or that holds either, carried beside something else cut from it. On the confidential ground nothing
+ *  is: what was published is public. */
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
-function hearRemovals(state: State): boolean {
+function hearRemovals(state: State, ctx: CallContext): boolean {
   const gone = goneAfter(state, BATCH);
   for (const { position, document, ground: on, at, stillHeld } of gone) {
     state.transact(null, (tx) => {
       const { ground } = on;
       if (ground !== "confidential") {
-        const places = [document, ...(stillHeld ?? [])].flatMap((one) =>
-          [...carrying(state, one)].map(({ file: _, ...place }): Place => place),
-        );
+        const those = [document, ...(stillHeld ?? [])];
+        const files = those.flatMap((one) => [bytesOf(state, ctx, one) ?? [], filesPublished(state, one)].flat());
+        const places = [
+          ...those.flatMap((one) => [...carrying(state, one)].map(({ place }) => place)),
+          ...besideWhatWasCut(state, [...new Set(files)]),
+          ...carriedAsArchive(state, ctx, document),
+        ];
         stillIn(state, tx, { places, documents: [] }, { removal: document, ground, day: dayOf(state, at) });
       }
       keep(tx, TOLD, position);
@@ -247,7 +293,7 @@ export const lateConsumer = (state: State): ConsumerSpec => {
     async run(ctx) {
       const heard = hearConflicts(state);
       const told = tellRest(state, ctx);
-      return { endedRows: hearRemovals(state) || told || heard };
+      return { endedRows: hearRemovals(state, ctx) || told || heard };
     },
   };
 };

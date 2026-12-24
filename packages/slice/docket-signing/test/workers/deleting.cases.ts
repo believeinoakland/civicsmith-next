@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
-import { expungeDocument } from "@civicsmith/intake-capture";
+import { expungeDocument, holdersOf, type InformationId } from "@civicsmith/intake-capture";
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { markPhoto } from "@civicsmith/slice-content";
 import { publishedEdition, readPublishedFile } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, DUES, MINE, MINUTE, TIPS, type World } from "@civicsmith/world";
-import { published } from "@civicsmith/world/editions";
-import { bring, capture, limit } from "@civicsmith/world/intake-capture";
+import { type Paper, published } from "@civicsmith/world/editions";
+import { bring, capture, capturingOf, limit } from "@civicsmith/world/intake-capture";
 import { digestOf as fileDigest } from "@civicsmith/world/keys";
 import { concluded } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
@@ -30,6 +30,7 @@ import { restorable } from "../../src/deleting.ts";
 import { runIn, type State } from "../../src/state.ts";
 import { KEPT } from "../../src/tables.ts";
 import { digestOf } from "../../src/values.ts";
+import { packed } from "./packed.ts";
 import { PHOTO, takes } from "./photo.ts";
 import { aCase, files, inPublic, itemsOf, places, response, sent, signs, stateOf } from "./signing.ts";
 import { signingOf, world } from "./world.ts";
@@ -63,7 +64,7 @@ const shown = (w: World, of: string, edition: number) => {
   return read.ok ? read.value.document.shown : assert.fail("it is published");
 };
 /** The same papers in a case of another project. */
-async function inDues(w: World, papers: readonly Awaited<ReturnType<typeof bring>>[]) {
+async function inDues(w: World, papers: readonly Paper[]) {
   const open = await bring(w, "Nobody signed for the paper.\n");
   const { question } = await concluded(w, "Who read the paper?", "Nobody did", open.document as never);
   return published(w, { project: DUES, question, papers });
@@ -180,6 +181,43 @@ export const Cases = casesObject({
     assert.deepEqual(publishedOf(mine), [[one.case, { entry: 1 }, "unlawful_still_published"]]);
     assert.deepEqual(documentsOf(mine), both);
   },
+
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "an archive that holds what is removed is told of where another edition carries it beside another file cut from it":
+    async (s, env) => {
+      const w = world(s, env);
+      const { about } = await aCase(w);
+      const [bad, good] = [bytesOf("A file nobody may hold.\n"), bytesOf("A file anybody may hold.\n")];
+      const container = packed({ "inner.zip": packed({ "bad.txt": bad }), "good.txt": good });
+      const whole = await bring(w, container, { name: "both.zip" });
+      const cut = (bytes: Uint8Array) => {
+        const held = holdersOf(capturingOf(w), sha256(bytes)).filter(({ document }) => document !== whole.document);
+        return { document: held[0]?.document ?? assert.fail("it was cut from the archive"), bytes };
+      };
+      const { case: of } = await published(w, { ...about, papers: [cut(bad)] });
+      const other = await inDues(w, [{ ...cut(good), container }]);
+      const { told, act } = await tellsAndSigns(w, deletion(of, { edition: 1 }, { unlawful: [digest(bad)] }));
+      const [archive, ...more] = told.stays.filter(({ cause }) => cause);
+      assert.deepEqual([archive?.file, archive?.at.length, more], [digest(container), 1, []]);
+      assert.ok(told.held.some((document) => document === whole.document));
+      await w.done("ann", deleteForCause, act);
+      const both = async () => publishedOf(await open(w, "ann"));
+      const one = [other.case, { edition: 1 }, "unlawful_still_published"];
+      await w.settle();
+      assert.deepEqual(await both(), [one]);
+      // So it is where the record gives up the file, and where it gives up the archive.
+      const gone = [cut(bad).document, whole.document];
+      for (const [i, document] of gone.entries()) {
+        const ground = { ground: "unlawful_to_hold" } as const;
+        await w.done("ann", expungeDocument, {
+          document: document as InformationId,
+          ground,
+          reason: "It may not be held.",
+        });
+        await w.settle();
+        assert.equal((await both()).length, i + 2);
+      }
+    },
 
   // No fixture publishes an edition that gives a document's fingerprint alone, so what it says is given by hand.
   "a document that an order names is told of as still held only where a file of it went": async () => {

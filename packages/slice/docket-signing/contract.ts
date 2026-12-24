@@ -787,9 +787,10 @@ export type DeletionSeen = Branded<string, "DeletionSeen">;
  *  - `held`: the documents the caller may see that hold in the team's record a file so marked, or that its published
  *    copy was made from, or the same bytes as that one, which an expunging of its own removes (`intake/capture`), and
  *    never this. A document that the order names is none where no file of it, nor a copy made of it, was published. What
- *    else holds the bytes of a document published only as a copy is found, here and for `stays`, where the caller may see
- *    that one. That there may be others is told to everyone alike, since whoever may act on one is told by an item
- *    (`DOCKET_SIGNING_ITEMS`), whatever the caller could see;
+ *    else holds the bytes of a document published only as a copy, and an archive that holds a file so marked and is
+ *    published only beside something else cut from it, are found, here and for `stays`, where the caller may see that
+ *    document or that archive. That there may be others is told to everyone alike, since whoever may act on one is told
+ *    by an item (`DOCKET_SIGNING_ITEMS`), whatever the caller could see;
  *  - `underHold`: whether a litigation hold stands, `null` where that could not be told. Neither ground waits for one,
  *    and the act records it (`signingExpungedUnderHold`);
  *  - `quotedIn`: the later editions and the docket entries of the case that say again what the edition said, its title,
@@ -1002,8 +1003,9 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *  removal raises its own, one of the same ground too and though an earlier one was resolved. On the confidential ground
  *  nothing is said: what was published is public. What the record gave up counts as carried where it is
  *  published as another document of the record, too, that held the same bytes as it was removed and holds them yet
- *  (`intake/capture`'s `documentsGone`); whoever may act on that one is told by `intake/capture` (`CAPTURE_ITEMS`). Where
- *  it can't be told what else holds the bytes, only what stated the document itself raises one.
+ *  (`intake/capture`'s `documentsGone`), or in an archive carried beside something else cut from it; whoever may act on
+ *  that document is told by `intake/capture` (`CAPTURE_ITEMS`). Where it can't be told what else holds the bytes, only
+ *  what stated the document itself raises one.
  *
  *  A To-do for each document of the record that still holds a file marked `cause` in `DeletionTold`, or that its
  *  published copy was made from, or the same bytes as that one, for each deletion of one here, to whoever `intake/capture`'s `holdersOf` says is told, and

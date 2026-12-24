@@ -64,13 +64,14 @@ export function carried(w: World, its: string | Uint8Array): Sha256Hex {
 
 /** A paper the case rests on: a document of the record with its bytes, as `bring` answers one; the paragraph the finding
  *  cites, the first 0; the words quoted from it; and how its text was made, as `slice/content`'s `cite` says it, where
- *  the passage is to be compared with a newer copy. */
+ *  the passage is to be compared with a newer copy; and the archive it was cut from, where that travels with it. */
 export type Paper = {
   readonly document: Id<string>;
   readonly bytes: Uint8Array;
   readonly para?: number;
   readonly quoted?: string;
   readonly chain?: string | null;
+  readonly container?: Uint8Array;
 };
 /** What a case is about: its project, its one question, and the papers its finding rests on; and whom it names: the office
  *  the finding is against, and persons, by default none. */
@@ -117,7 +118,7 @@ const readExtentAt = (para: number) => {
   return read.ok ? { ok: true as const, value: read.extent } : { ok: false as const, code: "extent" };
 };
 
-const material = (w: World, { document, bytes }: Paper, at: string): Material =>
+const material = (w: World, { document, bytes, container }: Paper, at: string): Material =>
   ({
     is: "document",
     sha256: carried(w, bytes),
@@ -125,7 +126,7 @@ const material = (w: World, { document, bytes }: Paper, at: string): Material =>
     title: `Title of ${document}`,
     text: carried(w, `the text of ${document}`),
     custody: [{ who: { named: "City Clerk" }, did: "published it", at }],
-    travels: { as: "whole", container: null },
+    travels: { as: "whole", container: container === undefined ? null : carried(w, container) },
     author: { named: "City Clerk" },
     source: { named: "Port of Oakland", basis: "published_it" },
     origin: `https://example.org/${document}`,
