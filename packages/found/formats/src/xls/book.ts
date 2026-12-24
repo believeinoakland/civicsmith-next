@@ -49,7 +49,9 @@ export type Book = {
   /** Whether a style shows a number as a date; null where the file does not hold the style, or not its format. */
   dateStyle(style: number): boolean | null;
   /** How the text of a cell of this style is read, and one in a font by its number: in BIFF5 a font may say that what
-   * is shown in it is in another code page than the workbook's. */
+   * is shown in it is in another code page than the workbook's. The format's description says so of a formula's text and
+   * its value too, which LibreOffice reads in the workbook's page, as it does a part of a text with a font of its own:
+   * the description is followed. */
   textsOf(style: number): Texts;
   textsIn(font: number): Texts;
 };
