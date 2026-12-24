@@ -18,9 +18,18 @@ import {
 import type { CutAddress, LookCut, Looks } from "../contract.ts";
 import { DIGEST_CUT } from "./log.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { json, keyOf } from "./shapes.ts";
+import { addressOf, apartOf, json, keyOf } from "./shapes.ts";
 import { add, LooksState, runIn } from "./state.ts";
-import { LEAD_LOOK, LEAD_LOOK_WORDS, LEAD_WORDS, LOOK, LOOK_WORDS, MESSAGE, SHARE_REASON } from "./tables.ts";
+import {
+  LEAD_LOOK,
+  LEAD_LOOK_WORDS,
+  LEAD_WORDS,
+  LOOK,
+  LOOK_FOUND,
+  LOOK_WORDS,
+  MESSAGE,
+  SHARE_REASON,
+} from "./tables.ts";
 
 /** An archive's address of its copy of a page: the time it was taken, then the page's own address, with its scheme or
  *  not; or the Internet Archive's own, which leads to a copy with no time given. */
@@ -28,6 +37,9 @@ const COPY =
   /^https?:\/\/(?:web\.archive\.org\/web\/(?:\d{1,14}(?:[a-z]{2}_)?\/)?|[^/]+\/(?:[^?#]*?\/)?\d{1,14}(?:[a-z]{2}_)?\/)(.+)$/is;
 /** How many copies of copies an address is looked for within. */
 const COPIES = 3;
+
+/** A cut address in a row it stands apart from. */
+const APART = keyOf({ kind: "cut_address" });
 
 /** How many rows of looks are read at a time. */
 const BATCH = 200;
@@ -86,6 +98,12 @@ function namer(address: string, kept: string): ((text: unknown) => text is strin
 /** A subject or a result as a row holds it. */
 type Part = { readonly kind: string; readonly address?: string; readonly was?: string };
 
+/** The same, whole: an address that stands apart from its row put back into it. */
+const whole = (part: Part | null, apart: unknown): Part | null =>
+  part !== null && !("address" in part) && (part.kind === "address" || part.kind === "cut_address") && apart !== null
+    ? addressOf(part.kind, String(apart))
+    : part;
+
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -127,24 +145,35 @@ export function cutLookAddress(
       : null;
 
   const reached = new Set<unknown>();
-  // A row written again is read once more, at the end, and no longer names the address.
+  // A row written again is read once more, at the end, and no longer names the address. What stood apart from it because
+  // it was taken from a source stands apart still, so that it goes with its source.
   const looksCut = (table: TableDeclaration, after: (order: number) => Statement): void => {
     for (let order = 0; ; ) {
       const rows = runIn(own, after(order));
-      for (const { id = null, subject, result, words } of rows) {
+      for (const { id = null, subject, result, words, found, source = null } of rows) {
         const about = json<Part>(subject);
         const described = about.kind === "described" && names(words);
-        const cutSubject = described ? cut({ kind: "address", address: words }) : cut(about);
-        const cutResult = cut(json<Part | null>(result));
+        const cutSubject = cut(described ? { kind: "address", address: words } : whole(about, words));
+        const cutResult = cut(whole(json<Part | null>(result), found));
         if (cutSubject === null && cutResult === null) continue;
         const [row] = runIn(own, sql`SELECT * FROM ${table} WHERE id = ${id}`);
         if (row === undefined) throw new TypeError("looks: a look read in this transaction is not held");
         replaced(table, row, {
           first_order: row.first_order ?? row.write_order ?? null,
-          ...(cutSubject === null ? {} : { subject: keyOf(cutSubject), subject_key: keyOf(cutSubject) }),
-          ...(cutResult === null ? {} : { result: keyOf(cutResult) }),
+          ...(cutSubject === null
+            ? {}
+            : source === null
+              ? { subject: keyOf(cutSubject), subject_key: keyOf(cutSubject) }
+              : { subject: APART }),
+          ...(cutResult === null ? {} : { result: found === null ? keyOf(cutResult) : APART }),
         });
         if (described) gone(LOOK_WORDS, { look: id });
+        else if (cutSubject !== null && source !== null)
+          replaced(LOOK_WORDS, { look: id, source }, { subject: APART, words: apartOf(cutSubject) });
+        if (cutResult !== null && found !== null) {
+          const [held] = runIn(own, sql`SELECT * FROM ${LOOK_FOUND} WHERE look = ${id}`);
+          if (held !== undefined) replaced(LOOK_FOUND, held, { address: apartOf(cutResult) });
+        }
         reached.add(id);
       }
       if (rows.length < BATCH) return;
@@ -154,12 +183,12 @@ export function cutLookAddress(
   looksCut(
     LOOK,
     (order) =>
-      sql`SELECT * FROM (SELECT l.id, l.write_order, l.subject, l.result, w.words, l.subject || coalesce(l.result, '') || coalesce(w.words, '') AS said FROM ${LOOK} AS l LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id WHERE l.write_order > ${order}) WHERE instr(lower(said), ${host}) > 0 OR said GLOB ${spelled} ORDER BY write_order LIMIT ${BATCH}`,
+      sql`SELECT * FROM (SELECT l.id, l.write_order, l.subject, l.result, w.words, w.source, f.address AS found, l.subject || coalesce(l.result, '') || coalesce(w.words, '') || coalesce(f.address, '') AS said FROM ${LOOK} AS l LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id LEFT JOIN ${LOOK_FOUND} AS f ON f.look = l.id WHERE l.write_order > ${order}) WHERE instr(lower(said), ${host}) > 0 OR said GLOB ${spelled} ORDER BY write_order LIMIT ${BATCH}`,
   );
   looksCut(
     LEAD_LOOK,
     (order) =>
-      sql`SELECT id, write_order, subject, result, NULL AS words FROM ${LEAD_LOOK} WHERE write_order > ${order} AND (instr(lower(result), ${host}) > 0 OR result GLOB ${spelled}) ORDER BY write_order LIMIT ${BATCH}`,
+      sql`SELECT id, write_order, subject, result, NULL AS words, NULL AS found FROM ${LEAD_LOOK} WHERE write_order > ${order} AND (instr(lower(result), ${host}) > 0 OR result GLOB ${spelled}) ORDER BY write_order LIMIT ${BATCH}`,
   );
   // A message's digest was made over the address of its own look, which the row it was counted on may not say.
   for (const row of runIn(

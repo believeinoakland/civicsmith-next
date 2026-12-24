@@ -29,6 +29,7 @@ import {
   type RestingReader,
   rawFiles,
   registerContested,
+  registerDocumentForgetter,
   registerRestingReader,
   registerWatchedReader,
   startCapture,
@@ -225,7 +226,13 @@ import {
   startInquiry,
   VERSION_WORK,
 } from "@civicsmith/slice-inquiry";
-import { LOOKS_PACKAGE, leadsLeftOut, registerEntityReader, startLooks } from "@civicsmith/slice-looks";
+import {
+  forgetLookWords,
+  LOOKS_PACKAGE,
+  leadsLeftOut,
+  registerEntityReader,
+  startLooks,
+} from "@civicsmith/slice-looks";
 import { gatherWorked, NETWORK_PACKAGE, type RowsWorked, startNetwork } from "@civicsmith/slice-network";
 import {
   actsResting,
@@ -671,6 +678,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       redactor,
       // Each keeps something of a document and removes it as the document goes: until all have said how, none is removed.
       forgetters: [
+        LOOKS_PACKAGE,
         FILE_SAFETY_PACKAGE,
         ACQUISITION_PACKAGE,
         CONTENT_PACKAGE,
@@ -684,6 +692,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   capturingMade = capturing;
+  // Capture stands on the log of looks, so the log can't register this itself.
+  kept(
+    registerDocumentForgetter(capturing, LOOKS_PACKAGE.name, (...removal) => {
+      kept(forgetLookWords(looks, ...removal));
+    }),
+  );
   kept(registerNewerDocumentsReader(record, newerDocuments(capturing)));
   const keyOf: FileKeyReader = (files, digest) =>
     files === "derived"

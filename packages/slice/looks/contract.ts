@@ -5,6 +5,18 @@
 // carries any of it, and neither a look nor a lead can be cited. It imports nothing above the kernel: what the
 // packages above it know (who may see a run or a sweep, what is known to exist, what could now be read better) reaches
 // it through the slots below. Team-wide, in the corpus scope.
+//
+// Rule: what is taken from a source. Some of what a look says belongs to a document or to a register's import, its
+// source: a reference, to the document that mentions it; the address of a look made under a link, an extraction or a
+// derivation from one document, as its subject or as what it found, to that document; and that of a look made under the
+// bringing in of a register, to that import, since it may hold what was asked for. It is kept apart from the look's row
+// and goes with its source, by an expunging (`forgetLookWords`) or a purge: from then on no table or index holds it,
+// nothing is compared with it, and a look handed over later is recorded without it. The look stays, with everything else
+// it says and the looks it answered or was answered by, and reads `null` there. While the document is not released for
+// use, or was removed from the live record, no call is told it, the scheduler's and the operator's included: it reads
+// `null` and `withheld`, and comes back with the document. Whoever asks how a subject stands by giving those very words
+// is still answered that it was looked at. Any other address is the look's own and stays: a document's, at which it was
+// captured, among them. A passage stays named by its place in its document.
 
 import type { SearchLevel } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, InstantMalformed, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -60,7 +72,10 @@ import {
   shareLead as shareLeadImpl,
   TALLY_MAX as TALLY_MAXImpl,
 } from "./src/declare.ts";
-import { wordsExpungedUnderHold as wordsExpungedUnderHoldImpl } from "./src/expunge.ts";
+import {
+  forgetLookWords as forgetLookWordsImpl,
+  wordsExpungedUnderHold as wordsExpungedUnderHoldImpl,
+} from "./src/expunge.ts";
 import {
   answeredAfter as answeredAfterImpl,
   appendLook as appendLookImpl,
@@ -88,12 +103,13 @@ import { startLooks as startLooksImpl } from "./src/start.ts";
 
 /** What looks declares to the store and to ops: its name, the corpus scope, its tables, the lead's id kind and its
  *  dependencies. The log's own rows are append-only and name no bundle, so only a purge of the whole store clears
- *  them. No look is written into a bundle. Every lead, whom it was shared with and why, the looks made on it, their
+ *  them; what was taken from a document or an import stands in tables of its own, whose rows name it, so that a purge of
+ *  that one clears them (rule: what is taken from a source). No look is written into a bundle. Every lead, whom it was shared with and why, the looks made on it, their
  *  words and which of them were answered stand in tables that are never exported. Of a lead shared with a project the
  *  same rows stand a second time, from the moment it is first shared, in one table that is; so a private lead leaves
  *  with no export, and nothing exported tells that one is held. Neither the last position of the feed of answered looks
  *  is exported, nor when looks was first started here until a row that is exported is written: starting looks leaves
- *  every table that is exported empty, so that a team's copy can be put back; nor what `wordsExpungedUnderHold` tells.
+ *  every table that is exported empty, so that a team's copy can be put back; nor what `wordsExpungedUnderHold` tells, nor of which sources the words were expunged.
  *  Everything else is exported. No table holds the words a run searched with: the log refuses a look that gives them as
  *  words (`run_words`), and whoever gives one promises that nothing else of it carries them (`WebSearchSubject`). */
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
@@ -203,7 +219,8 @@ export const ACT_AUTHORITY_KINDS: readonly ActAuthorityKind[] = ACT_AUTHORITY_KI
 
 /** A look made because of an act another package keeps. */
 export type UnderAct = { readonly kind: ActAuthorityKind; readonly act: Id<string> };
-/** A look at an address because a held document links to it: that document. */
+/** A look at an address because a held document links to it: that document, whose own the address is (rule: what is taken
+ *  from a source). */
 export type UnderLink = { readonly kind: "link"; readonly document: Id<string> };
 /** A look that was a capture, asked for there and then: the document it brought in or found unchanged. */
 export type UnderCapture = { readonly kind: "capture"; readonly document: Id<string> };
@@ -242,7 +259,8 @@ export type CaptureSubject = { readonly kind: "capture"; readonly capture: Sha25
 /** A passage of a held document. */
 export type PassageSubject = { readonly kind: "passage"; readonly passage: PassageRef };
 /** A reference as one document's reading carries it, before it is resolved. The same words in another document are
- *  another subject, so what one document mentions says nothing of what another does. */
+ *  another subject, so what one document mentions says nothing of what another does. The words are that document's (rule:
+ *  what is taken from a source). */
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 export type ReferenceSubject = {
   readonly kind: "reference";
@@ -290,16 +308,34 @@ export type WebSearchSubject = { readonly kind: "web_search"; readonly engine: F
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type CutAddress = { readonly kind: "cut_address"; readonly address: string; readonly was: string };
 
-/** A subject as it is read: an address cut back since; a described one with its words, `null` once they are expunged; a reference, whose own text
- *  is its document's words, likewise; a run's search of the open web, which never had any; a lead, with its author's
- *  own words, likewise expunged; and, for a row that sums up a run, the run. */
+/** An address as it is read: `null` where it was taken from a document or a register's import and is gone with it, cut
+ *  back before or not; and, with `withheld`, while that document is out of use (rule: what is taken from a source). */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export type AddressSeen = {
+  readonly kind: "address";
+  readonly address: string | null;
+  readonly withheld?: true;
+};
+
+/** A subject as it is read: an address (`AddressSeen`), or one cut back since; a described one with its words, `null`
+ *  once they are expunged; a reference, whose own text is its document's words, `null` once they are expunged or gone
+ *  with the document, and, with `withheld`, while the document is out of use (rule: what is taken from a source); a
+ *  run's search of the open web, which never had any; a lead, with its author's own words, `null` once expunged; and,
+ *  for a row that sums up a run, the run. */
 // canon:arfq6z — What each level's looks record
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export type SubjectSeen =
-  | Exclude<LookSubject, DescribedSubject | ReferenceSubject>
+  | Exclude<LookSubject, AddressSubject | DescribedSubject | ReferenceSubject>
+  | AddressSeen
   | WebSearchSubject
   | CutAddress
-  | { readonly kind: "reference"; readonly reference: string | null; readonly document: Id<string> }
+  | {
+      readonly kind: "reference";
+      readonly reference: string | null;
+      readonly document: Id<string>;
+      readonly withheld?: true;
+    }
   | { readonly kind: "described"; readonly words: string | null }
   | { readonly kind: "lead"; readonly lead: LeadId; readonly words: string | null }
   | { readonly kind: "run"; readonly run: Id<string> };
@@ -325,11 +361,15 @@ export type LookResult =
   | { readonly kind: "record"; readonly id: Id<string> }
   | { readonly kind: "address"; readonly address: string };
 
-/** A result as it is read: what the look found, an address cut back since among them; or, for the row that sums up a run, the latest of the run's looks
+/** A result as it is read: what the look found, an address as `AddressSeen` says or cut back since among them; or, for the row that sums up a run, the latest of the run's looks
  *  the caller may see that found its subject present. */
 // canon:qxbc6a — A summary row over a run's looks reads present only if one of them did, and points at that look
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export type ResultSeen = LookResult | CutAddress | { readonly kind: "look"; readonly look: LookId };
+export type ResultSeen =
+  | Exclude<LookResult, { readonly kind: "address" }>
+  | AddressSeen
+  | CutAddress
+  | { readonly kind: "look"; readonly look: LookId };
 
 /** The source could not be reached. */
 // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
@@ -398,7 +438,7 @@ export type LookId = Branded<string, "LookId">;
  *  at one level (`endRunLooks`). `revisits` counts the routine revisits that repeated the row and wrote none of their
  *  own, and `lastSeen` is when the latest of them was made, `null` when there were none. `purged` lists, by its id or
  *  digest, each thing the row names that has been purged since: the row is never rewritten for it, as it is for an
- *  address cut back. It is answered only
+ *  address cut back, though what was taken from that thing is gone with it. It is answered only
  *  to a call with no member behind it, the scheduler's or the operator's class; to every other caller such a row is
  *  withheld (`registerAuthority`), so what they are answered has none. */
 // canon:5hfczm — What a row of the log carries
@@ -435,7 +475,8 @@ export type AuthorityRegistered = "authority_registered";
  *  look under it is withheld from every caller; anything a reader answers but `true` withholds it too, and so does a
  *  reader that throws, whose error goes no further.
  *
- *  A look is seen whole or not at all. It is seen when the call may see its authority (the act, by its reader; the
+ *  A look is seen whole or not at all, but for what was taken from a document that is out of use (rule: what is taken
+ *  from a source). It is seen when the call may see its authority (the act, by its reader; the
  *  lead, by `Lead`'s rule; the project of a capture that brought nothing in) and everything the record holds that the
  *  look names: the documents of its authority, its subject and its result, a capture's being any one of the
  *  documents that are its homes when the look was recorded, whether or not the call that recorded it could see them;
@@ -579,8 +620,8 @@ export type MessageMalformed = "message_malformed";
  *  look, and records it in a transaction of its own, by the rules of `appendLook`; or refuses. For work in another
  *  scope, which keeps the look beside its act and hands it over once that act is committed, again until it is
  *  answered: a message already taken records nothing more and is answered as it was the first time, the words of its
- *  subject no longer compared once they are expunged, nor any of the look once an address of it was cut back. The
- *  message id is kept and leaves with an export, so it never holds words of a search. Looks are read in the order they
+ *  subject and what was taken from a source no longer compared once they are gone, nor any of the look once an address of it was cut back. The
+ *  message id is kept and leaves with an export, so it never holds words of a search or of a document. Looks are read in the order they
  *  were made, whenever they were handed over. */
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 // canon:cxrek2 — One log, one shape for every level, and one place where a row is appended
@@ -606,7 +647,8 @@ export type LookCut = { readonly address: string; readonly kept: string; readonl
  *  frontier, which keeps nothing of its own, no longer offers it: it is no `candidate`, and no channel is asked of it.
  *  Where a lead's words or its locator, a reason for sharing one, or what a looker wrote is that address and nothing
  *  more, the shorter one takes its place. Words that only hold it among others stay as their author wrote them, for
- *  `expungeWords`, and so does a reference, whose words are its document's.
+ *  `expungeWords`, and so does a reference, whose words are its document's. A shorter address put in the place of one
+ *  taken from a source goes with that source as the longer would have.
  *
  *  The address is found however it is spelled (`found/html-capture`'s `normalizeAddress`), over `http` or `https`, with
  *  its scheme or not, and within the address of an archive's copy of it, escaped there or not. What follows `#` tells no
@@ -1016,7 +1058,8 @@ export const listLeads: Op<
 /** What an expunging of words reaches: a lead's words and locator, with its reasons for sharing; what one look keeps in
  *  words, a described subject's, a reference's or a looker's; or, by the id or the digest of something `purged` since,
  *  what is kept in words with every look withheld from every member because it names that thing. No member can be shown
- *  such a look, so they name the thing instead. */
+ *  such a look, so they name the thing instead. An address is never one's words. A reference is gone already with its
+ *  own document's purge (rule: what is taken from a source). */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export type WordsItem = { readonly lead: string } | { readonly look: string } | { readonly purged: string };
 
@@ -1068,6 +1111,30 @@ export const expungeWords: Op<
   | HoldUnknown,
   "authored"
 > = expungeWordsImpl;
+
+/** Takes the handle, the open transaction of the package that expunges a document or a register's import, which it joins,
+ *  that document's or import's id, the ground, the member, and what the litigation hold's check answered of it or of the
+ *  whole store; and removes from everything kept here what was taken from it, whoever looked (rule: what is taken from a
+ *  source), leaving a tombstone for each table, which names the source alone; or refuses, and the caller then removes
+ *  nothing. A look not made on its account keeps its words and its address, though it be at the same one. Where nothing
+ *  is held it answers the same, and a look handed over later is still recorded without what was taken from it; called
+ *  again it does nothing. While a hold stands, or it cannot be told, the confidential ground is refused. It tells no
+ *  one: `wordsExpungedUnderHold` has no word of it, since the package whose act it is tells of that act. The composition
+ *  root gives it to capture for its documents (`registerDocumentForgetter`), where a refusal is thrown; `slice/registers`
+ *  calls it as an import is expunged. Internal: it applies no sight and judges no caller. It works only when the
+ *  caller's transaction is open in the corpus scope: passing any other is a defect and throws. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const forgetLookWords: (
+  looks: Looks,
+  tx: Transaction,
+  source: Id<string>,
+  ground: ExpungeGround,
+  by: Actor,
+  hold: HoldAnswer,
+) => Outcome<true, GroundIncomplete | HoldInPlace | HoldUnknown> = forgetLookWordsImpl;
 
 /** A position in the feed of words expunged under a litigation hold. Positions only increase, and are no count. */
 export type WordsExpungedPosition = Branded<number, "WordsExpungedPosition">;
@@ -1175,8 +1242,9 @@ export type FrontierPart = "looked" | "candidates" | "not_looked";
 /** A subject that was looked at. It is a `candidate` when its latest look did not find it present, or it could now be
  *  read better (`repair`). How it came to be looked at is its latest look's authority; `known` is each channel of the
  *  level that knows of it, in the channels' order, and how, empty when none does. Neither a channel nor the repair
- *  reader is asked about a subject whose words are expunged. One whose address was cut back, or a run's search of the
- *  open web, is neither asked about nor ever a `candidate`: what is held of it names nothing to look at again. */
+ *  reader is asked about a subject whose words are gone or withheld. One whose address was cut back, is gone or is
+ *  withheld, or a run's search of the open web, is neither asked about nor ever a `candidate`: what is told of it names
+ *  nothing to look at again. */
 // canon:9bva5m — Frontier
 // canon:wcnrqy — The frontier is the list of the next repairs
 // canon:d8fea6 — A proposed area to explore is never indistinguishable from a member's lead

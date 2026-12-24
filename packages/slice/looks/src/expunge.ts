@@ -1,9 +1,11 @@
 // Expunging the words kept beside the log: a lead's and its reasons for sharing, one look's, or those kept with every
-// look withheld because it names something purged. The rows that say who looked, when and what was found stay.
+// look withheld because it names something purged; and what was taken from a document or an import, as that goes. The
+// rows that say who looked, when and what was found stay.
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
+  append,
   askHold,
   type ExpungeGround,
   expunge,
@@ -11,6 +13,7 @@ import {
   type HoldAnswer,
   type HoldInPlace,
   type HoldUnknown,
+  joinTransaction,
   type Row,
   sql,
   type TableDeclaration,
@@ -34,10 +37,12 @@ import { sharedKeys } from "./shared.ts";
 import { homesJudged, purgedNow, Viewer } from "./sight.ts";
 import { add, LooksState, runIn } from "./state.ts";
 import {
+  FORGOTTEN,
   LEAD_LOOK,
   LEAD_LOOK_WORDS,
   LEAD_WORDS,
   LOOK,
+  LOOK_FOUND,
   LOOK_WORDS,
   REMOVED,
   SHARE_REASON,
@@ -100,10 +105,10 @@ function leadWords(state: LooksState, ctx: CallContext, lead: string): Outcome<r
 function lookWords(state: LooksState, ctx: CallContext, look: string): Outcome<readonly Held[], LookUnknown> {
   const row = rowOf(state, look);
   if (row === null || lookOf(new Viewer(state, ctx), row) === null) return refuse("look_unknown");
-  const kept = [LOOK_WORDS, LEAD_LOOK_WORDS].filter(
-    (table) => state.rows(sql`SELECT 1 AS held FROM ${table} WHERE look = ${look}`).length > 0,
+  const kept = state.rows(
+    sql`SELECT 0 AS on_lead FROM ${LOOK_WORDS} WHERE look = ${look} AND json_extract(subject, '$.kind') IN ('described', 'reference') UNION ALL SELECT 1 FROM ${LEAD_LOOK_WORDS} WHERE look = ${look}`,
   );
-  return accept(kept.map((table) => ({ table, key: { look } })));
+  return accept(kept.map(({ on_lead }) => ({ table: on_lead === 1 ? LEAD_LOOK_WORDS : LOOK_WORDS, key: { look } })));
 }
 
 /** Whether a row names something purged by the id or digest given. A capture is purged when every document that was its
@@ -128,8 +133,9 @@ function wordsNaming(state: LooksState, purged: string): readonly Held[] {
     [LEAD_LOOK, LEAD_LOOK_WORDS],
   ] as const) {
     for (let after = 0; ; ) {
+      // An address kept beside its row is no words: it goes with its source alone.
       const rows = state.rows(
-        sql`SELECT l.* FROM ${words} AS w JOIN ${table} AS l ON l.id = w.look WHERE l.write_order > ${after} AND instr(l.authority || l.subject || coalesce(l.result, '') || l.homes, ${JSON.stringify(purged)}) > 0 ORDER BY l.write_order LIMIT ${BATCH}`,
+        sql`SELECT l.* FROM ${words} AS w JOIN ${table} AS l ON l.id = w.look WHERE l.write_order > ${after} AND json_extract(l.subject, '$.kind') NOT IN ('address', 'cut_address') AND instr(l.authority || l.subject || coalesce(l.result, '') || l.homes, ${JSON.stringify(purged)}) > 0 ORDER BY l.write_order LIMIT ${BATCH}`,
       );
       for (const row of rows)
         if (namesAsPurged(state, row, purged)) found.push({ table: words, key: { look: row.id ?? null } });
@@ -165,6 +171,24 @@ function removed(
     return accept({ expunged: true as const });
   });
 }
+
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const forgetLookWords: typeof C.forgetLookWords = (looks, tx, source, ground, by, hold) => {
+  const state = LooksState.of(looks);
+  const own = joinTransaction(tx, state.store);
+  for (const table of [LOOK_WORDS, LOOK_FOUND]) {
+    const done = expunge(own, table, { source }, ground, by, hold);
+    if (done.ok || done.code === "nothing_to_expunge") continue;
+    if (done.code === "ground_incomplete" || done.code === "hold_in_place" || done.code === "hold_unknown")
+      return refuse(done.code);
+    throw new TypeError(`looks: an expunging was refused (${done.code})`);
+  }
+  // One forgotten before holds its key already.
+  if (!append(own, FORGOTTEN, { source }).ok) throw new TypeError("looks: a source forgotten was not kept");
+  return accept(true);
+};
 
 /** Keeps that an act went on under a hold, once whatever it removed, for the feed below. */
 function tellOfHold(

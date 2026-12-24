@@ -5,6 +5,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallerClass } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type {
+  AddressSeen,
   CutAddress,
   Look,
   LookAuthority,
@@ -20,10 +21,10 @@ import type {
   SubjectSeen,
   WebSearchSubject,
 } from "../contract.ts";
-import { json, textOrNull } from "./shapes.ts";
+import { type AddressPart, addressOf, json, type Match, textOrNull } from "./shapes.ts";
 import type { Viewer } from "./sight.ts";
 import type { LooksState } from "./state.ts";
-import { LEAD_LOOK, LEAD_LOOK_WORDS, LOOK, LOOK_WORDS, SEEN } from "./tables.ts";
+import { LEAD_LOOK, LEAD_LOOK_WORDS, LOOK, LOOK_FOUND, LOOK_WORDS, SEEN } from "./tables.ts";
 
 /** How many rows a walk reads first, and the most it reads at a time. Each read is twice the one before: where the rows
  *  are sorted anew for every read, a long history is then sorted a few times and not once for each hundred of it. */
@@ -47,10 +48,13 @@ export type Named = {
   readonly captures: readonly { readonly capture: string; readonly homes: readonly string[] }[];
 };
 
+/** An address as a row holds it: whole, or, where it was taken from a source, its kind alone. */
+type HeldAddress = AddressPart | { readonly kind: AddressPart["kind"] };
+
 type HeldSubject =
-  | Exclude<LookSubject, { readonly kind: "described" | "reference" }>
+  | Exclude<LookSubject, { readonly kind: "described" | "reference" | "address" }>
   | WebSearchSubject
-  | CutAddress
+  | HeldAddress
   | { readonly kind: "reference"; readonly document: string }
   | { readonly kind: "lead"; readonly lead: string }
   | { readonly kind: "described" | "run" };
@@ -125,7 +129,7 @@ export function lookOf(viewer: Viewer, row: Row): Look | null {
     subject: subjectSeen(viewer, row),
     state: String(row.state) as LookState,
     endsRun: false,
-    result: row.result === null ? null : json<Exclude<ResultSeen, { readonly kind: "look" }>>(row.result),
+    result: resultSeen(viewer, row),
     revisits: Number(row.revisits ?? 0),
     lastSeen: textOrNull(row.last_seen ?? null) as Instant | null,
     purged,
@@ -146,11 +150,50 @@ const common = (row: Row, authority: LookAuthority) => ({
   detail: row.detail === null ? null : json<LookDetail>(row.detail),
 });
 
+/** What stands apart from a row, as the call is told it: `null` once it is gone, and, with `withheld`, while the document
+ *  it was taken from is out of use. An import is no document: who may see it answers for the whole look. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+function told(
+  viewer: Viewer,
+  row: Row,
+  text: "words" | "found",
+  source: "source" | "found_source",
+): { readonly text: string | null; readonly withheld?: true } {
+  const [held, from] = [textOrNull(row[text] ?? null), textOrNull(row[source] ?? null)];
+  if (held === null || from === null) return { text: held };
+  const authority = json<LookAuthority>(row.authority);
+  const isImport = authority.kind === "register" && authority.act === from;
+  return isImport || viewer.inUse(from) ? { text: held } : { text: null, withheld: true };
+}
+
+/** An address of a row, as the call is told it. */
+function addressSeen(
+  held: HeldAddress,
+  { text, ...withheld }: { readonly text: string | null; readonly withheld?: true },
+): AddressSeen | CutAddress {
+  if ("address" in held) return held;
+  return text === null ? { kind: "address", address: null, ...withheld } : addressOf(held.kind, text);
+}
+
+const isAddress = (part: { readonly kind: string }): part is HeldAddress =>
+  part.kind === "address" || part.kind === "cut_address";
+
+function resultSeen(viewer: Viewer, row: Row): ResultSeen | null {
+  if (row.result === null) return null;
+  const result = json<ResultSeen | HeldAddress>(row.result);
+  return isAddress(result)
+    ? addressSeen(result, told(viewer, row, "found", "found_source"))
+    : (result as Exclude<ResultSeen, AddressSeen | CutAddress>);
+}
+
 function subjectSeen(viewer: Viewer, row: Row): SubjectSeen {
   const subject = json<HeldSubject>(row.subject);
   if (subject.kind === "described") return { kind: "described", words: textOrNull(row.words ?? null) };
-  if (subject.kind === "reference" && "document" in subject)
-    return { ...subject, reference: textOrNull(row.words ?? null) } as SubjectSeen;
+  if (isAddress(subject)) return addressSeen(subject, told(viewer, row, "words", "source"));
+  if (subject.kind === "reference" && "document" in subject) {
+    const { text, ...withheld } = told(viewer, row, "words", "source");
+    return { ...subject, reference: text, ...withheld } as SubjectSeen;
+  }
   if (subject.kind === "lead" && "lead" in subject) {
     const words = textOrNull(viewer.lead(subject.lead)?.words ?? null);
     return { kind: "lead", lead: subject.lead, words } as SubjectSeen;
@@ -192,27 +235,32 @@ export const summed = (states: ReadonlySet<LookState>): LookState | null =>
 /** The next looks under a summary's run at its level, latest first. */
 const underAt = (state: LooksState, summary: Row, { ms, place }: Place, size: number): readonly Row[] =>
   state.rows(
-    sql`SELECT l.*, s.revisits, s.last_seen, s.latest_ms, s.place, w.words FROM ${LOOK} AS l JOIN ${SEEN} AS s ON s.look = l.id LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id WHERE l.authority_key = ${summary.authority_key ?? null} AND l.level = ${summary.level ?? null} AND (s.latest_ms, s.place) < (${ms}, ${place}) ORDER BY s.latest_ms DESC, s.place DESC LIMIT ${size}`,
+    sql`SELECT l.*, s.revisits, s.last_seen, s.latest_ms, s.place, w.words, w.source, f.address AS found, f.source AS found_source FROM ${LOOK} AS l JOIN ${SEEN} AS s ON s.look = l.id LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id LEFT JOIN ${LOOK_FOUND} AS f ON f.look = l.id WHERE l.authority_key = ${summary.authority_key ?? null} AND l.level = ${summary.level ?? null} AND (s.latest_ms, s.place) < (${ms}, ${place}) ORDER BY s.latest_ms DESC, s.place DESC LIMIT ${size}`,
   );
 
-/** Every look the call may see of those a reader answers, page by page, latest first. */
+/** Every look the call may see of those a reader answers, page by page, latest first; and, below, with its row. */
 export function* walk(viewer: Viewer, next: (from: Place, size: number) => readonly Row[]): Generator<Look> {
+  for (const [look] of walkRows(viewer, next)) yield look;
+}
+
+export function* walkRows(
+  viewer: Viewer,
+  next: (from: Place, size: number) => readonly Row[],
+): Generator<readonly [Look, Row]> {
   let at = LATEST;
   for (let size = WALK; ; size = Math.min(2 * size, WALK_MAX)) {
     const rows = next(at, size);
     for (const row of rows) {
       const look = lookOf(viewer, row);
-      if (look !== null) yield look;
+      if (look !== null) yield [look, row];
       at = { ms: Number(row.latest_ms), place: Number(row.place) };
     }
     if (rows.length < size) return;
   }
 }
 
-/** How the looks at one subject are found: by the key equal subjects share, by the words of one whose words stand
- *  apart and the rest of it as its row holds it, or by the lead. */
-export type SubjectAt =
-  { readonly key: string } | { readonly subject: string; readonly words: string } | { readonly lead: string };
+/** How the looks at one subject are found: as `matchOf` says, or by the lead. */
+export type SubjectAt = Match | { readonly lead: string };
 
 function atSubject(
   state: LooksState,
@@ -225,12 +273,8 @@ function atSubject(
     return state.rows(
       sql`SELECT l.*, l.ms AS latest_ms, coalesce(l.first_order, l.write_order) AS place FROM ${LEAD_LOOK} AS l WHERE l.subject_key = ${subject.lead} AND (l.ms, coalesce(l.first_order, l.write_order)) < (${ms}, ${place}) ORDER BY l.ms DESC, coalesce(l.first_order, l.write_order) DESC LIMIT ${size}`,
     );
-  if ("words" in subject)
-    return state.rows(
-      sql`SELECT l.*, s.revisits, s.last_seen, s.latest_ms, s.place, w.words FROM ${LOOK_WORDS} AS w JOIN ${LOOK} AS l ON l.id = w.look JOIN ${SEEN} AS s ON s.look = l.id WHERE w.words = ${subject.words} AND w.subject = ${subject.subject} AND l.level = ${level} AND (s.latest_ms, s.place) < (${ms}, ${place}) ORDER BY s.latest_ms DESC, s.place DESC LIMIT ${size}`,
-    );
   return state.rows(
-    sql`SELECT l.*, s.revisits, s.last_seen, s.latest_ms, s.place, w.words FROM ${LOOK} AS l JOIN ${SEEN} AS s ON s.look = l.id LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id WHERE l.subject_key = ${subject.key} AND l.level = ${level} AND (s.latest_ms, s.place) < (${ms}, ${place}) ORDER BY s.latest_ms DESC, s.place DESC LIMIT ${size}`,
+    sql`SELECT l.*, s.revisits, s.last_seen, s.latest_ms, s.place, w.words, w.source, f.address AS found, f.source AS found_source FROM ${LOOK} AS l JOIN ${SEEN} AS s ON s.look = l.id LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id LEFT JOIN ${LOOK_FOUND} AS f ON f.look = l.id WHERE (l.subject_key = ${subject.key} OR l.id IN (SELECT look FROM ${LOOK_WORDS} WHERE words = ${subject.words} AND subject = ${subject.rest})) AND l.level = ${level} AND (s.latest_ms, s.place) < (${ms}, ${place}) ORDER BY s.latest_ms DESC, s.place DESC LIMIT ${size}`,
   );
 }
 
@@ -258,7 +302,7 @@ export function standingAt(viewer: Viewer, level: SearchLevel, subject: SubjectA
 /** One row of the log, or of the looks on leads, by its id. */
 export function rowOf(state: LooksState, id: string): Row | null {
   const [row] = state.rows(
-    sql`SELECT l.*, s.revisits, s.last_seen, s.latest_ms, s.written, w.words FROM ${LOOK} AS l LEFT JOIN ${SEEN} AS s ON s.look = l.id LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id WHERE l.id = ${id}`,
+    sql`SELECT l.*, s.revisits, s.last_seen, s.latest_ms, s.written, w.words, w.source, f.address AS found, f.source AS found_source FROM ${LOOK} AS l LEFT JOIN ${SEEN} AS s ON s.look = l.id LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id LEFT JOIN ${LOOK_FOUND} AS f ON f.look = l.id WHERE l.id = ${id}`,
   );
   return row ?? leadLookRow(state, id);
 }
