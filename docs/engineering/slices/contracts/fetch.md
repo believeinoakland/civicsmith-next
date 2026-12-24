@@ -82,6 +82,7 @@ The same act serves private platforms (`129dhy`), so it is not limited to addres
 19. **The setting is read twice:** at the capture, and again before an archive is asked for its sake alone, because a save cannot be taken back. *Cost:* turning it off and on again loses the saves then waiting; a member may ask for each. It is exempt from purge, or a purge would turn the saves on again.
 20. **An account without a fee counts as the member's own act when the assistant uses it at their direction.** `x05tda` names fee-bearing and account-gated legal sources together; `129dhy` defines the member's own act to include the assistant's under their direction, and only a charge is kept for the member's press (item 315).
 21. **Dropped:** the member-chosen user agent (`m3nvka`), the project's login (`drdgpk`), Civicsmith's own user agent (`dn5xhj`).
+22. **Each answer says outright whether the source was asked** (`SourceAsked`): yes, perhaps, or no, with the first host and when. It is noted as each request goes and settled by the browser's own word; a caller that read it from a refusal's code was wrong three times. An archive asked in the publisher's place is told apart, since else "no" would be false. *Cost:* a copy whose browser lacks a setting says "perhaps" of each try, until `fleet/browser` says that nothing was sent then.
 
 ## What other packages must offer or change
 

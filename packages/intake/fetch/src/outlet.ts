@@ -16,6 +16,16 @@ const FAULTS = {
   "not-installed": "not_installed",
 } as const satisfies Record<Exclude<Unanswered["code"], "browser-full">, BrowserFault>;
 
+/** Whether a request may have left the browser that refused it so: not where it answers that nothing was asked or sent,
+ *  and else it can't be told. */
+export const mayHaveLeft = ({ code }: Pick<Unanswered, "code">): boolean => !NOTHING_LEFT.has(code);
+const NOTHING_LEFT: ReadonlySet<Unanswered["code"]> = new Set<Unanswered["code"]>([
+  "browser-absent",
+  "browser-not-started",
+  "browser-full",
+  "request-unknown",
+]);
+
 /** An instant the browser states, or the present where it states none that can be read. */
 export function instantOf(state: FetchState, stated: string): Instant {
   const read = parseInstant(stated);

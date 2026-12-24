@@ -32,7 +32,8 @@ export interface Capture {
 /** The first read: enough to tell what the capture is and to find a picture's header, and the whole of a small one. */
 const HEAD_BYTES = 65_536;
 
-const hex = (digest: ArrayBuffer): string =>
+/** A digest in lower-case hexadecimal. */
+export const hex = (digest: ArrayBuffer): string =>
   Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 
 /** Opens the capture at `key`, or null where there is none. Throws `DigestMismatched` where the file there is seen not
@@ -72,6 +73,8 @@ export async function openCapture(bucket: CaptureBucket, key: string, digest: st
         const part = await bucket.get(key, { range: { offset, length: end - offset } });
         if (part === null) throw new Error("the capture is no longer held");
         const bytes = await part.arrayBuffer();
+        // Readers take a short answer for a file that is damaged.
+        if (bytes.byteLength !== end - offset) throw new Error("the file store gave a range short");
         if (offset === 0 && end === size) hold(await crypto.subtle.digest("SHA-256", bytes));
         return new Uint8Array(bytes);
       } catch (e) {

@@ -28,7 +28,8 @@
 // (`CopyNotFitting`): it is neither counted nor told of. For a file that the original archive held too, it is one of
 // them. So it stays once that redacted archive is expunged; but which archive was its original isn't known then: each that
 // held the file and that the caller may see counts as it, and the arrivals are never known to be all, so none is taken
-// for the only one.
+// for the only one. Where something the bytes came in was expunged, and it can't be told whether they came by an arrival or
+// it is such an original's, it counts as the original's, though nothing says any more that there was a copy.
 // When one did isn't always known (`ArrivalShown.reached`): such a one may have on any day up to the one it came into the
 // record on, and is never taken for the only one.
 // Every arrival counts, one that a member says no person gave too, since who gave one may be stated otherwise later. And
@@ -475,10 +476,9 @@ export type HomeDetails = "none" | "own_agreed" | "own_unasked" | "not_to_show";
 /** What a document that the team itself adds to a docket prints of where a person lives and how to reach them, by the
  *  reading of whoever looked in it. An office's or an organization's address and number are none:
  *  - `none`: no home address, and no person's telephone number;
- *  - `covered`: the document is a redacted copy, or was cut from one while that copy and its original are held and the
- *    original didn't hold the same file, or is a photo that goes as a copy in which areas members marked are covered
- *    (`mayPublish`), and each of these is covered in it. Of a file whose redacted archive, or the original of that, is
- *    since expunged, a member who finds nothing left uncovered in it says `none`;
+ *  - `covered`: the document is itself a redacted copy, or is a photo that goes as a copy in which areas members marked are
+ *    covered (`mayPublish`), and each of these is covered in it. Of a file cut from a redacted archive, which may have stood
+ *    unchanged in the original, a member who finds nothing left uncovered in it says `none`;
  *  - `left_visible`: a home address stands in it, which a member leaves there, for the reason given, and no person's
  *    telephone number does;
  *  - `to_cover`: a home address that nobody leaves visible, or a person's telephone number, stands in it. A redacted copy
@@ -998,7 +998,8 @@ export type KindFixed = "kind_fixed";
  *  itself or from another archive, a limited one only for a caller who may see it: it is then refused only for a response
  *  said to have come by the arrival of an original that isn't known to have held it. The same bytes in a limited document
  *  of their own are filed from that one. All this holds once the redacted archive is expunged too, by what the caller may
- *  still be told; which archive was its original isn't known then, and any that held the file may be. But a
+ *  still be told; which archive was its original isn't known then, and any that held the file may be. An arrival of which
+ *  it can't be told whether the bytes came by it is refused as an original's (rule: how a response came). But a
  *  copy that is to stand in a document's place leaves something out of that one, however else the same bytes came. A statement whose document was fetched signed in, or of which that can't be told, may rest on one
  *  that leaves out only what may be a key to that session: every removal is of the class `security` or `other`
  *  (`intake/capture`'s `RemovalClass`), and the caller may see the document it was made from; of a copy since expunged that

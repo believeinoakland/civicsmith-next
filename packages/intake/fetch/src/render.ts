@@ -14,6 +14,7 @@ import type {
   RenderEmpty,
   Rendered,
   RenderLoad,
+  SaysAsked,
   Visit,
   VisitOver,
 } from "../contract.ts";
@@ -28,6 +29,7 @@ import { instantOf } from "./outlet.ts";
 import { Overseer } from "./overseer.ts";
 import { cooling, heard, heldRefusal } from "./pace.ts";
 import { parseAddress, textOf } from "./platform.ts";
+import { NOT_ASKED, Sends, says, standsIn } from "./sends.ts";
 import { FetchState } from "./state.ts";
 import { type Visiting, visiting } from "./visits.ts";
 
@@ -135,14 +137,14 @@ const archiveUntil = (state: FetchState, { observed: { status, headers } }: Rend
     ? heard(state, ARCHIVE.name, status, headerOf(headers, "retry-after"))
     : null;
 
-async function rendering(state: FetchState, under: Visiting, take: Take): Promise<Answer> {
+async function rendering(state: FetchState, sends: Sends, under: Visiting, take: Take): Promise<Answer> {
   const { ready, copied, served } = under;
   const { address } = ready.order;
   // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   const { session } = ready;
   const isOpen = session === null && served.open.includes(overHttp(address));
   const asked = copied?.original ?? (isOpen ? overHttp(address) : overHttps(address));
-  const overseer = new Overseer(state, {
+  const overseer = new Overseer(state, sends, {
     of: "document",
     signedIn: session !== null,
     led: "rides",
@@ -153,7 +155,7 @@ async function rendering(state: FetchState, under: Visiting, take: Take): Promis
         : {
             secures: !isUnprotected(served.from),
             open: served.open,
-            offers: (to) => offersHttps(state, ready.presenting, to),
+            offers: (to) => offersHttps(state, sends, ready.presenting, to),
           },
     archive:
       copied === null
@@ -190,6 +192,7 @@ async function rendering(state: FetchState, under: Visiting, take: Take): Promis
     },
     overseer,
   );
+  overseer.ends(got);
   const signedIn = copied === null && session !== null;
   if (!got.ok) return unvisited(state, got, overseer, { signedIn, limitBytes: DOCUMENT_BYTES });
   if (got.what !== "rendered") throw new TypeError("fetch: the browser served what was asked for as it is rendered");
@@ -231,14 +234,16 @@ export async function renderPage(
   order: Order,
   visit: Visit,
   take: Take,
-): Promise<Answer> {
+): Promise<Answer & SaysAsked> {
   const state = FetchState.of(fetching);
   const under = await visiting(state, ctx, order, visit);
-  if (!under.ok) return under;
+  if (!under.ok) return says(under, NOT_ASKED);
   const { copied, ready } = under.value;
   try {
     const held = cooling(state, copied === null ? hostOf(order.address) : ARCHIVE.name);
-    return held === null ? await rendering(state, under.value, take) : heldRefusal(held);
+    if (held !== null) return says(heldRefusal(held), NOT_ASKED);
+    const sends = new Sends(state, copied !== null && standsIn(order));
+    return says(await rendering(state, sends, under.value, take), sends.source);
   } finally {
     await ready.session?.end();
   }

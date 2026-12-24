@@ -13,7 +13,7 @@ import { orderOf } from "./order.ts";
 import { BY_HAND, notCaptured, triedOf } from "./outcomes.ts";
 import { fetchRefused, HOUR, storeDown } from "./refusals.ts";
 import { rowOf } from "./rows.ts";
-import { happens, type Job, still, type Turn } from "./settle.ts";
+import { happens, heard, type Job, still, type Turn } from "./settle.ts";
 import { docRow, limitsOf, standsAt } from "./sight.ts";
 import { fetchedPublicly } from "./standing.ts";
 import type { State } from "./state.ts";
@@ -72,7 +72,7 @@ export const askAddress: Step = async (job, row) => {
   // A save is owed over a receipt, which takes the bytes: a source that says they are unchanged gives none.
   // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
   const before = known !== null && asksSave(state, ctx, known.held.document, row.archive_save) ? null : known;
-  const got = await fetchAddress(state.given.fetching, ctx, orderOf(row, job.signIn), {
+  const asks = fetchAddress(state.given.fetching, ctx, orderOf(row, job.signIn), {
     routes: "any",
     ...(row.archives === null ? {} : { archive: row.archives }),
     mostBytes: LARGEST_FILE,
@@ -80,11 +80,11 @@ export const askAddress: Step = async (job, row) => {
     unlessChanged: before?.held.validators ?? null,
     from,
   });
+  const got = await heard(job, asks);
   if (!got.ok) {
     const now = still(job);
     return now === null ? "rest" : fetchRefused(job, now, got);
   }
-  job.answered = true;
   if (got.value.answer === "served") return keepBody(job, got.value, from?.offset ?? 0);
   const { observed, made } = got.value;
   if (before === null) throw new TypeError("capture: a source answered what it wasn't asked");
@@ -109,11 +109,16 @@ async function keepBody(job: Job, got: Served, asked: number): Promise<Turn> {
     // Any of it that came unprotected makes the whole so, whichever way the rest came.
     // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
     const unprotected = observed.unprotected || (goesOn && old.observed.unprotected);
+    // An archive answered in the source's place, and the source was asked nothing: this attempt hides none that did.
+    const met = job.asked || before.trying === null ? null : ({ ...before.trying, held: true } as const);
+    const by = met === null ? {} : { attempt: met };
     const facts: Came = goesOn
       ? { ...old, observed: { ...old.observed, unprotected } }
-      : { answer, through, observed, made, validators, digest: null, bytes: 0, spool: null };
+      : { answer, through, observed, made, validators, digest: null, bytes: 0, spool: null, ...by };
     const { visit } = got;
-    const began = goesOn ? happens(job, "body_kept", { served: facts, visit }) : happens(job, "body_begins", { visit });
+    const began = goesOn
+      ? happens(job, "body_kept", { served: facts, visit })
+      : happens(job, "body_begins", { visit, met, trying: met ?? before.trying });
     if (began === "rest") return "rest";
     const kept = await readInto(job, facts, body, goesOn ? asked : 0, until);
     ended = kept.ended;

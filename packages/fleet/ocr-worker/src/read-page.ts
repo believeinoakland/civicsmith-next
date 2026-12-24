@@ -14,8 +14,8 @@ import type {
 import { type Capture, DigestMismatched } from "./capture.ts";
 import type { EngineReading, EngineSession, OcrEngine } from "./engine.ts";
 import { CAP, MEASURED_BY } from "./identity.ts";
-import { type Bare, kindOf, renderPage, renderTaken } from "./page-image.ts";
-import { type Taken, takePicture } from "./picture-taken.ts";
+import { namedPicture } from "./named-picture.ts";
+import { type Bare, kindOf, type Rendered, renderPage, renderPicture } from "./page-image.ts";
 
 /** A word the engine rated at or over this counts as read. Over the photographed pages the tests hold, the share of
  *  words so rated comes within a tenth of the share truly read, which is what makes it a statement and not a guess. */
@@ -112,13 +112,13 @@ function readsBetter(a: Attempt, b: Attempt): boolean {
   return shareOf(a) > shareOf(b) || (shareOf(a) === shareOf(b) && a.rating > b.rating);
 }
 
-/** Reads the page at `page` of the capture, or the picture named on it. */
+/** Reads the page at `page` of the capture, or the picture named in its place. */
 // canon:xn4v9a — The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
 export async function readPage(
   engine: OcrEngine,
   capture: Capture,
   page: number,
-  picture: PictureNamed | null,
+  picture?: PictureNamed,
 ): Promise<Bare<PageReading | PageRefusal>> {
   const session = engine.open();
   try {
@@ -132,19 +132,18 @@ async function readTurning(
   engine: EngineSession,
   capture: Capture,
   page: number,
-  named: PictureNamed | null,
+  picture: PictureNamed | undefined,
 ): Promise<Bare<PageReading | PageRefusal>> {
-  const kind = named === null ? kindOf(capture) : "picture";
-  // Taken out of the file once, for every way up it is read at.
-  let taken: Taken | null = null;
+  const kind = picture === undefined ? kindOf(capture) : "picture";
+  const file = picture === undefined ? null : namedPicture(capture, page, picture);
+  const render = (turn: number): Promise<Rendered> =>
+    file === null ? renderPage(capture, page, turn) : renderPicture(file, turn);
 
   const attempt = async (turn: number): Promise<Attempt | Bare<PageRefusal>> => {
     let stage: FailedStage = "image";
     capture.failure = null;
     try {
-      if (named !== null) taken ??= await takePicture(capture, page, named);
-      if (taken !== null && "ok" in taken) return taken;
-      const rendered = await (taken === null ? renderPage(capture, page, turn) : renderTaken(taken.bytes, turn));
+      const rendered = await render(turn);
       if (!rendered.ok) return rendered;
       if (rendered.frame === null) return judge(rendered.image, page, { lines: [], words: [], turned: 0 });
       stage = "engine";
@@ -196,7 +195,9 @@ async function readTurning(
     image,
     legibility,
     notes,
+    // The measurement is of pages: of a picture beside a document's text it says nothing.
     // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
-    ...(named === null ? { cap: CAP, measuredBy: MEASURED_BY } : { cap: null, measuredBy: null }),
+    cap: picture === undefined ? CAP : null,
+    measuredBy: picture === undefined ? MEASURED_BY : null,
   };
 }

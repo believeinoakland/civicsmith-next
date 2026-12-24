@@ -241,19 +241,6 @@ function isBehindCopy(state: State, ctx: CallContext, document: Id<string>): boo
   const files = holding(state, ctx, document);
   return [...cutFrom(state, ctx, document)].some((one) => wasCopy(state, one, files));
 }
-/** Whether a document is a redacted copy, or was cut from one that is held, as its original is, and that original didn't hold
- *  the same file: so that something may be covered in it, however else its bytes came. Once either is expunged nothing
- *  tells that any more, and it is not. This bars what goes out in public, so it is the same whoever asks: what the call may
- *  not see counts too. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-export function isCovered(state: State, ctx: CallContext, document: Id<string>): boolean {
-  if (originalsOf(state, document).length > 0) return true;
-  const holds = holding(state, ctx, document);
-  const cut = withOriginals(state, new Set(madeFrom(state, document, true)), holds);
-  return [...cut].some((copy) =>
-    originalsOf(state, copy as InformationId).some((original) => !holds.has(original) && !isGone(state, original)),
-  );
-}
 /** Whether a document is the team's own copy and nothing else: a redacted copy, whose bytes may be what somebody sent by one
  *  arrival and not by another (`isAsSent`); or cut from one, as a file of a redacted archive is, also once that is
  *  expunged, and not known to the call to have come whole in any other way, itself or from an archive that is no such copy.
@@ -425,15 +412,22 @@ export function arrivalChosen(
   }
 }
 
+/** Whether an archive or a page is known to have held a document's bytes, though the two can't be followed to each other. Of
+ *  one since expunged from which they came untold it isn't: it may have been the original of a redacted copy
+ *  (`arrivalsUntold`). */
+const isKnownToHold = (state: State, ctx: CallContext, one: string, document: Id<string>): boolean =>
+  holding(state, ctx, document).has(one) &&
+  !(isGone(state, one) && arrivalsUntold(state.given.capturing, document).some((its) => its === one));
 /** Of which document an arrival is, beside one that rests on it. Its name still tells that once that one is expunged. Where
  *  one that lay between them was, so that they can't be followed to each other, `intake/sources` still tells whether the
- *  document's bytes came by it; where a redacted copy lies behind the document and that isn't told, it counts as the
- *  original's. */
+ *  document's bytes came by it. Where that isn't told either, it counts as the original's of a redacted copy, whether or not
+ *  anything still says that there was one: a copy that somebody had sent as well, or that was limited, tells of itself no
+ *  more once it is expunged. */
 function restsOn(state: State, ctx: CallContext, document: Id<string>, arrival: ArrivalId): Rests {
   const its = arrivalNamed(state.given.capturing, arrival)?.document;
   if (its === document) return "own";
-  if (its !== undefined && cutFrom(state, ctx, document).has(its)) return "cut_from";
-  if (!isBehindCopy(state, ctx, document)) return "cut_from";
+  if (its !== undefined && (cutFrom(state, ctx, document).has(its) || isKnownToHold(state, ctx, its, document)))
+    return "cut_from";
   const isSent = givenOf(state, ctx, document).some((one) => one.arrival === arrival && one.fromCopy === false);
   return isSent ? "cut_from" : "original";
 }

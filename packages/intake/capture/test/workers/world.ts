@@ -57,6 +57,8 @@ import {
 type Request = Parameters<Browser["send"]>[0];
 type Answer = Awaited<ReturnType<Browser["send"]>>;
 const unreachable = async () => ({ ok: false, code: "browser-unreachable", status: null }) as const;
+/** What the browser refuses a visit with before any request of it leaves. */
+const ASKED_NOBODY: ReadonlySet<string> = new Set(["browser-full", "browser-not-started", "not-remembered"]);
 const FORGETS = packageName("intake-file-safety");
 
 const fetchOf = starter("capture's own fetch", (w) => {
@@ -71,7 +73,15 @@ const fetchOf = starter("capture's own fetch", (w) => {
       asked.push(request);
       return (await sources.get(request.address)?.(request)) ?? { ok: false, code: "unreachable" };
     },
-    visit: (...given: Parameters<Browser["visit"]>) => visits.visit(...given),
+    // Every request is ruled on before it leaves, so a visit that may have asked a source had its first let go: any but
+    // one said to have ended before that (`unruled`).
+    visit: async (visit: Parameters<Browser["visit"]>[0], oversight: Parameters<Browser["visit"]>[1]) => {
+      const got = await visits.visit(visit, oversight);
+      if ("unruled" in got || (!got.ok && ASKED_NOBODY.has(got.code))) return got;
+      const first = { address: visit.address, given: "whole", by: "asked", kind: "document" } as const;
+      const ruling = await oversight.rule({ ...first, for: visit.what === "part" ? "part" : "document" });
+      return ruling.go ? got : ({ ok: false, code: "stopped" } as const);
+    },
   };
   const fetching = value(
     startFetch({

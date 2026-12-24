@@ -14,6 +14,7 @@ import type {
   Order,
   PartServed,
   PublicAddress,
+  SaysAsked,
   Visit,
   VisitOver,
 } from "../contract.ts";
@@ -27,6 +28,7 @@ import { type Judged, judge, madeOf, type Ready, readied } from "./order.ts";
 import { accept, refuse } from "./outcome.ts";
 import { admit, cooling, heldRefusal } from "./pace.ts";
 import { sleep } from "./platform.ts";
+import { NOT_ASKED, Sends, says, standsIn } from "./sends.ts";
 import { FetchState } from "./state.ts";
 import { VISIT } from "./tables.ts";
 
@@ -99,13 +101,12 @@ export async function visiting(
   return accept({ ready: ready.value, served: servedOf(row), copied: copiedOf(row) });
 }
 
-export async function openVisit(
-  fetching: Fetching,
+async function opened(
+  state: FetchState,
   ctx: CallContext,
   order: Order,
   served: Visit,
 ): Promise<Accepted<Visit> | FetchRefusal | Refused<VisitOver>> {
-  const state = FetchState.of(fetching);
   // The host is asked nothing, so no place is opened.
   const judged = judge(state, ctx, order);
   if (!judged.ok) return judged;
@@ -117,6 +118,14 @@ export async function openVisit(
   keepBrowserOf(state, ctx);
   return accept(beginVisit(state, judged.value, servedOf(row), copied));
 }
+
+export const openVisit = async (
+  fetching: Fetching,
+  ctx: CallContext,
+  order: Order,
+  served: Visit,
+): Promise<(Accepted<Visit> | FetchRefusal | Refused<VisitOver>) & SaysAsked> =>
+  says(await opened(FetchState.of(fetching), ctx, order, served), NOT_ASKED);
 
 type Bounds = Pick<FetchBounds, "mostBytes" | "answerWithinMs">;
 type PartAnswer = Accepted<PartServed> | FetchRefusal | Refused<VisitOver | NoPartLeft | AddressCode>;
@@ -133,6 +142,7 @@ const NOT_HELD = {
 /** Takes up one part of the page a visit is of. */
 async function partOf(
   fetching: Fetching,
+  sends: Sends,
   { ready, served, copied }: Visiting,
   plan: CapturePlan,
   bounds: Bounds,
@@ -152,7 +162,7 @@ async function partOf(
 
   // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
   if (copied !== null) {
-    const copy = await fetchCopy(state, {
+    const copy = await fetchCopy(state, sends, {
       ...bounds,
       address: rawCopy({ stamp: stampOf(copied.archivedAt), original: step.url }),
       of: step.url,
@@ -177,8 +187,8 @@ async function partOf(
   // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   const open = isUnprotected(served.from);
   const reached = await (ready.session === null
-    ? reach(state, { ...request, secureOnly: !open, open: served.open })
-    : reachSignedIn(state, request, ready.session, bounds.mostBytes, overHttps(served.from as PublicAddress)));
+    ? reach(state, sends, { ...request, secureOnly: !open, open: served.open })
+    : reachSignedIn(state, sends, request, ready.session, bounds.mostBytes, overHttps(served.from as PublicAddress)));
   if ("ok" in reached) return reached;
   const { answer, observed, session, until } = reached;
   const refusal = refusalOf({ ...observed, until }, session !== null);
@@ -201,15 +211,18 @@ export async function fetchPart(
   visit: Visit,
   plan: CapturePlan,
   bounds: Bounds,
-): Promise<PartAnswer> {
-  const under = await visiting(FetchState.of(fetching), ctx, order, visit);
-  if (!under.ok) return under;
+): Promise<PartAnswer & SaysAsked> {
+  const state = FetchState.of(fetching);
+  const under = await visiting(state, ctx, order, visit);
+  if (!under.ok) return says(under, NOT_ASKED);
+  // A part that a page of the publisher's names at an archive's address is asked of its own source there.
+  const sends = new Sends(state, under.value.copied !== null && standsIn(order));
   // A part's body, where one is given, holds the place open until it is read.
   let lent = false;
   try {
-    const answer = await partOf(fetching, under.value, plan, bounds);
+    const answer = await partOf(fetching, sends, under.value, plan, bounds);
     lent = answer.ok && answer.value.made.signedInAs !== null;
-    return answer;
+    return says(answer, sends.source);
   } finally {
     if (!lent) await under.value.ready.session?.end();
   }
