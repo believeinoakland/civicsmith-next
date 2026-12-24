@@ -151,7 +151,7 @@ function ownAsked(asked: C.EntryAsked, filing: Seen | null): string | null {
 const cameFrom = (state: State, ctx: CallContext, held: HeldDocument, origin: string) => ({
   origin,
   grade: held.grade.letter,
-  archived: archivedAt(state, ctx, held.capture),
+  archived: archivedAt(state, ctx, held),
 });
 function capturedOf(
   state: State,
@@ -444,6 +444,16 @@ function contactsTold(state: State, body: EntryBody): C.EntryTold["contacts"] {
   return { found, readsStreets: finder.readsStreets };
 }
 
+/** Whether the entry points to where the original may be read, though it carries another file, or an order's not at all. A
+ *  reaction links to its original always. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+function pointsToOriginal(body: EntryBody, document: HeldDocument | undefined): boolean {
+  if (!("captured" in body) || body.captured === null || body.kind === "reaction") return false;
+  const { carried, sealed, origin, archived } = body.captured;
+  const isOther = !carried || sealed || document?.redacted != null;
+  return isOther && (archived !== null || /\bhttps?:\/\/|\bwww\./i.test(origin));
+}
+
 // ---- the whole entry ----
 
 const FINAL: readonly EntryBody["kind"][] = [
@@ -538,6 +548,7 @@ function made(
       final: FINAL.includes(body.kind),
       otherLimited: answered.otherLimited,
       contacts: contactsTold(state, body),
+      pointsToOriginal: pointsToOriginal(body, document),
       copy: captured?.carried === true && document !== undefined ? copyTold(state, document, captured, printed) : null,
     },
     wrote: says.value.wrote ?? [],

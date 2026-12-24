@@ -69,6 +69,10 @@ export const SCREEN_WORDS = {
     en: "A copy of this photo is published, without the camera's details and with the areas your team marked covered. The entry says so, and your team keeps the original.",
     protected: true,
   },
+  "screen.docket.points-to-original": {
+    en: "The entry says where this document came from, or where a public archive has it. Whoever goes there may read the original, with everything that is covered or left out here. You can say in other words where it came from.",
+    protected: true,
+  },
   "screen.docket.order-other-forms": {
     en: "A document this order names is published here in another form too, which stays readable. Add that form to this order before you sign.",
     protected: true,

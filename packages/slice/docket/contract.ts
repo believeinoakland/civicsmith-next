@@ -688,7 +688,7 @@ export const fileFor: (
 
 /** Why a filing cannot be placed whole as things stand: its document is out of use, as one that waits for its safety
  *  check is; is limited to projects, and so not public whole; is no longer held; came from a person who gave it and
- *  whom nothing allows showing, for anything but a response, which its author sent to be shown, or from one whose
+ *  whom nothing allows showing, or nobody has said who gave it, for anything but a response, which its author sent to be shown, or from one whose
  *  withdrawal waits in the inbox, until a member records it, for a response and its receipt too; names a private person,
  *  or tells of anyone's home what is not to be shown, so that a receipt alone may be placed;
  *  gives its author's own home address, and they are still to be asked (`HomeDetails`); is a document the team adds in
@@ -787,7 +787,7 @@ export type FilingSeen = Branded<string, "FilingSeen">;
 
 /** A filing: its id and kind; what it states, `null` where that was expunged, which `removed` then says; the document
  *  it rests on, `null` for none; the item it was sent as, where its contact is; its capture's grade and archive copy,
- *  for one with a document; how it was found; who filed it and when; how it stands, and what keeps it from being
+ *  which for one captured from a public archive is the copy there, for one with a document; how it was found; who filed it and when; how it stands, and what keeps it from being
  *  placed; whether the docket owes it; its mark of pressure; the case's project, by its id; and how it stood when read.
  *  */
 // canon:cn9keg — The docket has three shelves
@@ -1423,7 +1423,11 @@ export type OtherForm = {
  *  whether more were possible than were looked for; where its words, but those quoted from an edition, read as a
  *  telephone number or a street address, by `found/jurisdictions`' `contactFinder`, and whether streets could be looked
  *  for: words don't say whose they are, and the owner judges, since an office's may stand and no person's number or home
- *  address may; what is told of the copy it carries, or `null` for none; and, for an order, the other fingerprints
+ *  address may; what is told of the copy it carries, or `null` for none; whether where its document came from, or its
+ *  copy in a public archive, as the entry gives them, may show the original (`pointsToOriginal`), though the entry carries
+ *  a copy in which something may be left out, a redacted copy too, or is an order that goes without its copy: the owner
+ *  may say where it came from in other words, for a filing by `restateFiling`; it is `false` of a reaction, whose entry
+ *  links the original always, and where no document is stated; and, for an order, the other fingerprints
  *  under which a document it names stands (`otherForms`): one it names by its `material`, by a file of it or of its
  *  copy, or by the entry that brought it. Where the order ends a hold for some parts, these are the ones that the
  *  earlier order names and that stay withheld. The same bytes held as another document are not looked
@@ -1444,6 +1448,7 @@ export type EntryTold = {
   readonly truncated: boolean;
   readonly contacts: { readonly found: readonly ContactTold[]; readonly readsStreets: ContactFinder["readsStreets"] };
   readonly copy: CopyTold | null;
+  readonly pointsToOriginal: boolean;
   readonly otherForms: readonly OtherForm[];
 };
 /** An entry ready to sign: its text, exactly as it would be public; the digest of that; the statement the owner signs
@@ -1567,7 +1572,7 @@ export const enterCourtOrder: Op<
  *  where it began as a machine's draft, and `null` for anything else; a filing keeps its own. `printed` is what the
  *  owner said that the document of their own disclosure or order prints of anyone's home, with why an address was left
  *  visible, `null` to who may not see the document and once it was expunged; it is `null` as a whole for anything else,
- *  and for one that stopped. `unlawful` is, for a
+ *  and for one that stopped. `filing` is `null` too where the caller may not see it. `unlawful` is, for a
  *  deletion on that ground, the digests of the files given as unlawful, which only members are told; it is `null` for
  *  anything else, and for one that stopped. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -1621,10 +1626,11 @@ export type DeletionSeen = Branded<string, "DeletionSeen">;
  *    order requires deleted, so that it returns only changed. Both are empty where the order requires the whole edition
  *    deleted: what may be published again is then for the owner to read in the order. It is `null` for a copy;
  *  - `goes`: how many files the team's copy would no longer hold;
- *  - `stays`: each file of what is deleted that another published edition or docket entry of the team's carries too,
- *    and where: it is still served there, and is destroyed only once the last of them is deleted, each by its own
- *    project's owner. `cause` marks one given as unlawful, or that the order requires deleted by itself, whose owners
- *    are then told;
+ *  - `stays`: each file that stays in public, once, and where: one of what is deleted that another published edition or
+ *    docket entry of the team's carries too, which is still served there and is destroyed only once the last of them is
+ *    deleted, each by its own project's owner; and every other copy that is published of a document which holds a file
+ *    marked `cause` or which that file was made from, as of a photo marked anew. `cause` marks each such other copy, and
+ *    a file given as unlawful, or that the order requires deleted by itself: their owners are then told;
  *  - `held`: the documents the caller may see that hold in the team's record a file so marked, or that its published
  *    copy was made from, which an expunging of its own removes (`intake/capture`), and never this. That there may be
  *    others is told to everyone alike, since whoever may act on one is told by an item (`DOCKET_ITEMS`);

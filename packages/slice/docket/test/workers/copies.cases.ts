@@ -156,9 +156,14 @@ export const Cases = casesObject({
       const disclosure = { place: "disclosure", case: one.case, edition: 1, says: "It was left out." } as const;
       const second = await signs(w, { ...disclosure, drafted: null, document: its, answers: null });
       assert.notEqual(capturedIn(second.text).copy?.copy, copy.copy);
+      assert.equal(second.prepared.told.pointsToOriginal, false);
+      const linked = { ...disclosure, drafted: null, document: { ...its, origin: "https://example.org/photo" } };
+      assert.equal((await signs(w, { ...linked, answers: null })).prepared.told.pointsToOriginal, true);
       await w.done("ann", placeEntry, sent(second));
-      const { held, seen } = await w.done("ann", beforeDeletion, deletes(copy.copy));
-      assert.deepEqual(held, [document]);
+      const { held, goes, stays, seen } = await w.done("ann", beforeDeletion, deletes(copy.copy));
+      const other = capturedIn(second.text).copy?.copy;
+      const at = [{ docket: { case: one.case, entry: 2 }, as: "captured_copy" }];
+      assert.deepEqual([held, goes, stays], [[document], 1, [{ file: other, at, cause: true }]]);
       await w.done("ann", deleteForCause, { ...sent(await signs(w, deletes(copy.copy))), seen });
       const still = stillOpen(one.state, await w.as("ann"));
       assert.deepEqual(

@@ -6,7 +6,14 @@ import { TIPS } from "@civicsmith/world";
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { archived } from "@civicsmith/world/intake-fetch";
 import { publicationOf } from "@civicsmith/world/slice-publication";
-import { enterCourtOrder, fileToDocket, type OrderAsked, prepareEntry, withdrawEditions } from "../../contract.ts";
+import {
+  enterCourtOrder,
+  fileToDocket,
+  type OrderAsked,
+  placings,
+  prepareEntry,
+  withdrawEditions,
+} from "../../contract.ts";
 import { aCase, inPublic, sent, signs, stands, withdrawal } from "./signing.ts";
 import { world } from "./world.ts";
 
@@ -74,6 +81,9 @@ export const Cases = casesObject({
     assert.ok(!signed.text.includes(sha256(paper.bytes)));
     await w.done("ann", enterCourtOrder, sent(signed));
     assert.deepEqual(await stands(w, filing.filing), { is: "placed", entry: 1, takenBackBy: null });
+    const named = async (who: string) =>
+      (await w.done(who, placings, { case: one.case, after: null, limit: 1 })).items.map((its) => its.filing);
+    assert.deepEqual([await named("ann"), await named("dee")], [[filing.filing], [null]]);
     const shown = () => {
       const read = publishedEdition(publicationOf(w), ref);
       return read.ok ? read.value.document.shown : assert.fail("it is published");
@@ -94,6 +104,7 @@ export const Cases = casesObject({
     const held = await archived(w, "https://example.org/order", later.bytes);
     const without = await signs(w, { ...ends, carries: false, printed: null });
     assert.ok(!without.text.includes(held));
+    assert.deepEqual([without.prepared.told.pointsToOriginal, signed.prepared.told.pointsToOriginal], [true, false]);
     await w.done("ann", enterCourtOrder, sent(await signs(w, ends)));
     const { says } = inPublic(w, one.case)[1] ?? assert.fail("it is public");
     const body = "entry" in says ? says.entry.body : assert.fail("nothing withholds it");

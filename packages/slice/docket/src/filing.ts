@@ -2,11 +2,17 @@
 // what a member may state of one; and the one place where an act on it is written. Nothing else reads or writes these
 // tables but `expunge`.
 import { isCalendarDate } from "@civicsmith/found-civil-time";
-import { documentFacts, type HeldDocument, heldDocuments, type InformationId } from "@civicsmith/intake-capture";
+import {
+  documentFacts,
+  type HeldDocument,
+  heldDocuments,
+  type InformationId,
+  transportOf,
+} from "@civicsmith/intake-capture";
 import { attestationsOf } from "@civicsmith/intake-fetch";
 import { useOf } from "@civicsmith/intake-file-safety";
 import { type InboxId, type Removed, restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
-import type { Id, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, SessionId } from "@civicsmith/kernel-ops";
 import { bundleHistory, purgedBundle } from "@civicsmith/kernel-record";
 import {
@@ -361,21 +367,22 @@ export function barsOf(state: State, ctx: CallContext, one: Seen, copies: Copies
     leavesUncovered(own === null ? undefined : copies.get(own))
   )
     bars.push("home_to_cover");
-  if (one.kind === "reaction" && archivedAt(state, ctx, held?.capture ?? null) === null)
-    bars.push("archive_copy_missing");
+  if (one.kind === "reaction" && archivedAt(state, ctx, held) === null) bars.push("archive_copy_missing");
   if (states !== null && document !== null && states.origin === null && (held?.address ?? null) === null)
     bars.push("origin_missing");
   return bars;
 }
-/** Where a public archive holds a copy of a capture: the latest one made. */
-export function archivedAt(state: State, ctx: CallContext, capture: Sha256Hex | null): string | null {
-  if (capture === null) return null;
-  const found = attestationsOf(state.given.fetching, ctx, capture);
-  if (!found.ok) return null;
-  const copies = found.value.attempts.flatMap((one) =>
-    one.kind === "archive_save" && one.outcome === "held" ? [one.copy] : [],
-  );
-  return copies.at(-1) ?? null;
+/** Where a public archive holds a copy of a document's file: the latest one made, or else the one it was captured from. */
+export function archivedAt(state: State, ctx: CallContext, held: HeldDocument | null): string | null {
+  if (held === null || held.capture === null) return null;
+  const found = attestationsOf(state.given.fetching, ctx, held.capture);
+  const made = found.ok ? found.value.attempts : [];
+  const copies = made.flatMap((one) => (one.kind === "archive_save" && one.outcome === "held" ? [one.copy] : []));
+  // What is left of an address that was cut back is another page's.
+  if (copies.length > 0 || held.addressCut) return copies.at(-1) ?? null;
+  const fetches = transportOf(state.given.capturing, ctx, held.document);
+  if (!fetches.ok) return null;
+  return fetches.value.findLast(({ through }) => through.route === "archive")?.servedFrom ?? null;
 }
 
 // ---- as members see it ----
@@ -408,7 +415,7 @@ export function shownOf(state: State, ctx: CallContext, one: Seen, copies: Copie
     document: isPurged(state, one.document) ? null : one.document,
     item: one.item,
     grade: one.held?.grade.letter ?? null,
-    archived: archivedAt(state, ctx, one.held?.capture ?? null),
+    archived: archivedAt(state, ctx, one.held),
     found: one.found,
     by: one.by,
     at: one.at,

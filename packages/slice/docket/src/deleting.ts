@@ -39,7 +39,7 @@ import {
 } from "./record.ts";
 import { underHoldIn } from "./removing.ts";
 import { addTo, keep, maybe, ownerRefused, type Run, runIn, type State } from "./state.ts";
-import { carrying, placesHolding, removalOf, stillIn } from "./still.ts";
+import { filesPublished, placesHolding, removalOf, stillIn } from "./still.ts";
 import { DELETED_DONE, KEPT, PLACED } from "./tables.ts";
 import { accept, digestOf, must, refuse } from "./values.ts";
 
@@ -299,23 +299,28 @@ function foretold(state: State, of: CaseHeld, target: Target, asked: C.DeletionA
     ? must(editionAsSigned(publication, { case: of.case, edition: what.edition }), "an edition that is held").document
     : null;
   const back = signed === null ? null : restorable(state, signed, target, causes, parts);
-  const files = [...new Set([...target.files.map(({ sha256 }) => sha256), ...target.madeOfThem])];
-  const carried = placesCarrying(publication, files).map(({ file, at }) => ({
-    file,
-    at: at.filter((place) => !isOf(place, of, what)),
-    cause: causes.has(file),
-  }));
+  const documents = holding(state, causes, back?.documents ?? (target.document === null ? [] : [target.document]));
+  const files = new Set([...target.files.map(({ sha256 }) => sha256), ...target.madeOfThem]);
+  // Another copy of the same document, as of a photo marked anew, is another file.
+  const others = new Set(documents.flatMap((one) => filesPublished(state, one)).filter((file) => !files.has(file)));
+  const elsewhere = (some: ReadonlySet<Sha256Hex>) =>
+    placesCarrying(publication, [...some]).map(({ file, at }) => ({
+      file,
+      at: at.filter((place) => !isOf(place, of, what)),
+      cause: causes.has(file) || others.has(file),
+    }));
+  const carried = elsewhere(files);
   return {
     told: {
       order: orderTold(state, ground),
       whole: back?.whole ?? null,
       goes: carried.filter(({ at }) => at.length === 0).length,
-      stays: carried.filter(({ at }) => at.length > 0),
+      stays: [...carried, ...elsewhere(others)].filter(({ at }) => at.length > 0),
       underHold,
       quotedIn: signed === null ? { editions: [], entries: [] } : quotedIn(state, of, target.edition, signed),
     },
     causes: [...causes],
-    documents: holding(state, causes, back?.documents ?? (target.document === null ? [] : [target.document])),
+    documents,
   };
 }
 
@@ -390,8 +395,8 @@ export const aroundDeletion =
         const { causes, documents, goes }: Meanwhile = JSON.parse(kept);
         const at = state.instant();
         const ground = "unlawful" in asked.ground ? "unlawful_to_hold" : "court_order";
-        // Another copy of the same document, as of a photo marked anew, is another file.
-        const places = [...placesHolding(state, causes), ...documents.flatMap((one) => carrying(state, one, null))];
+        const files = new Set([...causes, ...documents.flatMap((one) => filesPublished(state, one))]);
+        const places = placesHolding(state, [...files]);
         stillIn(state, tx, { places, documents }, { removal, ground, day: dayOf(state, at) });
         if (goes === 0) addTo(tx, DELETED_DONE, { placing, at });
         underHoldIn(state, tx, { placing }, ground, signer, hold);

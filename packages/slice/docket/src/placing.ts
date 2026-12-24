@@ -196,7 +196,8 @@ function standsAgainst(state: State, ctx: CallContext, one: Going): Why | null {
   if (of === null) return "case_unknown";
   if (!owns(state, one.signer, of.project)) return "not_an_owner";
   if (isOfCounsel(state, one.place, of.project)) return "counsel_matter";
-  if (!isAtOnce(one.place) && one.document !== null && isUnderOrder(state, one.document)) return "material_under_order";
+  const isShown = !isAtOnce(one.place) || one.keeps.carried !== null;
+  if (isShown && one.document !== null && isUnderOrder(state, one.document)) return "material_under_order";
   if (one.filing !== null && !isAtOnce(one.place)) {
     const filing = filingHeld(state, one.filing);
     const isBarred = filing === null || barsPlace(one.place, barsWhilePlacing(state, ctx, filing));
@@ -632,6 +633,9 @@ export const placingsRun: Run<typeof C.placings> = async (state, ctx, { case: as
     const left = addressLeft(state, String(row.placing));
     return { is, reason: left !== null && sawOf(state, ctx, left.document) ? left.reason : null };
   };
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  const shownFiling = (filing: string | null) =>
+    filing === null ? null : (filingSeen(state, ctx, filing)?.filing ?? null);
   const items = page.map(({ row, stands }): C.PlacingShown => {
     const drafted = maybe(row.drafted);
     // Until it is public a placing keeps them in `asked`, and one that stopped keeps nothing.
@@ -642,7 +646,7 @@ export const placingsRun: Run<typeof C.placings> = async (state, ctx, { case: as
       case: of.case,
       entry: Number(row.entry),
       place: row.place as Place,
-      filing: maybe(row.filing) as C.FilingId | null,
+      filing: shownFiling(maybe(row.filing)),
       drafted: drafted === null ? null : (JSON.parse(drafted) as DraftMark),
       printed: printedOf(row, keeps === null ? maybe(row.printed) : (keeps.printed?.is ?? null)),
       unlawful: typeof cause === "string" ? JSON.parse(cause) : (cause ?? null),

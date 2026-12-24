@@ -125,11 +125,10 @@ const goneAfter = (state: State, position: string, limit: number) => {
   const after = held === null ? null : (Number(held) as CaptureFeedPosition);
   return documentsGone(state.given.capturing, after, limit).gone;
 };
-/** What of the published record carries a document, by whichever copy of it. `waits` is its file, where that is still to
- *  be destroyed. */
-export function carrying(state: State, document: InformationId, waits: Sha256Hex | null): readonly Place[] {
+/** Every file that the published record carries of a document, whichever copy of it. */
+export function filesPublished(state: State, document: Id<string>): readonly Sha256Hex[] {
   const { publication } = state.given;
-  const files: Sha256Hex[] = waits === null ? [] : [waits];
+  const files: Sha256Hex[] = [];
   let after: PublishedPosition | null = null;
   do {
     // One that travels as a copy is named by its id alone, never by a digest the record would know.
@@ -146,7 +145,7 @@ export function carrying(state: State, document: InformationId, waits: Sha256Hex
   } while (after !== null);
   for (const row of state.rows(sql`SELECT carried FROM ${PLACED} WHERE document = ${document} AND carried IS NOT NULL`))
     files.push(String(row.carried) as Sha256Hex);
-  return placesHolding(state, [...new Set(files)]);
+  return [...new Set(files)];
 }
 /** Capture's feed of documents expunged. On the confidential ground nothing is told: what was published is public. */
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -160,7 +159,9 @@ const removalsHeard: Feed = {
       state.transact(null, (tx) => {
         const { ground } = on;
         if (ground !== "confidential") {
-          const places = carrying(state, document, remains?.waits ?? null);
+          // Its own file is known only while that is still to be destroyed.
+          const its = remains === null || remains.waits === null ? [] : [remains.waits];
+          const places = placesHolding(state, [...new Set([...its, ...filesPublished(state, document)])]);
           stillIn(state, tx, { places, documents: [] }, { removal, ground, day: dayOf(state, at) });
         }
         keep(tx, TOLD, position);

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { NS_DOCKET } from "@civicsmith/found-signatures";
+import { answerAsSource, knock, pullItem } from "@civicsmith/intake-sources";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, STRANGER, TIPS } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
@@ -154,6 +155,30 @@ export const Cases = casesObject({
     const { told } = (await signs(w, disclosure({}, { is: "left_visible", reason: "It is the harm itself." })))
       .prepared;
     assert.deepEqual(told.copy?.printed, { is: "left_visible", reason: "It is the harm itself." });
+  },
+
+  // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+  "a response whose sender's withdrawal waits is neither listed nor told of as received": async (s, env) => {
+    const w = world(s, env);
+    const one = await aCase(w);
+    const secret = "the heron stood in the reeds until morning";
+    const material = { text: "We disagree." };
+    const { receipt } = await w.done(STRANGER, knock, { material, note: null, contact: null, secret: { own: secret } });
+    const { filed } = await w.done("ann", pullItem, {
+      item: receipt,
+      stated: { ...STATED, purpose: { question: null, project: null }, limitedTo: null } as never,
+      reason: "It answers the case.",
+    });
+    await w.settle();
+    const filing = await files(w, response(one.case, { namesPrivatePerson: true }), filed.document);
+    const bars = async () => (await w.done("ann", readFiling, { filing })).bars;
+    assert.deepEqual(await bars(), ["names_private_person"]);
+    const asked = { place: "receipt", filing, reason: "It names a private person." } as const;
+    const early = await signs(w, asked);
+    await w.done(STRANGER, answerAsSource, { secret, ask: null, answer: "withdraw" });
+    assert.deepEqual(await bars(), ["source_protected", "names_private_person"]);
+    assert.equal(await w.refused("ann", prepareEntry, asked), "filing_barred");
+    assert.equal(await w.refused("ann", placeEntry, sent(early)), "filing_barred");
   },
 
   "a reaction is public as its archive copy and the team's words, and never as the article itself": async (s, env) => {

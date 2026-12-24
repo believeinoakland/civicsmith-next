@@ -2859,8 +2859,8 @@ export const REFUSALS = {
     "Choose what somebody else sent or said as it came. Only a public statement that was fetched signed in may have a part covered, where it could let a reader in as whoever was signed in. For a document of your team's own, choose a copy that was made from it.",
   ],
   document_barred: [
-    "This document can't be published: it is held back, limited to projects, or came from somebody who has not agreed to be shown; or a home address or a person's phone number in it was not looked for yet, or still has to be covered.",
-    "Open the document to see which, and say what it gives of anybody's home. A court order can be entered without its copy.",
+    "This document can't be published: it is held back, limited to projects, or came from somebody who has not agreed to be shown or has asked to take it back; or nobody has said who gave it; or a home address or a person's phone number in it was not looked for yet, or still has to be covered.",
+    "Open the document to see which, say who gave it, and say what it gives of anybody's home. A court order can be entered without its copy.",
   ],
   document_missing: [
     "This has to rest on a document, and none is given.",

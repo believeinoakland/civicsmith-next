@@ -68,7 +68,8 @@ export const docket = vocabulary<Met>()({
   document_not_in_use: "Its document is held back, or waits for its safety check.",
   document_limited: "Its document is limited to certain projects.",
   document_gone: "Its document is no longer in the record.",
-  source_protected: "Its document came from somebody who has not agreed to be shown, or who has asked to take it back.",
+  source_protected:
+    "Its document came from somebody who has not agreed to be shown or has asked to take it back, or nobody has said who gave it. Look at the document to see which.",
   names_private_person: "It names a private person, so it can only be listed as received, without its text.",
   tells_home_details:
     "It gives a home address or a phone number that is not to be public, so it can only be listed as received, without its text.",
