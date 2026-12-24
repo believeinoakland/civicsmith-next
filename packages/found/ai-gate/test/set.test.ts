@@ -21,17 +21,27 @@ import { redrawSet as redrawOf } from "../src/set.ts";
 import { ask, askAll, called, drawn, reply, SECRET, sha256, words } from "./support.ts";
 
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
-test("a secret draws the same set and answers each time, and another secret draws others under another name", () => {
-  const first = drawn(2);
-  assert.deepEqual(first, drawn(2));
-  const other = drawn(2, `${SECRET}, changed`);
-  assert.notEqual(first.set.name, other.set.name);
-  assert.equal(first.set.items.length, other.set.items.length);
-  const asked = new Set(first.set.items.map((item) => JSON.stringify([item.asked, item.given, item.held, item.page])));
-  const shared = other.set.items.filter((item) =>
-    asked.has(JSON.stringify([item.asked, item.given, item.held, item.page])),
+test("a secret draws the same set and answers each time, and another secret names its set otherwise", () => {
+  assert.deepEqual(drawn(2), drawn(2));
+  assert.notEqual(drawn(2).set.name, drawn(2, `${SECRET}, changed`).set.name);
+});
+
+// Two secrets' items may be alike by chance, so what the draws read is given here, and differs for certain: under one
+// secret every draw is the first of what it may be, and under the other the second.
+// canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
+test("every item is drawn from the secret: where each draw of two secrets differs, no item is the same", () => {
+  const under = (secret: string, digest: string) => {
+    const made = drawSet(secret, 2, (text) => (text.includes(secret) ? digest : "0".repeat(64)), words);
+    assert.ok(made.ok);
+    return made.set.items.map(({ asked, given, held, page }) => JSON.stringify([asked, given, held, page]));
+  };
+  const first = under(SECRET, "0".repeat(64));
+  const other = under(`${SECRET}, changed`, "00000001".repeat(8));
+  assert.equal(first.length, other.length);
+  assert.deepEqual(
+    first.filter((item) => other.includes(item)),
+    [],
   );
-  assert.deepEqual(shared, []);
 });
 
 test("a short secret and a size out of range are refused", () => {

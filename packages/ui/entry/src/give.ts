@@ -36,7 +36,7 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { AT, type Computer } from "./parts.ts";
+import { AT, type Computer, wayTo } from "./parts.ts";
 import { signInForm } from "./sign-in.ts";
 
 /** The size of each part of an upload but its last, as capture takes them. */
@@ -362,7 +362,7 @@ function drawn(view: Give): View {
     return signingIn(view, "screen.give.sign-in-again");
   switch (shown.at) {
     case "alone":
-      return paragraph(said("screen.give.alone"));
+      return together(paragraph(said("screen.give.alone")), view.me === null ? null : wayTo("add"));
     case "sign_in":
       return signingIn(view, "screen.give.sign-in");
     case "waiting":
