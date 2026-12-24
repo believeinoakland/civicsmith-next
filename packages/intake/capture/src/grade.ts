@@ -55,8 +55,8 @@ function kept(state: State, ctx: CallContext, document: C.InformationId, at: Arr
   if (row === null) throw new TypeError("capture: the grade of a document that is not held was asked for");
   return { ...noteOf({ state, ctx, whole: true, on: [] }, row, at), owed: [] };
 }
-/** Brings up to date the notes kept with what was cut from a document or served with it: as the document comes by one
- *  more route, and, in the transaction that removes it, before any of it goes. */
+/** Brings up to date what is kept with whatever was made from a document, the notes and that it was published: as the
+ *  document comes by one more route, and, in the transaction that removes it, before any of it goes. */
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 export function keepGradesFrom(tx: Transaction, state: State, ctx: CallContext, document: C.InformationId): void {
   const rows = state
@@ -73,6 +73,9 @@ export function keepGradesFrom(tx: Transaction, state: State, ctx: CallContext, 
           WHERE from_document = ${document} AND came = ${came} AND (came = 'unpacked' OR through_at IS ${at})`,
     );
   }
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  if (arrivalRows(state, document).some((one) => one.published))
+    runIn(tx, sql`UPDATE ${ARRIVAL} SET published = 1 WHERE from_document = ${document}`);
 }
 export const gradeOf: typeof C.gradeOf = (capturing, ctx, document) => {
   const state = State.of(capturing);
