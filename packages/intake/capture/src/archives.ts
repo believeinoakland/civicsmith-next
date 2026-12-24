@@ -6,12 +6,13 @@ import type * as C from "../contract.ts";
 import { fileStands } from "./keep.ts";
 import { CAPTURE_LIMITS, type Packed } from "./kinds.ts";
 import { insert, rowOf, runIn, update } from "./rows.ts";
-import { docRow, documentStanding, seenDoc } from "./sight.ts";
+import { arrivalRows, docRow, documentStanding, seenDoc } from "./sight.ts";
 import { page, type Run, type Standing, type State } from "./state.ts";
 import {
   ARCHIVE,
   ARRIVAL,
   type ArchiveRow,
+  type ArrivalRow,
   DOCUMENT,
   type DocRow,
   ENTRY,
@@ -285,6 +286,27 @@ export function filesCutFrom(state: State, document: C.InformationId): readonly 
   }
   found.delete(document);
   return [...found];
+}
+/** Whether an archive that is held is the team's own redacted copy, or came by such copies alone: before the first
+ *  arrival that made it one, if any did, it was cut each time from an archive of which the same is so. */
+// canon:d5fzkw — Source and disclosure
+export function isTeamsCopy(state: State, archive: C.InformationId): boolean {
+  // Two archives may each hold the other, and one its own bytes: how each came first settles it, so none is asked twice.
+  const asked = new Set([archive]);
+  // What is added while it is gone through is gone through too.
+  for (const one of asked)
+    for (const { came, from_document: from, from_copy } of arrivalRows(state, one)) {
+      if (came === "redacted") break;
+      if (came !== "unpacked" || from === null) return false;
+      if (docRow(state, from) !== null) asked.add(from);
+      else if (from_copy !== true) return false;
+    }
+  return true;
+}
+/** `Arrived.fromCopy` of an arrival: judged anew while the archive is held, and else as it was last judged. */
+export function fromCopy(state: State, { came, from_document: from, from_copy }: ArrivalRow): boolean | null {
+  if (came !== "unpacked" || from === null) return null;
+  return docRow(state, from) === null ? from_copy === true : isTeamsCopy(state, from);
 }
 /** How many files of an archive are still to be cut, those of the archives inside it included; 0 for what is none. One
  *  that isn't listed yet counts as one, since how many it holds isn't known. */

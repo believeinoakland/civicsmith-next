@@ -82,6 +82,7 @@ The contract binds each item to a file of `src/`, and each file's head says what
   - What an address gave before, for the log: `heldThere` (`outcomes.ts`). A copy asked for by an archive's own address stands at the address it is of, so its request alone says where it was asked.
   - At which addresses a document stands: `standsAt` (`sight.ts`). A cut address is never compared, and one of two that is cut leaves the other whole.
   - What a copy may tell of its original: `toldOfOriginal`. What may be told of attestations: `attestationsFor`, by whether the caller hears it or every reader (`grade.ts`).
+  - Whether a file was cut from the team's own redacted copy: `fromCopy`, by `isTeamsCopy` (`archives.ts`). The answer is kept on the file's own arrival, brought up to date by `keepGradesFrom`, since nothing may be left of the archive that says so.
   - The files of an archive: `filesCutFrom`, those that stand under it; `filesLyingIn`, those whose bytes are in it (`archives.ts`).
 - **An arrival's `at` is not its receipt's instant.** Provenance gives each receipt of a document an instant of its own (`receipt_at`), and an arrival that has none takes one too, so of several in one millisecond the later arrivals' `at` is moved on. Whatever is told to `kernel/provenance`, or looked up there, goes by `receipt_at`; all else by `at`.
 

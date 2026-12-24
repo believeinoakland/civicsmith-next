@@ -127,6 +127,9 @@ const arrival = {
   letter_rests: orNone(words<C.GradeBasis>()),
   /** The note of what this was made from, as it stood then. */
   grade_kept: orNone(json<C.GradeNote>()),
+  /** Of a file cut from an archive: whether that was a redacted copy of the team's, as was last judged while the archive
+   *  was held (`fromCopy`); nothing for the rest. */
+  from_copy: orNone(flags()),
   confirmed: orNone(words<C.AlreadyHeld["confirmed"]>()),
   note: orNone(words()),
   /** The sealed mark of what was stated as it was brought, which its receipt alone keeps; nothing where nobody stated

@@ -6,6 +6,7 @@ import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { weighingOf } from "./acts.ts";
+import { isTeamsCopy } from "./archives.ts";
 import { runIn } from "./rows.ts";
 import { arrivalRows, docRow, limitsOf, readersAlso, seenDoc } from "./sight.ts";
 import { paidStanding } from "./standing.ts";
@@ -79,8 +80,9 @@ function kept(state: State, ctx: CallContext, document: C.InformationId, arrival
   if (row === null) throw new TypeError("capture: the grade of a document that is not held was asked for");
   return { ...noteOf({ state, ctx, whole: true, on: [] }, row, arrival), owed: [] };
 }
-/** Brings up to date what is kept with whatever was made from a document, the notes and that it was published: as the
- *  document comes by one more route, and, in the transaction that removes it, before any of it goes. */
+/** Brings up to date what is kept with whatever was made from a document, the notes, that it was published and whether
+ *  it was the team's redacted copy: as the document comes by one more route, and, in the transaction that removes it,
+ *  before any of it goes. */
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 export function keepGradesFrom(tx: Transaction, state: State, ctx: CallContext, document: C.InformationId): void {
   const rows = state
@@ -97,6 +99,12 @@ export function keepGradesFrom(tx: Transaction, state: State, ctx: CallContext, 
           WHERE from_document = ${document} AND came = ${came} AND (came = 'unpacked' OR through_arrival IS ${arrival})`,
     );
   }
+  if (rows.some(({ came }) => came === "unpacked"))
+    runIn(
+      tx,
+      sql`UPDATE ${ARRIVAL} SET from_copy = ${Number(isTeamsCopy(state, document))}
+          WHERE from_document = ${document} AND came = 'unpacked'`,
+    );
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   if (arrivalRows(state, document).some((one) => one.published))
     runIn(tx, sql`UPDATE ${ARRIVAL} SET published = 1 WHERE from_document = ${document}`);

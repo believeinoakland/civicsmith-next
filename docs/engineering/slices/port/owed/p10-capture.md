@@ -23,6 +23,8 @@
 - `intake/capture`: an archive whose unpacking ends `stuck` lists the files still waiting without a reason.
 - `intake/capture`: in a team's copy put back the secret that marks are sealed under is drawn anew, so the same bytes brought again with the same statement have one receipt more than they need. Nothing is lost by it.
 - `intake/capture`: a purge of one bundle takes a file's document and leaves no word that its archive holds the bytes, so the archive is no holder of them to `holdersOf` any more. No package makes such a purge outside its tests.
+- `intake/capture`: a purge of the bundle of an archive that lies in another one leaves its files' `Arrived.fromCopy` as it was last written, which is out of date where the outer archive came another way since. No package makes such a purge outside its tests.
+- `intake/capture`: nothing says of an expunged archive that `arrivalsUntold` names whether it was the team's redacted copy. The contract says so.
 - `intake/capture`: a request whose member left, and which nobody takes over, counts as still bringing in its page's parts, so the page says for good that they are to come, as the contract has it.
 
 ## Must act
@@ -30,6 +32,8 @@
 - `intake/capture` `Arrived`, `arrivalNamed`, `ArrivalId` -> `intake/sources`: build `arrivalsGiven` and `withdrawnOf` on the arrival's name; keep it, and its document's id, with each giver.
 - `intake/capture` `Captured`, `AlreadyHeld` -> `intake/sources`: `pullItem.filed` now carries `arrival`; keep it with the item.
 - `intake/capture` `documentsGone` -> `slice/docket`: raise "still published" for each edition or entry that carries a document of `stillHeld`, and nothing on `null`.
+- `intake/capture` `Arrived`, `arrivalsOf`, `ArrivalNamed`, `arrivalNamed` -> `slice/docket`: ask `Arrived.fromCopy` of each arrival of a file cut from an archive, and never take one that says `true` for what somebody sent, nor offer the arrivals of the original behind it, also once the archive is expunged. `false` is no proof of a sending: name that by its own arrival while the archive is held, and once it is gone answer that it can't be told.
+- `intake/capture` `ARRIVAL_ID`, `expungeDocument` -> none: the comments now say where the sendings of a file cut from an archive are found, and what stays with whatever was made from a removed document.
 - `intake/capture` `arrivalsUntold`, `arrivalsOf`, `AlreadyHeld` -> `intake/sources`: in `arrivalsGiven`, ask `arrivalsUntold` of the document too. Give the arrivals of each document it names that the call may see, as of one the document was made from, and answer `whole: false` where it names one the call may not see, or one since expunged. A file of a limited archive, a part of a limited register's file, or a redacted copy that a limited document gave way to, that the team holds openly already leaves no arrival at the open document, so `whole` was said where it wasn't so.
 - `intake/capture` `NotCaptured`, `CaptureUnfinished` -> none: a new `why`, `capture_unfinished`, which the log of looks alone has, and no act or request answers. `edge/words` has the words. `slice/operations` and `slice/following` are in step with `capture_stopped`.
 - `slice/operations` `CannotTell`, `FoundIndeterminate`, `Found` -> none: a new `why`, `capture_stopped`, taken as `browser_stopped` is; `slice/following` and `edge/words` are in step.
