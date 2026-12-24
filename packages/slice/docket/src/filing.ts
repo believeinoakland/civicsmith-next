@@ -139,6 +139,13 @@ export const filingsOfItem = (state: State, item: string): readonly Held[] =>
 /** A filing as a call may see it, with its document, `null` where that is no longer held or there is none. */
 export type Seen = Held & { readonly held: HeldDocument | null };
 
+/** Whether a document is no longer held, and the call could see it as it last was. */
+export function sawGone(state: State, ctx: CallContext, document: Id<string>): boolean {
+  const { record } = state.given;
+  if (purgedBundle(record, document)) return false;
+  const history = bundleHistory(record, ctx, document, 0, 1);
+  return history.ok && (history.value.deletion !== null || history.value.expunged.length > 0);
+}
 /** Of the filings given, those the call may see. One on a document it may not see is not there for it; one whose document
  *  was expunged is seen as that document last was; one whose document was purged is seen by nobody. */
 export function seenOf(state: State, ctx: CallContext, filings: readonly Held[]): readonly Seen[] {
@@ -146,15 +153,11 @@ export function seenOf(state: State, ctx: CallContext, filings: readonly Held[])
   const held = new Map(
     heldDocuments(state.given.capturing, ctx, documents).map((one, i) => [documents[i] as string, one]),
   );
-  const { record } = state.given;
-  const saw = (document: InformationId): boolean => {
-    if (purgedBundle(record, document)) return false;
-    const history = bundleHistory(record, ctx, document, 0, 1);
-    return history.ok && (history.value.deletion !== null || history.value.expunged.length > 0);
-  };
   return filings.flatMap((one) => {
     const document = one.document === null ? null : (held.get(one.document) ?? null);
-    return one.document === null || document !== null || saw(one.document) ? [{ ...one, held: document }] : [];
+    return one.document === null || document !== null || sawGone(state, ctx, one.document)
+      ? [{ ...one, held: document }]
+      : [];
   });
 }
 /** The only way to a filing for a call: `null` is `filing_unknown`. */
@@ -370,8 +373,9 @@ export const historyOf = (state: State, { filing, acts }: Held): readonly C.Fili
 
 // ---- what may be stated ----
 
-/** What a statement rests on, and the filing it is made on where that is held already. */
-export type StatedOn = { readonly document: Id<string> | null; readonly own: Held | null };
+/** What a statement rests on, and the filing it is made on where that is held already. `isComing` marks one judged before
+ *  its document is made of what somebody sent. */
+export type StatedOn = { readonly document: Id<string> | null; readonly own: Held | null; readonly isComing?: true };
 
 const NEEDS_DOCUMENT: readonly C.FilingKind[] = ["response", "statement", "reaction", "court_order"];
 
@@ -397,14 +401,14 @@ export function statedJudged(
   state: State,
   ctx: CallContext,
   states: States,
-  { document, own }: StatedOn,
+  { document, own, isComing }: StatedOn,
 ): Outcome<{ readonly states: States; readonly project: Id<string> }, C.StatedRefused> {
   const of = caseOf(state, states.case);
   if (of === null) return refuse("case_unknown");
   const edition = of.editions.find((one) => one.edition === states.edition);
   if (edition === undefined) return refuse("edition_unknown");
   if (document === null) {
-    if (NEEDS_DOCUMENT.includes(states.kind)) return refuse("document_missing");
+    if (!isComing && NEEDS_DOCUMENT.includes(states.kind)) return refuse("document_missing");
   } else if (document !== own?.document && heldDocuments(state.given.capturing, ctx, [document])[0] === null)
     return refuse("document_unknown");
 
@@ -424,7 +428,7 @@ export function statedJudged(
     if (!isDay(states.received)) return refuse("day_malformed");
   } else if ("on" in states && !isDay(states.on)) return refuse("day_malformed");
 
-  const kept = worded(state, states, document !== null);
+  const kept = worded(state, states, document !== null || isComing === true);
   return kept === null ? refuse("text_malformed") : accept({ states: kept, project: of.project });
 }
 /** Whether a filing is of the same kind and from the same. Of one whose words were expunged, only what they were is left
