@@ -413,9 +413,12 @@ export const giveWayToCopy: typeof C.giveWayToCopy = async (capturing, ctx, give
         });
         let copy: C.InformationId | undefined;
         if (filed.ok) copy = filed.value.document;
-        // The team holds the copy's bytes openly, so the copy is that document, and nothing is recorded there.
-        else if (filed.code === "held_openly") copy = filed.items?.[0];
-        else if (filed.code === "files_unavailable") return refuse(filed.code);
+        // The team holds the copy's bytes openly, so the copy is that document, whose readers are told nothing of this
+        // one.
+        else if (filed.code === "held_openly") {
+          copy = filed.items?.[0];
+          if (copy !== undefined) leaveUntold(tx, state, copy, original);
+        } else if (filed.code === "files_unavailable") return refuse(filed.code);
         if (copy === undefined || copy === original) return must<never>(refuse("copy_unfiled"), "a redacted copy");
         also(tx, copy);
         const gone = expungeIn(state, tx, ctx, { document: original, ground, reason: last.value.reason, hold });

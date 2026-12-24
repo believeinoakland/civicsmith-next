@@ -3,6 +3,8 @@
 // its row from the page's filing on, and none is ever known to the plan alone.
 import {
   type CapturePlan,
+  type FetchOutcome,
+  type FetchStep,
   finishCapture,
   nextFetch,
   type PartRecord,
@@ -27,6 +29,7 @@ import {
   type PartLine,
   type PartPlace,
   type PartSettled,
+  type PartTold,
 } from "./part-life.ts";
 import { insert, remove, rowOf, update } from "./rows.ts";
 import { arrivalOf, arrivalRows, cameBy, docRow } from "./sight.ts";
@@ -324,7 +327,7 @@ export function partHappened<E extends PartHappening>(
   else if (at !== null) remove(tx, AT, { document });
   return line;
 }
-/** A call would take up the part that the plan asks for: whether it is at it now (`asked`), or it was given up; or until
+/** A call would take up the part that the plan asks for: whether it is at it now (`asked`), or it is settled, having been begun too often; or until
  *  when another call may be at it. */
 export function takePart(
   tx: Transaction,
@@ -338,7 +341,12 @@ export function takePart(
   return { line, until: line.to === "same" ? until : null };
 }
 /** Has a call leave the part it is at, whatever became of its request meanwhile; nothing where it is at none. */
-export function leavePart(tx: Transaction, state: State, mark: string, event: "let_go" | "broke_off"): void {
+export function leavePart(
+  tx: Transaction,
+  state: State,
+  mark: string,
+  event: "let_go" | "put_down" | "broke_off",
+): void {
   const at = partOfCall(state, mark);
   if (at !== null) partHappened(tx, state, at, event, {});
 }
@@ -530,20 +538,30 @@ export function closePlan(tx: Transaction, state: State, document: C.Information
   for (;;) {
     const step = nextFetch(plan, { fence: isPublic, at });
     if (step === null) break;
-    const { url: address, reference } = step;
-    const { kind } = reference;
-    const load = loads.of(address);
-    const file = load?.capture != null && isHeld(state, load.capture) ? load : null;
-    // The row says why in this word, where the plan has a coarser one.
-    const part = file === null ? { ...NEW_PART, kind, why } : { ...loaded(state, document, file), kind, why: null };
-    settleFetch(
-      plan,
-      file === null ? { outcome: "failed", reason: why, fetchedAt: at } : { outcome: "reused", known: knownAs(file) },
-    );
-    const seq = seqOf(state, document, address);
-    partHappened(tx, state, { document, seq }, "closed", { settles: { address, part } });
+    const { kind } = step.reference;
+    const { settles, outcome } = unread(state, document, step, loads, { ...NEW_PART, kind, why }, at);
+    settleFetch(plan, outcome);
+    const seq = seqOf(state, document, step.url);
+    partHappened(tx, state, { document, seq }, "closed", { settles });
   }
   endPlan(tx, state, document, plan, null, loads);
+}
+/** How a part ends that nobody asks for, or reads, any more, and what its plan is told of that: held, where the page
+ *  loaded it as it was rendered; else `lost`, whose row says why in a word that the plan may have a coarser one for. */
+// canon:mqs8ht — A failed supporting file is recorded as failed
+export function unread(
+  state: State,
+  document: C.InformationId,
+  { url: address, reference: { kind } }: FetchStep,
+  loads: Loads,
+  lost: PartSettled & { readonly why: C.PartNotHeld },
+  at: Instant,
+): { readonly settles: PartTold; readonly outcome: FetchOutcome } {
+  const load = loads.of(address);
+  if (load?.capture == null || !isHeld(state, load.capture))
+    return { settles: { address, part: lost }, outcome: { outcome: "failed", reason: lost.why, fetchedAt: at } };
+  const part = { ...loaded(state, document, load), kind, why: null };
+  return { settles: { address, part }, outcome: { outcome: "reused", known: knownAs(load) } };
 }
 /** A file the plan is told of by its digest alone. */
 export const knownAs = ({ capture, bytes, media_type }: Pick<LoadRow, "capture" | "bytes" | "media_type">) => ({

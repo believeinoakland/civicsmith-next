@@ -166,6 +166,9 @@ type Any = Partial<Is<keyof RequestRow>> & {
   readonly before?: RequestRow;
 };
 
+/** The one word by which fetch refuses an order that it may have begun to carry out. */
+export const ENDED_IN_USE = "opening_over" satisfies OrderCode;
+
 /** What a line may turn on, beside where the request stands. */
 const FACTS = {
   given_login: (_row, { signs }) => signs === true,
@@ -180,6 +183,8 @@ const FACTS = {
    *  package's act, which has a cadence of its own. */
   asker_is_told: (row, { answer, inAlarm }) =>
     answer != null && (signedIn(row) || (row.asked_by === "act" && inAlarm !== true)),
+  /** What was to ask signed in ended as it was used: the source may have been asked by then. */
+  may_have_asked: (_row, { word }) => word === ENDED_IN_USE,
   /** Nobody is there to ask again signed in. */
   source_failed_last: (row) => signedIn(row) || isLast(row, "failed"),
   browser_stopped_last: (row) => {
@@ -223,13 +228,12 @@ export type Line = {
   readonly tells?: "word" | "answer";
   /** What was said of the browser is told on, or what is said of it now; else nothing is. */
   readonly browser?: "kept" | "given" | "browser_down";
-  /** What becomes of the look of the call that is at it, of which nobody is told now. `kept`: it is one to tell of, if
-   *  the request ends before there is another; where an earlier one is still to be told of, it is that. `answered`: a
-   *  source answered, so what an earlier attempt met is no longer how it stands. */
-  readonly attempt?: "kept" | "answered";
+  /** The attempt of the call that is at it, of which nobody is told now, is the one to tell of if the request ends
+   *  before there is another (`lastAttempt`). */
+  readonly attempt?: "to_tell";
   /** What the log is told where nothing came in. `attempt`: how this one came out. `untold`: that there was one, the
-   *  last of which nobody was told, or that of the call at it now. `earlier`: the first of these alone, since this
-   *  call asked nobody. */
+   *  last of which nobody was told, that of the call at it now included (`lastAttempt`). `earlier`: not that one, since
+   *  this call asked nobody. */
   readonly look?: "attempt" | "untold" | "earlier";
   /** Its member has an item of it, where no call of theirs brought it here. */
   readonly item?: true;
@@ -288,7 +292,7 @@ export const LIFE = {
       counts: "all",
       takes: ["expires"],
       sets: FROM_THE_START,
-      attempt: "kept",
+      attempt: "to_tell",
       ...ANEW,
     },
   },
@@ -346,14 +350,14 @@ export const LIFE = {
       when: ["wants_login"],
       to: "login",
       counts: { died: "up", visit: "none" },
-      attempt: "kept",
+      attempt: "to_tell",
       item: true,
     },
     again: {
       from: AT_WORK,
       to: "work",
       counts: { died: "up", visit: "none" },
-      attempt: "kept",
+      attempt: "to_tell",
       takes: CLAIMS,
     },
   },
@@ -374,12 +378,12 @@ export const LIFE = {
       to: "rest",
       waits: [5 * MINUTE, 10 * MINUTE],
       counts: { died: "up", visit: "none" },
-      attempt: "kept",
+      attempt: "to_tell",
       item: true,
     },
   },
   /** The call's time is over, or the rest isn't its to do. */
-  leaves: { rest: { from: AT_WORK, to: "rest", waits: "now", counts: RESTED, attempt: "kept", item: true } },
+  leaves: { rest: { from: AT_WORK, to: "rest", waits: "now", counts: RESTED, attempt: "to_tell", item: true } },
   /** The call's time is over as a body comes, which the next takes up where this one left it. */
   read_on: {
     rest: {
@@ -387,7 +391,7 @@ export const LIFE = {
       to: "rest",
       waits: "now",
       counts: { ...RESTED, stopped: "none", read: "up" },
-      attempt: "kept",
+      attempt: "to_tell",
       item: true,
     },
   },
@@ -411,7 +415,19 @@ export const LIFE = {
     },
   },
   /** The login there was is refused, or the source asks for one. */
-  login_needed: { waits: { from: AT_WORK, to: "login", counts: RESTED, tells: "word", item: true } },
+  // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+  login_needed: {
+    ended_in_use: {
+      from: ["work"],
+      when: ["may_have_asked"],
+      to: "login",
+      counts: RESTED,
+      tells: "word",
+      attempt: "to_tell",
+      item: true,
+    },
+    waits: { from: AT_WORK, to: "login", counts: RESTED, tells: "word", item: true },
+  },
   /** There is no right left to ask by. */
   // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
   order_refused: {
@@ -440,7 +456,7 @@ export const LIFE = {
       to: "rest",
       waits: [10 * MINUTE],
       counts: { ...RESTED, stopped: "up" },
-      attempt: "kept",
+      attempt: "to_tell",
       browser: "browser_down",
       item: true,
     },
@@ -453,7 +469,7 @@ export const LIFE = {
       to: "rest",
       waits: [10 * MINUTE],
       counts: { ...RESTED, stopped: "none", store: "up" },
-      attempt: "kept",
+      attempt: "to_tell",
       item: true,
     },
   },
@@ -478,11 +494,11 @@ export const LIFE = {
       when: ["read_before"],
       to: "same",
       counts: { anew: "up", read: "none" },
-      attempt: "answered",
+      attempt: "to_tell",
       lets: ["bytes"],
       takes: ["visit"],
     },
-    first: { from: ["work"], to: "same", attempt: "answered", lets: ["bytes"], takes: ["visit"] },
+    first: { from: ["work"], to: "same", attempt: "to_tell", lets: ["bytes"], takes: ["visit"] },
   },
   body_kept: { piece: { from: ["work"], to: "same", takes: ["served", "visit"] } },
   body_whole: {
@@ -493,7 +509,7 @@ export const LIFE = {
       from: ["work"],
       to: "same",
       counts: { stopped: "none" },
-      attempt: "answered",
+      attempt: "to_tell",
       takes: ["served"],
       sets: { step: "file" },
     },
@@ -554,7 +570,7 @@ export const LIFE = {
       from: ["work", "login"],
       when: ["stands_for_login"],
       to: "login",
-      attempt: "kept",
+      attempt: "to_tell",
       sets: { ...FROM_THE_START, there: false },
       ...HANDED_ON,
       lets: ["bytes", "loads"],
@@ -563,7 +579,7 @@ export const LIFE = {
       from: ["due", "work"],
       to: "due",
       waits: "kept",
-      attempt: "kept",
+      attempt: "to_tell",
       sets: { ...FROM_THE_START, there: false },
       ...HANDED_ON,
       lets: ["bytes", "loads"],
@@ -710,6 +726,11 @@ function countsAfter(row: RequestRow, counts: Line["counts"]): RequestRow["tries
   }
   return Object.keys(tries).length === 0 ? null : tries;
 }
+/** The look of the last attempt of a request that nobody was told of. It is that of the call at it now, where that asks
+ *  its source; one that goes on with what was fetched already asks nobody, and the attempt is that which fetched it. */
+// canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+export const lastAttempt = ({ step, trying, untold }: RequestRow): RequestRow["untold"] =>
+  step === "fetch" || step === "render" ? (trying ?? untold) : (untold ?? trying);
 /** From when it is due, where the line says so. */
 function dueFrom(row: RequestRow, { waits, counts }: Line, { until }: Any, now: number): Instant {
   const at = (instant: Instant | null | undefined, soonest: number): Instant =>
@@ -804,11 +825,8 @@ export function move<E extends Happening>(
   if (goes === "none") return { name, line, ends, to: null };
   const stands = standing(row, line, brought, now);
   const waitsForMember = stands.state === "needs_login" && row.asked_by === "member" && away;
-  const { trying, untold } = row;
   const to: Partial<RequestRow> = {
-    ...(line.attempt === undefined
-      ? {}
-      : { untold: line.attempt === "kept" ? (untold ?? trying) : (trying ?? untold) }),
+    ...(line.attempt === undefined ? {} : { untold: lastAttempt(row) }),
     ...Object.fromEntries(takes.map((column) => [column, brought[column] ?? null])),
     ...sets,
     ...(lets.includes("bytes") ? { served: null } : {}),

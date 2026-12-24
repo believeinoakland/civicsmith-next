@@ -8,7 +8,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { Filed } from "./filing.ts";
 import { dropSpool, intended, letGo } from "./keep.ts";
-import { brings, type Given, type Happening, type Moved, move, placeOf, signedIn } from "./life.ts";
+import { brings, type Given, type Happening, lastAttempt, type Moved, move, placeOf, signedIn } from "./life.ts";
 import { heldThere, oweLook, recordLook } from "./outcomes.ts";
 import { closePlan } from "./parts.ts";
 import { insert, remove, rowOf, update } from "./rows.ts";
@@ -47,7 +47,7 @@ export function happened<E extends Happening>(
       throw new TypeError(`capture: nothing is told of what ended a request by ${event}`);
     recordLook(state, tx, ctx, row, { found: null, refusal, before: heldThere(state, row, signedIn(row)) });
   }
-  const untold = line.look === "untold" ? (row.untold ?? row.trying) : line.look === "earlier" ? row.untold : null;
+  const untold = line.look === "untold" ? lastAttempt(row) : line.look === "earlier" ? row.untold : null;
   if (untold !== null) oweLook(tx, untold);
   if (line.lets?.includes("bytes")) letServedGo(tx, state, row);
   if (line.givesUp !== undefined && row.document !== null)
@@ -138,7 +138,7 @@ export type Job = {
   told: C.Captured | C.AlreadyHeld | null;
   /** The order's refusal, where fetch refused to ask at all. */
   refused: OrderCode | null;
-  /** Whether a source answered this call, or anything came of it: then its order was not refused before anybody was
+  /** Whether a source answered this call, or may have been asked by it, or anything came of it: then its order was not refused before anybody was
    *  asked, whatever refused it later. It is no fact of the row, whose bytes may be of a call before, or gone again. */
   answered: boolean;
 };

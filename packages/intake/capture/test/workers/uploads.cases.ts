@@ -736,5 +736,13 @@ export const Cases = casesObject({
     assert.deepEqual(await left(w), [0, 0, 1]);
     assert.deepEqual(w.keeps(CAPTURE_PACKAGE, "1 Main"), []);
     assert.deepEqual(w.keeps(CAPTURE_PACKAGE, sha256(bytes)), []);
+
+    // Where the team holds the copy's bytes openly the copy is that document, and that they came of this one too is kept.
+    const open = await bring(w, "name\nC. Person\n");
+    const limited = await bring(w, "name,street\nC. Person,2 Main\n", { limitedTo: [TIPS] });
+    w.here.hold = false;
+    const gave = await give({ document: limited.document }, "ann", "name\nC. Person\n");
+    assert.equal(value(await gave.answer).copy, open.document);
+    assert.deepEqual(arrivalsUntold(capturingOf(w), open.document), [limited.document]);
   },
 });

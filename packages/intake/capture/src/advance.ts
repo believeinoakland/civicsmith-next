@@ -112,10 +112,13 @@ export async function workOn(
     for (let step = 1; ; step += 1) {
       const row = still(job);
       if (row === null) break;
-      // The alarm asks nothing signed in: that waits for the login, and only what a run fetched so is filed by it.
+      // The alarm asks nothing signed in: that waits for the login, and is no attempt; only what a run fetched so is filed by it.
       const asks = row.step === "fetch" || row.step === "render" || row.step === "parts";
-      const isOver = step > STEPS_MOST || (step > 1 && state.now() >= how.until && !how.patient);
-      if (isOver || (asks && signedIn(row) && how.signIn === null)) {
+      if (asks && signedIn(row) && how.signIn === null) {
+        happens(job, "login_needed", { word: null });
+        break;
+      }
+      if (step > STEPS_MOST || (step > 1 && state.now() >= how.until && !how.patient)) {
         happens(job, "leaves", {});
         break;
       }

@@ -38,6 +38,7 @@ export type PartGiven = {
   kept: { readonly settles: PartTold };
   lost: { readonly settles: PartTold };
   let_go: Nothing;
+  put_down: Nothing;
   broke_off: Nothing;
   browser_stopped: Nothing;
   store_away: Nothing;
@@ -63,8 +64,9 @@ export type PartLine = {
   readonly when?: readonly (keyof typeof PART_FACTS)[];
   /** `same`: whoever is at it goes on with it. */
   readonly to: PartPlace | "same";
-  /** What each count becomes: one more, or none. `all`: every one is none. What isn't named stays as it is. */
-  readonly counts?: Readonly<Partial<Record<PartCount, "up" | "none">>> | "all";
+  /** What each count becomes: one more, or none. `back`: one less, as it was before it was
+   *  taken up. `all`: every one is none. What isn't named stays as it is. */
+  readonly counts?: Readonly<Partial<Record<PartCount, "up" | "back" | "none">>> | "all";
 };
 const SETTLED = { counts: "all" } as const;
 const OPEN = ["to_come", "asked"] as const;
@@ -72,12 +74,14 @@ const OPEN = ["to_come", "asked"] as const;
 /** The table. Of the lines of one event the first that fits is taken; where none fits, the event can't be. */
 export const PART_LIFE = {
   /** A call would take it up. It is counted before the source is asked, or what is held is read: where that ends this
-   *  very call, nothing else ever says so. */
+   *  very call, nothing else ever says so. Begun so often, it is settled without being read: as held where a rendering
+   *  of the page loaded it. */
   // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   // canon:mqs8ht — A failed supporting file is recorded as failed
   taken: {
     yields: { from: ["asked"], when: ["claim_runs"], to: "same" },
+    loaded: { from: OPEN, when: ["begun_enough", "has_file"], to: "held", ...SETTLED },
     given_up: { from: OPEN, when: ["begun_enough"], to: "not_held", ...SETTLED },
     begins: { from: OPEN, to: "asked", counts: { begun: "up" } },
   },
@@ -87,17 +91,21 @@ export const PART_LIFE = {
    *  page's own visit; or the request whose call it was brings it in no more. */
   // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
   let_go: { free: { from: ["asked"], to: "to_come", counts: { begun: "none" } } },
-  /** The call threw at it, or what it had of it was gone as it was to be written: that it was begun stays counted. */
+  /** The page itself is to be asked for, or visited, before the part can be. What ends the call there is counted of the
+   *  request, and nothing of it says anything of the part, which the call then takes up again. */
+  put_down: { free: { from: ["asked"], to: "to_come", counts: { begun: "back" } } },
+  /** The call threw at it: that it was begun stays counted. */
   broke_off: { free: { from: ["asked"], to: "to_come" } },
   /** The last time, whoever is at it settles it. */
   browser_stopped: {
     last: { from: ["asked"], when: ["stopped_last"], to: "same", counts: { stopped: "up" } },
     again: { from: ["asked"], to: "to_come", counts: { begun: "none", stopped: "up" } },
   },
-  /** The last time, whoever is at it asks the source for what was to be read here, or settles what came. */
+  /** The last time, whoever is at it asks the source for what was to be read here, or settles what came. What came was
+   *  carried whole, so the browser's stops before it are not in a row with those after it. */
   store_away: {
     last: { from: ["asked"], when: ["store_last"], to: "same", counts: { store: "up" } },
-    again: { from: ["asked"], to: "to_come", counts: { begun: "none", store: "up" } },
+    again: { from: ["asked"], to: "to_come", counts: { begun: "none", stopped: "none", store: "up" } },
   },
   /** Nobody brings in the page's parts any more. */
   // canon:mqs8ht — A failed supporting file is recorded as failed
@@ -129,8 +137,9 @@ export function movePart<E extends PartHappening>(
   if (line.to === "held" || line.to === "not_held") return { name, line, to: null };
   const tries: Record<string, number> = line.counts === "all" ? {} : { ...at.tries };
   for (const [count, becomes] of Object.entries(line.counts === "all" ? {} : (line.counts ?? {}))) {
-    if (becomes === "none") delete tries[count];
-    else tries[count] = (tries[count] ?? 0) + 1;
+    const is = becomes === "none" ? 0 : (tries[count] ?? 0) + (becomes === "up" ? 1 : -1);
+    if (is > 0) tries[count] = is;
+    else delete tries[count];
   }
   const counted = Object.keys(tries).length === 0 ? null : tries;
   const { claim_mark, claim_until } = line.to === "same" ? at : line.to === "asked" ? brought : NOBODY_AT;

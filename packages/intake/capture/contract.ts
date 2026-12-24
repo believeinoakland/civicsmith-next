@@ -947,8 +947,9 @@ export type RequestState =
   | "working"
   /** What is left must be fetched signed in: a member's own request by that member, in a call of theirs
    *  (`retryCaptureRequest`); a run's by the run, with a login its member directed it to use (`requestCapture`). Its
-   *  document may be held already. So stands one whose source asked for the sign-in again, or whose place was forgotten
-   *  while it was used, once its document was in: the member signs in there anew first. It reads `captured` once
+   *  document may be held already. So stands one whose source asked for the sign-in again once its document
+   *  was in, or whose opening ended while it was used, when the source may have been asked: the member signs in there
+   *  anew first, or the run asks for another opening. It reads `captured` once
    *  nothing of its page is left to come, whichever request brought that in. */
   // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
   // canon:drdgpk — Supply your own source login so a refused capture can succeed
@@ -1090,8 +1091,9 @@ export const retryCaptureRequest: Op<
 
 /** Takes a request of the member's own, or of a run that works for them, and stops what it has not done. What it
  *  captured stays as it is, and says what is missing; parts that another request of the page brings in still come. Where
- *  it had brought nothing in, the last attempt that was made is in the log of looks, as one that could not tell; one
- *  whose turn never came leaves none. Admitted to a member's session. */
+ *  it had brought nothing in, the last attempt that was made is in the log of looks, as one that could not tell. One
+ *  that a host or the browser held back asked the source nothing, and is told only where the source did not fail the
+ *  same member before it; and a request whose turn never came leaves none. Admitted to a member's session. */
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 // canon:nnapet — The store is accretive
 export const withdrawCaptureRequest: Op<
@@ -3283,8 +3285,9 @@ export type Arrived = {
 export const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonly Arrived[] = arrivalsOfImpl;
 /** Takes the handle and a document, and returns the documents from which its bytes came once more though no arrival of it
  *  says so, each once and in no order: an archive that was limited to projects, a file of which the team held openly as
- *  this document already, and a public register's file so limited, a part of which it did (`AlreadyHeld`). One that was
- *  expunged since is named still. Where there is any, `arrivalsOf` is not every way the bytes came: whoever takes the
+ *  this document already; a public register's file so limited, a part of which it did (`AlreadyHeld`); and a document so
+ *  limited that gave way to a redacted copy of itself, whose bytes it did (`giveWayToCopy`). One that was expunged
+ *  since, as the last of these always is, is named still. Where there is any, `arrivalsOf` is not every way the bytes came: whoever takes the
  *  only arrival for the one that was meant asks this too, and tells of such a document to nobody who may not see it.
  *  Internal: it applies no sight. */
 // canon:d5fzkw — Source and disclosure

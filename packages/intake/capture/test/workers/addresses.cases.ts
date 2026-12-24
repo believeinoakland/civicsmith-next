@@ -859,6 +859,19 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", captureAddress, args(page(2)) as never), "act_not_in_force");
     assert.deepEqual((await shown(triedUnder(null))).at(-1), [ann, second, ...unfinished.slice(2)]);
 
+    // Of several that came to nothing the last is told.
+    const third = page(4);
+    sources.set(third, () => ({ ok: false, code: "browser-full", until: at(w.clock.now() + HOUR) }));
+    came(await capture(w, third), "going_on");
+    w.clock.advance(2 * HOUR);
+    const last = at(w.clock.now());
+    sources.set(third, async () => {
+      await withdraws(third);
+      return answerOf(w, { body: "too late" });
+    });
+    await w.settle();
+    assert.deepEqual((await shown(triedUnder(null))).at(-1), [ann, last, ...unfinished.slice(2)]);
+
     // One whose turn never came was no attempt.
     const asked = {
       address: page(3),
@@ -869,7 +882,7 @@ export const Cases = casesObject({
     const { request } = await w.done("ann", askForCapture, { ...asked, archiveSave: "declined" });
     await w.done("ann", withdrawCaptureRequest, { request });
     assert.deepEqual(await shown({ kind: "request", act: request }), []);
-    assert.equal((await shown(triedUnder(null))).length, 2);
+    assert.equal((await shown(triedUnder(null))).length, 3);
   },
 
   "what a request came to is told once: withdrawn, expired, or its document removed as it worked": async (

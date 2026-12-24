@@ -135,7 +135,8 @@ function faults(line: Line, before: RequestRow | null, after: RequestRow | null)
   if (lets.includes("bytes")) holds(after.served === null, "its bytes");
   if (line.attempt !== undefined && before !== null) {
     const { trying, untold } = before;
-    const told = line.attempt === "kept" ? (untold ?? trying) : (trying ?? untold);
+    const asks = before.step === "fetch" || before.step === "render";
+    const told = asks ? (trying ?? untold) : (untold ?? trying);
     holds(JSON.stringify(after.untold) === JSON.stringify(told), "the attempt to tell of");
   }
   if (to !== "same" && to !== "before") {
@@ -167,7 +168,7 @@ function partFaults({ to, counts }: PartLine, { before, after, settled }: PartSe
   for (const count of Object.keys(PART_LIMITS) as readonly PartCount[]) {
     const was = before?.tries?.[count] ?? 0;
     const said = counts === "all" ? "none" : counts?.[count];
-    const is = said === "none" ? 0 : said === "up" ? was + 1 : was;
+    const is = said === "none" ? 0 : said === "up" ? was + 1 : said === "back" ? was - 1 : was;
     holds((after?.tries?.[count] ?? 0) === is, `${count} ${was} -> ${after?.tries?.[count] ?? 0}`);
   }
   return found;
@@ -868,6 +869,13 @@ const DRIVES: {
     waits: alarm((walk: Walk) => walk.full()),
   },
   login_needed: {
+    ended_in_use: async (walk) => {
+      const signIn = await walk.signIn();
+      walk.visits(() => ({ ok: false, code: "opening-over" }));
+      // The source may have been asked: that is no refusal, and the request stays to be told of.
+      const answer = await walk.captures(walk.address(), { signIn });
+      assert.partialDeepStrictEqual(answer, { value: { outcome: "going_on", doing: "needs_login" } });
+    },
     waits: async (walk, from, now) => {
       const { place } = await walk.signIn();
       const signed = from === "work" ? {} : { public_only: false, sign_place: place };
@@ -1208,12 +1216,34 @@ const PART_DRIVES: {
       assert.equal(walk.row(request).until_at, until);
       return known;
     },
+    loaded: async (walk, request, begins) => {
+      await walk.loads(request, `${walk.row(request).address}.png`, "what the browser loaded");
+      const known = await begins({ tries: { begun: 3 } });
+      await walk.works(request);
+      return known;
+    },
     given_up: partMeets(() => assert.fail("it is asked for"), { begun: 3, stopped: 1 }),
     begins: partMeets(picture),
   },
   kept: { held: partMeets(picture) },
   lost: { told: partMeets((walk) => answerOf(walk.w, { status: 404 })) },
   let_go: { free: partMeets((walk) => walk.full()) },
+  put_down: {
+    free: async (walk, request, begins) => {
+      const { address, document } = walk.row(request);
+      const known = await begins();
+      walk.hand(request, { visit: null });
+      // What ends the call while the page is asked for is no fault of the part.
+      const during: (string | null | undefined)[] = [];
+      serves(walk.w, address, () => {
+        during.push(partAt(walk.state, document ?? "")?.claim_mark);
+        return html(`<p>Page ${address}.</p><img src="${address}.png">`);
+      });
+      await walk.works(request);
+      assert.deepEqual(during, [null]);
+      return known;
+    },
+  },
   broke_off: {
     free: async (walk, request, begins) => {
       walk.says(`${walk.row(request).address}.png`, () => picture(walk));
@@ -1331,21 +1361,51 @@ export const Cases = casesObject({
   ),
 
   // canon:mqs8ht — A failed supporting file is recorded as failed
-  "a part taken from what the rendering loaded that ends each call loses that part alone": walking(async (walk) => {
-    const { state } = walk;
-    const last = `${HOST}/last.png`;
-    walk.says(last, walk.full());
-    const { mine, document, address } = await together(walk, `<img src="${last}">`);
-    await walk.loads(mine, `${address}.png`, "a picture the browser loaded");
-    walk.hand(mine, { until_at: at(walk.w.clock.now()), tries: LAST });
-    walk.handPart(mine, { begun: 2 }, false);
-    await walk.whilePartsCannotLand(() => assert.rejects(walk.works(mine)));
-    assert.equal(placeOf(walk.row(mine)), "due_parts");
-    walk.w.clock.advance(HOUR);
-    await walk.works(mine);
-    const [lost, other] = partRows(state, document);
-    assert.partialDeepStrictEqual([lost, other], [{ why: "fetch_failed" }, { why: null }]);
-    assert(isOpen(state, document));
+  "a part that ends each call is held where a rendering loaded it, and the page's other parts still come": walking(
+    async (walk) => {
+      const { state } = walk;
+      const last = `${HOST}/last.png`;
+      walk.says(last, walk.full());
+      const { mine, document, address } = await together(walk, `<img src="${last}">`);
+      await walk.loads(mine, `${address}.png`, "a picture the browser loaded");
+      walk.hand(mine, { until_at: at(walk.w.clock.now()), tries: LAST });
+      walk.handPart(mine, { begun: 2 }, false);
+      await walk.whilePartsCannotLand(() => assert.rejects(walk.works(mine)));
+      assert.equal(placeOf(walk.row(mine)), "due_parts");
+      walk.w.clock.advance(HOUR);
+      await walk.works(mine);
+      const [first, other] = partRows(state, document);
+      const capture = sha256(bytesOf("a picture the browser loaded"));
+      assert.partialDeepStrictEqual(
+        [first, other],
+        [
+          { capture, why: null },
+          { capture: null, why: null },
+        ],
+      );
+      assert(isOpen(state, document));
+    },
+  ),
+
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  "a browser that carried a part whole since it stopped at it has not stopped each time": walking(async (walk) => {
+    const { w, state } = walk;
+    const request = await walk.page();
+    const { address } = walk.row(request);
+    const meets = async (answer: () => object) => {
+      w.clock.advance(HOUR);
+      walk.files = true;
+      walk.says(`${address}.png`, answer);
+      walk.hand(request, { until_at: at(w.clock.now()) });
+      await walk.works(request);
+    };
+    for (const files of [true, true, false, true])
+      await meets(() => {
+        walk.files = files;
+        return files ? STOPPED : picture(walk);
+      });
+    const [part] = partRows(state, walk.documentOf(request));
+    assert.partialDeepStrictEqual(part, { capture: null, why: null });
   }),
 
   // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim

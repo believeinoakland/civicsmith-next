@@ -58,6 +58,7 @@ import {
   planOf,
   planText,
   takePart,
+  unread,
   whyOf,
   writeParts,
   writePlan,
@@ -161,9 +162,10 @@ export async function workParts(state: State, ctx: CallContext, row: RequestRow,
 /** What a part's file is, and what is told to the plan of it. */
 type Found = { readonly outcome: FetchOutcome; readonly part: Omit<NewPart, FixedPart>; readonly kept?: Kept };
 type FixedPart = "document" | "seq" | "address" | "address_norm" | "kind";
-/** A part that is settled, by this call or by another meanwhile, or what stands in the way. `anew`: what stood in for it
- *  is gone, and it is asked for. */
-type Taken = "settled" | "anew" | PartsWorked;
+/** A part that is settled, by this call or by another meanwhile, or what stands in the way. */
+type Taken = "settled" | PartsWorked;
+/** `anew`: what stood in for it, or what came, is gone. */
+type Sought = Taken | "anew";
 
 class Work {
   private readonly on: {
@@ -223,19 +225,30 @@ class Work {
    *  it. */
   // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
   private take(step: FetchStep): "on" | "settled" | "over" | { readonly until: Instant | null } {
-    const { state, document, mark } = this.on;
+    const { state, ctx, document, mark } = this.on;
     let taken: "on" | "settled" | { readonly until: Instant | null } = "settled";
     const mine = this.land((tx, row) => {
       if (this.next()?.url !== step.url) return;
-      const part = this.notHeld(step, "fetch_failed", null);
+      // It is seldom needed, and all that the page loaded is read for it.
+      let ended: ReturnType<typeof unread> | null = null;
+      const end = () => {
+        const lost = { ...this.notHeld(step, "fetch_failed", null), why: "fetch_failed" } as const;
+        ended ??= unread(state, document, step, loadsOf(state, loadsOfPage(document)), lost, state.instant());
+        return ended;
+      };
       const { line, until } = takePart(tx, state, document, step.url, {
         claim_mark: mark,
         claim_until: row.claim_until,
-        settles: { address: step.url, part },
+        get settles() {
+          return end().settles;
+        },
       });
-      if (line.to === "not_held") {
-        this.failed("fetch_failed", null);
+      if (line.to === "held" || line.to === "not_held") {
+        const { settles, outcome } = end();
+        const lowers = this.isFirstUnprotected(settles.part);
+        settleFetch(this.plan, outcome);
         this.settled(tx, row, step);
+        if (lowers) keepGradesFrom(tx, state, ctx, document);
       } else taken = line.to === "same" ? { until } : "on";
     });
     return mine ? taken : "over";
@@ -281,20 +294,18 @@ class Work {
       if (at === "over") return DONE;
       if (at === "settled") continue;
       if (at !== "on") return later(at.until);
-      let done = await this.withoutAsking(step);
-      if (done === "anew") {
-        asked += 1;
-        done = await this.ask(step);
-      }
+      const found = await this.withoutAsking(step);
+      if (found === "anew") asked += 1;
+      const done = found === "anew" ? await this.ask(step) : found;
       if (done === "settled") continue;
-      // What stood in the way was no answer about the part; and what of it was gone as it was to be written, counts.
-      this.leaves(done === "anew" ? "broke_off" : "let_go");
-      return done === "anew" ? later(null) : done;
+      // What stood in the way was no answer about the part.
+      this.leaves("let_go");
+      return done;
     }
   }
   /** Has this call leave the part it is at, though its request may have ended, or be another call's by now: else nobody
    *  could take that up until the claim runs out. */
-  private leaves(event: "let_go" | "broke_off"): void {
+  private leaves(event: "let_go" | "put_down"): void {
     const { state, ctx, mark } = this.on;
     state.transact(ctx, (tx) => accept(leavePart(tx, state, mark, event)));
   }
@@ -322,7 +333,7 @@ class Work {
   }
 
   /** Settles the step as held, under bytes that are held as the row is written; `null` where they no longer are. */
-  private keep(step: FetchStep, { outcome, part, kept }: Found): Taken {
+  private keep(step: FetchStep, { outcome, part, kept }: Found): Sought {
     const { state, ctx, document } = this.on;
     const { capture = null } = part;
     let gone = false;
@@ -335,8 +346,6 @@ class Work {
       // Of bytes that are held already the plan has nothing to keep.
       const keep = settleFetch(this.plan, outcome).keep || outcome.outcome === "reused";
       const { kind } = step.reference;
-      const before =
-        part.unprotected && !partRows(state, document).some((one) => one.unprotected && one.capture !== null);
       const { url: address } = step;
       if (keep) this.partHappens(tx, "kept", { settles: { address, part: { ...part, kind, why: null } } });
       else this.partHappens(tx, "lost", { settles: { address, part: { ...NEW_PART, kind, why: "too_large" } } });
@@ -344,13 +353,20 @@ class Work {
         intended(tx, [kept.digest]);
         if (!keep) letGo(tx, state, [kept.digest]);
       }
+      const lowers = keep && this.isFirstUnprotected(part);
       this.settled(tx, row, step);
-      // The page is worth no more than the least of it, and neither is a part of it that is a document by itself.
-      if (keep && before) keepGradesFrom(tx, state, ctx, document);
+      if (lowers) keepGradesFrom(tx, state, ctx, document);
     });
     if (kept !== undefined && (gone || landed !== "landed")) giveUp(state, kept);
     if (gone) return "anew";
     return landed === "over" ? DONE : "settled";
+  }
+  /** Whether a part just written is the page's first that came unprotected: the page is worth no more than the least of
+   *  it, and neither is a part of it that is a document by itself. */
+  private isFirstUnprotected({ unprotected, capture }: Pick<NewPart, "unprotected" | "capture">): boolean {
+    const { state, document } = this.on;
+    if (!unprotected || capture == null) return false;
+    return partRows(state, document).filter((one) => one.unprotected && one.capture !== null).length === 1;
   }
   /** Settles the step by what any rendering of the page loaded, whosever request that was of; and as not held where none
    *  did. */
@@ -400,7 +416,7 @@ class Work {
 
   // ---- what needs no source ----
 
-  private async withoutAsking(step: FetchStep): Promise<Taken> {
+  private async withoutAsking(step: FetchStep): Promise<Sought> {
     const { state, document, loads } = this.on;
     const load = loads.of(step.url);
     if (load?.capture != null) {
@@ -423,7 +439,7 @@ class Work {
     size: number | null,
     known: KnownAsset,
     part: Found["part"],
-  ): Promise<Taken> {
+  ): Promise<Sought> {
     if (capture === null) return "anew";
     let bytes: Uint8Array | null = null;
     if (step.reference.kind === "stylesheet" && size !== null && size <= captureLimits.partBytes) {
@@ -465,6 +481,8 @@ class Work {
 
   // ---- asking ----
 
+  /** Asks for the part this call is at. It leaves the part as long as the page itself is asked for, or visited, whose
+   *  failures are not the part's. */
   private async ask(step: FetchStep): Promise<Taken> {
     const { state, ctx, how } = this.on;
     this.visits = 0;
@@ -472,7 +490,7 @@ class Work {
     for (;;) {
       const visit = this.standing()?.visit ?? null;
       if (visit === null) {
-        const anew = await this.visitAnew();
+        const anew = await this.withPage(step, () => this.visitAnew());
         if (anew !== null) return anew;
         continue;
       }
@@ -483,7 +501,7 @@ class Work {
       }
       const { code } = served;
       if (code === "visit_over") {
-        const over = await this.reopen(visit);
+        const over = await this.withPage(step, () => this.reopen(visit));
         if (over !== null) return over;
         continue;
       }
@@ -511,7 +529,7 @@ class Work {
     const { digest } = kept.value;
     const { status, mediaType, at, unprotected } = observed;
     const type = mediaType === null ? {} : { contentType: mediaType };
-    return this.keep(step, {
+    const done = this.keep(step, {
       outcome: { outcome: "fetched", bytes, sha256: digest, status, ...type, fetchedAt: at },
       kept: kept.value,
       part: {
@@ -527,6 +545,10 @@ class Work {
         came_with: this.on.page?.at ?? null,
       },
     });
+    // It was cleared before its row could name it.
+    return done === "anew"
+      ? (this.again(step, "store_away", 10 * MINUTE) ?? this.lose(step, "files_unavailable"))
+      : done;
   }
 
   /** What stands in the way of asking at all, and says nothing of the part; `null` for what is an answer about it. */
@@ -586,6 +608,17 @@ class Work {
   }
 
   // ---- the visit ----
+
+  /** Has the page asked for or visited while this call is at no part, and then takes the part up again; `null` where
+   *  both were done. */
+  private async withPage(step: FetchStep, asks: () => Promise<Taken | null>): Promise<Taken | null> {
+    this.leaves("put_down");
+    const stands = await asks();
+    if (stands !== null) return stands;
+    const at = this.take(step);
+    if (at === "on") return null;
+    return at === "settled" ? at : at === "over" ? DONE : later(at.until);
+  }
 
   /** Takes the visit up again; `null` where that was done. */
   private async reopen(visit: Visit): Promise<Taken | null> {

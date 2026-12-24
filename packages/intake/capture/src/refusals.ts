@@ -3,7 +3,7 @@
 import type { FetchRefusal, NextStep, OrderCode, Tried } from "@civicsmith/intake-fetch";
 import type * as C from "../contract.ts";
 import { CAPTURE_LIMITS, LARGEST_FILE } from "./kinds.ts";
-import type { Given } from "./life.ts";
+import { ENDED_IN_USE, type Given } from "./life.ts";
 import { notCaptured, untoldLook } from "./outcomes.ts";
 import { happens, type Job, still, type Turn } from "./settle.ts";
 import type { RequestRow } from "./tables.ts";
@@ -23,20 +23,24 @@ const OF_THE_LOGIN: ReadonlySet<OrderCode> = new Set<OrderCode>([
   "charge_members_act",
 ]);
 
-/** Fetch refused the order itself: it asked nobody. What the login is refused for waits for another; a pause of all
- *  that is unattended ends some day, and so may another package's act get a new member; and else there is no right left
- *  to ask by. */
+/** Fetch refused the order itself: it asked nobody, but where an opening ended as it was used. What the login is
+ *  refused for waits for another; a pause of all that is unattended ends some day, and so may another package's act get
+ *  a new member; and else there is no right left to ask by. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export function orderRefused(job: Job, row: RequestRow, code: OrderCode): Turn {
   job.refused = code;
+  // The source may have been asked: that is an attempt, and whoever asks is told that the request waits.
+  // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+  if (code === ENDED_IN_USE) job.answered = true;
   if (OF_THE_LOGIN.has(code)) return happens(job, "login_needed", { word: row.document === null ? code : null });
   const pauses = code === "member_gone" && row.asked_by !== "run";
   if (!pauses && code !== "unattended_paused") return happens(job, "order_refused", { word: code });
   return waits(job, job.state.later(HOUR), { word: pauses && row.asked_by === "act" ? code : null });
 }
 /** Puts a request off until what holds it back ends, which says nothing of its source. `held`: what the log is told that
- *  this attempt met, if there is no other; none where nobody was to be asked at all. */
+ *  this attempt met, if there is none after it, but not in place of a failure of the source; none where nobody was to be
+ *  asked at all. */
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 export function waits(
   job: Job,
@@ -53,10 +57,15 @@ export function waits(
     word: null,
     answer: null,
     inAlarm: ctx.class === "scheduler",
-    untold: row.untold ?? met,
+    untold: met === null || sourceFailed(row) ? row.untold : met,
     ...also,
   });
 }
+
+/** Whether the source failed the last attempt that is to be told of, and that is of the member whose request it still is:
+ *  a call that is held asks the source nothing, and leaves that as it is. */
+const sourceFailed = ({ asked_by, member, untold }: RequestRow): boolean =>
+  untold?.look.detail?.code === "source_failed" && (asked_by !== "member" || untold.who.by === member);
 
 /** The team's files can't be reached. */
 export const storeDown = (job: Job): Turn => happens(job, "store_away", { answer: notCaptured("files_unavailable") });
