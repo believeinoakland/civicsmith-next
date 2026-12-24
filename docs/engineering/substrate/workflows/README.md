@@ -29,13 +29,13 @@ Then a unit with `check: 'halves'`, its two `halves`, `from: 'check'`, `wt` and 
 
 `units.js` runs chains of units, each landed by its own pull request. A unit says which it is:
 
-- **`check: 'blind'`,** for a new package or a change to what a package promises: one worker builds, another checks it blind against the canon and the contract, a third fixes, a fourth lands.
+- **`check: 'blind'`,** for a new package or a change to what a package promises: one worker builds, another checks it blind against the canon and the contract, a third fixes, a fourth lands. The checker writes its own findings first, and only then reads the builder's account and judges its tradeoffs and open points (`BUILDERS.md`, rule 18).
 - **`check: 'halves'`,** for the same where the package is large (below): two blind checkers, and two fixers in line where they find more than 30 faults.
 - **`check: 'none'`,** for a tool, a small fix or notices: one worker builds and lands.
 
 Arguments used so far are in `../../slices/workflows/`; those from before 23 December say no `check`, so give one. `level.js` is history: it isn't kept in step.
 
-**What the prompts hold every worker to** (Bob, harvest map §6 items 439, 440 and 447): every test, check, measurement and deployment is worth its cost, by something necessary that nothing else gives; a test that has passed isn't run again without cause; a measurement is proposed to him first; the program is walked only when everything is built and every notice settled. A test is written only when it proves something nothing else proves (canon `2nzkzj`), and a lacking test is no finding of the blind check. No worker writes a build or check report: findings pass to the fixer through the workflow, and what lasts is the pull request's description, the unit's page of what is owed, and a ruling where something was decided. The coordinator takes the ruling's text from the description.
+**What the prompts hold every worker to** (Bob, harvest map §6 items 439, 440 and 447): every test, check, measurement and deployment is worth its cost, by something necessary that nothing else gives; a test that has passed isn't run again without cause; a measurement is proposed to him first; the program is walked only when everything is built and every notice settled. A test is written only when it proves something nothing else proves (canon `2nzkzj`), and a lacking test is no finding of the blind check. No worker writes a build or check report for the repository: findings pass to the fixer through the workflow, the builder's `account.md` and each checker's `findings.md` stay in the unit's scratch folder, and what lasts is the pull request's description, the unit's page of what is owed, and a ruling where something was decided. The coordinator takes the ruling's text from the description.
 
 To run one: put your scratchpad path, commit trailer and session link in a copy of the arguments, make the worktree of each chain's first unit from `origin/main` (`git worktree add --no-track -b`, then `pnpm install`), write the script with `python3 mk.py units.js <args.json> <out.js> <name> "<description>"`, and run Workflow with `scriptPath` set to it. To try a change to the script, run it dry with stand-ins for `agent` and `parallel`.
 
@@ -57,7 +57,7 @@ A package is large when its `contract.ts` passes 75,000 bytes (harvest map §6 i
 No worker waits for `ci`, another unit, a notice or a merge: a worker that sleeps holds its whole context, and pays for it again whenever the cache lapses. It pushes, leaves `left.md` in its scratch folder, and ends. The session starts a fresh one when it can go on:
 
 - **A unit that returned `landed` with a pull request:** run `bash merged.sh <pull request> <ids of the notices it met>` in the background, with the longest timeout. It costs nothing while it waits, merges where auto-merge doesn't fire, and closes the notices. After "CI FAILED" or "CONFLICT", run the unit again with `from: 'mend'` and `pr`, then `merged.sh` again.
-- **"WAITS TO LAND":** once what it names has merged, run the unit with `from: 'land'`.
+- **"WAITS TO LAND":** once what it names has merged, run the unit with `from: 'land'`. A known fault that it names is mended first, with `from: 'build'` as below and the fault in `left.md`; if a question to Bob holds it, after his answer.
 - **"WAITS":** likewise with `from: 'build'` (and `part`, the number it names, or the last if it names none, where the writing is divided), and after it the rest of its chain, which stopped there.
 
 These runs take the same arguments, cut to the units that go on.
