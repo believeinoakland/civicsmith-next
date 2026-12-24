@@ -22,7 +22,8 @@ const table = (
 /** Every declaration of a table, numbered in the order declared: its key; the capture and extent it was read from,
  *  the document whose sight it follows (`null` for a frozen table of uses, which follows its events) and the capture's
  *  grade (as JSON); its columns, declared header, row and byte counts and undetermined cells (as JSON); its vintage's
- *  key and vintage (as JSON); for a frozen table of uses, the events it rests on and its grades (as JSON); its focus;
+ *  key and vintage (as JSON); for a frozen table of uses, the events it rests on, its grades and what
+ *  states each thing its rows tell (as JSON); its focus;
  *  who declared it and when. One key may be declared more than once, from captures of the same bytes, so a table is
  *  seen through any declaration the call may see; its rows are held once. Which declaration supersedes which is read
  *  from their vintages under the call's sight, never stored, since one the call may not see supersedes nothing for it. */

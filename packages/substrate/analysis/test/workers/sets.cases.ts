@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { linkUse } from "@civicsmith/substrate-obligations";
-import { addParticipant, setStatus } from "@civicsmith/substrate-time";
+import { addParticipant, chooseGoverning, setStatus, splitEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   createCalculation,
@@ -17,6 +17,7 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  attested,
   captured,
   day,
   entity,
@@ -366,6 +367,69 @@ export const Cases = casesObject({
       ],
     });
   },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+  "a frozen table of uses is absent to who may not see what states a decider, a subject, a day or a status in it":
+    async (s) => {
+      const w = await world(s);
+      const { clerk, power } = await heldUses(w, []);
+      const [one, other] = [await entity(w, "person", "Mara Quill"), await entity(w, "person", "Ivo Tarn")];
+      const used = async (on: string) => {
+        const { id } = await event(w, "waiver", on, [clerk]);
+        await wrote(w, linkUse, { obligation: power, event: id, linked: true, reason: "it cites § 12" });
+        return id;
+      };
+      const took = (id: string, entity: string, role: string, attestation: string) =>
+        wrote(w, addParticipant, { event: id, entity, role, attestation, vote: null });
+      /** The cells of the acts of a day, frozen by Ann, and whether Bo, who sees every act, may see the table. */
+      const frozenOn = async (on: string) => {
+        const { table } = await wrote(w, freezeUses, { office: clerk, from: on, to: on, focus: null });
+        const ask = { table: table.key, after: null, limit: 10 };
+        const seen = await act(w, readTable, ask, w.ctx.bo);
+        if (!seen.ok) refusedWith(seen, "table_unknown");
+        return { key: table.key, cells: (await looked(w, readTable, ask)).rows.items[0]?.cells ?? [], bo: seen.ok };
+      };
+
+      for (const [on, role, column] of [
+        ["2026-02-10", "decider", 2],
+        ["2026-02-11", "subject", 3],
+      ] as const) {
+        const id = await used(on);
+        const hidden = await attested(w, id, on, true);
+        assert.equal((await frozenOn(on)).bo, true, "an act attested by a hidden document tells nothing of it");
+        await took(id, one, role, hidden.attestation);
+        const told = await frozenOn(on);
+        assert.deepEqual([told.cells[column], told.bo], [one, false], role);
+        const draw = { set: told.key, n: 1, seed: "s", question: null, focus: null };
+        refusedWith(await act(w, recordDraw, draw, w.ctx.bo), "set_unknown");
+        // Stated by a document Bo sees too, the same cells frozen again are his to read.
+        await took(id, one, role, (await attested(w, id, on)).attestation);
+        assert.deepEqual(await frozenOn(on), { ...told, bo: true });
+        await took(id, other, role, hidden.attestation);
+        assert.equal((await frozenOn(on)).bo, false, "each of several named is stated to who reads them");
+      }
+
+      const dated = await used("2026-02-12");
+      const day = await attested(w, dated, "2026-02-20", true);
+      await wrote(w, chooseGoverning, { event: dated, attestation: day.attestation, reason: "The order says so." });
+      const moved = await frozenOn("2026-02-20");
+      assert.deepEqual([moved.cells[5], moved.bo], ["2026-02-20", false]);
+
+      // What a hidden document states of an act's status outlives a split that takes that document to another event.
+      const off = await used("2026-02-13");
+      const said = await attested(w, off, "2026-02-13", true);
+      const stating = { datedFact: said.fact, passage: null };
+      await wrote(w, setStatus, { event: off, status: "canceled", attestation: stating });
+      const canceled = await frozenOn("2026-02-13");
+      assert.deepEqual([canceled.cells[0], canceled.cells[5], canceled.bo], [off, null, false]);
+      await wrote(w, splitEvent, {
+        event: off,
+        attestations: [said.attestation],
+        reason: "Two acts were read as one.",
+      });
+      assert.equal((await frozenOn("2026-02-13")).bo, false);
+    },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   "an act put off or canceled is frozen with no date, since it did not happen on the day held": async (s) => {

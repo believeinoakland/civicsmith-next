@@ -49,6 +49,7 @@ import {
 import { type EvaluationRead, identifierReader, type Kept, settingsOf } from "./settings.ts";
 import { asJson, idText, isObject, keysAre, memberText, passage } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
+import { type Rests, Stated } from "./stated.ts";
 
 /** The one hash and canonical JSON of the record, given to the evaluator. */
 export const HASHING: Hashing = {
@@ -393,7 +394,8 @@ function valueOf(result: unknown): Value {
 }
 
 /** The reading of whether a target was met: met or not met only where the target binds the body measured on the
- *  period's last day; else the comparison, labeled not binding on the body, or with the norms core's reason. */
+ *  period's last day; else the comparison, labeled not binding on the body, or with the norms core's reason. With it,
+ *  what the core's answer rests on. */
 // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
 // canon:7knp8b — Where it is undetermined whether a target binds the body, the result is the comparison with the reason
 // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
@@ -404,7 +406,7 @@ function targetReading(
   value: Value,
   threshold: JudgedThreshold,
   period: AsJson<DateTime>,
-): TargetReading | Refusal {
+): { readonly target: TargetReading; readonly rests: Rests } | Refusal {
   if (threshold.norm === null || threshold.body === null) return no("threshold_refused", { held: "no_target" });
   const figure = "figure" in value ? (value.figure as unknown as Figure) : null;
   const relation = figure === null ? null : relate(figure, threshold.figure);
@@ -425,14 +427,19 @@ function targetReading(
   const day = lastDay(period);
   const answer =
     day === null ? null : binds(state.norms, ctx, { norm: threshold.norm, body: threshold.body, date: day });
-  const base = { norm: threshold.norm, body: threshold.body, definition };
-  if (answer !== null && answer.ok && answer.value.answer === "binds")
-    return { ...base, reading: { binds: true, met } };
+  const stated = new Stated(state, ctx);
+  if (answer?.ok) stated.binding(threshold.norm, answer.value.restsOn);
+  const { norm, body } = threshold;
+  const read = (reading: TargetReading["reading"]) => ({
+    target: { norm, body, definition, reading },
+    rests: stated.all(),
+  });
+  if (answer !== null && answer.ok && answer.value.answer === "binds") return read({ binds: true, met });
   if (answer !== null && answer.ok && answer.value.answer === "benchmark")
-    return { ...base, reading: { binds: false, comparison, notBindingOn: threshold.body } };
+    return read({ binds: false, comparison, notBindingOn: body });
   const why =
     answer !== null && answer.ok && answer.value.answer === "undetermined" ? answer.value.why : "date_undetermined";
-  return { ...base, reading: { binds: "undetermined", comparison, why } };
+  return read({ binds: "undetermined", comparison, why });
 }
 
 // ---- the passages ----
@@ -543,11 +550,11 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
     transfersBetweenFunds: [...bound.values()].some((one) => one.transfers),
     trace: evaluation.trace as unknown as readonly AsJson<TraceStep>[],
   };
-  let target: TargetReading | null = null;
+  let read: { readonly target: TargetReading; readonly rests: Rests } | null = null;
   if (asked.kind === "target" && threshold !== null) {
-    const read = targetReading(state, ctx, value, threshold, asked.period);
-    if ("ok" in read) return read;
-    target = read;
+    const judged = targetReading(state, ctx, value, threshold, asked.period);
+    if ("ok" in judged) return judged;
+    read = judged;
   }
   const inputs: Input[] = asked.inputs.map((input) => ({
     name: input.name,
@@ -568,7 +575,7 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
     recipe,
     inputs,
     results,
-    target,
+    target: read?.target ?? null,
     grade: {
       grade: weakest(graded.map((one) => one.grade)),
       parties: weakestParties(graded.map((one) => one.parties)),
@@ -581,6 +588,7 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
       settings: settingsOf(recipe, tables, people, jurisdiction),
       threshold: threshold?.figure ?? null,
       normText: threshold?.normText ?? [],
+      ...(read === null ? {} : { binding: read.rests }),
       fields: Object.fromEntries(kept.map(({ name, table }) => [name, table.fields])),
     },
     kept,

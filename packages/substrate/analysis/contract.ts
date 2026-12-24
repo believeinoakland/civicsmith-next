@@ -527,7 +527,10 @@ export type TableOver = "table_over";
 /** The declared header or columns do not match the cells read, a role is declared twice, or a resolved role names no
  *  way to resolve; the detail says which. */
 export type SchemaRefused = "schema_refused";
-/** No table of that key is held, or the call's sight may not see it, or it was made in a project fenced from them. */
+/** No table of that key is held, or the call's sight may not see it, or it was made in a project fenced from them. A
+ *  frozen table of uses is seen only by who may see each act in it, the power it used, and a document that states each
+ *  thing its row tells: who decided, whom it concerned, its day and its grade. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export type TableUnknown = "table_unknown";
 
 /** Takes a capture, the extent within it, the columns and the declared header, its vintage (or `null`) and a project
@@ -874,8 +877,10 @@ export type Calculation = {
   readonly at: Instant;
 };
 
-/** No calculation has that id, or the call may not see every input it names, or it was made in a project fenced from
- *  the caller: a hidden one is answered exactly as an absent one. */
+/** No calculation has that id, or the call may not see every input it names, or what tells whether its target binds the
+ *  body it is read for, or it was made in a project fenced from the caller: a hidden one is answered exactly as an
+ *  absent one. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export type CalculationUnknown = "calculation_unknown";
@@ -1419,11 +1424,11 @@ export type Pattern = {
 /** One result of a pattern: the pattern and version; what it attaches to, a pattern over facts (`null`) or a
  *  transaction (an event, a money fact or an occurrence), never a person or an organisation; its value; its
  *  denominator, which says it is a sample when gathering stopped at its bound and gives the whole where the whole was
- *  counted; its derivation; and the ids it rests on. Labeled the machine's and held apart from every fact, in
- *  analysis's own pattern rows: the hypothesis layer is `slice/understanding`'s, which reads results through
- *  `patternResults` and places them there, since no substrate package imports a slice. The record's gate refuses any
- *  fact, claim or leg citing a result. It reaches members as "Noticed", a question with its derivation shown, never a
- *  violation. */
+ *  counted; its derivation; and the ids it rests on, a use of a power by its event and the power. Labeled the
+ *  machine's and held apart from every fact, in analysis's own pattern rows: the hypothesis layer is
+ *  `slice/understanding`'s, which reads results through `patternResults` and places them there, since no substrate
+ *  package imports a slice. The record's gate refuses any fact, claim or leg citing a result. It reaches members as
+ *  "Noticed", a question with its derivation shown, never a violation. */
 // canon:bxa6qk — Signal, a machine's judgment-like output
 // canon:m659tj — A pattern's result is labeled the machine's, in the hypothesis layer, shown as "Noticed"; a pattern runs in every project unless a member taking part switches it off
 // canon:0wghqb — A pattern's result attaches to a pattern or a transaction, never stored on a person or an organization

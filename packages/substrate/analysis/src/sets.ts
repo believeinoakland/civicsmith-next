@@ -33,6 +33,7 @@ import {
   tableOf,
   tableRow,
   UNDETERMINED_LISTED,
+  type UsesRead,
 } from "./datasets.ts";
 import {
   FINDINGS,
@@ -47,6 +48,7 @@ import { accountOf, drawRow, setRow, standingsOf, visitsSeen } from "./inputs.ts
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, json, memberText, PROSE_MAX, shaKey, text, textOrNull } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
+import { governingOf, Stated } from "./stated.ts";
 import { DATA_TABLE, DRAW, FROZEN_SET, TABLE_ROW, VISIT } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -142,7 +144,7 @@ function frameOf(state: AnalysisState, ctx: CallContext, key: string): readonly 
   if (set !== null) return json<readonly string[]>(set.ids);
   const table = tableRow(state, ctx, key);
   if (table === null || table.uses === null) return null;
-  return json<{ readonly events: readonly string[] }>(table.uses).events;
+  return json<UsesRead>(table.uses).events;
 }
 
 /** Records a draw over a frozen set or a frozen table of uses, as the member's act: `found/calc`'s draw, which ranks
@@ -383,10 +385,14 @@ const NONE_HELD = "none held";
 // canon:8ghvb1 — Undetermined is a first-class answer
 const NOT_LOOKED_FOR: readonly string[] = ["subject_class", "reason", "outcome", "relationship"];
 
-/** The entities taking part in an event in a role, each once, or `null` where none is stated to. */
-function takingPart(event: Event, role: Event["participants"][number]["role"]): string | null {
-  const named = new Set(event.participants.filter((one) => one.role === role).map((one) => one.entity as string));
-  return named.size === 0 ? null : [...named].join("; ");
+/** The entities taking part in an event in a role, each once, or `null` where none is stated to; each is held to rest
+ *  on the attestations that state it. */
+function takingPart(event: Event, role: Event["participants"][number]["role"], stated: Stated): string | null {
+  const named = new Map<string, Event["participants"][number]["attestation"][]>();
+  for (const { entity, attestation } of event.participants.filter((one) => one.role === role))
+    named.set(entity, [...(named.get(entity) ?? []), attestation]);
+  for (const by of named.values()) stated.attested(event, by);
+  return named.size === 0 ? null : [...named.keys()].join("; ");
 }
 
 /** The day an act is dated, or a date less exact than a day as the record states it; `null` where it has none. */
@@ -398,11 +404,12 @@ function dayOf(event: Event): string | null {
 }
 
 /** Freezes the held uses of powers the member may see into a table, one row per act, read through obligations'
- *  `heldUses`; each row takes its act's governing attestation's grade and the table its weakest row's. A machine never
- *  freezes one. */
+ *  `heldUses`; each row takes its act's governing attestation's grade and the table its weakest row's. What each row
+ *  tells is kept with what states it, by which the table is seen. A machine never freezes one. */
 // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
 // canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
 // canon:jxc94a — Policy against what an office does holds the provision at its version beside the measured rate, never storing practice as a norm
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
 export async function freezeUsesRun(
   state: AnalysisState,
@@ -426,16 +433,19 @@ export async function freezeUsesRun(
   const rows: (string | null)[][] = [];
   const grades: Grade[] = [];
   const events: string[] = [];
+  const stated = new Stated(state, ctx);
   for (const use of held.value.uses) {
     const event = eventOf(state.time, ctx, use.event);
     if (!event.ok) continue;
-    const governing = event.value.attestations.find((one) => one.governs) ?? event.value.attestations[0];
-    grades.push(governing?.grade ?? { scale: "capture", letter: null });
+    grades.push(governingOf(event.value)?.grade ?? { scale: "capture", letter: null });
+    // The power says that the act is a use of it, and by which office; the day's statement gives the grade too.
+    stated.by(use.power);
+    stated.dated(event.value);
     rows.push([
       use.event,
       use.kind,
-      takingPart(event.value, "decider") ?? use.office,
-      takingPart(event.value, "subject"),
+      takingPart(event.value, "decider", stated) ?? use.office,
+      takingPart(event.value, "subject", stated),
       null,
       dayOf(event.value),
       null,
@@ -459,13 +469,20 @@ export async function freezeUsesRun(
     scale: "capture",
     letter: null,
   };
-  const already = repeated(state, ctx, key, (row) => row.focus === focus);
+  const read: UsesRead = { events, grades, rests: stated.all() };
+  // The same cells stated by other documents are a declaration of their own, seen by who sees those.
+  const already = repeated(
+    state,
+    ctx,
+    key,
+    (row) => row.focus === focus && JSON.stringify(json<UsesRead>(row.uses).rests) === JSON.stringify(read.rests),
+  );
   const rowsHeld = declarationsOf(state, key).length > 0;
   if (already === null)
     state.write(ctx, (tx) => {
       runIn(
         tx,
-        sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, uses, focus, author, made_at) VALUES (${key}, ${key}, ${canonicalJson({ whole: "export" })}, ${null}, ${JSON.stringify(grade)}, ${JSON.stringify(USES_COLUMNS)}, ${JSON.stringify(header)}, ${rows.length}, ${bytes.byteLength}, ${undetermined.length}, ${listed}, ${null}, ${null}, ${JSON.stringify({ events, grades })}, ${focus}, ${ctx.caller}, ${state.now()})`,
+        sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, uses, focus, author, made_at) VALUES (${key}, ${key}, ${canonicalJson({ whole: "export" })}, ${null}, ${JSON.stringify(grade)}, ${JSON.stringify(USES_COLUMNS)}, ${JSON.stringify(header)}, ${rows.length}, ${bytes.byteLength}, ${undetermined.length}, ${listed}, ${null}, ${null}, ${JSON.stringify(read)}, ${focus}, ${ctx.caller}, ${state.now()})`,
       );
       if (rowsHeld) return;
       for (const [seq, row] of rows.entries())
@@ -473,6 +490,6 @@ export async function freezeUsesRun(
     });
   const made = already ?? declarationsOf(state, key).at(-1);
   if (made === undefined) throw new TypeError("analysis: a frozen table of uses was not held");
-  const uses = json<{ readonly grades: readonly Grade[] }>(made.uses);
+  const uses = json<UsesRead>(made.uses);
   return accept({ table: tableOf(state, ctx, made), grade: json<Grade>(made.grade), rowGrades: uses.grades });
 }

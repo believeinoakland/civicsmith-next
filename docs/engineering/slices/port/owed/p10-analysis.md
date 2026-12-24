@@ -12,7 +12,7 @@
 
 **Owes:**
 
-- `substrate/analysis`: a frozen table of uses is read by whoever may see each act (`tableSeen`), but its decider, subject and date are as they stood to who froze it. Where one of them is stated only by a document the reader may not see, the table may tell it (`p80hn5`). Found while mending another thing, and not tested.
+- `substrate/analysis`: an ingest writes money facts from a table whose payer or payee is resolved through a crosswalk, and reads that crosswalk whoever may see it. A fact seen by who sees the table alone may then tell a pair that only the crosswalk's document states (`p80hn5`). Read in the code, not tested; which of the two documents such a fact should follow is for `substrate/money` too.
 
 ## Must act
 
@@ -20,3 +20,4 @@
 - `substrate/analysis` `RecomputeOutcome`, `Recompute` -> none: `partial` is said now also of a workbook with a cell the file cached no value of (counted apart, `counts.uncached`), and of one no cell of which was found to agree (every formula volatile, say); its words in `edge/words` are "Checked in part" since the same pull request, where they were "Agrees in part".
 - `substrate/analysis` `CellWhy`, `CellUndetermined`, `EstimateOver`, `spotCheck`, `FrozenUses`, `Workbook`, `LintKind`, `freezeSet` -> none: the new codes `not_looked_for` and `estimate_over` have their words in the same pull request; `Workbook.lintNotChecked` is a list nobody reads yet; the other comments say what the code does.
 - `substrate/analysis` `Recompute`, `Calculation`, `startAnalysis` -> none: a count is added that nobody reads yet; what a calculation is evidence of is named to who may see the obligation, and was always answered empty before; the binding of the work kinds is the composition root's, as `ANALYSIS_WORK_KINDS` says.
+- `substrate/analysis` `TableUnknown`, `CalculationUnknown`, `PatternResult` -> none: a frozen table of uses, and a target's reading, are absent also to who may not see what states a thing they tell, under the refusals they had; a result over uses of powers names each power beside its events among the ids it rests on.

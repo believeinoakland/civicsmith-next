@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { readWorkbook as readEnvelope } from "@civicsmith/found-formats";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { readFact, withdrawFact } from "@civicsmith/substrate-money";
-import { declareNorm } from "@civicsmith/substrate-norms";
+import { declareNorm, recordAdoption, withdrawFact as withdrawNormFact } from "@civicsmith/substrate-norms";
 import { releasePolicy } from "@civicsmith/substrate-policies";
+import { chooseGoverning } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptCalculation,
@@ -20,9 +21,11 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  attested,
   captured,
   column,
   entity,
+  event,
   fireOnce,
   later,
   looked,
@@ -636,6 +639,44 @@ export const Cases = casesObject({
     assert.equal((await looked(w, readCalculation, { calculation: made.id })).id, made.id);
     refusedWith(await act(w, readCalculation, { calculation: made.id }, w.ctx.bo), "calculation_unknown");
     refusedWith(gradeFactsOf(w.analysis, w.ctx.bo, made.id), "calculation_unknown");
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+  "a target's reading is absent to who may not see the adoption by which it binds, or what dates that": async (s) => {
+    const w = await world(s);
+    const harbour = await entity(w, "body", "Harbour Board");
+    const [part, whole] = [
+      value(await table(w, "office\r\nPorts\r\n", [column("office")])).written.key,
+      value(await table(w, CSV, COLUMNS)).written.key,
+    ];
+    const order = await targetPolicy(w, harbour, "at_least", figure("0.4"), false, true);
+    const text = order.held.state === "text" ? order.held.text[0] : undefined;
+    const voted = await event(w, "vote", "2020-02-01");
+    const minutes = await attested(w, voted.id, "2020-03-01");
+    const dated = await attested(w, voted.id, "2020-04-01", true);
+    const govern = { event: voted.id, attestation: dated.attestation, reason: "The order says so." };
+    await wrote(w, chooseGoverning, govern);
+    const from = { date: "2020-06-01" };
+    for (const adopting of [
+      { body: null, act: { norm: order.id }, cites: text, from },
+      { body: harbour, act: { event: voted.id }, cites: page(minutes.document), from: { event: voted.id } },
+    ]) {
+      const pledge = await targetPolicy(w, harbour, "at_least", figure("0.4"), true);
+      const asked = targetArgs(part, whole, pledge.id);
+      const before = await wrote(w, createCalculation, asked);
+      assert.equal(
+        (await looked(w, readCalculation, { calculation: before.id }, w.ctx.bo)).target?.reading.binds,
+        false,
+      );
+      const reason = "The board took it up.";
+      const adopted = await wrote(w, recordAdoption, { norm: pledge.id, detail: null, reason, ...adopting });
+      const made = await wrote(w, createCalculation, asked);
+      assert.deepEqual(made.target?.reading, { binds: true, met: "not_met" });
+      refusedWith(await act(w, readCalculation, { calculation: made.id }, w.ctx.bo), "calculation_unknown");
+      await wrote(w, withdrawNormFact, { fact: adopted.id, reason: "It was read wrongly." });
+      assert.deepEqual((await looked(w, readCalculation, { calculation: made.id })).target, made.target);
+    }
   },
 
   // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark

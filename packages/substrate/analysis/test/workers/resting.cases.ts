@@ -6,7 +6,7 @@ import { type OutsideReader, standsOutside } from "@civicsmith/kernel-record";
 import { factsOutside } from "@civicsmith/substrate-money";
 import { dutiesOutside } from "@civicsmith/substrate-obligations";
 import { releasePolicy } from "@civicsmith/substrate-policies";
-import { eventsOutside } from "@civicsmith/substrate-time";
+import { addParticipant, eventsOutside } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addWorkbook,
@@ -22,6 +22,7 @@ import {
   writeMoneyFromTable,
 } from "../../contract.ts";
 import {
+  attested,
   B,
   capture,
   captured,
@@ -295,6 +296,23 @@ export const Cases = casesObject({
       (["goes", "apart", null] as const).map((said) => resting(w, doc, PROJECT_A, saying(said))),
       [[uses.table.key], [], null],
     );
+    // A document that alone states whom an act concerned takes the table with it, though the act is seen without it.
+    const only = await attested(w, events[0]?.id ?? "", "2026-02-10");
+    const subject = { event: events[0]?.id, entity: await entity(w), role: "subject", vote: null };
+    await wrote(w, addParticipant, { ...subject, attestation: only.attestation });
+    const told = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+    const documents = [only.document as Id<string>];
+    const how = calculationsOutside(
+      w.analysis,
+      hiddenIn(w),
+      stands(w),
+    )({
+      documents,
+      within: [PROJECT_A],
+      projects: [PROJECT_A, OTHER],
+    });
+    const over = async (key: string) => how((await counted(w, { table: key })) as Id<string>);
+    assert.deepEqual([await over(uses.table.key), await over(told.table.key)], ["loses", "goes"]);
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

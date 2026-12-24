@@ -24,8 +24,10 @@ import type {
   Threshold,
 } from "../contract.ts";
 import { rowsOf, tableGrade, tableRow } from "./datasets.ts";
+import type { EvaluationRead } from "./settings.ts";
 import { idText, isObject, json, keysAre, passage, shaKey, text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
+import { restsSeen } from "./stated.ts";
 import { CALCULATION, DRAW, FROZEN_SET, VISIT, WORKBOOK, WORKBOOK_BINDING } from "./tables.ts";
 
 /** An input as given: its name in the recipe and what it refers to. */
@@ -378,8 +380,9 @@ export function standingsOf(state: AnalysisState, draw: string, sample: readonly
 
 // ---- calculations ----
 
-/** A calculation held, when it is not fenced from the call and the call may see every input it names, its threshold's passage or norm, and, for a
- *  workbook, its capture and every binding's source; one it may not see is answered as absent. */
+/** A calculation held, when it is not fenced from the call and the call may see every input it names, its threshold's
+ *  passage or norm, what states whether its target binds the body, and, for a workbook, its capture and every binding's
+ *  source; one it may not see is answered as absent. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
@@ -394,6 +397,11 @@ export function calculationRow(
   const within = new Set([...seen, id]);
   for (const input of json<readonly Input[]>(row.inputs)) if (!refSeen(state, ctx, input.ref, within)) return null;
   if (row.threshold !== null && !thresholdSeen(state, ctx, json<Threshold>(row.threshold))) return null;
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  if (row.target !== null) {
+    const read = row.read === null ? null : json<EvaluationRead>(row.read);
+    if (!restsSeen(state, ctx, read?.binding)) return null;
+  }
   if (row.workbook !== null && !workbookSeen(state, ctx, text(row.id))) return null;
   return row;
 }

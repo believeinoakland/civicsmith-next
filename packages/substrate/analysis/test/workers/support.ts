@@ -147,8 +147,11 @@ import {
   startPolicies,
 } from "@civicsmith/substrate-policies";
 import {
+  attest,
   type Event,
+  eventOf,
   holdEvent,
+  recordDatedFacts,
   registerLiveDeadlines,
   registerHypothesisTest as registerTimeHypothesisTest,
   startTime,
@@ -941,18 +944,35 @@ export async function targetPolicy(
 /** A request id in the form `kernel/work` makes. */
 export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as WorkRequestId;
 
-/** An office holding a power under an ordinance in force, and events of the kinds given, each a use of the power a
+/** Attests an event from a dated fact of a document, restricted where asked, stating the day given; answers the
+ *  attestation's id, the dated fact's and the document. */
+export async function attested(w: World, event: string, on: string, restricted = false) {
+  const document = captured(w, restricted);
+  const [fact] = await wrote(w, recordDatedFacts, {
+    document,
+    requestedBy: captured(w, restricted, "tester", [document]),
+    facts: [{ passage: page(document), kind: "issued", value: day(on), method: "reader", grade: "B" }],
+  });
+  const before = value(eventOf(w.time, w.ctx.ann, event)).attestations.map((one) => one.id);
+  const after = await wrote(w, attest, { event, attestation: { datedFact: fact?.id, passage: null } });
+  const made = after.attestations.find((one) => !before.includes(one.id));
+  if (made === undefined) assert.fail("the event was attested");
+  return { attestation: made.id, fact: fact?.id, document };
+}
+
+/** An office holding a power under an ordinance in force (or, where asked, under a policy restricted to project A), and events of the kinds given, each a use of the power a
  *  member linked; answers the office and the events. */
 export async function heldUses(
   w: World,
   kinds: readonly string[],
+  restricted = false,
 ): Promise<{ readonly clerk: EntityId; readonly events: readonly Event[]; readonly power: string }> {
   const clerk = await entity(w);
-  const doc = captured(w);
+  const doc = captured(w, restricted);
   const stated = (value: string) => ({ stated: true, date: day(value), cites: page(doc) });
   const n = await wrote(w, declareNorm, {
     citation: "P.E.B.L. § 12",
-    kind: "ordinance",
+    kind: restricted ? "policy" : "ordinance",
     issuer: { name: "Port Ellery Selectboard" },
     held: { state: "text", text: [page(doc)] },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
@@ -961,7 +981,7 @@ export async function heldUses(
     supersedes: null,
     reason: "The selectboard governs the town under it.",
     inquiry: null,
-    restrictedTo: null,
+    restrictedTo: restricted ? [PROJECT_A] : null,
     detail: null,
   });
   const power = await wrote(w, declareObligation, {

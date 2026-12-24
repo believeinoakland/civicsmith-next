@@ -10,7 +10,6 @@ import { canonicalJson, type Instant, type JsonValue, type Outcome, sha256 } fro
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type AsJson, entityByIdentifier, type Page } from "@civicsmith/substrate-entities";
-import { eventOf } from "@civicsmith/substrate-time";
 import type {
   CellUndetermined,
   CellWhy,
@@ -40,6 +39,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { utf8 } from "./platform.ts";
 import { asJson, idText, isObject, json, keysAre, NAME_MAX, seqAfter, shaKey, text, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
+import { type Rests, restSeen, restsSeen } from "./stated.ts";
 import { DATA_TABLE, ROSTER_MATCH, TABLE_ROW } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -300,9 +300,17 @@ function build(
 
 // ---- held tables ----
 
+/** What a frozen table of uses is kept with: its acts' events and grades, in row order, and what states each thing its
+ *  rows tell, absent in one frozen before that was kept. */
+export type UsesRead = {
+  readonly events: readonly string[];
+  readonly grades: readonly Grade[];
+  readonly rests?: Rests;
+};
+
 /** The held table of a key, when the call may see it: its first declaration the call may see, a captured table
- *  following its document's sight and a frozen table of uses every event it rests on. A table is never withheld
- *  because a capture the call may not see holds the same bytes. */
+ *  following its document's sight and a frozen table of uses its events' and that of what states each thing its rows
+ *  tell of them. A table is never withheld because a capture the call may not see holds the same bytes. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function tableRow(state: AnalysisState, ctx: CallContext, key: string): Row | null {
@@ -326,11 +334,13 @@ export function repeated(state: AnalysisState, ctx: CallContext, key: string, sa
 
 /** Whether the call may see a held table: not made in a project fenced from it, and resting on what it sees. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export function tableSeen(state: AnalysisState, ctx: CallContext, row: Row): boolean {
   if (!state.open(ctx, row.focus)) return false;
   if (row.document !== null) return state.sees(ctx, text(row.document));
-  const events = row.uses === null ? [] : json<{ readonly events: readonly string[] }>(row.uses).events;
-  return events.every((event) => eventOf(state.time, ctx, event).ok);
+  if (row.uses === null) return true;
+  const { events, rests } = json<UsesRead>(row.uses);
+  return restsSeen(state, ctx, rests) && events.every((event) => restSeen(state, ctx, event));
 }
 
 /** Whether the call may see a declaration, by its number. */
