@@ -750,8 +750,9 @@ export type UnreadCode =
  * be said either way, so nobody judges it by the code. `false` is said only where every word is given all the same. So
  * it is of a list's numbers, a symbol font's signs, words hidden or struck out, menus kept, a deck's order, the file's
  * properties, a web page's long tag, a tag or a quote that never ends and is read as text with all after it, and
- * whatever was not read of a part that holds no words: its styles, its lists, its tables' names, what its links lead to,
- * who wrote a comment. Of a workbook's styles it is `true`, since a date is then given as its number.
+ * whatever was not read of a part that holds no words: its styles, its lists, its tables' names, those a workbook
+ * defines, what its links lead to, who wrote a comment. Of a workbook's styles it is `true`, since a date is then given
+ * as its number, and of the names of its sheets, which are shown.
  *
  * `true` does not say that a word is missing, only that one may be. A reader can't know it of a picture, whose words
  * nobody has read; of a part it doesn't open, or can't, or that isn't there; of a tag of an office file that is over its

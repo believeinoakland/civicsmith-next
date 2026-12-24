@@ -366,8 +366,12 @@ test("where the number of an item was not read, no other item opens at its subje
   assert.deepEqual(stretchesOf(bare), [["PA-101", null]]);
   assert.deepEqual(subjects(bare), [["PA-101", null, null]]);
   assert.deepEqual(stretchesOf(["Subject: Docks", "4", "2.1", "PA-101"]), [["PA-101", "Subject: Docks"]]);
-  const minutes = parse("meeting_minutes", ["2.2", "Subject: Lost", "2.3", "PA-101"].join("\n"), PA);
-  assert.deepEqual(minutes.entities[0]?.facts.subject, null);
+  // Nor does a page's number hide the item's.
+  assert.deepEqual(stretchesOf(["Subject: Lost", "4", "2.2", "(illegible)", "2.3", "PA-101"]), [["PA-101", null]]);
+  for (const page of [[], ["5"]]) {
+    const minutes = parse("meeting_minutes", ["2.2", "Subject: Lost", ...page, "2.3", "PA-101"].join("\n"), PA);
+    assert.deepEqual(minutes.entities[0]?.facts.subject, null);
+  }
   // Its sender may be the lost item's.
   assert.deepEqual(subjects(lines), [
     ["PA-101", "Docks", "Harbor Master"],
@@ -422,6 +426,12 @@ test("a label with no value takes no item's number for one", () => {
     minutes.entities.map(({ key, facts }) => [key, facts.subject, facts.from]),
     want,
   );
+  // Nor the number an agenda gives the item.
+  assert.deepEqual(subjects(["Subject:", "2.1", "PA-101", "Subject: Docks", "From:", "2.2", "PA-102"]), [
+    ["PA-101", null, null],
+    ["PA-102", "Docks", null],
+  ]);
+  assert.deepEqual(stretchesOf(["Subject:", "2.2", "(illegible)", "2.3", "PA-101"]), [["PA-101", null]]);
 });
 
 test("a number a sentence breaks around is no item's, and one behind an item's number is", () => {
@@ -432,6 +442,22 @@ test("a number a sentence breaks around is no item's, and one behind an item's n
     ]),
     [["PA-101", "Subject: Docks"]],
   );
+  for (const below of ["a fee schedule of 1990", "herein.", "as: follows", "city-wide fees"])
+    assert.deepEqual(stretchesOf(["Recommendation: Rescind the file", "PA-201", below]), [], below);
+  for (const below of ["a) Staff Report", "ii. Staff Report", "o Staff Report", "https://port-alder.example/1"])
+    assert.deepEqual(stretchesOf(["Closed Session", "PA-101", below]), [["PA-101", null]], below);
+  assert.deepEqual(stretchesOf(["Subject: Docks", "2.1", "", "PA-101", "see attached report"]), [
+    ["PA-101", "Subject: Docks"],
+  ]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a number left out that may have been an item's keeps its subject from the next item", () => {
+  for (const subject of ["Subject: Docks", "Subject: repair of docks"]) {
+    const lines = [subject, "PA-101", "see attached report", "Closed Session", "PA-102"];
+    assert.deepEqual(stretchesOf(lines), [["PA-102", null]]);
+    assert.deepEqual(subjects(lines), [["PA-102", null, null]]);
+  }
 });
 
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in

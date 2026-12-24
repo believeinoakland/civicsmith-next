@@ -53,7 +53,9 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
   const opening: Unread[] = [];
   if (ole.partial) opening.push(unread("part-malformed", true, { part: "directory" }));
   if (book.cut) opening.push(unread("markup-unterminated", true, { part: book.part }));
-  // The names of its sheets, and those it defines and links to, are in no cell.
+  // A sheet's name is shown; those it defines, and links to, are in no cell.
+  if (book.roughSheets > 0)
+    opening.push(unread("part-partly-decoded", true, { part: book.part, count: book.roughSheets }));
   if (book.rough > 0) opening.push(unread("part-partly-decoded", false, { part: book.part, count: book.rough }));
   // canon:8ghvb1 — Undetermined is a first-class answer
   for (const part of [...objects.map((o) => pathOf(o.storage)), ...copiesOf(ole)])

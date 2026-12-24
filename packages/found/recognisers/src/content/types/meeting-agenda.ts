@@ -31,15 +31,17 @@ export const fileKey = (pats: readonly RegExp[], line: string): string | null =>
   return null;
 };
 const ITEM_LINE = /^\d+(?:\.\d+)*$/;
-/** Whether a line that holds an item's number follows that of another item of its rank: `2.3` after `2.2`, not a page's
- *  bare `4`. */
-export const passes = (before: string, line: string): boolean =>
-  before !== line && before.split(".").length === line.split(".").length;
-// A line that begins with a word in small letters goes on with the sentence above it.
-const GOES_ON = /^\p{Ll}{2,}(?=[\s,;]|$)/u;
+/** The rank of an item's number: 2 of `2.2`, 1 of a page's bare `4`. */
+export const rankOf = (item: string): number => item.split(".").length;
+// A line that begins with a word in small letters goes on with the sentence above it. The mark of a list (`a)`, `ii.`)
+// is no word, nor is a bullet that its font writes as a letter (`o View Report`), nor an address or a file's name.
+const GOES_ON =
+  /^(?![ivx]+[.)]|[lnoqv]\s+\P{Ll})(?:\p{Ll}[,;]?(?=\s)|\p{Ll}[\p{L}'’/&—–-][\p{L}\p{N}'’/()&—–-]*[.,:;!?…"”]*(?=\s|$))/u;
+// A line that ends in a word in small letters, with no stop, has not ended its sentence.
+const UNENDED = /(?:^|[\s(])\p{Ll}[\p{L}'’-]*$/u;
 /** What was read since the item before: the last subject and sender, and the one whose value is awaited; how many of each;
- *  where the first subject's label stands; the first item number after the last subject, and whether another item's
- *  followed that. */
+ *  where the first subject's label stands; the first item number of each rank after the last subject; and whether that
+ *  subject may be another item's, for another number of one rank followed, or one that may have been an item's. */
 type Block = {
   readonly subject: string | null;
   readonly from: string | null;
@@ -47,9 +49,10 @@ type Block = {
   readonly subjects: number;
   readonly senders: number;
   readonly opens: number | null;
-  readonly item: string | null;
+  readonly items: ReadonlyMap<number, string>;
   readonly passed: boolean;
 };
+const NONE: ReadonlyMap<number, string> = new Map();
 const NOTHING: Block = Object.freeze({
   subject: null,
   from: null,
@@ -57,7 +60,7 @@ const NOTHING: Block = Object.freeze({
   subjects: 0,
   senders: 0,
   opens: null,
-  item: null,
+  items: NONE,
   passed: false,
 });
 // The jurisdiction's agenda words: the masthead (line-anchored, never a sentence holding the word), the print furniture
@@ -151,40 +154,58 @@ export const meetingAgenda: ContentType = counted({
     const seen = new Map<string, Entity>();
     let block: Block = NOTHING;
     let last: { -readonly [K in keyof Stretch]: Stretch[K] } | null = null;
-    // A sentence may be broken so that a number it names makes a line by itself. One behind an item's number is an item's.
-    const inSentence = (i: number): boolean =>
-      !ITEM_LINE.test(L.get(i - 1)) && (L.get(i - 1).endsWith(",") || GOES_ON.test(L.get(i + 1)));
+    // The last line that was not empty, and the last that gave a label or its value.
+    let above = "";
+    let line = "";
+    let labeled = -1;
     for (let i = 0; i < L.length; i++) {
-      const line = L.get(i);
-      if (!line) continue;
+      if (!L.get(i)) continue;
+      above = line;
+      line = L.get(i);
       // A label on its own line with the value following (measured), or the value on the label's line.
       const subjectAt = labelOf(subjectLabel, line);
       const fromAt = subjectAt === null ? labelOf(fromLabel, line) : null;
       if (subjectAt !== null || fromAt !== null) {
         const which = subjectAt !== null ? "subject" : "from";
+        labeled = i;
         // A label with no value has none: the value of the one before it is another item's.
         const value = (subjectAt ?? fromAt) || null;
         const told = { ...block, [which]: value, expect: value === null ? which : null } as const;
         block =
           which === "from"
             ? { ...told, senders: block.senders + 1 }
-            : { ...told, subjects: block.subjects + 1, opens: block.opens ?? L.start(i), item: null, passed: false };
+            : { ...told, subjects: block.subjects + 1, opens: block.opens ?? L.start(i), items: NONE, passed: false };
         continue;
       }
       const key = fileKey(filePats, line);
-      // An item's number is never the value of a label that has none.
-      if (block.expect !== null && key === null) {
-        block = { ...block, [block.expect]: line, expect: null };
+      if (key === null) {
+        // An item's number is never the value of a label that has none, and none is awaited past it.
+        if (ITEM_LINE.test(line)) {
+          if (block === NOTHING) continue;
+          const rank = rankOf(line);
+          const first = block.items.get(rank);
+          const items = first === undefined ? new Map([...block.items, [rank, line]]) : block.items;
+          block = { ...block, expect: null, items, passed: block.passed || (first ?? line) !== line };
+        } else if (block.expect !== null) {
+          block = { ...block, [block.expect]: line, expect: null };
+          labeled = i;
+        }
         continue;
       }
-      if (block.subjects > 0 && ITEM_LINE.test(line)) {
-        const passed = block.passed || (block.item !== null && passes(block.item, line));
-        block = { ...block, item: block.item ?? line, passed };
+      // A sentence may be broken so that a number it names makes a line by itself. One behind an item's number is an
+      // item's.
+      if (!ITEM_LINE.test(above)) {
+        const before = L.get(i - 1);
+        if (before.endsWith(",")) continue;
+        if (GOES_ON.test(L.get(i + 1))) {
+          // Where the line above is no sentence's, it may be an item's all the same, and the subject its own.
+          if (block !== NOTHING && (labeled === i - 1 || !UNENDED.test(before))) block = { ...block, passed: true };
+          continue;
+        }
       }
-      if (key === null || inSentence(i)) continue;
       // Of two subjects the first is an item's whose number was not read, or this one's: nothing tells where this begins,
       // nor, where they have one sender between them, whose that is.
-      // Behind the numbers of two items, one subject is the first one's.
+      // One that another item's number may have followed is that one's.
       const { subjects, senders, opens, passed } = block;
       const subject = passed ? null : block.subject;
       const from = passed || (subjects > 1 && senders < subjects) ? null : block.from;

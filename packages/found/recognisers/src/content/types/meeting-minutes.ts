@@ -21,7 +21,7 @@ import {
   wordsLacking,
 } from "../vocab.ts";
 import { counted, countLines, flatFirst, lineTable, scanFlatMany } from "../windows.ts";
-import { fileKey, labelOf, passes } from "./meeting-agenda.ts";
+import { fileKey, labelOf, rankOf } from "./meeting-agenda.ts";
 
 // The jurisdiction's minutes words: the masthead (line-anchored, with any qualifier the clerk appends, so that "There
 // Are No Minutes To Be Approved", an agenda's line, does not match), the outcome language (matched over the flattened
@@ -187,6 +187,8 @@ export const meetingMinutes: ContentType = counted({
     let pendingSubject: string | null = null;
     let pendingFrom: string | null = null;
     let pendingItem: string | null = null;
+    // The last item number of each rank since the last matter. A bare one before a longer one is a page's.
+    const numbered = new Map<number, string>();
     let expect: string | null = null;
     const subjectLabel = usePatterns(v, W, "subject_label");
     const fromLabel = usePatterns(v, W, "from_label");
@@ -199,7 +201,10 @@ export const meetingMinutes: ContentType = counted({
       // The item number opens the block in the minutes, so it is carried forward rather than scanned back for.
       if (ITEM_LINE.test(line) && fileKey(filePats, line) === null) {
         // What was read under the item before is not this one's, where that one's number was not read.
-        if (pendingItem !== null && passes(pendingItem, line)) pendingSubject = pendingFrom = null;
+        const rank = rankOf(line);
+        if ((numbered.get(rank) ?? line) !== line) pendingSubject = pendingFrom = expect = null;
+        if (rank > 1) numbered.delete(1);
+        numbered.set(rank, line);
         pendingItem = line;
         continue;
       }
@@ -224,6 +229,7 @@ export const meetingMinutes: ContentType = counted({
         continue;
       }
       if (key === null) continue;
+      numbered.clear();
       const known = seen.get(key);
       if (known) {
         readAgain(known, locate(L.start(i)));

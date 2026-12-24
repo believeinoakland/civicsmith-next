@@ -170,8 +170,9 @@ export interface PdfUnreadable {
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Note = {
   readonly textLost: boolean;
-} /** The cross-reference chain did not validate; objects were read by a scan of the file. */ & (
-  | { readonly code: "xref-reconstructed" }
+} & (
+  | /** The cross-reference chain did not validate; objects were read by a scan of the file. */
+  { readonly code: "xref-reconstructed" }
   /** The file is damaged or cut short and was read as far as it goes. */
   | { readonly code: "structure-reconstructed" }
   /** Of the pages the page tree declares, `missing` could not be found. */

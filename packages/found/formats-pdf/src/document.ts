@@ -676,12 +676,17 @@ export class PdfDoc implements PdfDocument {
     }
     this.root = root;
     let visited = 0;
+    // Whether the tree names a page, or pages, that were not found.
+    let lost = false;
     const treeMax = getBound("tree_depth");
     const self = this;
     const walkRef = function* (num: number, seen: Set<number>, depth: number): Generator<void> {
       if (++visited % SLICE_OBJECTS === 0) yield;
       const map = self.dictOf({ t: "ref", n: num, g: 0 });
-      if (!map) return;
+      if (!map) {
+        lost = true;
+        return;
+      }
       const type = nameIn(map.Type);
       if (type === "Page") {
         self.registerPage(num);
@@ -694,12 +699,14 @@ export class PdfDoc implements PdfDocument {
           return;
         }
         for (const kid of kids.items) {
-          if (isRef(kid) && !seen.has(kid.n)) {
+          if (!isRef(kid)) lost = true;
+          else if (!seen.has(kid.n)) {
             seen.add(kid.n);
             yield* walkRef(kid.n, seen, depth + 1);
           }
         }
-      } else if (type !== "Pages") {
+      } else if (type === "Pages") lost = true;
+      else {
         // A `/Kids` entry with no `/Kids` of its own is a page, whether or not it states `/Type /Page`.
         self.registerPage(num);
       }
@@ -719,14 +726,14 @@ export class PdfDoc implements PdfDocument {
     }
     const tree = root ? this.dictOf(root.Pages) : null;
     const declared = tree ? this.resolve(tree.Count) : null;
-    const missing =
-      typeof declared === "number" && Number.isInteger(declared) && declared > this.pageCount
-        ? declared - this.pageCount
-        : 0;
+    const counted = typeof declared === "number" && Number.isInteger(declared) ? declared : null;
+    const missing = Math.max(0, (counted ?? 0) - this.pageCount);
     if (missing > 0) {
       this.note("structure-reconstructed", true);
-      this.note(`pages-missing:${missing}:${declared}`, true);
-    } else if (fallback && this.notes.includes("xref-reconstructed")) this.note("structure-reconstructed", true);
+      this.note(`pages-missing:${missing}:${counted}`, true);
+    } else if ((fallback && this.notes.includes("xref-reconstructed")) || (lost && counted === null))
+      // Without a count nothing else tells of a page that was not found.
+      this.note("structure-reconstructed", true);
   }
 
   private registerPage(num: number): void {

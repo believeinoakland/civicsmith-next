@@ -125,7 +125,7 @@ export async function readXlsWorkbook(bytes: Uint8Array): Promise<WorkbookRead |
   const opened = await open(bytes);
   if (!opened.ok) return opened;
   const { ole, book } = opened;
-  const refusal = linksRefused(book.links.outside, book.rough, book.part);
+  const refusal = linksRefused(book.links.outside, book.rough + book.roughSheets, book.part);
   if (refusal !== null) return refusal;
   const sheets = book.sheets.filter((s) => s.kind !== "module");
   const cells = new Cells();

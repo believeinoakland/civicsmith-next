@@ -385,7 +385,8 @@ test("a directory known in part, and names that cannot be read whole, are stated
     after: [name, lost],
   });
   assert.deepEqual((await whole(old, "xls")).unread, [
-    unreadOf("part-partly-decoded", { textLost: false, part: "Book", count: 2 }),
+    unreadOf("part-partly-decoded", { part: "Book", count: 1 }),
+    unreadOf("part-partly-decoded", { textLost: false, part: "Book", count: 1 }),
     unreadOf("part-malformed", { textLost: false, part: "Book", count: 1 }),
     unreadOf("part-partly-decoded", { textLost: false, part: "Book/S\uFFFD", count: 1 }),
   ]);

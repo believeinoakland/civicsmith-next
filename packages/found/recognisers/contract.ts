@@ -618,11 +618,13 @@ export type Facts = Readonly<Record<string, JsonValue>>;
  * first item's: never a place that may be another item's. No subject is carried past the number it was read for.
  * `keyed` is where the line of its number begins. A number is an item's only alone on its line, and then not where the
  * sentence it is in shows itself: the line above ends in a comma, or the one below goes on in small letters, with no
- * item number on the line above. `ends`, of the last number alone, is there where a subject line stands after it and no
+ * item number on the last line above that is not empty. `ends`, of the last number alone, is there where a subject line stands after it and no
  * number after that: where the first such line begins, for what follows is of an item whose number was not read.
  *
- * Two things the reader can't know. A sentence broken in no such way, that ends with a number by itself on its last
- * line, is read as an item. And text that is missing from what the reader was given may have held a number: where any is
+ * Three things the reader can't know. A sentence broken in no such way, that ends with a number by itself on its last
+ * line, is read as an item. An item with no item number before its own, and a line in small letters after it, is left
+ * out as part of a sentence; then no later item opens at the subject before it, nor takes it, unless the line above is
+ * no label's, ends in small letters and has no stop, as a sentence that the number stands in does. And text that is missing from what the reader was given may have held a number: where any is
  * missing between `opens` and `keyed`, the subject may be of the item whose number is gone, so whoever knows of the gap
  * takes that `opens` for `null`.
  */
