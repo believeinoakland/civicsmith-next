@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { derivedRelationshipId, neighbours, rederive } from "@civicsmith/kernel-dimension";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { declareBenchmark, recordImposition, whomItBinds } from "@civicsmith/substrate-norms";
+import { declareBenchmark, recordImposition, whomItBinds } from "@civicsmith/substrate-norm-binding";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   arisingIn,

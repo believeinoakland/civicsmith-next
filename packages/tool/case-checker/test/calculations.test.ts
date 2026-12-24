@@ -8,7 +8,7 @@ import {
   type RecipeCalculation,
   type WorkbookCalculation,
   writeCalculationInput,
-} from "@civicsmith/slice-case-document";
+} from "@civicsmith/slice-case-facts";
 import type { CalculationCheck } from "../contract.ts";
 import {
   at,

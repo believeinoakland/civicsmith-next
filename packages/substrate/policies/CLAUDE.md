@@ -21,4 +21,4 @@ What each op that admits the assistant tells a model, its purpose and its argume
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/dimension`, `found/calc`, `found/passages`, `substrate/entities`, `substrate/norms`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/dimension`, `found/calc`, `found/passages`, `substrate/entities`, `substrate/norms`. No third-party dependency. Tests also use `kernel/passages` and `substrate/norm-binding`.

@@ -1,7 +1,7 @@
 // What here rests on documents about to be limited to some projects, by no edge of the record. A norm is known by its
 // citation, so it is never seen the less for a document it names, and is left behind by each that goes.
 import type { Id } from "@civicsmith/kernel-grammar";
-import { documentOutside, type KeptOnDocuments, type RestingReader, restingOutside } from "@civicsmith/kernel-record";
+import { documentOutside, type KeptOnDocuments, type RestingReader, restingOutside } from "@civicsmith/kernel-passages";
 import { sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { eventsOutside } from "@civicsmith/substrate-time";

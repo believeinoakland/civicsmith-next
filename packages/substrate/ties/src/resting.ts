@@ -7,7 +7,7 @@ import {
   type OutsideReader,
   type RestingReader,
   restingOutside,
-} from "@civicsmith/kernel-record";
+} from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { Ties } from "../contract.ts";

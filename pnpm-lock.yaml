@@ -6047,6 +6047,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
@@ -6059,6 +6062,9 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../calendar
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -6114,6 +6120,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
@@ -6126,6 +6135,9 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../calendar
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -6135,6 +6147,9 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../money
+      '@civicsmith/substrate-norm-binding':
+        specifier: workspace:*
+        version: link:../norm-binding
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../norms
@@ -6190,6 +6205,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
@@ -6264,6 +6282,9 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
@@ -6273,6 +6294,9 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
+      '@civicsmith/substrate-norm-binding':
+        specifier: workspace:*
+        version: link:../norm-binding
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../time
@@ -6315,6 +6339,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../entities
+      '@civicsmith/substrate-norm-binding':
+        specifier: workspace:*
+        version: link:../norm-binding
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../norms
@@ -6322,6 +6349,9 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
@@ -6379,6 +6409,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
@@ -6437,6 +6470,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
@@ -6502,6 +6538,9 @@ importers:
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../intake/fetch
+      '@civicsmith/intake-member-sign-ins':
+        specifier: workspace:*
+        version: link:../../intake/member-sign-ins
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
@@ -6548,6 +6587,12 @@ importers:
       '@civicsmith/slice-case-document':
         specifier: workspace:*
         version: link:../../slice/case-document
+      '@civicsmith/slice-case-facts':
+        specifier: workspace:*
+        version: link:../../slice/case-facts
+      '@civicsmith/slice-case-judging':
+        specifier: workspace:*
+        version: link:../../slice/case-judging
       '@civicsmith/slice-seal-format':
         specifier: workspace:*
         version: link:../../slice/seal-format
@@ -7093,6 +7138,9 @@ importers:
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../../packages/intake/capture
+      '@civicsmith/intake-withholding':
+        specifier: workspace:*
+        version: link:../../packages/intake/withholding
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../packages/kernel/authority
@@ -7105,6 +7153,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../packages/kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../packages/kernel/passages
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../packages/kernel/record
@@ -7114,6 +7165,9 @@ importers:
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../packages/kernel/store
+      '@civicsmith/slice-citing':
+        specifier: workspace:*
+        version: link:../../packages/slice/citing
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../../packages/slice/inquiry

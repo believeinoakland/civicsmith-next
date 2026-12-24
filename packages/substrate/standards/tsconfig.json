@@ -28,6 +28,9 @@
       "path": "../entities"
     },
     {
+      "path": "../norm-binding"
+    },
+    {
       "path": "../norms"
     }
   ]

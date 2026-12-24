@@ -31,6 +31,12 @@
       "path": "../../slice/case-document"
     },
     {
+      "path": "../../slice/case-facts"
+    },
+    {
+      "path": "../../slice/case-judging"
+    },
+    {
       "path": "../../slice/seal-format"
     }
   ]

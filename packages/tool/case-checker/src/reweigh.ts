@@ -12,7 +12,8 @@ import {
   type FrozenStrength,
   type LegFacts,
 } from "@civicsmith/slice-basis";
-import { type CaseDocument, type ChainFinding, chainFacts } from "@civicsmith/slice-case-document";
+import { type CaseDocument, chainFacts } from "@civicsmith/slice-case-document";
+import { type ChainFinding } from "@civicsmith/slice-case-facts";
 import type {
   Lens,
   LensDifference,

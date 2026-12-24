@@ -3,7 +3,7 @@
 
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import type { ExtractedTextMalformed, PassageNotFound } from "@civicsmith/slice-case-document";
+import type { ExtractedTextMalformed, PassageNotFound } from "@civicsmith/slice-case-judging";
 import type {
   CalculationParts,
   CheckOptions,

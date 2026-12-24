@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { dimensions, registerDimension } from "@civicsmith/kernel-dimension";
 import { composeId, parseId } from "@civicsmith/kernel-grammar";
-import { registerInForceResolver } from "@civicsmith/substrate-time";
+import { registerInForceResolver } from "@civicsmith/substrate-calendar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   declareNorm,

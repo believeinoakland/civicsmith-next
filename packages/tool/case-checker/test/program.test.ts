@@ -351,7 +351,7 @@ test("nothing it is built from carries the store or reaches a network", () => {
     };
     assert.match(
       name,
-      /^@civicsmith\/(found-[a-z-]+|kernel-grammar|slice-(basis|case-document|seal-format)|tool-case-checker)$/,
+      /^@civicsmith\/(found-[a-z-]+|kernel-grammar|slice-(basis|case-document|case-facts|case-judging|seal-format)|tool-case-checker)$/,
     );
     for (const one of Object.keys(dependencies)) {
       const [, tier, rest] = /^@civicsmith\/([a-z]+)-(.+)$/.exec(one) ?? assert.fail(`${one} is a third party's`);

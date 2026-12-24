@@ -2,7 +2,7 @@
 // of the standards held under a designation and edition.
 import assert from "node:assert/strict";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { recordAdoption } from "@civicsmith/substrate-norms";
+import { recordAdoption } from "@civicsmith/substrate-norm-binding";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { editionAt, readStandard, standardsByDesignation } from "../../contract.ts";
 import { act, captured, entity, norm, page, refusedWith, standard, value, whole, world, wrote } from "./support.ts";
