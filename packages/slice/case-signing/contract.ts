@@ -206,8 +206,8 @@ export type OpenRequest = {
 
 /** What the owner's key will sign, exactly, each a text in the namespace `NS_RATIFY` of `found/signatures`: the case
  *  document's; each finding's of its chain, by its key in the document, one carried over from an earlier edition
- *  included; and each document's and observation's, by its digest. One confirmation signs all of them and nothing else,
- *  all by one key. */
+ *  included; and each document's and observation's, by the fingerprint the text states of it, which is a sealed one
+ *  where a copy travels in place of the file. One confirmation signs all of them and nothing else, all by one key. */
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 // canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
 // canon:zy2tx8 — The case document is signed first; a finding is signed only at the version a signed case names
@@ -229,7 +229,9 @@ export type NoZone = "no_zone";
 /** What an owner is told before they sign:
  *  - `as`: the edition this creates;
  *  - `keys`: those of their keys under which a signature would be accepted now. Empty says that they can't sign yet: a
- *    key is registered first, and an administrator approves it;
+ *    key is registered first, and an administrator approves it. The screen says once, beside them, that a key held by
+ *    the device or a security key is advised, and what one opened by a passphrase risks: an add-on in the browser could
+ *    copy it with its passphrase and sign elsewhere. The owner chooses: no such key is refused, or delayed for it;
  *  - `setTime`: the zone a set time is read in, or why none can be set now. Publishing at once stays open;
  *  - `hourToldUntil`: the end, by UTC, of the day on which an unnamed source's material last came in, `null` for none
  *    or one that has passed. Published before it, at once or at a set time, the case shows by its own publishing time
@@ -243,6 +245,7 @@ export type NoZone = "no_zone";
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 // canon:e4yyk8 — The ceremony's last step offers publishing now or at a set local date and time
 // canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate
+// canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:9xr2xx — Choose how I am named for my observation in a case
 // canon:cg6zej — Publication ceremony
@@ -379,10 +382,11 @@ export type SigningShown = {
 };
 
 /** Takes a prepared case, the signing `whatToSign` gave, its signatures, the member's password, and the time to publish
- *  at, or `null` for now; and publishes the case, answering where it stands. The password is asked at every call and is
- *  neither kept nor logged. Every signature is verified, and every check of the case made again, before anything is
- *  recorded or carried: a call refused has published nothing and left nothing. One stopped after that is answered as
- *  `stopped`.
+ *  at, or `null` for now; and publishes the case, answering where it stands. The owner confirms the signing by the
+ *  device that holds their key, by a security key, or by the passphrase of a key their browser holds. The password is
+ *  asked at every call and is neither kept nor logged. Every signature is verified, and every check of the case made
+ *  again, before anything is recorded or carried: a call refused has published nothing and left nothing. One stopped
+ *  after that is answered as `stopped`.
  *
  *  **Now:** the files are carried, as many as the call can, and the rest after it. Then, in one turn, whether a source
  *  withdrew is asked last and the edition is published whole, or not at all. From then it is public for good: a

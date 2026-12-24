@@ -2,6 +2,7 @@
 // type-check, and so does one that must compile and stops to.
 
 import type { Op } from "@civicsmith/kernel-ops";
+import type { OwnSentence } from "@civicsmith/slice-projects";
 import type {
   Approval,
   approveText,
@@ -107,6 +108,8 @@ export const pointing: Refuses<typeof setFilingsProposalAside> = "pointing_stand
 /** A member's own words are checked in their own hidden project, and nothing in them is pointed out for its wording. */
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
 export const elsewhere: Refuses<typeof checkOwnWords> = "not_own_hidden";
+// canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
+export const keptWhole: OwnSentence = {} as Answers<typeof checkOwnWords>["sentences"][number];
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
 export const wording: "pointed" extends keyof Answers<typeof checkOwnWords>["sentences"][number] ? false : true = true;
 

@@ -9,7 +9,7 @@ Written 22 December 2026 (harvest map §6 items 82, 208, 243, 309-367; survey E 
 ## What a member would meet
 
 ### Settled, with the source
-1. Only an owner signs, in their own session, with their own registered key and their password again; no administrator in their place, no assistant (`ben2x2`, `9exrp4`, `pgs9qk`, `5fms5n`).
+1. Only an owner signs, in their own session, with their own registered key and their password again; no administrator in their place, no assistant (`ben2x2`, `9exrp4`, `pgs9qk`, `5fms5n`). The key may be held by the device, by a security key, or by the browser under a passphrase. The first two are advised, once where a key is registered and once here, with what a passphrase risks; neither is required (Bob, item 450).
 2. One confirmation signs the edition, its findings and their evidence, and the owner sees first exactly what is signed (`28se92`, `g3tgmx`).
 3. The checks are made before there is anything to sign, and a missing key is told then (`k69p2v`, `cg6zej`).
 4. A set time is a local date and time. At it everything is checked again; if anything changed it isn't published, once, and the owners are told (`rab5ae`, `e4yyk8`). It is never early, and late rather than never (`f354y7`).
