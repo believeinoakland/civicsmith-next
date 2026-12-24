@@ -38,6 +38,7 @@ import type {
   StructureRead,
   Tier,
 } from "../../contract.ts";
+import { givesOwnText } from "../rules/tiers.ts";
 
 // ---- what the state holds ----
 
@@ -282,7 +283,7 @@ export function classifiableOf(
   scope: Classifiable["scope"],
 ): Classifiable {
   const items: { readonly unit: Unit; text: string }[] = [];
-  const unread = new Set(pages.flatMap((page) => (page.unread === null ? [] : [page.page])));
+  const unread = new Set(pages.flatMap((page) => (givesOwnText(page) ? [] : [page.page])));
   for (const unit of units) {
     if (pages.length > 0 && unread.has(unit.seq)) continue;
     if (unitKinds[unit.kind].says !== "document" || unit.place.kind === "doc-part") continue;
@@ -327,7 +328,7 @@ export function classifiableOf(
 
 // The form of the state. It changes with any change to what a reading keeps or to how a document is cut into pieces,
 // so a state stored under an earlier form is refused, never read as this one.
-const FORM = "reading-state/5";
+const FORM = "reading-state/6";
 
 /** The state as it is stored: the reading in one text, behind a checksum over it and the capture it is of. The checksum
  *  finds a mistake, so that nothing read back need be checked field by field; it is no signature. */

@@ -67,6 +67,7 @@ test("a picture that gave no words says why, with the worker's code for a refusa
     [ocrRefused("page-refused", "picture-not-taken"), not("refused", "picture-not-taken")],
     [failed({ code: "worker-unreachable" }), not("worker-failed", "worker-unreachable")],
     [failed({ code: "ended", ended: true }), not("worker-failed", "ended")],
+    [failed({ code: "no_storage", unavailable: true }), not("file-unavailable", "no_storage")],
     [read("", { lines: [line(0, "faint", 0.1)] }), not("below-floor", null, PRODUCER)],
     [read(" "), not("nothing-read", null, PRODUCER)],
     [read("Revenue", { engine: undefined } as unknown as Partial<Read>), not("worker-failed", "step_unnamed")],

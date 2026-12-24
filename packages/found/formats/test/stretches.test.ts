@@ -9,6 +9,7 @@ import { cat } from "./support/files.ts";
 import { odf } from "./support/odf.ts";
 import { docx, remark, run, times, W, within } from "./support/pieces.ts";
 import { pptx, rel, shape } from "./support/pptx.ts";
+import { statedOf } from "./support/unread.ts";
 import * as X from "./support/xls.ts";
 import { ods, REL, rels, sheet, xlsx } from "./support/zip.ts";
 
@@ -103,7 +104,7 @@ test("a text of one place that is very full is read on in long stretches, and sa
   const { kinds, unread, beside } = await within(bytes, "odt");
   assert.equal(kinds.comment, DENSE + COUNT + 6);
   assert.equal(beside.items.envelope, DENSE + COUNT + 6);
-  const symbols = { code: "symbols-unread", textLost: false, part: "content.xml", at: null, detail: null, count: 1 };
+  const symbols = statedOf("symbols-unread", { textLost: false, part: "content.xml", count: 1 });
   assert.deepEqual([unread, beside.unread], [[symbols], [symbols]]);
 
   // A piece is the same in a new opening, and by no cursor but its own.

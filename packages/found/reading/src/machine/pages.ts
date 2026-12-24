@@ -18,7 +18,7 @@ import type {
 import { mergePdfWorker, needsPdfWorker, picturePages, picturesUnlisted } from "../rules/tiers.ts";
 import { isUndecoded, mainProducer, placed, producersAt, withLines } from "./account.ts";
 import { inAskOrder, openPicture, type PageRead, pictureMark, readPage, roomFor } from "./pictures.ts";
-import { failedWhy, landed, noFacts, refusedWhole } from "./settle.ts";
+import { failedWhy, landed, noFacts, refusedWhole, unreadBy } from "./settle.ts";
 import type { Hand, OpenPicture, RangeAt, Reading, StoredFacts, StoredFirst } from "./state.ts";
 
 const RANGE = readBounds.reading.pdf_range_pages.standard;
@@ -95,7 +95,8 @@ interface Settled {
 }
 
 /** Lands pages, and goes on at `from`. A page an earlier reading transcribed keeps that reading unless it now shows text
- *  of its own, more than a page number: one that is still a picture, or that this reading could not read; a picture the OCR worker is to be asked for waits for its turn. */
+ *  of its own, more than a page number: one that is still a picture, or that this reading could not read. A picture the
+ *  OCR worker is to be asked for waits for its turn, one of which the earlier reading has a part standing until then. */
 async function landPages(
   reading: Reading,
   { pages, tier2, regions, unread, refusal, noPdfWorker = false, notes = [] }: Settled,
@@ -132,18 +133,26 @@ async function landPages(
   for (const page of pages) {
     const why = unread(page);
     const isPicture = picturePages([page]).length > 0;
-    const held = keptLines.get(page.page);
-    // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-    if (held !== undefined && (isPicture || glyphs(page.text) === 0)) {
-      kept.push(page.page);
-      lines.push(held);
-      continue;
-    }
     const at2 = tier2?.pages.has(page.page) ?? false;
     const by = [at2 ? of2 : main.at];
     const at = [at2 ? way2 : own.at];
     const listed = regions?.[page.page - first];
     const painted = regions === null || listed === null ? null : (listed ?? []);
+    const opens = (hasText: boolean, standing: boolean): void =>
+      void pictures.push({
+        ...openPicture(page, painted, room),
+        by: hasText ? by : [],
+        ways: hasText ? at : [],
+        standing,
+      });
+    const held = keptLines.get(page.page);
+    // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+    if (held !== undefined && (isPicture || glyphs(page.text) === 0)) {
+      kept.push(page.page);
+      lines.push(held);
+      if (isPicture && ocr && held.unread !== null) opens(glyphs(page.text) > 0, true);
+      continue;
+    }
     const read = await readPage({
       page,
       producers: producersAt(producers, by),
@@ -157,15 +166,7 @@ async function landPages(
     });
     reads.push(read);
     lines.push(read.line);
-    if (isPicture && ocr && why === "not-reached") {
-      const hasText = read.line.glyphs > 0;
-      pictures.push({
-        ...openPicture(page, painted, room),
-        by: hasText ? by : [],
-        ways: hasText ? at : [],
-        standing: false,
-      });
-    }
+    if (isPicture && ocr && why === "not-reached") opens(read.line.glyphs > 0, false);
   }
   const to = first + pages.length;
   return landed(
@@ -282,8 +283,7 @@ function halved(
       at: rangeStep({ from: at.from, count: Math.floor(at.count / 2), failing: at.from + at.count }, encrypted),
     };
   // The PDF worker is a program apart, which a later try may find well; this program would fail again.
-  const failed: PageUnread = encrypted ? "worker-failed" : "page-unreadable";
-  const unread = answer.ended ? "reader-ended" : failed;
+  const unread = unreadBy(answer, encrypted ? "worker-failed" : "page-unreadable");
   if (encrypted ? reading.n === 0 : reading.pageCount === null)
     return at.from > 0 || reading.pageCount === 1
       ? refusedWhole(reading, failedWhy(answer))
@@ -399,13 +399,21 @@ function landHand(
   const merged = answer?.ok ? mergePdfWorker(hand.pages, given) : null;
   const won = new Set(merged?.tier2);
   const refused = new Map(given.map(({ page, unread }) => [page, unread]));
+  // A worker that was not given the file has not found that it can't read what tier 1 left, and a later one may.
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  const isOwed = (page: LadderPage): boolean =>
+    answer?.ok === false &&
+    answer.unavailable === true &&
+    page.undetermined.some(isUndecoded) &&
+    picturePages([page]).length === 0;
   return landPages(
     reading,
     {
       pages: withUndecoded(merged?.pages ?? hand.pages, given, (page) => won.has(page)),
       tier2: answer?.ok ? { pages: won, build: answer.build } : null,
       regions: hand.regions,
-      unread: (page) => unreadOf(page, reading.told.workers.ocr, refused.get(page.page)),
+      unread: (page) =>
+        isOwed(page) ? "file-unavailable" : unreadOf(page, reading.told.workers.ocr, refused.get(page.page)),
       // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
       refusal: ({ page, undetermined }) =>
         answer === null || won.has(page) || (refused.get(page) !== "page-over-bound" && !undetermined.some(isUndecoded))

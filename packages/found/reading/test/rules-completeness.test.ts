@@ -19,7 +19,9 @@ test("a reading is whole only when nothing follows and nothing was left out, owe
 });
 
 // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
-test("a page the OCR worker did not reach, refused, or read with another engine is owed; one it read to nothing is not", () => {
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+test("a page the OCR worker did not reach, refused, or read with another engine is owed, as is one whose file was not given; one it read to nothing is not", () => {
   const owed = Object.entries(unreadStands).flatMap(([why, stands]) => (stands === "owed" ? [why] : []));
-  assert.deepEqual(owed.sort(), ["engine-differs", "no-ocr-worker", "not-reached", "refused", "worker-failed"]);
+  const ocr = ["engine-differs", "no-ocr-worker", "not-reached", "refused", "worker-failed"];
+  assert.deepEqual(owed.sort(), ["engine-differs", "file-unavailable", ...ocr.slice(1)]);
 });
