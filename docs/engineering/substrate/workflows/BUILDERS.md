@@ -6,7 +6,7 @@ Bob's plan of 24 December 2026 (harvest map §6 item 483). It governs over `unit
 
 1. **A builder holds its own package alone:** its contract, the canon entries it cites, its code and tests. It opens no other package's files, contracts included; `canon outline <package>` (one line an item) is all it sees of a provider.
 2. **Research workers answer what it needs of providers.** It starts them itself, one for each need or section of its contract, not one for each provider.
-3. **What every package does alike stands in the template,** not in a neighbour to copy: declaring and serving acts by `kernel/ops`, the layout, build settings. One shared test setup replaces the test worlds made by hand.
+3. **What every package does alike stands in the template,** not in a neighbour to copy: declaring and serving acts by `kernel/ops`, the layout, build settings. One shared test setup replaces the test worlds made by hand. Both are explained in [`tools/template/README.md`](../../../../tools/template/README.md): the template is that folder, the test setup `tools/world`.
 4. **Section workers write the code of a large package,** each a section of the contract with its tests. The lead builder divides, says what the sections share, and joins them; it need not hold all the code.
 5. **A joining worker** adds the package's words to `edge/words` and its wiring to `app/plane`, last.
 6. **No worker passes 500,000 tokens.** Work is sized before it starts, and divided if in doubt. The porting session reads each worker's size from its transcript while it runs. At the limit a worker commits, leaves a short `left.md` and ends, and a fresh one goes on. Whatever a compacted worker made is thrown out, a checker's verdict too.

@@ -10,7 +10,6 @@ import {
   bindItemPackage,
   createItemCatalog,
   type ItemHold,
-  type ItemKind,
   itemProducers,
   itemReader,
   type ReadItem,
@@ -411,11 +410,11 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
         return toScheduler();
       },
       record: once((types: readonly BundleType[] = []) =>
-        value(bindRecordPackage(record, scopes[declaration.scope] as BoundStore<S>, declaration, types)),
+        value(bindRecordPackage(record, scopes[declaration.scope] as never, declaration, types)),
       ),
       work: once((kinds: readonly unknown[]) => value(bindWorkPackage(work, declaration.name, kinds as never))),
       items: once((kinds: readonly unknown[]) =>
-        value(bindItemPackage(catalog, declaration.name, kinds as readonly ItemKind<string>[])),
+        value(bindItemPackage(catalog, declaration.name, kinds as never)),
       ),
     };
     held.set(declaration.name, made as unknown as Holds<Scope>);
