@@ -58,9 +58,10 @@ export type OverLimit = {
 
 /** Why a workbook's package could not be opened as a spreadsheet. */
 export type PackageCode =
-  /** The bytes are neither a readable ZIP nor a compound file; `detail` is the container's own code. */
+  /** The bytes are neither a readable ZIP, nor a compound file, nor an office file older than those; `detail` is the
+   * container's own code. */
   | "not-a-workbook"
-  /** A readable ZIP or compound file that is no spreadsheet the registry knows (a plain ZIP, or another office format);
+  /** A readable file of one of those kinds that is no spreadsheet the registry knows (a plain ZIP, or another office format);
    * `detail` names what it is. */
   | "not-a-spreadsheet"
   /** A ZIP whose flavour cannot be honestly told; `detail` is the container's reason. */
@@ -641,8 +642,8 @@ export type Unit = {
   /** In what the file holds and does not show: a hidden slide, a slide its deck's order leaves out, a hidden shape, a
    * hidden sheet or section, or a word-processing document's paragraph, note or box whose every word is formatted as
    * hidden; and with any of these, or with a tracked deletion, the picture, the box or the chart that stands in it. Its
-   * text is read all the same. In a document stated as
-   * `hidden-words-untold`, `false` does not say that it shows. */
+   * text is read all the same. In a document stated as `hidden-words-untold`, `false`
+   * does not say that it shows. */
   readonly hidden: boolean;
   /** A heading's level from 1, `null` where the file gives none and for every other kind. */
   readonly level: number | null;
