@@ -31,7 +31,6 @@ import type {
 import { hasJoined, isAbandoned, mayAct, mayContribute, stopAct, takeOver } from "./acting.ts";
 import { consumersOf } from "./consuming.ts";
 import * as D from "./declare.ts";
-import { expungeStandingWords } from "./expunge.ts";
 import { requestFaults, sweepFaults } from "./fields.ts";
 import { forgetterOf } from "./forget.ts";
 import { actHistory } from "./history.ts";
@@ -252,10 +251,6 @@ function provide(state: OperationsState): ProvisionCode | null {
     },
   );
   op(D.actHistory, [], null, (ctx, args) => actHistory(state, ctx, args));
-
-  // ---- words that may not be held ----
-
-  op(D.expungeStandingWords, [session, contributes], null, (ctx, args) => expungeStandingWords(state, ctx, args));
 
   // ---- the pause, and what is due ----
 

@@ -18,7 +18,7 @@ const namesOf = (which: (table: (typeof tables)[number]) => boolean): readonly s
 test("proposals and what is under way never leave, closed addresses go to administrators alone, and every table that travels has a reading", () => {
   assert.deepEqual(
     namesOf(({ exportClass }) => exportClass === "never"),
-    ["open", "proposal", "reached", "under_hold"],
+    ["open", "proposal", "reached"],
   );
   assert.deepEqual(
     namesOf(({ exportClass }) => exportClass === "administrators_only"),

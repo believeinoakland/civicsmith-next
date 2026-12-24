@@ -123,7 +123,7 @@ export async function proposeStanding(
 
 /** Whether the call sees the project and the document a proposal names. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export const seesProposal = (state: OperationsState, ctx: CallContext, row: Row): boolean =>
+const seesProposal = (state: OperationsState, ctx: CallContext, row: Row): boolean =>
   (row.project === null || seesProject(ctx, String(row.project))) &&
   (row.document === null || seesDocument(state, ctx, String(row.document)));
 

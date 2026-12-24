@@ -29,7 +29,7 @@ import { NAMED_REQUEST_ID, SWEEP_ID, WATCH_ID } from "./ids.ts";
 import { MODEL_USES } from "./model-uses.ts";
 import { named, PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { expungeGround, frequencyReason, keysAre, standingProposal, standingWords, standingWork } from "./shapes.ts";
+import { frequencyReason, keysAre, standingProposal, standingWork } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
 import { FREQUENCIES } from "./values.ts";
 
@@ -138,7 +138,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
       target: more.on ?? null,
       dryRun: false,
       nature: "authored",
-      weight: { ...weight, neverUndone: weight.rung === "irreversible", effectOutside: more.reaches === true },
+      weight: { ...weight, neverUndone: false, effectOutside: more.reaches === true },
       asksPassword: more.asksPassword,
       parse,
     }),
@@ -337,18 +337,6 @@ export const takeOverAct: typeof C.takeOverAct = authored(
 export const actHistory: typeof C.actHistory = look(
   "act_history",
   parser<Args<typeof C.actHistory>>({ act: text, ...paged }),
-);
-
-// ---- words that may not be held ----
-
-export const expungeStandingWords: typeof C.expungeStandingWords = authored(
-  "expunge_standing_words",
-  rung("irreversible"),
-  parser<Args<typeof C.expungeStandingWords>>({
-    item: (value) => standingWords(value) ?? undefined,
-    ground: (value) => expungeGround(value) ?? undefined,
-  }),
-  { asksPassword: true },
 );
 
 // ---- the pause, and what is due ----

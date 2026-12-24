@@ -139,11 +139,11 @@ export const Cases = casesObject({
       const team = await watchOf(w, "bo", document);
       const own = await watchOf(w, "ann", document, TIPS);
       const resting = actsResting(w.operating);
-      assert.deepEqual(resting([document], [TIPS], []), [team.watch]);
-      assert.deepEqual(resting([document], [DUES], []), [team.watch, own.watch]);
-      assert.deepEqual(resting([id("INFO-2026-aaaaaaaaaaaaaaaa")], [TIPS], []), []);
+      assert.deepEqual(resting([document], [TIPS]), [team.watch]);
+      assert.deepEqual(resting([document], [DUES]), [team.watch, own.watch]);
+      assert.deepEqual(resting([id("INFO-2026-aaaaaaaaaaaaaaaa")], [TIPS]), []);
       await w.done("bo", stopAct, { act: team.watch, reason: null });
-      assert.deepEqual(resting([document], [TIPS], []), []);
+      assert.deepEqual(resting([document], [TIPS]), []);
       await w.limit("ann", document, [TIPS]);
       assert.deepEqual((await list(w, "cy")).items, []);
       assert.equal(await w.refused("cy", actHistory, { act: team.watch, after: null, limit: 1 }), "act_unknown");

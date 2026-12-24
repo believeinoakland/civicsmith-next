@@ -100,8 +100,6 @@ export const Cases = casesObject({
         for (const [asked, given] of [
           [{ at: "docket", case: of, after: null }, docket],
           [{ at: "cases", after: null }, cases],
-          [{ at: "case", case: of, edition: 1 }, its],
-          [{ at: "case", case: of, edition: null }, newest],
         ] as const)
           assert.deepEqual(value(readPulledPage(asked as PulledTarget, JSON.stringify(sorted(given)))), given);
       };
