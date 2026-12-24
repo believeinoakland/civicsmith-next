@@ -46,6 +46,7 @@ export const Cases = casesObject({
       label: "Paving money",
       concerns: null,
       focus: PROJECT_A,
+      reason: "To follow it.",
     });
     assert.match(trail.set, /^MSR-2026-\d{4}$/);
     const attribution = await wrote(w, createSet, {
@@ -53,42 +54,78 @@ export const Cases = casesObject({
       label: "Paving payments",
       concerns: contract,
       focus: null,
+      reason: "To follow it.",
     });
     const read = await looked(w, readSet, { set: attribution.set, at: null });
     assert.deepEqual(
-      [read.purpose, read.label, read.concerns, read.focus, read.by],
-      ["attribution", "Paving payments", contract, null, "ann"],
+      [read.purpose, read.label, read.concerns, read.focus, read.by, read.reason],
+      ["attribution", "Paving payments", contract, null, "ann", "To follow it."],
     );
     refusedWith(
-      await act(w, createSet, { purpose: "attribution", label: "x", concerns: city, focus: null }),
+      await act(w, createSet, {
+        purpose: "attribution",
+        label: "x",
+        concerns: city,
+        focus: null,
+        reason: "To follow it.",
+      }),
       "not_a_contract",
     );
     refusedWith(
-      await act(w, createSet, { purpose: "attribution", label: "x", concerns: null, focus: null }),
+      await act(w, createSet, {
+        purpose: "attribution",
+        label: "x",
+        concerns: null,
+        focus: null,
+        reason: "To follow it.",
+      }),
       "not_a_contract",
     );
     refusedWith(
-      await act(w, createSet, { purpose: "attribution", label: "x", concerns: "ENT-2026-9999", focus: null }),
+      await act(w, createSet, {
+        purpose: "attribution",
+        label: "x",
+        concerns: "ENT-2026-9999",
+        focus: null,
+        reason: "To follow it.",
+      }),
       "entity_unknown",
     );
     refusedWith(
-      await act(w, createSet, { purpose: "trail", label: "x", concerns: contract, focus: null }),
+      await act(w, createSet, {
+        purpose: "trail",
+        label: "x",
+        concerns: contract,
+        focus: null,
+        reason: "To follow it.",
+      }),
       "arguments_malformed",
     );
     refusedWith(
-      await act(w, createSet, { purpose: "trail", label: "x", concerns: null, focus: PROJECT_B }),
+      await act(w, createSet, {
+        purpose: "trail",
+        label: "x",
+        concerns: null,
+        focus: PROJECT_B,
+        reason: "To follow it.",
+      }),
       "arguments_malformed",
     );
     refusedWith(
-      await act(w, createSet, { purpose: "ledger", label: "x", concerns: null, focus: null }),
+      await act(w, createSet, { purpose: "ledger", label: "x", concerns: null, focus: null, reason: "To follow it." }),
       "vocabulary_unknown",
     );
     refusedWith(
-      await act(w, createSet, { purpose: "trail", label: " ", concerns: null, focus: null }),
+      await act(w, createSet, { purpose: "trail", label: " ", concerns: null, focus: null, reason: "To follow it." }),
       "text_malformed",
     );
     refusedWith(
-      await act(w, createSet, { purpose: "trail", label: "x", concerns: null, focus: null }, w.ctx.sessionless),
+      await act(
+        w,
+        createSet,
+        { purpose: "trail", label: "x", concerns: null, focus: null, reason: "To follow it." },
+        w.ctx.sessionless,
+      ),
       "not_a_member",
     );
     assert.equal((await looked(w, readSet, { set: trail.set, at: null })).focus, PROJECT_A);
@@ -109,6 +146,7 @@ export const Cases = casesObject({
         label: "Paving money",
         concerns: null,
         focus: null,
+        reason: "To follow it.",
       });
       const first = await wrote(w, actInSet, { set, fact: a, act: "include", reason: "the same vendor" });
       assert.deepEqual([first.fact, first.act, first.reason, first.by], [a, "include", "the same vendor", "ann"]);
@@ -158,9 +196,25 @@ export const Cases = casesObject({
       const contract = await entity(w, "contract", "Paving contract");
       const made: string[] = [];
       for (const label of ["one", "two", "three"])
-        made.push((await wrote(w, createSet, { purpose: "trail", label, concerns: null, focus: PROJECT_A })).set);
+        made.push(
+          (
+            await wrote(w, createSet, {
+              purpose: "trail",
+              label,
+              concerns: null,
+              focus: PROJECT_A,
+              reason: "To follow it.",
+            })
+          ).set,
+        );
       const attribution = (
-        await wrote(w, createSet, { purpose: "attribution", label: "x", concerns: contract, focus: null })
+        await wrote(w, createSet, {
+          purpose: "attribution",
+          label: "x",
+          concerns: contract,
+          focus: null,
+          reason: "To follow it.",
+        })
       ).set;
       const ask = { concerns: null, focus: PROJECT_A, purpose: null, after: null, limit: 2 };
       const first = await looked(w, setsOf, ask);
@@ -232,7 +286,13 @@ export const Cases = casesObject({
       const w = await world(s);
       const doc = document(w);
       const a = await fact(w, doc);
-      const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
+      const { set } = await wrote(w, createSet, {
+        purpose: "trail",
+        label: "Paving",
+        concerns: null,
+        focus: null,
+        reason: "To follow it.",
+      });
       const proposed = {
         figure: "$12,000",
         kind: "expenditure",
@@ -363,7 +423,13 @@ export const Cases = casesObject({
       await fact(w, doc, { figure: "$7.00" }),
       await fact(w, doc, { figure: "$8.00" }),
     ];
-    const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
+    const { set } = await wrote(w, createSet, {
+      purpose: "trail",
+      label: "Paving",
+      concerns: null,
+      focus: null,
+      reason: "To follow it.",
+    });
     const ids: string[] = [];
     for (const [n, one] of facts.entries()) {
       const request = n < 2 ? requestId(1) : null;
@@ -400,7 +466,13 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = document(w);
     const a = await fact(w, doc);
-    const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
+    const { set } = await wrote(w, createSet, {
+      purpose: "trail",
+      label: "Paving",
+      concerns: null,
+      focus: null,
+      reason: "To follow it.",
+    });
     await looked(
       w,
       proposeToMoney,
@@ -422,7 +494,13 @@ export const Cases = casesObject({
       const doc = document(w);
       const a = await fact(w, doc);
       const b = await fact(w, doc, { figure: "$7.00" });
-      const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
+      const { set } = await wrote(w, createSet, {
+        purpose: "trail",
+        label: "Paving",
+        concerns: null,
+        focus: null,
+        reason: "To follow it.",
+      });
       const propose = (request: number, inclusion: Record<string, unknown>) =>
         act(w, proposeToMoney, { request: requestId(request), proposal: { inclusion } }, w.ctx.assistant);
       const first = value(await propose(1, { set, fact: a, reason: "the same paving job" })).proposal;
@@ -448,6 +526,7 @@ export const Cases = casesObject({
         label: "Paving payments",
         concerns: contract,
         focus: null,
+        reason: "To follow it.",
       });
       refusedWith(await propose(3, { set: attribution.set, fact: a, reason: "paid on it" }), "arguments_malformed");
     },
@@ -532,7 +611,13 @@ export const Cases = casesObject({
       );
       for (const decided of [first, second]) refusedWith(await aside(decided, null), "proposal_unknown");
       assert.deepEqual(await ids(null), [[again, third], null], "one set aside is no longer open");
-      const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
+      const { set } = await wrote(w, createSet, {
+        purpose: "trail",
+        label: "Paving",
+        concerns: null,
+        focus: null,
+        reason: "To follow it.",
+      });
       const a = await fact(w, document(w));
       const inclusion = { inclusion: { set, fact: a, reason: "the same paving job" } };
       const including = await send(requestId(2), inclusion);
@@ -548,7 +633,13 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = document(w);
     const a = await fact(w, doc);
-    const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
+    const { set } = await wrote(w, createSet, {
+      purpose: "trail",
+      label: "Paving",
+      concerns: null,
+      focus: null,
+      reason: "To follow it.",
+    });
     const read = (doc: string) => ({
       fact: {
         figure: "$12,000",

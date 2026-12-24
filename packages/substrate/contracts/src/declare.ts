@@ -210,14 +210,21 @@ export const parseOfKind = parser<OfKindArgs>({ kind: "text?", after: "text?", l
 
 // ---- the ops ----
 
-/** The weight every authored op of contracts publishes: none has an assigned rung, so each is reasoned. */
+/** An act to which no rung is assigned. */
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-const WEIGHT: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
+const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
+/** An act that another act of this package, or the same one again, takes back. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
+/** An act that records what was observed, and that no act takes back. */
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+const OBSERVATION: Weight = { rung: null, ground: "observation", neverUndone: false, effectOutside: false };
 
 /** Declares an authored op, admitted to a member's own session only. */
 function authoredOp<A, T extends JsonValue, C extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, C>,
+  weight: Weight = REASONED,
 ): Op<A, T, C, AuthoredNature> {
   const op = declareOp<A, "one", T, C, AuthoredNature>({
     owner: PACKAGE_NAME,
@@ -227,7 +234,7 @@ function authoredOp<A, T extends JsonValue, C extends string>(
     target: null,
     dryRun: false,
     nature: "authored",
-    weight: WEIGHT,
+    weight,
     parse,
   });
   if (!op.ok) throw new TypeError(`contracts: the op ${name} breaks a fence (${op.code})`);
@@ -263,14 +270,14 @@ export const recordContract: Op<
   ContractRecord,
   ArgumentsMalformed | NotAContract | RecordHeld | KindUnknown,
   "authored"
-> = authoredOp("record_contract", parseKind);
+> = authoredOp("record_contract", parseKind, REVERSIBLE);
 
 export const setKind: Op<
   KindArgs,
   ContractRecord,
   ArgumentsMalformed | NotAContract | RecordAbsent | KindUnknown,
   "authored"
-> = authoredOp("set_contract_kind", parseKind);
+> = authoredOp("set_contract_kind", parseKind, REVERSIBLE);
 
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 // canon:76z2ny — An amendment to a contract's text is a new version of its instrument
@@ -286,7 +293,7 @@ export const holdTerms: Op<
   | VersionUnknown
   | VersionStale,
   "authored"
-> = authoredOp("hold_contract_terms", parseTerms);
+> = authoredOp("hold_contract_terms", parseTerms, OBSERVATION);
 
 // canon:awrcsv — A contract's clause is shaped like a norm's provision, and is never a norm
 export const holdClause: Op<
@@ -294,7 +301,7 @@ export const holdClause: Op<
   ClauseRef,
   ArgumentsMalformed | NotAContract | RecordAbsent | PassageUnknown | VersionUnknown | ClauseNotInText | ClauseHeld,
   "authored"
-> = authoredOp("hold_contract_clause", parseClause);
+> = authoredOp("hold_contract_clause", parseClause, OBSERVATION);
 
 // canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
 export const setPeriod: Op<
@@ -302,7 +309,7 @@ export const setPeriod: Op<
   Period,
   ArgumentsMalformed | NotAContract | RecordAbsent | ClauseUnknown | PeriodInverted,
   "authored"
-> = authoredOp("set_contract_period", parsePeriod);
+> = authoredOp("set_contract_period", parsePeriod, REVERSIBLE);
 
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export const joinSubcontract: Op<
@@ -310,7 +317,7 @@ export const joinSubcontract: Op<
   { readonly subcontract: EntityId; readonly contract: EntityId },
   ArgumentsMalformed | NotAContract | PassageUnknown | SubcontractSelf | SubcontractHeld,
   "authored"
-> = authoredOp("join_subcontract", parseJoin);
+> = authoredOp("join_subcontract", parseJoin, REVERSIBLE);
 
 export const withdrawSubcontract: Op<
   WithdrawArgs,

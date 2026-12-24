@@ -7,7 +7,7 @@ import {
   declareOp,
   type LookNature,
   type Op,
-  type RungOrGround,
+  type Weight,
 } from "@civicsmith/kernel-ops";
 import {
   type MeaningScope,
@@ -140,18 +140,24 @@ function parser<A>(fields: Readonly<Record<string, FieldType>>): (input: unknown
   };
 }
 
-/** The weight every authored op of entities publishes: none of them has an assigned rung, so each is reasoned. */
+/** An act to which no rung is assigned. */
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-const WEIGHT: RungOrGround & { readonly neverUndone: boolean; readonly effectOutside: boolean } = {
-  rung: "reasoned",
-  neverUndone: false,
-  effectOutside: false,
-};
+const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
+/** An act that another act of this package, or the same one again, takes back. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
+/** An act that records what was observed, and that no act takes back. */
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+const OBSERVATION: Weight = { rung: null, ground: "observation", neverUndone: false, effectOutside: false };
+/** An act by which a decided one lands, and no decision of its own. */
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+const MACHINERY: Weight = { rung: null, ground: "machinery", neverUndone: false, effectOutside: false };
 
 /** Declares an authored op, admitted to a member's own session only unless the classes say otherwise. */
 function authoredOp<A, T extends JsonValue, C extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, C>,
+  weight: Weight = REASONED,
   classes: readonly CallerClass[] = ["interface"],
 ): Op<A, T, C, AuthoredNature> {
   const op = declareOp<A, "one", T, C, AuthoredNature>({
@@ -162,7 +168,7 @@ function authoredOp<A, T extends JsonValue, C extends string>(
     target: null,
     dryRun: false,
     nature: "authored",
-    weight: WEIGHT,
+    weight,
     parse,
   });
   if (!op.ok) throw new TypeError(`entities: the op ${name} breaks a fence (${op.code})`);
@@ -288,7 +294,7 @@ export const createEntity: Op<
   { readonly entity: EntityId },
   ArgumentsMalformed | KindUnknown | TextMalformed,
   "authored"
-> = authoredOp("create_entity", parseCreateEntity);
+> = authoredOp("create_entity", parseCreateEntity, OBSERVATION);
 
 // canon:me5rsg — Registry entries carry aliases and authored, justified relations
 export const addAlias: Op<
@@ -296,7 +302,7 @@ export const addAlias: Op<
   { readonly entity: EntityId; readonly alias: string },
   ArgumentsMalformed | EntityUnknown | TextMalformed | AliasHeld,
   "authored"
-> = authoredOp("add_alias", parseAlias);
+> = authoredOp("add_alias", parseAlias, REVERSIBLE);
 
 // canon:me5rsg — Registry entries carry aliases and authored, justified relations
 export const withdrawAlias: Op<
@@ -339,7 +345,7 @@ export const addIdentifier: Op<
   | IdentifierUnrecognized
   | IdentifierHeld,
   "authored"
-> = authoredOp("add_identifier", parseAddIdentifier);
+> = authoredOp("add_identifier", parseAddIdentifier, REVERSIBLE);
 
 export const withdrawIdentifier: Op<
   WithdrawIdentifierArgs,
@@ -356,7 +362,7 @@ export const resolve: Op<
   readonly (Resolution | Unresolved)[],
   ArgumentsMalformed | CitationRefused | DocumentUnknown | ReferencesOver,
   "authored"
-> = authoredOp("resolve_references", parseResolve, ["interface", "scheduler"]);
+> = authoredOp("resolve_references", parseResolve, MACHINERY, ["interface", "scheduler"]);
 
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export const markReferencesStale: Op<
@@ -364,7 +370,7 @@ export const markReferencesStale: Op<
   { readonly document: DocumentId; readonly marked: number },
   ArgumentsMalformed | DocumentUnknown | ReferencesOver,
   "authored"
-> = authoredOp("mark_references_stale", parseResolve, ["interface", "scheduler"]);
+> = authoredOp("mark_references_stale", parseResolve, MACHINERY, ["interface", "scheduler"]);
 
 // canon:wpkmfe — A resolution at D exists only as a member's testimony with its author, date and stated basis
 export const testify: Op<

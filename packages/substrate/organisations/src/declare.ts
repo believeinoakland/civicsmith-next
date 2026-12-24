@@ -14,7 +14,7 @@ import {
   type LookNature,
   type Op,
   type ProposeNature,
-  type RungOrGround,
+  type Weight,
 } from "@civicsmith/kernel-ops";
 import {
   type MeaningScope,
@@ -305,20 +305,25 @@ export function carriesAmount(value: unknown, depth = 0): boolean {
   return Object.entries(value).some(([key, item]) => AMOUNT_KEY.test(key) || carriesAmount(item, depth + 1));
 }
 
-/** The weight every authored op of organisations publishes: none has an assigned rung, so each is reasoned. */
+/** An act to which no rung is assigned. */
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-const WEIGHT: RungOrGround & { readonly neverUndone: boolean; readonly effectOutside: boolean } = {
-  rung: "reasoned",
-  neverUndone: false,
-  effectOutside: false,
-};
+const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
+/** An act that another act of this package, or the same one again, takes back. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
+/** An act that records what was observed, and that no act takes back. */
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+const OBSERVATION: Weight = { rung: null, ground: "observation", neverUndone: false, effectOutside: false };
+/** An act by which a decided one lands, and no decision of its own. */
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+const MACHINERY: Weight = { rung: null, ground: "machinery", neverUndone: false, effectOutside: false };
 
 /** Declares an authored op, admitted to the classes given (a member's own session unless said otherwise). */
 function authoredOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, Codes>,
+  weight: Weight = REASONED,
   classes: readonly CallerClass[] = ["interface"],
-  weight = WEIGHT,
   asksPassword?: boolean,
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
@@ -387,7 +392,7 @@ export function parseRecordLine(
   if (carriesAmount(input)) return { ok: false, code: "amount_refused" };
   return parseLineFields(input);
 }
-export const recordLine: typeof C.recordLine = authoredOp("record_line", parseRecordLine);
+export const recordLine: typeof C.recordLine = authoredOp("record_line", parseRecordLine, REVERSIBLE);
 
 export const parseWithdrawLine = parser<Args<typeof C.withdrawLine>>({ line: "text", reason: "text" });
 export const withdrawLine: typeof C.withdrawLine = authoredOp("withdraw_line", parseWithdrawLine);
@@ -395,19 +400,21 @@ export const withdrawLine: typeof C.withdrawLine = authoredOp("withdraw_line", p
 export const parseImportRows = parser<Args<typeof C.importSourceLines>>({ rows: "list" });
 // The scheduler's class is admitted as well: the slice that reads a source system pushes its rows down on its own run.
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
-export const importSourceLines: typeof C.importSourceLines = authoredOp("import_source_lines", parseImportRows, [
-  "interface",
-  "scheduler",
-]);
+export const importSourceLines: typeof C.importSourceLines = authoredOp(
+  "import_source_lines",
+  parseImportRows,
+  MACHINERY,
+  ["interface", "scheduler"],
+);
 
 export const parseSetSector = parser<Args<typeof C.setSector>>({ entity: "text", sector: "text", basis: "any" });
-export const setSector: typeof C.setSector = authoredOp("set_sector", parseSetSector);
+export const setSector: typeof C.setSector = authoredOp("set_sector", parseSetSector, REVERSIBLE);
 export const parseSectorsOf = parser<Args<typeof C.sectorsOf>>({ entity: "text" });
 export const sectorsOf: typeof C.sectorsOf = lookOp("sectors_of", parseSectorsOf);
 
 /** Reads arguments that hold nothing: whatever is given, nothing is read from it. */
 export const parseNothing = (_input: unknown): Outcome<Record<never, never>, never> => ({ ok: true, value: {} });
-export const seedOffices: typeof C.seedOffices = authoredOp("seed_offices", parseNothing);
+export const seedOffices: typeof C.seedOffices = authoredOp("seed_offices", parseNothing, MACHINERY);
 
 // ---- reads of lines and structure ----
 
@@ -457,14 +464,18 @@ export const parseMemberArgs = parser<Args<typeof C.tiesOf>>({ member: "text?" }
 export const tiesOf: typeof C.tiesOf = lookOp("ties_of", parseMemberArgs);
 
 export const parseAttestTies = parser<Args<typeof C.attestTies>>({ work: "text", entities: "texts" });
-export const attestTies: typeof C.attestTies = authoredOp("attest_ties", parseAttestTies);
+export const attestTies: typeof C.attestTies = authoredOp("attest_ties", parseAttestTies, REVERSIBLE);
 
 export const parseDiscloseTie = parser<Args<typeof C.discloseTie>>({
   tie: "text",
   project: "text",
   attribution: "text",
 });
-export const discloseTie: typeof C.discloseTie = authoredOp("disclose_tie", parseDiscloseTie);
+export const discloseTie: typeof C.discloseTie = authoredOp("disclose_tie", parseDiscloseTie, {
+  rung: "terminal",
+  neverUndone: false,
+  effectOutside: true,
+});
 
 export const tieDisclosuresOf: typeof C.tieDisclosuresOf = lookOp("tie_disclosures_of", parseMemberArgs);
 
@@ -507,7 +518,11 @@ export const parsePersonFact = parser<Args<typeof C.recordPersonFact>>({
   valid: "any",
   cites: "any",
 });
-export const recordPersonFact: typeof C.recordPersonFact = authoredOp("record_person_fact", parsePersonFact);
+export const recordPersonFact: typeof C.recordPersonFact = authoredOp(
+  "record_person_fact",
+  parsePersonFact,
+  REVERSIBLE,
+);
 
 export const parseWithdrawFact = parser<Args<typeof C.withdrawPersonFact>>({ fact: "text", reason: "text" });
 export const withdrawPersonFact: typeof C.withdrawPersonFact = authoredOp("withdraw_person_fact", parseWithdrawFact);
@@ -538,11 +553,8 @@ export const parseExpunge = parser<Args<typeof C.expunge>>({ item: "any", ground
 export const expunge: typeof C.expunge = authoredOp(
   "expunge_organisations_item",
   parseExpunge,
+  { rung: "terminal", neverUndone: true, effectOutside: false },
   ["interface"],
-  {
-    ...WEIGHT,
-    neverUndone: true,
-  },
   true,
 );
 
@@ -554,10 +566,10 @@ export const parseDefineCheck = parser<Args<typeof C.defineCheck>>({
   condition: "any",
   denominator: "text",
 });
-export const defineCheck: typeof C.defineCheck = authoredOp("define_check", parseDefineCheck);
+export const defineCheck: typeof C.defineCheck = authoredOp("define_check", parseDefineCheck, REVERSIBLE);
 
 export const parseSwitchCheck = parser<Args<typeof C.switchCheck>>({ check: "text", project: "text", on: "boolean" });
-export const switchCheck: typeof C.switchCheck = authoredOp("switch_check", parseSwitchCheck);
+export const switchCheck: typeof C.switchCheck = authoredOp("switch_check", parseSwitchCheck, REVERSIBLE);
 
 export const parseCheckGate = parser<Args<typeof C.recordCheckGate>>({
   check: "text",
@@ -565,7 +577,7 @@ export const parseCheckGate = parser<Args<typeof C.recordCheckGate>>({
   goldSet: "text",
   falseAlarmRate: "number",
 });
-export const recordCheckGate: typeof C.recordCheckGate = authoredOp("record_check_gate", parseCheckGate);
+export const recordCheckGate: typeof C.recordCheckGate = authoredOp("record_check_gate", parseCheckGate, OBSERVATION);
 
 export const interestChecks: typeof C.interestChecks = lookOp("interest_checks", parseNothing);
 
@@ -609,6 +621,7 @@ export const openOrganisationsProposals: typeof C.openOrganisationsProposals = l
 export const acceptOrganisationsProposal: typeof C.acceptOrganisationsProposal = authoredOp(
   "accept_organisations_proposal",
   parseAcceptance<C.OrganisationsProposal>,
+  OBSERVATION,
 );
 
 export const setAsideOrganisationsProposal: typeof C.setAsideOrganisationsProposal = authoredOp(

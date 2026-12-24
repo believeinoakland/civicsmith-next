@@ -65,6 +65,7 @@ export const Cases = casesObject({
         label: "x",
         concerns: contract,
         focus: null,
+        reason: "To follow it.",
       });
       await wrote(w, actInSet, { set, fact: loose, act: "include", reason: "the invoice names the job" });
       await wrote(w, actInSet, { set, fact: budget, act: "include", reason: "not a payment" });

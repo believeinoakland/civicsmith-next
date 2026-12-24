@@ -82,17 +82,21 @@ export const ATTESTATION = table(
   created((t) => [sql`CREATE TABLE ${t} (fact TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`]),
 );
 
-/** Every money set: its id, purpose, label, what it concerns, its focus, who made it and when. */
+/** Every money set: its id, purpose, label, what it concerns, its focus, who made it and when, and why, `null` for one
+ *  made before the reason was asked. */
 export const MONEY_SET = table(
   "money_set",
   "exported",
   "mutable",
   [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, purpose TEXT NOT NULL, label TEXT NOT NULL, concerns TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_concerns ON ${t} (concerns, id)`,
-    sql`CREATE INDEX ${t}_by_focus ON ${t} (focus, id)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, purpose TEXT NOT NULL, label TEXT NOT NULL, concerns TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+      sql`CREATE INDEX ${t}_by_concerns ON ${t} (concerns, id)`,
+      sql`CREATE INDEX ${t}_by_focus ON ${t} (focus, id)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`],
+  ),
 );
 
 /** Every act on a fact in a set, numbered in the order made; the latest on a fact governs. */

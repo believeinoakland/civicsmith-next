@@ -152,14 +152,18 @@ function parser<A>(fields: Readonly<Record<string, FieldType>>): (input: unknown
 
 type Args<O> = O extends Op<infer A, JsonValue, string, "look" | "authored" | "propose"> ? A : never;
 
-/** The weight every authored op of obligations publishes: none has an assigned rung, so each is reasoned. */
+/** An act to which no rung is assigned. */
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-const WEIGHT: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
+const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
+/** An act that another act of this package, or the same one again, takes back. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
 
 /** Declares an authored op, admitted to a member's own session only. */
 function authoredOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, Codes>,
+  weight: Weight = REASONED,
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -170,7 +174,7 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
       target: null,
       dryRun: false,
       nature: "authored",
-      weight: WEIGHT,
+      weight,
       parse,
     }),
     `the op ${name}`,
@@ -203,7 +207,7 @@ function lookOp<A, T extends JsonValue, Codes extends string>(
 // ---- acts on obligations ----
 
 export const parseDeclare = parser<Args<typeof C.declareObligation>>({ fields: "any", clause: "text" });
-export const declareObligation: typeof C.declareObligation = authoredOp("declare_obligation", parseDeclare);
+export const declareObligation: typeof C.declareObligation = authoredOp("declare_obligation", parseDeclare, REVERSIBLE);
 
 export const parseRevise = parser<Args<typeof C.reviseObligation>>({
   obligation: "text",
@@ -332,6 +336,7 @@ export const openObligationsProposals: typeof C.openObligationsProposals = lookO
 export const acceptObligationsProposal: typeof C.acceptObligationsProposal = authoredOp(
   "accept_obligations_proposal",
   parseAcceptance<C.ObligationsProposal>,
+  REVERSIBLE,
 );
 
 export const setAsideObligationsProposal: typeof C.setAsideObligationsProposal = authoredOp(

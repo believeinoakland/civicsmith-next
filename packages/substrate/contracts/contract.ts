@@ -301,7 +301,8 @@ export type PeriodInverted = "period_inverted";
 
 // ---- acts ----
 
-/** Takes a contract entity and a kind, and creates the contract's record, as the caller's act. No party is required. */
+/** Takes a contract entity and a kind, and creates the contract's record, as the caller's act. No party is required.
+ *  Rung: reversible, by `setKind`, since the kind is all it states. */
 // canon:zhr87p — A contract's own record is one per contract entity, keyed by that entity, with its kind
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export const recordContract: Op<
@@ -312,7 +313,7 @@ export const recordContract: Op<
 > = recordContractImpl;
 
 /** Takes a contract and a kind, and corrects the record's kind, as the caller's act; answers the record as
- *  the call may see it. */
+ *  the call may see it. Rung: reversible, by setting it again. */
 export const setKind: Op<
   { readonly contract: string; readonly kind: string },
   ContractRecord,
@@ -328,7 +329,8 @@ export const setKind: Op<
  *  document and passage, under the instrument whose key reads unpublished at source. The instrument is fixed by the
  *  first version: a later version's citation is not read for a key, so a number cited by an amendment changes
  *  neither the instrument nor its clauses' references. Every passage, and the amending document, must be in use, and
- *  each passage inside its document as far as the record can tell. */
+ *  each passage inside its document as far as the record can tell. It carries no rung, on the ground of an
+ *  observation. */
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 // canon:76z2ny — An amendment to a contract's text is a new version of its instrument
 // canon:dfzs9q — A contract whose body publishes no number is held from its captured text
@@ -355,7 +357,8 @@ export const holdTerms: Op<
 
 /** Takes a contract, a version, a section path, the clause's passage and what it requires (each `{ quoted }`, a
  *  passage), and holds the clause in that version, as the caller's act. Each passage must lie in a document the call
- *  may see and that is in use, and inside it as far as the record can tell. */
+ *  may see and that is in use, and inside it as far as the record can tell. It carries no rung, on the ground of an
+ *  observation. */
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 // canon:awrcsv — A contract's clause is shaped like a norm's provision, and is never a norm
 export const holdClause: Op<
@@ -375,7 +378,7 @@ export const holdClause: Op<
  *  held terms that states it (`cites: { version, path }`, in the contract's own instrument), or `null` for not
  *  stated, and records the period with its validity form, as the caller's act. A stated bound needs a held clause
  *  whose passage the call may see; any other is refused as `clause_unknown`, as `clauseAt` answers it. The document
- *  of each clause cited must be in use, since the act rests a date on it. */
+ *  of each clause cited must be in use, since the act rests a date on it. Rung: reversible, by setting it again. */
 // canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
 // canon:ajd3xa — Validity has one form everywhere, so "as of a date" is one read across dimensions
 export const setPeriod: Op<
@@ -395,7 +398,8 @@ export type SubcontractAbsent = "subcontract_absent";
 /** Takes a subcontract and the contract it falls under, both contract entities, and the passage that states it, and
  *  joins them by `subcontract_of`, a relationship from contract to contract registered with `kernel/dimension`, as the
  *  caller's act. It is not a line. A join follows the sight of the document stating it: to a call that may not see that
- *  document it is as one not made, in the walk, in what is counted, and here, where it may state the join itself. */
+ *  document it is as one not made, in the walk, in what is counted, and here, where it may state the join itself. Rung:
+ *  reversible, by `withdrawSubcontract`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export const joinSubcontract: Op<

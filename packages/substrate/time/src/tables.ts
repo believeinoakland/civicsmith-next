@@ -154,8 +154,8 @@ export const CONCERN = table(
 
 /** Every statement of an event's status or where, numbered in the order made: which of the two (`status` or `place`),
  *  its value (as JSON, `null` for a where not known), the attestation stating it, whose sight it keeps, who recorded it
- *  and when. The latest a call may see is what it reads. A source's row states one status, brought to what it now
- *  states. A status that puts the event off keeps what gave the day it was put off from (`PutOffFrom`, as JSON), `null`
+ *  and when. The latest a call may see is what it reads. A source's row states one status and one place, brought to
+ *  what it now states. A status that puts the event off keeps what gave the day it was put off from (`PutOffFrom`, as JSON), `null`
  *  where it held none; one made before that was kept takes what gives the event's day as this step runs. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen

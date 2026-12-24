@@ -8,7 +8,7 @@ import {
   type LookNature,
   type Op,
   type ProposeNature,
-  type RungOrGround,
+  type Weight,
 } from "@civicsmith/kernel-ops";
 import {
   type MeaningScope,
@@ -226,18 +226,24 @@ export function parser<A>(
   };
 }
 
-/** The weight every authored op of analysis publishes: none has an assigned rung, so each is reasoned. */
+/** An act to which no rung is assigned. */
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-const WEIGHT: RungOrGround & { readonly neverUndone: boolean; readonly effectOutside: boolean } = {
-  rung: "reasoned",
-  neverUndone: false,
-  effectOutside: false,
-};
+const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
+/** An act that another act of this package, or the same one again, takes back. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
+/** An act that ends in a state no act leads out of. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+const TERMINAL: Weight = { rung: "terminal", neverUndone: false, effectOutside: false };
+/** An act that records what was observed, and that no act takes back. */
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+const OBSERVATION: Weight = { rung: null, ground: "observation", neverUndone: false, effectOutside: false };
 
 /** Declares an authored op, admitted to the classes given (a member's own session unless said otherwise). */
 function authoredOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, Codes>,
+  weight: Weight = REASONED,
   classes: readonly CallerClass[] = ["interface"],
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
@@ -249,7 +255,7 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
       target: null,
       dryRun: false,
       nature: "authored",
-      weight: WEIGHT,
+      weight,
       parse,
     }),
     `the op ${name}`,
@@ -295,7 +301,7 @@ export const parseDeclareTable = parser<Args<typeof C.declareTable>>({
   vintage: "any",
   focus: "text?",
 });
-export const declareTable: typeof C.declareTable = authoredOp("declare_table", parseDeclareTable);
+export const declareTable: typeof C.declareTable = authoredOp("declare_table", parseDeclareTable, OBSERVATION);
 
 export const parseReadTable = parser<Args<typeof C.readTable>>({ table: "text", after: "text?", limit: "number" });
 export const readTable: typeof C.readTable = lookOp("read_table", parseReadTable);
@@ -306,7 +312,7 @@ export const tableValidOn: typeof C.tableValidOn = lookOp("table_valid_on", pars
 // ---- money from tables ----
 
 export const parseAdoptBinding = parser<Args<typeof C.adoptBinding>>({ table: "text", roles: "any" });
-export const adoptBinding: typeof C.adoptBinding = authoredOp("adopt_money_binding", parseAdoptBinding);
+export const adoptBinding: typeof C.adoptBinding = authoredOp("adopt_money_binding", parseAdoptBinding, OBSERVATION);
 
 const parseWriteFields = parser<{
   readonly binding: string;
@@ -360,7 +366,11 @@ export const createCalculation: typeof C.createCalculation = authoredOp("create_
 export const trialEvaluation: typeof C.trialEvaluation = lookOp("trial_evaluation", parseTrial);
 
 export const parseCalculation = parser<{ readonly calculation: string }>({ calculation: "text" });
-export const acceptCalculation: typeof C.acceptCalculation = authoredOp("accept_calculation", parseCalculation);
+export const acceptCalculation: typeof C.acceptCalculation = authoredOp(
+  "accept_calculation",
+  parseCalculation,
+  TERMINAL,
+);
 export const readCalculation: typeof C.readCalculation = lookOp("read_calculation", parseCalculation);
 export const exportCalculation: typeof C.exportCalculation = lookOp("export_calculation", parseCalculation);
 
@@ -375,7 +385,7 @@ export const calculationsOf: typeof C.calculationsOf = lookOp("calculations_of",
 // ---- frozen sets, draws and visits ----
 
 export const parseFreezeSet = parser<Args<typeof C.freezeSet>>({ query: "text", ids: "texts", focus: "text?" });
-export const freezeSet: typeof C.freezeSet = authoredOp("freeze_set", parseFreezeSet);
+export const freezeSet: typeof C.freezeSet = authoredOp("freeze_set", parseFreezeSet, OBSERVATION);
 
 export const parseRecordDraw = parser<Args<typeof C.recordDraw>>({
   set: "text",
@@ -384,7 +394,7 @@ export const parseRecordDraw = parser<Args<typeof C.recordDraw>>({
   question: "text?",
   focus: "text?",
 });
-export const recordDraw: typeof C.recordDraw = authoredOp("record_draw", parseRecordDraw);
+export const recordDraw: typeof C.recordDraw = authoredOp("record_draw", parseRecordDraw, OBSERVATION);
 
 export const parseRecordVisit = parser<Args<typeof C.recordVisit>>({
   draw: "text",
@@ -405,7 +415,7 @@ export const parseFreezeUses = parser<Args<typeof C.freezeUses>>({
   to: "text?",
   focus: "text?",
 });
-export const freezeUses: typeof C.freezeUses = authoredOp("freeze_uses", parseFreezeUses);
+export const freezeUses: typeof C.freezeUses = authoredOp("freeze_uses", parseFreezeUses, OBSERVATION);
 
 // ---- patterns ----
 
@@ -418,14 +428,18 @@ export const parseRecordGate = parser<Args<typeof C.recordPatternGate>>({
   goldSet: "text",
   falseAlarmRate: "text",
 });
-export const recordPatternGate: typeof C.recordPatternGate = authoredOp("record_pattern_gate", parseRecordGate);
+export const recordPatternGate: typeof C.recordPatternGate = authoredOp(
+  "record_pattern_gate",
+  parseRecordGate,
+  OBSERVATION,
+);
 
 export const parseSwitchPattern = parser<Args<typeof C.switchPattern>>({
   pattern: "text",
   project: "text",
   on: "boolean",
 });
-export const switchPattern: typeof C.switchPattern = authoredOp("switch_pattern", parseSwitchPattern);
+export const switchPattern: typeof C.switchPattern = authoredOp("switch_pattern", parseSwitchPattern, REVERSIBLE);
 
 export const parsePatternResults = parser<Args<typeof C.patternResults>>({
   project: "text",
@@ -443,7 +457,7 @@ export const parseAddWorkbook = parser<Args<typeof C.addWorkbook>>({
   period: "any",
   focus: "text?",
 });
-export const addWorkbook: typeof C.addWorkbook = authoredOp("add_workbook", parseAddWorkbook);
+export const addWorkbook: typeof C.addWorkbook = authoredOp("add_workbook", parseAddWorkbook, OBSERVATION);
 
 export const parseBindInput = parser<Args<typeof C.bindWorkbookInput>>({
   calculation: "text",
@@ -451,7 +465,11 @@ export const parseBindInput = parser<Args<typeof C.bindWorkbookInput>>({
   range: "text",
   source: "any",
 });
-export const bindWorkbookInput: typeof C.bindWorkbookInput = authoredOp("bind_workbook_input", parseBindInput);
+export const bindWorkbookInput: typeof C.bindWorkbookInput = authoredOp(
+  "bind_workbook_input",
+  parseBindInput,
+  REVERSIBLE,
+);
 
 export const parseUnbindInput = parser<Args<typeof C.unbindWorkbookInput>>({
   calculation: "text",
@@ -460,7 +478,11 @@ export const parseUnbindInput = parser<Args<typeof C.unbindWorkbookInput>>({
 });
 export const unbindWorkbookInput: typeof C.unbindWorkbookInput = authoredOp("unbind_workbook_input", parseUnbindInput);
 
-export const recomputeWorkbook: typeof C.recomputeWorkbook = authoredOp("recompute_workbook", parseCalculation);
+export const recomputeWorkbook: typeof C.recomputeWorkbook = authoredOp(
+  "recompute_workbook",
+  parseCalculation,
+  OBSERVATION,
+);
 export const readWorkbook: typeof C.readWorkbook = lookOp("read_workbook", parseCalculation);
 
 export const parseNoteLint = parser<Args<typeof C.noteLint>>({
@@ -520,6 +542,7 @@ export const openAnalysisProposals: typeof C.openAnalysisProposals = lookOp(
 export const acceptAnalysisProposal: typeof C.acceptAnalysisProposal = authoredOp(
   "accept_analysis_proposal",
   parseAcceptance<C.AnalysisProposal>,
+  TERMINAL,
 );
 
 export const setAsideAnalysisProposal: typeof C.setAsideAnalysisProposal = authoredOp(

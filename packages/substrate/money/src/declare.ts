@@ -14,7 +14,7 @@ import {
   type LookNature,
   type Op,
   type ProposeNature,
-  type RungOrGround,
+  type Weight,
 } from "@civicsmith/kernel-ops";
 import {
   type MeaningScope,
@@ -197,18 +197,24 @@ export function parser<A>(
   };
 }
 
-/** The weight every authored op of money publishes: none has an assigned rung, so each is reasoned. */
+/** An act to which no rung is assigned. */
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-const WEIGHT: RungOrGround & { readonly neverUndone: boolean; readonly effectOutside: boolean } = {
-  rung: "reasoned",
-  neverUndone: false,
-  effectOutside: false,
-};
+const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
+/** An act that another act of this package, or the same one again, takes back. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
+/** An act that records what was observed, and that no act takes back. */
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+const OBSERVATION: Weight = { rung: null, ground: "observation", neverUndone: false, effectOutside: false };
+/** An act by which a decided one lands, and no decision of its own. */
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+const MACHINERY: Weight = { rung: null, ground: "machinery", neverUndone: false, effectOutside: false };
 
 /** Declares an authored op, admitted to the classes given (a member's own session unless said otherwise). */
 function authoredOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, Codes>,
+  weight: Weight = REASONED,
   classes: readonly CallerClass[] = ["interface"],
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
@@ -220,7 +226,7 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
       target: null,
       dryRun: false,
       nature: "authored",
-      weight: WEIGHT,
+      weight,
       parse,
     }),
     `the op ${name}`,
@@ -278,13 +284,13 @@ export const parseRecordFact = parser<Args<typeof C.recordFact>>({
   method: "text",
   inquiry: "any",
 });
-export const recordFact: typeof C.recordFact = authoredOp("record_money_fact", parseRecordFact);
+export const recordFact: typeof C.recordFact = authoredOp("record_money_fact", parseRecordFact, REVERSIBLE);
 
 export const parseWithdrawFact = parser<Args<typeof C.withdrawFact>>({ fact: "text", reason: "text" });
 export const withdrawFact: typeof C.withdrawFact = authoredOp("withdraw_money_fact", parseWithdrawFact);
 
 export const parseFactArgs = parser<Args<typeof C.attestFigure>>({ fact: "text" });
-export const attestFigure: typeof C.attestFigure = authoredOp("attest_money_figure", parseFactArgs);
+export const attestFigure: typeof C.attestFigure = authoredOp("attest_money_figure", parseFactArgs, OBSERVATION);
 
 export const parseWriteFromTable = parser<Args<typeof C.writeFactsFromTable>>({
   table: "text",
@@ -296,6 +302,7 @@ export const parseWriteFromTable = parser<Args<typeof C.writeFactsFromTable>>({
 export const writeFactsFromTable: typeof C.writeFactsFromTable = authoredOp(
   "write_money_from_table",
   parseWriteFromTable,
+  MACHINERY,
   ["interface", "scheduler"],
 );
 
@@ -332,6 +339,7 @@ export const parseCreateSet = parser<Args<typeof C.createSet>>({
   label: "text",
   concerns: "text?",
   focus: "text?",
+  reason: "text",
 });
 export const createSet: typeof C.createSet = authoredOp("create_money_set", parseCreateSet);
 
@@ -368,7 +376,7 @@ export const followFlow: typeof C.followFlow = lookOp("follow_flow", parseFollow
 // ---- funds ----
 
 export const parseSetFundType = parser<Args<typeof C.setFundType>>({ fund: "text", type: "text", basis: "any" });
-export const setFundType: typeof C.setFundType = authoredOp("set_fund_type", parseSetFundType);
+export const setFundType: typeof C.setFundType = authoredOp("set_fund_type", parseSetFundType, REVERSIBLE);
 
 export const parseFundTypeOf = parser<Args<typeof C.fundTypeOf>>({ fund: "text" });
 export const fundTypeOf: typeof C.fundTypeOf = lookOp("fund_type_of", parseFundTypeOf);
@@ -385,6 +393,7 @@ export const parseStateParameter = parser<Args<typeof C.stateCheckParameter>>({
 export const stateCheckParameter: typeof C.stateCheckParameter = authoredOp(
   "state_check_parameter",
   parseStateParameter,
+  REVERSIBLE,
 );
 
 export const parseContractChecks = parser<Args<typeof C.contractChecks>>({ contract: "text" });
@@ -411,7 +420,7 @@ export const parseSwitchDetector = parser<Args<typeof C.switchDetector>>({
   project: "text",
   on: "boolean",
 });
-export const switchDetector: typeof C.switchDetector = authoredOp("switch_detector", parseSwitchDetector);
+export const switchDetector: typeof C.switchDetector = authoredOp("switch_detector", parseSwitchDetector, REVERSIBLE);
 
 export const parseRecordGate = parser<Args<typeof C.recordDetectorGate>>({
   detector: "text",
@@ -419,7 +428,11 @@ export const parseRecordGate = parser<Args<typeof C.recordDetectorGate>>({
   goldSet: "text",
   falseAlarmRate: "number",
 });
-export const recordDetectorGate: typeof C.recordDetectorGate = authoredOp("record_detector_gate", parseRecordGate);
+export const recordDetectorGate: typeof C.recordDetectorGate = authoredOp(
+  "record_detector_gate",
+  parseRecordGate,
+  OBSERVATION,
+);
 
 /** Reads arguments that hold nothing: whatever is given, nothing is read from it. */
 export const parseNothing = (_input: unknown): Outcome<Record<never, never>, never> => ({ ok: true, value: {} });
@@ -461,6 +474,7 @@ export const openMoneyProposals: typeof C.openMoneyProposals = lookOp("open_mone
 export const acceptMoneyProposal: typeof C.acceptMoneyProposal = authoredOp(
   "accept_money_proposal",
   parseAcceptance<C.MoneyProposal>,
+  REVERSIBLE,
 );
 
 export const setAsideMoneyProposal: typeof C.setAsideMoneyProposal = authoredOp(

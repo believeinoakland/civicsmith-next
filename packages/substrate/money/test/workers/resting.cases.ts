@@ -26,7 +26,13 @@ const resting = (w: World, on: string) =>
   factsResting(w.money, whole(w))([on as Id<string>], [PROJECT_A], PROJECTS)?.toSorted();
 
 const trailOf = async (w: World, held: string, act = "include"): Promise<string> => {
-  const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving money", concerns: null, focus: null });
+  const { set } = await wrote(w, createSet, {
+    purpose: "trail",
+    label: "Paving money",
+    concerns: null,
+    focus: null,
+    reason: "To follow it.",
+  });
   await wrote(w, actInSet, { set, fact: held, act, reason: "The same vendor." });
   return set;
 };

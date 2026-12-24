@@ -8,7 +8,7 @@ import {
   type LookNature,
   type Op,
   type ProposeNature,
-  type RungOrGround,
+  type Weight,
 } from "@civicsmith/kernel-ops";
 import {
   type MeaningScope,
@@ -218,18 +218,27 @@ export function parser<A>(
   };
 }
 
-/** The weight every authored op of time publishes: none has an assigned rung, so each is reasoned. */
+/** An act to which no rung is assigned. */
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-const WEIGHT: RungOrGround & { readonly neverUndone: boolean; readonly effectOutside: boolean } = {
-  rung: "reasoned",
-  neverUndone: false,
-  effectOutside: false,
-};
+const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
+/** An act that another act of this package, or the same one again, takes back. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
+/** An act that ends in a state no act leads out of. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+const TERMINAL: Weight = { rung: "terminal", neverUndone: false, effectOutside: false };
+/** An act that records what was observed, and that no act takes back. */
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+const OBSERVATION: Weight = { rung: null, ground: "observation", neverUndone: false, effectOutside: false };
+/** An act by which a decided one lands, and no decision of its own. */
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+const MACHINERY: Weight = { rung: null, ground: "machinery", neverUndone: false, effectOutside: false };
 
 /** Declares an authored op, admitted to the classes given (a member's own session unless said otherwise). */
 function authoredOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, Codes>,
+  weight: Weight = REASONED,
   classes: readonly CallerClass[] = ["interface"],
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
@@ -241,7 +250,7 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
       target: null,
       dryRun: false,
       nature: "authored",
-      weight: WEIGHT,
+      weight,
       parse,
     }),
     `the op ${name}`,
@@ -289,16 +298,20 @@ export const parseRecordDatedFacts = parser<Args<typeof C.recordDatedFacts>>({
 // The scheduler's class is admitted as well: the slice that reads documents reads what a member cited or asked for in
 // the background, and names that request.
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
-export const recordDatedFacts: typeof C.recordDatedFacts = authoredOp("record_dated_facts", parseRecordDatedFacts, [
-  "interface",
-  "scheduler",
-]);
+export const recordDatedFacts: typeof C.recordDatedFacts = authoredOp(
+  "record_dated_facts",
+  parseRecordDatedFacts,
+  MACHINERY,
+  ["interface", "scheduler"],
+);
 
 export const parseMarkStale = parser<Args<typeof C.markDatedFactsStale>>({ document: "text", facts: "list" });
-export const markDatedFactsStale: typeof C.markDatedFactsStale = authoredOp("mark_dated_facts_stale", parseMarkStale, [
-  "interface",
-  "scheduler",
-]);
+export const markDatedFactsStale: typeof C.markDatedFactsStale = authoredOp(
+  "mark_dated_facts_stale",
+  parseMarkStale,
+  MACHINERY,
+  ["interface", "scheduler"],
+);
 
 export const parseDocumentArgs = parser<Args<typeof C.datedFactsFor>>({ document: "text" });
 export const datedFactsFor: typeof C.datedFactsFor = lookOp("dated_facts_for", parseDocumentArgs);
@@ -313,13 +326,13 @@ export const parseHoldEvent = parser<Args<typeof C.holdEvent>>({
   concerns: "texts",
   within: "text?",
 });
-export const holdEvent: typeof C.holdEvent = authoredOp("hold_event", parseHoldEvent);
+export const holdEvent: typeof C.holdEvent = authoredOp("hold_event", parseHoldEvent, OBSERVATION);
 
 export const parseAttest = parser<Args<typeof C.attest>>({ event: "text", attestation: "any" });
-export const attest: typeof C.attest = authoredOp("attest_event", parseAttest);
+export const attest: typeof C.attest = authoredOp("attest_event", parseAttest, OBSERVATION);
 
 export const parseSetWhere = parser<Args<typeof C.setWhere>>({ event: "text", where: "any", attestation: "any" });
-export const setWhere: typeof C.setWhere = authoredOp("set_event_where", parseSetWhere);
+export const setWhere: typeof C.setWhere = authoredOp("set_event_where", parseSetWhere, REVERSIBLE);
 
 export const parseChooseGoverning = parser<Args<typeof C.chooseGoverning>>({
   event: "text",
@@ -329,7 +342,7 @@ export const parseChooseGoverning = parser<Args<typeof C.chooseGoverning>>({
 export const chooseGoverning: typeof C.chooseGoverning = authoredOp("choose_governing", parseChooseGoverning);
 
 export const parseSetStatus = parser<Args<typeof C.setStatus>>({ event: "text", status: "text", attestation: "any" });
-export const setStatus: typeof C.setStatus = authoredOp("set_event_status", parseSetStatus);
+export const setStatus: typeof C.setStatus = authoredOp("set_event_status", parseSetStatus, REVERSIBLE);
 
 export const parseAddParticipant = parser<Args<typeof C.addParticipant>>({
   event: "text",
@@ -338,7 +351,7 @@ export const parseAddParticipant = parser<Args<typeof C.addParticipant>>({
   attestation: "text",
   vote: "text?",
 });
-export const addParticipant: typeof C.addParticipant = authoredOp("add_participant", parseAddParticipant);
+export const addParticipant: typeof C.addParticipant = authoredOp("add_participant", parseAddParticipant, OBSERVATION);
 
 export const parseCorrectParticipant = parser<Args<typeof C.correctParticipant>>({
   participant: "text",
@@ -362,7 +375,7 @@ export const parseRelate = parser<Args<typeof C.relateEvents>>({
   kind: "text",
   attestation: "any",
 });
-export const relateEvents: typeof C.relateEvents = authoredOp("relate_events", parseRelate);
+export const relateEvents: typeof C.relateEvents = authoredOp("relate_events", parseRelate, REVERSIBLE);
 
 export const parseWithdrawRelation = parser<Args<typeof C.withdrawEventRelation>>({ relation: "text", reason: "text" });
 export const withdrawEventRelation: typeof C.withdrawEventRelation = authoredOp(
@@ -371,7 +384,7 @@ export const withdrawEventRelation: typeof C.withdrawEventRelation = authoredOp(
 );
 
 export const parseAliasAct = parser<Args<typeof C.aliasAct>>({ act: "text", event: "text" });
-export const aliasAct: typeof C.aliasAct = authoredOp("alias_act", parseAliasAct);
+export const aliasAct: typeof C.aliasAct = authoredOp("alias_act", parseAliasAct, TERMINAL);
 
 export const parseImport = parser<Args<typeof C.importSourceRows>>({
   body: "text",
@@ -381,7 +394,7 @@ export const parseImport = parser<Args<typeof C.importSourceRows>>({
 });
 // The scheduler's class is admitted as well: the slice that follows a body imports on its own schedule.
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
-export const importSourceRows: typeof C.importSourceRows = authoredOp("import_source_rows", parseImport, [
+export const importSourceRows: typeof C.importSourceRows = authoredOp("import_source_rows", parseImport, MACHINERY, [
   "interface",
   "scheduler",
 ]);
@@ -438,6 +451,7 @@ export const parseDeclareProgression = parser<Args<typeof C.declareProgression>>
 export const declareProgression: typeof C.declareProgression = authoredOp(
   "declare_progression",
   parseDeclareProgression,
+  REVERSIBLE,
 );
 
 export const parseReadProgression = parser<Args<typeof C.readProgression>>({ key: "text", version: "number?" });
@@ -449,7 +463,7 @@ export const parsePlace = parser<Args<typeof C.placeInStage>>({
   stage: "text",
   item: "text",
 });
-export const placeInStage: typeof C.placeInStage = authoredOp("place_in_stage", parsePlace);
+export const placeInStage: typeof C.placeInStage = authoredOp("place_in_stage", parsePlace, TERMINAL);
 
 export const parseDischarge = parser<Args<typeof C.dischargeStage>>({
   progression: "text",
@@ -512,7 +526,7 @@ export const parseHoldRecurrence = parser<Args<typeof C.holdRecurrence>>({
   zone: "text",
   from: "any",
 });
-export const holdRecurrence: typeof C.holdRecurrence = authoredOp("hold_recurrence", parseHoldRecurrence);
+export const holdRecurrence: typeof C.holdRecurrence = authoredOp("hold_recurrence", parseHoldRecurrence, REVERSIBLE);
 
 export const parseWithdrawRecurrence = parser<Args<typeof C.withdrawRecurrence>>({
   recurrence: "text",
@@ -564,6 +578,7 @@ export const openTimeProposals: typeof C.openTimeProposals = lookOp("open_time_p
 export const acceptTimeProposal: typeof C.acceptTimeProposal = authoredOp(
   "accept_time_proposal",
   parseAcceptance<C.TimeProposal>,
+  OBSERVATION,
 );
 
 export const setAsideTimeProposal: typeof C.setAsideTimeProposal = authoredOp(
