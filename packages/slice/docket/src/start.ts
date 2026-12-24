@@ -1,13 +1,29 @@
 // Starting: what is registered with other packages, every op provided, and the handle made.
 import { bindInboxKind } from "@civicsmith/intake-sources";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
+import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
+import { declineFilingRun, markPressureRun, restateFilingRun, takeBackFilingRun } from "./acts.ts";
 import * as D from "./declare.ts";
 import { docketDoorRun, sendToDocketRun, setClaimAsideRun } from "./door.ts";
 import { arrivalsToNameRun, fileToDocketRun } from "./entering.ts";
+import { expungedConsumer } from "./gone.ts";
+import { producer } from "./items.ts";
 import { SUBMISSION_BOUNDS, SUBMISSION_BYTES_MAX } from "./limits.ts";
+import { expungeFromDocketRun } from "./removing.ts";
+import { filingsRun, readFilingRun } from "./shown.ts";
 import { isSession, type Run, State } from "./state.ts";
+import {
+  askForResponsesRun,
+  openSuggestedResponsesRun,
+  setResponseAsideRun,
+  standingOfRun,
+  subjectsOfRun,
+  suggestResponseRun,
+  takeUpResponseRun,
+} from "./suggest.ts";
 import { accept, type Parser, refuse } from "./values.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -30,6 +46,8 @@ export const startDocket: typeof C.startDocket = (start) => {
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["intake/sources", () => response],
     ["intake/sources", () => submission],
+    ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, expungedConsumer(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();
@@ -58,6 +76,20 @@ export const startDocket: typeof C.startDocket = (start) => {
     provide(D.setClaimAside, PARSE.setClaimAside, setClaimAsideRun),
     provide(D.arrivalsToName, PARSE.arrivalsToName, arrivalsToNameRun),
     provide(D.fileToDocket, PARSE.fileToDocket, fileToDocketRun),
+    provide(D.filings, PARSE.filings, filingsRun),
+    provide(D.readFiling, PARSE.readFiling, readFilingRun),
+    provide(D.restateFiling, PARSE.restateFiling, restateFilingRun),
+    provide(D.takeBackFiling, PARSE.takeBackFiling, takeBackFilingRun),
+    provide(D.declineFiling, PARSE.declineFiling, declineFilingRun),
+    provide(D.markPressure, PARSE.markPressure, markPressureRun),
+    provide(D.askForResponses, PARSE.askForResponses, askForResponsesRun),
+    provide(D.suggestResponse, PARSE.suggestResponse, suggestResponseRun),
+    provide(D.openSuggestedResponses, PARSE.openSuggestedResponses, openSuggestedResponsesRun),
+    provide(D.takeUpResponse, PARSE.takeUpResponse, takeUpResponseRun),
+    provide(D.setResponseAside, PARSE.setResponseAside, setResponseAsideRun),
+    provide(D.subjectsOf, PARSE.subjectsOf, subjectsOfRun),
+    provide(D.standingOf, PARSE.standingOf, standingOfRun),
+    provide(D.expungeFromDocket, PARSE.expungeFromDocket, expungeFromDocketRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.Docket);

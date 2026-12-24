@@ -34,6 +34,19 @@ export const arrivalsToNameRun: Run<typeof C.arrivalsToName> = async (state, ctx
 
 // ---- filing ----
 
+/** The arrival a filing made from a document of the record came by: a response's alone is kept. */
+export function arrivalFor(
+  state: State,
+  ctx: CallContext,
+  states: States,
+  document: Id<string> | null,
+  named: C.CameNamed | null,
+): ReturnType<typeof arrivalChosen> {
+  if (states.kind !== "response" || document === null) return accept(null);
+  const taken = arrivalsTaken(state, states, document);
+  return arrivalChosen(state, ctx, { document, received: states.received, named, taken });
+}
+
 /** What a filing is made on: a document of the record, with the arrival a member names, or what an item became. */
 type FiledOn =
   | { readonly document: Id<string> | null; readonly item: null; readonly named: C.CameNamed | null }
@@ -53,15 +66,9 @@ function fileHere(
   const judged = statedJudged(state, ctx, states, rests);
   if (!judged.ok) return judged;
   const kept = judged.value.states;
-  let came: Came | null = null;
-  if (on.item !== null) came = on.came;
-  else if (kept.kind === "response" && document !== null) {
-    const { received } = kept;
-    const taken = arrivalsTaken(state, kept, document);
-    const chosen = arrivalChosen(state, ctx, { document, received, named: on.named, taken });
-    if (!chosen.ok) return chosen;
-    came = chosen.value;
-  }
+  const arrived = on.item === null ? arrivalFor(state, ctx, kept, document, on.named) : accept(on.came);
+  if (!arrived.ok) return arrived;
+  const came = arrived.value;
   const already = filedAlready(state, ctx, kept, rests, came);
   if (already !== null) return refuse("filed_already", { items: [already] });
   const found = item === null ? foundBy(state, document) : "sent";

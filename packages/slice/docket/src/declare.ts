@@ -8,13 +8,40 @@ import {
   type ModelUse,
   type Op,
   type Rung,
+  shapes,
 } from "@civicsmith/kernel-ops";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
-import { parseDraftMark } from "@civicsmith/kernel-work";
+import {
+  declareWorkKind,
+  parseAcceptance,
+  parseDraftMark,
+  parseOpenProposalsAsked,
+  parseProposed,
+  parseSettingAside,
+  proposedShape,
+} from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { FILING_ID } from "./ids.ts";
+import { DOCKET_PAGE_MAX } from "./limits.ts";
 import { TABLES } from "./tables.ts";
-import { type Check, count, either, exactly, flag, must, orNull, type Parser, parserOf, text, word } from "./values.ts";
+import {
+  accept,
+  type Check,
+  count,
+  either,
+  exactly,
+  flag,
+  isObject,
+  must,
+  number,
+  orNull,
+  type Parser,
+  parserOf,
+  refuse,
+  some,
+  text,
+  word,
+} from "./values.ts";
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("slice-docket");
@@ -165,6 +192,40 @@ const handed = either(
   exactly({ text }),
 );
 
+const suggestion = exactly({
+  case: text,
+  edition: count,
+  document: text,
+  kind: word("response", "statement", "reaction"),
+  from,
+  why: text,
+  summary: orNull(text),
+});
+
+const page = { after: orNull(text), limit: number };
+const STANDS = ["to_place", "record_only", "placing", "placed", "received", "declined", "taken_back"] as const;
+const expungeGround = either(
+  exactly({ ground: word("unlawful_to_hold", "confidential") }),
+  exactly({ ground: word("court_order"), order: text }),
+  exactly({ ground: word("lawful_demand"), demandKind: text, demand: text }),
+);
+
+type Suggested = C.ResponseSuggestion;
+type TakingUp = ArgsOf<typeof C.takeUpResponse>;
+const parsesTakingUp: Parser<TakingUp> = (input) => {
+  if (!isObject(input)) return refuse("arguments_malformed");
+  const { states: its, came: named, ...taking } = input;
+  const taken = parseAcceptance<Suggested>(taking);
+  if (!taken.ok) return taken;
+  const content = taken.value.taken;
+  const isWhole = states(its) && came(named) && (content.uptake === "as_proposed" || suggestion(content.content));
+  return isWhole ? accept({ ...taken.value, states: its, came: named } as TakingUp) : refuse("arguments_malformed");
+};
+const parsesSuggesting: Parser<ArgsOf<typeof C.suggestResponse>> = (input) => {
+  const sent = parseProposed<Suggested>(input);
+  return !sent.ok || suggestion(sent.value.proposal) ? sent : refuse("arguments_malformed");
+};
+
 const args = <O>(fields: Readonly<Record<string, Check>>): Parser<ArgsOf<O>> => parserOf(exactly(fields));
 
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
@@ -185,6 +246,39 @@ export const PARSE = {
   }),
   fileToDocket: args<typeof C.fileToDocket>({ states, rests }),
   arrivalsToName: args<typeof C.arrivalsToName>({ document: text }),
+  filings: args<typeof C.filings>({ ...page, case: orNull(text), stands: orNull(word(...STANDS)) }),
+  readFiling: args<typeof C.readFiling>({ filing: text }),
+  restateFiling: args<typeof C.restateFiling>({ filing: text, seen: text, states, why: text, copy: orNull(text) }),
+  takeBackFiling: args<typeof C.takeBackFiling>({ filing: text, seen: text, reason: text }),
+  declineFiling: args<typeof C.declineFiling>({
+    filing: text,
+    seen: text,
+    because: word("redacted", "withdrawn", "nothing_to_disclose", "expunged", "not_listed"),
+    reason: text,
+  }),
+  markPressure: args<typeof C.markPressure>({
+    filing: text,
+    pressure: orNull(word("legal", "retaliation", "discrediting", "other")),
+    note: text,
+  }),
+  askForResponses: args<typeof C.askForResponses>({ case: text }),
+  suggestResponse: parsesSuggesting,
+  openSuggestedResponses: parseOpenProposalsAsked as Parser<ArgsOf<typeof C.openSuggestedResponses>>,
+  takeUpResponse: parsesTakingUp,
+  setResponseAside: parseSettingAside as Parser<ArgsOf<typeof C.setResponseAside>>,
+  subjectsOf: args<typeof C.subjectsOf>({ case: text, edition: count }),
+  standingOf: args<typeof C.standingOf>({ ...page, case: text }),
+  expungeFromDocket: args<typeof C.expungeFromDocket>({
+    places: some(
+      either(
+        exactly({ at: word("filing", "pressure"), filing: text }),
+        exactly({ at: word("suggestion"), suggestion: text }),
+        exactly({ at: word("claim"), item: text }),
+      ),
+    ),
+    ground: expungeGround,
+    reason: text,
+  }),
 };
 
 // ---- the ops ----
@@ -198,3 +292,91 @@ export const setClaimAside: typeof C.setClaimAside = act("set_claim_aside", PARS
 
 export const fileToDocket: typeof C.fileToDocket = act("file_to_docket", PARSE.fileToDocket, "reasoned");
 export const arrivalsToName: typeof C.arrivalsToName = look("arrivals_to_name", PARSE.arrivalsToName);
+
+const said = shapes.text;
+const ofCase = said("The case's id.");
+const ofEdition = shapes.whole("The edition's number.", { least: 1 });
+
+export const filings: typeof C.filings = look("filings", PARSE.filings, {
+  purpose: "Lists what members filed about published cases on the team's own record, newest first.",
+  args: shapes.record("Which filings.", {
+    case: shapes.orNull(said("The id of the case they are about, or null for every case.")),
+    stands: shapes.orNull(shapes.word("Only those that stand so, or null for all.", STANDS)),
+    after: shapes.orNull(said("The position the page before answered as `next`, or null for the first page.")),
+    limit: shapes.whole("How many to answer at most.", { least: 1, most: DOCKET_PAGE_MAX }),
+  }),
+});
+export const readFiling: typeof C.readFiling = look("read_filing", PARSE.readFiling, {
+  purpose: "Reads one filing about a published case, with everything done on it.",
+  args: shapes.record("Which filing.", { filing: said("The filing's id.") }),
+});
+export const restateFiling: typeof C.restateFiling = act("restate_filing", PARSE.restateFiling, "reasoned");
+export const takeBackFiling: typeof C.takeBackFiling = act("take_back_filing", PARSE.takeBackFiling, "reasoned");
+export const declineFiling: typeof C.declineFiling = act("decline_filing", PARSE.declineFiling, "reasoned");
+export const markPressure: typeof C.markPressure = act("mark_pressure", PARSE.markPressure, "reasoned");
+
+export const askForResponses: typeof C.askForResponses = act("ask_for_responses", PARSE.askForResponses, "reversible");
+const party = (who: string, name: string, more = {}) =>
+  shapes.record(name, { who: shapes.word("Which of the three it is.", [who]), name: said("The name."), ...more });
+export const suggestResponse: typeof C.suggestResponse = must(
+  declareOp({
+    ...base,
+    name: "suggest_response",
+    classes: ["interface", "assistant"],
+    nature: "propose",
+    parse: PARSE.suggestResponse as never,
+    model: {
+      purpose:
+        "Suggests that a document the record holds is a response, a statement or a reaction to a published case. A member decides whether to file it.",
+      args: proposedShape(
+        shapes.record("What the document is taken to be.", {
+          case: ofCase,
+          edition: ofEdition,
+          document: said("The document's id."),
+          kind: shapes.word(
+            "`response`: its author sent it to the team. `statement`: the case's subject, or someone given the subject's rights, said it in public elsewhere. `reaction`: anyone else said it elsewhere.",
+            ["response", "statement", "reaction"],
+          ),
+          from: shapes.either("Whom it is from.", [
+            party("subject", "The subject, by the name the case gives."),
+            party("holder", "Someone the team gave the subject's rights.", {
+              grant: shapes.whole("The number of the docket entry that gave them.", { least: 1 }),
+            }),
+            party("other", "Anyone else."),
+          ]),
+          why: said("Why you take it to be so."),
+          summary: shapes.orNull(said("For a reaction, a short summary of it; else null.")),
+        }),
+      ),
+    },
+  }),
+  "the op suggest_response",
+) as never;
+export const RESPONSE_WORK: typeof C.RESPONSE_WORK = must(
+  declareWorkKind<{ readonly case: string }, Suggested>("docket_responses", suggestResponse, false),
+  "the kind of work",
+);
+export const openSuggestedResponses: typeof C.openSuggestedResponses = look(
+  "open_suggested_responses",
+  PARSE.openSuggestedResponses,
+);
+export const takeUpResponse: typeof C.takeUpResponse = act("take_up_response", PARSE.takeUpResponse, "reasoned");
+export const setResponseAside: typeof C.setResponseAside = act(
+  "set_response_aside",
+  PARSE.setResponseAside,
+  "terminal",
+  { forGood: true, asksPassword: false },
+);
+
+export const subjectsOf: typeof C.subjectsOf = look("subjects_of", PARSE.subjectsOf, {
+  purpose: "Answers whom an edition of a published case names as its subject.",
+  args: shapes.record("Which edition.", { case: ofCase, edition: ofEdition }),
+});
+export const standingOf: typeof C.standingOf = look("standing_of", PARSE.standingOf);
+
+export const expungeFromDocket: typeof C.expungeFromDocket = act(
+  "expunge_from_docket",
+  PARSE.expungeFromDocket,
+  "irreversible",
+  { forGood: true, asksPassword: true },
+);

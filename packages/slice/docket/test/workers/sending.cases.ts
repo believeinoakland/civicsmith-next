@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { inbox, itemRecorded } from "@civicsmith/intake-sources";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { HOUR, member, project, SECOND, STRANGER, TIPS, type World } from "@civicsmith/world";
-import { docketDoor, sendToDocket, setClaimAside } from "../../contract.ts";
+import { DOCKET_PACKAGE, docketDoor, sendToDocket, setClaimAside } from "../../contract.ts";
 import { submissionOf, submissionsWaiting } from "../../src/door.ts";
 import { State } from "../../src/state.ts";
 import { aCase, docketOf, world } from "./world.ts";
@@ -76,6 +76,16 @@ export const Cases = casesObject({
       return (await w.done(STRANGER, sendToDocket, letter(one.case, over))).receipt;
     };
     const [claimed, other, stopped] = [await sends(), await sends({ as: "other" }), await sends({ as: "holder" })];
+    // Each owner is told of what waits, and no other member.
+    const items = await w.items("ann", DOCKET_PACKAGE);
+    const told = new Map(items.map(({ id, summary, door }) => [id, [summary.code, door]]));
+    const acts = (item: string) => {
+      const [code, door] = told.get(`docket-1:${item}`) ?? [];
+      return [code, Array.isArray(door) ? door.map(({ op }) => op.name) : door];
+    };
+    assert.deepEqual(acts(claimed), ["claimed_response_waits", ["file_to_docket", "set_claim_aside"]]);
+    assert.deepEqual(acts(other), ["submission_waits", ["file_to_docket", "discard_items"]]);
+    assert.deepEqual([told.size, (await w.items("bo", DOCKET_PACKAGE)).length], [3, 0]);
     const because = "not_from_them" as const;
     const aside = (item: string) => ({ item, because, reason: "The Board says it sent nothing." });
     for (const who of ["bo", "dee"]) assert.equal(await w.refused(who, setClaimAside, aside(claimed)), "not_an_owner");

@@ -1,10 +1,12 @@
 // The world of this package's tests: what it rests on, started by the shared starters, and itself over it.
 import { localDay } from "@civicsmith/found-civil-time";
+import { registerRestingReader } from "@civicsmith/intake-capture";
 import { instantAt } from "@civicsmith/kernel-grammar";
 import { INQUIRY_PACKAGE } from "@civicsmith/slice-inquiry";
+import type { CourtOrder, EditionRef } from "@civicsmith/slice-publication";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, type Given, starter, TIPS, value, type World } from "@civicsmith/world";
-import { type About, published } from "@civicsmith/world/editions";
+import { type About, carried, placed, published } from "@civicsmith/world/editions";
 import { bring, capturingOf } from "@civicsmith/world/intake-capture";
 import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
@@ -12,18 +14,29 @@ import { sourcesOf } from "@civicsmith/world/intake-sources";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { concluded, inquiriesOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
-import { DOCKET_PACKAGE, type FilingStated, startDocket } from "../../contract.ts";
+import {
+  DOCKET_ITEMS,
+  DOCKET_PACKAGE,
+  type EntryDid,
+  entryMoved,
+  type FilingId,
+  type FilingStated,
+  RESPONSE_WORK,
+  restingReader,
+  startDocket,
+} from "../../contract.ts";
+import { State } from "../../src/state.ts";
 
 export const docketOf = starter("slice-docket", (w) => {
   const own = w.holds(DOCKET_PACKAGE);
-  return value(
+  const docket = value(
     startDocket({
       store: own.store,
       ops: own.ops,
       scheduler: own.scheduler,
       record: own.record(),
-      work: own.work([]),
-      items: own.items([]),
+      work: own.work([RESPONSE_WORK]),
+      items: own.items(DOCKET_ITEMS),
       sources: sourcesOf(w),
       capturing: capturingOf(w),
       fetching: fetchingOf(w),
@@ -40,10 +53,12 @@ export const docketOf = starter("slice-docket", (w) => {
       randomness: w.randomness,
     }),
   );
+  value(registerRestingReader(capturingOf(w), DOCKET_PACKAGE.name, restingReader(docket)));
+  return docket;
 });
 
 export function world(state: DurableObjectState, env: CasesEnv, given: Omit<Given, "resting"> = {}) {
-  const w = begin(state, env, { ...given, resting: [INQUIRY_PACKAGE.name] });
+  const w = begin(state, env, { ...given, resting: [DOCKET_PACKAGE.name, INQUIRY_PACKAGE.name] });
   inquiriesOf(w);
   docketOf(w);
   return w;
@@ -73,6 +88,36 @@ export const response = (of: string, over: object = {}) =>
     ...over,
   }) as unknown as FilingStated & { readonly kind: "response" };
 export const NEIGHBOR = { from: { who: "other", name: "A neighbor" } } as const;
+export const outcome = (of: string, over: object = {}) =>
+  ({
+    kind: "outcome",
+    case: of,
+    edition: 1,
+    reason: "It came.",
+    outcome: "success",
+    on: "2026-12-22",
+    says: "The lease was put to a vote.",
+    drafted: null,
+    origin: "By mail",
+    printed: { is: "none" },
+    ...over,
+  }) as unknown as FilingStated;
+/** Places a court order on a case's docket, without its copy. */
+export async function orders(w: World, on: EditionRef, says: string, order: CourtOrder): Promise<void> {
+  const { document, bytes } = await bring(w, "It is ordered.");
+  const captured = { sha256: carried(w, bytes), sealed: false, copy: null, origin: "The court", grade: null } as const;
+  const body = { kind: "court_order", shelf: "listed", order, says } as const;
+  const stated = { ...captured, archived: null, carried: false } as const;
+  await placed(w, on, { ...body, captured: stated }, "ann", { brings: document });
+}
+/** What a filing made from a document of the record rests on, where its arrival needs no asking. */
+export const on = (document: string) => ({ document, came: null });
+/** Says, as the package that places entries does in a commit of its own, what became of a filing's entry. */
+export function moves(w: World, filing: string, did: EntryDid): string {
+  const docket = docketOf(w);
+  const done = State.of(docket).transact(null, (tx) => entryMoved(docket, tx, filing as FilingId, did));
+  return done.ok ? "accepted" : done.code;
+}
 /** How a member states and weighs what somebody sent. */
 export const STATED = {
   evidence: "document",

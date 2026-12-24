@@ -119,22 +119,49 @@ import type {
   Publication,
 } from "@civicsmith/slice-publication";
 import {
+  entryMoved as entryMovedImpl,
+  grantEnded as grantEndedImpl,
+  registerPlacings as registerPlacingsImpl,
+} from "./src/acts.ts";
+import {
   arrivalsToName as arrivalsToNameImpl,
+  askForResponses as askForResponsesImpl,
   DOCKET_PACKAGE as DOCKET_PACKAGEImpl,
+  declineFiling as declineFilingImpl,
   docketDoor as docketDoorImpl,
+  expungeFromDocket as expungeFromDocketImpl,
   fileToDocket as fileToDocketImpl,
+  filings as filingsImpl,
+  markPressure as markPressureImpl,
+  openSuggestedResponses as openSuggestedResponsesImpl,
+  RESPONSE_WORK as RESPONSE_WORKImpl,
+  readFiling as readFilingImpl,
+  restateFiling as restateFilingImpl,
   sendToDocket as sendToDocketImpl,
   setClaimAside as setClaimAsideImpl,
+  setResponseAside as setResponseAsideImpl,
+  standingOf as standingOfImpl,
+  subjectsOf as subjectsOfImpl,
+  suggestResponse as suggestResponseImpl,
+  takeBackFiling as takeBackFilingImpl,
+  takeUpResponse as takeUpResponseImpl,
 } from "./src/declare.ts";
 import { fileFor as fileForImpl } from "./src/entering.ts";
+import {
+  docketExpungedUnderHold as docketExpungedUnderHoldImpl,
+  docketMovedAfter as docketMovedAfterImpl,
+} from "./src/feeds.ts";
 import { FILING_ID as FILING_IDImpl } from "./src/ids.ts";
+import { DOCKET_ITEMS as DOCKET_ITEMSImpl } from "./src/items.ts";
 import {
   DOCKET_PAGE_MAX as DOCKET_PAGE_MAXImpl,
   DOCKET_TEXT_MAX as DOCKET_TEXT_MAXImpl,
   SUBMISSION_BOUNDS as SUBMISSION_BOUNDSImpl,
   SUBMISSION_BYTES_MAX as SUBMISSION_BYTES_MAXImpl,
 } from "./src/limits.ts";
-import { DOCKET_READINGS as DOCKET_READINGSImpl } from "./src/readings.ts";
+import { mayPublish as mayPublishImpl, weigh as weighImpl } from "./src/publish.ts";
+import { DOCKET_READINGS as DOCKET_READINGSImpl, restingReader as restingReaderImpl } from "./src/readings.ts";
+import { filingFor as filingForImpl, filingsOwed as filingsOwedImpl } from "./src/shown.ts";
 import { startDocket as startDocketImpl } from "./src/start.ts";
 
 // ---- binding ----
@@ -828,7 +855,7 @@ export type FilingUnknown = "filing_unknown";
  *  the team's own shelf, newest first (rule: who sees a filing). The public shelves are read where anyone reads them (`slice/public-read`).
  *  Admitted to a member's session and to the assistant. */
 // canon:cn9keg — The docket has three shelves
-export declare const filings: Op<
+export const filings: Op<
   {
     readonly case: string | null;
     readonly stands: FilingStands["is"] | null;
@@ -838,7 +865,7 @@ export declare const filings: Op<
   DocketPageOf<FilingShown>,
   ArgumentsMalformed | CaseUnknown | PositionMalformed,
   "look"
->;
+> = filingsImpl;
 
 /** One act on a filing: what, by whom, when, and why, where the act takes a reason, `null` once that was expunged or
  *  where the call isn't told it (`restateFiling`). No entry of the public docket says who: that is told
@@ -861,12 +888,12 @@ export type FilingAct = {
 };
 /** Takes a filing, and answers it with everything done on it, oldest first. Admitted to a member's session and to the
  *  assistant. */
-export declare const readFiling: Op<
+export const readFiling: Op<
   { readonly filing: string },
   FilingShown & { readonly history: readonly FilingAct[] },
   ArgumentsMalformed | FilingUnknown,
   "look"
->;
+> = readFilingImpl;
 
 // ---- acts on a filing ----
 
@@ -894,7 +921,7 @@ export type FilingSettled = "filing_settled";
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 // canon:343836 — A write over a stale base is never silently applied
-export declare const restateFiling: Op<
+export const restateFiling: Op<
   {
     readonly filing: string;
     readonly seen: string;
@@ -915,7 +942,7 @@ export declare const restateFiling: Op<
   | StatedRefused
   | FiledAlready,
   "authored"
->;
+> = restateFilingImpl;
 /** What is stated is of another case or another kind than the filing. */
 export type KindFixed = "kind_fixed";
 /** The copy is no redacted copy of the filing's document; or a response, a statement or a reaction would rest on a
@@ -936,7 +963,7 @@ export type NotTheFiler = "not_the_filer";
  *  and only as filed wrongly, the reason saying how. Rung: reasoned. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
-export declare const takeBackFiling: Op<
+export const takeBackFiling: Op<
   { readonly filing: string; readonly seen: string; readonly reason: string },
   Filed,
   | ArgumentsMalformed
@@ -949,7 +976,7 @@ export declare const takeBackFiling: Op<
   | FilingSettled
   | TextMalformed,
   "authored"
->;
+> = takeBackFilingImpl;
 
 /** Takes a filing, why it is declined and a reason, and declines to list it; it stays on the record. A response or a
  *  statement the docket owes is declined only because parts of it were taken out, or because what the filing stated was
@@ -960,7 +987,7 @@ export declare const takeBackFiling: Op<
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
-export declare const declineFiling: Op<
+export const declineFiling: Op<
   { readonly filing: string; readonly seen: string; readonly because: DeclinedFor; readonly reason: string },
   Filed,
   | ArgumentsMalformed
@@ -972,7 +999,7 @@ export declare const declineFiling: Op<
   | MustBeListed
   | TextMalformed,
   "authored"
->;
+> = declineFilingImpl;
 
 /** Takes a filing and the pressure it is, with a note, or `null` to take the mark off with why; and marks it, whatever
  *  became of it since. The mark is the team's own and never published. A later mark stands in place of an earlier one,
@@ -980,12 +1007,12 @@ export declare const declineFiling: Op<
 // canon:3r4djs — How responses are found and placed after publication
 // canon:2ch1t7 — Pressure is evidence
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
-export declare const markPressure: Op<
+export const markPressure: Op<
   { readonly filing: string; readonly pressure: PressureKind | null; readonly note: string },
   { readonly filing: FilingId; readonly pressure: Pressure | null },
   ArgumentsMalformed | NotASession | CapabilityMissing | FilingUnknown | TextMalformed,
   "authored"
->;
+> = markPressureImpl;
 
 // ---- what the assistant may suggest ----
 
@@ -1006,16 +1033,16 @@ export type ResponseSuggestion = {
 /** The kind of work by which a member has responses to a case looked for among what the record holds. */
 // canon:3r4djs — How responses are found and placed after publication
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const RESPONSE_WORK: WorkKind<{ readonly case: string }, ResponseSuggestion>;
+export const RESPONSE_WORK: WorkKind<{ readonly case: string }, ResponseSuggestion> = RESPONSE_WORKImpl;
 /** Takes a case, and asks for responses to it to be looked for: the request goes to the member, who may do it or hand
  *  it to the assistant by starting a run. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const askForResponses: Op<
+export const askForResponses: Op<
   { readonly case: string },
   { readonly request: string },
   ArgumentsMalformed | NotASession | CapabilityMissing | CaseUnknown | ForeignCode,
   "authored"
->;
+> = askForResponsesImpl;
 /** Takes a suggestion and holds it, labeled the machine's where the assistant sent it, until a member acts. Nothing is
  *  filed by it. By which arrival a response came is asked as a member takes it up, so one whose sender withdrew stands in
  *  the way of no suggestion (`FiledAlready`). One made in a run over a hidden project is seen only by who sees that project. Admitted to the
@@ -1023,7 +1050,7 @@ export declare const askForResponses: Op<
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:3r4djs — How responses are found and placed after publication
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
-export declare const suggestResponse: Op<
+export const suggestResponse: Op<
   Proposed<ResponseSuggestion>,
   ProposalHeld,
   | ArgumentsMalformed
@@ -1035,17 +1062,17 @@ export declare const suggestResponse: Op<
   | FiledAlready
   | TextMalformed,
   "propose"
->;
+> = suggestResponseImpl;
 /** Takes what `kernel/work` asks of such a read, and answers the suggestions no member has decided on, oldest first.
  *  One whose document the caller may not see is left out. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
-export declare const openSuggestedResponses: Op<
+export const openSuggestedResponses: Op<
   OpenProposalsAsked,
   readonly OpenProposal<ResponseSuggestion>[],
   ArgumentsMalformed,
   "look"
->;
+> = openSuggestedResponsesImpl;
 /** No open suggestion has that id, or the caller may not see it. */
 export type SuggestionUnknown = "suggestion_unknown";
 /** What the member states is not of the document, the case or the edition suggested. */
@@ -1056,7 +1083,7 @@ export type SuggestionOther = "suggestion_other";
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:3r4djs — How responses are found and placed after publication
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
-export declare const takeUpResponse: Op<
+export const takeUpResponse: Op<
   Acceptance<ResponseSuggestion> & { readonly states: AsData<FilingStated>; readonly came: CameNamed | null },
   Filed,
   | ArgumentsMalformed
@@ -1069,15 +1096,15 @@ export declare const takeUpResponse: Op<
   | ArrivalUnknown
   | FiledAlready,
   "authored"
->;
+> = takeUpResponseImpl;
 /** Takes a suggestion and why, or `null`, and sets it aside for good. Rung: terminal. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export declare const setResponseAside: Op<
+export const setResponseAside: Op<
   SettingAside,
   ProposalSetAside,
   ArgumentsMalformed | NotASession | CapabilityMissing | SuggestionUnknown | TextMalformed,
   "authored"
->;
+> = setResponseAsideImpl;
 
 // ---- who has standing ----
 
@@ -1087,12 +1114,12 @@ export declare const setResponseAside: Op<
  *  a member's session and to the assistant. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-export declare const subjectsOf: Op<
+export const subjectsOf: Op<
   { readonly case: string; readonly edition: number },
   { readonly subjects: readonly string[] },
   ArgumentsMalformed | CaseUnknown | EditionUnknown,
   "look"
->;
+> = subjectsOfImpl;
 
 /** Standing the team gave someone: the entry that gave it, by number; to whom, and why; the day; and the entry that
  *  ended it and its day, or `null`. A response that came before it ended, that day included, keeps the rights it gave,
@@ -1109,18 +1136,19 @@ export type StandingGiven = {
 /** Takes a case, a position (or `null`) and a limit, and answers the standing given on its docket, oldest first, save
  *  what an entry that a court order withholds gave; what one it withholds ended is ended. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
-export declare const standingOf: Op<
+export const standingOf: Op<
   { readonly case: string; readonly after: string | null; readonly limit: number },
   DocketPageOf<StandingGiven>,
   ArgumentsMalformed | CaseUnknown | PositionMalformed,
   "look"
->;
+> = standingOfImpl;
 
 // ---- whether it may be published, for the package that places entries ----
 
 /** What is to be published: a filing, whole or as a receipt, which shows nothing of its document; or a document that an
  *  owner brings of their own, for a disclosure or as the carried copy of a court order, with where it came from, `null` for
- *  the address it was captured at, and what it prints of anyone's home. An order's entry that goes without its copy
+ *  the address it was captured at, and what it prints of anyone's home; an origin that is no text that can be kept is
+ *  none, and an address left visible for such a reason is one to cover. An order's entry that goes without its copy
  *  publishes nothing of a document, so nothing is asked of it. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type ToPublish =
@@ -1135,11 +1163,11 @@ export type Weighed = Branded<object, "Weighed">;
  *  answers. The scheduler's own call, by which a placing already signed goes on, may weigh every filing. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:yq4kcs — Only the submitter redacts its own material
-export declare const weigh: (
+export const weigh: (
   docket: Docket,
   ctx: CallContext,
   what: ToPublish,
-) => Promise<Outcome<Weighed, FilingUnknown | DocumentUnknown>>;
+) => Promise<Outcome<Weighed, FilingUnknown | DocumentUnknown>> = weighImpl;
 
 /** One thing that keeps something from being published now:
  *  - `bar`: what of the filing or of its document does. Of a document an owner brings of their own, the bars that are
@@ -1203,7 +1231,7 @@ export type MayPublish =
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
-export declare const mayPublish: (docket: Docket, ctx: CallContext, weighed: Weighed) => MayPublish;
+export const mayPublish: (docket: Docket, ctx: CallContext, weighed: Weighed) => MayPublish = mayPublishImpl;
 
 /** A filing as it stands now, for the package that writes its entry: what it states, `null` where that was expunged, the
  *  id of a filing it stands in place of that the call may not see being `null`; the document in force; how it stands, and
@@ -1226,7 +1254,8 @@ export type FilingNow = {
  *  (rule: who sees a filing). It gives words to no call that may not see the document they are said on. It waits for
  *  nothing. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const filingFor: (docket: Docket, ctx: CallContext, filing: string) => Outcome<FilingNow, FilingUnknown>;
+export const filingFor: (docket: Docket, ctx: CallContext, filing: string) => Outcome<FilingNow, FilingUnknown> =
+  filingForImpl;
 
 /** A filing that waits for an owner: its place in the order they were filed, which is shown to nobody; the filing, its kind
  *  and the edition; who it is from, by name, `null` where that was expunged and for a kind that has none; since when;
@@ -1250,13 +1279,13 @@ export type FilingDue = {
  *  package's to judge. A case not published has none. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
-export declare const filingsOwed: (
+export const filingsOwed: (
   docket: Docket,
   ctx: CallContext,
   of: Id<"CASE">,
   after: DocketPosition | null,
   limit: number,
-) => Promise<{ readonly items: readonly FilingDue[]; readonly next: DocketPosition | null }>;
+) => Promise<{ readonly items: readonly FilingDue[]; readonly next: DocketPosition | null }> = filingsOwedImpl;
 
 /** What became of a filing's entry, by the placing's id: an owner signed it, over the filing as `seen` says it stood, and
  *  it goes on; it stopped, so that the filing stands as it did before; or the public docket took it, whole or as a
@@ -1273,21 +1302,22 @@ export type EntryDid = { readonly placing: Id<"DPLC"> } & (
       readonly session: SessionId | null;
     }
 );
-/** Takes the handle, the open transaction of the package that places entries, which it joins, a filing and what became of
- *  its entry, and keeps it, so that the filing says it in the commit in which that happened; or refuses, and the caller's
- *  commit then keeps nothing. Going on is refused for a filing that changed since `seen`, or that is settled or kept to the
- *  record, and it lets no act of a member's on the filing until it stops or is placed. That an entry stopped which isn't
- *  the one going on changes nothing, nor does the same said twice. Placed or received is said once the public docket has
- *  the entry: said before, it is a defect and throws. It is the only way a filing comes to stand so. */
+/** Takes the handle, the open transaction of the package that places entries, which it joins, a filing and what became
+ *  of its entry, and keeps it, so that the filing says it in the commit in which that happened; or refuses, and the
+ *  caller's commit then keeps nothing. Going on is refused for a filing that changed since `seen`, or that is settled
+ *  or kept to the record; until it stops or is placed, no member restates the filing, takes it back or declines it.
+ *  That an entry stopped which isn't the one going on changes nothing, nor does the same said twice. Placed or received
+ *  is said once the public docket has the entry: said before, it is a defect and throws. It is the only way a filing
+ *  comes to stand so. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:343836 — A write over a stale base is never silently applied
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
-export declare const entryMoved: (
+export const entryMoved: (
   docket: Docket,
   tx: Transaction,
   filing: FilingId,
   did: EntryDid,
-) => Outcome<true, FilingUnknown | FilingMoved | FilingSettled>;
+) => Outcome<true, FilingUnknown | FilingMoved | FilingSettled> = entryMovedImpl;
 
 /** Takes the handle, the open transaction of the package that places entries, which it joins, a case, a grant of standing
  *  and the entry that ended it, both by number, and keeps that it did, so that the grant is ended still once a court order
@@ -1295,16 +1325,17 @@ export declare const entryMoved: (
  *  said twice changes nothing. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-export declare const grantEnded: (
+export const grantEnded: (
   docket: Docket,
   tx: Transaction,
   of: Id<"CASE">,
   ended: { readonly grant: number; readonly by: number },
-) => void;
+) => void = grantEndedImpl;
 
-/** Stops the entry being placed of a filing whose words are expunged, in the open transaction of that expunging, which it
- *  joins: it takes every word of the filing from what it holds, and says by `entryMoved` that the entry stopped. One that
- *  the public docket has already is not stopped. */
+/** Stops the entry being placed of a filing whose words are expunged, in the open transaction of that expunging, which
+ *  it joins: it takes every word of the filing from what it holds, and says by `entryMoved` that the entry stopped. One
+ *  that the public docket has already is not stopped. It is called too for a filing whose newest entry stopped before,
+ *  so that what is still held of that goes as well. */
 export type StopsPlacing = (tx: Transaction, filing: FilingId) => void;
 /** What stops placings is already registered. */
 export type PlacingsRegistered = "placings_registered";
@@ -1312,7 +1343,8 @@ export type PlacingsRegistered = "placings_registered";
  *  that no word of an expunged filing is left in an entry under way. Until it is registered no filing is being placed. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export declare const registerPlacings: (docket: Docket, stop: StopsPlacing) => Outcome<true, PlacingsRegistered>;
+export const registerPlacings: (docket: Docket, stop: StopsPlacing) => Outcome<true, PlacingsRegistered> =
+  registerPlacingsImpl;
 
 // ---- what members are told ----
 
@@ -1327,7 +1359,7 @@ export type SubmissionWaitsCode = "claimed_response_waits" | "submission_waits";
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-export declare const DOCKET_ITEMS: readonly [ItemKind<SubmissionWaitsCode>];
+export const DOCKET_ITEMS: readonly [ItemKind<SubmissionWaitsCode>] = DOCKET_ITEMSImpl;
 
 // ---- removing what may not be held ----
 
@@ -1364,7 +1396,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-export declare const expungeFromDocket: Op<
+export const expungeFromDocket: Op<
   {
     readonly places: readonly ExpungedPlace[];
     readonly ground: AsData<ExpungeGround>;
@@ -1381,7 +1413,7 @@ export declare const expungeFromDocket: Op<
   | HoldUnknown
   | TextMalformed,
   "authored"
->;
+> = expungeFromDocketImpl;
 
 // ---- for the packages above ----
 
@@ -1410,17 +1442,17 @@ export type DocketMoved = {
  *  feed. Internal: it applies no sight. */
 // canon:3r4djs — How responses are found and placed after publication
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const docketMovedAfter: (
+export const docketMovedAfter: (
   docket: Docket,
   after: DocketPosition | null,
   limit: number,
-) => { readonly moved: readonly DocketMoved[]; readonly next: DocketPosition | null };
+) => { readonly moved: readonly DocketMoved[]; readonly next: DocketPosition | null } = docketMovedAfterImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what was expunged here
  *  while a litigation hold covered it or could not be asked, in order, for the package that keeps the holds. What was
  *  deleted from the published record is told by `slice/docket-signing`. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const docketExpungedUnderHold: (
+export const docketExpungedUnderHold: (
   docket: Docket,
   after: DocketPosition | null,
   limit: number,
@@ -1437,11 +1469,11 @@ export declare const docketExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: DocketPosition | null;
-};
+} = docketExpungedUnderHoldImpl;
 
 /** Takes the handle, and returns the reader the composition root gives capture (`registerRestingReader`) of what rests here
  *  on documents about to be limited to some projects: each filing on one, or that was on one before a redacted copy took its place, that no member has taken back, since limiting
  *  its document would take it out of the sight of everybody else, the subject's own response among them. What the
  *  published record carries is `slice/publication`'s to say. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const restingReader: (docket: Docket) => RestingReader;
+export const restingReader: (docket: Docket) => RestingReader = restingReaderImpl;

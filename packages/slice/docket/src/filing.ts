@@ -11,6 +11,7 @@ import {
   allocateId,
   type ExpungeGround,
   type Row,
+  type Statement,
   sql,
   type TableDeclaration,
   type Transaction,
@@ -38,7 +39,7 @@ type Kept = {
   readonly received: EntryDay | null;
 };
 /** What an act did, as its row keeps it, and the document in force then. */
-type Did = {
+export type Did = {
   readonly place: number;
   readonly by: Actor;
   readonly at: Instant;
@@ -85,7 +86,8 @@ export type Held = {
   readonly takenBackBy: number | null;
 };
 
-const newest = <K extends Did["did"]>(acts: readonly Did[], ...dids: readonly K[]): DidAs<K> | null =>
+/** The last act that did one of these. */
+export const newest = <K extends Did["did"]>(acts: readonly Did[], ...dids: readonly K[]): DidAs<K> | null =>
   (acts.findLast(({ did }) => (dids as readonly string[]).includes(did)) as DidAs<K> | undefined) ?? null;
 
 function heldOf(state: State, row: Row): Held {
@@ -127,7 +129,7 @@ function heldOf(state: State, row: Row): Held {
     takenBackBy: entry === null ? null : (entryAt(state, of, entry)?.takenBack?.by ?? null),
   };
 }
-const wordsAt = (state: State, table: TableDeclaration, filing: string, place: number): string | null =>
+export const wordsAt = (state: State, table: TableDeclaration, filing: string, place: number): string | null =>
   maybe(state.rows(sql`SELECT words FROM ${table} WHERE filing = ${filing} AND place = ${place}`)[0]?.words);
 
 /** A filing with no sight applied: for a consumer, and never for what a member is told. */
@@ -135,11 +137,12 @@ export function filingHeld(state: State, filing: string): Held | null {
   const [row] = state.rows(sql`SELECT * FROM ${FILING} WHERE filing = ${filing}`);
   return row === undefined ? null : heldOf(state, row);
 }
+/** The filings of the rows of `FILING` that a statement reads, with no sight applied. */
+export const filingsBy = (state: State, statement: Statement): readonly Held[] =>
+  state.rows(statement).map((row) => heldOf(state, row));
 /** The filings an inbox item became, newest first, with no sight applied. */
 export const filingsOfItem = (state: State, item: string): readonly Held[] =>
-  state
-    .rows(sql`SELECT * FROM ${FILING} WHERE item = ${item} ORDER BY write_order DESC`)
-    .map((row) => heldOf(state, row));
+  filingsBy(state, sql`SELECT * FROM ${FILING} WHERE item = ${item} ORDER BY write_order DESC`);
 
 // ---- who sees it ----
 
@@ -345,11 +348,10 @@ function worded(state: State, states: States, hasDocument: boolean): States | nu
 
 /** Every filing on a case that rests on a document, or did before a redacted copy took its place. */
 const filingsOn = (state: State, of: string, document: string): readonly Held[] =>
-  state
-    .rows(
-      sql`SELECT * FROM ${FILING} WHERE case_id = ${of} AND filing IN (SELECT filing FROM ${ACT} WHERE document = ${document}) ORDER BY write_order`,
-    )
-    .map((row) => heldOf(state, row));
+  filingsBy(
+    state,
+    sql`SELECT * FROM ${FILING} WHERE case_id = ${of} AND filing IN (SELECT filing FROM ${ACT} WHERE document = ${document}) ORDER BY write_order`,
+  );
 
 /** The arrivals by which other filings on an edition came, but for those taken back. */
 export const arrivalsTaken = (

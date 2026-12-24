@@ -107,6 +107,12 @@ function shownFacts(state: State, ref: EditionRef): unknown {
   if (document.shown === "whole") return document.document;
   return document.shown === "in_part" ? document.facts : null;
 }
+/** A published case's title as its newest edition shows it now, `null` where it shows none. */
+export function titleOf(state: State, of: CaseHeld): string | null {
+  const facts = shownFacts(state, { case: of.case, edition: of.newest.edition });
+  const title = isObject(facts) ? facts.title : null;
+  return typeof title === "string" && title.trim() !== "" ? title : null;
+}
 /** Each office a finding of an edition is against and each person it names, as it is shown now, once each. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export function subjectsNamed(state: State, ref: EditionRef): readonly string[] {
