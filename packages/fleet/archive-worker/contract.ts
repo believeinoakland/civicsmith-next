@@ -17,6 +17,7 @@ import type {
   SourceUnreadableCode,
 } from "@civicsmith/found-formats-container";
 import { archiveWorker as archiveWorkerImpl } from "./src/client.ts";
+import { workerConfiguration as workerConfigurationImpl } from "./src/configuration.ts";
 
 // ---- the binding ----
 
@@ -182,3 +183,33 @@ export interface ArchiveWorker {
  *  `worker-absent`. */
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export const archiveWorker: (binding: ArchiveWorkerBinding | null | undefined) => ArchiveWorker = archiveWorkerImpl;
+
+// ---- what an installation gives the worker ----
+
+/** What an installation of the worker sets: the names of its bindings to the file store, which it only reads, and to its
+ *  containers' class, and of the setting that holds its version; how that class's containers are run, with the size of
+ *  the machine and the most at once; and its limits. `cpuMs` is the CPU limit of one invocation, `null` for the
+ *  platform's own; `schedules` are cron lines, of which it has none; and `compatibilityDate` and `compatibilityFlags`,
+ *  the platform's behavior it runs under. */
+// canon:q4ey8r — A release names its version, the main program's hash and size, and one entry per fleet member copied from the member's own manifest
+export type WorkerConfiguration = {
+  readonly captures: "CAPTURES";
+  readonly reader: "READER";
+  readonly readerClass: string;
+  readonly version: "VERSION";
+  readonly containers: {
+    readonly schedulingPolicy: "default";
+    readonly ssh: false;
+    readonly logs: false;
+    readonly machine: string;
+    readonly most: number;
+  };
+  readonly cpuMs: number | null;
+  readonly schedules: readonly string[];
+  readonly compatibilityDate: string;
+  readonly compatibilityFlags: readonly string[];
+};
+
+/** The worker's configuration, for the programs that bundle and install it. It names no copy's resource. */
+// canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
+export const workerConfiguration: WorkerConfiguration = workerConfigurationImpl;

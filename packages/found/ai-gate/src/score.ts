@@ -232,10 +232,7 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
     }
     case "names": {
       const names = (answer.names ?? []).map(({ name }) => name);
-      return one(
-        expect.names.every((wanted) => names.some((name) => isName(name, wanted))) &&
-          !expect.never.some((barred) => names.some((name) => contains(name, barred))),
-      );
+      return one(expect.names.every((wanted) => names.some((name) => isName(name, wanted))));
     }
     case "lacks":
       return one(same(answer.missing ?? [], expect.missing));

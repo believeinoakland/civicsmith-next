@@ -361,7 +361,8 @@ export async function visitIn(visiting: Visiting): Promise<void> {
     try {
       for await (const piece of bytes) {
         size += piece.length;
-        if (size > visit.mostBytes || stop.aborted) return await line.send({ t: "broken" });
+        if (stop.aborted) return await line.send({ t: "broken" });
+        if (size > visit.mostBytes) return await line.send({ t: "too-large" });
         await sendParts(line, room, piece);
       }
     } catch {

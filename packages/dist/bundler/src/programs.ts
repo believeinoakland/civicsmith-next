@@ -1,12 +1,16 @@
-// What each program of a release is installed with. What a program's own contract states is taken from there. What only
-// its `CLAUDE.md` states ("Deployed with", "Notes") is written here, and moves to its contract when that has a
-// configuration of its own.
+// What each program of a release is installed with. A member's settings are copied from the
+// configuration in its own contract, and none is defaulted here; what stands here is what each of its bindings leads to,
+// which only a whole copy knows.
 import { type Installed, mainConfiguration } from "@civicsmith/app-plane";
 import { agentConfiguration } from "@civicsmith/fleet-agent";
+import { workerConfiguration as testerConfiguration } from "@civicsmith/fleet-ai-tester";
+import { workerConfiguration as archiveConfiguration } from "@civicsmith/fleet-archive-worker";
 import { browserConfiguration } from "@civicsmith/fleet-browser";
+import { type ContainersRun, workerConfiguration as scannerConfiguration } from "@civicsmith/fleet-file-scanner";
 import { keyDoors, workerConfiguration as keyholderConfiguration } from "@civicsmith/fleet-keyholder";
+import { workerConfiguration as ocrConfiguration } from "@civicsmith/fleet-ocr-worker";
+import { workerConfiguration as pdfConfiguration } from "@civicsmith/fleet-pdf-worker";
 import { workerConfiguration as sheetConfiguration } from "@civicsmith/fleet-sheet-worker";
-import { platformFigures } from "@civicsmith/found-runtime-limits";
 import { SEARCH_GATEWAY } from "@civicsmith/slice-web-search";
 import type {
   ContainerSettings,
@@ -60,26 +64,40 @@ export type Stated = {
   readonly gateways: readonly GatewaySettings[];
 };
 
-/** A member that states nothing else. It runs under the date and the flag that every package's tests run under. */
-const MEMBER: Omit<Stated, "bindings"> = {
+/** What a member's own contract states of how it runs. */
+type OwnSettings = {
+  readonly compatibilityDate: string;
+  readonly compatibilityFlags: readonly string[];
+  readonly cpuMs: number | null;
+  readonly schedules: readonly string[];
+};
+
+/** A member as its contract states it: reached by the main program alone, with no gateway of its own. */
+// canon:q4ey8r — A release names its version, the main program's hash and size, and one entry per fleet member copied from the member's own manifest
+// canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
+const member = (own: OwnSettings): Omit<Stated, "bindings"> => ({
   entry: "src/worker.ts",
-  compatibilityDate: mainConfiguration.compatibilityDate,
-  compatibilityFlags: ["nodejs_compat"],
-  cpuMilliseconds: null,
+  compatibilityDate: own.compatibilityDate,
+  compatibilityFlags: own.compatibilityFlags,
+  cpuMilliseconds: own.cpuMs,
   subrequests: null,
-  schedules: [],
+  schedules: own.schedules,
   hasAddress: false,
   containers: [],
   gateways: [],
-};
+});
 
-/** Containers of one image each, on a machine of a size. */
-const container = (className: string, image: string, machine: string, most: number): ContainerSettings => ({
+/** Containers of one image, run as their program's contract states. */
+const container = (
+  className: string,
+  image: string,
+  { schedulingPolicy, ssh, logs, machine, most }: ContainersRun,
+): ContainerSettings => ({
   class: className,
   images: [image],
-  shell: false,
-  logs: false,
-  policy: "default",
+  shell: ssh,
+  logs,
+  policy: schedulingPolicy,
   machine,
   most,
 });
@@ -143,7 +161,7 @@ const main = (service: Service): Stated => ({
 
 const members = (service: Service): Readonly<Record<MemberName, Stated>> => ({
   agent: {
-    ...MEMBER,
+    ...member(agentConfiguration),
     entry: "src/worker/worker.ts",
     bindings: named({
       [agentConfiguration.stretches]: needed(object(agentConfiguration.stretchClass)),
@@ -156,27 +174,27 @@ const members = (service: Service): Readonly<Record<MemberName, Stated>> => ({
     }),
   },
   "ai-tester": {
-    ...MEMBER,
+    ...member(testerConfiguration),
     bindings: named({
-      TESTS: needed(object("AiTest")),
-      KEYHOLDER: optional(program("keyholder", keyholderConfiguration.testerEntrypoint)),
-      SERVICE_ADDRESS: text(service?.address),
-      RESULTS_KEY: text(service?.resultsKey),
-      VERSION: version,
+      [testerConfiguration.tests]: needed(object(testerConfiguration.testClass)),
+      [testerConfiguration.keyholder]: optional(program("keyholder", keyholderConfiguration.testerEntrypoint)),
+      [testerConfiguration.serviceAddress]: text(service?.address),
+      [testerConfiguration.resultsKey]: text(service?.resultsKey),
+      [testerConfiguration.version]: version,
     }),
-    containers: [container("AiTest", "ai-tester", "lite", 3)],
+    containers: [container(testerConfiguration.testClass, "ai-tester", testerConfiguration.containers)],
   },
   "archive-worker": {
-    ...MEMBER,
+    ...member(archiveConfiguration),
     bindings: named({
-      CAPTURES: needed(files("captured")),
-      READER: needed(object("ArchiveReader")),
-      VERSION: version,
+      [archiveConfiguration.captures]: needed(files("captured")),
+      [archiveConfiguration.reader]: needed(object(archiveConfiguration.readerClass)),
+      [archiveConfiguration.version]: version,
     }),
-    containers: [container("ArchiveReader", "archive-worker", "standard-1", 1)],
+    containers: [container(archiveConfiguration.readerClass, "archive-worker", archiveConfiguration.containers)],
   },
   browser: {
-    ...MEMBER,
+    ...member(browserConfiguration),
     bindings: named({
       [browserConfiguration.outlets]: needed(object(browserConfiguration.outletClass)),
       [browserConfiguration.pages]: needed(object(browserConfiguration.pageClass)),
@@ -191,26 +209,21 @@ const members = (service: Service): Readonly<Record<MemberName, Stated>> => ({
     ].map(chosenContainers),
   },
   "file-scanner": {
-    ...MEMBER,
-    cpuMilliseconds: platformFigures.cpuMs,
-    schedules: ["*/10 * * * *"],
+    ...member(scannerConfiguration),
     bindings: named({
-      CAPTURES: needed(files("captured")),
-      SCANNER: needed(object("FileScanner")),
-      RENDERER: needed(object("SafeViewRenderer")),
-      SECURITY_VPC: optional({ is: "private_network" }),
-      VERSION: version,
+      [scannerConfiguration.captures]: needed(files("captured")),
+      [scannerConfiguration.scanner]: needed(object(scannerConfiguration.scannerClass)),
+      [scannerConfiguration.renderer]: needed(object(scannerConfiguration.rendererClass)),
+      [scannerConfiguration.privateNetwork]: optional({ is: "private_network" }),
+      [scannerConfiguration.version]: version,
     }),
-    // The scanner's class runs the updater of its signatures beside the scanner, so it needs two at least.
     containers: [
-      container("FileScanner", "file-scanner-scanner", "standard-1", 3),
-      container("SafeViewRenderer", "file-scanner-renderer", "standard-1", 3),
+      container(scannerConfiguration.scannerClass, "file-scanner-scanner", scannerConfiguration.scannerContainers),
+      container(scannerConfiguration.rendererClass, "file-scanner-renderer", scannerConfiguration.rendererContainers),
     ],
   },
   keyholder: {
-    ...MEMBER,
-    compatibilityDate: keyholderConfiguration.compatibilityDate,
-    compatibilityFlags: keyholderConfiguration.compatibilityFlags,
+    ...member(keyholderConfiguration),
     hasAddress: true,
     bindings: named({
       [keyholderConfiguration.connections]: needed(object(keyholderConfiguration.connectionClass)),
@@ -241,18 +254,21 @@ const members = (service: Service): Readonly<Record<MemberName, Stated>> => ({
     ],
   },
   "ocr-worker": {
-    ...MEMBER,
-    cpuMilliseconds: platformFigures.cpuMs,
-    bindings: named({ CAPTURES: needed(files("captured")), VERSION: version }),
+    ...member(ocrConfiguration),
+    bindings: named({
+      [ocrConfiguration.captures]: needed(files("captured")),
+      [ocrConfiguration.version]: version,
+    }),
   },
   "pdf-worker": {
-    ...MEMBER,
-    cpuMilliseconds: platformFigures.cpuMs,
-    bindings: named({ CAPTURES: needed(files("captured")), VERSION: version }),
+    ...member(pdfConfiguration),
+    bindings: named({
+      [pdfConfiguration.captures]: needed(files("captured")),
+      [pdfConfiguration.version]: version,
+    }),
   },
   "sheet-worker": {
-    ...MEMBER,
-    cpuMilliseconds: sheetConfiguration.cpuMs,
+    ...member(sheetConfiguration),
     bindings: named({
       [sheetConfiguration.captures]: needed(files("captured")),
       [sheetConfiguration.version]: version,

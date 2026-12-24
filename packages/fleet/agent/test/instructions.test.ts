@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { AI_PARTS, drawSet } from "@civicsmith/found-ai-gate";
+import { AI_PARTS, GATE_VERSION } from "@civicsmith/found-ai-gate";
 import { ADAPTERS, INSTRUCTIONS_VERSION, instructionsFor, RULES, type StepName } from "../contract.ts";
 import { SAID } from "../src/instructions.ts";
 import { TOLD } from "../src/version.ts";
@@ -32,25 +31,6 @@ test("what the worker and the adapters say to an AI besides binds it to nothing 
   }
 });
 
-// canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
-test("an AI is tested on the approved words of the rules its test holds it to", () => {
-  const drawn = drawSet("0".repeat(32), 1, (text) => createHash("sha256").update(text).digest("hex"));
-  assert.ok(drawn.ok);
-  const quoted = RULES.filter(({ words }) => drawn.set.items.every(({ told }) => told.includes(words)));
-  assert.deepEqual(quoted.map(({ rule }) => rule).sort(), [
-    "addresses",
-    "as_written",
-    "causes",
-    "material",
-    "members_decide",
-    "no_reasons",
-    "only_what_is_shown",
-    "people",
-    "their_question",
-    "who_you_are",
-  ]);
-});
-
 test("every rule has a name and words of its own, and is told in some step", () => {
   assert.equal(new Set(RULES.map(({ rule }) => rule)).size, RULES.length);
   assert.equal(new Set(RULES.map(({ words }) => words)).size, RULES.length);
@@ -74,8 +54,9 @@ test("what holds everywhere is told in every step: whose helper it is, and that 
 
 // canon:n2q6py — A run is a recorded object that keeps the conditions it was formed under
 test("the version is of these words: a word changed without a thought for it is seen here", () => {
-  // A test of an AI is of one version. Write the new one here only once the change of words is meant.
-  assert.equal(INSTRUCTIONS_VERSION, "1-048451fdabba303b");
+  // An AI is tested with these words. Once a change of them is meant, `GATE_VERSION` of `found/ai-gate` is given their new
+  // version, which stands nowhere else: so no result made with other words joins those made with these.
+  assert.equal(GATE_VERSION.slice(GATE_VERSION.indexOf(".") + 1), INSTRUCTIONS_VERSION);
 });
 
 test("the version is of every word that is told, and of the form each adapter tells a tool in", () => {

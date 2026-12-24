@@ -12,6 +12,9 @@
       "path": "../ai-list"
     },
     {
+      "path": "../../fleet/agent"
+    },
+    {
       "path": "../../fleet/ai-tester"
     },
     {

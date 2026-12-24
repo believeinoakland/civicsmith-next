@@ -53,12 +53,35 @@ function wordsOf(item: object): string {
   return words.join("");
 }
 
+/** Puts what a stretch holds from its `at`th item on into `lists`, while there is room: where it ended, and whether that
+ * is the stretch's end. The items are numbered through the lists, one list after another. */
+function fill(
+  lists: Lists,
+  given: Partial<StructureLists>,
+  at: number,
+  room: PieceRoom,
+): { readonly at: number; readonly whole: boolean } | null {
+  let first = 0;
+  for (const name of LISTS) {
+    const list: readonly object[] = given[name] ?? [];
+    for (; at < first + list.length; at++) {
+      const one = list[at - first];
+      if (one === undefined || !room.holds(wordsOf(one))) return { at, whole: false };
+      (lists[name] as object[]).push(one);
+    }
+    first += list.length;
+  }
+  return at > first ? null : { at, whole: true };
+}
+
 const endOf = (read: DocumentStructure, lacked: ReadonlySet<ListName>): StructureEnd => ({
   facts: read.facts,
   imagesWhy: read.imagesWhy,
   properties: read.properties,
   unestablished: MAY_LACK.filter((name) => lacked.has(name)),
 });
+
+const lacked = (read: DocumentStructure): ReadonlySet<ListName> => new Set(LISTS.filter((l) => read[l] === null));
 
 /** Gives what a reader's stretches hold, in pieces or whole. */
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
@@ -86,26 +109,20 @@ export function structureOf(reader: StructureReader): {
       let at = item;
       const room = new PieceRoom(budget);
       const lists = none();
+      let read: StructureStretch | DocumentStructure | DocumentRefusal | null;
       for (;;) {
-        const read = await stretchAt(stretch);
+        // The stretch behind is let go before the next is read, by every name: what a variable names lives through an
+        // `await`, and two stretches with what the second is made of are more than a Worker holds.
+        // canon:pwc60v — A Worker has a 128 MB memory ceiling
+        read = null;
+        read = await stretchAt(stretch);
         if (!read.ok) return read;
-        const given = listsOf(read);
-        // The items are numbered through the lists, one list after another.
-        let first = 0;
-        for (const name of LISTS) {
-          const list: readonly object[] = given[name] ?? [];
-          for (; at < first + list.length; at++) {
-            const one = list[at - first];
-            if (one === undefined || !room.holds(wordsOf(one)))
-              return { ok: true, lists, next: [stretch, at], end: null };
-            (lists[name] as object[]).push(one);
-          }
-          first += list.length;
-        }
-        if (at > first) return refused("cursor-differs");
+        const filled = fill(lists, listsOf(read), at, room);
+        if (filled === null) return refused("cursor-differs");
+        if (!filled.whole) return { ok: true, lists, next: [stretch, filled.at], end: null };
         if (!("next" in read)) {
           held = null;
-          return { ok: true, lists, next: null, end: endOf(read, new Set(LISTS.filter((l) => read[l] === null))) };
+          return { ok: true, lists, next: null, end: endOf(read, lacked(read)) };
         }
         stretch = read.next;
         at = 0;

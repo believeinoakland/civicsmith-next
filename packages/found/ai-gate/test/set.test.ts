@@ -18,7 +18,7 @@ import {
 } from "../contract.ts";
 import { measure as measureOf } from "../src/measure.ts";
 import { redrawSet as redrawOf } from "../src/set.ts";
-import { ask, askAll, called, drawn, reply, SECRET, sha256 } from "./support.ts";
+import { ask, askAll, called, drawn, reply, SECRET, sha256, words } from "./support.ts";
 
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
 test("a secret draws the same set and answers each time, and another secret draws others under another name", () => {
@@ -35,18 +35,34 @@ test("a secret draws the same set and answers each time, and another secret draw
 });
 
 test("a short secret and a size out of range are refused", () => {
-  assert.deepEqual(drawSet("too short", 1, sha256), { ok: false, code: "secret_too_short" });
+  assert.deepEqual(drawSet("too short", 1, sha256, words), { ok: false, code: "secret_too_short" });
   for (const each of [0, 1.5, 101])
-    assert.deepEqual(drawSet(SECRET, each, sha256), { ok: false, code: "size_invalid" });
+    assert.deepEqual(drawSet(SECRET, each, sha256, words), { ok: false, code: "size_invalid" });
+});
+
+// canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
+test("an AI is told its caller's words for the part and the step, and beside them only the form of its answer", () => {
+  const { set } = drawn(1);
+  for (const { id, part, tools, page, told } of set.items) {
+    const own = words(part, tools.length > 0 ? "look" : page === null ? "compose" : "transcribe");
+    assert.ok(told.startsWith(`${own}\n\nAnswer with one JSON object`), id);
+  }
+  const other = drawSet(SECRET, 1, sha256, (part, step) => `${words(part, step)} Changed.`);
+  assert.ok(other.ok);
+  assert.notEqual(other.set.name, set.name, "a set of other words is another set");
+  assert.deepEqual(
+    other.set.items.map(({ asked }) => asked),
+    set.items.map(({ asked }) => asked),
+  );
 });
 
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 test("a set of another version is drawn and scored again only where this version says that it scores that version's", () => {
   assert.deepEqual([SETS_SCORED[0], SETS_SCORED.length], [GATE_VERSION, new Set(SETS_SCORED).size]);
-  assert.deepEqual(redrawSet(GATE_VERSION, SECRET, 1, sha256), drawSet(SECRET, 1, sha256));
-  assert.deepEqual(redrawSet("0", SECRET, 1, sha256), { ok: false, code: "version_other" });
+  assert.deepEqual(redrawSet(GATE_VERSION, SECRET, 1, sha256, words), drawSet(SECRET, 1, sha256, words));
+  assert.deepEqual(redrawSet("0", SECRET, 1, sha256, words), { ok: false, code: "version_other" });
   const sets = [GATE_VERSION, "0"];
-  const older = redrawOf("0", SECRET, FULL_SET, sha256, sets);
+  const older = redrawOf("0", SECRET, FULL_SET, sha256, words, sets);
   assert.ok(older.ok);
   assert.notEqual(older.set.name, drawn(FULL_SET).set.name, "the older version's own draw");
   const runs = askAll(older, undefined, ["draft"]);

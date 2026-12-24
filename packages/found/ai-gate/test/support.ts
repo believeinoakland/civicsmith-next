@@ -19,13 +19,17 @@ import {
   type Reply,
   type Run,
   type SetAnswers,
+  type WordsTold,
 } from "../contract.ts";
 
 export const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 export const SECRET = "a secret of the tests' own, never one in use";
 
+/** Stands in for the words members' runs use, which are another package's. */
+export const words: WordsTold = (part, step) => `The words of ${part}, to ${step}.`;
+
 export function drawn(each: number, secret = SECRET): { readonly set: ItemSet; readonly answers: SetAnswers } {
-  const made = drawSet(secret, each, sha256);
+  const made = drawSet(secret, each, sha256, words);
   assert.ok(made.ok);
   return made;
 }

@@ -6,6 +6,7 @@
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { Element, ParagraphElement } from "../units.ts";
 import type { Gathered } from "./parts.ts";
+import { SHARE } from "./stretch.ts";
 
 const WIDE = /[\u0100-\uffff]/;
 /** The room a text takes, in characters of one byte: one with a character past U+00FF takes two bytes for each. */
@@ -16,8 +17,12 @@ const roomOf = (text: string): number => (WIDE.test(text) ? 2 : 1) * text.length
 const { retained_objects, decoded_chars } = readBounds.office;
 const LEAST_OBJECTS = Math.floor(retained_objects.standard / 16);
 const LEAST_CHARS = Math.floor(decoded_chars.standard / 16);
+// What none keeps more than, a share as a stretch has: a window is held beside what the walk itself holds and what is
+// made of it, and one of all that may be held at once would leave a Worker's memory no room for either.
+const MOST_OBJECTS = Math.floor(retained_objects.standard / SHARE);
+const MOST_CHARS = Math.floor(decoded_chars.standard / SHARE);
 
-/** The elements of a body from the `from`th on, as many as there is room for, of those it is given in order. What it
+/** The elements of a body from the `from`th on, as many as there is room for in its share, of those it is given in order. What it
  * keeps past the least a window has is counted among what the reading gathers, and is let go, the last first, before
  * anything is refused for want of room. The first is always kept, so each window goes further than the one before. */
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
@@ -29,7 +34,7 @@ export class BodyWindow<E extends Element | ParagraphElement> {
   count = 0;
   private readonly gathered: Gathered;
   private full = false;
-  // Those within the least, which are not counted, and what they take.
+  // Those within the least, which are not counted among what is gathered; and what all it keeps takes.
   private free = 0;
   private objects = 0;
   private chars = 0;
@@ -50,14 +55,20 @@ export class BodyWindow<E extends Element | ParagraphElement> {
     const n = this.count++;
     if (n < this.from || this.full) return false;
     const [objects, chars] = [objectsOf(element), roomOf(element.text)];
+    const [allObjects, allChars] = [this.objects + objects, this.chars + chars];
+    if (this.elements.length > 0 && (allObjects > MOST_OBJECTS || allChars > MOST_CHARS)) {
+      this.full = true;
+      return false;
+    }
     this.elements.push(element);
-    if (this.free === this.elements.length - 1) {
-      this.objects += objects;
-      this.chars += chars;
-      if (this.free === 0 || (this.objects <= LEAST_OBJECTS && this.chars <= LEAST_CHARS)) {
-        this.free++;
-        return true;
-      }
+    this.objects = allObjects;
+    this.chars = allChars;
+    if (
+      this.free === this.elements.length - 1 &&
+      (this.free === 0 || (allObjects <= LEAST_OBJECTS && allChars <= LEAST_CHARS))
+    ) {
+      this.free++;
+      return true;
     }
     this.gathered.spend(objects, chars);
     return !this.full;

@@ -789,6 +789,8 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
       else if (taken.refusal === null) return read;
       else many = true;
     }
+    // What the sheets before gave is told again by their stretches, and is let go before one is read.
+    if (many) links.length = envelope.length = 0;
     if (many && at < sheets.length) {
       let stated: ReadonlyMap<string, Relationship> = new Map();
       const read = await stretchBy<SheetHolds, Taken>(

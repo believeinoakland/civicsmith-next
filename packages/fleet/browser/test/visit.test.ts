@@ -272,7 +272,7 @@ test("a document over the bound is refused with its size, or ends in an error wh
   });
   const got = await browser.visit(documentAt(`${A}/unsaid`, over), overseen());
   assert.ok(got.ok && got.what === "document");
-  await assert.rejects(textIn(got.body));
+  await assert.rejects(textIn(got.body), { cause: "too-large" });
   net.sites.set(HOST_A, (_, response) => page(response, `<p>${"x".repeat(5000)}`));
   const rendered = await browser.visit(pageAt(`${A}/`, over), overseen());
   assert.ok(!rendered.ok && rendered.code === "too-large" && (rendered.statedBytes ?? 0) > 5000);
