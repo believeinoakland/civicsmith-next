@@ -73,11 +73,10 @@ const holdsCells = (kind: number): boolean => kind === KIND.sheet || kind === KI
 
 /** Counts a sheet's cells without reading what they hold. */
 export async function survey(
-  whole: Book,
+  book: Book,
   sheet: XlsSheet,
   breathe?: () => Promise<void>,
 ): Promise<Survey | DocumentRefusal> {
-  const book = whole.within(sheet);
   const rows = new Uint32Array(gridRows(book.texts));
   const used = { row: 0, column: 0 };
   let ordered = true;
@@ -147,12 +146,11 @@ export type CellsWalked = { readonly ok: true; readonly again: number; readonly 
 /** Gives a sheet's cells in the order of its rows and columns. */
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
 export async function walkCells(
-  whole: Book,
+  book: Book,
   sheet: XlsSheet,
   surveyed: Survey,
   asked: CellsAsked,
 ): Promise<CellsWalked | DocumentRefusal> {
-  const book = whole.within(sheet);
   const give = (cell: Cell): void => asked.cell(cellOf(cell, book));
   if (surveyed.used.row === 0) return onePass(book, sheet, asked, null, () => {});
   if (surveyed.ordered) return onePass(book, sheet, asked, null, give);

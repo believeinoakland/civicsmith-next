@@ -12,12 +12,12 @@ import { type Kept as KeptParagraph, Paragraphs } from "../office/paragraphs.ts"
 import type { Gathered } from "../office/parts.ts";
 import { type HiddenWords, isVisible, symbolsIn } from "../units.ts";
 import { NO_CHARACTER } from "./charset.ts";
-import { lastAtOrBefore, type Range } from "./fib.ts";
+import type { Range } from "./fib.ts";
 import { MAIN_STREAM } from "./names.ts";
 import { stop } from "./stop.ts";
 import type { DocStyles } from "./styles.ts";
 import { type Cell, Tables } from "./tables.ts";
-import { type DocText, PICTURE, type Run, type Stretch } from "./text.ts";
+import { type DocText, lastAtOrBefore, type Run, type Stretch } from "./text.ts";
 
 /** A paragraph: its words, its cell, and what its properties say. */
 export type Paragraph = KeptParagraph<Cell, Said>;
@@ -112,13 +112,11 @@ type OpenField = {
   shown: boolean;
 };
 
-// Marks, by their numbers. A picture's, a drawing's and a symbol's are such in a run that says it is special, and else
-// show nothing.
+// Marks, by their numbers. The first four are such in a run that says it is special, and else show nothing.
+const PICTURE = 0x01;
 const DRAWING = 0x08;
 const SYMBOL = 0x28;
 const CELL_END = 0x07;
-const NOTHING = 0x00;
-const LINE_FEED = 0x0a;
 const PAGE_BREAK = 0x0c;
 const PARAGRAPH_END = 0x0d;
 const FIELD_BEGIN = 0x13;
@@ -271,8 +269,7 @@ export class StoryReader {
   }
 
   private async mark(text: DocText, code: number, cp: number, run: Run): Promise<void> {
-    // The second of the two marks that Word for Windows 1 and 2 end a line with begins no paragraph.
-    if (code !== LINE_FEED && code !== NOTHING) this.begun = true;
+    this.begun = true;
     switch (code) {
       case PARAGRAPH_END:
       case CELL_END:

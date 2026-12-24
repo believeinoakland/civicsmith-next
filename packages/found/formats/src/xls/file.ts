@@ -8,17 +8,14 @@ import { type Ole, type OleEntry, pathOf } from "../ole/index.ts";
 import { type Book, readBook } from "./book.ts";
 import type { Stream } from "./records.ts";
 
-/** The name of the workbook's stream, and of the part a file is that is that stream alone. */
-export const STREAM = "Workbook";
-
 /** The workbook's stream: the later form's before the one a file for two programs holds beside it. */
 const streamOf = (ole: Ole): OleEntry | null =>
-  [STREAM, "Book"].map((name) => ole.find(name)).find((e) => e?.kind === "stream") ?? null;
+  ["Workbook", "Book"].map((name) => ole.find(name)).find((e) => e?.kind === "stream") ?? null;
 
 /** Reads the workbook of a compound file that was told to hold one. */
 export async function bookOf(ole: Ole, breathe?: () => Promise<void>): Promise<Book | DocumentRefusal> {
   const entry = streamOf(ole);
-  if (entry === null) return { ok: false, code: "part-unreadable", part: STREAM, detail: "part-absent" };
+  if (entry === null) return { ok: false, code: "part-unreadable", part: "Workbook", detail: "part-absent" };
   const stream: Stream = { size: entry.size, read: (offset, length) => ole.read(entry, offset, length) };
   return readBook(pathOf(entry), stream, breathe);
 }

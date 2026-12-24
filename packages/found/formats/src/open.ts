@@ -17,12 +17,11 @@ import type {
 import { type CursorState, readCursor, writeCursor } from "./cursor.ts";
 import { HEAD_BYTES, readHead, tellCompound, tellContainer } from "./detect.ts";
 import { openDoc } from "./doc/index.ts";
-import { MAIN_STREAM } from "./doc/names.ts";
 import { openDocx } from "./docx/index.ts";
 import { openHtml } from "./html/index.ts";
 import { openOdp } from "./odp/index.ts";
 import { openOdt } from "./odt/index.ts";
-import { bareOle, type Ole, openOle } from "./ole/index.ts";
+import { openOle } from "./ole/index.ts";
 import { pagerOf } from "./pager.ts";
 import { utf8 } from "./platform.ts";
 import { openPptx } from "./pptx/index.ts";
@@ -33,7 +32,6 @@ import { containerOf, type FileSource, fileOf, sourceUnreadable } from "./source
 import { type StructureTaken, structureOf } from "./structure.ts";
 import { openText } from "./text/index.ts";
 import { refused } from "./units.ts";
-import { STREAM } from "./xls/file.ts";
 import { openXls } from "./xls/index.ts";
 
 type Entry = { readonly office: OfficeReader } | { readonly compound: CompoundReader } | { readonly text: TextReader };
@@ -57,9 +55,6 @@ const READERS: Readers = {
   json: { text: openText },
   xml: { text: openText },
 };
-
-/** The stream of a compound file that a file older than compound files is by itself. */
-const ALONE: { readonly [F in DocumentFormat]?: string } = { doc: MAIN_STREAM, xls: STREAM };
 
 const overLimit = (key: OverLimit["key"], limit: number, size: number | null): OverLimit => ({
   ok: false,
@@ -177,41 +172,30 @@ async function openOffice(
   );
 }
 
-/** The compound file of an office file from before 2007, told Word's or Excel's by what its root holds; or, of an older
- * one, the stream alone that such a file would hold, told by its first bytes. */
-async function compoundOf(file: FileSource, format: DocumentFormat): Promise<Ole | DocumentRefusal> {
-  const ole = await openOle(file.source);
-  if (ole.ok) {
-    const found = tellCompound(ole);
-    if ("format" in found && found.format === format) return ole;
-    return refused("format-differs", "unread" in found ? found.unread : found.format);
-  }
-  if (ole.code !== "not-ole") return ole;
-  const head = await file.read(0, HEAD_BYTES);
-  if (head === null) return sourceUnreadable;
-  const { named } = readHead(head, file.size > head.length, null);
-  if (named !== null) {
-    const found = "unread" in named ? named.unread : named.format;
-    const alone = found === format ? ALONE[format] : undefined;
-    return alone === undefined ? refused("format-differs", found) : bareOle(file.source, alone);
-  }
-  const told = await tellContainer(file);
-  if (told === null) return sourceUnreadable;
-  return refused(
-    "format-differs",
-    !told.ok && told.code === "not-a-zip" ? "no-evidence" : "code" in told ? told.code : told.format,
-  );
-}
-
-/** An office file from before 2007, opened by its streams. */
+/** An office file from before 2007: a compound file, told Word or Excel by what its root holds, then opened. */
 async function openCompound(
   file: FileSource,
   format: DocumentFormat,
   reader: CompoundReader,
   breathe: Breathe,
 ): Promise<OpenedDocument | DocumentRefusal> {
-  const ole = await compoundOf(file, format);
-  if (!ole.ok) return ole;
+  const ole = await openOle(file.source);
+  if (!ole.ok) {
+    if (ole.code !== "not-ole") return ole;
+    const head = await file.read(0, HEAD_BYTES);
+    if (head === null) return sourceUnreadable;
+    const { named } = readHead(head, file.size > head.length, null);
+    if (named !== null) return refused("format-differs", "unread" in named ? named.unread : named.format);
+    const told = await tellContainer(file);
+    if (told === null) return sourceUnreadable;
+    return refused(
+      "format-differs",
+      !told.ok && told.code === "not-a-zip" ? "no-evidence" : "code" in told ? told.code : told.format,
+    );
+  }
+  const found = tellCompound(ole);
+  if (!("format" in found) || found.format !== format)
+    return refused("format-differs", "unread" in found ? found.unread : found.format);
   const opened = await reader({ format, ole, breathe });
   if (!opened.ok) return opened;
   let mark: string | null = null;

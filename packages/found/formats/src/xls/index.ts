@@ -38,7 +38,7 @@ import { outsideOf, type SheetLink } from "./hyperlink.ts";
 import { Pictures } from "./pictures.ts";
 
 /** Opens an XLS. */
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
 export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpened | DocumentRefusal> {
   const book = await bookOf(ole, breathe);
   if (!("sheets" in book)) return book;
@@ -52,12 +52,11 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
   const opening: Unread[] = [];
   if (ole.partial) opening.push(unread("part-malformed", { part: "directory" }));
   if (book.cut) opening.push(unread("markup-unterminated", { part: book.part }));
-  const rough = book.rough + book.outside.rough;
-  if (rough > 0) opening.push(unread("part-partly-decoded", { part: book.part, count: rough }));
+  if (book.rough > 0) opening.push(unread("part-partly-decoded", { part: book.part, count: book.rough }));
   // canon:8ghvb1 — Undetermined is a first-class answer
   for (const part of [...objects.map((o) => pathOf(o.storage)), ...copiesOf(ole)])
     opening.push(unread("part-not-opened", { part }));
-  const { copied, lost: linksLost } = book.outside;
+  const { copied, lost: linksLost } = book.links.outside;
   if (copied > 0) opening.push(unread("part-not-opened", { part: book.part, count: copied }));
   if (linksLost > 0) opening.push(unread("part-malformed", { part: book.part, count: linksLost }));
 
@@ -336,7 +335,7 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
       ...sheets.flatMap((s): ActivePart[] => (s.kind === "macro" ? [{ kind: "macro-sheet", part: s.part }] : [])),
       ...code.map((macros): ActivePart => ({ kind: "macros", part: macros.parts[0] ?? "", macros })),
       ...objects.map(({ storage, kind }): ActivePart => ({ kind, part: pathOf(storage) })),
-      ...reached(book.outside.targets, book.part),
+      ...reached(book.links.outside.targets, book.part),
       ...links5,
     ];
     for (const { storage, kind } of objects) {
@@ -378,7 +377,6 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
   return {
     ok: true,
     title: titleOf(properties.properties?.title ?? null),
-    encoding: book.encoding,
     sections: [...sheets.flatMap(rowsOf), ...sheets.map(besideSection)],
     unread: opening,
     structure,

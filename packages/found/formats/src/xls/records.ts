@@ -5,7 +5,6 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentRefusal } from "../../contract.ts";
 import { sourceUnreadable } from "../source.ts";
 import type { Cipher } from "./cipher.ts";
-import type { Older } from "./older.ts";
 
 /** A stream of the file by its ranges, or why its bytes cannot be had. */
 export interface Stream {
@@ -31,7 +30,6 @@ export const ID = {
   date1904: 0x0022,
   filePass: 0x002f,
   continue: 0x003c,
-  window1: 0x003d,
   codePage: 0x0042,
   crn: 0x005a,
   obj: 0x005d,
@@ -101,12 +99,8 @@ export class Records {
   private base: number;
   private at = 0;
 
-  private readonly older: Older | null;
-
-  /** `older` gives the records of a form before Excel 5's as that one's; null for a stream of a later form. */
-  constructor(stream: Stream, start: number, end: number, cipher: Cipher | null, older: Older | null = null) {
+  constructor(stream: Stream, start: number, end: number, cipher: Cipher | null) {
     this.stream = stream;
-    this.older = older;
     this.base = start;
     this.end = Math.min(end, stream.size);
     this.cipher = cipher;
@@ -125,7 +119,6 @@ export class Records {
     this.at = at + 4 + u16(held, at + 2);
     const data = held.subarray(at + 4, this.at);
     this.data = this.cipher === null ? data : this.cipher.plain(this.id, data, this.from + 4);
-    if (this.older !== null) [this.id, this.data] = this.older.give(this.id, this.data, this.base + this.at);
     return true;
   }
 
